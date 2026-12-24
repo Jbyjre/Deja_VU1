@@ -49,7 +49,8 @@ MAX_Z = 270.0                      # the U1's build height
 PAUSE_COMMANDS = ("M600", "M601", "PAUSE")
 # The patterns offered for a blend: the share of each head, and the engine's one-character-per-layer pattern.
 PATTERNS = {"1:1": "12", "2:1": "112", "1:2": "122", "3:1": "1112", "1:3": "1222"}
-FIRST_BLEND = HEADS + 1            # the engine's number for the first mixed filament on a four-head printer
+# the engine's number for the first mixed filament on a four-head printer
+FIRST_BLEND = HEADS + 1
 _NOTE_BAD = re.compile(r"[\x00-\x1f\x7f;\\\"<>&]")
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _LAYER_Z = re.compile(r"^;\s*Z:\s*([0-9.]+)")
@@ -86,8 +87,9 @@ def blend_problem(material_a, material_b):
         return None
     if material_bond.level(a, b) == "same" or a == b:
         return None
-    return (f"{a} and {b} are different materials. Snapmaker advises blending filaments of the same kind (PLA with PLA), "
-            "because layers of two kinds bond and shrink differently")
+    return (
+        f"{a} and {b} are different materials. Snapmaker advises blending filaments of the same "
+        "kind (PLA with PLA), because layers of two kinds bond and shrink differently")
 
 
 def clean(plan, heads_used, materials=None):
@@ -115,13 +117,17 @@ def clean(plan, heads_used, materials=None):
     for row in blends:
         if not isinstance(row, dict):
             raise ValueError("Each blend needs two heads and a pattern")
-        a, b = _head(row.get("a"), "A blend's first head"), _head(row.get("b"), "A blend's second head")
+        a, b = (
+            _head(row.get("a"), "A blend's first head"),
+            _head(row.get("b"), "A blend's second head"),
+        )
         if a == b:
             raise ValueError("A blend needs two different heads")
         ratio = row.get("ratio", "1:1")
         if ratio not in PATTERNS:
             raise ValueError(f"A blend's pattern must be one of {', '.join(PATTERNS)}")
-        problem = blend_problem(mats[a - 1] if len(mats) >= a else "", mats[b - 1] if len(mats) >= b else "")
+        problem = blend_problem(mats[a - 1] if len(mats) >= a else "",
+                                mats[b - 1] if len(mats) >= b else "")
         if problem:
             raise ValueError(problem)
         out_blends.append({"a": a, "b": b, "ratio": ratio})
@@ -134,7 +140,8 @@ def clean(plan, heads_used, materials=None):
             raise ValueError(f"A colour change's height must be between {MIN_Z:g} and {MAX_Z:g} mm")
         kind = row.get("kind")
         if kind not in ("head", "pause"):
-            raise ValueError("A colour change either switches to another head or pauses for a spool swap")
+            raise ValueError(
+                "A colour change either switches to another head or pauses for a spool swap")
         item = {"z": z, "kind": kind, "note": _note(row.get("note"))}
         if kind == "head":
             item["head"] = _head(row.get("head"), "The head to switch to")
@@ -142,20 +149,26 @@ def clean(plan, heads_used, materials=None):
     out_changes.sort(key=lambda c: c["z"])
     for first, second in zip(out_changes, out_changes[1:]):
         if abs(first["z"] - second["z"]) < 0.001:
-            raise ValueError(f"Two colour changes are set at {first['z']:g} mm. Keep one change per height")
+            raise ValueError(
+                f"Two colour changes are set at {first['z']:g} mm. Keep one change per height")
     if any(c["kind"] == "head" for c in out_changes):
         if out_blends:
-            raise ValueError("Switching heads by height and blends cannot share a plate: the engine switches heads by height only "
-                             "while every object prints with one head")
+            raise ValueError(
+                "Switching heads by height and blends cannot share a plate: the engine switches "
+                "heads by height only while every object prints with one head")
         if len(used) != 1:
-            raise ValueError("Switching heads by height works only while every object on the plate prints with one head "
-                             "(the engine's rule). Put every object on one head, or use pauses for a hand swap")
+            raise ValueError(
+                "Switching heads by height works only while every object on the plate prints with "
+                "one head (the engine's rule). Put every object on one head, or use pauses for a "
+                "hand swap")
         current = used[0]
         for c in out_changes:
             if c["kind"] != "head":
                 continue
             if c["head"] == current:
-                raise ValueError(f"At {c['z']:g} mm the plate already prints with T{current - 1}. Choose another head")
+                raise ValueError(
+                    f"At {c['z']:g} mm the plate already prints with T{current - 1}. Choose another "
+                    "head")
             current = c["head"]
     if not out_changes and not out_blends:
         return None
@@ -191,15 +204,28 @@ def custom_gcodes(plan, heads_used, colours=None):
     gcodes = []
     for c, before in zip(plan["changes"], below):
         if c["kind"] == "head":
-            colour = hexes[c["head"] - 1] if len(hexes) >= c["head"] and _HEX.match(str(hexes[c["head"] - 1])) else ""
-            gcodes.append({"type": "ToolChange", "print_z": c["z"], "extruder": c["head"], "color": colour, "extra": ""})
+            colour = (hexes[c["head"] - 1]
+                      if len(hexes) >= c["head"] and _HEX.match(str(hexes[c["head"] - 1])) else "")
+            gcodes.append({
+                "type": "ToolChange", "print_z": c["z"], "extruder": c["head"], "color": colour,
+                "extra": ""
+            })
         else:
-            gcodes.append({"type": "PausePrint", "print_z": c["z"], "extruder": before, "color": c["note"], "extra": c["note"]})
+            gcodes.append({
+                "type": "PausePrint", "print_z": c["z"], "extruder": before, "color": c["note"],
+                "extra": c["note"]
+            })
     return {"mode": mode(plan, heads_used), "gcodes": gcodes}
 
 
 def _attr(value):
-    return (str(value).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;"))
+    return (
+        str(value)
+        .replace("&", "&amp;")
+        .replace('"', "&quot;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
 
 
 def layer_xml(plan, heads_used, colours=None, pause_gcode="M600"):
@@ -211,10 +237,14 @@ def layer_xml(plan, heads_used, colours=None, pause_gcode="M600"):
     for g in data["gcodes"]:
         kind = 2 if g["type"] == "ToolChange" else 1
         gcode = "tool_change" if kind == 2 else pause_gcode
-        rows.append(f'<layer top_z="{g["print_z"]:g}" type="{kind}" extruder="{g["extruder"]}" color="{_attr(g["color"])}" '
-                    f'extra="{_attr(g["extra"])}" gcode="{_attr(gcode)}"/>')
-    return ('<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n<plate>\n<plate_info id="1"/>\n'
-            + "\n".join(rows) + f'\n<mode value="{data["mode"]}"/>\n</plate>\n</custom_gcodes_per_layer>\n')
+        rows.append(
+            f'<layer top_z="{g["print_z"]:g}" type="{kind}" extruder="{g["extruder"]}" '
+            f'color="{_attr(g["color"])}" extra="{_attr(g["extra"])}" gcode="{_attr(gcode)}"/>')
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n<plate>\n'
+        '<plate_info id="1"/>\n'
+        + "\n".join(rows)
+        + f'\n<mode value="{data["mode"]}"/>\n</plate>\n</custom_gcodes_per_layer>\n')
 
 
 def share_b(ratio):
@@ -227,7 +257,8 @@ def mixed_definitions(plan):
     rows = []
     for i, blend in enumerate((plan or {}).get("blends", [])):
         mix = int(round(share_b(blend["ratio"]) * 100))
-        rows.append(f"{blend['a']},{blend['b']},1,1,{mix},0,m2,u{9001 + i},{PATTERNS[blend['ratio']]}")
+        rows.append(
+            f"{blend['a']},{blend['b']},1,1,{mix},0,m2,u{9001 + i},{PATTERNS[blend['ratio']]}")
     return ";".join(rows)
 
 
@@ -251,7 +282,8 @@ def predict(hex_a, hex_b, ratio="1:1"):
     The colour a blend should read as from a little way off: the two colours mixed in proportion to their layers, in linear light
     (thin alternating layers are seen side by side, so the eye averages light, not paint). A prediction, named as one where shown.
     """
-    if not _HEX.match(str(hex_a or "")) or not _HEX.match(str(hex_b or "")) or ratio not in PATTERNS:
+    if (not _HEX.match(str(hex_a or "")) or not _HEX.match(str(hex_b or ""))
+            or ratio not in PATTERNS):
         return None
     t = share_b(ratio)
     a = [_linear(int(hex_a[i:i + 2], 16)) for i in (1, 3, 5)]
@@ -275,13 +307,22 @@ def tower_choice(materials, heads_used):
         mine = names[h]
         if not material_bond.family(mine):
             continue
-        if all(material_bond.level(mine, names[o]) in ("strong", "same") for o in used if o != h and names[o]):
-            weak = [p for p in material_bond.check(list(names.values()))["pairs"] if p["level"] != "strong"]
+        if all(
+                material_bond.level(mine, names[o]) in ("strong", "same")
+                for o in used
+                if o != h and names[o]):
+            weak = [
+                p for p in material_bond.check(list(names.values()))["pairs"]
+                if p["level"] != "strong"
+            ]
             if not weak:
                 return None             # every pair bonds strongly already: any head will do
-            return {"head": h, "material": mine,
-                    "why": f"{mine} bonds strongly with every other material on this plate (Snapmaker's U1 bonding table), "
-                           f"so a tower printed with T{h - 1} holds together where the others meet it"}
+            return {
+                "head": h, "material": mine,
+                "why": f"{mine} bonds strongly with every other material on this plate (Snapmaker's "
+                       f"U1 bonding table), so a tower printed with T{h - 1} holds together where "
+                       "the others meet it"
+            }
     return None
 
 
@@ -305,11 +346,13 @@ def read(data):
         try:
             plan = json.loads(safe_zip.read(archive, PLAN_PART, limit=65536))
         except (ValueError, UnicodeError):
-            raise ValueError("This plate's colour changes are damaged. Open it in the Slicer and save it again")
+            raise ValueError(
+                "This plate's colour changes are damaged. Open it in the Slicer and save it again")
     finally:
         archive.close()
     if not isinstance(plan, dict) or plan.get("version") != 1:
-        raise ValueError("This plate's colour changes are damaged. Open it in the Slicer and save it again")
+        raise ValueError(
+            "This plate's colour changes are damaged. Open it in the Slicer and save it again")
     return plan
 
 
@@ -354,17 +397,29 @@ def check(text, plan, tolerance=0.65):
         if c["kind"] == "head":
             found = next((layer for layer in near if (c["head"] - 1) in layer["tools"]), None)
             if found:
-                out.append({"ok": True, "words": f"At {found['z']:g} mm the file switches to T{c['head'] - 1}, as set."})
+                out.append({
+                    "ok": True,
+                    "words": f"At {found['z']:g} mm the file switches to T{c['head'] - 1}, as set."
+                })
             else:
-                out.append({"ok": False, "words": f"The engine did not switch to T{c['head'] - 1} at {c['z']:g} mm. "
-                                                   "Check that every object prints with one head, then slice again."})
+                out.append({
+                    "ok": False,
+                    "words": f"The engine did not switch to T{c['head'] - 1} at {c['z']:g} mm. "
+                    "Check that every object prints with one head, then slice again."
+                })
         else:
             found = next((layer for layer in near if layer["pause"]), None)
             if found:
-                out.append({"ok": True, "words": f"At {found['z']:g} mm the file pauses for a spool swap, as set."})
+                out.append({
+                    "ok": True,
+                    "words": f"At {found['z']:g} mm the file pauses for a spool swap, as set."
+                })
             else:
-                out.append({"ok": False, "words": f"The engine wrote no pause at {c['z']:g} mm. The plate may be lower than that "
-                                                   "height, or the printer preset has no pause command."})
+                out.append({
+                    "ok": False,
+                    "words": f"The engine wrote no pause at {c['z']:g} mm. The plate may be lower "
+                             "than that height, or the printer preset has no pause command."
+                })
     for i, blend in enumerate(plan.get("blends", [])):
         a, b = blend["a"] - 1, blend["b"] - 1
         both = sum(1 for layer in layers if layer["tools"] & {a, b})
@@ -378,10 +433,17 @@ def check(text, plan, tolerance=0.65):
                     switches += 1
                 last = now
         if switches:
-            out.append({"ok": True, "words": f"Blend {i + 1} (T{a} and T{b}, {blend['ratio']}) takes turns on {both} layers."})
+            out.append({
+                "ok": True,
+                "words": f"Blend {i + 1} (T{a} and T{b}, {blend['ratio']}) takes turns on {both} "
+                         "layers."
+            })
         else:
-            out.append({"ok": False, "words": f"Blend {i + 1} (T{a} and T{b}) does not take turns in the file: the engine printed it "
-                                               "with one head."})
+            out.append({
+                "ok": False,
+                "words": f"Blend {i + 1} (T{a} and T{b}) does not take turns in the file: the "
+                         "engine printed it with one head."
+            })
     return out
 
 
@@ -404,4 +466,5 @@ def summary(plan):
         parts.append("one blend of two heads")
     elif blends:
         parts.append(f"{blends} blends of two heads")
-    return "This plate asks the engine for " + ", ".join(parts) + "." if parts else "This plate asks the engine for no colour changes."
+    return ("This plate asks the engine for " + ", ".join(parts)
+            + "." if parts else "This plate asks the engine for no colour changes.")

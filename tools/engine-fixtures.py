@@ -40,7 +40,9 @@ def parse(argv):
     parser.add_argument("--engine", required=True, help="full path to the engine program")
     parser.add_argument("--machine", required=True, help="machine preset (JSON)")
     parser.add_argument("--process", required=True, help="process preset (JSON)")
-    parser.add_argument("--filament", required=True, action="append", help="filament preset (JSON); up to four")
+    parser.add_argument(
+        "--filament", required=True, action="append", help="filament preset (JSON); up to four"
+    )
     parser.add_argument("--timeout", type=int, default=600, help="seconds allowed for each slice")
     parser.add_argument("--json", help="also write the result to this file")
     return parser.parse_args(argv)
@@ -61,10 +63,13 @@ def run(args):
     try:
         slicer_bridge.save_settings({"timeout_s": args.timeout})
         check = slicer_bridge.check()
-        result = {"schema": "dejavu1.engine-fixtures/1", "host": slice_diagnosis.host_facts(),
-                  "system": platform.system(), "check": {k: check.get(k) for k in (
-                      "ok", "app", "version", "detail", "error", "exit_code", "support", "cause", "capabilities")},
-                  "fixtures": []}
+        result = {
+            "schema": "dejavu1.engine-fixtures/1", "host": slice_diagnosis.host_facts(),
+            "system": platform.system(), "check": {
+                k: check.get(k) for k in ("ok", "app", "version", "detail", "error", "exit_code",
+                                          "support", "cause", "capabilities")
+            }, "fixtures": []
+        }
         if not check.get("ok"):
             return result, 2
         profile = slicer_bridge.add_profile("fixtures", args.machine, args.process, args.filament)
@@ -76,14 +81,20 @@ def run(args):
             try:
                 report = slicer_bridge.slice_model(name, profile["id"], trace=trace)
                 saved = report["files"][0]
-                row.update(ok=saved["preflight"] != "blocked", layers=saved["layers"], grams=saved["filament_grams"],
-                           hours=saved["estimated_hours"], preflight=saved["preflight"])
+                row.update(ok=saved["preflight"] != "blocked",
+                           layers=saved["layers"],
+                           grams=saved["filament_grams"],
+                           hours=saved["estimated_hours"],
+                           preflight=saved["preflight"])
                 if not row["ok"]:
-                    row["failure"] = {"code": "preflight_blocked", "title": "Pre-flight blocked the G-code"}
+                    row["failure"] = {
+                        "code": "preflight_blocked", "title": "Pre-flight blocked the G-code"
+                    }
             except slicer_bridge.SliceFailed as exc:
                 row["failure"] = {"code": (exc.cause or {}).get("code"), "title": str(exc)}
             except ValueError as exc:
-                cause = getattr(exc, "cause", None) or slice_diagnosis.for_stage(trace.get("stage"), str(exc))
+                cause = (getattr(exc, "cause", None)
+                         or slice_diagnosis.for_stage(trace.get("stage"), str(exc)))
                 row["failure"] = {"code": cause["code"], "title": str(exc)}
             row["stage"] = trace.get("stage")
             row["seconds"] = round(time.monotonic() - started, 1)
@@ -109,11 +120,15 @@ def show(result):
             print(f"  PASS  {row['fixture']}: {row['layers']} layers, {row['seconds']} s, "
                   f"pre-flight {row['preflight']}")
         else:
-            print(f"  FAIL  {row['fixture']}: stopped at {row.get('stage')}: {row['failure']['title']}")
+            print(
+                f"  FAIL  {row['fixture']}: stopped at {row.get('stage')}: "
+                f"{row['failure']['title']}"
+            )
     passed = sum(1 for r in result["fixtures"] if r["ok"])
-    print(f"\n{passed} of {len(result['fixtures'])} fixtures passed. "
-          f"For docs/engine-support.md: | {check.get('app')} | {check.get('version')} | {result['system']} | "
-          f"{passed} of {len(result['fixtures'])} fixtures sliced |")
+    print(
+        f"\n{passed} of {len(result['fixtures'])} fixtures passed. For docs/engine-support.md: | "
+        f"{check.get('app')} | {check.get('version')} | {result['system']} | {passed} of "
+        f"{len(result['fixtures'])} fixtures sliced |")
 
 
 def main(argv=None):

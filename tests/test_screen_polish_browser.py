@@ -70,7 +70,10 @@ class TestTheOfferAndTheBuilder(unittest.TestCase):
     def test_the_builder_is_a_four_column_grid_on_a_computer_and_stacks_below(self):
         css = _read("frontend", "shell-panes.css")
         self.assertIn("html.has-shell #tab-automations .rule-form {", css)
-        self.assertRegex(css, r"#tab-automations \.rule-form \{[^}]*grid-template-columns: minmax\(0, 1\.4fr\) minmax\(0, 1fr\) minmax\(0, 1\.4fr\) minmax\(0, 1fr\)")
+        self.assertRegex(
+            css,
+            r"#tab-automations \.rule-form \{[^}]*grid-template-columns: minmax\(0, 1\.4fr\) minmax\(0, 1fr\) minmax\(0, 1\.4fr\) minmax\(0, 1fr\)"
+        )
         self.assertIn("@media (max-width: 1100px)", css)
         self.assertIn("@media (max-width: 720px)", css)
 
@@ -80,7 +83,8 @@ class TestTheOfferAndTheBuilder(unittest.TestCase):
         body = security[security.index("closest('[data-sec-open]')"):]
         body = body[: body.index("});")]
         self.assertIn("Rail.goDest('settings')", body)
-        self.assertLess(body.index("Rail.goDest('settings')"), body.index("Sections.choose('modules'"))
+        self.assertLess(body.index("Rail.goDest('settings')"),
+                        body.index("Sections.choose('modules'"))
 
     def test_settings_borrows_the_card_that_finds_tests_and_adds_a_printer(self):
         # Printers & connection had no way to find or add a printer; the orb's Connection settings button landed on nothing of the kind.
@@ -88,7 +92,8 @@ class TestTheOfferAndTheBuilder(unittest.TestCase):
         self.assertIn('id="fleet-add-card"', page)
         shell = _read("frontend", "app-shell.js")
         self.assertRegex(shell, r"\['printers', 'All printers', \[[^\]]*'#fleet-add-card'")
-        self.assertRegex(shell, r"\['connection', 'Printers & connection', \[[^\]]*'#fleet-add-card'")
+        self.assertRegex(shell,
+                         r"\['connection', 'Printers & connection', \[[^\]]*'#fleet-add-card'")
         settings = _read("frontend", "settings.js")
         self.assertIn("function lend(toSettings)", settings)
         self.assertIn("if (tab === 'modules') lend(true);", settings)
@@ -138,8 +143,18 @@ class TestInABrowser(unittest.TestCase):
 
     def test_contrast_was_measured_in_light_and_dark(self):
         for theme in ("light", "dark"):
-            self.assertTrue(re.search(r"PASS  %s: the object numbers on the plate keep 4\.5 to 1" % theme, self.out), theme)
-            self.assertTrue(re.search(r"PASS  %s 390: the Slicer's main buttons keep 4\.5 to 1" % theme, self.out), theme)
+            self.assertTrue(
+                re.search(
+                    r"PASS  %s: the object numbers on the plate keep 4\.5 to 1" % theme, self.out
+                ),
+                theme,
+            )
+            self.assertTrue(
+                re.search(
+                    r"PASS  %s 390: the Slicer's main buttons keep 4\.5 to 1" % theme, self.out
+                ),
+                theme,
+            )
 
 
 if __name__ == "__main__":

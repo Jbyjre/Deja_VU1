@@ -27,7 +27,9 @@ W, H = 480, 320
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("video")
-    ap.add_argument("--fps", type=int, default=15, help="pictures a second (the screen keeps up with about 15)")
+    ap.add_argument(
+        "--fps", type=int, default=15, help="pictures a second (the screen keeps up with about 15)"
+    )
     ap.add_argument("--seconds", type=float, default=60.0, help="stop after this long")
     ap.add_argument("--out", default=clip.NAME)
     a = ap.parse_args()
@@ -36,9 +38,12 @@ def main():
     if not os.path.isfile(a.video):
         sys.exit("No such file: " + a.video)
     fps = max(1, min(30, a.fps))
-    cmd = ["ffmpeg", "-loglevel", "error", "-i", a.video, "-t", "%g" % a.seconds, "-vf",
-           "fps=%d,scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2:black" % (fps, W, H, W, H),
-           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    cmd = [
+        "ffmpeg", "-loglevel", "error", "-i", a.video, "-t",
+        "%g" % a.seconds, "-vf",
+        "fps=%d,scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2:black"
+        % (fps, W, H, W, H), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"
+    ]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
     packer, size = clip.Packer(W, H, fps), W * H * 3
     while True:
@@ -57,10 +62,13 @@ def main():
     data = packer.data()
     with open(a.out, "wb") as fh:
         fh.write(data)
-    print("%d pictures, %.1f seconds, %.1f MB -> %s" % (len(packer.blobs), len(packer.blobs) / float(fps),
-                                                       len(data) / 1e6, a.out))
+    print("%d pictures, %.1f seconds, %.1f MB -> %s" %
+          (len(packer.blobs), len(packer.blobs) / float(fps), len(data) / 1e6, a.out))
     if len(data) > 60e6:
-        print("That is large for the printer's storage: lower --fps or --seconds, or use plainer footage.")
+        print(
+            "That is large for the printer's storage: lower --fps or --seconds, or use plainer "
+            "footage."
+        )
     print("Put it on the printer (replace PRINTER with its address):")
     print("  scp %s root@PRINTER:/home/lava/printer_data/config/dejavu1/%s" % (a.out, clip.NAME))
 

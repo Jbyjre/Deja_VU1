@@ -28,7 +28,8 @@ def rgb(hexstr):
 
 def mix(a, b, t):
     """a blended toward b by t (0..1)."""
-    return (int(a[0] + (b[0] - a[0]) * t), int(a[1] + (b[1] - a[1]) * t), int(a[2] + (b[2] - a[2]) * t))
+    return (int(a[0] + (b[0] - a[0]) * t), int(a[1] + (b[1] - a[1]) * t),
+            int(a[2] + (b[2] - a[2]) * t))
 
 
 def luminance(c):
@@ -308,7 +309,8 @@ class Canvas:
         R = r + 1
         tl, tr = _corner_rows(r, qx, qy), _corner_rows(r, 1.0 - qx, qy)
         bl, br = _corner_rows(r, qx, 1.0 - qy), _corner_rows(r, 1.0 - qx, 1.0 - qy)
-        left, right = 1.0 - qx, qx                      # the share of the first and last column the box covers
+        # the share of the first and last column the box covers
+        left, right = 1.0 - qx, qx
         top, bottom = 1.0 - qy, qy
         for j in range(rows):
             yy = y0 + j
@@ -331,7 +333,8 @@ class Canvas:
             col = c
             if alpha < 1.0:
                 col = mix(self.get(x0 + w // 2, yy), c, alpha)
-            if alpha < 0.12:                 # an outlined card: no fill at all, so what is behind it stays (the dot field)
+            # an outlined card: no fill at all, so what is behind it stays (the dot field)
+            if alpha < 0.12:
                 continue
             if hi > lo and vm > 0.0:
                 if vm >= 0.999:
@@ -354,7 +357,8 @@ class Canvas:
         if w < 2 * t + 1 or h < 2 * t + 1:
             return
         r = max(0, min(int(r), (w - 1) // 2, (h - 1) // 2))
-        if t > max(1, r):                       # a band thicker than the corner: draw it as thin rings, one inside another
+        # a band thicker than the corner: draw it as thin rings, one inside another
+        if t > max(1, r):
             for k in range(t):
                 self.outline(x + k, y + k, w - 2 * k, h - 2 * k, max(0, r - k), c, 1)
             return
@@ -371,7 +375,8 @@ class Canvas:
                 vb = _band(rows - 1 - j, 1.0 - qy, t) if bottom_zone else 0.0
                 v = max(vt, vb)
                 if v > 0.0:
-                    for px in range(x0 + R, x0 + w + 1 - R):          # between the corners: the straight top or bottom
+                    # between the corners: the straight top or bottom
+                    for px in range(x0 + R, x0 + w + 1 - R):
                         self._blend(px, yy, c, v)
                 jj, qyy = (j, qy) if top_zone else (rows - 1 - j, 1.0 - qy)
                 for left in (True, False):
@@ -488,7 +493,8 @@ class Canvas:
         unless cut is False: a scrolling area wants every line counted so it knows how far there is to scroll."""
         f = font(fontname)
         lines = f.wrap(s, width)
-        room = max(0, int((self.clip[3] - y + gap) // (f.line + gap)))   # never a half-drawn line at a clip edge
+        # never a half-drawn line at a clip edge
+        room = max(0, int((self.clip[3] - y + gap) // (f.line + gap)))
         if cut and room < len(lines) and (max_lines is None or room < max_lines):
             max_lines = room
             if not room:
@@ -542,8 +548,10 @@ class Canvas:
 
         def chunk(tag, data):
             body = tag + data
-            return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+            return struct.pack(">I", len(data)) + body + struct.pack(">I",
+                                                                     zlib.crc32(body) & 0xFFFFFFFF)
 
-        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", self.w, self.h, 8, 2, 0, 0, 0))
+        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR",
+                                           struct.pack(">IIBBBBB", self.w, self.h, 8, 2, 0, 0, 0))
         png += chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
         return png

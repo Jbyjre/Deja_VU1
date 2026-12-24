@@ -17,7 +17,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 @unittest.skipUnless(shutil.which("node"), "Node is not installed")
 class TestColourLook(unittest.TestCase):
     def test_every_check_passes(self):
-        proc = subprocess.run(["node", os.path.join(HERE, "colour_look_check.js")], capture_output=True, text=True,
+        proc = subprocess.run(["node", os.path.join(HERE, "colour_look_check.js")],
+                              capture_output=True,
+                              text=True,
                               timeout=60)
         lines = [ln for ln in proc.stdout.splitlines() if ln.startswith(("ok", "FAIL"))]
         self.assertGreaterEqual(len(lines), 30, proc.stdout + proc.stderr)

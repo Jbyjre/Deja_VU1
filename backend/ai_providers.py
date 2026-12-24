@@ -71,7 +71,16 @@ class Reply(str):
     usage = None
 
 
-def _p(pid, name, base, key_url="", fmt="openai", env="", models="models", prefer="", note="", prices=False):
+def _p(pid,
+       name,
+       base,
+       key_url="",
+       fmt="openai",
+       env="",
+       models="models",
+       prefer="",
+       note="",
+       prices=False):
     return {"id": pid, "name": name, "kind": "key", "format": fmt, "base": base, "key_url": key_url,
             "env": env, "models": models, "prefer": prefer, "note": note, "prices": prices}
 
@@ -85,88 +94,216 @@ _FLAGSHIPS = r"claude-(opus|fable|sonnet)|gpt-\d|gemini-[\d.]+-pro|grok-\d"
 # GitHub Models was taken off on 12 November 2026: GitHub's documentation says it was fully retired on
 # 30 July 2026 (no inference address or model catalogue). A saved connection to it is dropped quietly.
 PROVIDERS = [
-    {"id": "claude-code", "name": "Claude plan", "kind": "cli", "program": "claude",
-     "install_url": "https://code.claude.com/docs/en/setup",
-     "signin": "claude auth login", "status": ["auth", "status"],
-     "note": "Uses your Claude plan through Claude Code, Anthropic's own program for it, so there is no key and no "
-             "extra bill. The Claude desktop app keeps its own sign-in that other programs can't use, so Claude Code "
-             "signs in once by itself: press Sign in and approve it in your browser."},
-    {"id": "chatgpt", "name": "ChatGPT plan", "kind": "account",
-     "note": "Sign in with your ChatGPT account and Deja Vu1 uses your plan, through OpenAI's own Sign in with "
-             "ChatGPT. Nothing to install, no key and no extra bill. Requests count toward your plan's limits, "
-             "and you can see or stop them in ChatGPT, Settings, Usage."},
-    {"id": "codex", "name": "ChatGPT plan (through Codex)", "kind": "cli", "program": "codex",
-     "install_url": "https://developers.openai.com/codex/cli",
-     "signin": "codex login", "status": ["login", "status"],
-     "note": "For people who already use Codex: Deja Vu1 runs it with the ChatGPT plan you signed in to there. "
-             "Most people should use ChatGPT plan above instead, which needs nothing installed."},
-    _p("anthropic", "Anthropic (Claude API)", "https://api.anthropic.com/v1",
-       "https://platform.claude.com/settings/keys", fmt="anthropic", env="ANTHROPIC_API_KEY", prefer=r"claude-opus"),
-    _p("openai", "OpenAI (ChatGPT API)", "https://api.openai.com/v1",
-       "https://platform.openai.com/api-keys", env="OPENAI_API_KEY", prefer=r"^gpt-\d[\w.-]*$"),
-    _p("google", "Google AI Studio (Gemini)", "https://generativelanguage.googleapis.com/v1beta/openai",
-       "https://aistudio.google.com/apikey", env="GEMINI_API_KEY", prefer=r"^gemini-",
+    {
+        "id": "claude-code", "name": "Claude plan", "kind": "cli", "program": "claude",
+        "install_url": "https://code.claude.com/docs/en/setup", "signin": "claude auth login",
+        "status": ["auth", "status"],
+        "note": "Uses your Claude plan through Claude Code, Anthropic's own program for it, so "
+        "there is no key and no extra bill. The Claude desktop app keeps its own sign-in "
+        "that other programs can't use, so Claude Code signs in once by itself: press Sign "
+        "in and approve it in your browser."
+    }, {
+        "id": "chatgpt", "name": "ChatGPT plan", "kind": "account",
+        "note": "Sign in with your ChatGPT account and Deja Vu1 uses your plan, through OpenAI's "
+        "own Sign in with ChatGPT. Nothing to install, no key and no extra bill. Requests "
+        "count toward your plan's limits, and you can see or stop them in ChatGPT, "
+        "Settings, Usage."
+    }, {
+        "id": "codex", "name": "ChatGPT plan (through Codex)", "kind": "cli", "program": "codex",
+        "install_url": "https://developers.openai.com/codex/cli", "signin": "codex login",
+        "status": ["login", "status"],
+        "note": "For people who already use Codex: Deja Vu1 runs it with the ChatGPT plan you "
+        "signed in to there. Most people should use ChatGPT plan above instead, which needs "
+        "nothing installed."
+    },
+    _p("anthropic",
+       "Anthropic (Claude API)",
+       "https://api.anthropic.com/v1",
+       "https://platform.claude.com/settings/keys",
+       fmt="anthropic",
+       env="ANTHROPIC_API_KEY",
+       prefer=r"claude-opus"),
+    _p("openai",
+       "OpenAI (ChatGPT API)",
+       "https://api.openai.com/v1",
+       "https://platform.openai.com/api-keys",
+       env="OPENAI_API_KEY",
+       prefer=r"^gpt-\d[\w.-]*$"),
+    _p("google",
+       "Google AI Studio (Gemini)",
+       "https://generativelanguage.googleapis.com/v1beta/openai",
+       "https://aistudio.google.com/apikey",
+       env="GEMINI_API_KEY",
+       prefer=r"^gemini-",
        models="https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"),
-    _p("xai", "xAI (Grok)", "https://api.x.ai/v1", "https://console.x.ai", env="XAI_API_KEY", prefer=r"^grok-\d"),
-    _p("mistral", "Mistral", "https://api.mistral.ai/v1", "https://console.mistral.ai/api-keys",
-       env="MISTRAL_API_KEY", prefer=r"mistral-(large|medium)"),
-    _p("deepseek", "DeepSeek", "https://api.deepseek.com/v1", "https://platform.deepseek.com/api_keys",
-       env="DEEPSEEK_API_KEY", prefer=r"chat"),
-    _p("groq", "Groq", "https://api.groq.com/openai/v1", "https://console.groq.com/keys", env="GROQ_API_KEY"),
-    _p("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", "https://openrouter.ai/keys",
-       env="OPENROUTER_API_KEY", prefer=_FLAGSHIPS, prices=True, note="One key for models from many companies."),
-    _p("together", "Together AI", "https://api.together.xyz/v1", "https://api.together.ai/settings/api-keys",
+    _p("xai",
+       "xAI (Grok)",
+       "https://api.x.ai/v1",
+       "https://console.x.ai",
+       env="XAI_API_KEY",
+       prefer=r"^grok-\d"),
+    _p("mistral",
+       "Mistral",
+       "https://api.mistral.ai/v1",
+       "https://console.mistral.ai/api-keys",
+       env="MISTRAL_API_KEY",
+       prefer=r"mistral-(large|medium)"),
+    _p("deepseek",
+       "DeepSeek",
+       "https://api.deepseek.com/v1",
+       "https://platform.deepseek.com/api_keys",
+       env="DEEPSEEK_API_KEY",
+       prefer=r"chat"),
+    _p("groq",
+       "Groq",
+       "https://api.groq.com/openai/v1",
+       "https://console.groq.com/keys",
+       env="GROQ_API_KEY"),
+    _p("openrouter",
+       "OpenRouter",
+       "https://openrouter.ai/api/v1",
+       "https://openrouter.ai/keys",
+       env="OPENROUTER_API_KEY",
+       prefer=_FLAGSHIPS,
+       prices=True,
+       note="One key for models from many companies."),
+    _p("together",
+       "Together AI",
+       "https://api.together.xyz/v1",
+       "https://api.together.ai/settings/api-keys",
        env="TOGETHER_API_KEY"),
-    _p("fireworks", "Fireworks AI", "https://api.fireworks.ai/inference/v1", "https://app.fireworks.ai/settings/users/api-keys",
+    _p("fireworks",
+       "Fireworks AI",
+       "https://api.fireworks.ai/inference/v1",
+       "https://app.fireworks.ai/settings/users/api-keys",
        env="FIREWORKS_API_KEY"),
-    _p("perplexity", "Perplexity", "https://api.perplexity.ai", "https://www.perplexity.ai/account/api",
-       env="PERPLEXITY_API_KEY", models="",
-       note="Perplexity has no list of chat models to read, so type the model's name from your account."),
-    _p("cerebras", "Cerebras", "https://api.cerebras.ai/v1", "https://cloud.cerebras.ai", env="CEREBRAS_API_KEY"),
-    _p("sambanova", "SambaNova", "https://api.sambanova.ai/v1", "https://cloud.sambanova.ai/apis",
+    _p("perplexity",
+       "Perplexity",
+       "https://api.perplexity.ai",
+       "https://www.perplexity.ai/account/api",
+       env="PERPLEXITY_API_KEY",
+       models="",
+       note=
+       "Perplexity has no list of chat models to read, so type the model's name from your account."
+       ),
+    _p("cerebras",
+       "Cerebras",
+       "https://api.cerebras.ai/v1",
+       "https://cloud.cerebras.ai",
+       env="CEREBRAS_API_KEY"),
+    _p("sambanova",
+       "SambaNova",
+       "https://api.sambanova.ai/v1",
+       "https://cloud.sambanova.ai/apis",
        env="SAMBANOVA_API_KEY"),
-    _p("deepinfra", "DeepInfra", "https://api.deepinfra.com/v1/openai", "https://deepinfra.com/dash/api_keys",
+    _p("deepinfra",
+       "DeepInfra",
+       "https://api.deepinfra.com/v1/openai",
+       "https://deepinfra.com/dash/api_keys",
        env="DEEPINFRA_API_KEY"),
-    _p("hyperbolic", "Hyperbolic", "https://api.hyperbolic.ai/inference/v1", "https://app.hyperbolic.ai/settings/api-keys",
+    _p("hyperbolic",
+       "Hyperbolic",
+       "https://api.hyperbolic.ai/inference/v1",
+       "https://app.hyperbolic.ai/settings/api-keys",
        env="HYPERBOLIC_API_KEY"),
-    _p("novita", "Novita AI", "https://api.novita.ai/openai/v1", "https://novita.ai/settings/key-management",
+    _p("novita",
+       "Novita AI",
+       "https://api.novita.ai/openai/v1",
+       "https://novita.ai/settings/key-management",
        env="NOVITA_API_KEY"),
-    _p("nebius", "Nebius", "https://api.tokenfactory.nebius.com/v1", "https://tokenfactory.nebius.com",
+    _p("nebius",
+       "Nebius",
+       "https://api.tokenfactory.nebius.com/v1",
+       "https://tokenfactory.nebius.com",
        env="NEBIUS_API_KEY"),
-    _p("huggingface", "Hugging Face", "https://router.huggingface.co/v1", "https://huggingface.co/settings/tokens",
+    _p("huggingface",
+       "Hugging Face",
+       "https://router.huggingface.co/v1",
+       "https://huggingface.co/settings/tokens",
        env="HF_TOKEN"),
-    _p("moonshot", "Moonshot (Kimi)", "https://api.moonshot.ai/v1", "https://platform.moonshot.ai/console/api-keys",
-       env="MOONSHOT_API_KEY", prefer=r"kimi"),
-    _p("alibaba", "Alibaba Cloud (Qwen)", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
-       "https://bailian.console.alibabacloud.com", env="DASHSCOPE_API_KEY", prefer=r"qwen.*max"),
-    _p("zai", "Z.ai (GLM)", "https://api.z.ai/api/paas/v4", "https://z.ai/manage-apikey/apikey-list",
-       env="ZAI_API_KEY", prefer=r"^glm-[\d.]+$"),
-    _p("cohere", "Cohere", "https://api.cohere.ai/compatibility/v1", "https://dashboard.cohere.com/api-keys",
-       env="COHERE_API_KEY", prefer=r"command"),
-    _p("ai21", "AI21", "https://api.ai21.com/studio/v1", "https://studio.ai21.com/account/api-key",
-       env="AI21_API_KEY", prefer=r"jamba"),
-    _p("nvidia", "NVIDIA NIM", "https://integrate.api.nvidia.com/v1", "https://build.nvidia.com",
+    _p("moonshot",
+       "Moonshot (Kimi)",
+       "https://api.moonshot.ai/v1",
+       "https://platform.moonshot.ai/console/api-keys",
+       env="MOONSHOT_API_KEY",
+       prefer=r"kimi"),
+    _p("alibaba",
+       "Alibaba Cloud (Qwen)",
+       "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+       "https://bailian.console.alibabacloud.com",
+       env="DASHSCOPE_API_KEY",
+       prefer=r"qwen.*max"),
+    _p("zai",
+       "Z.ai (GLM)",
+       "https://api.z.ai/api/paas/v4",
+       "https://z.ai/manage-apikey/apikey-list",
+       env="ZAI_API_KEY",
+       prefer=r"^glm-[\d.]+$"),
+    _p("cohere",
+       "Cohere",
+       "https://api.cohere.ai/compatibility/v1",
+       "https://dashboard.cohere.com/api-keys",
+       env="COHERE_API_KEY",
+       prefer=r"command"),
+    _p("ai21",
+       "AI21",
+       "https://api.ai21.com/studio/v1",
+       "https://studio.ai21.com/account/api-key",
+       env="AI21_API_KEY",
+       prefer=r"jamba"),
+    _p("nvidia",
+       "NVIDIA NIM",
+       "https://integrate.api.nvidia.com/v1",
+       "https://build.nvidia.com",
        env="NVIDIA_API_KEY"),
-    _p("vercel", "Vercel AI Gateway", "https://ai-gateway.vercel.sh/v1", "https://vercel.com/dashboard/ai-gateway",
-       env="AI_GATEWAY_API_KEY", prefer=_FLAGSHIPS, prices=True, note="One key for models from many companies."),
-    _p("minimax", "MiniMax", "https://api.minimax.io/v1", "https://platform.minimax.io", env="MINIMAX_API_KEY", prefer=r"minimax"),
-    _p("venice", "Venice", "https://api.venice.ai/api/v1", "https://venice.ai/settings/api", env="VENICE_API_KEY"),
-    _p("chutes", "Chutes", "https://llm.chutes.ai/v1", "https://chutes.ai/app/api", env="CHUTES_API_KEY"),
-    _p("featherless", "Featherless", "https://api.featherless.ai/v1", "https://featherless.ai/account/api-keys",
+    _p("vercel",
+       "Vercel AI Gateway",
+       "https://ai-gateway.vercel.sh/v1",
+       "https://vercel.com/dashboard/ai-gateway",
+       env="AI_GATEWAY_API_KEY",
+       prefer=_FLAGSHIPS,
+       prices=True,
+       note="One key for models from many companies."),
+    _p("minimax",
+       "MiniMax",
+       "https://api.minimax.io/v1",
+       "https://platform.minimax.io",
+       env="MINIMAX_API_KEY",
+       prefer=r"minimax"),
+    _p("venice",
+       "Venice",
+       "https://api.venice.ai/api/v1",
+       "https://venice.ai/settings/api",
+       env="VENICE_API_KEY"),
+    _p("chutes",
+       "Chutes",
+       "https://llm.chutes.ai/v1",
+       "https://chutes.ai/app/api",
+       env="CHUTES_API_KEY"),
+    _p("featherless",
+       "Featherless",
+       "https://api.featherless.ai/v1",
+       "https://featherless.ai/account/api-keys",
        env="FEATHERLESS_API_KEY"),
-    {**_p("ollama", "Ollama (on this computer)", "http://localhost:11434/v1"), "kind": "local",
-     "note": "A model running on your own computer. Nothing leaves it, and there is no key."},
-    {**_p("lmstudio", "LM Studio (on this computer)", "http://localhost:1234/v1"), "kind": "local",
-     "note": "A model running on your own computer. Nothing leaves it, and there is no key."},
-    {**_p("custom", "Another address", ""), "kind": "custom",
-     "note": "Any service or program that accepts the chat-completions format."},
+    {
+        **_p("ollama", "Ollama (on this computer)", "http://localhost:11434/v1"), "kind": "local",
+        "note": "A model running on your own computer. Nothing leaves it, and there is no key."
+    }, {
+        **_p("lmstudio", "LM Studio (on this computer)", "http://localhost:1234/v1"), "kind": "local",
+        "note": "A model running on your own computer. Nothing leaves it, and there is no key."
+    }, {
+        **_p("custom", "Another address", ""), "kind": "custom",
+        "note": "Any service or program that accepts the chat-completions format."
+    },
 ]
 _BY_ID = {p["id"]: p for p in PROVIDERS}
 DEFAULT_MODELS = {"anthropic": "claude-opus-5-5"}
 
 # Claude Code's own short names: each always means the newest model of that family (`claude --help`).
-CLAUDE_ALIASES = [("fable", "Fable: the most capable, where your plan includes it"), ("opus", "Opus: the newest Opus"),
-                  ("sonnet", "Sonnet: quicker, uses less of your plan"), ("haiku", "Haiku: the quickest")]
+CLAUDE_ALIASES = [("fable", "Fable: the most capable, where your plan includes it"),
+                  ("opus", "Opus: the newest Opus"),
+                  ("sonnet", "Sonnet: quicker, uses less of your plan"),
+                  ("haiku", "Haiku: the quickest")]
 
 
 def provider(pid):
@@ -209,7 +346,8 @@ def _base(pid):
 def _local_host(host):
     """This computer or the home network: the only places a key may travel without https."""
     host = (host or "").strip("[]").lower()
-    if host in ("localhost", "") or host.endswith(".local") or host.endswith(".lan") or "." not in host and ":" not in host:
+    if (host in ("localhost", "") or host.endswith(".local") or host.endswith(".lan")
+            or "." not in host and ":" not in host):
         return True
     try:
         address = ipaddress.ip_address(host)
@@ -233,8 +371,9 @@ def save_key(pid, api_key=None, base_url=None):
             raise ValueError("The address must start with http:// or https://")
         url = urllib.parse.urlsplit(base_url)
         if api_key and url.scheme != "https" and not _local_host(url.hostname):
-            raise ValueError("A key is only sent over https, or to this computer or your home network. "
-                             "Use the service's https:// address")
+            raise ValueError(
+                "A key is only sent over https, or to this computer or your home network. "
+                "Use the service's https:// address")
     elif p["kind"] == "custom":
         raise ValueError("Type the service's address, such as http://localhost:8080/v1")
     with _lock:
@@ -274,15 +413,18 @@ def protect_saved_keys():
     with _lock:
         data = _load()
         for pid, entry in list(data.items()):
-            if isinstance(entry, dict) and entry.get("api_key") and (entry.get("store") or "file") == "file":
+            if (isinstance(entry, dict) and entry.get("api_key")
+                    and (entry.get("store") or "file") == "file"):
                 sealed = ai_vault.seal(pid, entry["api_key"])
                 if sealed.get("store") != "file":
                     data[pid] = {**{k: v for k, v in entry.items() if k != "api_key"}, **sealed}
                     moved += 1
         if moved:
             _save(data)
-            try:                           # the safety copy still holds the plain key: replace it too
-                with open(_KEYS_PATH, "rb") as now, open(storage.prev_path(_KEYS_PATH), "wb") as previous:
+            # the safety copy still holds the plain key: replace it too
+            try:
+                with open(_KEYS_PATH, "rb") as now, open(storage.prev_path(_KEYS_PATH),
+                                                         "wb") as previous:
                     previous.write(now.read())
             except OSError:
                 pass
@@ -337,9 +479,15 @@ def check(pid, probe=False):
     found = {"installed": bool(program), "signed_in": None, "version": "", "at": time.time()}
     if program:
         try:
-            version = subprocess.run([program, "--version"], capture_output=True, timeout=CHECK_TIMEOUT)
-            found["version"] = re.sub(r"\s+", " ", version.stdout.decode("utf-8", "replace")).strip()[:60]
-            done = subprocess.run([program] + p["status"], capture_output=True, timeout=CHECK_TIMEOUT,
+            version = subprocess.run([program, "--version"],
+                                     capture_output=True,
+                                     timeout=CHECK_TIMEOUT)
+            found["version"] = re.sub(
+                r"\s+", " ", version.stdout.decode("utf-8", "replace")
+            ).strip()[:60]
+            done = subprocess.run([program] + p["status"],
+                                  capture_output=True,
+                                  timeout=CHECK_TIMEOUT,
                                   cwd=tempfile.gettempdir())
             out = done.stdout.decode("utf-8", "replace")
             if pid == "claude-code":
@@ -368,12 +516,22 @@ def check(pid, probe=False):
 def describe(pid):
     """One provider as the browser sees it. The key itself never leaves this module."""
     p = provider(pid)
-    row = {k: p[k] for k in ("id", "name", "kind", "note", "key_url", "install_url", "signin") if p.get(k)}
+    row = {
+        k: p[k]
+        for k in ("id", "name", "kind", "note", "key_url", "install_url", "signin")
+        if p.get(k)
+    }
     if p["kind"] == "account":
         account = ai_signin.status_chatgpt()
-        row.update(installed=True, signed_in=account["signed_in"], plan_use=account["plan_use"],
-                   email=account["email"], waiting=account["waiting"], signin_error=account["error"],
-                   ready=account["signed_in"] and account["plan_use"], pictures=True, online=True)
+        row.update(installed=True,
+                   signed_in=account["signed_in"],
+                   plan_use=account["plan_use"],
+                   email=account["email"],
+                   waiting=account["waiting"],
+                   signin_error=account["error"],
+                   ready=account["signed_in"] and account["plan_use"],
+                   pictures=True,
+                   online=True)
         return row
     if p["kind"] == "cli":
         seen = _checks.get(pid) or {}
@@ -389,7 +547,8 @@ def describe(pid):
     from_environment = not from_file and bool(os.environ.get(p.get("env") or "", ""))
     row["has_key"] = from_file or from_environment
     row["key_hint"] = entry.get("hint") or ""
-    row["key_store"] = "environment" if from_environment else (entry.get("store") or "file") if from_file else ""
+    row["key_store"] = ("environment" if from_environment else
+                        (entry.get("store") or "file") if from_file else "")
     row["from_environment"] = from_environment
     row["env"] = p.get("env") or ""
     row["lists_models"] = bool(p["models"])
@@ -410,11 +569,14 @@ def describe_all():
 def security():
     """How keys are kept on this computer, for the Connect screen and the docs."""
     vault = ai_vault.describe()
-    return {**vault, "rules": [
-        "A key is sent only to its own service, over an encrypted (https) connection.",
-        "It never reaches this page, a log, an error message or a backup.",
-        "Anyone using Deja Vu1 on your network can use the connected AI, but nobody can read the key back.",
-    ]}
+    return {
+        **vault, "rules": [
+            "A key is sent only to its own service, over an encrypted (https) connection.",
+            "It never reaches this page, a log, an error message or a backup.",
+            "Anyone using Deja Vu1 on your network can use the connected AI, but nobody can read "
+            "the key back.",
+        ]
+    }
 
 
 # ---- talking to a web service -----------------------------------------------
@@ -439,9 +601,11 @@ def _scrub(text, pid):
 def _explain(status, detail, p):
     detail = re.sub(r"\s+", " ", detail)[:300]
     if status in (301, 302, 303, 307, 308):
-        return (f"{p['name']} tried to send Deja Vu1 to a different address ({status}). It didn't follow, so your "
-                "key stays with the address you chose. Check the address")
-    if status in (401, 403) or status == 400 and re.search(r"api.?key|credential|authoriz", detail, re.I):
+        return (
+            f"{p['name']} tried to send Deja Vu1 to a different address ({status}). It didn't "
+            "follow, so your key stays with the address you chose. Check the address")
+    if (status in (401, 403)
+            or status == 400 and re.search(r"api.?key|credential|authoriz", detail, re.I)):
         return f"{p['name']} refused the key ({status}). Check it was copied whole and is still active. {detail}"
     if status == 402:
         return f"{p['name']} says the account has no credit left (402). {detail}"
@@ -474,14 +638,18 @@ def _http(pid, url, payload=None, headers=None, timeout=TIMEOUT):
             body = json.loads(error.read(20000) or b"{}")
             node = body[0] if isinstance(body, list) and body else body
             inner = node.get("error", node) if isinstance(node, dict) else node
-            detail = inner.get("message") or inner.get("detail") or "" if isinstance(inner, dict) else str(inner)
+            detail = (inner.get("message") or inner.get("detail") or ""
+                      if isinstance(inner, dict) else str(inner))
         except (ValueError, AttributeError):
             pass
         raise AIError(_scrub(_explain(error.code, str(detail), p), pid))
     except (urllib.error.URLError, OSError, ValueError) as error:
         reason = getattr(error, "reason", error)
-        where = "Is the program running on this computer?" if p["kind"] in ("local", "custom") else \
-            "Check this computer's internet connection."
+        where = (
+            "Is the program running on this computer?"
+            if p["kind"] in ("local", "custom")
+            else "Check this computer's internet connection."
+        )
         raise AIError(_scrub(f"Couldn't reach {p['name']}: {reason}. {where}", pid))
     try:
         return json.loads(raw)
@@ -500,8 +668,9 @@ def _ready(pid):
     p = provider(pid)
     if p["kind"] == "key" and not _key(pid):
         if _entry(pid):
-            raise AIError(f"The saved key for {p['name']} couldn't be read from {ai_vault.describe()['name']}. "
-                          "Paste it again")
+            raise AIError(
+                f"The saved key for {p['name']} couldn't be read from "
+                f"{ai_vault.describe()['name']}. Paste it again")
         raise AIError(f"No key saved for {p['name']} yet")
     if not _base(pid):
         raise AIError("No address saved for this connection yet")
@@ -510,12 +679,21 @@ def _ready(pid):
 # ---- model lists: read from the service, newest first --------------------------
 
 _models = {}                                 # pid -> {"at": time, "body": {...}}
-_NOT_CHAT = re.compile(r"embed|whisper|tts|image|rerank|moderation|guard|audio|dall|speech|transcri|realtime|"
-                       r"veo|imagen|aqa|sora|video|ocr|voxtral", re.I)
-_NOT_CHAT_TYPES = {"embedding", "embeddings", "image", "video", "audio", "rerank", "moderation", "tts", "stt", "speech"}
+_NOT_CHAT = re.compile(
+    r"embed|whisper|tts|image|rerank|moderation|guard|audio|dall|speech|transcri|realtime|"
+    r"veo|imagen|aqa|sora|video|ocr|voxtral",
+    re.I,
+)
+_NOT_CHAT_TYPES = {
+    "embedding", "embeddings", "image", "video", "audio", "rerank", "moderation", "tts", "stt",
+    "speech"
+}
 # Smaller, older-preview or special-purpose variants: fine to pick, but not the starting suggestion.
-_LESSER = re.compile(r"(?<![a-z])(mini|nano|lite|small|tiny|flash|haiku|instant|\d+b|distill|preview|exp|beta|"
-                     r"latest|vision|search|research|codex|safeguard|legacy|free|turbo|fast|batch)(?![a-z])", re.I)
+_LESSER = re.compile(
+    r"(?<![a-z])(mini|nano|lite|small|tiny|flash|haiku|instant|\d+b|distill|preview|exp|beta|"
+    r"latest|vision|search|research|codex|safeguard|legacy|free|turbo|fast|batch)(?![a-z])",
+    re.I,
+)
 
 
 def _stamp(value):
@@ -561,7 +739,8 @@ def _model_rows(p, body):
         if str(r.get("type") or "").lower() in _NOT_CHAT_TYPES:
             continue
         seen.add(name)
-        label = r.get("display_name") or r.get("displayName") or (r.get("name") if r.get("id") else "") or ""
+        label = (r.get("display_name") or r.get("displayName")
+                 or (r.get("name") if r.get("id") else "") or "")
         row = {"id": name, "label": str(label)[:80] if label and label != name else "",
                "created": _stamp(r.get("released") or r.get("created") or r.get("created_at"))}
         if p.get("prices") and isinstance(r.get("pricing"), dict):
@@ -575,7 +754,8 @@ def _model_rows(p, body):
         out.sort(key=lambda r: (-r["created"], r["id"]))
     else:
         out.sort(key=lambda r: r["id"])
-        out.sort(key=lambda r: _version(r["id"]), reverse=True)      # stable: names stay in order within a version
+        # stable: names stay in order within a version
+        out.sort(key=lambda r: _version(r["id"]), reverse=True)
     return out
 
 
@@ -585,7 +765,8 @@ def _suggest(p, rows):
     if fixed in names:
         return fixed
     if not p.get("prefer"):
-        return ""                  # a host of many makers' models: the owner picks, nothing is guessed
+        # a host of many makers' models: the owner picks, nothing is guessed
+        return ""
     pool = [r for r in rows if re.search(p["prefer"], r["id"], re.I)]
     pool = [r for r in pool if not _LESSER.search(r["id"])] or pool
     if not pool:
@@ -599,16 +780,25 @@ def _codex_models(p):
     if not program:
         return []
     try:
-        done = subprocess.run([program, "debug", "models"], capture_output=True, timeout=CHECK_TIMEOUT,
+        done = subprocess.run([program, "debug", "models"],
+                              capture_output=True,
+                              timeout=CHECK_TIMEOUT,
                               cwd=tempfile.gettempdir())
         body = json.loads(done.stdout.decode("utf-8", "replace"))
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return []
     rows = body.get("models") if isinstance(body, dict) else body
-    listed = [r for r in rows or [] if isinstance(r, dict) and r.get("slug") and r.get("visibility", "list") == "list"]
-    listed.sort(key=lambda r: r.get("priority") if isinstance(r.get("priority"), (int, float)) else 999)
-    return [{"id": str(r["slug"]), "label": re.sub(r"\s+", " ", str(r.get("description") or r.get("display_name") or ""))[:90],
-             "created": 0.0} for r in listed]
+    listed = [
+        r for r in rows or []
+        if isinstance(r, dict) and r.get("slug") and r.get("visibility", "list") == "list"
+    ]
+    listed.sort(
+        key=lambda r: r.get("priority") if isinstance(r.get("priority"), (int, float)) else 999)
+    return [{
+        "id": str(r["slug"]),
+        "label": re.sub(r"\s+", " ", str(r.get("description") or r.get("display_name")
+                                         or ""))[:90], "created": 0.0
+    } for r in listed]
 
 
 def reported_price(pid, model):
@@ -629,16 +819,23 @@ def list_models(pid, refresh=False):
         return cached["body"]
     if p["kind"] == "account":
         rows = _chatgpt_models()
-        body = {"models": [r["id"] for r in rows], "rows": rows, "suggested": "", "optional": True,
-                "note": "Leave it on the first choice unless you want another. The list is the one your ChatGPT account offers."}
+        body = {
+            "models": [r["id"] for r in rows], "rows": rows, "suggested": "", "optional": True,
+            "note": "Leave it on the first choice unless you want another. The list is the one your "
+                    "ChatGPT account offers."
+        }
     elif p["kind"] == "cli":
         if pid == "claude-code":
             rows = [{"id": name, "label": label, "created": 0.0} for name, label in CLAUDE_ALIASES]
             note = "Leave it empty for your plan's usual model. A short name always means the newest model of that family."
         else:
             rows = _codex_models(p)
-            note = "Leave it empty for your plan's usual model." + ("" if rows else " You can also type a model's name.")
-        body = {"models": [r["id"] for r in rows], "rows": rows, "suggested": "", "note": note, "optional": True}
+            note = "Leave it empty for your plan's usual model." + (
+                "" if rows else " You can also type a model's name.")
+        body = {
+            "models": [r["id"] for r in rows], "rows": rows, "suggested": "", "note": note,
+            "optional": True
+        }
     else:
         _ready(pid)
         if not p["models"]:
@@ -686,12 +883,17 @@ def _ask_anthropic(pid, model, system, messages):
     text = "".join(b.get("text", "") for b in body.get("content") or [] if b.get("type") == "text")
     if not text.strip():
         if body.get("stop_reason") == "max_tokens":
-            raise AIError("The model ran out of room before it answered. Ask for something smaller, or pick another model")
+            raise AIError(
+                "The model ran out of room before it answered. Ask for something smaller, or pick "
+                "another model"
+            )
         raise AIError("The model sent an empty answer. Try again")
     usage = body.get("usage") or {}
-    return _reply(text, body.get("model") or model,
-                  _count(usage.get("input_tokens"), usage.get("cache_read_input_tokens"), usage.get("cache_creation_input_tokens")),
-                  _count(usage.get("output_tokens")))
+    return _reply(
+        text,
+        body.get("model") or model,
+        _count(usage.get("input_tokens"), usage.get("cache_read_input_tokens"),
+               usage.get("cache_creation_input_tokens")), _count(usage.get("output_tokens")))
 
 
 def _ask_openai(pid, model, system, messages):
@@ -704,7 +906,8 @@ def _ask_openai(pid, model, system, messages):
             rows.append({"role": m["role"], "content": parts})
         else:
             rows.append({"role": m["role"], "content": m["text"] or "(nothing)"})
-    body = _http(pid, _base(pid) + "/chat/completions", {"model": model, "messages": rows}, _auth(pid))
+    body = _http(pid,
+                 _base(pid) + "/chat/completions", {"model": model, "messages": rows}, _auth(pid))
     try:
         message = body["choices"][0]["message"]
     except (KeyError, IndexError, TypeError):
@@ -737,12 +940,17 @@ def _pictures(messages):
 def _run(p, args, text, folder):
     program = _program(p)
     if not program:
-        raise AIError(f"{p['program']} isn't installed on this computer. Install it, sign in, then try again")
+        raise AIError(
+            f"{p['program']} isn't installed on this computer. Install it, sign in, then try again")
     try:
-        return subprocess.run([program] + args, input=text.encode(), capture_output=True, cwd=folder,
+        return subprocess.run([program] + args,
+                              input=text.encode(),
+                              capture_output=True,
+                              cwd=folder,
                               timeout=CLI_TIMEOUT)
     except subprocess.TimeoutExpired:
-        raise AIError(f"{p['name']} took longer than {CLI_TIMEOUT} seconds, so Deja Vu1 stopped waiting")
+        raise AIError(
+            f"{p['name']} took longer than {CLI_TIMEOUT} seconds, so Deja Vu1 stopped waiting")
     except OSError as error:
         raise AIError(f"Couldn't start {p['program']}: {error}")
 
@@ -769,17 +977,22 @@ def _ask_claude_code(model, system, messages):
         sent = _transcript(messages)
         pictures = _pictures(messages)
         if pictures:
-            parts = [{"type": "image", "source": {"type": "base64", "media_type": mime, "data": b64}}
-                     for mime, b64 in pictures]
+            parts = [{
+                "type": "image", "source": {"type": "base64", "media_type": mime, "data": b64}
+            } for mime, b64 in pictures]
             parts.append({"type": "text", "text": sent})
-            sent = json.dumps({"type": "user", "message": {"role": "user", "content": parts}}) + "\n"
-            args[1:3] = ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"]
+            sent = json.dumps({"type": "user", "message": {"role": "user", "content": parts}
+                               }) + "\n"
+            args[1:3] = [
+                "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"
+            ]
         done = _run(p, args, sent, folder)
     out = done.stdout.decode("utf-8", "replace").strip()
     body = {}
     try:
         body = json.loads(out)
-    except ValueError:                              # one JSON object per line: the last result is the answer
+    # one JSON object per line: the last result is the answer
+    except ValueError:
         for line in reversed(out.splitlines()):
             try:
                 row = json.loads(line)
@@ -788,20 +1001,28 @@ def _ask_claude_code(model, system, messages):
             if isinstance(row, dict) and row.get("type") == "result":
                 body = row
                 break
-    if isinstance(body, list):                      # some versions print every event; the last is the result
-        body = next((row for row in reversed(body) if isinstance(row, dict) and row.get("type") == "result"), {})
+    # some versions print every event; the last is the result
+    if isinstance(body, list):
+        body = next((row for row in reversed(body)
+                     if isinstance(row, dict) and row.get("type") == "result"), {})
     text = body.get("result") if isinstance(body, dict) else None
-    if done.returncode != 0 or body.get("is_error") or not isinstance(text, str) or not text.strip():
-        detail = (text if isinstance(text, str) and text else done.stderr.decode("utf-8", "replace") or out)
+    if (done.returncode != 0 or body.get("is_error") or not isinstance(text, str)
+            or not text.strip()):
+        detail = (text if isinstance(text, str) and text else
+                  done.stderr.decode("utf-8", "replace") or out)
         detail = re.sub(r"\s+", " ", detail).strip()[:300]
-        raise AIError(f"Claude Code didn't answer. Open a terminal, run `{p['signin']}`, then try again. "
-                      f"It said: {detail or 'nothing'}")
+        raise AIError(
+            f"Claude Code didn't answer. Open a terminal, run `{p['signin']}`, then try again. "
+            f"It said: {detail or 'nothing'}")
     usage = body.get("usage") if isinstance(body.get("usage"), dict) else {}
     used = body.get("modelUsage") if isinstance(body.get("modelUsage"), dict) else {}
-    cost = body.get("total_cost_usd") if isinstance(body.get("total_cost_usd"), (int, float)) else None
-    return _reply(text, next(iter(used), model or ""),
-                  _count(usage.get("input_tokens"), usage.get("cache_read_input_tokens"), usage.get("cache_creation_input_tokens")),
-                  _count(usage.get("output_tokens")), cost)
+    cost = (
+        body.get("total_cost_usd") if isinstance(body.get("total_cost_usd"), (int, float)) else None
+    )
+    return _reply(
+        text, next(iter(used), model or ""),
+        _count(usage.get("input_tokens"), usage.get("cache_read_input_tokens"),
+               usage.get("cache_creation_input_tokens")), _count(usage.get("output_tokens")), cost)
 
 
 def _ask_codex(model, system, messages):
@@ -810,7 +1031,10 @@ def _ask_codex(model, system, messages):
         answer = os.path.join(folder, "answer.txt")
         # `codex exec` reads the request from standard input and writes its final answer to the file
         # named by -o. `-s read-only` keeps its own shell from changing anything; the folder is empty.
-        args = ["exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "--color", "never", "-o", answer]
+        args = [
+            "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "--color", "never",
+            "-o", answer
+        ]
         if model:
             args += ["-m", model]
         for index, (mime, b64) in enumerate(_pictures(messages)):
@@ -818,8 +1042,9 @@ def _ask_codex(model, system, messages):
             with open(path, "wb") as handle:
                 handle.write(base64.b64decode(b64))
             args += ["-i", path]
-        done = _run(p, args + ["-"], "Follow these instructions exactly.\n\n" + system + "\n\n---\n\n"
-                    + _transcript(messages), folder)
+        done = _run(
+            p, args + ["-"], "Follow these instructions exactly.\n\n" + system + "\n\n---\n\n"
+            + _transcript(messages), folder)
         text = ""
         try:
             with open(answer, encoding="utf-8", errors="replace") as handle:
@@ -838,14 +1063,18 @@ def _ask_codex(model, system, messages):
 
 CHATGPT_API = "https://api.openai.com/v1"
 _PLAN_LIMIT = {
-    "subscription_sharing_usage_limit_exceeded": "Your ChatGPT plan's allowance for apps is used up for now. It "
-    "comes back when your plan's limit resets; you can see it in ChatGPT, Settings, Usage.",
-    "subscription_sharing_usage_unavailable": "Your ChatGPT plan can't be used by apps right now. Check ChatGPT, "
-    "Settings, Usage, or try again later.",
+    "subscription_sharing_usage_limit_exceeded": "Your ChatGPT plan's allowance for apps is used up "
+                                                 "for now. It comes back when your plan's limit "
+                                                 "resets; you can see it in ChatGPT, Settings, "
+                                                 "Usage.",
+    "subscription_sharing_usage_unavailable": "Your ChatGPT plan can't be used by apps right now. "
+    "Check ChatGPT, Settings, Usage, or try again later.",
     # OpenAI's errors page: 403, plan usage is unavailable for the selected user, workspace or policy. Signing in
     # again doesn't change it, so the words say what does.
-    "subscription_sharing_user_not_eligible": "Your ChatGPT plan, workspace or its settings don't let apps use it, so "
-    "signing in again won't help. A plan or workspace that allows it, or an OpenAI API key, works instead.",
+    "subscription_sharing_user_not_eligible": "Your ChatGPT plan, workspace or its settings don't "
+    "let apps use it, so signing in again won't help. A "
+    "plan or workspace that allows it, or an OpenAI API "
+    "key, works instead.",
 }
 
 
@@ -857,8 +1086,10 @@ def _chatgpt_token():
 
 
 def _chatgpt_open(url, payload=None, timeout=TIMEOUT):
-    request = urllib.request.Request(url, data=json.dumps(payload).encode() if payload is not None else None,
-                                     method="POST" if payload is not None else "GET")
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode() if payload is not None else None,
+        method="POST" if payload is not None else "GET")
     request.add_header("Authorization", "Bearer " + _chatgpt_token())
     request.add_header("Content-Type", "application/json")
     request.add_header("User-Agent", "DejaVu1")
@@ -875,13 +1106,15 @@ def _chatgpt_open(url, payload=None, timeout=TIMEOUT):
         if code in _PLAN_LIMIT:
             raise AIError(_PLAN_LIMIT[code])
         if error.code in (401, 403):
-            raise AIError("ChatGPT didn't accept the sign-in. Press Continue with ChatGPT to sign in again. "
-                          + re.sub(r"\s+", " ", detail)[:200])
+            raise AIError(
+                "ChatGPT didn't accept the sign-in. Press Continue with ChatGPT to sign in again. "
+                + re.sub(r"\s+", " ", detail)[:200])
         raise AIError(_explain(error.code, detail, provider("chatgpt")))
     except (urllib.error.URLError, OSError, ValueError) as error:
-        raise AIError(f"Couldn't reach ChatGPT: {getattr(error, 'reason', error)}. A ChatGPT plan runs on OpenAI's "
-                      "computers, so this computer needs an internet connection for it; a school or work network, or a "
-                      "firewall, may block api.openai.com.")
+        raise AIError(
+            f"Couldn't reach ChatGPT: {getattr(error, 'reason', error)}. A ChatGPT plan runs on "
+            "OpenAI's computers, so this computer needs an internet connection for it; a school or "
+            "work network, or a firewall, may block api.openai.com.")
 
 
 def _chatgpt_models():
@@ -906,24 +1139,32 @@ def _chatgpt_input(messages):
     last = len(messages) - 1
     for i, m in enumerate(messages):
         if m["role"] == "assistant":
-            rows.append({"role": "assistant", "content": [{"type": "output_text", "text": m["text"] or ""}]})
+            rows.append({
+                "role": "assistant", "content": [{"type": "output_text", "text": m["text"] or ""}]
+            })
             continue
         parts = [{"type": "input_text", "text": m["text"] or ""}]
         if i == last:
-            parts += [{"type": "input_image", "image_url": f"data:{mime};base64,{b64}"} for mime, b64 in _pictures(messages)]
+            parts += [{"type": "input_image", "image_url": f"data:{mime};base64,{b64}"}
+                      for mime, b64 in _pictures(messages)]
         rows.append({"role": "user", "content": parts})
     return rows
 
 
 def _ask_chatgpt(model, system, messages):
     """One answer through the Responses API, streamed as OpenAI requires for plan use (store off)."""
-    if not model:                                   # the service's own first choice for this account
+    # the service's own first choice for this account
+    if not model:
         listed = list_models("chatgpt").get("models") or []
         if not listed:
-            raise AIError("Your ChatGPT account lists no models Deja Vu1 can use. Check your plan in ChatGPT.")
+            raise AIError(
+                "Your ChatGPT account lists no models Deja Vu1 can use. Check your plan in ChatGPT."
+            )
         model = listed[0]
-    payload = {"model": model, "instructions": system, "input": _chatgpt_input(messages), "store": False,
-               "stream": True}
+    payload = {
+        "model": model, "instructions": system, "input": _chatgpt_input(messages), "store": False,
+        "stream": True
+    }
     text, usage, used_model, done = [], {}, model or "", False
     with _chatgpt_open(CHATGPT_API + "/responses", payload) as response:
         for raw in response:
@@ -944,15 +1185,22 @@ def _ask_chatgpt(model, system, messages):
                 if kind == "response.failed":
                     error = body.get("error") or {}
                     code = error.get("code") or "unknown_error"
-                    raise AIError(_PLAN_LIMIT.get(code) or f"ChatGPT stopped the answer ({code}). {error.get('message') or ''}".strip())
+                    raise AIError(
+                        _PLAN_LIMIT.get(code)
+                        or f"ChatGPT stopped the answer ({code}). {error.get('message') or ''}".
+                        strip())
                 done = kind == "response.completed" or bool(text)
                 break
             elif kind == "error":
-                raise AIError(f"ChatGPT stopped the answer: {event.get('message') or event.get('code') or 'no reason given'}")
+                raise AIError(
+                    "ChatGPT stopped the answer: "
+                    f"{event.get('message') or event.get('code') or 'no reason given'}"
+                )
     answer = "".join(text).strip()
     if not done or not answer:
         raise AIError("ChatGPT's answer stopped before it finished. Try again.")
-    return _reply(answer, used_model, _count(usage.get("input_tokens")), _count(usage.get("output_tokens")))
+    return _reply(answer, used_model, _count(usage.get("input_tokens")),
+                  _count(usage.get("output_tokens")))
 
 
 # ---- one entry point ---------------------------------------------------------

@@ -38,7 +38,8 @@ class PlateTables(unittest.TestCase):
 
     def test_glue_on_the_textured_plate(self):
         notes = pa.advice(pa.TEXTURED, ["PETG", "PLA", "PCTG"])
-        self.assertEqual([n["row"] for n in notes], ["PETG", "PLA"], "an unlisted material says nothing")
+        self.assertEqual([n["row"] for n in notes], ["PETG", "PLA"],
+                         "an unlisted material says nothing")
         self.assertTrue(notes[0]["glue"])
         self.assertIn("glue stick or liquid glue for PETG", notes[0]["say"])
         self.assertFalse(notes[1]["glue"])
@@ -76,7 +77,8 @@ class PlateTables(unittest.TestCase):
         control_safety.set_plate(pa.GRAPHIC, "u1-b")
         self.assertEqual(control_safety.get_plate("u1-a"), pa.SMOOTH)
         self.assertEqual(control_safety.get_plate("u1-b"), pa.GRAPHIC)
-        self.assertEqual(control_safety.get_plate("u1-new"), pa.GRAPHIC, "the last one chosen is the default")
+        self.assertEqual(control_safety.get_plate("u1-new"), pa.GRAPHIC,
+                         "the last one chosen is the default")
         with self.assertRaises(ValueError):
             control_safety.set_plate("glass", "u1-a")
 
@@ -90,13 +92,16 @@ class PlateTables(unittest.TestCase):
 
 
 class SpoolTags(unittest.TestCase):
-    RECORD = {"VENDOR": "Snapmaker", "MAIN_TYPE": "PLA", "SUB_TYPE": "SnapSpeed", "RGB_1": 0xF26A1B, "ALPHA": 255,
-              "HOTEND_MIN_TEMP": 190, "HOTEND_MAX_TEMP": 230, "BED_TEMP": 60, "WEIGHT": 1000, "DIAMETER": 175,
-              "CARD_UID": [4, 161, 178, 195], "OFFICIAL": True}
+    RECORD = {
+        "VENDOR": "Snapmaker", "MAIN_TYPE": "PLA", "SUB_TYPE": "SnapSpeed", "RGB_1": 0xF26A1B,
+        "ALPHA": 255, "HOTEND_MIN_TEMP": 190, "HOTEND_MAX_TEMP": 230, "BED_TEMP": 60,
+        "WEIGHT": 1000, "DIAMETER": 175, "CARD_UID": [4, 161, 178, 195], "OFFICIAL": True
+    }
 
     def test_a_tag_record(self):
         tag = spool_tags.from_tag(self.RECORD)
-        self.assertEqual((tag["vendor"], tag["type"], tag["sub_type"]), ("Snapmaker", "PLA", "SnapSpeed"))
+        self.assertEqual((tag["vendor"], tag["type"], tag["sub_type"]),
+                         ("Snapmaker", "PLA", "SnapSpeed"))
         self.assertEqual(tag["colours"], ["#f26a1b"])
         self.assertEqual((tag["nozzle_min_c"], tag["nozzle_max_c"], tag["bed_c"]), (190, 230, 60))
         self.assertEqual(tag["weight_g"], 1000)
@@ -111,8 +116,10 @@ class SpoolTags(unittest.TestCase):
         self.assertIsNone(tag["vendor"])
 
     def test_hostile_values_are_dropped(self):
-        tag = spool_tags.from_tag({"VENDOR": "<script>x</script>", "MAIN_TYPE": "PLA", "RGB_1": -5, "WEIGHT": True,
-                                   "HOTEND_MIN_TEMP": 99999, "BED_TEMP": float("nan")})
+        tag = spool_tags.from_tag({
+            "VENDOR": "<script>x</script>", "MAIN_TYPE": "PLA", "RGB_1": -5, "WEIGHT": True,
+            "HOTEND_MIN_TEMP": 99999, "BED_TEMP": float("nan")
+        })
         self.assertIsNone(tag["vendor"])
         self.assertEqual(tag["colours"], [])
         self.assertIsNone(tag["weight_g"])
@@ -120,22 +127,34 @@ class SpoolTags(unittest.TestCase):
         self.assertIsNone(tag["bed_c"])
 
     def test_heads_from_the_printers_objects(self):
-        status = {"filament_detect": {"info": [self.RECORD, {}, {}, {}]},
-                  "print_task_config": {"filament_official": [True, False, False, False],
-                                        "filament_sub_type": ["SnapSpeed", "Basic", "NONE", "NONE"]}}
+        status = {
+            "filament_detect": {"info": [self.RECORD, {}, {}, {}]}, "print_task_config": {
+                "filament_official": [True, False, False, False],
+                "filament_sub_type": ["SnapSpeed", "Basic", "NONE", "NONE"]
+            }
+        }
         heads = spool_tags.for_heads(status)
         self.assertTrue(heads["T0"]["from_tag"])
         self.assertFalse(heads["T1"]["from_tag"])
         self.assertEqual(heads["T1"]["sub_type"], "Basic")
-        self.assertIn("From the spool's tag: Snapmaker PLA SnapSpeed (1000 g spool", spool_tags.words(heads["T0"]))
+        self.assertIn("From the spool's tag: Snapmaker PLA SnapSpeed (1000 g spool",
+                      spool_tags.words(heads["T0"]))
         self.assertIn("Set on the printer", spool_tags.words(heads["T1"]))
         self.assertEqual(spool_tags.for_heads({}), {})
 
     def test_the_state_carries_each_heads_tag(self):
-        status = {"print_task_config": {"filament_exist": [True], "filament_type": ["PLA"], "filament_color_rgba": ["F26A1BFF"],
-                                        "filament_official": [True]},
-                  "filament_detect": {"info": [self.RECORD]}, "extruder": {"temperature": 25}}
-        state = translate_state(status, {"printer_id": "p", "name": "U1", "extruders": {"T0": "extruder"}})
+        status = {
+            "print_task_config": {
+                "filament_exist": [True],
+                "filament_type": ["PLA"],
+                "filament_color_rgba": ["F26A1BFF"],
+                "filament_official": [True],
+            },
+            "filament_detect": {"info": [self.RECORD]},
+            "extruder": {"temperature": 25},
+        }
+        state = translate_state(status,
+                                {"printer_id": "p", "name": "U1", "extruders": {"T0": "extruder"}})
         self.assertEqual(state["toolheads"]["T0"]["tag"]["weight_g"], 1000)
 
 
@@ -160,8 +179,10 @@ class LowSpools(unittest.TestCase):
 
     def test_a_print_that_crosses_the_line_says_so_once(self):
         spool = filament_inventory.add_spool("PLA", "Red", "#ff0000", 130, "weighed")
-        job = {"toolheads_used": ["T0"], "filament_type": "PLA", "filament_color_hex": "#ff0000", "filament_used_grams": 40,
-               "filename": "a.gcode"}
+        job = {
+            "toolheads_used": ["T0"], "filament_type": "PLA", "filament_color_hex": "#ff0000",
+            "filament_used_grams": 40, "filename": "a.gcode"
+        }
         first = filament_inventory.deduct_after_print(job)
         self.assertEqual(first["spool_id"], spool["id"])
         self.assertIn("down to about 90 g, under your 100 g line", first["low"])

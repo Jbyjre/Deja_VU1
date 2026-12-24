@@ -44,14 +44,17 @@ class TestTheColourSetup(unittest.TestCase):
         self.assertNotIn("FAIL", self.out)
 
     def test_it_walked_the_whole_journey(self):
-        for line in ("a password with a quote, a backslash, a newline and an accent is written as a TOML string",
-                     "the download is settings.toml with the real password and address",
-                     "the password never reached the server",
-                     "Find the right brightness reaches the Wi-Fi sensor and its answer comes back",
-                     "an orange spool reads as an orange",
-                     "after the gain changes the window says what changed",
-                     "the page connects to the Pico over USB and it says hello",
-                     "sending Wi-Fi details over USB reports the result and never repeats the password"):
+        for line in (
+            "a password with a quote, a backslash, a newline and an accent is written as a TOML "
+            "string",
+            "the download is settings.toml with the real password and address",
+            "the password never reached the server",
+            "Find the right brightness reaches the Wi-Fi sensor and its answer comes back",
+            "an orange spool reads as an orange",
+            "after the gain changes the window says what changed",
+            "the page connects to the Pico over USB and it says hello",
+            "sending Wi-Fi details over USB reports the result and never repeats the password",
+        ):
             self.assertIn(line, self.out)
 
 
@@ -62,7 +65,9 @@ class TestTheSetupIsEasyToFind(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        done = subprocess.run(["node", TOOL, "--only", "entry"], capture_output=True, timeout=300, cwd=ROOT)
+        done = subprocess.run(
+            ["node", TOOL, "--only", "entry"], capture_output=True, timeout=300, cwd=ROOT
+        )
         cls.out = done.stdout.decode("utf-8", "replace") + done.stderr.decode("utf-8", "replace")
         cls.code = done.returncode
 
@@ -71,13 +76,15 @@ class TestTheSetupIsEasyToFind(unittest.TestCase):
         self.assertNotIn("FAIL", self.out)
 
     def test_each_place_that_offers_the_setup_opened_the_window(self):
-        for line in ("the toolbar of the Filament screen offers Set up the colour checker with the module off",
-                     "the toolbar button opens the window, which offers to turn the module on",
-                     "the Right colour loaded? card shows Set up the colour checker with the module off",
-                     "the search bar (Ctrl+K) lists Set up the colour checker",
-                     "choosing it in the search bar opens the window",
-                     "Settings, Optional extras has a Set up button on the colour checker row",
-                     "the Optional extras button opens the window"):
+        for line in (
+                "the toolbar of the Filament screen offers Set up the colour checker with the "
+                "module off",
+                "the toolbar button opens the window, which offers to turn the module on",
+                "the Right colour loaded? card shows Set up the colour checker with the module off",
+                "the search bar (Ctrl+K) lists Set up the colour checker",
+                "choosing it in the search bar opens the window",
+                "Settings, Optional extras has a Set up button on the colour checker row",
+                "the Optional extras button opens the window"):
             self.assertIn(line, self.out)
 
     def test_a_window_closed_and_opened_in_one_go_keeps_refreshing(self):

@@ -20,7 +20,8 @@ STEPS = (
 FILL = 0.55          # seconds a finished step takes to slide its share of the bar in
 STAGGER = 0.22       # steps found done together still fill one after another, so each one shows
 HOLD = 0.45          # a full bar stays this long before the home page
-LONGEST = 20.0       # after this the screen stops waiting and shows the page for a printer that is not answering
+# after this the screen stops waiting and shows the page for a printer that is not answering
+LONGEST = 20.0
 TWIN_STEPS = 64      # positions in one slow swing of the model
 TWIN_PERIOD = 8.0    # seconds for one swing
 
@@ -90,7 +91,8 @@ def head_colours(state):
     return out[:4] or None
 
 
-LIGHT_TEXT, LIGHT_MUTED = (244, 246, 250), (160, 170, 186)    # the twin's studio is dark in every look, so the words are light
+# the twin's studio is dark in every look, so the words are light
+LIGHT_TEXT, LIGHT_MUTED = (244, 246, 250), (160, 170, 186)
 
 
 def draw(cv, colours, state, marks, now, start, version="", moving=True):

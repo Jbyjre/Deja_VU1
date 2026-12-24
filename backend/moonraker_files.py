@@ -28,14 +28,16 @@ SCREEN_LOOKS = "config/dejavu1/looks"
 DB_NAMESPACE = "dejavu1"          # Moonraker database namespace for the screen's looks and asks
 MAX_DB_LOOKS = 40
 MAX_PICTURE = 2 * 1024 * 1024
-PICTURE_KEPT_S = 300           # a picture is asked for again after this long (a replaced file shows its new picture)
+# a picture is asked for again after this long (a replaced file shows its new picture)
+PICTURE_KEPT_S = 300
 NO_PICTURE_KEPT_S = 90         # a file with none is asked about again sooner
 PICTURES_KEPT = 150
 
 
 def _in_use_words(verb):
-    return (f"The printer is running that file right now, so it can't be {verb} until the print ends. "
-            "Deja Vu1 leaves it alone")
+    return (
+        f"The printer is running that file right now, so it can't be {verb} until the print ends. "
+        "Deja Vu1 leaves it alone")
 
 
 class PrinterFiles:
@@ -61,9 +63,13 @@ class PrinterFiles:
         if old not in have:
             raise ValueError("The printer no longer has that file. Refresh the list")
         if new in have:
-            raise ValueError(f"The printer already has a file called {new.rpartition('/')[2]}. Pick another name")
+            raise ValueError(
+                f"The printer already has a file called {new.rpartition('/')[2]}. Pick another name"
+            )
         try:
-            self.http.request("POST", "/server/files/move", body={"source": f"{ROOT}/{old}", "dest": f"{ROOT}/{new}"})
+            self.http.request("POST",
+                              "/server/files/move",
+                              body={"source": f"{ROOT}/{old}", "dest": f"{ROOT}/{new}"})
         except PrinterRefused as exc:
             raise self._refusal(exc, "renamed") from None
         return new
@@ -80,7 +86,8 @@ class PrinterFiles:
     def _db_get(self, key):
         """A value Deja Vu1 keeps in the printer's database, or None when there is none yet."""
         try:
-            reply = self.http.request("GET", "/server/database/item", {"namespace": DB_NAMESPACE, "key": key})
+            reply = self.http.request("GET", "/server/database/item",
+                                      {"namespace": DB_NAMESPACE, "key": key})
         except PrinterRefused as exc:
             if getattr(exc, "status", None) == 404:
                 return None
@@ -89,19 +96,24 @@ class PrinterFiles:
 
     def _db_put(self, key, value, what):
         try:
-            self.http.request("POST", "/server/database/item", body={"namespace": DB_NAMESPACE, "key": key, "value": value})
+            self.http.request("POST",
+                              "/server/database/item",
+                              body={"namespace": DB_NAMESPACE, "key": key, "value": value})
         except PrinterRefused as exc:
             raise PrinterRefused(f"{self.name} didn't keep the {what}: {exc}") from None
 
     def _db_looks(self):
         looks = self._db_get("looks")
-        return {str(k): v for k, v in looks.items() if isinstance(v, str)} if isinstance(looks, dict) else {}
+        return ({str(k): v
+                 for k, v in looks.items()
+                 if isinstance(v, str)} if isinstance(looks, dict) else {})
 
     def screen_look_names(self):
         """The look files the printer holds for Deja Vu1's screen, or [] when it holds none."""
         names = set(self._db_looks())
         try:
-            reply = self.http.request("GET", "/server/files/directory?path=" + quote(SCREEN_LOOKS) + "&extended=false")
+            reply = self.http.request(
+                "GET", "/server/files/directory?path=" + quote(SCREEN_LOOKS) + "&extended=false")
         except PrinterRefused:
             reply = None
         files = reply.get("files") if isinstance(reply, dict) else None
@@ -115,7 +127,8 @@ class PrinterFiles:
         looks = self._db_looks()
         looks[filename] = text
         if len(looks) > MAX_DB_LOOKS:
-            raise PrinterRefused(f"{self.name} already holds {MAX_DB_LOOKS} looks: remove one first")
+            raise PrinterRefused(
+                f"{self.name} already holds {MAX_DB_LOOKS} looks: remove one first")
         self._log_command("upload", f"screen look {filename}")
         self._db_put("looks", looks, "look")
         return filename
@@ -150,7 +163,9 @@ class PrinterFiles:
         if name not in ("dejavu1-screen.png", "dejavu1-screen.json", "dejavu1-network.log"):
             raise ValueError("Not one of the screen's files")
         try:
-            return self.http.request("GET", "/server/files/logs/" + name, raw=True, timeout=8.0, max_bytes=max_bytes)
+            return self.http.request(
+                "GET", "/server/files/logs/" + name, raw=True, timeout=8.0, max_bytes=max_bytes
+            )
         except PrinterRefused:
             return None
 
@@ -190,10 +205,15 @@ class PrinterFiles:
         if not where:
             return None
         try:
-            return self.http.request("GET", f"/server/files/{ROOT}/" + quote(where), raw=True, timeout=20.0, max_bytes=MAX_PICTURE)
+            return self.http.request("GET",
+                                     f"/server/files/{ROOT}/" + quote(where),
+                                     raw=True,
+                                     timeout=20.0,
+                                     max_bytes=MAX_PICTURE)
         except PrinterRefused:
             return None
 
     def stream_file(self, path, byte_range=None):
         """A context manager for one G-code file, passed on as it arrives (HttpTransport.stream): a download never holds the file in memory."""
-        return self.http.stream(f"/server/files/{ROOT}/" + quote(printer_extras.clean_path(path)), byte_range=byte_range)
+        return self.http.stream(f"/server/files/{ROOT}/" + quote(printer_extras.clean_path(path)),
+                                byte_range=byte_range)

@@ -36,7 +36,8 @@ OTHER_LIMIT = 300         # every other command, per address per window
 MAX_ADDRESSES = 512       # how many addresses are tracked at once (memory stays bounded)
 
 PRINTER_PREFIXES = ("/api/printer/control/", "/api/queue/", "/api/fleet/", "/api/print/")
-NEVER_HELD = ("/api/printer/control/estop", "/api/printer/control/pause", "/api/printer/control/cancel")
+NEVER_HELD = ("/api/printer/control/estop", "/api/printer/control/pause",
+              "/api/printer/control/cancel")
 
 _lock = threading.Lock()
 _seen = {}                # (address, kind) -> deque of times
@@ -54,7 +55,10 @@ def enabled():
 
 def limits():
     """What the Security card shows."""
-    return {"window_seconds": int(WINDOW_SECONDS), "printer": PRINTER_LIMIT, "other": OTHER_LIMIT, "enabled": enabled()}
+    return {
+        "window_seconds": int(WINDOW_SECONDS), "printer": PRINTER_LIMIT, "other": OTHER_LIMIT,
+        "enabled": enabled()
+    }
 
 
 def kind(route):
@@ -96,7 +100,8 @@ def _forget_idle(now):
     """Called with the lock held when too many addresses are tracked: drop the ones with nothing recent."""
     for key in [k for k, t in _seen.items() if not t or now - t[-1] >= WINDOW_SECONDS]:
         del _seen[key]
-    while len(_seen) >= MAX_ADDRESSES:                       # still full: drop the least recently active
+    # still full: drop the least recently active
+    while len(_seen) >= MAX_ADDRESSES:
         del _seen[min(_seen, key=lambda k: _seen[k][-1] if _seen[k] else 0)]
 
 

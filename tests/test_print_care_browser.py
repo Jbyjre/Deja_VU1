@@ -40,7 +40,8 @@ class PrintCareScreens(unittest.TestCase):
 
     def test_both_computer_looks_and_the_phone_were_walked(self):
         for label in ("desktop", "dark desktop", "phone"):
-            for words in ("the rest is saved as a new file", "nothing is said in quiet hours", "a station name is shown as plain text",
+            for words in ("the rest is saved as a new file", "nothing is said in quiet hours",
+                          "a station name is shown as plain text",
                           "other AI apps are off until switched on"):
                 self.assertIn(f"PASS  {label}: {words}", self.out)
 

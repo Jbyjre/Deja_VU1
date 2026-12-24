@@ -41,9 +41,13 @@ def preset_options(checkout):
             raise SystemExit(f"{name} not found in Preset.cpp")
         return re.findall(r'"([^"]+)"', m.group(1))
 
-    return {"process": sorted(set(block("s_Preset_print_options"))),
-            "filament": sorted(set(block("s_Preset_filament_options"))),
-            "machine": sorted(set(block("s_Preset_printer_options") + block("s_Preset_machine_limits_options")))}
+    return {
+        "process": sorted(set(block("s_Preset_print_options"))),
+        "filament": sorted(set(block("s_Preset_filament_options"))),
+        "machine": sorted(
+            set(block("s_Preset_printer_options") + block("s_Preset_machine_limits_options"))
+        ),
+    }
 
 
 def main(checkout):
@@ -74,10 +78,15 @@ def main(checkout):
     for name in index:
         resolve(name)
     visible = {n: p for n, p in cache.items() if str(p.get("instantiation")).lower() == "true"}
-    machines = {n: p for n, p in visible.items() if p["_kind"] == "machine" and p.get("printer_model") == "Snapmaker U1"}
+    machines = {
+        n: p
+        for n, p in visible.items()
+        if p["_kind"] == "machine" and p.get("printer_model") == "Snapmaker U1"
+    }
 
     def keys(kind):
-        return sorted({k for p in cache.values() if p["_kind"] == kind for k in p} - META_KEYS - {"_kind"})
+        return sorted({k for p in cache.values() if p["_kind"] == kind
+                       for k in p} - META_KEYS - {"_kind"})
 
     def compatible(p):
         return sorted(set(p.get("compatible_printers") or []) & set(machines))
@@ -88,17 +97,42 @@ def main(checkout):
     except (OSError, subprocess.CalledProcessError):
         commit = "unknown"
     snapshot = {
-        "source": {"repository": "https://github.com/Snapmaker/OrcaSlicer", "commit": commit,
-                   "vendor_profile_version": vendor.get("version")},
-        "machines": {n: {k: p.get(k) for k in ("printer_model", "printer_variant", "nozzle_diameter",
-                                               "printable_area", "printable_height")}
-                     for n, p in sorted(machines.items())},
-        "processes": {n: {"layer_height": p.get("layer_height"), "compatible_printers": compatible(p)}
-                      for n, p in sorted(visible.items()) if p["_kind"] == "process" and compatible(p)},
-        "filaments": {n: {"filament_type": (p.get("filament_type") or [None])[0],
-                          "compatible_printers": compatible(p)}
-                      for n, p in sorted(visible.items()) if p["_kind"] == "filament" and compatible(p)},
-        "keys": {"process": keys("process"), "filament": keys("filament"), "machine": keys("machine")},
+        "source": {
+            "repository": "https://github.com/Snapmaker/OrcaSlicer",
+            "commit": commit,
+            "vendor_profile_version": vendor.get("version"),
+        },
+        "machines": {
+            n: {
+                k: p.get(k)
+                for k in (
+                    "printer_model",
+                    "printer_variant",
+                    "nozzle_diameter",
+                    "printable_area",
+                    "printable_height",
+                )
+            }
+            for n, p in sorted(machines.items())
+        },
+        "processes": {
+            n: {"layer_height": p.get("layer_height"), "compatible_printers": compatible(p)}
+            for n, p in sorted(visible.items())
+            if p["_kind"] == "process" and compatible(p)
+        },
+        "filaments": {
+            n: {
+                "filament_type": (p.get("filament_type") or [None])[0],
+                "compatible_printers": compatible(p),
+            }
+            for n, p in sorted(visible.items())
+            if p["_kind"] == "filament" and compatible(p)
+        },
+        "keys": {
+            "process": keys("process"),
+            "filament": keys("filament"),
+            "machine": keys("machine"),
+        },
         "options": preset_options(checkout),
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

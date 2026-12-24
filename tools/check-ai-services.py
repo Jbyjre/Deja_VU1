@@ -20,7 +20,8 @@ import sys
 import urllib.error
 import urllib.request
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import ai_providers  # noqa: E402
 
@@ -29,7 +30,9 @@ ALIVE = {200, 400, 401, 402, 403, 405, 422, 429}
 
 def call(url, payload=None):
     data = json.dumps(payload).encode() if payload is not None else None
-    request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "DejaVu1"})
+    request = urllib.request.Request(
+        url, data=data, headers={"Content-Type": "application/json", "User-Agent": "DejaVu1"}
+    )
     try:
         with urllib.request.urlopen(request, timeout=25) as response:
             return response.status, ""
@@ -42,10 +45,12 @@ def call(url, payload=None):
 def check(p):
     base = p["base"]
     chat = base + ("/messages" if p["format"] == "anthropic" else "/chat/completions")
-    chat_code, chat_words = call(chat, {"model": "check", "messages": [{"role": "user", "content": "hi"}]})
+    chat_code, chat_words = call(
+        chat, {"model": "check", "messages": [{"role": "user", "content": "hi"}]})
     models_code, models_words = (None, "")
     if p["models"]:
-        models_code, models_words = call(p["models"] if p["models"].startswith("http") else base + "/" + p["models"])
+        models_code, models_words = call(p["models"] if p["models"].startswith("http") else base
+                                         + "/" + p["models"])
     gone = "decommission" in (chat_words + models_words).lower()
     # A chat address that says "no such model" (404) is alive when the model list beside it answers.
     ok = not gone and (chat_code in ALIVE or (chat_code == 404 and models_code in ALIVE))
@@ -54,7 +59,10 @@ def check(p):
 
 def main():
     wanted = set(sys.argv[1:])
-    services = [p for p in ai_providers.PROVIDERS if p["kind"] == "key" and (not wanted or p["id"] in wanted)]
+    services = [
+        p for p in ai_providers.PROVIDERS
+        if p["kind"] == "key" and (not wanted or p["id"] in wanted)
+    ]
     with concurrent.futures.ThreadPoolExecutor(12) as pool:
         rows = list(pool.map(check, services))
     bad = 0
@@ -62,7 +70,8 @@ def main():
         bad += not ok
         listed = "no list" if models_code is None else f"list {models_code}"
         print(f"{'ok ' if ok else 'BAD'} {pid:<12} chat {chat_code:<3} {listed:<9} {words}")
-    print(f"{len(rows) - bad} of {len(rows)} answered" + ("" if not bad else f"; {bad} need a look"))
+    print(f"{len(rows) - bad} of {len(rows)} answered"
+          + ("" if not bad else f"; {bad} need a look"))
     return 1 if bad else 0
 
 

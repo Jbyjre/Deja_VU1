@@ -12,7 +12,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 
 import calibrate_read as cr  # noqa: E402
 
-PID_REPLY = ["// PID parameters: pid_Kp=22.865 pid_Ki=1.292 pid_Kd=101.178\n// The SAVE_CONFIG command will update the printer config file"]
+PID_REPLY = [
+    "// PID parameters: pid_Kp=22.865 pid_Ki=1.292 pid_Kd=101.178\n"
+    "// The SAVE_CONFIG command will update the printer config file"
+]
 SHAPER_REPLY = [
     "// Fitted shaper 'zv' frequency = 55.8 Hz (vibrations = 4.2%, smoothing ~= 0.062)",
     "// Fitted shaper 'mzv' frequency = 53.4 Hz (vibrations = 1.7%, smoothing ~= 0.121)",
@@ -38,7 +41,8 @@ class TestReadingWhatThePrinterSays(unittest.TestCase):
 
     def test_the_printers_error_lines_are_found_in_order(self):
         said = ["// fine", "!! Heater extruder not heating at expected rate", "!! Second one"]
-        self.assertEqual(cr.errors_in(said), ["Heater extruder not heating at expected rate", "Second one"])
+        self.assertEqual(cr.errors_in(said),
+                         ["Heater extruder not heating at expected rate", "Second one"])
         self.assertEqual(cr.errors_in(["// nothing wrong"]), [])
 
     def test_a_vibration_run_gives_each_axis_its_fits_and_its_pick(self):
@@ -56,13 +60,17 @@ class TestReadingWhatThePrinterSays(unittest.TestCase):
         self.assertTrue(y["default_used"])
         self.assertEqual(y["recommended"], {"type": "mzv", "freq": 80.0})
         self.assertEqual(y["selected"], {"type": "mzv", "freq": 47.5})
-        self.assertIsNone(y["fit_for_selected"])           # the fit was for 80 Hz, not the default in use
+        # the fit was for 80 Hz, not the default in use
+        self.assertIsNone(y["fit_for_selected"])
 
     def test_nothing_said_is_no_axes(self):
         self.assertEqual(cr.parse_shaper(["// ok"]), {})
 
     def test_the_shaper_in_use_comes_from_the_bare_command(self):
-        said = ["// shaper_type_x:mzv shaper_freq_x:54.000 damping_ratio_x:0.100000\n// shaper_type_y:ei shaper_freq_y:47.500 damping_ratio_y:0.100000"]
+        said = [
+            "// shaper_type_x:mzv shaper_freq_x:54.000 damping_ratio_x:0.100000\n"
+            "// shaper_type_y:ei shaper_freq_y:47.500 damping_ratio_y:0.100000"
+        ]
         now = cr.parse_shaper_state(said)
         self.assertEqual(now["x"], {"type": "mzv", "freq": 54.0, "damping": 0.1})
         self.assertEqual(now["y"]["type"], "ei")
@@ -71,7 +79,13 @@ class TestReadingWhatThePrinterSays(unittest.TestCase):
 
 class TestTheConfiguration(unittest.TestCase):
     SETTINGS = {
-        "extruder": {"max_temp": 300.0, "min_temp": 0.0, "control": "pid", "ignore_pid_json": False, "allow_pid_calibrate": True},
+        "extruder": {
+            "max_temp": 300.0,
+            "min_temp": 0.0,
+            "control": "pid",
+            "ignore_pid_json": False,
+            "allow_pid_calibrate": True,
+        },
         "extruder1": {"max_temp": 300.0, "control": "pid", "ignore_pid_json": True},
         "heater_bed": {"max_temp": 120.0, "control": "watermark"},
         "resonance_tester": {"accel_chip": "lis2dw"},
@@ -86,7 +100,8 @@ class TestTheConfiguration(unittest.TestCase):
         self.assertTrue(facts["has_tester"])
         self.assertEqual(facts["accel_chip"], "lis2dw")
         self.assertTrue(facts["has_shaper"])
-        self.assertEqual(sorted(facts), ["accel_chip", "has_shaper", "has_tester", "heaters", "read"])
+        self.assertEqual(sorted(facts),
+                         ["accel_chip", "has_shaper", "has_tester", "heaters", "read"])
 
     def test_a_missing_configuration_claims_nothing(self):
         facts = cr.settings_facts(None)
@@ -103,16 +118,29 @@ class TestTheConfiguration(unittest.TestCase):
     def test_whether_the_printer_keeps_a_result_itself(self):
         facts = cr.settings_facts(self.SETTINGS)["heaters"]
         self.assertIs(cr.pid_kept(facts["extruder"]), True)
-        self.assertIs(cr.pid_kept(facts["extruder1"]), False)      # its saved file is switched off: the result would wait for SAVE_CONFIG
-        self.assertIs(cr.pid_kept(facts["heater_bed"]), None)      # no ignore_pid_json: the printer does not say
+        # its saved file is switched off: the result would wait for SAVE_CONFIG
+        self.assertIs(cr.pid_kept(facts["extruder1"]), False)
+        # no ignore_pid_json: the printer does not say
+        self.assertIs(cr.pid_kept(facts["heater_bed"]), None)
         self.assertIsNone(cr.pid_kept(None))
 
 
 class TestTheCardsReading(unittest.TestCase):
     def reading(self, **over):
         status = {
-            "extruder": {"temperature": 25.0, "target": 0.0, "extruder_offset": [0, 0, 0], "pressure_advance": 0.04, "smooth_time": 0.04},
-            "extruder1": {"temperature": 26.0, "target": 0.0, "extruder_offset": [0.12, -0.34, 0.05], "pressure_advance": None},
+            "extruder": {
+                "temperature": 25.0,
+                "target": 0.0,
+                "extruder_offset": [0, 0, 0],
+                "pressure_advance": 0.04,
+                "smooth_time": 0.04,
+            },
+            "extruder1": {
+                "temperature": 26.0,
+                "target": 0.0,
+                "extruder_offset": [0.12, -0.34, 0.05],
+                "pressure_advance": None,
+            },
             "heater_bed": {"temperature": 23.0, "target": 0.0},
             "machine_state_manager": {"main_state": 0},
             "extruder_offset_calibration": {"calibration_step": "idle"},
@@ -120,17 +148,21 @@ class TestTheCardsReading(unittest.TestCase):
         }
         status.update(over)
         facts = cr.settings_facts(TestTheConfiguration.SETTINGS)
-        return cr.build_reading({"T0": "extruder", "T1": "extruder1"}, status, facts, {"PID_CALIBRATE", "SHAPER_CALIBRATE"}, True)
+        return cr.build_reading({"T0": "extruder", "T1": "extruder1"}, status, facts,
+                                {"PID_CALIBRATE", "SHAPER_CALIBRATE"}, True)
 
     def test_each_head_carries_its_own_figures(self):
         reading = self.reading()
         self.assertTrue(reading["u1"])
         t0, t1 = reading["heads"]
-        self.assertEqual((t0["head"], t0["heater"], t0["offset"], t0["pressure_advance"]), ("T0", "extruder", [0.0, 0.0, 0.0], 0.04))
+        self.assertEqual((t0["head"], t0["heater"], t0["offset"], t0["pressure_advance"]),
+                         ("T0", "extruder", [0.0, 0.0, 0.0], 0.04))
         self.assertEqual(t1["offset"], [0.12, -0.34, 0.05])
         self.assertIsNone(t1["pressure_advance"])                  # not reported: never 0
         self.assertEqual(reading["bed"]["heater"], "heater_bed")
-        self.assertEqual(reading["commands"], {"PID_CALIBRATE": True, "SHAPER_CALIBRATE": True, "SET_INPUT_SHAPER": False})
+        self.assertEqual(
+            reading["commands"],
+            {"PID_CALIBRATE": True, "SHAPER_CALIBRATE": True, "SET_INPUT_SHAPER": False})
 
     def test_a_command_list_that_could_not_be_read_claims_nothing(self):
         facts = cr.settings_facts(TestTheConfiguration.SETTINGS)
@@ -138,7 +170,8 @@ class TestTheCardsReading(unittest.TestCase):
 
     def test_the_printers_own_calibration_states_are_named_in_words(self):
         busy = self.reading(machine_state_manager={"main_state": 5})
-        self.assertEqual((busy["busy"], busy["main_state_words"]), (True, "calibrating the vibration compensation"))
+        self.assertEqual((busy["busy"], busy["main_state_words"]),
+                         (True, "calibrating the vibration compensation"))
         idle = self.reading()
         self.assertEqual((idle["busy"], idle["main_state_words"]), (False, "idle"))
         printing = self.reading(machine_state_manager={"main_state": 1})
@@ -147,8 +180,12 @@ class TestTheCardsReading(unittest.TestCase):
         self.assertIsNone(unknown["busy"])
 
     def test_values_waiting_for_a_save_are_seen(self):
-        waiting = self.reading(configfile={"save_config_pending": True,
-                                           "save_config_pending_items": {"extruder": {"pid_Kp": 20.1, "pid_Ki": 1.1, "pid_Kd": 99.9}}})
+        waiting = self.reading(
+            configfile={
+                "save_config_pending": True, "save_config_pending_items": {
+                    "extruder": {"pid_Kp": 20.1, "pid_Ki": 1.1, "pid_Kd": 99.9}
+                }
+            })
         self.assertTrue(waiting["save_pending"])
         self.assertEqual(waiting["heads"][0]["pid_pending"], {"kp": 20.1, "ki": 1.1, "kd": 99.9})
         self.assertIsNone(waiting["heads"][1]["pid_pending"])

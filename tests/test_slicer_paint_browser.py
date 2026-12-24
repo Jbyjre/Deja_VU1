@@ -42,10 +42,13 @@ class TestSlicerPainting(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_it_walked_the_whole_journey(self):
-        for line in ("a drag on the model paints part of it", "Shift and a drag erases", "Finer triangles splits each triangle in four",
-                     "Turn supports on for this object turns them on", "its triangles carry the colours and the supports",
-                     "the painted plate slices", "that file opens again on two plates with the same names",
-                     "a project with three plates opens on three plates", "390-dark: the support panel fits too"):
+        for line in ("a drag on the model paints part of it", "Shift and a drag erases",
+                     "Finer triangles splits each triangle in four",
+                     "Turn supports on for this object turns them on",
+                     "its triangles carry the colours and the supports", "the painted plate slices",
+                     "that file opens again on two plates with the same names",
+                     "a project with three plates opens on three plates",
+                     "390-dark: the support panel fits too"):
             self.assertIn(line, self.out)
 
 

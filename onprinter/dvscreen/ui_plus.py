@@ -39,8 +39,9 @@ TWEAK_ROWS = (
 TWEAK_KEYS = ("accent",) + tuple(k for k, _l, _c in TWEAK_ROWS)
 
 # Events that can be switched off one by one, and the ones that can flash the printer's light.
-EVENT_WORDS = (("start", "Start"), ("done", "Finish"), ("needs", "Needs you"), ("problem", "Problem"),
-               ("file", "New file"), ("soon", "Stop soon"), ("warm", "Heated"))
+EVENT_WORDS = (("start", "Start"), ("done", "Finish"), ("needs", "Needs you"),
+               ("problem", "Problem"), ("file", "New file"), ("soon", "Stop soon"), ("warm",
+                                                                                     "Heated"))
 FLASH_EVENTS = ("done", "needs", "problem")
 FLASH_STEPS = 6               # off and on three times
 FLASH_GAP_S = 0.45
@@ -100,7 +101,8 @@ class Plus(Tools):
         tw = self.tweaks()
         cv.text(x, y, "Make it yours", self.c("text"), f["b"], maxw=w - 150)
         cv.text_right(x + w, y + 3, "Changes any look", self.c("muted"), "small")
-        lw = 12 + max(font("small").width(t) for t in ("Highlight",) + tuple(t for _k, t, _c in TWEAK_ROWS))
+        lw = 12 + max(
+            font("small").width(t) for t in ("Highlight", ) + tuple(t for _k, t, _c in TWEAK_ROWS))
         yy = y + 30
         cv.text(x, yy + 6, "Highlight", self.c("muted"), "small")
         cx = x + lw + 13
@@ -112,7 +114,8 @@ class Plus(Tools):
                 cv.disc(cx, yy + 13, 13, self.c("text"))
             self.dot(cv, cx, yy + 13, 10, col)
             if value is None:
-                cv.text_center(cx, yy + 6, "L", (0, 0, 0) if luminance(col) > 0.45 else (255, 255, 255), "small")
+                cv.text_center(cx, yy + 6, "L", (0, 0, 0) if luminance(col) > 0.45 else
+                               (255, 255, 255), "small")
             self.hits.append((cx - 15, yy - 2, 30, 30, "tweak", ("accent", value)))
             cx += 34
         yy += 32
@@ -146,11 +149,14 @@ class Plus(Tools):
             for r, row in enumerate(matrix):
                 for c, dark in enumerate(row):
                     if dark:
-                        cv.fill(x + (c + 2) * scale, y + 30 + (r + 2) * scale, scale, scale, (0, 0, 0))
+                        cv.fill(x + (c + 2) * scale, y + 30 + (r + 2) * scale, scale, scale,
+                                (0, 0, 0))
             tx = x + size + 14
-        steps = ("Scan the code and give the guide to ChatGPT, Claude, Gemini or any AI, with your idea.",
-                 "It answers with one small file. Open it in Deja Vu1 (Printer screen, Open a file) to check it.",
-                 "Send it to the printer from there. It shows here under Choose looks, marked Your AI.")
+        steps = (
+            "Scan the code and give the guide to ChatGPT, Claude, Gemini or any AI, with your idea.",
+            "It answers with one small file. Open it in Deja Vu1 (Printer screen, Open a file) to "
+            "check it.",
+            "Send it to the printer from there. It shows here under Choose looks, marked Your AI.")
         yy = y + 30
         for i, step in enumerate(steps):
             cv.text(tx, yy, "%d" % (i + 1), self.c("accent"), f["s"])
@@ -188,9 +194,10 @@ class Plus(Tools):
         cv.text(x, y, "Speaker and alerts", self.c("text"), f["b"], maxw=w)
         colour = self.c("ok") if found else self.c("warn")
         self.dot(cv, x + 6, y + 36, 6, colour)
-        words = ("A speaker is plugged in. Tunes play on the events switched on below." if found else
-                 "No speaker found. The U1 has no speaker of its own, so plug a USB sound adapter with a small "
-                 "speaker into a USB port, then press Check again.")
+        words = (
+            "A speaker is plugged in. Tunes play on the events switched on below." if found else
+            "No speaker found. The U1 has no speaker of its own, so plug a USB sound adapter with a "
+            "small speaker into a USB port, then press Check again.")
         yy = cv.paragraph(x + 18, y + 28, words, self.c("text"), w - 18, f["s"], max_lines=3) + 6
         cv.text(x, yy + 5, "Alerts for", self.c("muted"), "small")
         lw = 12 + font("small").width("Alerts for")
@@ -200,15 +207,17 @@ class Plus(Tools):
         for i, (event, label) in enumerate(EVENT_WORDS):
             r, col = divmod(i, cols)
             on = event not in muted
-            self.button(cv, x + lw + col * (cw + 6), yy + r * 32, cw, 27, label, "mute_event", event,
-                        "selected" if on else "normal", "small")
+            self.button(cv, x + lw + col * (cw + 6), yy + r * 32, cw, 27, label, "mute_event",
+                        event, "selected" if on else "normal", "small")
         yy += 32 * -(-len(EVENT_WORDS) // cols) + 4   # under the last row, however many there are
         cw = (w - lw - 2 * 6) / 3
         cv.text(x, yy + 5, "Light", self.c("muted"), "small")
         flash = bool(self.settings.get("flash_light"))
-        self.button(cv, x + lw, yy, 2 * cw + 6, 27, "Flash it on finish and problems", "flash_light", not flash,
-                    "selected" if flash else "normal", "small")
-        self.button(cv, x + lw + 2 * (cw + 6), yy, cw, 27, "Flash now", "flash_now", None, fontname="small")
+        self.button(cv, x + lw, yy, 2 * cw + 6, 27, "Flash it on finish and problems",
+                    "flash_light", not flash, "selected" if flash else "normal", "small")
+        self.button(
+            cv, x + lw + 2 * (cw + 6), yy, cw, 27, "Flash now", "flash_now", None, fontname="small"
+        )
         by = self.h - 62
         bw = (w - 16) / 3
         self.button(cv, x, by, bw, 40, "Check again", "speaker_check", None)
@@ -226,11 +235,16 @@ class Plus(Tools):
             self.say("%s is already in the queue." % nice_name(name), 3)
             return
         if len(q) >= QUEUE_MAX:
-            self.say("The queue holds %d files. Print or remove one first." % QUEUE_MAX, 4, bad=True)
+            self.say(
+                "The queue holds %d files. Print or remove one first." % QUEUE_MAX, 4, bad=True
+            )
             return
         self.settings.set("queue", q + [name])
-        self.say("%s is number %d in the queue. You start it after clearing the plate." % (nice_name(name),
-                                                                                          len(q) + 1), 5)
+        self.say(
+            "%s is number %d in the queue. You start it after clearing the plate."
+            % (nice_name(name), len(q) + 1),
+            5,
+        )
 
     def queue_remove(self, name):
         self.settings.set("queue", [p for p in self.queue() if p != name])
@@ -248,7 +262,9 @@ class Plus(Tools):
         if not q:
             self.overlay = None
             return
-        under = mix(self.c("wall_top"), self.c("panel"), min(0.25, float(self.look["panel_alpha"]) * 1.5))
+        under = mix(self.c("wall_top"), self.c("panel"),
+                    min(0.25,
+                        float(self.look["panel_alpha"]) * 1.5))
         pic = self.picture(q[0], 84, under) if hasattr(self, "picture") else None
         if pic:
             cv.blit(pic, x + w - pic[0], y)
@@ -256,14 +272,26 @@ class Plus(Tools):
         cv.text(x, y, "Up next", self.c("accent"), f["s"])
         cv.text(x, y + font(f["s"]).line + 2, nice_name(q[0]), self.c("text"), f["t"], maxw=w)
         yy = y + font(f["s"]).line + font(f["t"]).line + 10
-        yy = cv.paragraph(x, yy, "Take the finished print off and check the plate is clean, then start it. "
-                          "Nothing starts by itself.", self.c("muted"), w, f["s"], max_lines=3)
+        yy = cv.paragraph(
+            x,
+            yy, "Take the finished print off and check the plate is clean, then start it. "
+            "Nothing starts by itself.",
+            self.c("muted"),
+            w,
+            f["s"],
+            max_lines=3)
         if len(q) > 1:
-            cv.text(x, yy + 4, "Then %d more in the queue." % (len(q) - 1), self.c("muted"), f["s"], maxw=w)
+            cv.text(x,
+                    yy + 4,
+                    "Then %d more in the queue." % (len(q) - 1),
+                    self.c("muted"),
+                    f["s"],
+                    maxw=w)
         w = self.w - 2 * 24 - 24
         by = self.h - 24 - 54
         bw = (w - 16) / 3
-        self.button(cv, x, by, bw, 42, "Plate's clear, start", "queue_start", q[0], "accent", "small")
+        self.button(cv, x, by, bw, 42, "Plate's clear, start", "queue_start", q[0], "accent",
+                    "small")
         self.button(cv, x + bw + 8, by, bw, 42, "Take it out", "queue_drop", q[0])
         self.button(cv, x + 2 * (bw + 8), by, bw, 42, "Later", "close")
 
@@ -274,25 +302,31 @@ class Plus(Tools):
         cv.text(x, y, "Queue", self.c("text"), f["b"])
         cv.text_right(x + w, y + 3, "%d of %d" % (len(q), QUEUE_MAX), self.c("muted"), "small")
         if not q:
-            cv.paragraph(x, y + 34, "Empty. Open a file while the printer is busy and press Print next to line it "
-                         "up. When a print finishes, the screen offers the next one; you start it.",
-                         self.c("muted"), w, f["s"])
+            cv.paragraph(
+                x, y + 34,
+                "Empty. Open a file while the printer is busy and press Print next to line it "
+                "up. When a print finishes, the screen offers the next one; you start it.",
+                self.c("muted"), w, f["s"])
         row = 34
         for i, name in enumerate(q[:5]):
             ry = y + 30 + i * row
             cv.text(x, ry + 7, "%d" % (i + 1), self.c("accent"), f["s"])
             cv.text(x + 22, ry + 7, nice_name(name), self.c("text"), f["s"], maxw=w - 130)
             if i:
-                self.button(cv, x + w - 98, ry + 2, 44, 28, "Up", "queue_up", name, fontname="small")
+                self.button(
+                    cv, x + w - 98, ry + 2, 44, 28, "Up", "queue_up", name, fontname="small"
+                )
             self.button(cv, x + w - 48, ry + 2, 48, 28, "Out", "queue_drop", name, fontname="small")
         if len(q) > 5:
-            cv.text(x + 22, y + 30 + 5 * row + 6, "and %d more" % (len(q) - 5), self.c("muted"), "small")
+            cv.text(x + 22, y + 30 + 5 * row + 6, "and %d more" % (len(q) - 5), self.c("muted"),
+                    "small")
         self.button(cv, x, self.h - 62, w, 40, "Done", "close", None, "accent")
 
     # -- a note for the next person at the printer --------------------------------------------------------------
     def note(self):
         n = self.settings.get("note")
-        if isinstance(n, dict) and n.get("text") in NOTES and self.clock() - float(n.get("when") or 0) < NOTE_KEEP_S:
+        if (isinstance(n, dict) and n.get("text") in NOTES
+                and self.clock() - float(n.get("when") or 0) < NOTE_KEEP_S):
             return n["text"]
         return None
 
@@ -300,14 +334,21 @@ class Plus(Tools):
         f = self.fonts()
         x, y, w = self.sheet(cv)
         cv.text(x, y, "Leave a note on the screen", self.c("text"), f["b"], maxw=w)
-        cv.paragraph(x, y + 26, "It shows on Home for the next person, for up to three days.", self.c("muted"), w,
-                     "small", max_lines=1)
+        cv.paragraph(x,
+                     y + 26,
+                     "It shows on Home for the next person, for up to three days.",
+                     self.c("muted"),
+                     w,
+                     "small",
+                     max_lines=1)
         cur = self.note()
         for i, text in enumerate(NOTES):
-            self.button(cv, x, y + 48 + i * 36, w, 31, text, "note_set", text, "selected" if cur == text else "normal",
-                        "small")
+            self.button(cv, x, y + 48 + i * 36, w, 31, text, "note_set", text,
+                        "selected" if cur == text else "normal", "small")
         by = self.h - 62
-        self.button(cv, x, by, (w - 8) / 2, 40, "Clear the note", "note_set", None, enabled=bool(cur))
+        self.button(
+            cv, x, by, (w - 8) / 2, 40, "Clear the note", "note_set", None, enabled=bool(cur)
+        )
         self.button(cv, x + (w - 8) / 2 + 8, by, (w - 8) / 2, 40, "Done", "close", None, "accent")
 
     def draw_note(self, cv, x, y, w):
@@ -326,7 +367,8 @@ class Plus(Tools):
     def extra_controls(self, busy):
         q = self.queue()
         items = [("Leave a note", "note", "note", None, "normal", None),
-                 ("Queue", "queue", "queue_open", None, "normal", ("%d waiting" % len(q)) if q else "Empty")]
+                 ("Queue", "queue", "queue_open", None, "normal",
+                  ("%d waiting" % len(q)) if q else "Empty")]
         return items
 
     # -- first start -----------------------------------------------------------------------------------------
@@ -336,15 +378,18 @@ class Plus(Tools):
         x, y, w = self.sheet(cv)
         dots_x = x + w - 3 * 14
         for i in range(3):
-            self.dot(cv, dots_x + i * 14, y + 8, 4, self.c("accent") if i == step else self.c("track"))
+            self.dot(cv, dots_x + i * 14, y + 8, 4,
+                     self.c("accent") if i == step else self.c("track"))
         if step == 0:
             cv.text(x, y, "Hello from Deja Vu1", self.c("text"), f["t"], maxw=w - 50)
             yy = y + font(f["t"]).line + 8
-            for line in ("This is a new screen for your U1. It runs on the printer itself, so you don't need a "
-                         "computer or your phone open.",
-                         "Prints, files, heaters, the light and the printer's own error codes in plain words are "
-                         "all here, " + ("laid out like Snapmaker's own screen, with more on the Control page's More "
-                                         "tab." if self.stocky() else "with five tabs along the bottom.")):
+            for line in (
+                    "This is a new screen for your U1. It runs on the printer itself, so you don't "
+                    "need a computer or your phone open.",
+                    "Prints, files, heaters, the light and the printer's own error codes in plain "
+                    "words are all here, " +
+                ("laid out like Snapmaker's own screen, with more on the Control page's More "
+                 "tab." if self.stocky() else "with five tabs along the bottom.")):
                 yy = cv.paragraph(x, yy, line, self.c("text"), w, f["s"]) + 6
             room = self.h - 72 - yy
             if room > 50:
@@ -359,16 +404,25 @@ class Plus(Tools):
             keys = [k for k in ("enhanced", "big", "daylight", "contrast") if k in self.looks]
             tw = (w - 3 * 8) / 4
             for i, key in enumerate(keys):
-                self.look_tile(cv, key, x + i * (tw + 8), y + font(f["t"]).line + 12, tw, 84, "look")
-            cv.paragraph(x, y + font(f["t"]).line + 106, "There are more in Settings, Look, where you can also mix "
-                         "two looks or change the colours.", self.c("muted"), w, f["s"], max_lines=2)
+                self.look_tile(cv, key, x + i * (tw + 8), y + font(f["t"]).line + 12, tw, 84,
+                               "look")
+            cv.paragraph(x,
+                         y + font(f["t"]).line + 106,
+                         "There are more in Settings, Look, where you can also mix "
+                         "two looks or change the colours.",
+                         self.c("muted"),
+                         w,
+                         f["s"],
+                         max_lines=2)
             nxt = "Next"
         else:
             cv.text(x, y, "Your way back", self.c("text"), f["t"], maxw=w - 50)
             yy = y + font(f["t"]).line + 8
-            for line in ("To use Snapmaker's own screen again: Settings, Screen, then Snapmaker's screen.",
-                         "If this screen ever stops answering, hold any corner for 8 seconds and Snapmaker's "
-                         "screen comes back."):
+            for line in (
+                "To use Snapmaker's own screen again: Settings, Screen, then Snapmaker's screen.",
+                "If this screen ever stops answering, hold any corner for 8 seconds and Snapmaker's "
+                "screen comes back.",
+            ):
                 yy = cv.paragraph(x, yy, line, self.c("text"), w, f["s"]) + 6
             nxt = "Start"
         by = self.h - 62
@@ -408,8 +462,10 @@ class Plus(Tools):
         elif action == "speaker_check":
             from . import sound
             self.sounds.speaker = sound.find_speaker()
-            self.say("Speaker found." if self.sounds.speaker else "Still no speaker. Check the plug, then try again.",
-                     4, bad=not self.sounds.speaker)
+            self.say("Speaker found." if self.sounds.speaker else
+                     "Still no speaker. Check the plug, then try again.",
+                     4,
+                     bad=not self.sounds.speaker)
         elif action == "queue_add":
             self.overlay = None
             self.queue_add(arg)

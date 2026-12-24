@@ -28,19 +28,21 @@ _lock = threading.RLock()
 _live = {}          # the newest reading from any colour checker
 _session = None     # the measurement or reference being collected
 _last = None        # what the last finished collection was, for the page to announce
-_page_seen = [0.0]  # when the bench page last asked: a new Wi-Fi sensor is given a head only while it is open
+# when the bench page last asked: a new Wi-Fi sensor is given a head only while it is open
+_page_seen = [0.0]
 _finished = [0]
 
 SKIP = 1              # the first reading after a press may still hold the scene from before it
 DEFAULT_COUNT = 10
 REFERENCE_COUNT = 5
 MAX_COUNT = 30
-QUIET_S = 8           # no reading for this long: the page says so (the sensor sends one about every two seconds)
+# no reading for this long: the page says so (the sensor sends one about every two seconds)
+QUIET_S = 8
 PAGE_OPEN_S = 30
 MAX_MEASUREMENTS = 3000
 MAX_NOTE = 4000
-TAGS = ("Looks right", "Looks wrong", "Too dark", "Too light", "Shiny or glare", "See-through", "It moved",
-        "Held at an angle", "Room light on", "Test again")
+TAGS = ("Looks right", "Looks wrong", "Too dark", "Too light", "Shiny or glare", "See-through",
+        "It moved", "Held at an angle", "Room light on", "Test again")
 HEADS = ("T0", "T1", "T2", "T3")
 KINDS = ("spool", "white", "dark")
 
@@ -62,8 +64,10 @@ def catalogue():
 
 
 def _empty():
-    return {"version": 1, "references": [], "measurements": [], "spools": {}, "custom": [], "general_note": "",
-            "next": 1, "saved_at": None}
+    return {
+        "version": 1, "references": [], "measurements": [], "spools": {}, "custom": [],
+        "general_note": "", "next": 1, "saved_at": None
+    }
 
 
 def load():
@@ -118,7 +122,8 @@ def observe(body, source, printer_id=None):
         return False
     with _lock:
         previous = _live.get("reading")
-        if previous and _live.get("identity") == identity and previous["captured_at"] >= reading["captured_at"]:
+        if (previous and _live.get("identity") == identity
+                and previous["captured_at"] >= reading["captured_at"]):
             return False  # a resend, or one older than what is already here
         if previous and _live.get("source") != source and previous["raw"] == reading["raw"] \
                 and reading["received_at"] - previous["received_at"] < 1.5:
@@ -142,7 +147,8 @@ def _head_of(printer_id, identity):
 
 def _give_a_head(printer_id, identity):
     """While the bench page is open, a new Wi-Fi sensor takes a free head by itself, so its brightness can be set."""
-    if not printer_id or time.monotonic() - _page_seen[0] > PAGE_OPEN_S or not mock_moonraker.is_real(printer_id):
+    if (not printer_id or time.monotonic() - _page_seen[0] > PAGE_OPEN_S
+            or not mock_moonraker.is_real(printer_id)):
         return
     current = companion_sensor.bindings(printer_id)
     channel = (identity["device_id"], identity["channel_id"])
@@ -170,9 +176,16 @@ def _feed(identity, reading, source):
         session["skip"] -= 1
         return
     session["source"] = source
-    session["readings"].append({"captured_at": reading["captured_at"], "received_at": round(reading["received_at"], 2),
-                                "raw": reading["raw"], "settings": reading["settings"],
-                                "flags": reading["quality_flags"], "info": reading["info"]})
+    session["readings"].append(
+        {
+            "captured_at": reading["captured_at"],
+            "received_at": round(reading["received_at"], 2),
+            "raw": reading["raw"],
+            "settings": reading["settings"],
+            "flags": reading["quality_flags"],
+            "info": reading["info"],
+        }
+    )
     if session["kind"] == "spool":
         _keep(session)  # what is here is saved at once, so a closed window loses nothing
     if len(session["readings"]) >= session["want"]:
@@ -183,10 +196,14 @@ def _keep(session):
     data = load()
     entry = next((m for m in data["measurements"] if m["id"] == session["id"]), None)
     if entry is None:
-        entry = {"id": session["id"], "spool": session["spool"], "at": time.time(), "want": session["want"],
-                 "deleted": False, "done": False}
+        entry = {
+            "id": session["id"], "spool": session["spool"], "at": time.time(),
+            "want": session["want"], "deleted": False, "done": False
+        }
         data["measurements"].append(entry)
-    entry.update(readings=session["readings"], identity=session["identity"], source=session["source"])
+    entry.update(readings=session["readings"],
+                 identity=session["identity"],
+                 source=session["source"])
     _save(data)
 
 
@@ -196,8 +213,10 @@ def _finish(discard=False):
     if not session:
         return None
     rows = session["readings"]
-    result = {"kind": session["kind"], "spool": session["spool"], "n": len(rows), "id": session["id"],
-              "discarded": discard or not rows, "warnings": []}
+    result = {
+        "kind": session["kind"], "spool": session["spool"], "n": len(rows), "id": session["id"],
+        "discarded": discard or not rows, "warnings": []
+    }
     if session["kind"] == "spool":
         data = load()
         entry = next((m for m in data["measurements"] if m["id"] == session["id"]), None)
@@ -230,9 +249,11 @@ def _store_reference(session):
     settings = rows[-1]["settings"]
     same = [r for r in rows if sensor_calibration.same_settings(r["settings"], settings)]
     data = load()
-    entry = {"id": _new_id(data, "w" if session["kind"] == "white" else "k"), "kind": session["kind"],
-             "at": time.time(), "raw": mean_raw(same), "settings": settings, "identity": session["identity"],
-             "readings": same, "source": session["source"]}
+    entry = {
+        "id": _new_id(data, "w" if session["kind"] == "white" else "k"), "kind": session["kind"],
+        "at": time.time(), "raw": mean_raw(same), "settings": settings,
+        "identity": session["identity"], "readings": same, "source": session["source"]
+    }
     entry["warnings"] = _reference_warnings(data, entry)
     data["references"].append(entry)
     _save(data)
@@ -244,15 +265,24 @@ def _reference_warnings(data, entry):
     """What to know about a reference that was just kept. It is kept either way."""
     notes = []
     if any("saturated" in r["flags"] for r in entry["readings"]):
-        notes.append("Some of these readings were too bright to count. Press Fix brightness and record white again, "
-                     "or the colours will come out wrong." if entry["kind"] == "white" else
-                     "Some of these readings were too bright for a black reference: is the white card still there?")
-    white = entry if entry["kind"] == "white" else reference_for(data, "white", entry["settings"], entry["identity"])
+        notes.append(
+            "Some of these readings were too bright to count. Press Fix brightness and record white "
+            "again, or the colours will come out wrong." if entry["kind"] == "white" else
+            "Some of these readings were too bright for a black reference: is the white card still "
+            "there?")
+    white = (entry if entry["kind"] == "white" else reference_for(data, "white", entry["settings"],
+                                                                  entry["identity"]))
     try:
-        notes += sensor_calibration.reference_notes(entry["identity"]["sensor_model"], entry["kind"], entry["raw"],
-                                                    entry["settings"], white=white and white["raw"])["notes"]
+        notes += sensor_calibration.reference_notes(
+            entry["identity"]["sensor_model"],
+            entry["kind"],
+            entry["raw"],
+            entry["settings"],
+            white=white and white["raw"],
+        )["notes"]
         if entry["kind"] == "dark" and white:
-            sensor_calibration.colour_from(entry["identity"]["sensor_model"], white["raw"], entry["raw"], white["raw"])
+            sensor_calibration.colour_from(entry["identity"]["sensor_model"], white["raw"],
+                                           entry["raw"], white["raw"])
     except ValueError as error:
         notes.append(str(error))
     return notes
@@ -262,8 +292,9 @@ def _share_with_heads(entry):
     """The same references colour the dashboard's own card for every head this sensor is assigned to."""
     for printer_id, head in companion_sensor.bound_heads(entry["identity"]):
         try:
-            sensor_calibration.record_reference(printer_id, head, entry["identity"], entry["kind"], entry["raw"],
-                                                entry["readings"][-1]["captured_at"], entry["settings"])
+            sensor_calibration.record_reference(printer_id, head, entry["identity"], entry["kind"],
+                                                entry["raw"], entry["readings"][-1]["captured_at"],
+                                                entry["settings"])
         except ValueError:
             pass  # the card keeps what it had; the bench has its own copy
 
@@ -286,7 +317,8 @@ def reference_for_latest(data, kind):
 def _exposure(settings):
     s = settings or {}
     light = 0 if s.get("led") is False else s.get("led_ma", 1)
-    return float(s.get("gain", 1)) * float(light or 1) * (s.get("atime", 0) + 1) * (s.get("astep", 0) + 1)
+    return float(s.get("gain", 1)) * float(light
+                                           or 1) * (s.get("atime", 0) + 1) * (s.get("astep", 0) + 1)
 
 
 def strays(data):
@@ -295,7 +327,8 @@ def strays(data):
     strand is in gives one, and it looks like a wild miss. Only claimed when the counts repeat the spool measured just
     before and the same spool's next measurement is nothing like them, so a true pair of twins is left alone.
     """
-    rows = sorted((m for m in data["measurements"] if m.get("readings") and not m.get("deleted")), key=lambda m: m["at"])
+    rows = sorted((m for m in data["measurements"] if m.get("readings") and not m.get("deleted")),
+                  key=lambda m: m["at"])
     out = {}
     for before, row, after in zip(rows, rows[1:], rows[2:]):
         if row["spool"] == before["spool"] or after["spool"] != row["spool"]:
@@ -322,13 +355,19 @@ def black_for(data, settings, identity, but_not=None):
     if not dark:
         return None
     left_out = strays(data)
-    seen = [mean_raw(m["readings"]) for m in data["measurements"]
-            if m.get("done") and m.get("readings") and not m.get("deleted") and m["id"] not in left_out
-            and m["spool"] != but_not and m["identity"] == identity
-            and sensor_calibration.same_settings(m["readings"][-1]["settings"], settings)]
+    seen = [
+        mean_raw(m["readings"])
+        for m in data["measurements"]
+        if m.get("done") and m.get("readings") and not m.get("deleted") and m["id"] not in left_out
+        and m["spool"] != but_not and m["identity"] == identity
+        and sensor_calibration.same_settings(m["readings"][-1]["settings"], settings)
+    ]
     # The same guard as the live colour check: far below the reference is a light that failed, not a strand.
-    seen = [raw for raw in seen if all(raw.get(name, 0) >= sensor_calibration.LIGHT_OUT * value
-                                       for name, value in dark["raw"].items() if name.lower().startswith("f"))]
+    seen = [
+        raw for raw in seen if all(
+            raw.get(name, 0) >= sensor_calibration.LIGHT_OUT * value
+            for name, value in dark["raw"].items() if name.lower().startswith("f"))
+    ]
     return dict(dark, raw=sensor_calibration.darkest(dark["raw"], seen))
 
 
@@ -362,8 +401,10 @@ def compute(data, raw, settings, identity, black=None):
         span = top.get(name, 0) - floor.get(name, 0)
         if span > 0:
             ratio[name] = round(max(0.0, (value - floor.get(name, 0)) / span), 4)
-    return {"hex": hex_colour, "flags": flags, "ratio": ratio, "approx": approx, "white": white["id"],
-            "dark": dark and dark["id"]}
+    return {
+        "hex": hex_colour, "flags": flags, "ratio": ratio, "approx": approx, "white": white["id"],
+        "dark": dark and dark["id"]
+    }
 
 
 def measurement_view(data, entry, spool, corrected=True):
@@ -380,10 +421,13 @@ def measurement_view(data, entry, spool, corrected=True):
     for reading in readings:
         for flag in reading["flags"]:
             flags[flag] = flags.get(flag, 0) + 1
-    out = {"id": entry["id"], "at": entry["at"], "n": len(readings), "done": entry.get("done", False),
-           "hex": colour.get("hex"), "ratio": colour.get("ratio"), "approx": colour.get("approx", False),
-           "error": colour.get("error"), "raw": raw, "settings": settings, "flags": flags,
-           "source": entry.get("source"), "compare": None, "noise": None}
+    out = {
+        "id": entry["id"], "at": entry["at"], "n": len(readings), "done": entry.get("done", False),
+        "hex": colour.get("hex"), "ratio": colour.get("ratio"),
+        "approx": colour.get("approx",
+                             False), "error": colour.get("error"), "raw": raw, "settings": settings,
+        "flags": flags, "source": entry.get("source"), "compare": None, "noise": None
+    }
     if out["hex"]:
         out["compare"] = bench_colour.compare(out["hex"], spool["hex"])
         out["noise"] = noise(data, readings, entry["identity"], out["hex"], black)
@@ -410,9 +454,11 @@ def _reference_view(data, kind):
     row = rows[-1]
     bands = [value for name, value in row["raw"].items() if name.lower().startswith("f")]
     scale = (row["settings"] or {}).get("full_scale")
-    return {"id": row["id"], "at": row["at"], "n": len(row["readings"]), "settings": row["settings"],
-            "warnings": row.get("warnings", []), "raw": row["raw"],
-            "peak_percent": round(100.0 * max(bands) / scale, 1) if bands and scale else None}
+    return {
+        "id": row["id"], "at": row["at"], "n": len(row["readings"]), "settings": row["settings"],
+        "warnings": row.get("warnings", []), "raw": row["raw"],
+        "peak_percent": round(100.0 * max(bands) / scale, 1) if bands and scale else None
+    }
 
 
 def _session_view():
@@ -420,10 +466,16 @@ def _session_view():
     if not session:
         return None
     since = session["heard"] or session["started"]
-    return {"kind": session["kind"], "spool": session["spool"], "want": session["want"],
-            "got": len(session["readings"]), "settling": session["skip"] > 0,
-            "quiet_s": round(time.monotonic() - since, 1), "quiet": time.monotonic() - since > QUIET_S,
-            "id": session["id"]}
+    return {
+        "kind": session["kind"],
+        "spool": session["spool"],
+        "want": session["want"],
+        "got": len(session["readings"]),
+        "settling": session["skip"] > 0,
+        "quiet_s": round(time.monotonic() - since, 1),
+        "quiet": time.monotonic() - since > QUIET_S,
+        "id": session["id"],
+    }
 
 
 def _live_view(data):
@@ -433,13 +485,26 @@ def _live_view(data):
     identity = _live["identity"]
     colour = compute(data, reading["raw"], reading["settings"], identity) or {}
     whites = [r for r in data["references"] if r["kind"] == "white" and not r.get("deleted")]
-    return {"age_s": round(time.monotonic() - _live["monotonic"], 1), "source": _live["source"],
-            "printer_id": _live.get("printer_id"), "head": _head_of(_live.get("printer_id"), identity),
-            "identity": identity, "captured_at": reading["captured_at"], "raw": reading["raw"],
-            "settings": reading["settings"], "flags": reading["quality_flags"], "info": reading["info"],
-            "hex": colour.get("hex"), "ratio": colour.get("ratio"), "command_result": _live.get("command_result"),
-            "brightness_matches": sensor_calibration.same_settings(whites[-1]["settings"], reading["settings"])
-            if whites else True}
+    return {
+        "age_s": round(time.monotonic() - _live["monotonic"], 1),
+        "source": _live["source"],
+        "printer_id": _live.get("printer_id"),
+        "head": _head_of(_live.get("printer_id"), identity),
+        "identity": identity,
+        "captured_at": reading["captured_at"],
+        "raw": reading["raw"],
+        "settings": reading["settings"],
+        "flags": reading["quality_flags"],
+        "info": reading["info"],
+        "hex": colour.get("hex"),
+        "ratio": colour.get("ratio"),
+        "command_result": _live.get("command_result"),
+        "brightness_matches": sensor_calibration.same_settings(
+            whites[-1]["settings"], reading["settings"]
+        )
+        if whites
+        else True,
+    }
 
 
 def state():
@@ -451,14 +516,19 @@ def state():
         for spool in spools(data):
             views = [measurement_view(data, m, spool) for m in data["measurements"]
                      if m["spool"] == spool["id"] and not m.get("deleted") and m.get("readings")]
-            hidden = sum(1 for m in data["measurements"] if m["spool"] == spool["id"] and m.get("deleted"))
+            hidden = sum(1 for m in data["measurements"]
+                         if m["spool"] == spool["id"] and m.get("deleted"))
             rows.append(dict(spool, measurements=views, hidden=hidden))
-        return {"spools": rows, "references": {k: _reference_view(data, k) for k in ("white", "dark")},
-                "session": _session_view(), "last": _last, "live": _live_view(data), "tags": list(TAGS),
-                "general_note": data["general_note"], "saved_at": data["saved_at"], "quiet_s": QUIET_S,
-                "counts": {"spools": len(rows), "measured": sum(1 for r in rows if r["measurements"]),
-                           "measurements": sum(len(r["measurements"]) for r in rows),
-                           "readings": sum(v["n"] for r in rows for v in r["measurements"])}}
+        return {
+            "spools": rows, "references": {k: _reference_view(data, k) for k in ("white", "dark")
+                                           }, "session": _session_view(), "last": _last,
+            "live": _live_view(data), "tags": list(TAGS), "general_note": data["general_note"],
+            "saved_at": data["saved_at"], "quiet_s": QUIET_S, "counts": {
+                "spools": len(rows), "measured": sum(1 for r in rows if r["measurements"]),
+                "measurements": sum(len(r["measurements"]) for r in rows),
+                "readings": sum(v["n"] for r in rows for v in r["measurements"])
+            }
+        }
 
 
 # -- what the page does ------------------------------------------------------------------------------------------------
@@ -470,7 +540,8 @@ def _object(body):
 
 
 def _text(value, limit, what):
-    if not isinstance(value, str) or len(value) > limit or any(ord(c) < 32 and c not in "\n\t" for c in value):
+    if (not isinstance(value, str) or len(value) > limit
+            or any(ord(c) < 32 and c not in "\n\t" for c in value)):
         raise ValueError("%s: up to %d characters of plain text" % (what, limit))
     return value.strip()
 
@@ -492,7 +563,8 @@ def start(body):
             if not any(s["id"] == spool_id for s in spools(data)):
                 raise ValueError("Pick a spool from the list")
             if len(data["measurements"]) >= MAX_MEASUREMENTS:
-                raise ValueError("The bench file is full. Save the results, then remove old measurements.")
+                raise ValueError(
+                    "The bench file is full. Save the results, then remove old measurements.")
         if _session:
             _finish()
         session_id = None
@@ -500,8 +572,11 @@ def start(body):
             data = load()
             session_id = _new_id(data, "m")
             _save(data)
-        _session = {"kind": kind, "spool": spool_id, "want": count, "skip": SKIP, "readings": [], "identity": None,
-                    "id": session_id, "started": time.monotonic(), "heard": None, "source": None}
+        _session = {
+            "kind": kind, "spool": spool_id, "want": count, "skip": SKIP, "readings": [],
+            "identity": None, "id": session_id, "started": time.monotonic(), "heard": None,
+            "source": None
+        }
         return _session_view()
 
 
@@ -533,7 +608,10 @@ def note(body):
 
 
 def _spool_fields(body):
-    fields = {name: _text(body.get(name, ""), 60, name.capitalize()) for name in ("brand", "material", "name")}
+    fields = {
+        name: _text(body.get(name, ""), 60, name.capitalize())
+        for name in ("brand", "material", "name")
+    }
     if not all(fields.values()):
         raise ValueError("A spool needs a brand, a material and a colour name")
     hex_colour = body.get("hex")
@@ -559,9 +637,18 @@ def spool(body):
             if len(data["custom"]) >= 100:
                 raise ValueError("A hundred added spools is the limit")
             spool_id = _new_id(data, "C")
-            data["custom"].append(dict(_spool_fields(body), id=spool_id, stack="extra", level=len(data["custom"]) + 1,
-                                       shot=100 + len(data["custom"]), source="yours", name_from="you", td=None,
-                                       finish="standard", see_through=False, note=""))
+            data["custom"].append(
+                dict(_spool_fields(body),
+                     id=spool_id,
+                     stack="extra",
+                     level=len(data["custom"]) + 1,
+                     shot=100 + len(data["custom"]),
+                     source="yours",
+                     name_from="you",
+                     td=None,
+                     finish="standard",
+                     see_through=False,
+                     note=""))
         else:
             spool_id = body.get("spool")
             if not any(s["id"] == spool_id for s in spools(data)):
@@ -620,11 +707,14 @@ def command(body):
         printer_id, identity = _live.get("printer_id"), _live.get("identity")
     head = _head_of(printer_id, identity)
     if head is None:
-        raise ValueError("No Wi-Fi colour checker is ready to take a command. Wait for its next reading, or connect "
-                         "it by USB.")
+        raise ValueError(
+            "No Wi-Fi colour checker is ready to take a command. Wait for its next reading, or "
+            "connect it by USB.")
     with mock_moonraker.use_printer(printer_id):
         return companion_sensor.queue_command(dict(body, toolhead=head))
 
 
-POSTS = {"measure": start, "stop": stop, "reading": usb_reading, "note": note, "spool": spool, "delete": delete,
-         "restore": restore_last, "command": command}
+POSTS = {
+    "measure": start, "stop": stop, "reading": usb_reading, "note": note, "spool": spool,
+    "delete": delete, "restore": restore_last, "command": command
+}

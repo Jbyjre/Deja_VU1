@@ -48,7 +48,8 @@ _current_code = None
 _code_expires_at = None
 _failed_attempts = 0
 _lock = threading.Lock()
-_seen = {}                   # device id -> last request, seconds since 1970 (memory only between saves)
+# device id -> last request, seconds since 1970 (memory only between saves)
+_seen = {}
 _seen_saved = 0.0
 
 
@@ -78,8 +79,9 @@ def redeem_code(code, device_name, replaces=None, address=None, agent=None):
     global _current_code, _code_expires_at, _failed_attempts
     with _lock:
         if _current_code is None or _code_expires_at is None:
-            raise ValueError("There's no pairing code waiting - it was already used, or none was made. "
-                             "Show a new one on the device that's already set up")
+            raise ValueError(
+                "There's no pairing code waiting - it was already used, or none was made. "
+                "Show a new one on the device that's already set up")
         if datetime.now() > _code_expires_at:
             raise ValueError("Pairing code has expired")
         if not secrets.compare_digest(str(code or "").strip(), _current_code):
@@ -143,7 +145,10 @@ def mode():
 
 def set_mode(new):
     if new not in MODES:
-        raise ValueError("Choose who may use Deja Vu1: any device, this computer and paired devices, or only this computer")
+        raise ValueError(
+            "Choose who may use Deja Vu1: any device, this computer and paired devices, or only "
+            "this computer"
+        )
     storage.save_json(_ACCESS_PATH, {"mode": new, "require_pairing": new != "anyone"})
     return mode()
 
@@ -170,13 +175,16 @@ def browser_name(agent):
     text = str(agent or "")
     if not text:
         return None
-    system = next((name for key, name in (("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"),
-                                           ("Windows", "Windows"), ("Macintosh", "Mac"), ("Linux", "Linux"),
-                                           ("CrOS", "ChromeOS")) if key in text), None)
+    system = next(
+        (name for key, name in (("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"),
+                                ("Windows", "Windows"), ("Macintosh", "Mac"), ("Linux", "Linux"),
+                                ("CrOS", "ChromeOS")) if key in text), None)
     # Order matters: Edge, Opera and Chrome all say "Chrome"; Chrome and Edge both say "Safari".
-    browser = next((name for key, name in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"),
-                                            ("Chrome/", "Chrome"), ("CriOS/", "Chrome"), ("Safari/", "Safari"),
-                                            ("DejaVu1-sensor/", "Colour checker"), ("Python-urllib", "A script")) if key in text), None)
+    browser = next(
+        (name for key, name in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"),
+                                ("Chrome/", "Chrome"), ("CriOS/", "Chrome"), ("Safari/", "Safari"),
+                                ("DejaVu1-sensor/", "Colour checker"),
+                                ("Python-urllib", "A script")) if key in text), None)
     if browser and system and browser != "Colour checker":
         return f"{browser} on {system}"
     return browser or system or "Unknown browser"

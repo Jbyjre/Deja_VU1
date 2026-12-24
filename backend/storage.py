@@ -62,7 +62,8 @@ def _data_dir():
 DATA_DIR = _data_dir()
 
 
-PREV_MAX_BYTES = 4 * 1024 * 1024       # larger files keep no previous copy (history caches and the like)
+# larger files keep no previous copy (history caches and the like)
+PREV_MAX_BYTES = 4 * 1024 * 1024
 _repairs = []                          # what load_json recovered, newest last (shown in Settings)
 _repairs_lock = threading.Lock()
 
@@ -80,7 +81,9 @@ def repairs():
 
 
 def _note_repair(path, source):
-    entry = {"file": os.path.basename(path), "from": source, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    entry = {
+        "file": os.path.basename(path), "from": source, "at": time.strftime("%Y-%m-%dT%H:%M:%S")
+    }
     with _repairs_lock:
         _repairs.append(entry)
         del _repairs[:-20]
@@ -159,8 +162,9 @@ def load_json(path, default):
                 pass
             _note_repair(path, source)
             return data
-        sys.stderr.write(f"  Warning: {os.path.basename(path)} was damaged and no earlier copy was found; "
-                         f"moved it to {os.path.basename(aside)} and started fresh\n")
+        sys.stderr.write(
+            f"  Warning: {os.path.basename(path)} was damaged and no earlier copy was found; "
+            f"moved it to {os.path.basename(aside)} and started fresh\n")
         return default
 
 
@@ -173,7 +177,8 @@ def _keep_previous(path):
             json.load(fh)
         shutil.copyfile(path, prev_path(path))
     except (OSError, ValueError, UnicodeDecodeError):
-        pass                                 # a damaged or missing current file never replaces a good .prev
+        # a damaged or missing current file never replaces a good .prev
+        pass
 
 
 def save_json(path, data, indent=2):

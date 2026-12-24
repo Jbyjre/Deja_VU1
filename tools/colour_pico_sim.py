@@ -37,8 +37,10 @@ FIRMWARE_PATH = os.path.join(ROOT, "hardware", "colour-checker", "code.py")
 LED_SHAPE = (364, 3358, 3096, 3085, 3390, 3601, 2748, 1241)  # the real reading's eight bands
 LED_CLEAR = 11453
 LED_NIR = 443
-HOUSING = 4.0  # an assumption: how much brighter the target is in the holder than in the hand-held reading
-STRAY = 0.02  # an assumption: the share of the white level the sensor sees with nothing in front of it
+# an assumption: how much brighter the target is in the holder than in the hand-held reading
+HOUSING = 4.0
+# an assumption: the share of the white level the sensor sees with nothing in front of it
+STRAY = 0.02
 OFFSET = 3.0  # an assumption: counts the sensor reads in the dark
 
 # Reflectance of each synthetic spool at 415, 445, 480, 515, 555, 590, 630 and 680 nm, then NIR.
@@ -88,7 +90,8 @@ class Clock:
 class SimSensor:
     """The AS7341 as the library shows it, looking at a synthetic spool."""
 
-    private_names = True  # False imitates a newer library that has dropped the helpers the firmware prefers
+    # False imitates a newer library that has dropped the helpers the firmware prefers
+    private_names = True
 
     def __init__(self, i2c, address=0x39, rig=None):
         self.rig = rig
@@ -171,10 +174,18 @@ class SimSensor:
 class Rig:
     """The firmware loaded against stand-in modules, plus the things a test or the command line changes."""
 
-    def __init__(self, real_time=False, spool="white", sensor_present=True, wiring_ok=True, private_names=True,
-                 nvm=True, uid=bytes.fromhex("deadbeef00000001"), network=None):
+    def __init__(self,
+                 real_time=False,
+                 spool="white",
+                 sensor_present=True,
+                 wiring_ok=True,
+                 private_names=True,
+                 nvm=True,
+                 uid=bytes.fromhex("deadbeef00000001"),
+                 network=None):
         self.clock = Clock(real_time)
-        self.network = network if network is not None else {"ssid": "HomeNet", "password": "correct-horse"}
+        self.network = (network if network is not None else
+                        {"ssid": "HomeNet", "password": "correct-horse"})
         self.wifi_up = True  # False imitates the router going away
         self.led_log = []  # every value the board's LED was given, in order
         self.spool = spool
@@ -183,7 +194,8 @@ class Rig:
         self.sensor_present = sensor_present
         self.wiring_ok = wiring_ok
         self.typed = []  # characters the firmware has yet to read
-        self.nvm = nvm if isinstance(nvm, bytearray) else (bytearray(b"\xff" * 4096) if nvm else None)
+        self.nvm = (nvm if isinstance(nvm, bytearray) else
+                    (bytearray(b"\xff" * 4096) if nvm else None))
         self.uid = uid
         self.sensor = None
         rig = self
@@ -214,7 +226,8 @@ class Rig:
         class Gain:
             pass
 
-        for code, name in enumerate(("0_5", "1", "2", "4", "8", "16", "32", "64", "128", "256", "512")):
+        for code, name in enumerate(
+            ("0_5", "1", "2", "4", "8", "16", "32", "64", "128", "256", "512")):
             setattr(Gain, "GAIN_%sX" % name, code)
 
         class Radio:
@@ -229,7 +242,9 @@ class Rig:
             def connected(self):
                 return self._joined and rig.wifi_up
 
-            def connect(self, ssid, password=b"", *, channel=0, bssid=None, timeout=None, network=None):
+            def connect(
+                self, ssid, password=b"", *, channel=0, bssid=None, timeout=None, network=None
+            ):
                 self.attempts.append((ssid, password))
                 net = rig.network
                 if not rig.wifi_up or ssid != net["ssid"] or password != net["password"]:
@@ -280,10 +295,13 @@ class Rig:
             "board": types.SimpleNamespace(GP4="GP4", GP5="GP5", LED="LED"),
             "wifi": types.SimpleNamespace(radio=radio),
             "socketpool": types.SimpleNamespace(SocketPool=SocketPool),
-            "digitalio": types.SimpleNamespace(DigitalInOut=DigitalInOut,
-                                               Direction=types.SimpleNamespace(OUTPUT="output")),
+            "digitalio": types.SimpleNamespace(
+                DigitalInOut=DigitalInOut, Direction=types.SimpleNamespace(OUTPUT="output")
+            ),
             "busio": types.SimpleNamespace(I2C=I2C),
-            "microcontroller": types.SimpleNamespace(cpu=types.SimpleNamespace(uid=self.uid), nvm=self.nvm),
+            "microcontroller": types.SimpleNamespace(
+                cpu=types.SimpleNamespace(uid=self.uid), nvm=self.nvm
+            ),
             "supervisor": types.SimpleNamespace(runtime=Runtime()),
             "adafruit_as7341": types.SimpleNamespace(AS7341=make_sensor, Gain=Gain),
         }
@@ -294,7 +312,8 @@ class Rig:
         spec = importlib.util.spec_from_file_location("dv1_firmware", FIRMWARE_PATH)
         self.firmware = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.firmware)
-        self.firmware.time = self.clock  # the firmware's sleeps and timestamps follow the stand-in clock
+        # the firmware's sleeps and timestamps follow the stand-in clock
+        self.firmware.time = self.clock
         self.checker = self.firmware.Checker()
 
     def close(self):
@@ -314,7 +333,9 @@ class Rig:
 
 
 def command_line():
-    rig = Rig(real_time=True, spool="none", uid=bytes.fromhex(os.environ.get("DV1_SIM_UID", "deadbeef00000001")))
+    rig = Rig(real_time=True,
+              spool="none",
+              uid=bytes.fromhex(os.environ.get("DV1_SIM_UID", "deadbeef00000001")))
     rig.firmware.PERIOD_S = float(os.environ.get("DV1_SIM_PERIOD", "0.6"))
     lock = threading.Lock()
 
@@ -337,8 +358,10 @@ def command_line():
 
     sys.stdin_real = rig._stdin
     threading.Thread(target=feed, daemon=True).start()
-    rig.firmware.print = lambda *args: (sys.stdout.write(" ".join(str(a) for a in args) + "\n"), sys.stdout.flush())
-    print("Deja Vu1 colour checker firmware %s (protocol %d)" % (rig.firmware.FIRMWARE, rig.firmware.PROTOCOL))
+    rig.firmware.print = lambda *args: (sys.stdout.write(" ".join(str(a) for a in args) + "\n"),
+                                        sys.stdout.flush())
+    print("Deja Vu1 colour checker firmware %s (protocol %d)" %
+          (rig.firmware.FIRMWARE, rig.firmware.PROTOCOL))
     rig.checker.hello()
     while True:
         rig.checker.step()

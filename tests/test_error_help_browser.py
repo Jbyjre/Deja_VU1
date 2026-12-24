@@ -40,7 +40,8 @@ class TestTheErrorCodeWindow(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_the_checks_that_matter_ran(self):
-        for words in ("strip: pressing it did not also open", "guide: markup in a guide stays plain text",
+        for words in ("strip: pressing it did not also open",
+                      "guide: markup in a guide stays plain text",
                       "video: the player carries a referrer policy", "phone: no sideways scroll"):
             self.assertIn(words, self.out)
 

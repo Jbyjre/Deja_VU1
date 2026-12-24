@@ -95,8 +95,8 @@ class Style:
         """True when nothing but the wall is drawn where this panel goes (so glass can show the wall through)."""
         key, buf = walls.current(cv, self.look)
         x, y, w, h = int(x), int(y), int(w), int(h)
-        for px, py in ((x + w // 2, y + h // 2), (x + 3, y + 3), (x + w - 4, y + 3), (x + 3, y + h - 4),
-                       (x + w - 4, y + h - 4)):
+        for px, py in ((x + w // 2, y + h // 2), (x + 3, y + 3), (x + w - 4, y + 3),
+                       (x + 3, y + h - 4), (x + w - 4, y + h - 4)):
             if not (0 <= px < cv.w and 0 <= py < cv.h):
                 return False
             o = (py * cv.w + px) * 4
@@ -232,9 +232,11 @@ class Style:
         if back is None or len(back) != len(cv.buf):
             cv.buf[:] = blend_frames(under, cv.buf, 0.25 + e * 0.75)
         elif e < 0.25:
-            cv.buf[:] = blend_frames(under, back, 0.5 + e * 2)      # the page dims to the sheet's backdrop first
+            # the page dims to the sheet's backdrop first
+            cv.buf[:] = blend_frames(under, back, 0.5 + e * 2)
         else:
-            cv.buf[:] = blend_frames(back, cv.buf, (e - 0.1) / 0.9)  # then the sheet rises in over it
+            # then the sheet rises in over it
+            cv.buf[:] = blend_frames(back, cv.buf, (e - 0.1) / 0.9)
 
     def transitioning(self):
         """True while a page slides or a sheet opens, when the screen draws frames quickly."""
@@ -248,13 +250,22 @@ class Style:
         bx, bw = 6, self.w - 12
         br = min(lk["radius"] + 6, (h - 6) // 2)
         if not self.surface(cv, bx, y + 3, bw, h - 6, br):
-            cv.rrect(bx, y + 3, bw, h - 6, br, self.c("panel"), alpha=min(1.0, float(lk["panel_alpha"]) + 0.06),
-                     rim=self.c("rim"), border=self.c("border"))
+            cv.rrect(bx,
+                     y + 3,
+                     bw,
+                     h - 6,
+                     br,
+                     self.c("panel"),
+                     alpha=min(1.0,
+                               float(lk["panel_alpha"]) + 0.06),
+                     rim=self.c("rim"),
+                     border=self.c("border"))
         tw = bw / len(TABS)
         show_icons = self.icon_mode() != "off"
         lf = "body" if self.layout == "big" or lk.get("text_size") == "large" else "small"
         lh = font(lf).line
-        side = show_icons and h < 44           # a short bar puts the icon beside the word, inside the pill
+        # a short bar puts the icon beside the word, inside the pill
+        side = show_icons and h < 44
         isz = 0 if not show_icons else (16 if side else max(14, min(22, h - lh - 16)))
         pill_h = (h - 14) if (side or not show_icons) else isz + 6
         on_key = self.page if not self.overlay else None
@@ -284,10 +295,12 @@ class Style:
             if side:
                 lw = min(font(lf).width(label), pw - isz - 14)
                 left = x + (tw - (isz + 6 + lw)) / 2
-                icons.draw(cv, key, left + isz / 2, top + pill_h / 2, isz, fg, self.phase(4.0) if on else 0.0)
+                icons.draw(cv, key, left + isz / 2, top + pill_h / 2, isz, fg,
+                           self.phase(4.0) if on else 0.0)
                 cv.text(left + isz + 6, top + (pill_h - lh) / 2, label, fg, lf, maxw=lw + 1)
             elif show_icons:
-                icons.draw(cv, key, x + tw / 2, top + pill_h / 2, isz, fg, self.phase(4.0) if on else 0.0)
+                icons.draw(cv, key, x + tw / 2, top + pill_h / 2, isz, fg,
+                           self.phase(4.0) if on else 0.0)
                 cv.text_center(x + tw / 2, top + pill_h + 1, label, word, lf, maxw=tw - 6)
             else:
                 cv.text_center(x + tw / 2, top + (pill_h - lh) / 2, label, fg, lf, maxw=tw - 8)
@@ -347,20 +360,37 @@ class Style:
             base = fill or self.c("panel")
             fill = mix(base, self.c("text"), 0.22)
         if tinted:
-            cv.rrect(x, y, w, h, r, fill, border=mix(fill, fg, 0.45) if kind == "selected" else None)
+            cv.rrect(
+                x, y, w, h, r, fill, border=mix(fill, fg, 0.45) if kind == "selected" else None
+            )
             drawn = True
         else:
-            drawn = self.surface(cv, x, y, w, h, r, tint=fill, strength=0.9 if fill is not None else None,
+            drawn = self.surface(cv,
+                                 x,
+                                 y,
+                                 w,
+                                 h,
+                                 r,
+                                 tint=fill,
+                                 strength=0.9 if fill is not None else None,
                                  rim=fill is None)
         if not drawn:
-            cv.rrect(x, y, w, h, r, fill or self.c("panel"),
-                     alpha=1.0 if fill is not None else min(1.0, float(lk["panel_alpha"]) + 0.08),
-                     rim=self.c("rim") if fill is None else None, border=self.c("border") if fill is None else None)
+            cv.rrect(x,
+                     y,
+                     w,
+                     h,
+                     r,
+                     fill or self.c("panel"),
+                     alpha=1.0 if fill is not None else min(1.0,
+                                                            float(lk["panel_alpha"]) + 0.08),
+                     rim=self.c("rim") if fill is None else None,
+                     border=self.c("border") if fill is None else None)
         lf = self.fonts()["b"]
         if font(lf).width(label) > w - 12:
             lf = "body" if lf not in ("small", "body") else "small"
         lh = font(lf).line
-        if isinstance(sub, tuple):   # longer and shorter ways to say it: the first that fits the tile
+        # longer and shorter ways to say it: the first that fits the tile
+        if isinstance(sub, tuple):
             sub = next((words for words in sub if font("small").width(words) <= w - 10), sub[-1])
         show_icon = icon and self.icon_mode() != "off" and h >= lh + 30
         isz = int(min(30, max(18, h * 0.34))) if show_icon else 0
@@ -403,8 +433,16 @@ class Style:
         lk = self.look
         r = min(lk["radius"] + 2, h // 2)
         if not self.surface(cv, x, y, w, h, r):
-            cv.rrect(x, y, w, h, r, self.c("panel"), alpha=min(1.0, float(lk["panel_alpha"]) + 0.08),
-                     rim=self.c("rim"), border=self.c("border"))
+            cv.rrect(x,
+                     y,
+                     w,
+                     h,
+                     r,
+                     self.c("panel"),
+                     alpha=min(1.0,
+                               float(lk["panel_alpha"]) + 0.08),
+                     rim=self.c("rim"),
+                     border=self.c("border"))
         f = self.fonts()["b"]
         pad = 5
         # In the larger looks a long title leaves the choices too little room: step the words down, title first.
@@ -428,7 +466,8 @@ class Style:
                 fill = self.raised() if on else mix(self.c("panel"), self.c("text"), 0.25)
                 cv.rrect(sx, y + pad, sw, h - 2 * pad, inner_r, fill, alpha=1.0 if on else 0.5)
             elif i and options[i - 1][1] != current:
-                cv.fill(int(sx - pad / 2), int(y + h * 0.3), 1, int(h * 0.4), mix(self.c("muted"), self.c("panel"), 0.4))
+                cv.fill(int(sx - pad / 2), int(y + h * 0.3), 1, int(h * 0.4),
+                        mix(self.c("muted"), self.c("panel"), 0.4))
             cv.text_center(sx + sw / 2, y + (h - font(f).line) / 2, label,
                            self.c("text") if on else self.c("muted"), f, maxw=sw - 6)
             self.hits.append((int(sx), int(y), int(sw), int(h), action, value))
@@ -462,8 +501,15 @@ class Style:
             self.segmented(cv, MARGIN, y + h - GAP - seg_h, w - 2 * MARGIN, seg_h, "Speed",
                            [("80%", 80), ("100%", 100), ("120%", 120)], "speed", cur)
             area_h -= seg_h + GAP
-        self.tile_grid(cv, MARGIN, top, w - 2 * MARGIN, area_h, items, cols,
-                       max_h=110 if self.layout == "big" else 96, min_h=40 if self.layout == "dense" else 48)
+        self.tile_grid(cv,
+                       MARGIN,
+                       top,
+                       w - 2 * MARGIN,
+                       area_h,
+                       items,
+                       cols,
+                       max_h=110 if self.layout == "big" else 96,
+                       min_h=40 if self.layout == "dense" else 48)
 
     def more_below(self, cv, left, y, right):
         """A quiet "drag for more" note, drawn only where it fits between left and right."""

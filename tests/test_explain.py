@@ -13,7 +13,8 @@ SOURCE = (FRONTEND / "explain.js").read_text(encoding="utf-8")
 
 
 def _key(text):
-    text = re.sub(r"<[^>]+>", " ", text).lower().replace("new version available", "").replace("&amp;", " ")
+    text = re.sub(r"<[^>]+>", " ", text).lower().replace("new version available",
+                                                         "").replace("&amp;", " ")
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
 
@@ -34,7 +35,8 @@ class PlainLanguageHelp(unittest.TestCase):
         titles = {_key(t) for t in re.findall(r"<h2[^>]*>(.*?)</h2>", pages, re.S)}
         self.assertGreater(len(HELP_KEYS), 60)
         for key in HELP_KEYS:
-            self.assertIn(key, titles, f"explain.js has a note for “{key}”, but no card has that title")
+            self.assertIn(key, titles,
+                          f"explain.js has a note for “{key}”, but no card has that title")
 
     def test_every_underlined_word_has_a_definition(self):
         for term in re.findall(r"\[\[([^\]|]+)", _block("HELP")):
@@ -44,7 +46,8 @@ class PlainLanguageHelp(unittest.TestCase):
         text = _block("HELP") + _block("GLOSS")
         self.assertNotIn("—", text)
         for word in ("simply", "just", "easily", "seamless", "exactly"):
-            self.assertIsNone(re.search(rf"\b{word}\b", text, re.I), f"filler word “{word}” in the help text")
+            self.assertIsNone(re.search(rf"\b{word}\b", text, re.I),
+                              f"filler word “{word}” in the help text")
 
     def test_the_page_loads_it(self):
         html = (FRONTEND / "index.html").read_text(encoding="utf-8")

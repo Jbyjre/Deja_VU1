@@ -28,9 +28,11 @@ import os
 import threading
 import time
 
-IDLE_MINUTES = 5                 # short on purpose: a laptop with 8 GB should not carry an unused server
+# short on purpose: a laptop with 8 GB should not carry an unused server
+IDLE_MINUTES = 5
 CHECK_EVERY = 30                 # seconds between looks
-PAGE_GRACE = 90                  # a page that polled (no WebSocket) this recently still counts as open
+# a page that polled (no WebSocket) this recently still counts as open
+PAGE_GRACE = 90
 
 _lock = threading.Lock()
 _state = {"last_page": time.monotonic(), "sockets": 0, "since": time.monotonic(), "stopping": False}
@@ -109,12 +111,14 @@ def busy():
     def engine():
         import engine_installer
         with engine_installer._lock:
-            return "the slicing engine install" if engine_installer._job.get("state") == "running" else ""
+            return ("the slicing engine install"
+                    if engine_installer._job.get("state") == "running" else "")
 
     def copies():
         import timelapse
         with timelapse._lock:
-            return "a time-lapse being copied" if any(j.get("state") == "running" for j in timelapse._keeps.values()) else ""
+            return ("a time-lapse being copied" if any(
+                j.get("state") == "running" for j in timelapse._keeps.values()) else "")
 
     def update():
         import app_updates
@@ -139,11 +143,15 @@ def status(now=None):
         quiet_for = 0 if _state["sockets"] else max(0.0, now - _state["last_page"])
         since = _state["since"]
     idle_for = max(0.0, now - since)
-    return {"armed": on, "minutes": minutes(),
-            "started_by_launcher": os.environ.get("DEJAVU_BACKGROUND") == "1",
-            "pages_open": pages_open(now), "quiet_seconds": round(quiet_for),
-            "stops_in_seconds": round(max(0.0, minutes() * 60 - idle_for)) if on and not pages_open(now) else None,
-            "busy": busy() if on else []}
+    return {
+        "armed": on, "minutes": minutes(),
+        "started_by_launcher": os.environ.get("DEJAVU_BACKGROUND") == "1",
+        "pages_open": pages_open(now), "quiet_seconds": round(quiet_for),
+        "stops_in_seconds": round(max(0.0,
+                                      minutes() * 60
+                                      - idle_for)) if on and not pages_open(now) else None,
+        "busy": busy() if on else []
+    }
 
 
 def should_stop(now=None):
@@ -171,7 +179,8 @@ def watch(stop_server, log=None, sleep=time.sleep):
                 if _state["stopping"]:
                     return
                 _state["stopping"] = True
-            say(f"  Stopping by itself: no Deja Vu1 page has been open for {minutes():g} minutes and nothing is "
-                "under way. Open the dashboard or the installed app to start it again.")
+            say(f"  Stopping by itself: no Deja Vu1 page has been open for {minutes():g} minutes "
+                "and nothing is under way. Open the dashboard or the installed app to start it "
+                "again.")
             stop_server()
             return

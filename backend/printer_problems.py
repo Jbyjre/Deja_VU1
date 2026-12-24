@@ -39,12 +39,16 @@ def entry(raw, source):
     """One report as {"code", "level", "message", "raised_at", "source"}, or None when it holds no usable code."""
     if not isinstance(raw, dict) or not raw:
         return None
-    code = error_codes.code_from_numbers(raw.get("level"), raw.get("id"), raw.get("index"), raw.get("code"))
+    code = error_codes.code_from_numbers(raw.get("level"), raw.get("id"), raw.get("index"),
+                                         raw.get("code"))
     if not code:
         return None
     message = raw.get("message")
-    return {"code": code, "level": int(raw["level"]), "message": str(message)[:500] if message else None,
-            "raised_at": _iso(raw.get("timestamp")), "source": source}
+    return {
+        "code": code, "level": int(raw["level"]),
+        "message": str(message)[:500] if message else None, "raised_at": _iso(raw.get("timestamp")),
+        "source": source
+    }
 
 
 def from_text(text, source="message"):
@@ -52,7 +56,10 @@ def from_text(text, source="message"):
     found = []
     for code in error_codes.find_codes(text):
         parsed = error_codes.parse(code)
-        found.append({"code": code, "level": parsed["level"], "message": None, "raised_at": None, "source": source})
+        found.append({
+            "code": code, "level": parsed["level"], "message": None, "raised_at": None,
+            "source": source
+        })
     return found
 
 
@@ -103,8 +110,11 @@ def public(item):
     except Exception:                      # noqa: BLE001 - a missing or damaged table must not hide the code itself
         shown = None
     if not shown:
-        shown = {"code": item["code"], "level": item["level"], "known": False, "title": None, "details": None,
-                 "guide": None, "video": None, "level_name": None, "effect": None, "module_name": None}
+        shown = {
+            "code": item["code"], "level": item["level"], "known": False, "title": None,
+            "details": None, "guide": None, "video": None, "level_name": None, "effect": None,
+            "module_name": None
+        }
     shown = dict(shown)
     shown.pop("source", None)
     shown.pop("sub", None)

@@ -53,15 +53,14 @@ REGISTRY = [
         "id": "maintenance",
         "name": "Maintenance reminders",
         "description": "Tracks nozzle, bed, belt, rail, dock, and fan "
-                        "maintenance from print history.",
+        "maintenance from print history.",
         "status": "ready",
         "default_enabled": True,
     },
     {
         "id": "printer_control",
         "name": "Printer control",
-        "description": "Pause, resume, cancel, set temperatures, home "
-                        "axes, and send G-code.",
+        "description": "Pause, resume, cancel, set temperatures, home axes, and send G-code.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -69,7 +68,7 @@ REGISTRY = [
         "id": "led_status",
         "name": "Dock status rings",
         "description": "WS2812 rings on the dock, or the same state on a WLED "
-                        "strip you already own.",
+        "strip you already own.",
         "status": "hardware_pending",
         "default_enabled": True,
     },
@@ -77,15 +76,16 @@ REGISTRY = [
         "id": "color_check",
         "name": "Right colour loaded?",
         "description": "Checks each loaded filament's colour with a sensor "
-                        "before a print starts. Needs extra hardware.",
+        "before a print starts. Needs extra hardware.",
         "status": "hardware_pending",
         "default_enabled": True,
     },
     {
         "id": "screen_video",
         "name": "Videos on the printer screen",
-        "description": "Plays a YouTube link you send, and Snapmaker's video for an error code (Play here), on the U1's own "
-                        "screen with captions. Needs yt-dlp and FFmpeg on this computer, which fetch the video from YouTube.",
+        "description": "Plays a YouTube link you send, and Snapmaker's video for an error code "
+        "(Play here), on the U1's own screen with captions. Needs yt-dlp and FFmpeg "
+        "on this computer, which fetch the video from YouTube.",
         "status": "ready",
         "default_enabled": False,
     },
@@ -93,7 +93,7 @@ REGISTRY = [
         "id": "notifications",
         "name": "Push notifications",
         "description": "Alerts on print finish/fail via ntfy.sh, Discord, "
-                        "or Telegram. Respects quiet hours.",
+        "or Telegram. Respects quiet hours.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -101,7 +101,7 @@ REGISTRY = [
         "id": "filament_inventory",
         "name": "Filament inventory",
         "description": "Tracks spools on hand, flags files needing a "
-                        "colour you don't have, nudges on idle spools.",
+        "colour you don't have, nudges on idle spools.",
         "status": "optional",
         "default_enabled": True,
     },
@@ -109,7 +109,7 @@ REGISTRY = [
         "id": "sanity_check",
         "name": "Pre-print sanity check",
         "description": "Combines maintenance, dock, and colour status "
-                        "into one verdict before you print.",
+        "into one verdict before you print.",
         "status": "optional",
         "default_enabled": True,
     },
@@ -117,7 +117,7 @@ REGISTRY = [
         "id": "compare",
         "name": "What changed?",
         "description": "Compares the next job against your history and "
-                        "flags likely causes from past failures.",
+        "flags likely causes from past failures.",
         "status": "optional",
         "default_enabled": True,
     },
@@ -125,7 +125,7 @@ REGISTRY = [
         "id": "updates",
         "name": "Update checker",
         "description": "Reads Moonraker's update-status API and flags "
-                        "when Klipper or Moonraker have updates.",
+        "when Klipper or Moonraker have updates.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -133,7 +133,7 @@ REGISTRY = [
         "id": "backup",
         "name": "Config backup",
         "description": "One-click archive of this dashboard's settings "
-                        "and history to a local file.",
+        "and history to a local file.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -141,31 +141,33 @@ REGISTRY = [
         "id": "camera",
         "name": "Camera bridge",
         "description": "Brings the printer's camera feed in, with a "
-                        "watchdog that flags a frozen stream.",
+        "watchdog that flags a frozen stream.",
         "status": "ready",
         "default_enabled": True,
     },
     {
         "id": "layer_check",
         "name": "First layer check",
-        "description": "Looks at the first layer with the printer's camera and says if a colour is wrong, two "
-                        "spools are swapped or plastic is missing. Runs on this computer, with no AI service.",
+        "description": "Looks at the first layer with the printer's camera and says if a colour is "
+        "wrong, two spools are swapped or plastic is missing. Runs on this computer, "
+        "with no AI service.",
         "status": "ready",
         "default_enabled": True,
     },
     {
         "id": "black_box",
         "name": "Black box",
-        "description": "Keeps the last 45 seconds of camera pictures and readings while a print runs, and saves them "
-                        "when it stops, so you can see what happened. Stays on this computer.",
+        "description": "Keeps the last 45 seconds of camera pictures and readings while a print "
+        "runs, and saves them when it stops, so you can see what happened. Stays on "
+        "this computer.",
         "status": "ready",
         "default_enabled": True,
     },
     {
         "id": "sounds",
         "name": "Sounds and radio",
-        "description": "Tunes and spoken words from this device when a print finishes or needs you, and internet "
-                        "radio while you work.",
+        "description": "Tunes and spoken words from this device when a print finishes or needs you, "
+                       "and internet radio while you work.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -173,8 +175,8 @@ REGISTRY = [
         "id": "webrtc_camera",
         "name": "Low-latency camera",
         "description": "Plays the camera with almost no delay. Needs go2rtc, a "
-                        "separate program you install. Falls back to the "
-                        "normal camera if it can't connect.",
+        "separate program you install. Falls back to the "
+        "normal camera if it can't connect.",
         "status": "optional",
         "default_enabled": False,
     },
@@ -182,15 +184,14 @@ REGISTRY = [
         "id": "cost_calculator",
         "name": "Print cost calculator",
         "description": "Prices filament by material and adds electricity, "
-                        "for past jobs and the one currently running.",
+        "for past jobs and the one currently running.",
         "status": "ready",
         "default_enabled": True,
     },
     {
         "id": "wled_bridge",
         "name": "WLED bridge",
-        "description": "Sends the dock ring colours to a WLED light strip "
-                        "you already own.",
+        "description": "Sends the dock ring colours to a WLED light strip you already own.",
         "status": "optional",
         "default_enabled": False,
     },
@@ -198,7 +199,7 @@ REGISTRY = [
         "id": "home_assistant_bridge",
         "name": "Home Assistant bridge",
         "description": "Shows printer state in Home Assistant as sensors. "
-                        "No MQTT broker or custom component needed.",
+        "No MQTT broker or custom component needed.",
         "status": "optional",
         "default_enabled": False,
     },
@@ -206,7 +207,7 @@ REGISTRY = [
         "id": "fleet",
         "name": "Printer fleet",
         "description": "An at-a-glance overview of every printer, and "
-                        "switching the whole dashboard between them.",
+        "switching the whole dashboard between them.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -214,7 +215,7 @@ REGISTRY = [
         "id": "printer_link",
         "name": "Printer connection (Moonraker)",
         "description": "Connects to the printers you add by address, through Moonraker's own "
-                        "HTTP and WebSocket API, and keeps their live state current.",
+        "HTTP and WebSocket API, and keeps their live state current.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -222,8 +223,8 @@ REGISTRY = [
         "id": "fleet_command",
         "name": "Fleet command center",
         "description": "Select several printers and pause, resume, cancel, home or "
-                        "preheat them together; send files between queues; the "
-                        "farm's print history over time.",
+        "preheat them together; send files between queues; the "
+        "farm's print history over time.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -231,7 +232,7 @@ REGISTRY = [
         "id": "file_library",
         "name": "Print file library",
         "description": "Your G-code, 3MF and STL files with thumbnails, a "
-                        "G-code viewer with small edits, and a 3D viewer.",
+        "G-code viewer with small edits, and a 3D viewer.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -239,7 +240,7 @@ REGISTRY = [
         "id": "print_queue",
         "name": "Print queue",
         "description": "Files to print one after another, each checked by "
-                        "the Confirm Print gate before it starts.",
+        "the Confirm Print gate before it starts.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -247,8 +248,8 @@ REGISTRY = [
         "id": "automations",
         "name": "Automations",
         "description": "Local when-this-then-that rules: temperatures, print "
-                        "events, filament and maintenance to alerts, lights, "
-                        "Home Assistant or pause.",
+        "events, filament and maintenance to alerts, lights, "
+        "Home Assistant or pause.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -256,8 +257,8 @@ REGISTRY = [
         "id": "ar_preview",
         "name": "View on your desk (AR)",
         "description": "Places an STL or 3MF model at real size on your desk "
-                        "through the phone camera. Works on Android/WebXR "
-                        "browsers; iOS Safari has no equivalent.",
+        "through the phone camera. Works on Android/WebXR "
+        "browsers; iOS Safari has no equivalent.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -265,7 +266,7 @@ REGISTRY = [
         "id": "converter",
         "name": "3MF converter",
         "description": "Turns MakerWorld and NexPrint projects into Snapmaker "
-                        "Orca projects set up for the U1.",
+        "Orca projects set up for the U1.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -273,7 +274,7 @@ REGISTRY = [
         "id": "timelapse",
         "name": "Time-lapse flipbook",
         "description": "Keeps a camera frame every few layers and plays the "
-                        "print back as a flipbook in the browser.",
+        "print back as a flipbook in the browser.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -281,7 +282,7 @@ REGISTRY = [
         "id": "chamber_climate",
         "name": "Chamber climate",
         "description": "Chamber temperature over the last half hour, where "
-                        "Klipper reports a chamber sensor.",
+        "Klipper reports a chamber sensor.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -289,7 +290,7 @@ REGISTRY = [
         "id": "photo_studio",
         "name": "Photo-to-Print Studio",
         "description": "Turns a photo into a colour-layered relief model from your "
-                        "own filament colours, previewed in 3D and saved to the library.",
+        "own filament colours, previewed in 3D and saved to the library.",
         "status": "ready",
         "default_enabled": True,
     },
@@ -297,7 +298,7 @@ REGISTRY = [
         "id": "auto_print",
         "name": "Slicing",
         "description": "Slices STL and 3MF models with Snapmaker Orca or OrcaSlicer, a separate "
-                        "program you install, and puts the G-code in your library or queue.",
+        "program you install, and puts the G-code in your library or queue.",
         "status": "optional",
         "default_enabled": True,
     },
@@ -305,52 +306,53 @@ REGISTRY = [
         "id": "sandbox",
         "name": "Farm sandbox",
         "description": "A simulated farm of any size with scripted jams, runouts, network "
-                        "drops and wear, to watch the whole dashboard react. Demo data only.",
+        "drops and wear, to watch the whole dashboard react. Demo data only.",
         "status": "ready",
         "default_enabled": True,
     },
     {
         "id": "ai_assistant",
         "name": "AI assistant",
-        "description": "A chat that explains, plans and works the printer inside fixed safety limits, "
-                        "using your own Claude or ChatGPT plan, an API key or a model on this computer.",
+        "description": "A chat that explains, plans and works the printer inside fixed safety "
+        "limits, using your own Claude or ChatGPT plan, an API key or a model on "
+        "this computer.",
         "status": "optional",
         "default_enabled": True,
     },
     {
         "id": "handoff",
         "name": "Continue on another device",
-        "description": "Offers to pick up on your phone exactly where another "
-                        "device left off.",
+        "description": "Offers to pick up on your phone exactly where another device left off.",
         "status": "ready",
         "default_enabled": True,
     },
     {
         "id": "tester",
         "name": "Tester mode",
-        "description": "Off unless you switch it on. While it's on, Deja Vu1 quietly notes errors, slow buttons and "
-                        "what you pressed, on this computer only. Nothing is ever sent. If you want a bug fixed, "
-                        "you save the report and attach it to a GitHub bug report yourself.",
+        "description": "Off unless you switch it on. While it's on, Deja Vu1 quietly notes errors, "
+        "slow buttons and what you pressed, on this computer only. Nothing is ever "
+        "sent. If you want a bug fixed, you save the report and attach it to a "
+        "GitHub bug report yourself.",
         "status": "optional",
         "default_enabled": TESTER_ALWAYS_ON,
     },
     {
         "id": "error_help",
         "name": "Error codes",
-        "description": "Explains the codes the printer reports, in Snapmaker's own words from its wiki, "
-                        "with their troubleshooting guides and videos.",
+        "description": "Explains the codes the printer reports, in Snapmaker's own words from its "
+        "wiki, with their troubleshooting guides and videos.",
         "status": "ready",
         "default_enabled": True,
     },
 ]
 
-EXTRAS = ("auto_print", "webrtc_camera", "led_status", "wled_bridge", "home_assistant_bridge", "color_check",
-          "ai_assistant", "screen_video")
+EXTRAS = ("auto_print", "webrtc_camera", "led_status", "wled_bridge", "home_assistant_bridge",
+          "color_check", "ai_assistant", "screen_video")
 SETTINGS = ("camera", "timelapse", "handoff", "tester")
 for _module in REGISTRY:
-    _module["kind"] = ("extra" if _module["id"] in EXTRAS
-                       else "setting" if _module["id"] in SETTINGS and not (_module["id"] == "tester" and TESTER_ALWAYS_ON)
-                       else "core")
+    _module["kind"] = ("extra"
+                       if _module["id"] in EXTRAS else "setting" if _module["id"] in SETTINGS
+                       and not (_module["id"] == "tester" and TESTER_ALWAYS_ON) else "core")
 
 _BY_ID = {m["id"]: m for m in REGISTRY}
 
@@ -418,7 +420,8 @@ def _effective(module_id, state):
             return forced
     on = state.get(module_id, _BY_ID[module_id]["default_enabled"])
     if on and module_id in _PLUGIN_OWNED:
-        import plugins                  # here: a built-in plugin owns this switch, and safe start turns it off
+        # here: a built-in plugin owns this switch, and safe start turns it off
+        import plugins
         return not plugins.module_blocked(module_id)
     return on
 
@@ -435,11 +438,14 @@ def get_all():
     for module in REGISTRY:
         row = {**module, "enabled": _effective(module["id"], state)}
         if module["id"] == "tester":
-            row["kind"] = "core" if TESTER_ALWAYS_ON else "setting"          # the flag can change at run time (tests do)
+            # the flag can change at run time (tests do)
+            row["kind"] = "core" if TESTER_ALWAYS_ON else "setting"
             if _tester_override() is False:
-                row["locked_off"] = True                                       # DEJAVU_TESTER=0: off for this run
+                # DEJAVU_TESTER=0: off for this run
+                row["locked_off"] = True
         if module["id"] in _PLUGIN_OWNED:
-            row["plugin"] = _PLUGIN_OWNED[module["id"]]                      # switched in Settings, Plugins
+            # switched in Settings, Plugins
+            row["plugin"] = _PLUGIN_OWNED[module["id"]]
         rows.append(row)
     return rows
 
@@ -465,7 +471,8 @@ def set_enabled(module_id, enabled):
         state = _load_state()
         state[module_id] = bool(enabled)
         if module_id == "tester":
-            state["_tester_chosen"] = True       # the person's own choice, kept over the version 4 reset
+            # the person's own choice, kept over the version 4 reset
+            state["_tester_chosen"] = True
         _save_state(state)
     return get_all()
 

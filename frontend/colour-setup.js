@@ -8,8 +8,18 @@
  * sent to Deja Vu1's server. Needs app.js (api, getJSON, postJSON, esc, paint, toast), colour-bridge.js, colour-guide.js and colour-report.js. */
 const ColourSetup = (() => {
   const HEADS = ['T0', 'T1', 'T2', 'T3'];
-  const BANDS = [['f1', 415, 295], ['f2', 445, 265], ['f3', 480, 225], ['f4', 515, 150],
-    ['f5', 555, 120], ['f6', 590, 85], ['f7', 630, 45], ['f8', 680, 25]]; // name, nm, a hue that looks like the band
+  const BANDS = [
+    ['f1', 415, 295],
+    ['f2', 445, 265],
+    ['f3', 480, 225],
+    ['f4', 515, 150],
+    ['f5', 555, 120],
+    ['f6', 590, 85],
+    ['f7', 630, 45],
+    ['f8', 680, 25]
+  ]; // name, nm, a hue that looks like the band
+
+  // prettier-ignore
   const LEDS = [
     ['Steady on', 'Readings are reaching Deja Vu1 (or Wi-Fi is not set up and USB is in use).'],
     ['1 blink', 'Not on the Wi-Fi: wrong name or password, out of range, or a 5 GHz-only network.'],
@@ -21,10 +31,28 @@ const ColourSetup = (() => {
     ['Black wire (GND)', 'Pico pin 38, GND'],
     ['Blue wire (SDA)', 'Pico pin 6, GP4'],
     ['Yellow wire (SCL)', 'Pico pin 7, GP5'],
-    ['Orange (INT) and green (GPIO)', 'Nothing: leave them hanging']];
-  const st = { timer: null, sensors: [], unassigned: [], connection: null, head: 'T0', moduleOff: false, demo: false,
-    simulated: false, test: { phase: 'idle' }, busy: {}, notes: {}, showPass: false, seenAt: 0, pick: {}, bench: { insertion: 1, busy: false, list: null },
-    settle: null, lastGood: null, landed: false };
+    ['Orange (INT) and green (GPIO)', 'Nothing: leave them hanging']
+  ];
+  const st = {
+    timer: null,
+    sensors: [],
+    unassigned: [],
+    connection: null,
+    head: 'T0',
+    moduleOff: false,
+    demo: false,
+    simulated: false,
+    test: { phase: 'idle' },
+    busy: {},
+    notes: {},
+    showPass: false,
+    seenAt: 0,
+    pick: {},
+    bench: { insertion: 1, busy: false, list: null },
+    settle: null,
+    lastGood: null,
+    landed: false
+  };
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
   /* -- pure helpers (also run by the tests in Node) ------------------------------------------------------------ */
@@ -40,6 +68,7 @@ const ColourSetup = (() => {
       else if (code < 0x20 || code === 0x7f) out += '\\u' + code.toString(16).padStart(4, '0');
       else out += ch;
     }
+
     return out + '"';
   }
 
@@ -49,15 +78,21 @@ const ColourSetup = (() => {
   function problems(v, known = true) {
     const list = [];
     const bytes = new TextEncoder().encode(v.ssid || '').length;
+
     if (!v.ssid) list.push('Type your Wi-Fi name.');
     else if (bytes > 32) list.push('A Wi-Fi name is at most 32 characters.');
     const pass = v.password || '';
-    if (pass && pass.length < 8) list.push('A Wi-Fi password is at least 8 characters (leave it empty for an open network).');
-    else if (pass.length > 64 || (pass.length === 64 && !/^[0-9a-f]{64}$/i.test(pass))) list.push('A Wi-Fi password is at most 63 characters.');
+
+    if (pass && pass.length < 8)
+      list.push('A Wi-Fi password is at least 8 characters (leave it empty for an open network).');
+    else if (pass.length > 64 || (pass.length === 64 && !/^[0-9a-f]{64}$/i.test(pass)))
+      list.push('A Wi-Fi password is at most 63 characters.');
     if (known && !(v.servers || []).length) list.push("Choose this computer's address.");
-    else if ((v.servers || []).length > 4) list.push('The Pico keeps at most four addresses. Untick some.');
+    else if ((v.servers || []).length > 4)
+      list.push('The Pico keeps at most four addresses. Untick some.');
     if (known && !v.printer) list.push('Select an added printer first (not a demo printer).');
     if (v.code && !/^\d{1,12}$/.test(v.code)) list.push('A pairing code is digits only.');
+
     return list;
   }
 
@@ -68,7 +103,8 @@ const ColourSetup = (() => {
       `CIRCUITPY_WIFI_SSID = ${tomlString(v.ssid)}`,
       `CIRCUITPY_WIFI_PASSWORD = ${tomlString(v.password || '')}`,
       `DV1_SERVER = ${tomlString((v.servers || []).join(', '))}`,
-      `DV1_PRINTER = ${tomlString(v.printer)}`];
+      `DV1_PRINTER = ${tomlString(v.printer)}`
+    ];
     if (v.code) lines.push(`DV1_PAIR_CODE = ${tomlString(v.code)}`);
     return lines.join('\n') + '\n';
   }
@@ -77,7 +113,11 @@ const ColourSetup = (() => {
   function channelVerdict(dark, light) {
     const names = BANDS.map(b => b[0]).concat(['clear']);
     const silent = names.filter(name => !(Number(light[name]) > Number(dark[name]) * 3 + 20));
-    return { ok: silent.length === 0, silent, ratios: names.map(n => [n, (Number(light[n]) + 1) / (Number(dark[n]) + 1)]) };
+    return {
+      ok: silent.length === 0,
+      silent,
+      ratios: names.map(n => [n, (Number(light[n]) + 1) / (Number(dark[n]) + 1)])
+    };
   }
 
   /* -- reading the live state -------------------------------------------------------------------------------- */
@@ -90,10 +130,18 @@ const ColourSetup = (() => {
     const hello = ColourBridge.state.hello;
     const same = d => hello && d.device_id === hello.device_id && d.channel_id === hello.channel_id;
     const bound = st.sensors.some(same);
+
     if (hello && hello.sensor_ready && !bound && !list.some(same)) {
-      list.push({ device_id: hello.device_id, channel_id: hello.channel_id, sensor_id: hello.sensor_id, sensor_model: hello.sensor_model,
-        info: { transport: 'usb' }, age_s: 0 });
+      list.push({
+        device_id: hello.device_id,
+        channel_id: hello.channel_id,
+        sensor_id: hello.sensor_id,
+        sensor_model: hello.sensor_model,
+        info: { transport: 'usb' },
+        age_s: 0
+      });
     }
+
     return list;
   }
 
@@ -105,24 +153,38 @@ const ColourSetup = (() => {
     st.sensors = status.sensors || [];
     st.unassigned = status.unassigned || [];
     ColourLook.setNames(status.prefs);
-    if (Number.isInteger(status.server_time)) ColourBridge.setOffset(status.server_time - Math.floor(Date.now() / 1000));
+    if (Number.isInteger(status.server_time))
+      ColourBridge.setOffset(status.server_time - Math.floor(Date.now() / 1000));
     if (!st.connection || st.connection.printer_id !== currentPrinter) {
       const info = await getJSON(api('/api/colorcheck/connection')).catch(() => null);
       st.connection = info && !isModuleDisabled(info) ? info : null;
-      if (st.connection) renderAddresses(); else renderPreview();
+      if (st.connection) renderAddresses();
+      else renderPreview();
     }
+
     if (!sensorFor(st.head) && st.sensors.length) st.head = st.sensors[0].toolhead;
     renderLive();
   }
 
   function values() {
-    const picked = [...document.querySelectorAll('#cs-addresses input[type=checkbox]:checked')].map(box => box.value);
+    const picked = [...document.querySelectorAll('#cs-addresses input[type=checkbox]:checked')].map(
+      box => box.value
+    );
     const typed = $('cs-address-typed').value.trim();
+
     return {
-      ssid: $('cs-ssid').value, password: $('cs-pass').value,
-      servers: picked.concat(typed ? typed.split(',').map(s => s.trim()).filter(Boolean) : []),
+      ssid: $('cs-ssid').value,
+      password: $('cs-pass').value,
+      servers: picked.concat(
+        typed
+          ? typed
+              .split(',')
+              .map(s => s.trim())
+              .filter(Boolean)
+          : []
+      ),
       printer: st.connection && st.connection.physical ? st.connection.printer_id : '',
-      code: $('cs-code').value.trim(),
+      code: $('cs-code').value.trim()
     };
   }
 
@@ -131,10 +193,18 @@ const ColourSetup = (() => {
   function renderAddresses() {
     const c = st.connection;
     if (!c) return;
-    const rows = (c.addresses || []).map((a, i) =>
-      `<label class="cs-check"><input type="checkbox" value="${esc(a)}"${i < 3 ? ' checked' : ''}> <span><code>${esc(a)}</code>${i === 0 ? ' <em>(this computer on your home network)</em>' : ' <em>(also this computer: the Pico tries it when the first does not answer)</em>'}</span></label>`);
-    if (c.name) rows.push(`<label class="cs-check"><input type="checkbox" value="${esc(c.name)}"> <span><code>${esc(c.name)}</code> <em>(this computer's name, as a spare)</em></span></label>`);
-    $('cs-addresses').innerHTML = rows.join('') || '<p class="field-hint">No home-network address was found. Type one below (for example 192.168.1.23:8000).</p>';
+    const rows = (c.addresses || []).map(
+      (a, i) =>
+        `<label class="cs-check"><input type="checkbox" value="${esc(a)}"${i < 3 ? ' checked' : ''}> <span><code>${esc(a)}</code>${i === 0 ? ' <em>(this computer on your home network)</em>' : ' <em>(also this computer: the Pico tries it when the first does not answer)</em>'}</span></label>`
+    );
+
+    if (c.name)
+      rows.push(
+        `<label class="cs-check"><input type="checkbox" value="${esc(c.name)}"> <span><code>${esc(c.name)}</code> <em>(this computer's name, as a spare)</em></span></label>`
+      );
+    $('cs-addresses').innerHTML =
+      rows.join('') ||
+      '<p class="field-hint">No home-network address was found. Type one below (for example 192.168.1.23:8000).</p>';
     $('cs-lock').hidden = !c.device_lock;
     renderPreview();
   }
@@ -142,11 +212,17 @@ const ColourSetup = (() => {
   function renderPreview() {
     const v = values();
     const list = problems(v, !!st.connection);
-    const text = tomlFor(v).replace(/(CIRCUITPY_WIFI_PASSWORD = ).*/, st.showPass ? '$&' : '$1"••••••••"');
+    const text = tomlFor(v).replace(
+      /(CIRCUITPY_WIFI_PASSWORD = ).*/,
+      st.showPass ? '$&' : '$1"••••••••"'
+    );
+
     $('cs-toml').textContent = text;
     $('cs-problems').innerHTML = list.map(p => `<li>${esc(p)}</li>`).join('');
     $('cs-problems').hidden = !list.length;
-    document.querySelectorAll('[data-cs-needs-details]').forEach(b => { b.disabled = list.length > 0 || !st.connection || b.dataset.csBusy === '1'; });
+    document.querySelectorAll('[data-cs-needs-details]').forEach(b => {
+      b.disabled = list.length > 0 || !st.connection || b.dataset.csBusy === '1';
+    });
     renderUsb();
   }
 
@@ -154,7 +230,11 @@ const ColourSetup = (() => {
     const v = values();
     if (problems(v).length) return;
     const url = URL.createObjectURL(new Blob([tomlFor(v)], { type: 'text/plain' }));
-    const link = Object.assign(document.createElement('a'), { href: url, download: 'settings.toml' });
+    const link = Object.assign(document.createElement('a'), {
+      href: url,
+      download: 'settings.toml'
+    });
+
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -165,74 +245,160 @@ const ColourSetup = (() => {
   async function copy() {
     const v = values();
     if (problems(v).length) return;
-    try { await navigator.clipboard.writeText(tomlFor(v)); toast('Copied. Paste it into settings.toml on the CIRCUITPY drive.', 'ok', 5200); }
-    catch (_) { toast('Your browser would not copy. Use the download button or select the text yourself.', 'bad', 6000); }
+    try {
+      await navigator.clipboard.writeText(tomlFor(v));
+      toast('Copied. Paste it into settings.toml on the CIRCUITPY drive.', 'ok', 5200);
+    } catch (_) {
+      toast(
+        'Your browser would not copy. Use the download button or select the text yourself.',
+        'bad',
+        6000
+      );
+    }
   }
 
   async function sendOverUsb() {
     const v = values();
     if (problems(v).length) return;
     const out = $('cs-usb-result');
-    if (!ColourBridge.state.hello) { out.textContent = 'Connect the Pico by USB first (the USB cable panel below).'; return; }
+
+    if (!ColourBridge.state.hello) {
+      out.textContent = 'Connect the Pico by USB first (the USB cable panel below).';
+      return;
+    }
     out.textContent = 'Sending to the Pico…';
-    const saved = await ColourBridge.request({ cmd: 'wifi_set', ssid: v.ssid, password: v.password, server: v.servers.join(','),
-      printer: v.printer, ...(v.code ? { code: v.code } : {}) });
-    if (!saved || !saved.ok) { out.textContent = (saved && saved.message) || 'The Pico did not answer. Is it running the Deja Vu1 firmware?'; return; }
+    const saved = await ColourBridge.request({
+      cmd: 'wifi_set',
+      ssid: v.ssid,
+      password: v.password,
+      server: v.servers.join(','),
+      printer: v.printer,
+      ...(v.code ? { code: v.code } : {})
+    });
+
+    if (!saved || !saved.ok) {
+      out.textContent =
+        (saved && saved.message) || 'The Pico did not answer. Is it running the Deja Vu1 firmware?';
+      return;
+    }
+
     out.textContent = 'Saved on the Pico. Trying the Wi-Fi now (up to 20 seconds)…';
     const tried = await ColourBridge.request({ cmd: 'wifi_test' }, 40000);
-    out.textContent = tried ? `${tried.ok ? 'Works: ' : 'Not yet: '}${tried.message}` : 'Saved, but the test got no answer. Look at step 3.';
+
+    out.textContent = tried
+      ? `${tried.ok ? 'Works: ' : 'Not yet: '}${tried.message}`
+      : 'Saved, but the test got no answer. Look at step 3.';
   }
 
   function renderUsb() {
     const s = ColourBridge.state;
     const open = s.status !== 'off' && ColourBridge.state.hello;
-    paint($('cs-usb-live'), `<p class="cs-line"><span class="cs-dot" data-state="${open ? 'ok' : 'off'}"></span>${esc(ColourBridge.why() || s.message || 'Not connected.')}</p>` +
-      (s.hello && ColourBridge.viaWifi() ? '<p class="field-hint">This Pico is sending its readings over Wi-Fi. The cable now serves setup and commands only.</p>' : '') +
-      (s.hello ? `<p class="field-hint">Pico <code>${esc(s.hello.device_id)}</code>, firmware ${esc(s.hello.firmware)}. ${(s.net || s.hello.net || {}).ssid ? `Wi-Fi saved: ${esc((s.net || s.hello.net).ssid)} (${esc((s.net || s.hello.net).source)}).` : 'No Wi-Fi saved on it.'}</p>` : ''));
+
+    paint(
+      $('cs-usb-live'),
+      `<p class="cs-line"><span class="cs-dot" data-state="${open ? 'ok' : 'off'}"></span>${esc(ColourBridge.why() || s.message || 'Not connected.')}</p>` +
+        (s.hello && ColourBridge.viaWifi()
+          ? '<p class="field-hint">This Pico is sending its readings over Wi-Fi. The cable now serves setup and commands only.</p>'
+          : '') +
+        (s.hello
+          ? `<p class="field-hint">Pico <code>${esc(s.hello.device_id)}</code>, firmware ${esc(s.hello.firmware)}. ${(s.net || s.hello.net || {}).ssid ? `Wi-Fi saved: ${esc((s.net || s.hello.net).ssid)} (${esc((s.net || s.hello.net).source)}).` : 'No Wi-Fi saved on it.'}</p>`
+          : '')
+    );
     $('cs-usb-connect').hidden = !!s.hello;
     $('cs-usb-disconnect').hidden = !s.hello;
     $('cs-usb-forget').hidden = !s.hello;
     $('cs-usb-connect').disabled = !ColourBridge.supported();
-    document.querySelectorAll('[data-cs-needs-usb]').forEach(b => { b.disabled = !s.hello || problems(values()).length > 0; });
+    document.querySelectorAll('[data-cs-needs-usb]').forEach(b => {
+      b.disabled = !s.hello || problems(values()).length > 0;
+    });
   }
 
   /* -- step 3: finding it and giving it a head ----------------------------------------------------------------------- */
 
   async function assign(device, head) {
-    const kept = st.sensors.filter(s => s.toolhead !== head && !(s.device_id === device.device_id && s.channel_id === device.channel_id))
-      .map(s => ({ toolhead: s.toolhead, device_id: s.device_id, channel_id: s.channel_id, sensor_id: s.sensor_id, sensor_model: s.sensor_model }));
-    kept.push({ toolhead: head, device_id: device.device_id, channel_id: device.channel_id, sensor_id: device.sensor_id, sensor_model: device.sensor_model });
-    const r = await postJSON(api('/api/colorcheck/sensors'), { version: 1, simulated: false, bindings: kept });
-    toast(r.ok ? `Assigned to head ${head}` : (r.body && r.body.error) || 'Deja Vu1 refused that', r.ok ? 'ok' : 'bad');
-    if (r.ok) { st.head = head; await ColourBridge.refreshAssignments(); }
+    const kept = st.sensors
+      .filter(
+        s =>
+          s.toolhead !== head &&
+          !(s.device_id === device.device_id && s.channel_id === device.channel_id)
+      )
+      .map(s => ({
+        toolhead: s.toolhead,
+        device_id: s.device_id,
+        channel_id: s.channel_id,
+        sensor_id: s.sensor_id,
+        sensor_model: s.sensor_model
+      }));
+    kept.push({
+      toolhead: head,
+      device_id: device.device_id,
+      channel_id: device.channel_id,
+      sensor_id: device.sensor_id,
+      sensor_model: device.sensor_model
+    });
+
+    const r = await postJSON(api('/api/colorcheck/sensors'), {
+      version: 1,
+      simulated: false,
+      bindings: kept
+    });
+
+    toast(
+      r.ok ? `Assigned to head ${head}` : (r.body && r.body.error) || 'Deja Vu1 refused that',
+      r.ok ? 'ok' : 'bad'
+    );
+    if (r.ok) {
+      st.head = head;
+      await ColourBridge.refreshAssignments();
+    }
     await refresh();
   }
 
   const firstFree = () => HEADS.find(h => !sensorFor(h)) || 'T0';
 
   function findHtml() {
-    if (st.moduleOff) return '<p class="cs-line"><span class="cs-dot" data-state="wait"></span>Waiting for Right colour loaded? to be switched on (the notice at the top of this window).</p>';
-    if (st.simulated) return '<p class="cs-line"><span class="cs-dot" data-state="bad"></span>This is a demo printer. Add your printer first (Printers), then select it.</p>';
+    if (st.moduleOff)
+      return '<p class="cs-line"><span class="cs-dot" data-state="wait"></span>Waiting for Right colour loaded? to be switched on (the notice at the top of this window).</p>';
+    if (st.simulated)
+      return '<p class="cs-line"><span class="cs-dot" data-state="bad"></span>This is a demo printer. Add your printer first (Printers), then select it.</p>';
     const rows = [];
+
     for (const d of waiting()) {
-      const how = d.info && d.info.transport === 'wifi' ? `Wi-Fi${typeof d.info.rssi === 'number' && d.info.rssi ? `, signal ${d.info.rssi} dBm` : ''}` : (d.info && d.info.transport === 'usb' ? 'USB cable' : 'Sensor');
+      const how =
+        d.info && d.info.transport === 'wifi'
+          ? `Wi-Fi${typeof d.info.rssi === 'number' && d.info.rssi ? `, signal ${d.info.rssi} dBm` : ''}`
+          : d.info && d.info.transport === 'usb'
+            ? 'USB cable'
+            : 'Sensor';
       rows.push(`<div class="cs-found"><div><strong>Found a colour checker</strong><span class="field-hint"> ${esc(how)} · <code>${esc(d.device_id)}</code> · ${Math.round(d.age_s)} s ago</span></div>
         <div class="field-row field-row-end"><label class="field field-narrow"><span>Head</span><select data-cs-head="${esc(d.device_id)}">${HEADS.map(h => `<option${sensorFor(h) ? ' disabled' : ''}${h === (st.pick[d.device_id] || firstFree()) ? ' selected' : ''}>${h}</option>`).join('')}</select></label>
         <button type="button" class="btn small primary" data-cs-assign="${esc(d.device_id)}|${esc(d.channel_id)}">Assign</button></div></div>`);
     }
+
     for (const s of st.sensors) {
       const info = (s.reading && s.reading.info) || {};
-      const how = info.transport === 'wifi' ? `Wi-Fi${info.rssi ? `, signal ${info.rssi} dBm` : ''}` : (info.transport === 'usb' ? 'USB cable' : 'sensor');
+      const how =
+        info.transport === 'wifi'
+          ? `Wi-Fi${info.rssi ? `, signal ${info.rssi} dBm` : ''}`
+          : info.transport === 'usb'
+            ? 'USB cable'
+            : 'sensor';
       const age = s.age_s == null ? 'no reading yet' : `last reading ${Math.floor(s.age_s)} s ago`;
       rows.push(`<div class="cs-found"><div><strong>Head ${esc(s.toolhead)}</strong><span class="field-hint"> ${esc(how)} · ${esc(age)}</span></div>
         <div class="field-row field-row-end"><button type="button" class="btn small" data-cs-pick="${esc(s.toolhead)}"${s.toolhead === st.head ? ' aria-pressed="true"' : ''}>${s.toolhead === st.head ? 'Setting this one up' : 'Set this one up'}</button>
         <button type="button" class="btn small" data-cs-remove="${esc(s.toolhead)}">Unassign</button></div></div>`);
     }
+
     if (!rows.length) {
       const waited = Date.now() - st.seenAt;
-      rows.push(`<p class="cs-line"><span class="cs-dot" data-state="wait"></span>Waiting for the Pico. Power it from a USB wall charger (or plug it into this computer) and give it up to a minute.</p>` +
-        (waited > 25000 ? `<ul class="cs-list"><li>Is the Pico's own light on? Look at the table below.</li><li>Is Deja Vu1 running on this computer and is this window still open?</li><li>Open this computer's address from a phone on the same Wi-Fi. If the page does not load, this computer's firewall is blocking it: the guide's section Let the Pico reach this computer has the steps.</li><li>The Pico W cannot join a 5 GHz-only network.</li><li>Try the USB cable route (step 1): it shows what the Pico says in words.</li></ul>` : ''));
+      rows.push(
+        `<p class="cs-line"><span class="cs-dot" data-state="wait"></span>Waiting for the Pico. Power it from a USB wall charger (or plug it into this computer) and give it up to a minute.</p>` +
+          (waited > 25000
+            ? `<ul class="cs-list"><li>Is the Pico's own light on? Look at the table below.</li><li>Is Deja Vu1 running on this computer and is this window still open?</li><li>Open this computer's address from a phone on the same Wi-Fi. If the page does not load, this computer's firewall is blocking it: the guide's section Let the Pico reach this computer has the steps.</li><li>The Pico W cannot join a 5 GHz-only network.</li><li>Try the USB cable route (step 1): it shows what the Pico says in words.</li></ul>`
+            : '')
+      );
     }
+
     return rows.join('');
   }
 
@@ -240,33 +406,49 @@ const ColourSetup = (() => {
 
   /* Step 4: the light the sensor sees, as colours people know (colour-look.js); the raw counts fold away underneath. */
   function barsHtml(sensor) {
-    return ColourLook.spectrum(sensor && sensor.reading, { calibrated: !!(sensor && sensor.calibration && sensor.calibration.state === 'ready') });
+    return ColourLook.spectrum(sensor && sensor.reading, {
+      calibrated: !!(sensor && sensor.calibration && sensor.calibration.state === 'ready')
+    });
   }
 
   function testHtml() {
     const t = st.test;
-    const next = (label, key) => `<button type="button" class="btn small primary" data-cs-test="${key}"${st.busy.test ? ' disabled' : ''}>${label}</button>`;
-    if (t.phase === 'cover') return `<p>Point the sensor into open space, at least 20 cm from anything, so it sees almost nothing of its own light. Then press Next.</p>${next('Next', 'dark')}`;
-    if (t.phase === 'light') return `<p>Now hold a sheet of plain white paper about 5 mm in front of the sensor. Then press Next.</p>${next('Next', 'light')}`;
+    const next = (label, key) =>
+      `<button type="button" class="btn small primary" data-cs-test="${key}"${st.busy.test ? ' disabled' : ''}>${label}</button>`;
+
+    if (t.phase === 'cover')
+      return `<p>Point the sensor into open space, at least 20 cm from anything, so it sees almost nothing of its own light. Then press Next.</p>${next('Next', 'dark')}`;
+    if (t.phase === 'light')
+      return `<p>Now hold a sheet of plain white paper about 5 mm in front of the sensor. Then press Next.</p>${next('Next', 'light')}`;
     if (t.phase === 'done' && t.result) {
       const r = t.result;
-      return r.ok ? '<p class="cs-line"><span class="cs-dot" data-state="ok"></span>All eight bands and the clear channel reacted. The sensor is reading.</p>' +
-        `<button type="button" class="btn small" data-cs-test="start">Test again</button>`
+      return r.ok
+        ? '<p class="cs-line"><span class="cs-dot" data-state="ok"></span>All eight bands and the clear channel reacted. The sensor is reading.</p>' +
+            `<button type="button" class="btn small" data-cs-test="start">Test again</button>`
         : `<p class="cs-line"><span class="cs-dot" data-state="bad"></span>These did not react: ${esc(r.silent.map(n => (BANDS.find(b => b[0] === n) || [n, n])[1] + (n === 'clear' ? '' : ' nm')).join(', '))}.</p>
           <p class="field-hint">Check that the paper was close and white, and that nothing was covering the sensor. If it fails again with the same bands, the sensor board may be faulty.</p>
           <button type="button" class="btn small" data-cs-test="start">Test again</button>`;
     }
+
     return `<p class="field-hint">Two quick readings: the sensor looking at nothing, then at white paper. Every band should jump.</p><button type="button" class="btn small" data-cs-test="start"${sensorFor(st.head) ? '' : ' disabled'}>Start the channel test</button>`;
   }
 
   function calHtml(sensor) {
     if (!sensor) return '<p class="field-hint">Assign the sensor to a head first.</p>';
     const c = sensor.calibration || {};
-    const mark = c.state === 'ready' ? 'ok' : (c.state === 'settings_changed' ? 'bad' : 'wait');
-    const waiting = st.busy.cal ? `<p class="cs-line"><span class="cs-dot" data-state="wait"></span><span>${esc((st.settle && st.settle.text) || 'Working…')}</span></p>` : '';
+    const mark = c.state === 'ready' ? 'ok' : c.state === 'settings_changed' ? 'bad' : 'wait';
+    const waiting = st.busy.cal
+      ? `<p class="cs-line"><span class="cs-dot" data-state="wait"></span><span>${esc((st.settle && st.settle.text) || 'Working…')}</span></p>`
+      : '';
     const n = st.notes.cal;
-    const result = n ? `<div class="cs-result" data-state="${n.ok ? 'ok' : 'bad'}"><p class="cs-line"><span class="cs-dot" data-state="${n.ok ? 'ok' : 'bad'}"></span><span>${esc(n.message)}</span></p>${
-      (n.notes || []).length ? `<ul class="cs-list">${n.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>` : '';
+    const result = n
+      ? `<div class="cs-result" data-state="${n.ok ? 'ok' : 'bad'}"><p class="cs-line"><span class="cs-dot" data-state="${n.ok ? 'ok' : 'bad'}"></span><span>${esc(n.message)}</span></p>${
+          (n.notes || []).length
+            ? `<ul class="cs-list">${n.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
+            : ''
+        }</div>`
+      : '';
+
     return `<p class="cs-line"><span class="cs-dot" data-state="${mark}"></span><span>${esc(c.message || '')}${c.id ? ` <code>${esc(c.id)}</code>` : ''}</span></p>${waiting}${result}`;
   }
 
@@ -282,7 +464,8 @@ const ColourSetup = (() => {
     if (!sensor) return '';
     const c = sensor.calibration || {};
     const busy = st.busy.cal;
-    const button = (step, label, primary) => `<button type="button" class="btn small${primary ? ' primary' : ''}" data-cs-cal="${step}"${busy ? ' disabled' : ''}>${busy === step ? 'Waiting for a steady reading…' : label}</button>`;
+    const button = (step, label, primary) =>
+      `<button type="button" class="btn small${primary ? ' primary' : ''}" data-cs-cal="${step}"${busy ? ' disabled' : ''}>${busy === step ? 'Waiting for a steady reading…' : label}</button>`;
     return `<div class="cs-ways cs-refs">
       <div><strong>White reference</strong><span class="field-hint">Put the white target where the filament goes. In the holder, or on the bench: white paper or white filament held flat and still about 5 mm in front of the sensor. Then press the button. The window waits for a steady reading by itself, and sets the brightness first when it has to.</span>${button('white', 'Record white reference', true)}</div>
       <div><strong>Dark reference (optional)</strong><span class="field-hint">Put your blackest filament where the white target was and close the lid. Dark colours read far better with it.</span>${button('dark', 'Record dark reference', false)}</div>
@@ -297,33 +480,73 @@ const ColourSetup = (() => {
   function steadyView(sensor) {
     if (!sensor) return null;
     const good = sensor.status === 'reading' && /^#[0-9a-f]{6}$/i.test(sensor.detected_hex || '');
-    if (good) st.lastGood = { head: sensor.toolhead, hex: sensor.detected_hex.toLowerCase(), name: sensor.detected_name, at: Date.now() };
-    const held = !good && st.lastGood && st.lastGood.head === sensor.toolhead && Date.now() - st.lastGood.at < (st.holdMs || HOLD_MS) && ['unreadable', 'low_confidence'].includes(sensor.status);
-    return held ? { ...sensor, status: 'reading', detected_hex: st.lastGood.hex, detected_name: st.lastGood.name, age_s: (Date.now() - st.lastGood.at) / 1000, held: true } : sensor;
+
+    if (good)
+      st.lastGood = {
+        head: sensor.toolhead,
+        hex: sensor.detected_hex.toLowerCase(),
+        name: sensor.detected_name,
+        at: Date.now()
+      };
+
+    const held =
+      !good &&
+      st.lastGood &&
+      st.lastGood.head === sensor.toolhead &&
+      Date.now() - st.lastGood.at < (st.holdMs || HOLD_MS) &&
+      ['unreadable', 'low_confidence'].includes(sensor.status);
+
+    return held
+      ? {
+          ...sensor,
+          status: 'reading',
+          detected_hex: st.lastGood.hex,
+          detected_name: st.lastGood.name,
+          age_s: (Date.now() - st.lastGood.at) / 1000,
+          held: true
+        }
+      : sensor;
   }
 
   function doneHtml(sensor, view) {
     if (!sensor) return '';
     const flags = (sensor.reading && sensor.reading.quality_flags) || [];
     const shown = view && view.status === 'reading' ? view.detected_hex : '';
-    const where = !shown ? '' : view.held ? `The colour is the last steady reading on head ${esc(sensor.toolhead)}, ${Math.round(view.age_s)} s ago.` : `The colour measured on head ${esc(sensor.toolhead)}.`;
-    const why = sensor.status === 'unreadable' && flags.length ? ColourGuide.strandWords(flags)
-      : (sensor.status === 'uncalibrated' && ['none', 'needs_white'].includes((sensor.calibration || {}).state) ? 'A colour needs the white reference first: record it in step 6.' : '');
+    const where = !shown
+      ? ''
+      : view.held
+        ? `The colour is the last steady reading on head ${esc(sensor.toolhead)}, ${Math.round(view.age_s)} s ago.`
+        : `The colour measured on head ${esc(sensor.toolhead)}.`;
+    const why =
+      sensor.status === 'unreadable' && flags.length
+        ? ColourGuide.strandWords(flags)
+        : sensor.status === 'uncalibrated' &&
+            ['none', 'needs_white'].includes((sensor.calibration || {}).state)
+          ? 'A colour needs the white reference first: record it in step 6.'
+          : '';
+
     return `${shown ? `${ColourLook.hero(view, { size: 'mid' })}<p class="field-hint cs-where">${where}</p>` : ''}<p class="field-hint">${esc(why || sensor.message || '')}</p>`;
   }
 
   function gainHtml(sensor) {
     if (!sensor) return '<p class="field-hint">Assign the sensor to a head first.</p>';
     const n = st.notes.gain;
-    const note = n ? `<p class="cs-line"><span class="cs-dot" data-state="${n.ok === true ? 'ok' : (n.ok === false ? 'bad' : 'wait')}"></span>${esc(n.message)}</p>` : '';
-    const cmd = sensor.command && ['sent', 'waiting'].includes(sensor.command.state) ? `<p class="field-hint">${esc(sensor.command.message)}</p>` : '';
+    const note = n
+      ? `<p class="cs-line"><span class="cs-dot" data-state="${n.ok === true ? 'ok' : n.ok === false ? 'bad' : 'wait'}"></span>${esc(n.message)}</p>`
+      : '';
+    const cmd =
+      sensor.command && ['sent', 'waiting'].includes(sensor.command.state)
+        ? `<p class="field-hint">${esc(sensor.command.message)}</p>`
+        : '';
     return `${note}${cmd}<div class="field-row field-row-end"><button type="button" class="btn small primary" data-cs-gain="auto"${st.busy.gain ? ' disabled' : ''}>${st.busy.gain ? 'Working…' : 'Find the right brightness'}</button></div>`;
   }
 
   /* The pointer at the top: where this person is and what to do. */
   function nextHtml(n) {
-    const tone = n.key === 'quiet' ? 'bad' : (n.key === 'finished' ? 'ok' : 'wait');
-    const go = n.number ? `<button type="button" class="btn small" data-cs-goto="${n.key}">Go to step ${n.number}</button>` : '';
+    const tone = n.key === 'quiet' ? 'bad' : n.key === 'finished' ? 'ok' : 'wait';
+    const go = n.number
+      ? `<button type="button" class="btn small" data-cs-goto="${n.key}">Go to step ${n.number}</button>`
+      : '';
     return `<div class="cs-next" data-state="${tone}"><p class="cs-line"><span class="cs-dot" data-state="${tone}"></span><span><strong>${esc(n.title)}.</strong> ${esc(n.words)}</span></p>${go}</div>`;
   }
 
@@ -331,15 +554,24 @@ const ColourSetup = (() => {
     const mark = $(`cs-mark-${key}`);
     const li = mark && mark.closest('.cs-step');
     if (!li) return;
-    const calm = instant || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const calm =
+      instant ||
+      (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     li.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
   }
 
   function renderLive() {
     if (!$('colour-setup').open) return;
     const sensor = sensorFor(st.head);
-    paint($('cs-module-live'), st.moduleOff ? '<div class="cs-notice"><p class="cs-line"><span class="cs-dot" data-state="bad"></span><span><strong>Right colour loaded?</strong> is switched off (Settings, Optional extras). Nothing below works until it is on.</span></p><button type="button" class="btn small primary" data-turn-on="color_check">Turn it on</button></div>' : '');
-    if (!document.activeElement || !document.activeElement.closest('#cs-find-live select')) paint($('cs-find-live'), findHtml());
+
+    paint(
+      $('cs-module-live'),
+      st.moduleOff
+        ? '<div class="cs-notice"><p class="cs-line"><span class="cs-dot" data-state="bad"></span><span><strong>Right colour loaded?</strong> is switched off (Settings, Optional extras). Nothing below works until it is on.</span></p><button type="button" class="btn small primary" data-turn-on="color_check">Turn it on</button></div>'
+        : ''
+    );
+    if (!document.activeElement || !document.activeElement.closest('#cs-find-live select'))
+      paint($('cs-find-live'), findHtml());
     paint($('cs-bars'), barsHtml(sensor));
     paint($('cs-test-live'), testHtml());
     paint($('cs-gain-live'), gainHtml(sensor));
@@ -347,22 +579,48 @@ const ColourSetup = (() => {
     paint($('cs-cal-meter'), calMeterHtml(sensor));
     paint($('cs-cal-buttons'), calButtonsHtml(sensor));
     const view = steadyView(sensor);
-    paint($('cs-hero'), sensor ? ColourLook.hero(view, { size: 'big', head: sensor.toolhead, act: true }) : '');
+
+    paint(
+      $('cs-hero'),
+      sensor ? ColourLook.hero(view, { size: 'big', head: sensor.toolhead, act: true }) : ''
+    );
     paint($('cs-done-live'), doneHtml(sensor, view));
     const reached = !!(ColourBridge.state.hello || st.sensors.length || waiting().length);
     const calReady = !!(sensor && sensor.calibration && sensor.calibration.state === 'ready');
-    const marks = { build: reached, connect: reached, find: st.sensors.length > 0,
+    const marks = {
+      build: reached,
+      connect: reached,
+      find: st.sensors.length > 0,
       test: !!(st.test.result && st.test.result.ok),
-      gain: !!(sensor && sensor.reading && sensor.reading.settings && ((st.notes.gain && st.notes.gain.ok) || calReady)),
-      cal: calReady, done: !!(sensor && sensor.status === 'reading') };
-    for (const [key, ok] of Object.entries(marks)) { const el = $(`cs-mark-${key}`); if (el) el.dataset.state = ok ? 'ok' : 'todo'; }
-    const pointer = ColourGuide.next(marks, { waiting: waiting().length, quietFor: sensor && sensor.age_s != null ? sensor.age_s : 0 });
+      gain: !!(
+        sensor &&
+        sensor.reading &&
+        sensor.reading.settings &&
+        ((st.notes.gain && st.notes.gain.ok) || calReady)
+      ),
+      cal: calReady,
+      done: !!(sensor && sensor.status === 'reading')
+    };
+
+    for (const [key, ok] of Object.entries(marks)) {
+      const el = $(`cs-mark-${key}`);
+      if (el) el.dataset.state = ok ? 'ok' : 'todo';
+    }
+    const pointer = ColourGuide.next(marks, {
+      waiting: waiting().length,
+      quietFor: sensor && sensor.age_s != null ? sensor.age_s : 0
+    });
+
     paint($('cs-next'), st.moduleOff || st.simulated ? '' : nextHtml(pointer));
     document.querySelectorAll('.cs-step').forEach(li => li.removeAttribute('data-next'));
     const here = !st.moduleOff && !st.simulated && $(`cs-mark-${pointer.key}`);
     if (here) here.closest('.cs-step').dataset.next = '1';
+
     // Opened part way through the set-up: land on the step that is next, once.
-    if (!st.landed && sensor && ['test', 'gain', 'cal', 'done'].includes(pointer.key)) { st.landed = true; goToStep(pointer.key, true); }
+    if (!st.landed && sensor && ['test', 'gain', 'cal', 'done'].includes(pointer.key)) {
+      st.landed = true;
+      goToStep(pointer.key, true);
+    }
     renderUsb();
   }
 
@@ -372,21 +630,37 @@ const ColourSetup = (() => {
     const sensor = sensorFor(st.head);
     if (!sensor) return { ok: false, message: 'Assign the sensor to a head first.' };
     const hello = ColourBridge.state.hello;
+
     if (hello && hello.device_id === sensor.device_id) {
       const ack = await ColourBridge.request({ ...body });
-      return ack ? { ok: !!ack.ok, message: ack.message || '', code: ack.code || null, result: ack } : { ok: false, message: 'The Pico did not answer over USB.' };
+      return ack
+        ? { ok: !!ack.ok, message: ack.message || '', code: ack.code || null, result: ack }
+        : { ok: false, message: 'The Pico did not answer over USB.' };
     }
+
     const queued = await postJSON(api('/api/colorcheck/command'), { toolhead: st.head, ...body });
-    if (!queued.ok) return { ok: false, message: (queued.body && queued.body.error) || 'Deja Vu1 refused that.' };
+
+    if (!queued.ok)
+      return { ok: false, message: (queued.body && queued.body.error) || 'Deja Vu1 refused that.' };
     for (let i = 0; i < 45 && $('colour-setup').open; i++) {
       await sleep(1000);
       await refresh();
       const c = (sensorFor(st.head) || {}).command;
       if (c && c.id === queued.body.id && ['done', 'failed', 'expired'].includes(c.state)) {
-        return { ok: c.state === 'done', message: c.message, code: (c.result && c.result.code) || null, result: c.result || null };
+        return {
+          ok: c.state === 'done',
+          message: c.message,
+          code: (c.result && c.result.code) || null,
+          result: c.result || null
+        };
       }
     }
-    return { ok: false, message: 'No answer from the sensor yet. It answers with its next reading: check that it is powered and its light is steady.' };
+
+    return {
+      ok: false,
+      message:
+        'No answer from the sensor yet. It answers with its next reading: check that it is powered and its light is steady.'
+    };
   }
 
   /* The second new reading after the press: the Pico averages a few readings, so the first may still hold the old scene. */
@@ -400,17 +674,34 @@ const ColourSetup = (() => {
       if (seen.size >= 2 && !(reading.quality_flags || []).includes('saturated')) return reading;
       await sleep(700);
     }
+
     return null;
   }
 
   async function channelTest(key) {
     const t = st.test;
-    if (key === 'start') { st.test = { phase: 'cover' }; return renderLive(); }
-    st.busy.test = true; renderLive();
+    if (key === 'start') {
+      st.test = { phase: 'cover' };
+      return renderLive();
+    }
+    st.busy.test = true;
+    renderLive();
     const reading = await waitForFresh(st.head);
+
     st.busy.test = false;
-    if (!reading) { toast('No fresh reading arrived. Check the sensor is powered and reporting.', 'bad', 6000); return renderLive(); }
-    if (key === 'dark') { t.dark = reading.raw; t.phase = 'light'; } else { t.light = reading.raw; t.result = channelVerdict(t.dark, t.light); t.phase = 'done'; }
+    if (!reading) {
+      toast('No fresh reading arrived. Check the sensor is powered and reporting.', 'bad', 6000);
+      return renderLive();
+    }
+    if (key === 'dark') {
+      t.dark = reading.raw;
+      t.phase = 'light';
+    } else {
+      t.light = reading.raw;
+      t.result = channelVerdict(t.dark, t.light);
+      t.phase = 'done';
+    }
+
     renderLive();
   }
 
@@ -418,26 +709,49 @@ const ColourSetup = (() => {
    * sensor's light a step and ask again. The answer, in words, is kept for step 5 and returned. */
   async function autoBrightness() {
     st.busy.gain = true;
-    const say = (ok, message) => { st.notes.gain = { ok, message }; renderLive(); };
+
+    const say = (ok, message) => {
+      st.notes.gain = { ok, message };
+      renderLive();
+    };
+
     const led = () => (((sensorFor(st.head) || {}).reading || {}).settings || {}).led_ma;
+
     say(null, 'Asking the sensor to find its brightness…');
     let result = await runCommand({ cmd: 'autogain' });
+
     if (!result.ok && result.code === 'led_off') {
-      say(null, 'The sensor\'s light was off. Turning it on…');
+      say(null, "The sensor's light was off. Turning it on…");
       const lit = await runCommand({ cmd: 'set', led: true });
       if (lit.ok) result = await runCommand({ cmd: 'autogain' });
     }
+
     let lowered = 0;
-    while (!result.ok && result.code === 'too_bright' && ColourGuide.dimmer(lowered || led()) && $('colour-setup').open) {
+
+    while (
+      !result.ok &&
+      result.code === 'too_bright' &&
+      ColourGuide.dimmer(lowered || led()) &&
+      $('colour-setup').open
+    ) {
       lowered = ColourGuide.dimmer(lowered || led());
       say(null, `Too bright. Lowering the sensor's light to ${lowered} mA and trying again…`);
       const set = await runCommand({ cmd: 'set', led_ma: lowered });
-      if (!set.ok) { result = set; break; }
+      if (!set.ok) {
+        result = set;
+        break;
+      }
       result = await runCommand({ cmd: 'autogain' });
     }
+
     st.busy.gain = false;
-    st.notes.gain = { ok: result.ok, message: ColourGuide.brightnessWords(result, result.ok ? lowered : 0), code: result.code || null };
+    st.notes.gain = {
+      ok: result.ok,
+      message: ColourGuide.brightnessWords(result, result.ok ? lowered : 0),
+      code: result.code || null
+    };
     renderLive();
+
     return st.notes.gain;
   }
 
@@ -453,27 +767,37 @@ const ColourSetup = (() => {
     let clean = 0;
     let same = 0;
     let last = null;
+
     while ($('colour-setup').open && Date.now() - started < (st.settleMs || SETTLE_MS)) {
       await refresh();
       const reading = (sensorFor(st.head) || {}).reading;
+
       if (reading && reading.captured_at > since && !seen.has(reading.captured_at)) {
         seen.add(reading.captured_at);
         const verdict = ColourGuide.judge(reading, job);
-        same = verdict.ok ? 0 : (last && last.flag === verdict.flag ? same + 1 : 1);
+
+        same = verdict.ok ? 0 : last && last.flag === verdict.flag ? same + 1 : 1;
         clean = verdict.ok ? clean + 1 : 0;
         last = verdict;
-        st.settle = { text: verdict.ok ? `Hold still. Steady reading ${clean} of 2.` : `Hold still. ${verdict.what}` };
+        st.settle = {
+          text: verdict.ok
+            ? `Hold still. Steady reading ${clean} of 2.`
+            : `Hold still. ${verdict.what}`
+        };
         renderLive();
         if (clean >= 2) return { reading, verdict };
         if (verdict.fixable && same >= 2) return { blocked: verdict };
       }
+
       await sleep(600);
     }
+
     return { blocked: last, timedOut: true };
   }
 
   function stuckWords(job, got) {
-    if (!got.blocked) return `No new reading arrived in ${Math.round((st.settleMs || SETTLE_MS) / 1000)} seconds. Check that the Pico has power and that Deja Vu1 is running, then try again.`;
+    if (!got.blocked)
+      return `No new reading arrived in ${Math.round((st.settleMs || SETTLE_MS) / 1000)} seconds. Check that the Pico has power and that Deja Vu1 is running, then try again.`;
     return `${got.blocked.what} ${got.blocked.fix}`.trim();
   }
 
@@ -482,39 +806,76 @@ const ColourSetup = (() => {
     st.notes.cal = null;
     if (step === 'clear') {
       const r = await postJSON(api('/api/colorcheck/calibration'), { toolhead: st.head, step });
-      toast(r.ok ? `References forgotten for ${st.head}` : (r.body && r.body.error) || 'The sensor refused that', r.ok ? 'ok' : 'bad', r.ok ? 3000 : 7000);
+      toast(
+        r.ok
+          ? `References forgotten for ${st.head}`
+          : (r.body && r.body.error) || 'The sensor refused that',
+        r.ok ? 'ok' : 'bad',
+        r.ok ? 3000 : 7000
+      );
       await refresh();
       return;
     }
+
     st.busy.cal = step;
     st.settle = { text: 'Waiting for a steady reading…' };
     renderLive();
     let lead = '';
+
     try {
       let got = await settle(step);
       if (got.blocked && got.blocked.fixable) {
-        st.settle = { text: 'The reading is not usable yet, so the window sets the brightness first…' };
+        st.settle = {
+          text: 'The reading is not usable yet, so the window sets the brightness first…'
+        };
         renderLive();
         const gain = await autoBrightness();
-        if (!gain.ok) { st.notes.cal = { ok: false, message: gain.message }; return; }
+
+        if (!gain.ok) {
+          st.notes.cal = { ok: false, message: gain.message };
+          return;
+        }
         lead = 'The brightness was set first. ';
         st.settle = { text: 'Brightness set. Waiting for a steady reading…' };
         renderLive();
         got = await settle(step);
       }
-      if (!got.reading) { st.notes.cal = { ok: false, message: stuckWords(step, got) }; return; }
+
+      if (!got.reading) {
+        st.notes.cal = { ok: false, message: stuckWords(step, got) };
+        return;
+      }
       let r = null;
+
       for (let attempt = 0; attempt < 2; attempt++) {
         r = await postJSON(api('/api/colorcheck/calibration'), { toolhead: st.head, step });
         if (r.ok || !/seconds old/.test((r.body && r.body.error) || '')) break;
         got = await settle(step); // the Pico paused for a moment: wait for the next steady reading and ask again
-        if (!got.reading) { r = { ok: false, body: { error: stuckWords(step, got) } }; break; }
+        if (!got.reading) {
+          r = { ok: false, body: { error: stuckWords(step, got) } };
+          break;
+        }
       }
-      if (!r.ok) { st.notes.cal = { ok: false, message: (r.body && r.body.error) || 'The sensor refused that.' }; return; }
-      const rec = r.body.recorded || {}, level = typeof rec.level_percent === 'number' ? rec.level_percent : null;
-      const done = step === 'white'
-        ? (level === null ? 'White reference recorded.' : `White reference recorded: the brightest band read ${level} % of the chip's range.`)
-        : (level === null ? 'Dark reference recorded.' : `Dark reference recorded: the brightest band read ${level} % of the chip's range.`);
+
+      if (!r.ok) {
+        st.notes.cal = {
+          ok: false,
+          message: (r.body && r.body.error) || 'The sensor refused that.'
+        };
+        return;
+      }
+
+      const rec = r.body.recorded || {},
+        level = typeof rec.level_percent === 'number' ? rec.level_percent : null;
+      const done =
+        step === 'white'
+          ? level === null
+            ? 'White reference recorded.'
+            : `White reference recorded: the brightest band read ${level} % of the chip's range.`
+          : level === null
+            ? 'Dark reference recorded.'
+            : `Dark reference recorded: the brightest band read ${level} % of the chip's range.`;
+
       st.notes.cal = { ok: true, notes: rec.notes || [], message: `${lead}${done}` };
     } finally {
       st.busy.cal = null;
@@ -529,48 +890,94 @@ const ColourSetup = (() => {
     const list = await getJSON(api('/api/colorcheck/bench')).catch(() => null);
     if (!list || list.error) return;
     st.bench.list = list;
-    const rows = list.spools.map(sp => `<div class="cs-found"><div><strong>${esc(sp.brand)} ${esc(sp.material)} ${esc(sp.name)}</strong>${sp.blind ? ' <span class="badge">blind</span>' : ''}
+    const rows = list.spools.map(
+      sp => `<div class="cs-found"><div><strong>${esc(sp.brand)} ${esc(sp.material)} ${esc(sp.name)}</strong>${sp.blind ? ' <span class="badge">blind</span>' : ''}
       <span class="field-hint"> label <span class="chip" style="background:${esc(sp.hex)}"></span> ${esc(sp.hex)} · ${sp.samples} readings, ${sp.readable} readable, ${sp.insertions} insertion${sp.insertions === 1 ? '' : 's'}</span></div>
-      <button type="button" class="btn small" data-cs-bench-remove="${esc(sp.key)}">Remove</button></div>`);
-    paint($('cs-bench-list'), (rows.join('') || '<p class="field-hint">Nothing recorded yet.</p>') +
-      `<p class="field-hint">${list.spools.length} spool${list.spools.length === 1 ? '' : 's'}, ${list.count} readings. A rate needs at least ${list.min_spools} spools with ${list.min_repeats} readable readings each.</p>`);
+      <button type="button" class="btn small" data-cs-bench-remove="${esc(sp.key)}">Remove</button></div>`
+    );
+
+    paint(
+      $('cs-bench-list'),
+      (rows.join('') || '<p class="field-hint">Nothing recorded yet.</p>') +
+        `<p class="field-hint">${list.spools.length} spool${list.spools.length === 1 ? '' : 's'}, ${list.count} readings. A rate needs at least ${list.min_spools} spools with ${list.min_repeats} readable readings each.</p>`
+    );
   }
 
   async function takeBench() {
     const sensor = sensorFor(st.head);
     const note = $('cs-b-note');
-    if (!sensor) { note.textContent = 'Assign the sensor to a head first (step 3).'; return; }
-    const spool = { brand: $('cs-b-brand').value.trim(), material: $('cs-b-material').value.trim(), name: $('cs-b-name').value.trim(), hex: $('cs-b-hex').value };
-    if (!spool.brand || !spool.material || !spool.name) { note.textContent = 'Fill in the brand, the material and the colour name.'; return; }
+
+    if (!sensor) {
+      note.textContent = 'Assign the sensor to a head first (step 3).';
+      return;
+    }
+    const spool = {
+      brand: $('cs-b-brand').value.trim(),
+      material: $('cs-b-material').value.trim(),
+      name: $('cs-b-name').value.trim(),
+      hex: $('cs-b-hex').value
+    };
+
+    if (!spool.brand || !spool.material || !spool.name) {
+      note.textContent = 'Fill in the brand, the material and the colour name.';
+      return;
+    }
     st.bench.busy = true;
     $('cs-b-take').disabled = true;
     let done = 0;
+
     for (let i = 0; i < 3; i++) {
       note.textContent = `Reading ${i + 1} of 3: hold the strand still…`;
       const last = ((sensorFor(st.head) || {}).reading || {}).captured_at || 0;
       let ok = false;
+
       for (let wait = 0; wait < 25 && !ok; wait++) {
         await refresh();
         const reading = (sensorFor(st.head) || {}).reading;
-        if (reading && reading.captured_at > last) ok = true; else await sleep(600);
+        if (reading && reading.captured_at > last) ok = true;
+        else await sleep(600);
       }
-      const r = ok ? await postJSON(api('/api/colorcheck/bench'), { toolhead: st.head, spool, blind: $('cs-b-blind').checked,
-        insertion: st.bench.insertion, mode: $('cs-b-mode').value }) : { ok: false, body: { error: 'No new reading arrived.' } };
-      if (!r.ok) { note.textContent = (r.body && r.body.error) || 'Could not record that.'; break; }
+
+      const r = ok
+        ? await postJSON(api('/api/colorcheck/bench'), {
+            toolhead: st.head,
+            spool,
+            blind: $('cs-b-blind').checked,
+            insertion: st.bench.insertion,
+            mode: $('cs-b-mode').value
+          })
+        : { ok: false, body: { error: 'No new reading arrived.' } };
+
+      if (!r.ok) {
+        note.textContent = (r.body && r.body.error) || 'Could not record that.';
+        break;
+      }
       done += 1;
     }
+
     st.bench.busy = false;
     $('cs-b-take').disabled = false;
-    if (done === 3) note.textContent = 'Recorded 3 readings. Take the strand out and put it back, then press "I took it out and put it back" and take 3 more.';
+    if (done === 3)
+      note.textContent =
+        'Recorded 3 readings. Take the strand out and put it back, then press "I took it out and put it back" and take 3 more.';
     await loadBench();
   }
 
   async function downloadBench() {
     const all = await getJSON(api('/api/colorcheck/bench?full=1')).catch(() => null);
-    if (!all || all.error) { toast('Could not read the bench readings.', 'bad'); return; }
+    if (!all || all.error) {
+      toast('Could not read the bench readings.', 'bad');
+      return;
+    }
     const url = URL.createObjectURL(new Blob([JSON.stringify(all)], { type: 'application/json' }));
-    const link = Object.assign(document.createElement('a'), { href: url, download: 'colour-bench.json' });
-    document.body.appendChild(link); link.click(); link.remove();
+    const link = Object.assign(document.createElement('a'), {
+      href: url,
+      download: 'colour-bench.json'
+    });
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
@@ -580,30 +987,72 @@ const ColourSetup = (() => {
     const [status, alive, connection] = await Promise.all([
       getJSON(api('/api/colorcheck/sensors')).catch(() => null),
       getJSON('/api/app/alive').catch(() => null),
-      getJSON(api('/api/colorcheck/connection')).catch(() => null)]);
+      getJSON(api('/api/colorcheck/connection')).catch(() => null)
+    ]);
     let firmware = null;
-    try { const match = /FIRMWARE = "([^"]+)"/.exec(await (await fetch('colour-checker/code.py')).text()); firmware = match && match[1]; } catch (_) { /* a static host without the file */ }
+
+    try {
+      const match = /FIRMWARE = "([^"]+)"/.exec(
+        await (await fetch('colour-checker/code.py')).text()
+      );
+      firmware = match && match[1];
+    } catch (_) {
+      /* a static host without the file */
+    }
+
     const bridge = ColourBridge.state;
     const field = id => ($(id) ? $(id).value : '');
+
     return {
-      when: new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC', version: alive && alive.version, firmware,
-      moduleOff: !!(status && isModuleDisabled(status)), simulated: !!(status && status.simulated),
+      when: new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC',
+      version: alive && alive.version,
+      firmware,
+      moduleOff: !!(status && isModuleDisabled(status)),
+      simulated: !!(status && status.simulated),
       connection: connection && !isModuleDisabled(connection) ? connection : st.connection,
-      marks: ['build', 'connect', 'find', 'test', 'gain', 'cal', 'done'].map(key => [key, $(`cs-mark-${key}`) ? $(`cs-mark-${key}`).dataset.state : '']),
-      sensors: (status && status.sensors) || st.sensors, unassigned: (status && status.unassigned) || st.unassigned,
-      usb: { status: bridge.status, message: bridge.message, hello: bridge.hello, net: bridge.net, posted: bridge.posted, refused: bridge.refused },
-      serialSupported: ColourBridge.supported(), test: st.test, gainNote: st.notes.gain, calNote: st.notes.cal,
-      secrets: [field('cs-ssid'), field('cs-pass'), field('cs-code'), ((bridge.hello && bridge.hello.net) || bridge.net || {}).ssid],
+      marks: ['build', 'connect', 'find', 'test', 'gain', 'cal', 'done'].map(key => [
+        key,
+        $(`cs-mark-${key}`) ? $(`cs-mark-${key}`).dataset.state : ''
+      ]),
+      sensors: (status && status.sensors) || st.sensors,
+      unassigned: (status && status.unassigned) || st.unassigned,
+      usb: {
+        status: bridge.status,
+        message: bridge.message,
+        hello: bridge.hello,
+        net: bridge.net,
+        posted: bridge.posted,
+        refused: bridge.refused
+      },
+      serialSupported: ColourBridge.supported(),
+      test: st.test,
+      gainNote: st.notes.gain,
+      calNote: st.notes.cal,
+      secrets: [
+        field('cs-ssid'),
+        field('cs-pass'),
+        field('cs-code'),
+        ((bridge.hello && bridge.hello.net) || bridge.net || {}).ssid
+      ]
     };
   }
 
   async function copyReport() {
     const text = ColourReport.text(await collectDiagnostics());
     const box = $('cs-report-text');
+
     box.textContent = text;
     box.hidden = false;
-    try { await navigator.clipboard.writeText(text); toast('Report copied. Paste it into your message.', 'ok', 4000); }
-    catch (_) { toast('Your browser would not copy. Select the text shown under the button instead.', 'bad', 6000); }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Report copied. Paste it into your message.', 'ok', 4000);
+    } catch (_) {
+      toast(
+        'Your browser would not copy. Select the text shown under the button instead.',
+        'bad',
+        6000
+      );
+    }
   }
 
   /* -- the window ---------------------------------------------------------------------------------------------------- */
@@ -740,6 +1189,7 @@ const ColourSetup = (() => {
   async function loadOptions() {
     const p = await getJSON(api('/api/colorcheck/prefs')).catch(() => null);
     const say = $('cs-o-say');
+
     if (!p || typeof p !== 'object' || !p.sensitivity) {
       say.textContent = 'Options are kept by Deja Vu1 on your computer. Start it to change them.';
       return;
@@ -747,38 +1197,58 @@ const ColourSetup = (() => {
     $('cs-o-sensitivity').value = p.sensitivity;
     $('cs-o-smoothing').value = p.smoothing;
     $('cs-o-screen').checked = p.on_screen !== false;
-    document.querySelectorAll('[data-cs-name]').forEach(input => { input.value = (p.names || {})[input.dataset.csName] || ''; });
+    document.querySelectorAll('[data-cs-name]').forEach(input => {
+      input.value = (p.names || {})[input.dataset.csName] || '';
+    });
     say.textContent = '';
   }
 
   async function saveOption(body) {
     const say = $('cs-o-say');
     const r = await postJSON(api('/api/colorcheck/prefs'), body);
-    if (r && r.ok) { say.textContent = 'Saved.'; return; }
+    if (r && r.ok) {
+      say.textContent = 'Saved.';
+      return;
+    }
     const why = r && r.body && r.body.error;
-    say.textContent = why ? `Not saved. ${why}.` : 'Not saved. Deja Vu1 did not answer, so start it and try again.';
+    say.textContent = why
+      ? `Not saved. ${why}.`
+      : 'Not saved. Deja Vu1 did not answer, so start it and try again.';
   }
 
   /* where: { head, step } from a card's button (colour-look.js data-cl-step): that head, scrolled to that step. */
   function open(fromEl, where) {
     const dialog = $('colour-setup');
-    if (dialog.open) { if (where && where.step) goToStep(where.step); return; }
+    if (dialog.open) {
+      if (where && where.step) goToStep(where.step);
+      return;
+    }
     if (where && HEADS.includes(where.head)) st.head = where.head;
-    if (!dialog.dataset.built) { $('colour-setup-body').innerHTML = bodyHtml(); dialog.dataset.built = '1'; bind(); }
+    if (!dialog.dataset.built) {
+      $('colour-setup-body').innerHTML = bodyHtml();
+      dialog.dataset.built = '1';
+      bind();
+    }
+
     st.seenAt = Date.now();
     st.connection = null;
     st.landed = false;
     st.test = { phase: 'idle' };
-    if (typeof Workshop !== 'undefined' && Workshop.openDialog) Workshop.openDialog(dialog, fromEl); else dialog.showModal();
+    if (typeof Workshop !== 'undefined' && Workshop.openDialog) Workshop.openDialog(dialog, fromEl);
+    else dialog.showModal();
     ColourBridge.resume();
     refresh();
     clearInterval(st.timer);
     st.timer = setInterval(refresh, 2000);
-    if (where && where.step) { st.landed = true; setTimeout(() => goToStep(where.step, true), 60); }
+    if (where && where.step) {
+      st.landed = true;
+      setTimeout(() => goToStep(where.step, true), 60);
+    }
   }
 
   function bind() {
     const dialog = $('colour-setup');
+
     /* A dialog's close event arrives as a queued task, so it can land after the window was opened again: that late event must not
        stop the new window's refresh (the window then never redrew, and Turn it on stayed on "Turning on…"). */
     dialog.addEventListener('close', () => {
@@ -787,50 +1257,100 @@ const ColourSetup = (() => {
       st.timer = null;
       document.body.classList.remove('has-glass-dialog');
     });
+
     $('colour-setup-close').addEventListener('click', () => dialog.close());
-    ['cs-ssid', 'cs-pass', 'cs-address-typed', 'cs-code'].forEach(id => $(id).addEventListener('input', renderPreview));
+    ['cs-ssid', 'cs-pass', 'cs-address-typed', 'cs-code'].forEach(id =>
+      $(id).addEventListener('input', renderPreview)
+    );
     $('cs-addresses').addEventListener('change', renderPreview);
-    $('cs-showpass').addEventListener('change', e => { st.showPass = e.target.checked; renderPreview(); });
+    $('cs-showpass').addEventListener('change', e => {
+      st.showPass = e.target.checked;
+      renderPreview();
+    });
     $('cs-download').addEventListener('click', download);
     $('cs-copy').addEventListener('click', copy);
     $('cs-send').addEventListener('click', sendOverUsb);
     $('cs-g-apply').addEventListener('click', async () => {
       const note = $('cs-g-note');
       note.textContent = 'Sending…';
-      const r = await runCommand({ cmd: 'set', gain: Number($('cs-g-gain').value), led_ma: Number($('cs-g-led').value) });
-      note.textContent = r.ok ? 'Done: the sensor uses the new settings from its next reading.' : r.message;
+      const r = await runCommand({
+        cmd: 'set',
+        gain: Number($('cs-g-gain').value),
+        led_ma: Number($('cs-g-led').value)
+      });
+      note.textContent = r.ok
+        ? 'Done: the sensor uses the new settings from its next reading.'
+        : r.message;
     });
+
     $('cs-report').addEventListener('click', copyReport);
-    $('cs-o-sensitivity').addEventListener('change', e => saveOption({ sensitivity: e.target.value }));
+    $('cs-o-sensitivity').addEventListener('change', e =>
+      saveOption({ sensitivity: e.target.value })
+    );
     $('cs-o-smoothing').addEventListener('change', e => saveOption({ smoothing: e.target.value }));
     $('cs-o-screen').addEventListener('change', e => saveOption({ on_screen: e.target.checked }));
-    document.querySelectorAll('[data-cs-name]').forEach(input =>
-      input.addEventListener('change', () => saveOption({ names: { [input.dataset.csName]: input.value } })));
+    document
+      .querySelectorAll('[data-cs-name]')
+      .forEach(input =>
+        input.addEventListener('change', () =>
+          saveOption({ names: { [input.dataset.csName]: input.value } })
+        )
+      );
     loadOptions();
     $('cs-b-take').addEventListener('click', takeBench);
     $('cs-b-download').addEventListener('click', downloadBench);
-    $('cs-b-again').addEventListener('click', () => { st.bench.insertion = Math.min(99, st.bench.insertion + 1); $('cs-b-insertion').textContent = `Insertion ${st.bench.insertion}`; });
-    $('cs-bench').addEventListener('toggle', e => { if (e.target.open) loadBench(); });
+    $('cs-b-again').addEventListener('click', () => {
+      st.bench.insertion = Math.min(99, st.bench.insertion + 1);
+      $('cs-b-insertion').textContent = `Insertion ${st.bench.insertion}`;
+    });
+    $('cs-bench').addEventListener('toggle', e => {
+      if (e.target.open) loadBench();
+    });
     $('cs-usb-connect').addEventListener('click', () => ColourBridge.connect());
     $('cs-usb-disconnect').addEventListener('click', () => ColourBridge.disconnect());
     $('cs-usb-forget').addEventListener('click', async () => {
       const r = await ColourBridge.request({ cmd: 'wifi_clear' });
       toast(r ? r.message : 'The Pico did not answer.', r && r.ok ? 'ok' : 'bad', 6000);
     });
-    ColourBridge.on(() => { if (dialog.open) { renderUsb(); renderLive(); } });
-    dialog.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.csHead) st.pick[e.target.dataset.csHead] = e.target.value; });
+    ColourBridge.on(() => {
+      if (dialog.open) {
+        renderUsb();
+        renderLive();
+      }
+    });
+
+    dialog.addEventListener('change', e => {
+      if (e.target.dataset && e.target.dataset.csHead)
+        st.pick[e.target.dataset.csHead] = e.target.value;
+    });
     dialog.addEventListener('click', async e => {
       const t = e.target.closest('button');
       if (!t) return;
       if (t.dataset.csAssign) {
         const [device_id, channel_id] = t.dataset.csAssign.split('|');
-        const device = waiting().find(d => d.device_id === device_id && d.channel_id === channel_id);
+        const device = waiting().find(
+          d => d.device_id === device_id && d.channel_id === channel_id
+        );
         const head = t.closest('.cs-found').querySelector('select').value;
         if (device) await assign(device, head);
-      } else if (t.dataset.csPick) { st.head = t.dataset.csPick; renderLive(); }
-      else if (t.dataset.csRemove) {
-        const kept = st.sensors.filter(s => s.toolhead !== t.dataset.csRemove).map(s => ({ toolhead: s.toolhead, device_id: s.device_id, channel_id: s.channel_id, sensor_id: s.sensor_id, sensor_model: s.sensor_model }));
-        await postJSON(api('/api/colorcheck/sensors'), { version: 1, simulated: false, bindings: kept });
+      } else if (t.dataset.csPick) {
+        st.head = t.dataset.csPick;
+        renderLive();
+      } else if (t.dataset.csRemove) {
+        const kept = st.sensors
+          .filter(s => s.toolhead !== t.dataset.csRemove)
+          .map(s => ({
+            toolhead: s.toolhead,
+            device_id: s.device_id,
+            channel_id: s.channel_id,
+            sensor_id: s.sensor_id,
+            sensor_model: s.sensor_model
+          }));
+        await postJSON(api('/api/colorcheck/sensors'), {
+          version: 1,
+          simulated: false,
+          bindings: kept
+        });
         await refresh();
       } else if (t.dataset.csTest) await channelTest(t.dataset.csTest);
       else if (t.dataset.csCal) await calibrate(t.dataset.csCal);
@@ -841,21 +1361,45 @@ const ColourSetup = (() => {
         await loadBench();
       } else if (t.hasAttribute('data-cs-newsensor')) {
         const r = await runCommand({ cmd: 'new_sensor' });
-        toast(r.ok ? 'Marked as a new sensor. Assign it again when it shows up above.' : r.message, r.ok ? 'ok' : 'bad', 6000);
+        toast(
+          r.ok ? 'Marked as a new sensor. Assign it again when it shows up above.' : r.message,
+          r.ok ? 'ok' : 'bad',
+          6000
+        );
       }
     });
   }
 
   function bindCard() {
     const button = $('colour-setup-open');
-    if (button && !button.dataset.bound) { button.dataset.bound = '1'; button.addEventListener('click', () => open(button)); }
+    if (button && !button.dataset.bound) {
+      button.dataset.bound = '1';
+      button.addEventListener('click', () => open(button));
+    }
   }
-  document.addEventListener('DOMContentLoaded', bindCard);
-  // The page has just read the module list again (Turn it on, or a switch flipped on another device): look at the sensors now.
-  document.addEventListener('dv-modules', () => { if ($('colour-setup') && $('colour-setup').open) refresh(); });
-  // Any control marked data-colour-setup (the Optional extras row) opens the window.
-  document.addEventListener('click', e => { const button = e.target.closest && e.target.closest('[data-colour-setup]'); if (button) open(button); });
 
-  return { open, tomlString, tomlFor, problems, channelVerdict, diagnosticsText: ColourReport.text, bindCard, state: st };
+  document.addEventListener('DOMContentLoaded', bindCard);
+
+  // The page has just read the module list again (Turn it on, or a switch flipped on another device): look at the sensors now.
+  document.addEventListener('dv-modules', () => {
+    if ($('colour-setup') && $('colour-setup').open) refresh();
+  });
+
+  // Any control marked data-colour-setup (the Optional extras row) opens the window.
+  document.addEventListener('click', e => {
+    const button = e.target.closest && e.target.closest('[data-colour-setup]');
+    if (button) open(button);
+  });
+
+  return {
+    open,
+    tomlString,
+    tomlFor,
+    problems,
+    channelVerdict,
+    diagnosticsText: ColourReport.text,
+    bindCard,
+    state: st
+  };
 })();
 window.ColourSetup = ColourSetup;

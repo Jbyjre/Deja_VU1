@@ -26,14 +26,16 @@ import fleet
 LOCAL_MOONRAKER = "http://127.0.0.1:7125"
 FLAG = os.environ.get("DEJAVU_FLAG", "/tmp/dejavu1-use-stock")
 LAUNCHER_MOUNT = "/usr/bin/gui"
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # the folder that holds backend/ and onprinter/
+# the folder that holds backend/ and onprinter/
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALLER = os.path.join(ROOT, "onprinter", "install-from-computer.py")
 INSTALL_MODES = ("check", "try", "keep", "off", "remove")
 START_SCRIPT = os.path.join(os.path.dirname(INSTALLER), "scripts", "start.sh")
 INSTALL_SCRIPT = os.path.join(os.path.dirname(INSTALLER), "scripts", "install.sh")
 BOOT_FILE = os.environ.get("DEJAVU_BOOT_FILE", "/etc/init.d/S99dejavu1")
 OEM_FILE = os.environ.get("DEJAVU_OEM_DEBUG", "/oem/.debug")
-TROUBLE_LOG = os.environ.get("DEJAVU_TROUBLE_LOG", "/home/lava/printer_data/config/dejavu1/screen-trouble.log")
+TROUBLE_LOG = os.environ.get("DEJAVU_TROUBLE_LOG",
+                             "/home/lava/printer_data/config/dejavu1/screen-trouble.log")
 
 
 def active():
@@ -109,31 +111,47 @@ def status(mounts_path="/proc/mounts"):
 
 def _said(output):
     """What install.sh said in sentences: its check lines (ok, NO, step, note) left out."""
-    return [line.strip() for line in (output or "").splitlines() if line.strip() and not line.startswith("  ")]
+    return [
+        line.strip()
+        for line in (output or "").splitlines()
+        if line.strip() and not line.startswith("  ")
+    ]
 
 
 def _lines_marked(output, mark):
-    return [line.strip()[len(mark):].strip() for line in (output or "").splitlines() if line.startswith("  " + mark)]
+    return [
+        line.strip()[len(mark):].strip()
+        for line in (output or "").splitlines()
+        if line.startswith("  " + mark)
+    ]
 
 
 def set_stays(stay, run=subprocess.run):
     """Deja Vu1 starts after every restart (True) or stops doing that (False). The screen on show now is left alone.
     Returns status() plus `said`, the printer's own sentence about it."""
     if not active():
-        raise ValueError("Keeping Deja Vu1 through restarts works when Deja Vu1 runs on the printer itself.")
+        raise ValueError(
+            "Keeping Deja Vu1 through restarts works when Deja Vu1 runs on the printer itself.")
     if not os.path.isfile(INSTALL_SCRIPT):
-        raise ValueError("This copy has no start-up script for the printer, so nothing was changed.")
+        raise ValueError(
+            "This copy has no start-up script for the printer, so nothing was changed.")
     try:
-        done = run(["sh", INSTALL_SCRIPT, "stay" if stay else "leave"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                   universal_newlines=True, timeout=30, env=dict(os.environ, DEJAVU_DIR=ROOT))
+        done = run(["sh", INSTALL_SCRIPT, "stay" if stay else "leave"],
+                   stdout=subprocess.PIPE,
+                   stderr=subprocess.STDOUT,
+                   universal_newlines=True,
+                   timeout=30,
+                   env=dict(os.environ, DEJAVU_DIR=ROOT))
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError("The printer didn't take that: %s" % str(exc)[:120])
     out = getattr(done, "stdout", "") or ""
     said = _said(out)
     if done.returncode != 0:
-        raise ValueError(" ".join(said[:2]) or "The printer didn't take that, so nothing was changed.")
+        raise ValueError(" ".join(said[:2])
+                         or "The printer didn't take that, so nothing was changed.")
     answer = status()
-    answer["said"] = " ".join(line for line in said if not line.startswith(("Right now:", "After a restart:")))[:300]
+    answer["said"] = " ".join(line for line in said
+                              if not line.startswith(("Right now:", "After a restart:")))[:300]
     answer["notes"] = _lines_marked(out, "note")
     return answer
 
@@ -141,7 +159,8 @@ def set_stays(stay, run=subprocess.run):
 def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
     """Show Deja Vu1's screen or Snapmaker's on the printer's touchscreen, until the next restart."""
     if not active():
-        raise ValueError("Switching the printer's screen works when Deja Vu1 runs on the printer itself.")
+        raise ValueError(
+            "Switching the printer's screen works when Deja Vu1 runs on the printer itself.")
     if which not in ("deja_vu1", "snapmaker"):
         raise ValueError("Pick deja_vu1 or snapmaker")
     if which == "snapmaker":
@@ -150,7 +169,10 @@ def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
             fh.write("asked for from Deja Vu1's phone page\n")
         return status(mounts_path)
     if not os.path.isfile(START_SCRIPT):
-        raise ValueError("This copy has no screen files, so there is no screen to show. Install the newest update.")
+        raise ValueError(
+            "This copy has no screen files, so there is no screen to show. Install the newest "
+            "update."
+        )
     try:
         os.remove(FLAG)
     except OSError:
@@ -204,18 +226,21 @@ def _python():
 
 def installer_command(address, mode, phone=True):
     """The words to run the installer by hand, for a window that could not be opened."""
-    argv = ["python3", "onprinter/install-from-computer.py", address, mode] + ([] if phone else ["nophone"])
+    argv = ["python3", "onprinter/install-from-computer.py", address, mode
+            ] + ([] if phone else ["nophone"])
     return " ".join(shlex.quote(a) for a in argv)
 
 
-MISSING_FILES = ("This copy doesn't have the printer-screen files yet. Open Settings, Version & updates and press "
-                 "Check for updates, then Install: the update puts them in place")
+MISSING_FILES = (
+    "This copy doesn't have the printer-screen files yet. Open Settings, Version & updates and "
+    "press Check for updates, then Install: the update puts them in place")
 
 
 def files_present():
     """True when this copy holds what the printer needs: the installer, its script and the screen program."""
     folder = os.path.dirname(INSTALLER)
-    return (os.path.isfile(INSTALLER) and os.path.isfile(os.path.join(folder, "scripts", "install.sh"))
+    return (os.path.isfile(INSTALLER)
+            and os.path.isfile(os.path.join(folder, "scripts", "install.sh"))
             and os.path.isfile(os.path.join(folder, "dvscreen", "__init__.py")))
 
 
@@ -231,7 +256,9 @@ def load_installer():
     return installer
 
 
-def open_installer(address, mode, phone=True, platform=None, popen=subprocess.Popen, which=shutil.which):
+def open_installer(
+    address, mode, phone=True, platform=None, popen=subprocess.Popen, which=shutil.which
+):
     """Open a window that puts Deja Vu1's screen on the printer at `address` (or takes it off). Returns what happened."""
     installer = load_installer()
     address = str(address or "").strip()
@@ -249,7 +276,10 @@ def open_installer(address, mode, phone=True, platform=None, popen=subprocess.Po
     cwd = os.path.dirname(os.path.dirname(INSTALLER))
     try:
         if platform.startswith("win"):
-            popen(argv, cwd=cwd, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0x10), close_fds=True)
+            popen(argv,
+                  cwd=cwd,
+                  creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0x10),
+                  close_fds=True)
             return {"opened": True, "command": command}
         if platform == "darwin":
             # Terminal opens a .command file in a window of its own; the file removes itself as it starts.
@@ -260,8 +290,8 @@ def open_installer(address, mode, phone=True, platform=None, popen=subprocess.Po
             os.chmod(path, 0o700)
             popen(["open", "-a", "Terminal", path])
             return {"opened": True, "command": command}
-        for term, lead in (("x-terminal-emulator", ["-e"]), ("gnome-terminal", ["--"]), ("konsole", ["-e"]),
-                           ("xfce4-terminal", ["-x"]), ("xterm", ["-e"])):
+        for term, lead in (("x-terminal-emulator", ["-e"]), ("gnome-terminal", ["--"]),
+                           ("konsole", ["-e"]), ("xfce4-terminal", ["-x"]), ("xterm", ["-e"])):
             if which(term):
                 popen([term] + lead + argv, cwd=cwd, start_new_session=True)
                 return {"opened": True, "command": command}

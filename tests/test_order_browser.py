@@ -41,9 +41,13 @@ class TestPrintOrderInTheBrowser(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_it_walked_the_whole_journey(self):
-        for line in ("the switch sets the engine's print sequence", "the typed numbers go to the engine as printer settings", "two objects too close are named",
-                     "a tall object printed before another is named", "Tallest last puts the tall one at the end",
-                     "the plate saved for the slice lists the objects in the order set", "with the switch off the plate keeps its own order",
+        for line in ("the switch sets the engine's print sequence",
+                     "the typed numbers go to the engine as printer settings",
+                     "two objects too close are named",
+                     "a tall object printed before another is named",
+                     "Tallest last puts the tall one at the end",
+                     "the plate saved for the slice lists the objects in the order set",
+                     "with the switch off the plate keeps its own order",
                      "at 390 px the card fits"):
             self.assertIn(line, self.out)
 

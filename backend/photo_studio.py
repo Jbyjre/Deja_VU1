@@ -55,7 +55,9 @@ def _refuse_declarations(data):
     expansion). It is refused in every XML encoding before the tree is built, as the other 3MF readers do (plate_project._xml).
     """
     def refuse(*_):
-        raise ValueError("The colour-swap plan inside the 3MF has document declarations, which Deja Vu1 does not read")
+        raise ValueError(
+            "The colour-swap plan inside the 3MF has document declarations, which Deja Vu1 does not "
+            "read")
 
     parser = expat.ParserCreate()
     parser.StartDoctypeDeclHandler = refuse
@@ -63,7 +65,8 @@ def _refuse_declarations(data):
     try:
         parser.Parse(data, True)
     except expat.ExpatError:
-        pass                                   # damaged XML is reported by the real parse that follows
+        # damaged XML is reported by the real parse that follows
+        pass
 
 def _luminance(hex_colour):
     r, g, b = (int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
@@ -89,10 +92,12 @@ def palette():
             hx = spool.get("color_hex") or ""
             if not _HEX.match(hx):
                 continue
-            colours.append({"id": spool["id"], "name": spool.get("color_name") or hx, "hex": hx.upper(),
-                            "material": spool.get("material") or "PLA",
-                            "grams_remaining": spool.get("grams_remaining"),
-                            "td_mm": estimate_td(hx), "td_source": "estimate", "source": "inventory"})
+            colours.append({
+                "id": spool["id"], "name": spool.get("color_name") or hx, "hex": hx.upper(),
+                "material": spool.get("material") or "PLA",
+                "grams_remaining": spool.get("grams_remaining"), "td_mm": estimate_td(hx),
+                "td_source": "estimate", "source": "inventory"
+            })
         source = "inventory"
     else:
         source = "free"
@@ -101,10 +106,21 @@ def palette():
         "colours": colours,
         # Suggestions when the inventory is off (or empty): the colours the
         # rest of this project already uses. Clearly not "yours".
-        "suggestions": [{"name": c["name"], "hex": c["hex"].upper(), "td_mm": estimate_td(c["hex"]),
-                         "td_source": "estimate"} for c in mock_moonraker.FILAMENT_COLORS],
-        "note": ("From your filament inventory." if source == "inventory" and colours else
-                 "Filament inventory is off (or empty) - pick colours yourself; nothing here claims you own them."),
+        "suggestions": [
+            {
+                "name": c["name"],
+                "hex": c["hex"].upper(),
+                "td_mm": estimate_td(c["hex"]),
+                "td_source": "estimate",
+            }
+            for c in mock_moonraker.FILAMENT_COLORS
+        ],
+        "note": (
+            "From your filament inventory."
+            if source == "inventory" and colours
+            else "Filament inventory is off (or empty) - pick colours yourself; nothing here claims "
+                 "you own them."
+        ),
         "bed_mm": BED_MM,
     }
 
@@ -130,8 +146,10 @@ def read_swap_plan(data):
     swaps = []
     for layer in root.iter("layer"):
         try:
-            swaps.append({"top_z": float(layer.get("top_z")), "type": int(layer.get("type")),
-                          "extruder": int(layer.get("extruder")), "color": layer.get("color") or ""})
+            swaps.append({
+                "top_z": float(layer.get("top_z")), "type": int(layer.get("type")),
+                "extruder": int(layer.get("extruder")), "color": layer.get("color") or ""
+            })
         except (TypeError, ValueError):
             raise ValueError("A colour swap inside the 3MF is missing its height, type or toolhead")
     return sorted(swaps, key=lambda s: s["top_z"])
@@ -155,8 +173,9 @@ def save(name, data, note=None):
         raise ValueError(f"{count:,} triangles is too many - lower the resolution")
     size = model["bounds"]["size"]
     if any(v > BED_MM + 1e-6 for v in size):
-        raise ValueError(f"At {size[0]:.0f} × {size[1]:.0f} × {size[2]:.1f} mm it doesn't fit the U1's "
-                         f"{BED_MM:.0f} mm build volume")
+        raise ValueError(
+            f"At {size[0]:.0f} × {size[1]:.0f} × {size[2]:.1f} mm it doesn't fit the U1's "
+            f"{BED_MM:.0f} mm build volume")
     swaps = read_swap_plan(data) if name.lower().endswith(".3mf") else []
     words = str(note or "").strip()[:300]
     if swaps:

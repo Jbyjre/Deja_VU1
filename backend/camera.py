@@ -89,7 +89,8 @@ def get_settings():
 def save_settings(updates):
     url = str(updates.get("stream_url") or "").strip()
     if url and not _URL.match(url):
-        raise ValueError("Enter the camera's stream address, like http://192.168.1.50/webcam/?action=stream")
+        raise ValueError(
+            "Enter the camera's stream address, like http://192.168.1.50/webcam/?action=stream")
     storage.save_json(_SETTINGS_PATH, {"stream_url": url})
     return get_settings()
 
@@ -129,7 +130,8 @@ def keep_frames_coming(seconds=90):
 
 def _grab_loop():
     import modules
-    wanted = lambda: modules.is_enabled("camera") and modules.is_enabled("timelapse") and time.monotonic() < _grab["until"]      # noqa: E731
+    wanted = lambda: modules.is_enabled("camera") and modules.is_enabled(
+        "timelapse") and time.monotonic() < _grab["until"]  # noqa: E731
     while wanted():
         try:
             upstream = open_stream(timeout=10)
@@ -139,7 +141,8 @@ def _grab_loop():
                     _grab["error"] = None
                     relay(upstream, lambda chunk: None, lambda: not wanted())
                 else:
-                    _grab["error"] = f"The camera address answered with {ctype or 'no content type'}, not a picture"
+                    _grab[
+                        "error"] = f"The camera address answered with {ctype or 'no content type'}, not a picture"
             finally:
                 upstream.close()
         except (ValueError, OSError) as exc:
@@ -191,7 +194,9 @@ def open_stream(url=None, timeout=10):
     if not url:
         raise ValueError("No camera stream is set up. Add its address in Modules & devices")
     try:
-        return urllib.request.urlopen(url, timeout=timeout)  # nosec B310: the address is checked to be http or https when it is saved
+        return urllib.request.urlopen(
+            url, timeout=timeout
+        )  # nosec B310: the address is checked to be http or https when it is saved
     except (urllib.error.URLError, OSError) as exc:
         # In words, the same way the other outbound connections say it
         # ("refused the connection - is it on…"), not Python's own repr.
@@ -286,5 +291,6 @@ def find_printer_stream(printer, timeout=4):
         if looks_like_camera(ctype):
             return {"stream_url": url, "tried": len(tried) + 1}
         tried.append(f"{url}: answered {ctype or 'with no content type'}, not a picture")
-    raise ValueError("No camera feed answered on the printer. Tried " + "; ".join(tried[:4])
-                     + ". The built-in camera's still pictures still work under U1 built-in camera.")
+    raise ValueError(
+        "No camera feed answered on the printer. Tried " + "; ".join(tried[:4])
+        + ". The built-in camera's still pictures still work under U1 built-in camera.")

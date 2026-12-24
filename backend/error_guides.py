@@ -61,7 +61,8 @@ def _file(slug):
 
 def _read(slug):
     saved = storage.load_json(_file(slug), None)
-    if isinstance(saved, dict) and isinstance(saved.get("blocks"), list) and saved.get("slug") == slug:
+    if (isinstance(saved, dict) and isinstance(saved.get("blocks"), list)
+            and saved.get("slug") == slug):
         return saved
     return None
 
@@ -75,8 +76,9 @@ def _age_days(saved):
 
 def _words_for(status, url):
     if status == 404:
-        return ("Snapmaker's wiki has no page at this address any more (404). They move guides around: search the wiki "
-                "for the error code to find where it went.")
+        return (
+            "Snapmaker's wiki has no page at this address any more (404). They move guides around: "
+            "search the wiki for the error code to find where it went.")
     if status in (401, 403):
         return "Snapmaker's wiki is not showing this guide to visitors right now (%s)." % status
     if status == 429:
@@ -95,11 +97,21 @@ def _download(slug):
     except urllib.error.HTTPError as error:
         return {"ok": False, "status": error.code, "error": _words_for(error.code, url)}
     except (urllib.error.URLError, OSError, ValueError) as error:
-        return {"ok": False, "status": None, "error": outbound.explain(error, "Snapmaker's wiki", url, TIMEOUT)}
+        return {
+            "ok": False,
+            "status": None,
+            "error": outbound.explain(error, "Snapmaker's wiki", url, TIMEOUT),
+        }
     if len(body) > MAX_BYTES:
-        return {"ok": False, "status": 200, "error": "The wiki's page was far larger than a guide, so it was not read."}
+        return {
+            "ok": False, "status": 200,
+            "error": "The wiki's page was far larger than a guide, so it was not read."
+        }
     if (urllib.parse.urlsplit(final).hostname or "").lower() != wiki_page.WIKI_HOST:
-        return {"ok": False, "status": 200, "error": "The wiki sent the request somewhere else, so it was not read."}
+        return {
+            "ok": False, "status": 200,
+            "error": "The wiki sent the request somewhere else, so it was not read."
+        }
     page = wiki_page.parse(body.decode("utf-8", "replace"))
     if not page["blocks"]:
         return {"ok": False, "status": 200, "error": "That wiki page had no guide text in it."}
@@ -108,10 +120,11 @@ def _download(slug):
         known = table["videos"].get(video["id"]) or {}
         video["title"] = video["title"] or known.get("title", "")
         video["channel"] = known.get("channel", "")
-    guide = {"slug": slug, "title": page["title"] or table["articles"].get(slug, {}).get("title", ""), "url": url,
-             "fetched": datetime.now().isoformat(timespec="seconds"), "codes": page["codes"],
-             "blocks": page["blocks"], "videos": page["videos"],
-             "source": "Snapmaker Wiki"}
+    guide = {
+        "slug": slug, "title": page["title"] or table["articles"].get(slug, {}).get("title", ""),
+        "url": url, "fetched": datetime.now().isoformat(timespec="seconds"), "codes": page["codes"],
+        "blocks": page["blocks"], "videos": page["videos"], "source": "Snapmaker Wiki"
+    }
     return {"ok": True, "guide": guide}
 
 
@@ -122,7 +135,10 @@ def get(slug, refresh=False):
     days old; an old one is still shown, marked stale, when the wiki cannot be reached.
     """
     if not error_codes.valid_slug(slug):
-        return {"ok": False, "status": 404, "error": "Deja Vu1 does not have that guide in its list.", "url": None}
+        return {
+            "ok": False, "status": 404, "error": "Deja Vu1 does not have that guide in its list.",
+            "url": None
+        }
     with _lock:
         guard = _slug_locks.setdefault(slug, threading.Lock())
     with guard:
@@ -144,7 +160,9 @@ def get(slug, refresh=False):
                 return {"ok": True, "guide": got["guide"], "from": "wiki", "stale": False}
             _failed_at[slug] = (time.monotonic(), got)
         if saved:
-            return {"ok": True, "guide": saved, "from": "saved", "stale": True, "note": got["error"]}
+            return {
+                "ok": True, "guide": saved, "from": "saved", "stale": True, "note": got["error"]
+            }
         return dict(got, url=error_codes.guide_url(slug))
 
 
@@ -152,7 +170,10 @@ def explain(code):
     """One code with the wiki's words, and whether its guide is already kept on this computer."""
     shown = error_codes.describe(code)
     if not shown:
-        raise ValueError("That is not an error code. A U1 code is four groups of four digits, like 0002-0523-0000-0000")
+        raise ValueError(
+            "That is not an error code. A U1 code is four groups of four digits, like "
+            "0002-0523-0000-0000"
+        )
     shown["guide_saved"] = bool(shown["guide"] and saved(shown["guide"]["slug"]))
     return shown
 

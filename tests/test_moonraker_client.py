@@ -14,7 +14,8 @@ import sys
 import time
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import moonraker_client as mc      # noqa: E402
@@ -38,18 +39,36 @@ DOC_METADATA = {
 
 # update_manager.md, "Get update status" example (two entries).
 DOC_UPDATE_STATUS = {
-    "busy": False, "version_info": {
-        "system": {"name": "system", "configured_type": "system", "package_count": 4,
-                   "package_list": ["libtiff5"]},
-        "moonraker": {"name": "moonraker", "version": "v0.7.1-364", "remote_version": "v0.7.1-364",
-                      "is_valid": True},
-        "mainsail": {"name": "mainsail", "version": "v2.1.1", "remote_version": "v2.2.0", "is_valid": True},
-    }}
+    "busy": False,
+    "version_info": {
+        "system": {
+            "name": "system",
+            "configured_type": "system",
+            "package_count": 4,
+            "package_list": ["libtiff5"],
+        },
+        "moonraker": {
+            "name": "moonraker",
+            "version": "v0.7.1-364",
+            "remote_version": "v0.7.1-364",
+            "is_valid": True,
+        },
+        "mainsail": {
+            "name": "mainsail",
+            "version": "v2.1.1",
+            "remote_version": "v2.2.0",
+            "is_valid": True,
+        },
+    },
+}
 
 
 def fast(test):
     """Shrink the client's waits so the suite stays quick."""
-    saved = {k: getattr(mc, k) for k in ("PING_INTERVAL", "DEAD_AFTER", "STATE_WAIT", "START_WAIT", "KLIPPY_RETRY")}
+    saved = {
+        k: getattr(mc, k)
+        for k in ("PING_INTERVAL", "DEAD_AFTER", "STATE_WAIT", "START_WAIT", "KLIPPY_RETRY")
+    }
     mc.PING_INTERVAL, mc.DEAD_AFTER, mc.STATE_WAIT, mc.START_WAIT, mc.KLIPPY_RETRY = 0.2, 1.5, 2.0, 2.0, 0.2
     test.addCleanup(lambda: [setattr(mc, k, v) for k, v in saved.items()])
 
@@ -77,13 +96,15 @@ class TestHistoryTranslation(unittest.TestCase):
         self.assertTrue(job["filament_grams_estimated"])
         self.assertAlmostEqual(job["filament_used_grams"], 0.0, places=1)
         self.assertRegex(job["start_time"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$")
-        for key in ("job_id", "end_time", "filament_type", "filament_color_name", "filament_color_hex",
-                    "toolheads_used"):
+        for key in ("job_id", "end_time", "filament_type", "filament_color_name",
+                    "filament_color_hex", "toolheads_used"):
             self.assertIn(key, job)
 
     def test_millimetres_become_grams_from_the_slicer_weight(self):
-        raw = history_job(1, filament_mm=1000.0, meta={"filament_type": "PETG", "filament_total": 2000.0,
-                                                       "filament_weight_total": 6.0})
+        raw = history_job(
+            1,
+            filament_mm=1000.0,
+            meta={"filament_type": "PETG", "filament_total": 2000.0, "filament_weight_total": 6.0})
         job = mc.translate_history_job(raw)
         self.assertEqual(job["filament_used_grams"], 3.0)     # half the length -> half the weight
         self.assertFalse(job["filament_grams_estimated"])
@@ -97,10 +118,12 @@ class TestHistoryTranslation(unittest.TestCase):
             job = mc.translate_history_job(history_job(1, status=status))
             self.assertEqual(job["status"], "error")
             self.assertEqual(job["status_detail"], status)
-        self.assertEqual(mc.translate_history_job(history_job(1, status="cancelled"))["status"], "cancelled")
+        self.assertEqual(
+            mc.translate_history_job(history_job(1, status="cancelled"))["status"], "cancelled")
 
     def test_an_interrupted_job_without_an_end_time_still_has_one(self):
-        job = mc.translate_history_job(history_job(1, status="interrupted", start=1_700_000_000, duration=600))
+        job = mc.translate_history_job(
+            history_job(1, status="interrupted", start=1_700_000_000, duration=600))
         self.assertIsNotNone(job["end_time"])
 
     def test_garbage_entries_do_not_crash(self):
@@ -140,7 +163,9 @@ class TestStateTranslation(unittest.TestCase):
     EXTRUDERS = {"T0": "extruder", "T1": "extruder1", "T2": "extruder2", "T3": "extruder3"}
 
     def ctx(self, **extra):
-        return {"printer_id": "p1", "name": "U1", "extruders": self.EXTRUDERS, "chamber": None, **extra}
+        return {
+            "printer_id": "p1", "name": "U1", "extruders": self.EXTRUDERS, "chamber": None, **extra
+        }
 
     def fake_status(self):
         f = FakeMoonraker()
@@ -163,7 +188,9 @@ class TestStateTranslation(unittest.TestCase):
 
     def test_klipper_shut_down_is_an_error_with_its_message(self):
         status = self.fake_status()
-        status["webhooks"] = {"state": "shutdown", "state_message": "MCU 'mcu' shutdown: Timer too close"}
+        status["webhooks"] = {
+            "state": "shutdown", "state_message": "MCU 'mcu' shutdown: Timer too close"
+        }
         status["print_stats"]["state"] = "printing"
         state = mc.translate_state(status, self.ctx())
         self.assertEqual(state["state"], "error")
@@ -172,15 +199,21 @@ class TestStateTranslation(unittest.TestCase):
     def test_the_u1_reports_each_heads_nozzle_and_swaps(self):
         # u1-klipper extruder.get_status: nozzle_diameter and the swap counters
         status = self.fake_status()
-        status["extruder2"].update({"nozzle_diameter": 0.6, "switch_count": 1234, "retry_count": 3, "error_count": 1})
+        status["extruder2"].update({
+            "nozzle_diameter": 0.6, "switch_count": 1234, "retry_count": 3, "error_count": 1
+        })
         t2 = mc.translate_state(status, self.ctx())["toolheads"]["T2"]
-        self.assertEqual((t2["nozzle_diameter"], t2["swaps"], t2["swap_retries"], t2["swap_errors"]), (0.6, 1234, 3, 1))
+        self.assertEqual(
+            (t2["nozzle_diameter"], t2["swaps"], t2["swap_retries"], t2["swap_errors"]),
+            (0.6, 1234, 3, 1))
         # A printer that doesn't report them says so with None, never 0.
         for f in ("nozzle_diameter", "switch_count", "retry_count", "error_count"):
             status["extruder2"].pop(f)
         status["extruder2"]["switch_count"] = "lots"
         t2 = mc.translate_state(status, self.ctx())["toolheads"]["T2"]
-        self.assertEqual((t2["nozzle_diameter"], t2["swaps"], t2["swap_retries"], t2["swap_errors"]), (None, None, None, None))
+        self.assertEqual(
+            (t2["nozzle_diameter"], t2["swaps"], t2["swap_retries"], t2["swap_errors"]),
+            (None, None, None, None))
         self.assertIn("switch_count", mc._EXTRUDER_FIELDS)
 
     def test_the_head_is_drawn_where_it_is_not_where_it_is_going(self):
@@ -190,12 +223,14 @@ class TestStateTranslation(unittest.TestCase):
         status["toolhead"]["position"] = [250.0, 20.0, 5.0, 0.0]
         status["motion_report"]["live_position"] = [180.5, 90.25, 7.5, 0.0]
         state = mc.translate_state(status, self.ctx())
-        self.assertEqual((state["toolhead_position"], state["position_source"]), ([180.5, 90.25, 7.5], "live"))
+        self.assertEqual((state["toolhead_position"], state["position_source"]),
+                         ([180.5, 90.25, 7.5], "live"))
         self.assertEqual(state["homed_axes"], "xyz")
         # No motion_report (or nonsense in it): the commanded position, labelled as such.
         status["motion_report"]["live_position"] = [None, "x", 1e9]
         state = mc.translate_state(status, self.ctx())
-        self.assertEqual((state["toolhead_position"], state["position_source"]), ([250.0, 20.0, 5.0], "commanded"))
+        self.assertEqual((state["toolhead_position"], state["position_source"]),
+                         ([250.0, 20.0, 5.0], "commanded"))
         del status["motion_report"]
         self.assertEqual(mc.translate_state(status, self.ctx())["position_source"], "commanded")
         # After a Klipper restart nothing is homed: said, so the twin doesn't pretend to know.
@@ -207,7 +242,8 @@ class TestStateTranslation(unittest.TestCase):
         t0, t2 = state["toolheads"]["T0"], state["toolheads"]["T2"]
         self.assertEqual(t0["filament_color_hex"], "#F26A1B")
         self.assertTrue(t0["filament_loaded"])
-        self.assertEqual(t0["status"], "active")                       # its dock sensor says ACTIVATE
+        # its dock sensor says ACTIVATE
+        self.assertEqual(t0["status"], "active")
         self.assertEqual(state["active_toolhead"], "T0")
         # "NONE" is print_task_config's default: nothing known, so no colour is made up.
         self.assertFalse(t2["filament_known"])
@@ -229,13 +265,15 @@ class TestStateTranslation(unittest.TestCase):
         state = mc.translate_state(status, self.ctx(job=job))
         self.assertEqual(state["layer"], {"current": 11, "total": 100, "estimated": True})
         status["print_stats"]["info"] = {"total_layer": 50, "current_layer": 7}
-        self.assertEqual(mc.translate_state(status, self.ctx(job=job))["layer"], {"current": 7, "total": 50})
+        self.assertEqual(
+            mc.translate_state(status, self.ctx(job=job))["layer"], {"current": 7, "total": 50})
 
     def test_the_filament_mapping_is_reported_when_it_isnt_one_to_one(self):
         status = self.fake_status()
         self.assertNotIn("extruder_map", mc.translate_state(status, self.ctx()))
         status["print_task_config"]["extruder_map_table"] = [2, 1, 0, 3] + [0] * 28
-        self.assertEqual(mc.translate_state(status, self.ctx())["extruder_map"], {"T0": "T2", "T2": "T0"})
+        self.assertEqual(
+            mc.translate_state(status, self.ctx())["extruder_map"], {"T0": "T2", "T2": "T0"})
 
     def test_every_key_the_dashboard_reads_is_present(self):
         import mock_moonraker
@@ -243,38 +281,56 @@ class TestStateTranslation(unittest.TestCase):
         real = mc.translate_state(self.fake_status(), self.ctx())
         # "objects" is only there while a print that labels its objects runs; "eta" is put on by get_printer_state (print_eta.py)
         # for a printer that is printing, whichever kind it is, so translate_state alone has none.
-        self.assertLessEqual(set(simulated) - {"printer_id", "printer_name", "objects", "eta"}, set(real))
+        self.assertLessEqual(
+            set(simulated) - {"printer_id", "printer_name", "objects", "eta"}, set(real))
         self.assertLessEqual(set(next(iter(simulated["toolheads"].values()))),
                              set(real["toolheads"]["T0"]))
 
 
 class TestSmallPieces(unittest.TestCase):
     def test_u1_json_coded_errors_are_readable(self):
-        self.assertEqual(mc.clean_error('{"coded":"0001-0523-0000-0006", "msg":"extruder1 not configured"}'),
-                         "extruder1 not configured (code 0001-0523-0000-0006)")
-        self.assertEqual(mc.clean_error("!! Must home axis first: 0.000 0.000"), "Must home axis first: 0.000 0.000")
+        self.assertEqual(
+            mc.clean_error('{"coded":"0001-0523-0000-0006", "msg":"extruder1 not configured"}'),
+            "extruder1 not configured (code 0001-0523-0000-0006)")
+        self.assertEqual(mc.clean_error("!! Must home axis first: 0.000 0.000"),
+                         "Must home axis first: 0.000 0.000")
         # The console form of a U1 coded error (virtual_sdcard.py "SD busy").
-        self.assertEqual(mc.clean_error('!! {"coded": "0001-0531-0000-0001", "msg":"SD busy", "action": "none"}'),
-                         "SD busy (code 0001-0531-0000-0001)")
+        self.assertEqual(
+            mc.clean_error(
+                '!! {"coded": "0001-0531-0000-0001", "msg":"SD busy", "action": "none"}'),
+            "SD busy (code 0001-0531-0000-0001)")
 
     def test_json_behind_other_words_is_readable_too(self):
         # After a Halt on a real U1 the screen showed this raw (22 November 2026); the exact words are not recorded, so these are the shapes.
-        self.assertEqual(mc.clean_error('Printer is shutdown\n\nreason: {"coded": "0003-0523-0000-0001", "msg": "Heater e0 not heating", "action": "none"}'),
-                         'Printer is shutdown\n\nreason: Heater e0 not heating (code 0003-0523-0000-0001)')
-        self.assertEqual(mc.clean_error('two: {"msg": "one"} and {"coded": "0001-0001-0000-0002", "msg": "two"}'),
-                         "two: one and two (code 0001-0001-0000-0002)")
-        self.assertEqual(mc.clean_error('keep {not json} and {"msg": "unclosed'), 'keep {not json} and {"msg": "unclosed')
+        self.assertEqual(
+            mc.clean_error(
+                'Printer is shutdown\n\nreason: {"coded": "0003-0523-0000-0001", "msg": "Heater e0 '
+                'not heating", "action": "none"}'
+            ),
+            'Printer is shutdown\n\nreason: Heater e0 not heating (code 0003-0523-0000-0001)',
+        )
+        self.assertEqual(
+            mc.clean_error(
+                'two: {"msg": "one"} and {"coded": "0001-0001-0000-0002", "msg": "two"}'),
+            "two: one and two (code 0001-0001-0000-0002)")
+        self.assertEqual(mc.clean_error('keep {not json} and {"msg": "unclosed'),
+                         'keep {not json} and {"msg": "unclosed')
 
     def test_a_halt_is_said_as_the_emergency_stop(self):
-        said = mc.clean_error('Printer is shutdown\n\n{"coded": "0003-0519-0000-0007", "msg": "Shutdown due to M112 command"}')
+        said = mc.clean_error(
+            'Printer is shutdown\n\n{"coded": "0003-0519-0000-0007", "msg": "Shutdown due to M112 '
+            'command"}'
+        )
         self.assertTrue(said.startswith("Emergency stop: every motor and heater was stopped"), said)
         self.assertIn("(code 0003-0519-0000-0007)", said)
         self.assertNotIn("{", said)
-        self.assertEqual(mc.clean_error("Emergency stop pressed"), "Emergency stop pressed")      # already plain: left alone
+        # already plain: left alone
+        self.assertEqual(mc.clean_error("Emergency stop pressed"), "Emergency stop pressed")
 
     def test_update_status(self):
         packages = mc.packages_from_update_status(DOC_UPDATE_STATUS)["packages"]
-        self.assertEqual([p["name"] for p in packages], ["mainsail", "moonraker"])   # "system" has no version
+        # "system" has no version
+        self.assertEqual([p["name"] for p in packages], ["mainsail", "moonraker"])
         self.assertTrue(packages[0]["update_available"])
         self.assertFalse(packages[1]["update_available"])
 
@@ -305,7 +361,9 @@ class WireTest(unittest.TestCase):
         self.printer = self.connect()
 
     def connect(self, **kwargs):
-        printer = mc.MoonrakerPrinter("p1", "Test U1", self.fake.url, on_change=self.changes.append, **kwargs)
+        printer = mc.MoonrakerPrinter(
+            "p1", "Test U1", self.fake.url, on_change=self.changes.append, **kwargs
+        )
         printer.start()
         self.addCleanup(printer.stop)
         return printer
@@ -330,7 +388,8 @@ class TestConnecting(WireTest):
     def test_the_name_set_on_the_printer_is_shown(self):
         # A U1 renamed on the printer and the dashboard kept showing the typed name.
         self.wait_connected()
-        self.assertEqual(self.printer.snapshot()["printer_name"], "Test U1")    # no system_info: typed name
+        # no system_info: typed name
+        self.assertEqual(self.printer.snapshot()["printer_name"], "Test U1")
         self.fake.device_name = "Workbench U1"
         named = self.connect()
         self.wait_connected(named)
@@ -338,16 +397,21 @@ class TestConnecting(WireTest):
         self.assertEqual(named.diagnostics()["name"], "Workbench U1")
 
     def test_the_factory_name_keeps_the_typed_name(self):
-        self.assertIsNone(mc.device_name_from({"system_info": {"product_info": {"device_name": "Snapmaker U1"}}}))
-        self.assertIsNone(mc.device_name_from({"system_info": {"product_info": {"device_name": 7}}}))
+        self.assertIsNone(
+            mc.device_name_from({"system_info": {"product_info": {"device_name": "Snapmaker U1"}}}))
+        self.assertIsNone(
+            mc.device_name_from({"system_info": {"product_info": {"device_name": 7}}})
+        )
         self.assertIsNone(mc.device_name_from(None))
-        self.assertEqual(mc.device_name_from({"system_info": {"product_info": {"device_name": "  Shop\n U1 "}}}),
-                         "Shop U1")
+        self.assertEqual(
+            mc.device_name_from({"system_info": {"product_info": {"device_name": "  Shop\n U1 "}}}),
+            "Shop U1")
 
     def test_a_status_update_changes_only_what_it_names(self):
         self.wait_connected()
         self.fake.set("extruder1", temperature=180.0)
-        self.assertTrue(wait_for(lambda: self.printer.snapshot()["toolheads"]["T1"]["temperature"] == 180.0))
+        self.assertTrue(
+            wait_for(lambda: self.printer.snapshot()["toolheads"]["T1"]["temperature"] == 180.0))
         # The fake sent just that one field - and nothing else was forgotten.
         self.assertEqual(self.fake.sent_notifications[-1], {"extruder1": {"temperature": 180.0}})
         state = self.printer.snapshot()
@@ -380,7 +444,8 @@ class TestConnecting(WireTest):
         self.wait_connected()
         self.fake.drop_websockets()
         self.assertTrue(wait_for(lambda: self.printer.snapshot().get("link_lost")))
-        self.assertEqual(self.printer.snapshot()["toolheads"]["T0"]["filament_color_hex"], "#F26A1B")
+        self.assertEqual(self.printer.snapshot()["toolheads"]["T0"]["filament_color_hex"],
+                         "#F26A1B")
         self.assertTrue(wait_for(self.printer.is_connected, 8))
         self.assertNotIn("link_lost", self.printer.snapshot())
 
@@ -445,9 +510,12 @@ class TestCommands(WireTest):
         self.assertIsNone(state["current_file"])
 
     def test_skipping_one_object_is_sent_and_read_back(self):
-        self.fake.define_objects("cube.stl_id_0_copy_0", "cube.stl_id_1_copy_0", "cube.stl_id_2_copy_0")
+        self.fake.define_objects("cube.stl_id_0_copy_0", "cube.stl_id_1_copy_0",
+                                 "cube.stl_id_2_copy_0")
         self.printing()
-        self.assertTrue(wait_for(lambda: len((self.printer.snapshot().get("objects") or {}).get("list", [])) == 3))
+        self.assertTrue(
+            wait_for(lambda: len(
+                (self.printer.snapshot().get("objects") or {}).get("list", [])) == 3))
         state = self.printer.exclude_object("CUBE.STL_ID_1_COPY_0")
         self.assertEqual(state["objects"]["excluded"], ["CUBE.STL_ID_1_COPY_0"])
         self.assertIn("EXCLUDE_OBJECT NAME=CUBE.STL_ID_1_COPY_0", self.fake.scripts)
@@ -463,7 +531,8 @@ class TestCommands(WireTest):
         self.printer.exclude_object("A")
         with self.assertRaisesRegex(ValueError, "last object"):
             self.printer.exclude_object("B")
-        self.assertEqual([s for s in self.fake.scripts if s.startswith("EXCLUDE_OBJECT")], ["EXCLUDE_OBJECT NAME=A"])
+        self.assertEqual([s for s in self.fake.scripts if s.startswith("EXCLUDE_OBJECT")],
+                         ["EXCLUDE_OBJECT NAME=A"])
 
     def test_objects_only_show_while_printing(self):
         self.fake.define_objects("a", "b")
@@ -477,7 +546,8 @@ class TestCommands(WireTest):
         with self.fake.lock:
             self.fake.status["print_task_config"]["filament_color_rgba"][0] = "00FF00FF"
         self.assertTrue(self.printer._requery_filament(now=10 ** 9))
-        self.assertEqual(self.printer.snapshot()["toolheads"]["T0"]["filament_color_hex"].upper(), "#00FF00")
+        self.assertEqual(self.printer.snapshot()["toolheads"]["T0"]["filament_color_hex"].upper(),
+                         "#00FF00")
         self.assertFalse(self.printer._requery_filament(now=10 ** 9 + 1))     # not again so soon
 
     def test_pausing_an_idle_printer_is_refused_before_anything_is_sent(self):
@@ -547,10 +617,12 @@ class TestCommands(WireTest):
 
     def test_temperatures_name_the_physical_heater(self):
         state = self.printer.set_target_temperature("T1", 215)
-        self.assertEqual(self.fake.scripts[-1], "SET_HEATER_TEMPERATURE HEATER=extruder1 TARGET=215.0")
+        self.assertEqual(self.fake.scripts[-1],
+                         "SET_HEATER_TEMPERATURE HEATER=extruder1 TARGET=215.0")
         self.assertEqual(state["toolheads"]["T1"]["target_temperature"], 215.0)
         self.printer.set_bed_temperature(60)
-        self.assertEqual(self.fake.scripts[-1], "SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60.0")
+        self.assertEqual(self.fake.scripts[-1],
+                         "SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60.0")
         self.assertFalse(any(s.startswith("M104") for s in self.fake.scripts))
 
     def test_homing_mid_print_is_refused(self):
@@ -576,11 +648,15 @@ class TestCommands(WireTest):
         self.assertNotIn("M112", self.fake.scripts)
 
     def test_a_finish_carries_its_summary(self):
-        self.fake.metadata["cube.gcode"] = {"filament_type": "PETG", "filament_total": 1000.0,
-                                            "filament_weight_total": 10.0, "filament_colour": "#1C1C1E"}
+        self.fake.metadata["cube.gcode"] = {
+            "filament_type": "PETG", "filament_total": 1000.0, "filament_weight_total": 10.0,
+            "filament_colour": "#1C1C1E"
+        }
         self.printing()
-        self.fake.set("print_stats", filament_used=500.0, print_duration=1800.0, total_duration=1900.0)
-        self.assertTrue(wait_for(lambda: (self.printer.get_current_job().get("material") == "PETG")))
+        self.fake.set(
+            "print_stats", filament_used=500.0, print_duration=1800.0, total_duration=1900.0
+        )
+        self.assertTrue(wait_for(lambda: self.printer.get_current_job().get("material") == "PETG"))
         self.fake.set("print_stats", state="complete")
         self.assertTrue(wait_for(lambda: self.printer.snapshot()["state"] == "complete"))
         job = self.printer.snapshot()["finished_job"]
@@ -661,7 +737,8 @@ class TestFailuresInWords(unittest.TestCase):
         with self.assertRaises(mc.PrinterRefused) as caught:
             self.transport().request("GET", "/server/history/list")
         self.assertIn("API key", str(caught.exception))
-        self.assertIsInstance(self.transport(api_key="secret").request("GET", "/server/history/list"), dict)
+        self.assertIsInstance(
+            self.transport(api_key="secret").request("GET", "/server/history/list"), dict)
 
     def test_klipper_not_connected(self):
         self.fake.klippy_state = "disconnected"
@@ -675,7 +752,8 @@ class TestFailuresInWords(unittest.TestCase):
         printer = mc.MoonrakerPrinter("p", "Keyed", self.fake.url)
         printer.start()
         self.addCleanup(printer.stop)
-        self.assertTrue(wait_for(lambda: "Unauthorized" in (printer.diagnostics()["last_error"] or "")))
+        self.assertTrue(
+            wait_for(lambda: "Unauthorized" in (printer.diagnostics()["last_error"] or "")))
         # ... and says what to do about it, not just "Unauthorized".
         self.assertIn("API key", printer.diagnostics()["last_error"])
         self.assertFalse(printer.is_connected())

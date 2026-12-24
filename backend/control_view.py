@@ -32,8 +32,13 @@ def view():
     bed_ceiling = control_safety.heater_ceiling(limits, "heater_bed", printer_control.MAX_BED_TEMP)
     return {
         "locks": control_safety.locks(state, _job_words(printer_id)),
-        "limits": {"heads": ceilings, "bed": bed_ceiling, "from_printer": bool(limits), "z_floor_mm": control_safety.z_floor(state),
-                   "z_margin_mm": control_safety.Z_MARGIN_MM},
+        "limits": {
+            "heads": ceilings,
+            "bed": bed_ceiling,
+            "from_printer": bool(limits),
+            "z_floor_mm": control_safety.z_floor(state),
+            "z_margin_mm": control_safety.Z_MARGIN_MM,
+        },
         "bed_advice": control_safety.bed_advice(state, ceiling=bed_ceiling),
         "motion": control_safety.motion_running(printer_id),
     }

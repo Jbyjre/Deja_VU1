@@ -23,21 +23,35 @@ from PIL import Image  # noqa: E402
 from dvscreen import canvas, looks, sim  # noqa: E402
 
 OUT = os.path.join(ROOT, "frontend", "demo", "screen")
-W, H, ACROSS, SHEET = 480, 320, 4, 24      # a picture holds 24 pages, so a phone never has to unpack them all at once
-MAIN = "enhanced"                      # the look the demo opens on gets every page; the others get the places the tabs lead to
+# a picture holds 24 pages, so a phone never has to unpack them all at once
+W, H, ACROSS, SHEET = 480, 320, 4, 24
+# the look the demo opens on gets every page; the others get the places the tabs lead to
+MAIN = "enhanced"
 DEEP, SHALLOW = 288, 60
 # Presses that end in a room of their own (typing, another screen, a video, sound): the demo says they need the printer.
-SKIP = {"kb_key", "snapmaker_yes", "wifi_join", "wifi_connect", "tube", "play_video", "reboot", "shutdown", "sound_test", "factory", "mix", "customise", "wifi_forget"}
+SKIP = {
+    "kb_key", "snapmaker_yes", "wifi_join", "wifi_connect", "tube", "play_video", "reboot",
+    "shutdown", "sound_test", "factory", "mix", "customise", "wifi_forget"
+}
 
 # Presses that change one value on a page. Two of them in a row would need a page for every combination, so each starts from the page as it was.
-ONE_AT_A_TIME = {"temp_set", "temp_preset", "cool", "pref_set", "detect_set", "detect_sen", "tangle_set", "sound_set", "volume", "night_sound", "animations",
-                 "sleep", "bright", "night_look", "night_hours", "phrases", "live_after", "glance", "note_set", "speed", "jog", "extrude", "step", "tone_next", "queue_add"}
+ONE_AT_A_TIME = {
+    "temp_set", "temp_preset", "cool", "pref_set", "detect_set", "detect_sen", "tangle_set",
+    "sound_set", "volume", "night_sound", "animations", "sleep", "bright", "night_look",
+    "night_hours", "phrases", "live_after", "glance", "note_set", "speed", "jog", "extrude", "step",
+    "tone_next", "queue_add"
+}
 STEPS = 3                              # how many times plus or minus can be pressed on one dial
 
 
 # What a screen reader says for a button; the rest is the press's own name.
-NAMES = {"nav": "Go to {}", "file": "Open {}", "close": "Close", "back": "Back", "tab": "{} tab", "settings_tab": "Settings: {}", "look": "Use the {} look", "pause": "Pause", "resume": "Resume",
-         "cancel_ask": "Stop the print", "cancel_yes": "Yes, stop it", "print": "Print {}", "phone": "Open it on a phone", "light": "Light", "filament_open": "Filament of a head", "error": "See the problem"}
+NAMES = {
+    "nav": "Go to {}", "file": "Open {}", "close": "Close", "back": "Back", "tab": "{} tab",
+    "settings_tab": "Settings: {}", "look": "Use the {} look", "pause": "Pause", "resume": "Resume",
+    "cancel_ask": "Stop the print", "cancel_yes": "Yes, stop it", "print": "Print {}",
+    "phone": "Open it on a phone", "light": "Light", "filament_open": "Filament of a head",
+    "error": "See the problem"
+}
 
 
 def name_of(action, arg):
@@ -65,7 +79,12 @@ class Printer(sim.FakeClient):
             s.update(copy.deepcopy(IDLE))
         elif what == "start":
             s.clear()
-            s.update(copy.deepcopy(sim.DEMO), filename=params.get("filename", ""), progress=0.01, layer=2, duration=130.0, left=9100.0)
+            s.update(copy.deepcopy(sim.DEMO),
+                     filename=params.get("filename", ""),
+                     progress=0.01,
+                     layer=2,
+                     duration=130.0,
+                     left=9100.0)
         return True, ""
 
     def run(self, script):
@@ -128,7 +147,8 @@ def picture(cv):
 
 def crawl(look):
     limit = DEEP if look == MAIN else SHALLOW
-    pages, index, queue, later, roads = [], {}, [], [], {}        # values wait until every place has its page
+    # values wait until every place has its page
+    pages, index, queue, later, roads = [], {}, [], [], {}
 
     def add(app, start, path, only_known=False):
         """The page's number, and the words the screen pops up over it for a moment (the demo shows those itself)."""
@@ -159,7 +179,8 @@ def crawl(look):
                 page["go"][i] = {"look": arg}
                 continue
             # The tabs lead to the same place from anywhere as long as the printer is doing the same.
-            road = (json.dumps(at_state(look, start, path), sort_keys=True), action, json.dumps(arg)) if action == "nav" else None
+            road = ((json.dumps(at_state(look, start, path), sort_keys=True), action,
+                     json.dumps(arg)) if action == "nav" else None)
             if road in roads:
                 page["go"][i] = roads[road]
                 continue
@@ -176,7 +197,8 @@ def crawl(look):
                 continue
             try:
                 to = add(at(look, start, path_to), start, path_to, full)
-            except Exception as err:                          # a page that needs something the made-up printer lacks stays unlinked
+            # a page that needs something the made-up printer lacks stays unlinked
+            except Exception as err:
                 print("  left out:", look, action, arg, type(err).__name__, err)
                 continue
             page["go"][i] = to
@@ -193,8 +215,15 @@ def crawl(look):
         for n, page in enumerate(some):
             sheet.paste(page["im"], (n % ACROSS * W, n // ACROSS * H))
         sheet.save(os.path.join(OUT, f"{look}-{part // SHEET}.webp"), quality=74, method=5)
-    out = {"look": look, "label": looks.BUILTIN[look].get("label", look), "across": ACROSS, "sheet": SHEET, "starts": starts,
-           "pages": [{"hits": [[int(v) for v in hit[:4]] + [name_of(hit[4], hit[5]), go] for hit, go in zip(p["hits"], p["go"])]} for p in pages]}
+    out = {
+        "look": look, "label": looks.BUILTIN[look].get("label", look), "across": ACROSS,
+        "sheet": SHEET, "starts": starts, "pages": [{
+            "hits": [[int(v)
+                      for v in hit[:4]] + [name_of(hit[4], hit[5]), go]
+                     for hit, go in zip(p["hits"], p["go"])]
+        }
+                                                    for p in pages]
+    }
     with open(os.path.join(OUT, look + ".json"), "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
     if os.environ.get("SHOW"):
@@ -222,7 +251,10 @@ def main():
     wanted = sys.argv[1:] or list(looks.ORDER)
     with concurrent.futures.ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
         for look, pages, linked, hits in pool.map(crawl, wanted):
-            size = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if re.match(re.escape(look) + r"[-.]", f)) // 1024
+            size = sum(
+                os.path.getsize(os.path.join(OUT, f))
+                for f in os.listdir(OUT)
+                if re.match(re.escape(look) + r"[-.]", f)) // 1024
             print(f"{look}: {pages} pages, {linked} of {hits} buttons lead somewhere, {size} KB")
 
 

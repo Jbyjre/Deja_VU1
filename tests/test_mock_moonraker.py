@@ -103,8 +103,11 @@ class TestSandboxHooks(unittest.TestCase):
         mock_moonraker.reset_all()
 
     def test_added_printers_join_and_leave_the_fleet(self):
-        spec = {"state": "ready", "file": None, "progress": 0, "hours": 0, "total_hours": 0, "active": None,
-                "layers": 0, "loaded": {"T0": 2, "T1": 0, "T2": 3, "T3": 4}, "required": []}
+        spec = {
+            "state": "ready", "file": None, "progress": 0, "hours": 0, "total_hours": 0,
+            "active": None, "layers": 0, "loaded": {"T0": 2, "T1": 0, "T2": 3,
+                                                    "T3": 4}, "required": []
+        }
         pid = mock_moonraker.add_printer("Sim", 1, spec)
         self.assertIn(pid, mock_moonraker.printer_ids())
         self.assertTrue(mock_moonraker.is_sandbox_printer(pid))
@@ -119,11 +122,13 @@ class TestSandboxHooks(unittest.TestCase):
         self.assertEqual(state["state"], "error")
         self.assertEqual(state["toolheads"]["T2"]["status"], "error")
         last = mock_moonraker.get_print_history()[-1]
-        self.assertEqual((len(mock_moonraker.get_print_history()), last["status"]), (before + 1, "error"))
+        self.assertEqual((len(mock_moonraker.get_print_history()), last["status"]),
+                         (before + 1, "error"))
         with self.assertRaises(ValueError):
             mock_moonraker.inject_jam()               # nothing printing any more
         self.assertEqual(mock_moonraker.clear_error()["state"], "ready")
-        self.assertIn("not heating at expected rate", mock_moonraker.inject_heater_fault("T0")["state_message"])
+        self.assertIn("not heating at expected rate",
+                      mock_moonraker.inject_heater_fault("T0")["state_message"])
 
     def test_runout_on_the_active_toolhead_pauses(self):
         active = mock_moonraker.get_printer_state()["active_toolhead"]

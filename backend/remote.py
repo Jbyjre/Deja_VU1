@@ -47,7 +47,8 @@ def cli():
     places = [
         # The Mac app keeps the command inside its bundle (version/prop.go: ".../Contents/MacOS/Tailscale").
         "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
-        os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Tailscale", "tailscale.exe"),
+        os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Tailscale",
+                     "tailscale.exe"),
     ]
     return next((p for p in places if os.path.isfile(p)), None)
 
@@ -96,8 +97,10 @@ def shared_url(serve, port):
 
 def status(port):
     """What this computer's Tailscale can offer the phone, in plain facts."""
-    out = {"installed": False, "running": False, "state": None, "name": None, "ips": [],
-           "shared_url": None, "http_url": None, "approval_url": None, "waiting": False, "error": None}
+    out = {
+        "installed": False, "running": False, "state": None, "name": None, "ips": [],
+        "shared_url": None, "http_url": None, "approval_url": None, "waiting": False, "error": None
+    }
     if not cli():
         return out
     out["installed"] = True
@@ -175,12 +178,14 @@ def share(port, wait=15):
     """
     program = cli()
     if not program:
-        raise ValueError("Tailscale isn't installed on this computer. Install it from tailscale.com, "
-                         "sign in, then try again")
+        raise ValueError(
+            "Tailscale isn't installed on this computer. Install it from tailscale.com, "
+            "sign in, then try again")
     now = status(port)
     if not now["running"]:
-        raise ValueError("Tailscale is installed but not connected. Open the Tailscale app, sign in and "
-                         "connect, then try again")
+        raise ValueError(
+            "Tailscale is installed but not connected. Open the Tailscale app, sign in and "
+            "connect, then try again")
     if now["shared_url"]:
         return {"shared_url": now["shared_url"]}
     with _lock:
@@ -204,7 +209,8 @@ def share(port, wait=15):
     with _lock:
         words = " ".join(line for line in _pending["lines"] if line).strip()
     if proc.returncode != 0:
-        raise ValueError("Tailscale couldn't share the dashboard: " + (words[:600] or f"it stopped with code {proc.returncode}"))
+        raise ValueError("Tailscale couldn't share the dashboard: "
+                         + (words[:600] or f"it stopped with code {proc.returncode}"))
     url = status(port)["shared_url"]
     if not url:
         raise ValueError("Tailscale finished but no shared address appeared. " + words[:400])
@@ -219,5 +225,6 @@ def stop(port):
     srv_port = urlsplit(now["shared_url"]).port or 443
     done = _run(["serve", f"--https={srv_port}", "off"], timeout=15)
     if done.returncode != 0:
-        raise ValueError("Tailscale couldn't stop sharing: " + ((done.stdout or "") + (done.stderr or "")).strip()[:600])
+        raise ValueError("Tailscale couldn't stop sharing: "
+                         + ((done.stdout or "") + (done.stderr or "")).strip()[:600])
     return {"shared_url": status(port)["shared_url"]}

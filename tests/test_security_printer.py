@@ -50,12 +50,15 @@ class FirmwareSettingScan(unittest.TestCase):
         self.assertIn("restarts", codes["forbidden"]["message"])
 
     def test_klippers_own_reading_is_used(self):
-        for line in ("set_tmc_current stepper=stepper_x current=3", "N12 SET_TMC_CURRENT STEPPER=x CURRENT=3",
-                     "SET_TMC_CURRENT STEPPER=x CURRENT=3 ; the rest is a comment", "  force_move stepper=stepper_z distance=5 velocity=5"):
+        for line in ("set_tmc_current stepper=stepper_x current=3",
+                     "N12 SET_TMC_CURRENT STEPPER=x CURRENT=3",
+                     "SET_TMC_CURRENT STEPPER=x CURRENT=3 ; the rest is a comment",
+                     "  force_move stepper=stepper_z distance=5 velocity=5"):
             self.assertEqual(self.found(line)[0], "check", line)
 
     def test_a_command_in_a_comment_is_only_a_comment(self):
-        self.assertEqual(self.found("; SET_TMC_CURRENT STEPPER=x CURRENT=3\n;SAVE_CONFIG")[0], "clear")
+        self.assertEqual(
+            self.found("; SET_TMC_CURRENT STEPPER=x CURRENT=3\n;SAVE_CONFIG")[0], "clear")
 
     def test_a_tuning_test_past_the_heat_limit_is_an_error(self):
         verdict, codes = self.found("PID_CALIBRATE HEATER=extruder TARGET=450")
@@ -68,15 +71,23 @@ class FirmwareSettingScan(unittest.TestCase):
         self.assertNotIn("nozzle_too_hot", codes)
 
     def test_ordinary_slicer_output_stays_clear(self):
-        usual = ("SET_GCODE_VARIABLE MACRO=PRINT_START VARIABLE=mode VALUE=1\nM104 S215 T0\nM140 S60\nSET_PRESSURE_ADVANCE ADVANCE=0.04\n"
-                 "M106 S255\nSET_VELOCITY_LIMIT ACCEL=5000\nM204 S5000\nSET_PRINT_STATS_INFO TOTAL_LAYER=10\nEXCLUDE_OBJECT_DEFINE NAME=a\n")
+        usual = (
+            "SET_GCODE_VARIABLE MACRO=PRINT_START VARIABLE=mode VALUE=1\nM104 S215 T0\n"
+            "M140 S60\nSET_PRESSURE_ADVANCE ADVANCE=0.04\nM106 S255\n"
+            "SET_VELOCITY_LIMIT ACCEL=5000\nM204 S5000\n"
+            "SET_PRINT_STATS_INFO TOTAL_LAYER=10\nEXCLUDE_OBJECT_DEFINE NAME=a\n"
+        )
         verdict, codes = self.found(usual)
         self.assertEqual((verdict, sorted(codes)), ("clear", []))
 
     def test_each_command_is_counted_apart_so_none_hides_behind_another(self):
-        verdict, codes = self.found("SET_TMC_CURRENT STEPPER=x CURRENT=1\nFORCE_MOVE STEPPER=x DISTANCE=1 VELOCITY=1\nSTEPPER_BUZZ STEPPER=x")
-        self.assertEqual(sorted(c for c in codes if c.startswith("firmware_")),
-                         ["firmware_force_move", "firmware_set_tmc_current", "firmware_stepper_buzz"])
+        verdict, codes = self.found(
+            "SET_TMC_CURRENT STEPPER=x CURRENT=1\n"
+            "FORCE_MOVE STEPPER=x DISTANCE=1 VELOCITY=1\nSTEPPER_BUZZ STEPPER=x"
+        )
+        self.assertEqual(
+            sorted(c for c in codes if c.startswith("firmware_")),
+            ["firmware_force_move", "firmware_set_tmc_current", "firmware_stepper_buzz"])
 
     def test_the_editor_will_not_insert_one(self):
         for head in list(gcode_tools.FIRMWARE_SETTING) + ["SAVE_CONFIG"]:
@@ -87,9 +98,11 @@ class FirmwareSettingScan(unittest.TestCase):
         self.assertEqual(gcode_tools.validate_command("M104 S200"), "M104 S200")
 
     def test_firmware_setting_reads_one_typed_command(self):
-        self.assertIn("motor driver", gcode_tools.firmware_setting("SET_TMC_CURRENT STEPPER=x CURRENT=1"))
+        self.assertIn("motor driver",
+                      gcode_tools.firmware_setting("SET_TMC_CURRENT STEPPER=x CURRENT=1"))
         self.assertIn("configuration file", gcode_tools.firmware_setting("save_config"))
-        for fine in ("M114", "G28", "M104 S200", "FIRMWARE_RESTART", "M112", "", None, "SET_LED LED=x RED=1"):
+        for fine in ("M114", "G28", "M104 S200", "FIRMWARE_RESTART", "M112", "", None,
+                     "SET_LED LED=x RED=1"):
             self.assertIsNone(gcode_tools.firmware_setting(fine), fine)
 
     def test_a_hostile_file_never_crashes_the_scan(self):
@@ -106,7 +119,8 @@ class ConsoleFromOtherDevice(Served):
         return self.call("/api/printer/control/gcode?demo=1", {"command": command}, host=host)
 
     def test_another_device_cannot_rewrite_the_printers_settings(self):
-        for command in ("SET_TMC_CURRENT STEPPER=stepper_x CURRENT=3", "SAVE_CONFIG", "FORCE_MOVE STEPPER=stepper_z DISTANCE=10 VELOCITY=5"):
+        for command in ("SET_TMC_CURRENT STEPPER=stepper_x CURRENT=3", "SAVE_CONFIG",
+                        "FORCE_MOVE STEPPER=stepper_z DISTANCE=10 VELOCITY=5"):
             status, body, _ = self.send(command, host=OTHER)
             self.assertEqual(status, 403, command)
             self.assertTrue(body.get("this_computer_only"), command)
@@ -115,7 +129,8 @@ class ConsoleFromOtherDevice(Served):
 
     def test_the_refusal_is_listed_with_its_reason(self):
         self.send("SAVE_CONFIG", host=OTHER)
-        row = self.wait_for(lambda: next((r for r in access_log.recent(10) if r.get("reason") == "settings_command"), None))
+        row = self.wait_for(lambda: next(
+            (r for r in access_log.recent(10) if r.get("reason") == "settings_command"), None))
         self.assertIsNotNone(row)
         self.assertEqual((row["kind"], row["status"]), ("refused", 403))
         self.assertIn("only this computer", row["reason_words"])
@@ -147,18 +162,26 @@ class CommandRateLimit(Served):
 
     def test_a_printer_command_over_the_limit_waits_and_then_goes_through(self):
         for n in range(rate_limit.PRINTER_LIMIT):
-            self.assertEqual(rate_limit.check("10.0.0.5", "/api/printer/control/jog", now=100.0 + n * 0.01), (True, 0), n)
+            self.assertEqual(
+                rate_limit.check("10.0.0.5", "/api/printer/control/jog", now=100.0 + n * 0.01),
+                (True, 0), n)
         ok, wait = rate_limit.check("10.0.0.5", "/api/printer/control/jog", now=100.7)
         self.assertFalse(ok)
         self.assertTrue(1 <= wait <= rate_limit.WINDOW_SECONDS, wait)
-        self.assertEqual(rate_limit.check("10.0.0.5", "/api/printer/control/jog", now=100.0 + rate_limit.WINDOW_SECONDS + 0.2), (True, 0))
+        self.assertEqual(
+            rate_limit.check(
+                "10.0.0.5", "/api/printer/control/jog", now=100.0 + rate_limit.WINDOW_SECONDS + 0.2
+            ),
+            (True, 0),
+        )
 
     def test_refused_commands_are_not_counted_again(self):
         for _ in range(rate_limit.PRINTER_LIMIT):
             rate_limit.check("10.0.0.5", "/api/queue/add", now=0.0)
         for _ in range(500):
             self.assertFalse(rate_limit.check("10.0.0.5", "/api/queue/add", now=5.0)[0])
-        self.assertTrue(rate_limit.check("10.0.0.5", "/api/queue/add", now=10.5)[0])          # waiting the answer out always works
+        # waiting the answer out always works
+        self.assertTrue(rate_limit.check("10.0.0.5", "/api/queue/add", now=10.5)[0])
 
     def test_printer_and_other_commands_and_addresses_are_counted_apart(self):
         for _ in range(rate_limit.PRINTER_LIMIT):
@@ -171,8 +194,9 @@ class CommandRateLimit(Served):
         self.assertFalse(rate_limit.check("10.0.0.7", "/api/settings", now=2.0)[0])
 
     def test_a_stop_is_never_held_back_and_neither_are_the_routine_posts(self):
-        for route in ("/api/printer/control/estop", "/api/printer/control/pause", "/api/printer/control/cancel",
-                      "/api/tester/events", "/api/colorcheck/readings", "/api/pairing/status"):
+        for route in ("/api/printer/control/estop", "/api/printer/control/pause",
+                      "/api/printer/control/cancel", "/api/tester/events",
+                      "/api/colorcheck/readings", "/api/pairing/status"):
             self.assertIsNone(rate_limit.kind(route), route)
             for _ in range(rate_limit.OTHER_LIMIT * 2):
                 self.assertTrue(rate_limit.check("10.0.0.5", route, now=1.0)[0], route)
@@ -183,22 +207,28 @@ class CommandRateLimit(Served):
         self.assertLessEqual(len(rate_limit._seen), rate_limit.MAX_ADDRESSES)
 
     def test_over_the_wire_it_is_a_429_with_the_seconds_to_wait_and_a_stop_still_goes_through(self):
-        statuses = [self.call("/api/printer/control/jog?demo=1", {"axis": "X", "distance": 1})[0] for _ in range(rate_limit.PRINTER_LIMIT)]
+        statuses = [
+            self.call("/api/printer/control/jog?demo=1", {"axis": "X", "distance": 1})[0]
+            for _ in range(rate_limit.PRINTER_LIMIT)
+        ]
         self.assertNotIn(429, statuses)
-        status, body, reply = self.call("/api/printer/control/jog?demo=1", {"axis": "X", "distance": 1})
+        status, body, reply = self.call("/api/printer/control/jog?demo=1",
+                                        {"axis": "X", "distance": 1})
         self.assertEqual(status, 429)
         self.assertTrue(body["rate_limited"])
         self.assertEqual(reply.getheader("Retry-After"), str(body["retry_after"]))
         self.assertIn("seconds", body["error"])
         self.assertNotEqual(self.call("/api/printer/control/estop?demo=1", {})[0], 429)
         self.assertNotEqual(self.call("/api/printer/control/pause?demo=1", {})[0], 429)
-        self.assertEqual(self.call("/api/printer?demo=1")[0], 200)                          # reading is never limited
+        # reading is never limited
+        self.assertEqual(self.call("/api/printer?demo=1")[0], 200)
 
     def test_a_refusal_to_another_device_is_listed_and_this_computers_is_not(self):
         for _ in range(rate_limit.PRINTER_LIMIT):
             self.call("/api/queue/clear-done?demo=1", {}, host=OTHER)
         self.assertEqual(self.call("/api/queue/clear-done?demo=1", {}, host=OTHER)[0], 429)
-        row = self.wait_for(lambda: next((r for r in access_log.recent(20) if r.get("reason") == "too_fast"), None))
+        row = self.wait_for(lambda: next(
+            (r for r in access_log.recent(20) if r.get("reason") == "too_fast"), None))
         self.assertIsNotNone(row)
         self.assertEqual(row["status"], 429)
         access_log.reset()
@@ -212,7 +242,8 @@ class CommandRateLimit(Served):
             self.call("/api/printer/control/jog?demo=1", {"axis": "X", "distance": 1})
         status, body, _ = self.call("/api/security")
         self.assertEqual(status, 200)
-        self.assertEqual(body["limits"]["commands"], {"window_seconds": 10, "printer": 60, "other": 300, "enabled": True})
+        self.assertEqual(body["limits"]["commands"],
+                         {"window_seconds": 10, "printer": 60, "other": 300, "enabled": True})
         self.assertEqual(body["limits"]["commands_held"], 3)
 
 
@@ -221,7 +252,11 @@ class PlantedKeys:
     SECRET = "DVSECRET"
     HA = SECRET + "ha" + "a1b2c3d4e5f6a7b8c9d0" * 2
     TELEGRAM = "123456789:" + SECRET + "telegram_abcdefghijklmnopqrstuv"
-    DISCORD = "https://discord.com/api/webhooks/123456789012345678/" + SECRET + "discord_abcdefghijklmnopqrstuvwxyz0123456789"
+    DISCORD = (
+        "https://discord.com/api/webhooks/123456789012345678/"
+        + SECRET
+        + "discord_abcdefghijklmnopqrstuvwxyz0123456789"
+    )
     PRINTER_KEY = SECRET + "printerkey12345678"
     AI_KEY = "sk-" + SECRET + "aikey1234567890"
 
@@ -229,11 +264,19 @@ class PlantedKeys:
         modules.set_enabled("home_assistant_bridge", True)
         modules.set_enabled("notifications", True)
         self.addCleanup(modules.reset_state)
-        home_assistant_bridge.save_settings({"base_url": "http://homeassistant.local:8123", "token": self.HA})
-        home_assistant_bridge.save_settings({"base_url": "http://homeassistant.local:8124"})       # leaves the old token in the earlier copy
-        notifications.save_settings({"telegram_bot_token": self.TELEGRAM, "discord_webhook_url": self.DISCORD})
-        fleet._save([{"id": "printer-aaaaaa", "name": "Kitchen U1", "moonraker_url": "http://127.0.0.1:9", "api_key": self.PRINTER_KEY,
-                      "camera_url": f"rtsp://user:{self.SECRET}pass@127.0.0.1:9/stream"}])
+        home_assistant_bridge.save_settings({
+            "base_url": "http://homeassistant.local:8123", "token": self.HA
+        })
+        # leaves the old token in the earlier copy
+        home_assistant_bridge.save_settings({"base_url": "http://homeassistant.local:8124"})
+        notifications.save_settings({
+            "telegram_bot_token": self.TELEGRAM, "discord_webhook_url": self.DISCORD
+        })
+        fleet._save([{
+            "id": "printer-aaaaaa", "name": "Kitchen U1", "moonraker_url": "http://127.0.0.1:9",
+            "api_key": self.PRINTER_KEY,
+            "camera_url": f"rtsp://user:{self.SECRET}pass@127.0.0.1:9/stream"
+        }])
         self.addCleanup(lambda: (fleet._save([]), fleet.sync_real_printers()))
         ai_providers.save_key("openai", self.AI_KEY)
         self.addCleanup(lambda: ai_providers.forget("openai"))
@@ -259,7 +302,8 @@ class ForgetAllKeys(PlantedKeys, Served):
     def test_the_planted_secrets_are_really_on_disk_first(self):
         self.plant()
         self.assertTrue(self.everywhere())
-        self.assertTrue([h for h in self.everywhere() if h.endswith(".prev")], "the earlier copy holds the old token")
+        self.assertTrue([h for h in self.everywhere() if h.endswith(".prev")],
+                        "the earlier copy holds the old token")
 
     def test_one_press_removes_every_key_everywhere_even_the_earlier_copies(self):
         device, cookie = self.plant()
@@ -269,20 +313,25 @@ class ForgetAllKeys(PlantedKeys, Served):
         self.assertEqual(body["devices"], 1)
         self.assertEqual(body["printers"], 1)
         self.assertIn("OpenAI", " ".join(body["ai"]))
-        self.assertGreaterEqual(body["fields"], 4)                 # the HA token, Telegram, Discord and the printer key (+ address credentials)
+        # the HA token, Telegram, Discord and the printer key (+ address credentials)
+        self.assertGreaterEqual(body["fields"], 4)
         self.assertEqual(body["total"], len(body["ai"]) + body["devices"] + body["fields"])
         self.assertIn("fleet.json", body["files"])
 
     def test_what_is_not_a_secret_stays(self):
         self.plant()
         self.call("/api/security/forget-keys", {"confirm": True})
-        self.assertEqual(home_assistant_bridge._load_settings()["base_url"], "http://homeassistant.local:8124")
+        self.assertEqual(home_assistant_bridge._load_settings()["base_url"],
+                         "http://homeassistant.local:8124")
         printers = fleet.registered()
         self.assertEqual([p["name"] for p in printers], ["Kitchen U1"])
         self.assertEqual(printers[0]["moonraker_url"], "http://127.0.0.1:9")
         self.assertFalse(printers[0].get("api_key"))
-        self.assertEqual(printers[0]["camera_url"], "rtsp://127.0.0.1:9/stream")            # the user name and password left the address
-        self.assertFalse(ai_providers.describe("openai").get("has_key") or ai_providers.describe("openai").get("ready"))
+        # the user name and password left the address
+        self.assertEqual(printers[0]["camera_url"], "rtsp://127.0.0.1:9/stream")
+        self.assertFalse(
+            ai_providers.describe("openai").get("has_key")
+            or ai_providers.describe("openai").get("ready"))
 
     def test_a_paired_device_is_unpaired(self):
         device, cookie = self.plant()
@@ -295,12 +344,15 @@ class ForgetAllKeys(PlantedKeys, Served):
         self.plant()
         self.assertEqual(self.call("/api/security/forget-keys", {})[0], 400)
         self.assertEqual(self.call("/api/security/forget-keys", {"confirm": "yes"})[0], 400)
-        self.assertTrue(self.everywhere())                                                   # nothing was removed yet
+        # nothing was removed yet
+        self.assertTrue(self.everywhere())
         status, body, _ = self.call("/api/security/forget-keys", {"confirm": True}, host=OTHER)
         self.assertEqual(status, 403)
         self.assertTrue(self.everywhere())
         _, cookie = self.pair("Second tablet")
-        self.assertEqual(self.call("/api/security/forget-keys", {"confirm": True}, host=OTHER, cookie=cookie)[0], 403)
+        self.assertEqual(
+            self.call("/api/security/forget-keys", {"confirm": True}, host=OTHER, cookie=cookie)[0],
+            403)
         self.assertTrue(self.everywhere())
 
     def test_a_second_press_has_nothing_left_to_do(self):
@@ -311,11 +363,14 @@ class ForgetAllKeys(PlantedKeys, Served):
 
     def test_a_backup_made_after_has_no_secret_and_the_data_paths_were_not_rewritten(self):
         self.plant()
-        storage.save_json(os.path.join(storage.DATA_DIR, "paths-test.json"), {"folder": os.path.join(storage.DATA_DIR, "library"), "token": self.SECRET})
+        storage.save_json(
+            os.path.join(storage.DATA_DIR, "paths-test.json"),
+            {"folder": os.path.join(storage.DATA_DIR, "library"), "token": self.SECRET})
         self.addCleanup(lambda: os.remove(os.path.join(storage.DATA_DIR, "paths-test.json")))
         self.call("/api/security/forget-keys", {"confirm": True})
         kept = storage.load_json(os.path.join(storage.DATA_DIR, "paths-test.json"), {})
-        self.assertEqual(kept["folder"], os.path.join(storage.DATA_DIR, "library"))          # not turned into @DATA@
+        # not turned into @DATA@
+        self.assertEqual(kept["folder"], os.path.join(storage.DATA_DIR, "library"))
         self.assertEqual(kept["token"], "")
 
     def test_a_damaged_or_huge_file_in_the_data_folder_does_not_stop_it(self):

@@ -24,31 +24,39 @@ class TestPureRules(unittest.TestCase):
     def test_a_table_is_trusted_only_when_every_slot_points_at_a_real_head(self):
         self.assertEqual(head_map.table_from([0, 1, 2, 3] + [0] * 28), [0, 1, 2, 3])
         self.assertEqual(head_map.table_from([3, 1, 2, 0]), [3, 1, 2, 0])
-        for bad in (None, "0123", [0, 1, 2], [0, 1, 2, 4], [0, 1, 2, -1], [0, 1, 2, True], [0, 1, 2, "3"], [0, 1, 2, 3.0]):
+        for bad in (None, "0123", [0, 1, 2], [0, 1, 2, 4], [0, 1, 2, -1], [0, 1, 2, True],
+                    [0, 1, 2, "3"], [0, 1, 2, 3.0]):
             self.assertIsNone(head_map.table_from(bad), bad)
 
-    def test_sending_a_colour_to_a_head_swaps_with_whoever_had_it_so_each_head_stays_used_once(self):
-        self.assertEqual(head_map.target({"colour": "T0", "head": "T2"}, [0, 1, 2, 3]), [2, 1, 0, 3])
-        self.assertEqual(head_map.target({"colour": "T1", "head": "T3"}, [2, 1, 0, 3]), [2, 3, 0, 1])
-        self.assertEqual(head_map.target({"colour": "T2", "head": "T2"}, [0, 1, 2, 3]), [0, 1, 2, 3])
+    def test_sending_a_colour_to_a_head_swaps_with_whoever_had_it_so_each_head_stays_used_once(
+            self):
+        self.assertEqual(head_map.target({"colour": "T0", "head": "T2"}, [0, 1, 2, 3]),
+                         [2, 1, 0, 3])
+        self.assertEqual(head_map.target({"colour": "T1", "head": "T3"}, [2, 1, 0, 3]),
+                         [2, 3, 0, 1])
+        self.assertEqual(head_map.target({"colour": "T2", "head": "T2"}, [0, 1, 2, 3]),
+                         [0, 1, 2, 3])
         for now in ([0, 1, 2, 3], [2, 1, 0, 3], [3, 2, 1, 0]):
             for colour in head_map.HEADS:
                 for head in head_map.HEADS:
-                    self.assertTrue(head_map.is_valid(head_map.target({"colour": colour, "head": head}, now)))
+                    self.assertTrue(
+                        head_map.is_valid(head_map.target({"colour": colour, "head": head}, now)))
 
     def test_reset_gives_every_colour_its_own_head(self):
         self.assertEqual(head_map.target({"reset": True}, [3, 2, 1, 0]), [0, 1, 2, 3])
 
     def test_a_request_that_does_not_name_two_real_heads_is_refused_in_words(self):
-        for body in (None, [], {}, {"colour": "T0"}, {"head": "T1"}, {"colour": "T4", "head": "T0"}, {"colour": "T0", "head": 1},
-                     {"colour": 0, "head": "T1"}):
+        for body in (None, [], {}, {"colour": "T0"}, {"head": "T1"}, {"colour": "T4", "head": "T0"},
+                     {"colour": "T0", "head": 1}, {"colour": 0, "head": "T1"}):
             with self.assertRaises(ValueError, msg=body):
                 head_map.target(body, [0, 1, 2, 3])
 
     def test_only_the_slots_that_differ_are_sent_in_slot_order(self):
         self.assertEqual(head_map.changes([0, 1, 2, 3], [2, 1, 0, 3]), [(0, 2), (2, 0)])
         self.assertEqual(head_map.changes([2, 1, 0, 3], [2, 1, 0, 3]), [])
-        self.assertEqual(head_map.changes([3, 2, 1, 0], [0, 1, 2, 3]), [(0, 0), (1, 1), (2, 2), (3, 3)])
+        self.assertEqual(
+            head_map.changes([3, 2, 1, 0], [0, 1, 2, 3]), [(0, 0), (1, 1), (2, 2), (3, 3)]
+        )
 
     def test_state_fields_keep_the_older_shape_of_the_map_and_add_the_whole_table(self):
         self.assertEqual(head_map.state_fields([0, 1, 2, 3]), {"head_map_table": [0, 1, 2, 3]})
@@ -58,7 +66,8 @@ class TestPureRules(unittest.TestCase):
 
     def test_the_words_say_what_prints_where(self):
         self.assertEqual(head_map.words([0, 1, 2, 3]), "Every colour prints on its own head")
-        self.assertEqual(head_map.words([2, 1, 0, 3]), "T0's colour prints on T2; T2's colour prints on T0")
+        self.assertEqual(head_map.words([2, 1, 0, 3]),
+                         "T0's colour prints on T2; T2's colour prints on T0")
 
     def test_the_map_is_refused_in_words_when_it_cannot_change(self):
         base = {"state": "ready", "head_map_table": [0, 1, 2, 3]}
@@ -98,12 +107,16 @@ class TestPracticePrinters(unittest.TestCase):
                 self.assertIn("busy with a print", str(caught.exception))
                 self.assertEqual(mock_moonraker.get_printer_state()["head_map_table"], [0, 1, 2, 3])
 
-    def test_a_print_started_after_a_swap_runs_on_the_swapped_head_and_the_map_clears_when_it_ends(self):
+    def test_a_print_started_after_a_swap_runs_on_the_swapped_head_and_the_map_clears_when_it_ends(
+            self):
         with mock_moonraker.selection_only("u1-garage"):
             mock_moonraker.upload_file("two.gcode", 10)
             mock_moonraker.set_head_map({"colour": "T0", "head": "T2"})
-            state = mock_moonraker.start_print("two.gcode", {"estimated_hours": 0.5, "layers": 20,
-                                                            "required_filament": [{"toolhead": "T0", "grams": 5}]})
+            state = mock_moonraker.start_print(
+                "two.gcode", {
+                    "estimated_hours": 0.5, "layers": 20,
+                    "required_filament": [{"toolhead": "T0", "grams": 5}]
+                })
             self.assertEqual(state["active_toolhead"], "T2")
             self.assertEqual(state["toolheads"]["T2"]["status"], "active")
             mock_moonraker.set_time_scale(600)
@@ -121,7 +134,8 @@ class TestPracticePrinters(unittest.TestCase):
         with mock_moonraker.selection_only("u1-garage"):
             mock_moonraker.upload_file("two.gcode", 10)
             mock_moonraker.set_head_map({"colour": "T1", "head": "T3"})
-            mock_moonraker.start_print("two.gcode", {"required_filament": [{"toolhead": "T1", "grams": 5}]})
+            mock_moonraker.start_print("two.gcode",
+                                       {"required_filament": [{"toolhead": "T1", "grams": 5}]})
             mock_moonraker.cancel_print()
             self.assertEqual(mock_moonraker.get_printer_state()["head_map_table"], [0, 1, 2, 3])
 
@@ -131,11 +145,13 @@ class TestPracticePrinters(unittest.TestCase):
             state = mock_moonraker.get_printer_state()
             mock_moonraker.set_head_map({"colour": "T0", "head": "T1"})
             swapped = mock_moonraker.get_printer_state()
-        rows, _, _ = print_gate._filament_match([{"toolhead": "T0", "expected_color_hex": None, "expected_material": None, "grams": 1}],
-                                                swapped)
+        rows, _, _ = print_gate._filament_match(
+            [{"toolhead": "T0", "expected_color_hex": None, "expected_material": None, "grams": 1}],
+            swapped)
         self.assertEqual(rows[0]["prints_on"], "T1")
-        rows, _, _ = print_gate._filament_match([{"toolhead": "T0", "expected_color_hex": None, "expected_material": None, "grams": 1}],
-                                                state)
+        rows, _, _ = print_gate._filament_match(
+            [{"toolhead": "T0", "expected_color_hex": None, "expected_material": None, "grams": 1}],
+            state)
         self.assertNotIn("prints_on", rows[0])
 
     def test_a_lost_link_refuses_the_swap(self):
@@ -209,13 +225,15 @@ class OnAStandInPrinter(unittest.TestCase):
 
     def test_the_firmware_itself_refuses_a_change_during_a_print_in_its_own_words(self):
         self.fake.set("print_stats", state="printing")
-        status, message = self.fake._run_gcode("SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER=0 MAP_EXTRUDER=1")
+        status, message = self.fake._run_gcode(
+            "SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER=0 MAP_EXTRUDER=1")
         self.assertEqual(status, 400)
         self.assertIn("not allowed to set extruder map during printing", message)
         self.assertEqual(self.table(), [0, 1, 2, 3])
 
     def test_a_slot_the_printer_refuses_leaves_the_heads_as_they_were(self):
-        self.fake.gcode_errors["SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER=2"] = "invalid extruder index"
+        self.fake.gcode_errors[
+            "SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER=2"] = "invalid extruder index"
         with self.assertRaises(ValueError) as caught:
             self.printer.set_head_map({"colour": "T0", "head": "T2"})
         self.assertIn("The heads are as they were", str(caught.exception))
@@ -258,21 +276,25 @@ class OverHttp(RealPrinterAPI):
         self.q = "?printer=" + self.pid
 
     def test_the_route_swaps_two_heads_and_the_next_state_shows_it(self):
-        status, body = self.request("/api/printer/control/head-map" + self.q, {"colour": "T0", "head": "T3"})
+        status, body = self.request("/api/printer/control/head-map" + self.q,
+                                    {"colour": "T0", "head": "T3"})
         self.assertEqual(status, 200, body)
         self.assertEqual(body["head_map_table"], [3, 1, 2, 0])
         self.assertEqual(body["confirmed_state"]["extruder_map"], {"T0": "T3", "T3": "T0"})
         status, body = self.request("/api/printer/control/head-map" + self.q, {"reset": True})
         self.assertEqual(status, 200, body)
-        self.assertEqual(self.fake.status["print_task_config"]["extruder_map_table"][:4], [0, 1, 2, 3])
+        self.assertEqual(self.fake.status["print_task_config"]["extruder_map_table"][:4],
+                         [0, 1, 2, 3])
 
     def test_the_route_refuses_in_words_during_a_print_and_for_a_bad_request(self):
-        status, body = self.request("/api/printer/control/head-map" + self.q, {"colour": "T7", "head": "T0"})
+        status, body = self.request("/api/printer/control/head-map" + self.q,
+                                    {"colour": "T7", "head": "T0"})
         self.assertEqual(status, 400, body)
         self.assertIn("colour must be one of", body["error"])
         self.printing()
         self.assertTrue(self.wait_state("printing"))
-        status, body = self.request("/api/printer/control/head-map" + self.q, {"colour": "T0", "head": "T1"})
+        status, body = self.request("/api/printer/control/head-map" + self.q,
+                                    {"colour": "T0", "head": "T1"})
         self.assertEqual(status, 400, body)
         self.assertIn("busy with a print", body["error"])
 
@@ -286,13 +308,19 @@ class OverHttp(RealPrinterAPI):
 
 
 def head(hex_, name, material="PLA"):
-    return {"status": "docked", "filament_loaded": True, "filament_color_hex": hex_, "filament_color_name": name,
-            "filament_material": material}
+    return {
+        "status": "docked", "filament_loaded": True, "filament_color_hex": hex_,
+        "filament_color_name": name, "filament_material": material
+    }
 
 
 def printer_with(table, **loaded):
-    state = {"state": "ready", "head_map_table": list(table), "toolheads": {
-        "T0": head("#111111", "Black"), "T1": head("#d62828", "Red"), "T2": head("#2a9d8f", "Teal"), "T3": head("#f2f2f0", "White")}}
+    state = {
+        "state": "ready", "head_map_table": list(table), "toolheads": {
+            "T0": head("#111111", "Black"), "T1": head("#d62828", "Red"),
+            "T2": head("#2a9d8f", "Teal"), "T3": head("#f2f2f0", "White")
+        }
+    }
     state.update(head_map.state_fields(table))
     state["toolheads"].update(loaded)
     return state
@@ -306,7 +334,8 @@ class TestTheGateOffersTheSwapThatFixesAColour(unittest.TestCase):
     def test_a_colour_on_the_wrong_head_is_offered_the_head_that_holds_it(self):
         import print_gate
         state = printer_with([0, 1, 2, 3])
-        required = [need("T0", "#d62828"), need("T1", "#111111")]          # the file wants red then black: loaded black then red
+        # the file wants red then black: loaded black then red
+        required = [need("T0", "#d62828"), need("T1", "#111111")]
         _, blocking, _ = print_gate._filament_match(required, state)
         self.assertEqual(len(blocking), 2)
         swaps = print_gate._head_suggestions(required, state, len(blocking))
@@ -335,7 +364,12 @@ class TestTheGateOffersTheSwapThatFixesAColour(unittest.TestCase):
     def test_nothing_is_offered_while_the_printer_is_busy_or_does_not_report_a_table(self):
         import print_gate
         required = [need("T0", "#d62828"), need("T1", "#111111")]
-        self.assertEqual(print_gate._head_suggestions(required, dict(printer_with([0, 1, 2, 3]), state="printing"), 2), [])
+        self.assertEqual(
+            print_gate._head_suggestions(
+                required, dict(printer_with([0, 1, 2, 3]), state="printing"), 2
+            ),
+            [],
+        )
         state = printer_with([0, 1, 2, 3])
         state.pop("head_map_table")
         self.assertEqual(print_gate._head_suggestions(required, state, 2), [])
@@ -376,7 +410,8 @@ class TestTheWholeGateOnAPracticePrinter(unittest.TestCase):
     def test_the_gate_carries_the_head_map_and_the_swap_that_clears_a_wrong_colour(self):
         import print_gate
         with mock_moonraker.use_printer("u1-garage"):
-            mock_moonraker.load_filament("T0", 1)               # white where the benchy wants orange
+            # white where the benchy wants orange
+            mock_moonraker.load_filament("T0", 1)
             mock_moonraker.load_filament("T1", 2)               # and orange on the next head
             gate = print_gate.summary("3dbenchy_pla.gcode")
             self.assertEqual(gate["verdict"], "blocked")
@@ -389,11 +424,13 @@ class TestTheWholeGateOnAPracticePrinter(unittest.TestCase):
             after = print_gate.summary("3dbenchy_pla.gcode")
             self.assertNotEqual(after["verdict"], "blocked", after["blocking"])
             self.assertEqual(after["filament"][0]["prints_on"], "T1")
-            self.assertEqual(after["head_map"]["words"], "T0's colour prints on T1; T1's colour prints on T0")
+            self.assertEqual(after["head_map"]["words"],
+                             "T0's colour prints on T1; T1's colour prints on T0")
 
     def test_a_busy_printer_shows_the_map_but_does_not_offer_to_change_it(self):
         import print_gate
-        gate = print_gate.summary("3dbenchy_pla.gcode")           # the default practice printer is printing
+        # the default practice printer is printing
+        gate = print_gate.summary("3dbenchy_pla.gcode")
         self.assertFalse(gate["head_map"]["can_change"])
         self.assertIn("busy with a print", gate["head_map"]["why"])
         self.assertEqual([f for f in gate["fixes"] if f["kind"] == "head"], [])

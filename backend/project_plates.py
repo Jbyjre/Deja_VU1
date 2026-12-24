@@ -21,7 +21,8 @@ SETTINGS = 'Metadata/model_settings.config'
 def _tree(data):
     if len(data) > 16 * 1024 * 1024:
         raise ValueError(
-            'This plate document is too large to separate here. Export a single plate from the source slicer'
+            'This plate document is too large to separate here. Export a single plate from the '
+            'source slicer'
         )
     plate_project._xml(data)  # reject declarations in every XML encoding before building a tree
     try:
@@ -76,7 +77,8 @@ def describe_data(data):
     return {
         'count': len(plates),
         'plates': [{k: p[k] for k in ('id', 'name', 'objects')} for p in plates],
-        'note': 'Choose one plate to prepare or slice. A new file retains the original project for recovery.',
+        'note': 'Choose one plate to prepare or slice. A new file retains the original project for '
+                'recovery.',
     }
 
 
@@ -89,7 +91,8 @@ def describe(name):
 def extract(data, plate_id):
     with safe_zip.open_archive(data) as archive:
         if len(archive.namelist()) != len(set(archive.namelist())):
-            raise ValueError('The project repeats archive part names. Re-save it in its source slicer')
+            raise ValueError(
+                'The project repeats archive part names. Re-save it in its source slicer')
         plates, settings = _parts(archive)
         plate = next((p for p in plates if p['id'] == str(plate_id)), None)
         if not plate:
@@ -97,7 +100,8 @@ def extract(data, plate_id):
         membership = [i for p in plates for i in p['instances']]
         if len(membership) != len(set(membership)):
             raise ValueError(
-                'An object instance belongs to more than one plate. Re-save the project in its source slicer'
+                'An object instance belongs to more than one plate. Re-save the project in its '
+                'source slicer'
             )
         model_data = safe_zip.read(archive, MODEL, limit=16 * 1024 * 1024)
         model = _tree(model_data)
@@ -112,25 +116,31 @@ def extract(data, plate_id):
             if (oid, occurrence) in plate['instances']:
                 selected.append(item)
         if len(selected) != len(plate['instances']):
-            raise ValueError('A selected plate refers to missing objects. Re-save it in its source slicer')
+            raise ValueError(
+                'A selected plate refers to missing objects. Re-save it in its source slicer')
         config = {}
         if 'Metadata/project_settings.config' in archive.namelist():
             try:
-                config = json.loads(safe_zip.read(archive, 'Metadata/project_settings.config', limit=4 * 1024 * 1024))
+                config = json.loads(
+                    safe_zip.read(archive,
+                                  'Metadata/project_settings.config',
+                                  limit=4 * 1024 * 1024))
             except (ValueError, UnicodeError):
                 raise ValueError('The project settings are damaged')
         bed = converter_3mf._bed(config.get('printable_area')) if isinstance(config, dict) else None
         if len(plates) > 1 and bed is None:
             raise ValueError(
-                'The project has no readable original bed size. Export a single plate in its source slicer'
-            )
+                'The project has no readable original bed size. Export a single plate in its source '
+                'slicer')
         columns = plate_project.plate_columns(plate['total'])
         dx = (plate['index'] % columns) * bed['width'] * 1.2 if bed else 0
         dy = -(plate['index'] // columns) * bed['depth'] * 1.2 if bed else 0
         transforms = []
         for item in selected:
             try:
-                matrix = [float(v) for v in item.get('transform', '1 0 0 0 1 0 0 0 1 0 0 0').split()]
+                matrix = [
+                    float(v) for v in item.get('transform', '1 0 0 0 1 0 0 0 1 0 0 0').split()
+                ]
             except ValueError:
                 raise ValueError('An object has an unreadable transform')
             if len(matrix) != 12 or not all(math.isfinite(v) for v in matrix):
@@ -140,21 +150,25 @@ def extract(data, plate_id):
             transforms.append(' '.join(f'{v:.9g}' for v in matrix))
         # Preserve model XML and all namespace/extension spelling verbatim. Only
         # replace the build list; ET reserialization can break requiredextensions.
-        build_match = re.search(rb'(<(?:[\w.-]+:)?build\b[^>]*>)(.*?)(</(?:[\w.-]+:)?build\s*>)', model_data, re.S)
+        build_match = re.search(rb'(<(?:[\w.-]+:)?build\b[^>]*>)(.*?)(</(?:[\w.-]+:)?build\s*>)',
+                                model_data, re.S)
         if not build_match:
             raise ValueError(
-                'This build-list encoding cannot be separated safely. Re-save as UTF-8 in its source slicer'
+                'This build-list encoding cannot be separated safely. Re-save as UTF-8 in its '
+                'source slicer'
             )
         raw_items = re.findall(rb'<(?:[\w.-]+:)?item\b[^>]*?/\s*>', build_match.group(2))
         if len(raw_items) != len(list(build)):
-            raise ValueError('This build-list syntax cannot be separated safely. Re-save in its source slicer')
+            raise ValueError(
+                'This build-list syntax cannot be separated safely. Re-save in its source slicer')
         listing = []
         for item, raw in zip(list(build), raw_items):
             if item not in selected:
                 continue
             transform = transforms[len(listing)].encode()
             if re.search(rb'\btransform\s*=', raw):
-                raw = re.sub(rb'''\btransform\s*=\s*(["']).*?\1''', b'transform="' + transform + b'"', raw)
+                raw = re.sub(rb'''\btransform\s*=\s*(["']).*?\1''',
+                             b'transform="' + transform + b'"', raw)
             else:
                 raw = re.sub(rb'/\s*>$', b' transform="' + transform + b'"/>', raw)
             listing.append(raw)
@@ -245,17 +259,19 @@ def _compact_sources(data):
                     continue
                 name = plate_project._name(info.filename)
                 target.writestr(
-                    name,
-                    changed[name] if name in changed else safe_zip.read(archive, name, limit=plate_project.MAX_SOURCE_BYTES),
+                    name, changed[name] if name in changed else safe_zip.read(
+                        archive, name, limit=plate_project.MAX_SOURCE_BYTES),
                 )
     if removed == 1:
         return out.getvalue(), [
-            '1 stored point that no triangle uses was left out of the temporary copy sent to the engine (the engine counts every '
-            'stored point when it checks that a model is inside the plate). The model itself and the library file are unchanged.'
+            '1 stored point that no triangle uses was left out of the temporary copy sent to the '
+            'engine (the engine counts every stored point when it checks that a model is inside the '
+            'plate). The model itself and the library file are unchanged.'
         ]
     return out.getvalue(), [
-        f'{removed:,} stored points that no triangle uses were left out of the temporary copy sent to the engine (the engine counts '
-        'every stored point when it checks that a model is inside the plate). The model itself and the library file are unchanged.'
+        f'{removed:,} stored points that no triangle uses were left out of the temporary copy sent '
+        'to the engine (the engine counts every stored point when it checks that a model is inside '
+        'the plate). The model itself and the library file are unchanged.'
     ]
 
 
@@ -290,8 +306,11 @@ def volume_check(data, machine, limit=3):
         names = []
         with safe_zip.open_archive(data) as archive:
             if 'DejaVu/plate.json' in archive.namelist():
-                rows = json.loads(safe_zip.read(archive, 'DejaVu/plate.json', limit=4 * 1024 * 1024)).get('objects')
-                names = [str(r.get('label') or r.get('name') or '') for r in rows if isinstance(r, dict)]
+                rows = json.loads(safe_zip.read(archive, 'DejaVu/plate.json',
+                                                limit=4 * 1024 * 1024)).get('objects')
+                names = [
+                    str(r.get('label') or r.get('name') or '') for r in rows if isinstance(r, dict)
+                ]
         found = []
         for number, points in items:
             low, high, above = [math.inf] * 3, [-math.inf] * 3, False
@@ -311,14 +330,18 @@ def volume_check(data, machine, limit=3):
             x0, y0, x1, y1 = box
             width, depth = high[0] - low[0], high[1] - low[1]
             if width > x1 - x0 + _EDGE or depth > y1 - y0 + _EDGE:
-                found.append(f'{who} measures {width:.1f} by {depth:.1f} mm across, counting every point its file stores, '
-                             f'and the plate is only {x1 - x0:.1f} by {y1 - y0:.1f} mm.')
+                found.append(
+                    f'{who} measures {width:.1f} by {depth:.1f} mm across, counting every point its '
+                    f'file stores, and the plate is only {x1 - x0:.1f} by {y1 - y0:.1f} mm.')
             else:
-                for gap, side in ((x0 - low[0], 'left'), (high[0] - x1, 'right'), (y0 - low[1], 'front'), (high[1] - y1, 'back')):
+                for gap, side in ((x0 - low[0], 'left'), (high[0] - x1, 'right'),
+                                  (y0 - low[1], 'front'), (high[1] - y1, 'back')):
                     if gap > _EDGE:
-                        found.append(f'{who} reaches {gap:.1f} mm past the {side} edge of the plate.')
+                        found.append(
+                            f'{who} reaches {gap:.1f} mm past the {side} edge of the plate.')
             if height > 0 and high[2] > height + _EDGE:
-                found.append(f'{who} is {high[2]:.1f} mm tall and this printer prints up to {height:g} mm.')
+                found.append(
+                    f'{who} is {high[2]:.1f} mm tall and this printer prints up to {height:g} mm.')
         return found[:limit]
     except Exception:                           # noqa: BLE001 - this only adds detail to a refusal that is already worded
         return []
@@ -338,7 +361,8 @@ def _align_identity(data, filaments):
         if part not in archive.namelist():
             return data, []
         if len(archive.namelist()) != len(set(archive.namelist())):
-            raise ValueError('The source project repeats archive part names. Re-save it in its source slicer')
+            raise ValueError(
+                'The source project repeats archive part names. Re-save it in its source slicer')
         try:
             config = json.loads(safe_zip.read(archive, part, limit=4 * 1024 * 1024))
         except (ValueError, UnicodeError):
@@ -352,8 +376,7 @@ def _align_identity(data, filaments):
             raise ValueError(
                 f'This project names {len(source)} filaments and the profile has {len(filaments)} heads. Open it in '
                 "Files and use Colours on the U1's heads to fit them (alike colours share a head, unused ones are "
-                'left out), then slice the copy it saves'
-            )
+                'left out), then slice the copy it saves')
         source_count = len(source)
         for key in ('inherits_group', 'different_settings_to_system'):
             if key not in config:
@@ -361,8 +384,8 @@ def _align_identity(data, filaments):
             group = config[key]
             if not isinstance(group, list) or len(group) != source_count + 2:
                 raise ValueError(
-                    'The source preset identity slots are inconsistent. Re-save this project in its source slicer'
-                )
+                    'The source preset identity slots are inconsistent. Re-save this project in its '
+                    'source slicer')
             config[key] = group[:-1] + [''] * (len(filaments) - source_count) + group[-1:]
         if len(source) == len(filaments):
             return data, []
@@ -383,5 +406,7 @@ def _align_identity(data, filaments):
                     else safe_zip.read(archive, name, limit=file_library.MAX_BYTES),
                 )
         return out.getvalue(), [
-            'Source preset identity slots were aligned to the selected physical-head material profile in a temporary input. Geometry, paint, per-part settings and the library source are unchanged.'
+            'Source preset identity slots were aligned to the selected physical-head material '
+            'profile in a temporary input. Geometry, paint, per-part settings and the library '
+            'source are unchanged.'
         ]

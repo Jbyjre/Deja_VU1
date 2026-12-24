@@ -19,9 +19,15 @@ IDLE = dict(sim.DEMO, state="standby", progress=0.0, left=None, layer=None, home
 
 # A press may change nothing when it picks the choice that is already picked (the page you are on, the tab that is
 # open, a setting already set). Any other press that changes nothing on screen and sends nothing is a dead button.
-CHOICES = {"nav", "settings_tab", "look", "sleep", "bright", "glance", "phrases", "sound_set", "night_sound",
-           "animations", "tweak", "live_after", "phone_pick",   # phone_pick: the help sheet's Video, Guide, Search
-           "live_layer"}      # the layer slider: a finger moves it (tests/test_screen_layers.py); a tap on it must only not leave
+CHOICES = {
+    "nav", "settings_tab", "look", "sleep", "bright", "glance", "phrases", "sound_set",
+    "night_sound",
+    # phone_pick: the help sheet's Video, Guide, Search
+    "animations", "tweak", "live_after", "phone_pick",
+    # the layer slider: a finger moves it (tests/test_screen_layers.py); a tap on it must
+    # only not leave
+    "live_layer"
+}
 
 
 def render(app):
@@ -78,7 +84,8 @@ class FilamentAndTemperaturesCase(unittest.TestCase):
     def test_feed_and_pick_a_head(self):
         app = sim.make(IDLE, "enhanced")
         app.act("filament_open", 2)
-        self.assertEqual(app.page, "filament")      # the stock layout gives Filament a page of its own
+        # the stock layout gives Filament a page of its own
+        self.assertEqual(app.page, "filament")
         render(app)
         app.act("feed", 2)
         app.act("head_pick", 1)

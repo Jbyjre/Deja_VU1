@@ -60,7 +60,8 @@ class TestTextsInTheCatalogue(unittest.TestCase):
         self.assertIn("I18n.t('{head} · on the toolhead', { head: th })", page)
         self.assertNotIn("`${esc(th)} on`", page)
         self.assertIn("I18n.t('All {count}', { count: n })", _read("frontend", "overview.js"))
-        self.assertIn("I18n.t('{spent} (est. total once done: {total}), {percent}% complete'", _read("frontend", "app-extras.js"))
+        self.assertIn("I18n.t('{spent} (est. total once done: {total}), {percent}% complete'",
+                      _read("frontend", "app-extras.js"))
 
     def test_the_practice_farm_choice_reads_without_a_sentence_around_it(self):
         html = _read("frontend", "index.html")
@@ -115,8 +116,13 @@ def _browser_ready():
 class TestInTheBrowser(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        done = subprocess.run(["node", TOOL, "--view", "slicer/prepare,modules/advanced,modules/look,modules/prefs", "--wait", "4000"],
-                              capture_output=True, timeout=900, cwd=ROOT)
+        done = subprocess.run([
+            "node", TOOL, "--view", "slicer/prepare,modules/advanced,modules/look,modules/prefs",
+            "--wait", "4000"
+        ],
+                              capture_output=True,
+                              timeout=900,
+                              cwd=ROOT)
         cls.out = done.stdout.decode("utf-8", "replace") + done.stderr.decode("utf-8", "replace")
         cls.code = done.returncode
 

@@ -38,13 +38,13 @@ class Simulated(unittest.TestCase):
         mock_moonraker.reset_all()
         mesh_history.reset()
         mesh_measure.reset()
-        saved = (mesh_measure.POLL_SECONDS, mesh_measure.SECONDS_PER_MINUTE, mesh_measure.HEAT_LIMIT_S, mesh_measure._bed_now,
-                 printer_control.bed_mesh)
+        saved = (mesh_measure.POLL_SECONDS, mesh_measure.SECONDS_PER_MINUTE,
+                 mesh_measure.HEAT_LIMIT_S, mesh_measure._bed_now, printer_control.bed_mesh)
         mesh_measure.POLL_SECONDS, mesh_measure.SECONDS_PER_MINUTE = 0.01, 0.05
 
         def restore():
-            (mesh_measure.POLL_SECONDS, mesh_measure.SECONDS_PER_MINUTE, mesh_measure.HEAT_LIMIT_S, mesh_measure._bed_now,
-             printer_control.bed_mesh) = saved
+            (mesh_measure.POLL_SECONDS, mesh_measure.SECONDS_PER_MINUTE, mesh_measure.HEAT_LIMIT_S,
+             mesh_measure._bed_now, printer_control.bed_mesh) = saved
             mesh_measure.reset()
             mesh_history.reset()
             mock_moonraker.reset_all()
@@ -78,8 +78,13 @@ class Simulated(unittest.TestCase):
                 mesh_measure.start(True)
 
     def test_bad_numbers_are_refused_in_words(self):
-        for args, word in (((True, 500), "between"), ((True, "hot"), "number"), ((True, 60, 99), "Settle time"),
-                           ((True, 60, "x"), "number"), ((True, -5), "between")):
+        for args, word in (
+            ((True, 500), "between"),
+            ((True, "hot"), "number"),
+            ((True, 60, 99), "Settle time"),
+            ((True, 60, "x"), "number"),
+            ((True, -5), "between"),
+        ):
             with self.assertRaisesRegex(ValueError, word, msg=args):
                 mesh_measure.start(*args)
 
@@ -88,7 +93,9 @@ class Simulated(unittest.TestCase):
         self.assertEqual(started["state"], "running")
         job = self.finish()
         self.assertEqual(job["state"], "done", job)
-        self.assertEqual(self.step_states(job), {"clear": "done", "heat": "skipped", "settle": "skipped", "probe": "done", "keep": "done"})
+        self.assertEqual(self.step_states(job), {
+            "clear": "done", "heat": "skipped", "settle": "skipped", "probe": "done", "keep": "done"
+        })
         kept = mesh_history.listing(PID, demo=True)["entries"]
         self.assertEqual(len(kept), 1)
         self.assertEqual((kept[0]["source"], kept[0]["id"]), ("measured", job["entry_id"]))
@@ -108,11 +115,16 @@ class Simulated(unittest.TestCase):
         mesh_measure.start(True, 60, 1)
         job = self.finish()
         self.assertEqual(job["state"], "done", job)
-        self.assertEqual(self.step_states(job), {"clear": "done", "heat": "done", "settle": "done", "probe": "done", "keep": "done"})
+        self.assertEqual(
+            self.step_states(job),
+            {"clear": "done", "heat": "done", "settle": "done", "probe": "done", "keep": "done"})
         entry = mesh_history.listing(PID, demo=True)["entries"][0]
         self.assertEqual((entry["bed_c"], entry["settle_min"]), (60.0, 1.0))
         self.assertEqual(self.bed_target(), 0.0)
-        lines = [row.get("detail") or row.get("command") or str(row) for row in printer_control.get_console_log(50)]
+        lines = [
+            row.get("detail") or row.get("command") or str(row)
+            for row in printer_control.get_console_log(50)
+        ]
         self.assertTrue(any("60" in line for line in lines), lines)
 
     def test_the_heater_can_be_left_on(self):
@@ -195,7 +207,8 @@ class Simulated(unittest.TestCase):
     def test_the_older_probe_and_load_buttons_wait_while_a_measure_runs(self):
         mesh_measure._bed_now = ramp(25)
         mesh_measure.start(True, 60, 5)
-        for path, body in (("/api/printer/control/bed-mesh", {}), ("/api/printer/control/mesh-profile", {"action": "clear"})):
+        for path, body in (("/api/printer/control/bed-mesh", {}),
+                           ("/api/printer/control/mesh-profile", {"action": "clear"})):
             with self.assertRaisesRegex(ValueError, "being measured"):
                 app_part1._CONTROL_ACTIONS[path](body)
         mesh_measure.stop()
@@ -225,20 +238,24 @@ class OverHttp(APITestCase):
     def test_with_no_printer_and_no_demo_the_routes_give_no_figures(self):
         for path in ("/api/printer/mesh/history", "/api/printer/mesh/measure"):
             self.assertEqual(self.get(path), (200, {"connected": False, "demo": False}), path)
-        for path in ("/api/printer/mesh/keep", "/api/printer/mesh/forget", "/api/printer/control/mesh-measure"):
+        for path in ("/api/printer/mesh/keep", "/api/printer/mesh/forget",
+                     "/api/printer/control/mesh-measure"):
             status, body = self.post(path, {"clear": True})
             self.assertEqual((status, body), (409, {"connected": False, "demo": False}), path)
 
     def test_the_demo_walks_through_measure_history_keep_and_forget(self):
         q = "?demo=1&printer=" + PID
         status, body = self.get("/api/printer/mesh/history" + q)
-        self.assertEqual((status, body["demo"], body["entries"], body["advice"]["kind"]), (200, True, [], "measure"))
+        self.assertEqual((status, body["demo"], body["entries"], body["advice"]["kind"]),
+                         (200, True, [], "measure"))
         status, body = self.post("/api/printer/control/mesh-measure" + q, {"clear": False})
         self.assertEqual(status, 400)
         self.assertIn("bed is clear", body["error"])
         status, body = self.post("/api/printer/control/mesh-measure" + q, {"clear": True})
         self.assertEqual((status, body["job"]["state"]), (200, "running"))
-        self.assertTrue(wait_for(lambda: self.get("/api/printer/mesh/measure" + q)[1]["job"]["state"] == "done", 15))
+        self.assertTrue(
+            wait_for(lambda: self.get("/api/printer/mesh/measure" + q)[1]["job"]["state"] == "done",
+                     15))
         status, body = self.get("/api/printer/mesh/history" + q + "&layer=0.2")
         self.assertEqual(len(body["entries"]), 1)
         entry = body["entries"][0]
@@ -269,16 +286,18 @@ class OverHttp(APITestCase):
         q = "?demo=1&printer=" + PID
         for path in ("/api/printer/mesh/history", "/api/printer/mesh/measure"):
             self.assertEqual(self.get(path + q)[0], 403, path)
-        for path in ("/api/printer/mesh/keep", "/api/printer/mesh/forget", "/api/printer/control/mesh-measure",
-                     "/api/printer/control/mesh-measure-stop"):
+        for path in ("/api/printer/mesh/keep", "/api/printer/mesh/forget",
+                     "/api/printer/control/mesh-measure", "/api/printer/control/mesh-measure-stop"):
             self.assertEqual(self.post(path + q, {"clear": True})[0], 403, path)
 
 
 class OnARealPrinter(RealPrinterAPI):
     def prepare_fake(self):
         self.fake.objects = sorted(set(self.fake.objects) | {"bed_mesh"})
-        self.fake.status["bed_mesh"] = {"profile_name": "", "probed_matrix": [[]], "mesh_min": [0.0, 0.0], "mesh_max": [0.0, 0.0],
-                                        "profiles": {}}
+        self.fake.status["bed_mesh"] = {
+            "profile_name": "", "probed_matrix": [[]], "mesh_min": [0.0, 0.0],
+            "mesh_max": [0.0, 0.0], "profiles": {}
+        }
 
     def setUp(self):
         super().setUp()
@@ -299,7 +318,12 @@ class OnARealPrinter(RealPrinterAPI):
         return self.request("/api/printer/mesh/measure" + self.q)[1]["job"]
 
     def wait_done(self):
-        self.assertTrue(wait_for(lambda: (self.measure_state() or {}).get("state") not in (None, "running"), 20), self.measure_state())
+        self.assertTrue(
+            wait_for(
+                lambda: (self.measure_state() or {}).get("state") not in (None, "running"), 20
+            ),
+            self.measure_state(),
+        )
         return self.measure_state()
 
     def test_a_measure_probes_with_klippers_own_command_keeps_the_mesh_and_compares_the_next(self):
@@ -312,7 +336,8 @@ class OnARealPrinter(RealPrinterAPI):
         status, history = self.request("/api/printer/mesh/history" + self.q)
         self.assertEqual((status, len(history["entries"]), history["demo"]), (200, 1, False))
         first = history["entries"][0]
-        self.assertEqual((first["source"], first["analysis"]["rows"], first["analysis"]["cols"]), ("measured", 5, 5))
+        self.assertEqual((first["source"], first["analysis"]["rows"], first["analysis"]["cols"]),
+                         ("measured", 5, 5))
         self.assertEqual(history["current_kept"], first["id"])
         self.assertEqual(first["mesh_min"], [20.0, 20.0])
         self.request("/api/printer/control/mesh-measure" + self.q, {"clear": True})
@@ -323,16 +348,19 @@ class OnARealPrinter(RealPrinterAPI):
         self.assertGreater(history["entries"][0]["change"]["abs_max"], 0)
 
     def test_heating_sends_the_bed_target_waits_and_turns_it_off_after(self):
-        status, _ = self.request("/api/printer/control/mesh-measure" + self.q, {"clear": True, "bed_c": 60, "settle_min": 0})
+        status, _ = self.request("/api/printer/control/mesh-measure" + self.q,
+                                 {"clear": True, "bed_c": 60, "settle_min": 0})
         self.assertEqual(status, 200)
         on = "SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=60.0"
         self.assertTrue(wait_for(lambda: on in self.fake.scripts, 10), self.fake.scripts)
-        self.assertEqual(self.measure_state()["state"], "running")          # the bed has not reached it yet
+        # the bed has not reached it yet
+        self.assertEqual(self.measure_state()["state"], "running")
         self.fake.set("heater_bed", temperature=60.0)
         job = self.wait_done()
         self.assertEqual(job["state"], "done", job)
         self.assertLess(self.fake.scripts.index(on), self.fake.scripts.index("BED_MESH_CALIBRATE"))
-        self.assertEqual(self.fake.scripts[-1], "SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0.0")
+        self.assertEqual(self.fake.scripts[-1],
+                         "SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0.0")
 
     def test_a_probe_the_printer_refuses_is_shown_as_refused(self):
         self.fake.gcode_errors["BED_MESH_CALIBRATE"] = "Probe triggered prior to movement"
@@ -357,7 +385,8 @@ class OnARealPrinter(RealPrinterAPI):
         status, kept = self.request("/api/printer/mesh/keep" + self.q, {})
         self.assertEqual((status, kept["new"]), (200, True))
         history = self.request("/api/printer/mesh/history" + self.q)[1]
-        self.assertEqual((history["entries"][0]["source"], history["current_kept"]), ("kept", kept["id"]))
+        self.assertEqual((history["entries"][0]["source"], history["current_kept"]),
+                         ("kept", kept["id"]))
         self.assertEqual(history["current"]["kept_id"], kept["id"])
 
     def test_a_printer_that_has_no_mesh_object_says_so_instead_of_failing(self):

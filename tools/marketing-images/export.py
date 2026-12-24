@@ -27,19 +27,27 @@ README_SET = ['hero', 'print-watch', 'printer-screen', 'layer-check']
 
 # The printer screen's looks on the product page: the picture printer_screens.py makes, and the name the page uses.
 LOOKS = {
-    'enhanced-home-printing': 'enhanced', 'dashboard-home-printing': 'dashboard', 'halo-home-printing': 'halo',
-    'daylight-home-printing': 'daylight', 'timer-home-printing': 'timer', 'big-home-printing': 'big', 'twin-home-printing': 'twin',
-    'dots-home-printing': 'dots', 'night-home-printing': 'night', 'contrast-home-printing': 'contrast',
-    'my-blueprint-home-printing': 'my-blueprint', 'my-ember-home-printing': 'my-ember', 'my-neon-home-printing': 'my-neon',
-    'my-sunset-home-printing': 'my-sunset', 'my-sky-home-printing': 'my-sky', 'my-carbon-home-printing': 'my-carbon'}
+    'enhanced-home-printing': 'enhanced', 'dashboard-home-printing': 'dashboard',
+    'halo-home-printing': 'halo', 'daylight-home-printing': 'daylight',
+    'timer-home-printing': 'timer', 'big-home-printing': 'big', 'twin-home-printing': 'twin',
+    'dots-home-printing': 'dots', 'night-home-printing': 'night',
+    'contrast-home-printing': 'contrast', 'my-blueprint-home-printing': 'my-blueprint',
+    'my-ember-home-printing': 'my-ember', 'my-neon-home-printing': 'my-neon',
+    'my-sunset-home-printing': 'my-sunset', 'my-sky-home-printing': 'my-sky',
+    'my-carbon-home-printing': 'my-carbon'
+}
 
 # The printer screen's pages in the Custom UI card's animation (welcome-reel.js): the page's name, and the picture printer_screens.py makes.
-REEL = {'home': 'enhanced-home-printing', 'files': 'enhanced-files', 'spool': 'enhanced-filament', 'trouble': 'enhanced-error-message'}
+REEL = {
+    'home': 'enhanced-home-printing', 'files': 'enhanced-files', 'spool': 'enhanced-filament',
+    'trouble': 'enhanced-error-message'
+}
 
 
 def need(path):
     if not os.path.exists(path):
-        sys.exit('Missing ' + os.path.relpath(path, ROOT) + '. Run the step that makes it first (see tools/marketing-images/README.md).')
+        sys.exit('Missing ' + os.path.relpath(path, ROOT)
+                 + '. Run the step that makes it first (see tools/marketing-images/README.md).')
     return path
 
 
@@ -69,7 +77,8 @@ def shot(name):
 
 
 def fit(image, width):
-    return image if image.width <= width else image.resize((width, round(image.height * width / image.width)), Image.LANCZOS)
+    return (image if image.width <= width else image.resize(
+        (width, round(image.height * width / image.width)), Image.LANCZOS))
 
 
 def product_page():
@@ -78,9 +87,11 @@ def product_page():
     save_jpeg(fit(shot('slicer-light'), 1600), 'frontend/img/slicer-prepare.jpg', 82)
     save_jpeg(fit(shot('slicer-paint-light'), 1600), 'frontend/img/slicer-paint.jpg', 82)
     save_jpeg(fit(shot('mine-light'), 1600), 'frontend/img/ai-code.jpg', 82)
-    for name in ('own-plain', 'own-orange'):                        # "It can change the app for you too": before and after
+    # "It can change the app for you too": before and after
+    for name in ('own-plain', 'own-orange'):
         save_webp(fit(shot(name), 1600), 'frontend/img/' + name + '.webp')
-    for name, screen in REEL.items():                               # the pages the Custom UI card flips through
+    # the pages the Custom UI card flips through
+    for name, screen in REEL.items():
         source = os.path.join(OUT, 'screens', screen + '.png')
         save_webp(Image.open(need(source)).convert('RGB'), 'frontend/img/reel/' + name + '.webp')
 
@@ -88,12 +99,17 @@ def product_page():
 def real_photos():
     """Photos of the real printer for the product page, from docs/img/u1/. Each one is shown whole."""
     photos = os.path.join(ROOT, 'docs', 'img', 'u1')
-    for name, width in (('strand', 1600), ('ui-dark', 1500), ('ui-light', 1500), ('ui-temps', 1500), ('checker-wired', 1800),
-                        ('checker-sensor', 720), ('checker-strand', 780), ('checker-lit', 766), ('app-laptop', 1800), ('camera', 1600)):
-        save_jpeg(fit(Image.open(need(os.path.join(photos, name + '.jpg'))).convert('RGB'), width), 'frontend/img/u1-' + name + '.jpg', 82)
+    for name, width in (('strand', 1600), ('ui-dark', 1500), ('ui-light', 1500), ('ui-temps', 1500),
+                        ('checker-wired', 1800), ('checker-sensor', 720), ('checker-strand', 780),
+                        ('checker-lit', 766), ('app-laptop', 1800), ('camera', 1600)):
+        save_jpeg(fit(Image.open(need(os.path.join(photos, name + '.jpg'))).convert('RGB'), width),
+                  'frontend/img/u1-' + name + '.jpg', 82)
     source = os.path.join(os.path.dirname(__file__), 'src')
-    save_jpeg(fit(Image.open(need(os.path.join(source, 'spools.jpg'))).convert('RGB'), 1400), 'frontend/img/spools.jpg', 82)
-    save_jpeg(Image.open(need(os.path.join(source, 'part-chat.jpg'))).convert('RGB'), 'frontend/img/ai-part.jpg', 86)
+    save_jpeg(fit(Image.open(need(os.path.join(source, 'spools.jpg'))).convert('RGB'), 1400),
+              'frontend/img/spools.jpg', 82)
+    save_jpeg(
+        Image.open(need(os.path.join(source, 'part-chat.jpg'))).convert('RGB'),
+        'frontend/img/ai-part.jpg', 86)
 
 
 def screen_looks():
@@ -107,9 +123,13 @@ def screen_looks():
 
 def readme_and_previews():
     for name in README_SET:
-        save_jpeg(Image.open(need(os.path.join(IMG, name + '.png'))), 'docs/img/marketing/' + name + '.jpg', 90)
-    save_jpeg(Image.open(need(os.path.join(ROOT, 'frontend', 'img', 'benchmark-card.png'))), 'docs/img/marketing/benchmark.jpg', 92)     # bench-chart.js draws it
-    for name, target in (('social-card', 'frontend/img/social-card.png'), ('social-preview', 'docs/img/social-preview-1280x640.png')):
+        save_jpeg(Image.open(need(os.path.join(IMG, name + '.png'))),
+                  'docs/img/marketing/' + name + '.jpg', 90)
+    # bench-chart.js draws it
+    save_jpeg(Image.open(need(os.path.join(ROOT, 'frontend', 'img', 'benchmark-card.png'))),
+              'docs/img/marketing/benchmark.jpg', 92)
+    for name, target in (('social-card', 'frontend/img/social-card.png'),
+                         ('social-preview', 'docs/img/social-preview-1280x640.png')):
         save_png(Image.open(need(os.path.join(IMG, name + '.png'))).convert('RGB'), target)
 
 
@@ -125,7 +145,9 @@ def library(folder):
         if name in ('social-card', 'social-preview'):
             image.save(os.path.join(folder, name + '.png'), optimize=True)
         elif name.endswith('@1.2x'):
-            image.save(os.path.join(folder, name[:-5] + '.jpg'), quality=92, subsampling=0, optimize=True)
+            image.save(
+                os.path.join(folder, name[:-5] + '.jpg'), quality=92, subsampling=0, optimize=True
+            )
         else:
             continue
         count += 1
@@ -137,8 +159,12 @@ if __name__ == '__main__':
         library(sys.argv[sys.argv.index('--library') + 1])
     else:
         # One part alone: --only pictures (README and link cards), page, photos or looks.
-        parts = {'page': product_page, 'photos': real_photos, 'looks': screen_looks, 'pictures': readme_and_previews}
-        only = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else list(parts)
+        parts = {
+            'page': product_page, 'photos': real_photos, 'looks': screen_looks,
+            'pictures': readme_and_previews
+        }
+        only = (sys.argv[sys.argv.index('--only')
+                         + 1].split(',') if '--only' in sys.argv else list(parts))
         for name in only:
             if name not in parts:
                 sys.exit('No part is called ' + name + '. The parts are ' + ', '.join(parts) + '.')

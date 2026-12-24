@@ -68,7 +68,8 @@ DEAD_AFTER = 60.0              # nothing heard (not even a pong) for this long: 
 STATUS_CHECK = 2.0             # how often the link looks at whether readings still arrive
 
 
-SLEEP_JUMP = 8.0               # more wall-clock time than running time passed between two looks: the computer slept
+# more wall-clock time than running time passed between two looks: the computer slept
+SLEEP_JUMP = 8.0
 
 
 # While a print runs, Klipper's position and file position change all the time, so a status stream
@@ -104,8 +105,9 @@ _PRINT_STATES = {"standby": "ready", "printing": "printing", "paused": "paused",
 _TOOL_RE = re.compile(r"^extruder(\d*)$")
 
 
-_CHAMBER_RE = re.compile(r"^(temperature_sensor|temperature_fan|heater_generic) .*(chamber|cavity|enclosure)",
-                         re.IGNORECASE)
+_CHAMBER_RE = re.compile(
+    r"^(temperature_sensor|temperature_fan|heater_generic) .*(chamber|cavity|enclosure)",
+    re.IGNORECASE)
 
 
 _HEX6 = re.compile(r"^#?([0-9A-Fa-f]{6})([0-9A-Fa-f]{2})?$")
@@ -215,7 +217,8 @@ def mm_to_grams(mm, material, diameter=None):
     """Filament length to weight, with gcode_tools' densities (an estimate)."""
     d = _num(diameter)
     d = d if d and 0.5 < d < 5 else gcode_tools.FILAMENT_DIAMETER_MM
-    density = gcode_tools.DENSITY.get(str(material or "PLA").upper().split("-")[0].split(" ")[0], 1.24)
+    density = gcode_tools.DENSITY.get(
+        str(material or "PLA").upper().split("-")[0].split(" ")[0], 1.24)
     return max(0.0, _num(mm, 0.0)) * 3.141592653589793 * (d / 2) ** 2 * density / 1000.0
 
 
@@ -249,12 +252,14 @@ def clean_error(message):
             data = None
         if isinstance(data, dict) and (data.get("msg") or data.get("message")):
             code = data.get("coded") or data.get("code")
-            text = str(data.get("msg") or data.get("message")).strip() + (f" (code {code})" if code else "")
+            text = str(data.get("msg")
+                       or data.get("message")).strip() + (f" (code {code})" if code else "")
     # The same JSON inside longer text: after a Halt the U1's shutdown message carried it behind other words and the screen showed it raw.
     text = _EMBEDDED_ERROR.sub(_spoken, text)
     if re.search(r"\bM112\b", text) and "emergency stop" not in text.lower():
         code = re.search(r"\(code ([0-9-]+)\)", text)
-        text = "Emergency stop: every motor and heater was stopped, and the printer needs a firmware restart" + (f" (code {code.group(1)})" if code else "")
+        text = "Emergency stop: every motor and heater was stopped, and the printer needs a firmware restart" + (
+            f" (code {code.group(1)})" if code else "")
     return text[:500] or "no reason given"
 
 
@@ -265,8 +270,10 @@ def filament_from_metadata(meta):
     referenced_tools) and the U1 fork's (filament_colour, filament_weight).
     """
     meta = meta if isinstance(meta, dict) else {}
-    colours = [_hex(c) for c in (_split(meta.get("filament_colors")) or _split(meta.get("filament_colour"))
-                                 or _split(meta.get("extruder_colors")))]
+    colours = [
+        _hex(c) for c in (_split(meta.get("filament_colors")) or _split(meta.get("filament_colour"))
+                          or _split(meta.get("extruder_colors")))
+    ]
     types = _split(meta.get("filament_type"))
     weights = meta.get("filament_weights") or meta.get("filament_weight") or []
     weights = [_num(w, 0.0) for w in weights] if isinstance(weights, list) else []
@@ -298,7 +305,8 @@ def heads_named(meta):
     meta = meta if isinstance(meta, dict) else {}
     tools = meta.get("referenced_tools")
     if isinstance(tools, list):
-        return any(isinstance(t, (int, float)) and not isinstance(t, bool) and 0 <= t < 32 for t in tools)
+        return any(
+            isinstance(t, (int, float)) and not isinstance(t, bool) and 0 <= t < 32 for t in tools)
     weights = meta.get("filament_weights") or meta.get("filament_weight")
     if isinstance(weights, list) and len(weights) >= 2:
         return any(_num(w, 0.0) > 0 for w in weights)
@@ -355,22 +363,19 @@ def translate_history_job(job):
     required = filament_from_metadata(meta)
     colour = next((r["expected_color_hex"] for r in required if r["expected_color_hex"]), None)
     out = {
-        "job_id": str(job.get("job_id") or ""),
-        "filename": str(job.get("filename") or "(unknown file)"),
+        "job_id": str(job.get("job_id")
+                      or ""), "filename": str(job.get("filename") or "(unknown file)"),
         # Anything that didn't finish or get cancelled (error, klippy_shutdown,
         # klippy_disconnect, interrupted, ...) counts as a failed print.
         "status": status if status in ("completed", "cancelled") else "error",
-        "start_time": _iso(start),
-        "end_time": _iso(end),
-        "print_duration_hours": round(_num(job.get("print_duration"), 0.0) / 3600.0, 4),
-        "filament_used_grams": round(grams, 1),
-        "filament_grams_estimated": estimated,
-        "filament_type": material,
-        "filament_color_name": str(meta.get("filament_name") or colour or "Unknown").split(";")[0][:60],
-        "filament_color_hex": colour or "#888888",
-        "toolheads_used": sorted({r["toolhead"] for r in required}) or ["T0"],
-        "toolheads_known": bool(required) and heads_named(meta),     # False: the file names no heads, so T0 above is only a placeholder
-        "source": "moonraker",
+        "start_time": _iso(start), "end_time": _iso(end), "print_duration_hours": round(
+            _num(job.get("print_duration"), 0.0) / 3600.0, 4), "filament_used_grams": round(
+                grams, 1), "filament_grams_estimated": estimated, "filament_type": material,
+        "filament_color_name": str(meta.get("filament_name") or colour
+                                   or "Unknown").split(";")[0][:60], "filament_color_hex": colour
+        or "#888888", "toolheads_used": sorted({r["toolhead"] for r in required}) or ["T0"],
+        # False: the file names no heads, so T0 above is only a placeholder
+        "toolheads_known": bool(required) and heads_named(meta), "source": "moonraker",
     }
     if out["status"] != status:
         out["status_detail"] = status[:40] if isinstance(status, str) else "unknown"
@@ -402,24 +407,29 @@ def tuning_from(status, extras):
     fans = []
     for name in extras.get("fans") or []:
         f = _obj(status, name)
-        fans.append({"id": _short(name), "name": _pretty(name), "speed": _num(f.get("speed")),
-                     "temperature": _num(f.get("temperature")),
-                     # Only fan_generic takes SET_FAN_SPEED; the others follow their heater or board.
-                     "settable": name.startswith("fan_generic ")})
+        fans.append({
+            "id": _short(name), "name": _pretty(name), "speed": _num(f.get("speed")),
+            "temperature": _num(f.get("temperature")),
+            # Only fan_generic takes SET_FAN_SPEED; the others follow their heater or board.
+            "settable": name.startswith("fan_generic ")
+        })
     leds = []
     for name in extras.get("leds") or []:
         data = _obj(status, name).get("color_data")
         first = data[0] if isinstance(data, list) and data and isinstance(data[0], list) else None
         leds.append({"id": _short(name), "name": _pretty(name),
                      "color": [_num(v, 0.0) for v in first[:4]] if first else None})
-    pins = [{"id": _short(name), "name": _pretty(name), "value": _num(_obj(status, name).get("value"))}
-            for name in extras.get("pins") or []]
+    pins = [{
+        "id": _short(name), "name": _pretty(name), "value": _num(_obj(status, name).get("value"))
+    } for name in extras.get("pins") or []]
     runout = []
     for name in extras.get("runout") or []:
         r = _obj(status, name)
-        runout.append({"id": _short(name), "name": _pretty(name),
-                       "detected": r.get("filament_detected") if isinstance(r.get("filament_detected"), bool) else None,
-                       "enabled": r.get("enabled") if isinstance(r.get("enabled"), bool) else None})
+        runout.append({
+            "id": _short(name), "name": _pretty(name), "detected": r.get("filament_detected")
+            if isinstance(r.get("filament_detected"), bool) else None,
+            "enabled": r.get("enabled") if isinstance(r.get("enabled"), bool) else None
+        })
     sensors = [{"name": _pretty(name), "temperature": _num(_obj(status, name).get("temperature"))}
                for name in extras.get("sensors") or []]
     mesh = _obj(status, "bed_mesh")
@@ -485,14 +495,18 @@ def print_sync(vsd, gm, mr):
     live_position), in the file's coordinates (less the G-code offset, so
     the per-head offsets of a tool changer don't move it off the path).
     """
-    out = {"file_position": None, "file_size": None, "live": None, "speed_factor": None, "extruding": None}
+    out = {
+        "file_position": None, "file_size": None, "live": None, "speed_factor": None,
+        "extruding": None
+    }
     pos, size = _num(vsd.get("file_position")), _num(vsd.get("file_size"))
     if pos is not None and size and 0 <= pos <= size:
         out["file_position"], out["file_size"] = int(pos), int(size)
     live = mr.get("live_position")
     if isinstance(live, (list, tuple)) and len(live) >= 3:
         origin = gm.get("homing_origin")
-        origin = list(origin)[:3] if isinstance(origin, (list, tuple)) and len(origin) >= 3 else [0.0, 0.0, 0.0]
+        origin = (list(origin)[:3]
+                  if isinstance(origin, (list, tuple)) and len(origin) >= 3 else [0.0, 0.0, 0.0])
         vals = [_num(live[i]) for i in range(3)]
         offs = [_num(origin[i], 0.0) for i in range(3)]
         if all(v is not None and abs(v) < 1e5 for v in vals):
@@ -523,7 +537,8 @@ def plate_objects(eo):
             continue
         item = {"name": _str(o.get("name"))[:128]}
         center = o.get("center")
-        if isinstance(center, list) and len(center) == 2 and all(_num(v) is not None for v in center):
+        if (isinstance(center, list) and len(center) == 2
+                and all(_num(v) is not None for v in center)):
             item["center"] = [round(_num(v), 2) for v in center]
         poly = o.get("polygon")
         if isinstance(poly, list):
@@ -564,9 +579,11 @@ def exclude_refusal(state, name):
 
 def refused_words(status, message):
     """What to do when Moonraker refuses the dashboard itself (no or wrong API key)."""
-    return (f"Moonraker refused the dashboard ({status}: {message or 'Unauthorized'}). Remove this printer and add "
-            "it again with its API key (Fleet -> Add a printer), or add this computer's address "
-            "to [authorization] trusted_clients in moonraker.conf")
+    return (
+        f"Moonraker refused the dashboard ({status}: {message or 'Unauthorized'}). Remove this "
+        "printer and add it again with its API key (Fleet -> "
+        "Add a printer), or add this computer's address to [authorization] trusted_clients in "
+        "moonraker.conf")
 
 
 def placeholder_state(printer_id, name, reason):
@@ -662,10 +679,11 @@ class HttpTransport:
         watch_only.check_request(method, path)
         # A write is counted while it is on the wire, and refused while Deja Vu1 restarts.
         with update_hold.writing_request(method, path):
-            return self._request(method, path, query, body, raw_body, content_type, timeout, wrapped, max_bytes,
-                                 expected, raw)
+            return self._request(method, path, query, body, raw_body, content_type, timeout,
+                                 wrapped, max_bytes, expected, raw)
 
-    def _request(self, method, path, query, body, raw_body, content_type, timeout, wrapped, max_bytes, expected, raw):
+    def _request(self, method, path, query, body, raw_body, content_type, timeout, wrapped,
+                 max_bytes, expected, raw):
         url = path + ("?" + urlencode(query) if query else "")
         headers = {"Accept": "application/json", "User-Agent": f"DejaVu1/{CLIENT_VERSION}"}
         payload = None
@@ -679,13 +697,18 @@ class HttpTransport:
             headers["X-Api-Key"] = self.api_key
         started = time.monotonic()
         deadline = started + timeout
-        entry = {"t": datetime.now().isoformat(timespec="seconds"), "via": "http", "method": method,
-                 "path": url, "sent": _summary(body) if raw_body is None else f"<{len(raw_body)} bytes>"}
+        entry = {
+            "t": datetime.now().isoformat(timespec="seconds"), "via": "http", "method": method,
+            "path": url, "sent": _summary(body) if raw_body is None else f"<{len(raw_body)} bytes>"
+        }
         status, data = None, b""
         try:
             cls = http.client.HTTPSConnection if self.endpoint.tls else http.client.HTTPConnection
             kwargs = {"context": ssl.create_default_context()} if self.endpoint.tls else {}
-            conn = cls(self.endpoint.host, self.endpoint.port, timeout=min(CONNECT_TIMEOUT, timeout), **kwargs)
+            conn = cls(self.endpoint.host,
+                       self.endpoint.port,
+                       timeout=min(CONNECT_TIMEOUT, timeout),
+                       **kwargs)
             try:
                 conn.connect()
                 conn.sock.settimeout(max(0.5, min(timeout, deadline - time.monotonic())))
@@ -703,8 +726,9 @@ class HttpTransport:
                         break
                     size += len(chunk)
                     if size > max_bytes:
-                        raise PrinterUnreachable(f"The reply from {self.endpoint.label} was too large "
-                                                 f"(over {max_bytes // (1024 * 1024)} MB)")
+                        raise PrinterUnreachable(
+                            f"The reply from {self.endpoint.label} was too large "
+                            f"(over {max_bytes // (1024 * 1024)} MB)")
                     chunks.append(chunk)
                 # http.client hands back a short body without complaint when
                 # the connection drops early; the declared length says so.
@@ -746,7 +770,8 @@ class HttpTransport:
             err = decoded.get("error") if isinstance(decoded, dict) else None
             message = clean_error(err.get("message") if isinstance(err, dict) else err)
             if status in (401, 403) and not (status == 403 and "in use" in message.lower()):
-                words = refused_words(status, message)       # a 403 about a file in use is no sign-in problem
+                # a 403 about a file in use is no sign-in problem
+                words = refused_words(status, message)
             elif status == 404:
                 words = f"Moonraker has no {path} ({message})"
             elif status == 503:
@@ -759,14 +784,16 @@ class HttpTransport:
             self._log(entry)
             err_obj = PrinterRefused(words)
             err_obj.status = status
-            err_obj.detail = message     # Moonraker's own text, for a caller that words one refusal itself
+            # Moonraker's own text, for a caller that words one refusal itself
+            err_obj.detail = message
             raise err_obj
         self._log(entry)
         if not wrapped:
             return decoded
         if not isinstance(decoded, dict) or "result" not in decoded:
-            raise PrinterUnreachable(f"{self.endpoint.label}'s reply to {path} had no \"result\" in it - "
-                                     "is that address Moonraker itself?")
+            raise PrinterUnreachable(
+                f"{self.endpoint.label}'s reply to {path} had no \"result\" in it - "
+                "is that address Moonraker itself?")
         return decoded["result"]
 
 
@@ -785,7 +812,10 @@ def _stream_method(self, path, byte_range=None, idle_timeout=30.0):
     if byte_range:
         headers["Range"] = byte_range
     started = time.monotonic()
-    entry = {"t": datetime.now().isoformat(timespec="seconds"), "via": "http", "method": "GET", "path": path, "sent": "", "streamed": True}
+    entry = {
+        "t": datetime.now().isoformat(timespec="seconds"), "via": "http", "method": "GET",
+        "path": path, "sent": "", "streamed": True
+    }
     conn = None
     try:
         cls = http.client.HTTPSConnection if self.endpoint.tls else http.client.HTTPConnection
@@ -843,10 +873,12 @@ def multipart(fields, file_field, filename, data):
     safe = filename.replace("\\", "_").replace('"', "_").replace("\r", "_").replace("\n", "_")
     parts = []
     for name, value in fields.items():
-        parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"
-                     .encode("utf-8"))
-    parts.append((f"--{boundary}\r\nContent-Disposition: form-data; name=\"{file_field}\"; "
-                  f"filename=\"{safe}\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode("utf-8"))
+        parts.append(
+            f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n".
+            encode("utf-8"))
+    parts.append(
+        (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{file_field}\"; "
+         f"filename=\"{safe}\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode("utf-8"))
     parts.append(bytes(data))
     parts.append(f"\r\n--{boundary}--\r\n".encode("utf-8"))
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
@@ -861,7 +893,8 @@ class WebSocketClient:
         self._wlock = threading.Lock()
         self.closed = False
         self.last_rx = time.monotonic()
-        self.on_rtt = None            # called with the milliseconds a ping took to come back as a pong
+        # called with the milliseconds a ping took to come back as a pong
+        self.on_rtt = None
         self._ping_sent = None
 
     @classmethod
@@ -897,15 +930,19 @@ class WebSocketClient:
         if code != 101:
             sock.close()
             if code in (401, 403):
-                raise PrinterRefused(f"Moonraker refused the live connection ({code}) - it needs an API key, "
-                                     "or this computer added to trusted_clients")
+                raise PrinterRefused(
+                    f"Moonraker refused the live connection ({code}) - it needs an API key, "
+                    "or this computer added to trusted_clients")
             if code == 404:
-                raise PrinterRefused(f"{endpoint.label} has no /websocket - is that address Moonraker?")
-            raise PrinterUnreachable(f"{endpoint.label} answered \"{status_line[:80] or 'nothing'}\" instead of "
-                                     "opening a live connection - is that address Moonraker?")
+                raise PrinterRefused(
+                    f"{endpoint.label} has no /websocket - is that address Moonraker?")
+            raise PrinterUnreachable(
+                f"{endpoint.label} answered \"{status_line[:80] or 'nothing'}\" instead of "
+                "opening a live connection - is that address Moonraker?")
         if got.get("sec-websocket-accept") != ws.accept_key(key):
             sock.close()
-            raise PrinterUnreachable(f"{endpoint.label} opened a WebSocket without the right handshake answer")
+            raise PrinterUnreachable(
+                f"{endpoint.label} opened a WebSocket without the right handshake answer")
         return cls(sock, rfile)
 
     def settimeout(self, seconds):
@@ -932,7 +969,9 @@ class WebSocketClient:
         """One whole message: (opcode, data). Answers pings; notes every frame's arrival."""
         opcode_seen, parts = None, []
         while True:
-            fin, opcode, payload = ws.read_frame(self._rfile.read, require_mask=False, max_bytes=WS_MAX_MESSAGE)
+            fin, opcode, payload = ws.read_frame(self._rfile.read,
+                                                 require_mask=False,
+                                                 max_bytes=WS_MAX_MESSAGE)
             self.last_rx = time.monotonic()
             if opcode == ws.OP_PING:
                 self._send(payload, ws.OP_PONG)
@@ -949,7 +988,8 @@ class WebSocketClient:
                 code = struct.unpack("!H", payload[:2])[0] if len(payload) >= 2 else 1005
                 reason = payload[2:].decode("utf-8", "replace")
                 self.close()
-                raise ws.ConnectionClosed(f"Moonraker closed the connection ({code}{': ' + reason if reason else ''})")
+                raise ws.ConnectionClosed(
+                    f"Moonraker closed the connection ({code}{': ' + reason if reason else ''})")
             if opcode == ws.OP_CONTINUATION:
                 if opcode_seen is None:
                     raise ws.ProtocolError("Continuation without a message to continue")
@@ -989,9 +1029,10 @@ _BASE_OBJECTS = {
     "webhooks": ["state", "state_message"],
     # "exception" is the U1's own report of why a print paused or stopped (id, index, code, level, message); a printer
     # without it leaves the field out. exception_manager lists the problems that stay until they are cleared.
-    "print_stats": ["state", "filename", "print_duration", "total_duration", "filament_used", "message", "info",
-                    "exception"],
-    "exception_manager": ["exceptions"],
+    "print_stats": [
+        "state", "filename", "print_duration", "total_duration", "filament_used", "message", "info",
+        "exception"
+    ], "exception_manager": ["exceptions"],
     # pl_env_valid is the U1 fork's own flag that a halted or interrupted print is saved and the printer can restart it (a printer without it
     # leaves the field out).
     "virtual_sdcard": ["progress", "is_active", "file_position", "file_size", "pl_env_valid"],
@@ -999,20 +1040,21 @@ _BASE_OBJECTS = {
     # docs/Status_Reference.md: display_status.progress, the bytes' progress when no M73 has come). Only where the printer has it.
     "display_status": ["progress"],
     # axis_minimum / axis_maximum: the build volume (Klipper kinematics get_status)
-    "toolhead": ["extruder", "position", "homed_axes", "axis_minimum", "axis_maximum", "max_velocity", "max_accel"],
-    "gcode_move": ["gcode_position", "homing_origin", "speed_factor", "extrude_factor"],
+    "toolhead": [
+        "extruder", "position", "homed_axes", "axis_minimum", "axis_maximum", "max_velocity",
+        "max_accel"
+    ], "gcode_move": ["gcode_position", "homing_origin", "speed_factor", "extrude_factor"],
     # The part-cooling fan, the idle timer's word for the printer and the loaded bed mesh
     # (Klipper docs/Status_Reference.md: fan, idle_timeout, bed_mesh).
-    "fan": ["speed", "rpm"],
-    "idle_timeout": ["state"],
-    "bed_mesh": ["profile_name"],
+    "fan": ["speed", "rpm"], "idle_timeout": ["state"], "bed_mesh": ["profile_name"],
     # Where the nozzle is now (toolhead "position" is the last command,
     # which runs up to a second or two ahead of the motion; Klipper
     # docs/Status_Reference.md). Feeds the 3D twin's G-code sync.
     "motion_report": ["live_position", "live_velocity", "live_extruder_velocity"],
-    "heater_bed": ["temperature", "target"],
-    "print_task_config": ["filament_exist", "filament_type", "filament_color_rgba", "filament_vendor",
-                          "filament_sub_type", "filament_official", "extruder_map_table"],
+    "heater_bed": ["temperature", "target"], "print_task_config": [
+        "filament_exist", "filament_type", "filament_color_rgba", "filament_vendor",
+        "filament_sub_type", "filament_official", "extruder_map_table"
+    ],
     # The spool tag each head's RFID reader last read (the U1 firmware's documented RFID contract; spool_tags.py).
     "filament_detect": ["info"],
     # in_excluded_region exists on the U1's fork only (a missing field is left out)
@@ -1023,8 +1065,10 @@ _BASE_OBJECTS = {
 # state, nozzle_diameter and the swap counters exist only on Snapmaker's
 # U1 Klipper (klippy/kinematics/extruder.py get_status, u1-klipper 10f2f69);
 # Klipper leaves out fields an object doesn't have, so asking costs nothing.
-_EXTRUDER_FIELDS = ["temperature", "target", "state", "nozzle_diameter",
-                    "switch_count", "retry_count", "error_count", "pressure_advance", "smooth_time", "can_extrude"]
+_EXTRUDER_FIELDS = [
+    "temperature", "target", "state", "nozzle_diameter", "switch_count", "retry_count",
+    "error_count", "pressure_advance", "smooth_time", "can_extrude"
+]
 
 
 # Other fans and temperature sensors a printer lists, shown beside the heaters the way the
@@ -1050,15 +1094,22 @@ MACRO_LIMIT = 40
 def extras_from(objects, chamber=None):
     """objects.list -> the printer's own buttons and readings, by kind."""
     objects = [o for o in objects if isinstance(o, str)]
-    macros = sorted({o.split(" ", 1)[1].upper() for o in objects
-                     if o.startswith("gcode_macro ") and not o.split(" ", 1)[1].startswith("_")})[:MACRO_LIMIT]
+    macros = sorted({
+        o.split(" ", 1)[1].upper()
+        for o in objects
+        if o.startswith("gcode_macro ") and not o.split(" ", 1)[1].startswith("_")
+    })[:MACRO_LIMIT]
 
     def of(kinds):
         return [o for o in objects if o.split(" ", 1)[0] in kinds and " " in o][:EXTRA_LIMIT]
-    sensors = [o for o in objects if o.startswith("temperature_sensor ") and o != chamber][:EXTRA_LIMIT]
-    return {"macros": macros, "fans": of(_EXTRA_FAN_TYPES), "sensors": sensors, "leds": of(_LED_TYPES),
-            "pins": of(("output_pin",)), "runout": of(_RUNOUT_TYPES),
-            "feeder": "gcode_macro _FILAMENT_FEED_VARIABLE" in objects and "gcode_macro AUTO_FEEDING" in objects}
+    sensors = [o for o in objects
+               if o.startswith("temperature_sensor ") and o != chamber][:EXTRA_LIMIT]
+    return {
+        "macros": macros, "fans": of(_EXTRA_FAN_TYPES), "sensors": sensors, "leds": of(_LED_TYPES),
+        "pins": of(("output_pin", )), "runout": of(_RUNOUT_TYPES),
+        "feeder": "gcode_macro _FILAMENT_FEED_VARIABLE" in objects
+        and "gcode_macro AUTO_FEEDING" in objects
+    }
 
 
 def _short(obj_name):

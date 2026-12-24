@@ -27,24 +27,33 @@ let frameJobSeq = 2e9,
   frameJobLast = 0;
 const nativeClearInterval = window.clearInterval.bind(window),
   nativeClearTimeout = window.clearTimeout.bind(window);
+
 window.clearInterval = id => {
   if (!frameJobs.delete(id)) nativeClearInterval(id);
 };
 window.clearTimeout = id => {
   if (!frameJobs.delete(id)) nativeClearTimeout(id);
 };
+
 function frameEvery(fn, ms) {
   const id = frameJobSeq++;
+
   // A step of about one frame is treated as exactly one 60 Hz frame.
   // ms 0 means "once every screen frame" (drawing); about one frame (15-17)
   // means exactly 60 steps a second.
-  frameJobs.set(id, { fn, ms: ms === 0 ? 0 : ms >= 15 && ms <= 17 ? 1000 / 60 : Math.max(1, ms), due: 0 });
+  frameJobs.set(id, {
+    fn,
+    ms: ms === 0 ? 0 : ms >= 15 && ms <= 17 ? 1000 / 60 : Math.max(1, ms),
+    due: 0
+  });
   if (!frameJobRaf) {
     frameJobLast = performance.now();
     frameJobRaf = requestAnimationFrame(frameJobTick);
   }
+
   return id;
 }
+
 function frameJobTick(now) {
   const dt = Math.min(250, Math.max(0, now - frameJobLast));
   frameJobLast = now;
@@ -56,10 +65,13 @@ function frameJobTick(now) {
         frameJobs.delete(id);
         console.error(err);
       }
+
       continue;
     }
+
     job.due += dt;
     let steps = 0;
+
     while (job.due >= job.ms - 0.5 && frameJobs.has(id)) {
       job.due -= job.ms;
       if (++steps > 8) {
@@ -74,24 +86,29 @@ function frameJobTick(now) {
       }
     }
   }
+
   frameJobRaf = frameJobs.size ? requestAnimationFrame(frameJobTick) : 0;
 }
 
 /* Arcade Plus: authoritative offline arcade runtime. Installed after legacy declarations
    so the public picker has one clean dispatch path and one cleanup owner. */
 let plusStop = () => {};
+
 function plusTools() {
   const events = [],
     timers = [];
+
   const on = (t, n, f, o) => {
     t.addEventListener(n, f, o);
     events.push(() => t.removeEventListener(n, f, o));
   };
+
   const every = (f, m) => {
     const id = frameEvery(f, m);
     timers.push(id);
     return id;
   };
+
   plusStop = () => {
     events.splice(0).forEach(f => f());
     timers.splice(0).forEach(id => {
@@ -100,12 +117,15 @@ function plusTools() {
     });
     plusStop = () => {};
   };
+
   return { on, every };
 }
+
 function plusFrame(title, help, body, tools) {
   $('game-host').innerHTML = gameShellV2(title, help, body);
   gameFullscreenV2($('game-host'), tools);
 }
+
 function plusStats(items) {
   gameStats(
     items
@@ -116,6 +136,7 @@ function plusStats(items) {
       .join('')
   );
 }
+
 function newFreeCell() {
   const t = plusTools(),
     key = 'dejavu1.freecell.best';
@@ -134,6 +155,7 @@ function newFreeCell() {
     red = new Set(['♥', '♦']),
     ranks = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   let cols, free, founds, selected, moves, score;
+
   const color = c => (red.has(c.s) ? 'red' : 'black'),
     label = c => ranks[c.n] + c.s,
     shuffle = a => {
@@ -147,7 +169,10 @@ function newFreeCell() {
       $('fc-message').textContent = x;
       $('fc-message').classList.toggle('good', !!g);
     };
-  const valid = (p, i) => p.slice(i).every((c, j, r) => !j || (r[j - 1].n === c.n + 1 && color(r[j - 1]) !== color(c)));
+
+  const valid = (p, i) =>
+    p.slice(i).every((c, j, r) => !j || (r[j - 1].n === c.n + 1 && color(r[j - 1]) !== color(c)));
+
   function deal() {
     const d = shuffle(suits.flatMap(s => Array.from({ length: 13 }, (_, i) => ({ s, n: i + 1 }))));
     cols = Array.from({ length: 8 }, () => []);
@@ -159,20 +184,29 @@ function newFreeCell() {
     msg('Build each suit from ace to king.');
     draw();
   }
+
   const canCol = (c, i) => {
     const top = cols[i].at(-1);
     return top ? top.n === c.n + 1 && color(top) !== color(c) : c.n === 13;
   };
+
   const canFound = (c, i) => {
     const top = founds[i].at(-1);
     return c.s === suits[i] && (top ? top.n + 1 === c.n : c.n === 1);
   };
+
   function move(to) {
     if (!selected) return false;
     const s = selected,
       card = s.card;
     let ok = false;
-    if (to.kind === 'free' && s.kind === 'column' && free[to.i] === null && s.row === cols[s.col].length - 1) {
+
+    if (
+      to.kind === 'free' &&
+      s.kind === 'column' &&
+      free[to.i] === null &&
+      s.row === cols[s.col].length - 1
+    ) {
       cols[s.col].pop();
       free[to.i] = card;
       ok = true;
@@ -181,7 +215,8 @@ function newFreeCell() {
       s.kind === 'column' &&
       to.i !== s.col &&
       valid(cols[s.col], s.row) &&
-      cols[s.col].length - s.row <= Math.max(1, free.filter(Boolean).length + cols.filter(c => !c.length).length) &&
+      cols[s.col].length - s.row <=
+        Math.max(1, free.filter(Boolean).length + cols.filter(c => !c.length).length) &&
       canCol(card, to.i)
     ) {
       cols[to.i].push(...cols[s.col].splice(s.row));
@@ -200,6 +235,7 @@ function newFreeCell() {
       score += card.n === 1 ? 10 : 5;
       ok = true;
     }
+
     if (!ok) return false;
     selected = null;
     moves++;
@@ -210,14 +246,23 @@ function newFreeCell() {
       $('fc-best').textContent = best;
       msg(`Complete in ${moves} moves · ${score} points`, true);
     }
+
     draw();
+
     return true;
   }
+
   function select(card, kind, a, b) {
-    if (selected && move(kind === 'column' ? { kind: 'column', i: a } : { kind: 'foundation', i: a })) return;
+    if (
+      selected &&
+      move(kind === 'column' ? { kind: 'column', i: a } : { kind: 'foundation', i: a })
+    )
+      return;
+
     selected = kind === 'column' ? { card, kind, col: a, row: b } : { card, kind, slot: a };
     draw();
   }
+
   function auto() {
     for (let c = 0; c < cols.length; c++) {
       const card = cols[c].at(-1),
@@ -228,6 +273,7 @@ function newFreeCell() {
         return;
       }
     }
+
     for (let i = 0; i < 4; i++) {
       const card = free[i],
         f = suits.indexOf(card?.s);
@@ -237,8 +283,10 @@ function newFreeCell() {
         return;
       }
     }
+
     msg('No safe auto-move found.');
   }
+
   function draw() {
     const fh = $('fc-free');
     fh.innerHTML = '';
@@ -249,7 +297,9 @@ function newFreeCell() {
       b.onclick = () => (c ? select(c, 'free', i) : move({ kind: 'free', i }));
       fh.appendChild(b);
     });
+
     const f = $('fc-found');
+
     f.innerHTML = '';
     founds.forEach((p, i) => {
       const b = document.createElement('button');
@@ -258,7 +308,9 @@ function newFreeCell() {
       b.onclick = () => move({ kind: 'foundation', i });
       f.appendChild(b);
     });
+
     const th = $('fc-tableau');
+
     th.innerHTML = '';
     cols.forEach((p, c) => {
       const col = document.createElement('div');
@@ -271,16 +323,20 @@ function newFreeCell() {
         b.onclick = () => select(card, 'column', c, i);
         col.appendChild(b);
       });
+
       const drop = document.createElement('button');
+
       drop.className = 'fc-drop';
       drop.textContent = 'K';
       drop.onclick = () => move({ kind: 'column', i: c });
       col.appendChild(drop);
       th.appendChild(col);
     });
+
     $('fc-score').textContent = score;
     $('fc-moves').textContent = moves;
   }
+
   t.on($('fc-new'), 'click', deal);
   t.on($('fc-auto'), 'click', auto);
   t.on(document, 'keydown', e => {
@@ -288,6 +344,7 @@ function newFreeCell() {
   });
   deal();
 }
+
 function newSnake() {
   /* Snake on a 20 x 20 board. It waits for you: nothing moves until you
      press Start or an arrow key. Up to two turns are remembered between
@@ -315,9 +372,15 @@ function newSnake() {
   const canvas = $('sn-canvas'),
     ctx = canvas.getContext('2d'),
     dpr = Math.min(2, window.devicePixelRatio || 1);
+
   canvas.width = W * dpr;
   canvas.height = W * dpr;
-  const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+  const DIRS = {
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 }
+  };
   let snake,
     prev,
     dir,
@@ -330,6 +393,7 @@ function newSnake() {
     crash = 0;
   const same = (a, b) => a.x === b.x && a.y === b.y;
   const rate = () => Math.min(14, 7 + score * 0.35); // moves a second
+
   const place = () => {
     let p;
     do {
@@ -337,13 +401,16 @@ function newSnake() {
     } while (snake.some(s => same(s, p)));
     return p;
   };
+
   const message = text => {
     $('sn-message').textContent = text;
   };
+
   const hud = () => {
     $('sn-score').textContent = score;
     $('sn-length').textContent = snake.length;
   };
+
   function reset() {
     snake = [
       { x: 10, y: 10 },
@@ -359,6 +426,7 @@ function newSnake() {
     food = place();
     hud();
   }
+
   function start() {
     reset();
     state = 'play';
@@ -367,6 +435,7 @@ function newSnake() {
     $('sn-pause').textContent = 'Pause';
     message('Go!');
   }
+
   function over() {
     state = 'over';
     crash = 0;
@@ -378,12 +447,14 @@ function newSnake() {
     o.innerHTML = `<div class="g-title">GAME OVER</div><div class="g-sub">${score} apple${score === 1 ? '' : 's'} · length ${snake.length}</div><button class="btn primary" type="button">Play again</button>`;
     message('You bit your tail.');
   }
+
   function pause(on) {
     if (state !== 'play') return;
     paused = on;
     $('sn-pause').textContent = on ? 'Resume' : 'Pause';
     message(on ? 'Paused.' : 'Go!');
   }
+
   function turn(d) {
     if (state !== 'play') {
       start();
@@ -393,13 +464,16 @@ function newSnake() {
     if (d === last || (DIRS[d].x === -DIRS[last].x && DIRS[d].y === -DIRS[last].y)) return;
     if (queue.length < 2) queue.push(d);
   }
+
   function move() {
     if (queue.length) dir = queue.shift();
     const v = DIRS[dir],
       h = { x: (snake[0].x + v.x + N) % N, y: (snake[0].y + v.y + N) % N };
     const eats = same(h, food);
+
     // The tail moves out of the way this turn unless the snake is growing.
     const body = eats ? snake : snake.slice(0, -1);
+
     if (body.some(s => same(s, h))) {
       over();
       return;
@@ -411,8 +485,10 @@ function newSnake() {
       food = place();
       prev.push({ ...prev[prev.length - 1] });
     } else snake.pop();
+
     hud();
   }
+
   function step() {
     if (state === 'play' && !paused) {
       progress += rate() / 60;
@@ -422,15 +498,18 @@ function newSnake() {
       }
     }
   }
+
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#0b1626';
     ctx.fillRect(0, 0, W, W);
     ctx.fillStyle = 'rgba(255,255,255,.035)';
     for (let y = 0; y < N; y++) for (let x = y % 2; x < N; x += 2) ctx.fillRect(x * S, y * S, S, S);
+
     // Apple
     const fx = food.x * S + S / 2,
       fy = food.y * S + S / 2;
+
     ctx.fillStyle = '#ff5a4f';
     ctx.beginPath();
     ctx.arc(fx, fy + 1, S * 0.32, 0, Math.PI * 2);
@@ -442,15 +521,18 @@ function newSnake() {
     ctx.quadraticCurveTo(fx + 3, fy - 10, fx + 6, fy - 10);
     ctx.stroke();
     const f = state === 'play' && !paused ? Math.min(1, progress) : 1;
+
     const at = i => {
       const a = prev[i] || snake[i],
         b = snake[i];
       if (Math.abs(a.x - b.x) > 1 || Math.abs(a.y - b.y) > 1) return b;
       return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
     };
+
     for (let i = snake.length - 1; i >= 0; i--) {
       const p = at(i),
-        shade = i === 0 ? '#c4f5a3' : `hsl(${135 - Math.min(40, i * 2)} 55% ${52 - Math.min(18, i)}%)`;
+        shade =
+          i === 0 ? '#c4f5a3' : `hsl(${135 - Math.min(40, i * 2)} 55% ${52 - Math.min(18, i)}%)`;
       ctx.fillStyle = state === 'over' && i === 0 ? '#ff7a6b' : shade;
       const pad = i === 0 ? 2 : 3;
       ctx.beginPath();
@@ -459,8 +541,10 @@ function newSnake() {
         : ctx.rect(p.x * S + pad, p.y * S + pad, S - pad * 2, S - pad * 2);
       ctx.fill();
     }
+
     const h = at(0),
       v = DIRS[dir];
+
     ctx.fillStyle = '#0b1626';
     [
       [-1, 1],
@@ -472,6 +556,7 @@ function newSnake() {
       ctx.arc(ex, ey, 2, 0, Math.PI * 2);
       ctx.fill();
     });
+
     if (paused) {
       ctx.fillStyle = 'rgba(0,0,0,.45)';
       ctx.fillRect(0, 0, W, W);
@@ -481,6 +566,7 @@ function newSnake() {
       ctx.fillText('PAUSED', W / 2, W / 2);
     }
   }
+
   const KEYS = {
     ArrowUp: 'up',
     ArrowDown: 'down',
@@ -491,6 +577,7 @@ function newSnake() {
     KeyA: 'left',
     KeyD: 'right'
   };
+
   t.on(document, 'keydown', e => {
     if ($('tab-games')?.hidden || e.target.closest?.('input,textarea,select')) return;
     if (KEYS[e.code]) {
@@ -502,6 +589,7 @@ function newSnake() {
       else start();
     }
   });
+
   document.querySelectorAll('[data-sn]').forEach(b =>
     t.on(b, 'pointerdown', e => {
       e.preventDefault();
@@ -509,6 +597,7 @@ function newSnake() {
     })
   );
   let swipe = null;
+
   t.on(canvas, 'pointerdown', e => {
     swipe = { x: e.clientX, y: e.clientY };
   });
@@ -520,6 +609,7 @@ function newSnake() {
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
     turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
   });
+
   t.on($('sn-overlay'), 'click', e => {
     if (e.target.closest('button')) start();
   });
@@ -536,6 +626,7 @@ function newSnake() {
   t.every(step, 1000 / 60);
   t.every(draw, 0);
 }
+
 function new2048() {
   const t = plusTools(),
     key = 'dejavu1.2048.best';
@@ -551,6 +642,7 @@ function new2048() {
     t
   );
   let board, score, previous, won, over, startPoint;
+
   const idx = (r, c) => r * 4 + c,
     add = () => {
       const p = board.map((v, i) => (v ? null : i)).filter(i => i !== null);
@@ -569,8 +661,10 @@ function new2048() {
           i++;
         } else o.push(v[i]);
       }
+
       return o.concat([0, 0, 0, 0]).slice(0, 4);
     };
+
   function fresh() {
     board = Array(16).fill(0);
     score = 0;
@@ -580,18 +674,25 @@ function new2048() {
     add();
     draw();
   }
+
   function move(d) {
     if (over) return;
     const before = board.slice(),
       old = score,
       out = Array(16).fill(0);
+
     for (let r = 0; r < 4; r++) {
-      let a = d === 'up' || d === 'down' ? [0, 1, 2, 3].map(c => board[idx(c, r)]) : board.slice(r * 4, r * 4 + 4);
+      let a =
+        d === 'up' || d === 'down'
+          ? [0, 1, 2, 3].map(c => board[idx(c, r)])
+          : board.slice(r * 4, r * 4 + 4);
       if (d === 'right' || d === 'down') a.reverse();
       a = line(a);
-      if (d === 'left' || d === 'right') a.forEach((v, c) => (out[idx(r, d === 'left' ? c : 3 - c)] = v));
+      if (d === 'left' || d === 'right')
+        a.forEach((v, c) => (out[idx(r, d === 'left' ? c : 3 - c)] = v));
       else a.forEach((v, c) => (out[idx(d === 'up' ? c : 3 - c, r)] = v));
     }
+
     if (out.every((v, i) => v === before[i])) {
       score = old;
       return;
@@ -617,8 +718,10 @@ function new2048() {
       $('tw-best').textContent = best;
       $('tw-message').textContent = 'No moves left. Start a new board.';
     }
+
     draw();
   }
+
   function draw() {
     const h = $('tw-board');
     h.innerHTML = '';
@@ -628,8 +731,10 @@ function new2048() {
       e.textContent = v || '';
       h.appendChild(e);
     });
+
     $('tw-score').textContent = score;
   }
+
   t.on(document, 'keydown', e => {
     const d = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
     if (d) {
@@ -637,6 +742,7 @@ function new2048() {
       move(d);
     }
   });
+
   t.on($('tw-new'), 'click', fresh);
   t.on($('tw-undo'), 'click', () => {
     if (previous) {
@@ -649,6 +755,7 @@ function new2048() {
       draw();
     }
   });
+
   t.on($('tw-board'), 'pointerdown', e => {
     startPoint = { x: e.clientX, y: e.clientY };
   });
@@ -660,11 +767,13 @@ function new2048() {
       move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
     startPoint = null;
   });
+
   t.on(document, 'pointercancel', () => {
     startPoint = null;
   });
   fresh();
 }
+
 function newSmartPong() {
   const t = plusTools(),
     key = 'dejavu1.pong.smart.best',
@@ -677,6 +786,7 @@ function newSmartPong() {
     ['Rally', 'sp-rally'],
     ['Best', 'sp-best', true, gameBestV2(key) || '—']
   ]);
+
   plusFrame(
     'Pong',
     'Move with mouse, touch, or ↑↓ · first to 7 · edge hits create sharper angles',
@@ -694,6 +804,7 @@ function newSmartPong() {
     run = false,
     timer,
     keys = {};
+
   const reset = () => {
     py = H / 2 - 46;
     ay = py;
@@ -705,6 +816,7 @@ function newSmartPong() {
     timer = t.every(tick, 16);
     draw();
   };
+
   const predictY = () => {
     if (!ball || ball.vx <= 0) return H / 2;
     const targetX = W - 42,
@@ -717,6 +829,7 @@ function newSmartPong() {
     const folded = (((projected - top) % period) + period) % period;
     return folded <= span ? top + folded : bottom - (folded - span);
   };
+
   const chooseTarget = () => {
     if (!ball || ball.vx <= 0) return H / 2 - 46;
     const intercept = predictY(),
@@ -725,9 +838,16 @@ function newSmartPong() {
       noise = (Math.random() - 0.5) * Math.max(1.2, 4.5 - rally * 0.12);
     return intercept - 46 + edgeBias + rallyRead + noise;
   };
+
   const serve = d => {
-    ball = { x: W / 2, y: H / 2, vx: d * (5 + Math.min(3, rally * 0.12)), vy: (Math.random() - 0.5) * 4 };
+    ball = {
+      x: W / 2,
+      y: H / 2,
+      vx: d * (5 + Math.min(3, rally * 0.12)),
+      vy: (Math.random() - 0.5) * 4
+    };
   };
+
   function point(won) {
     won ? you++ : cpu++;
     rally = 0;
@@ -742,10 +862,12 @@ function newSmartPong() {
       $('sp-overlay').style.display = 'flex';
     } else serve(won ? 1 : -1);
   }
+
   function steer(e) {
     const r = c.getBoundingClientRect();
     py = Math.max(0, Math.min(H - 92, ((e.clientY - r.top) / r.height) * H - 46));
   }
+
   function tick() {
     if (!run) return;
     if (keys.ArrowUp || keys.KeyW) py = Math.max(0, py - 6);
@@ -762,6 +884,7 @@ function newSmartPong() {
     const maxStep = 5.2 + Math.min(2.4, rally * 0.08);
     const error = Math.max(0.025, 0.18 - rally * 0.004);
     const delta = target - ay;
+
     ay += Math.max(-maxStep, Math.min(maxStep, delta)) * reaction + (Math.random() - 0.5) * error;
     ay = Math.max(0, Math.min(H - 92, ay));
     if (ball.x < 42 && ball.x > 22 && ball.y > py - 8 && ball.y < py + 100 && ball.vx < 0) {
@@ -771,6 +894,7 @@ function newSmartPong() {
       ball.vy = hit * 5.7;
       rally++;
     }
+
     if (ball.x > W - 42 && ball.x < W - 22 && ball.y > ay - 8 && ball.y < ay + 100 && ball.vx > 0) {
       ball.x = W - 42;
       const hit = (ball.y - (ay + 46)) / 46;
@@ -778,10 +902,12 @@ function newSmartPong() {
       ball.vy = hit * 5.7;
       rally++;
     }
+
     if (ball.x < -20) point(false);
     if (ball.x > W + 20) point(true);
     draw();
   }
+
   function draw() {
     x.fillStyle = '#101827';
     x.fillRect(0, 0, W, H);
@@ -804,6 +930,7 @@ function newSmartPong() {
     $('sp-cpu').textContent = cpu;
     $('sp-rally').textContent = rally;
   }
+
   t.on(c, 'pointermove', steer);
   t.on(c, 'pointerdown', e => {
     steer(e);

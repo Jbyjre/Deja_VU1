@@ -173,13 +173,19 @@ def _settings_of(name):
     kind = file_library.kind_of(name)
     if kind == "gcode":
         settings = gcode_tools.parse_metadata(file_library.read_text(name))["settings"]
-        return {k: v for k, v in settings.items() if not k.startswith(("estimated", "total", "model printing"))}
+        return {
+            k: v
+            for k, v in settings.items()
+            if not k.startswith(("estimated", "total", "model printing"))
+        }
     if kind == "3mf":
         z = zipfile.ZipFile(io.BytesIO(file_library.read_bytes(name)))
         if "Metadata/project_settings.config" not in z.namelist():
             raise ValueError(f"{name} has no print settings inside (it's a model-only 3MF)")
         raw = json.loads(z.read("Metadata/project_settings.config"))
-        return {k: (";".join(map(str, v)) if isinstance(v, list) else str(v)) for k, v in raw.items()}
+        return {
+            k: (";".join(map(str, v)) if isinstance(v, list) else str(v)) for k, v in raw.items()
+        }
     raise ValueError("Profiles can be compared between G-code files or 3MF projects")
 
 

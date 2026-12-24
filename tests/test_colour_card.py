@@ -21,7 +21,10 @@ def _read(path):
 
 
 def _sensor(head, hex_colour):
-    return {"toolhead": head, "status": "reading" if hex_colour else "no_reading", "detected_hex": hex_colour}
+    return {
+        "toolhead": head, "status": "reading" if hex_colour else "no_reading",
+        "detected_hex": hex_colour
+    }
 
 
 class TestBesidePrinterReport(unittest.TestCase):
@@ -41,7 +44,8 @@ class TestBesidePrinterReport(unittest.TestCase):
         self.assertEqual(out["versus_printer"], "mismatch")
 
     def test_the_verdict_uses_the_one_set_of_tolerances(self):
-        near = "#" + "".join("{:02x}".format(min(255, 0x1a + 60)) for _ in range(3))   # 60 per channel: past MATCH, under WARN?
+        # 60 per channel: past MATCH, under WARN?
+        near = "#" + "".join("{:02x}".format(min(255, 0x1a + 60)) for _ in range(3))
         reading = color_check.compare_reading("#1a1a1a", near)
         expected = reading["verdict"]
         self.assertGreater(reading["distance"], color_check.colour_prefs.reading_tolerances()[0])
@@ -51,10 +55,12 @@ class TestBesidePrinterReport(unittest.TestCase):
     def test_no_reading_or_no_printer_colour_gives_no_verdict(self):
         no_reading = color_check._beside_printer_report([_sensor("T0", None)], self.HEADS)[0]
         self.assertIsNone(no_reading["versus_printer"])
-        self.assertEqual(no_reading["printer_hex"], "#f26a1b")          # still told what the printer says
+        # still told what the printer says
+        self.assertEqual(no_reading["printer_hex"], "#f26a1b")
         bad_hex = color_check._beside_printer_report([_sensor("T3", "#112233")], self.HEADS)[0]
         self.assertIsNone(bad_hex["printer_hex"])
-        self.assertIsNone(bad_hex["printer_name"], "a name is not offered for a colour the printer did not give")
+        self.assertIsNone(bad_hex["printer_name"],
+                          "a name is not offered for a colour the printer did not give")
         self.assertIsNone(bad_hex["versus_printer"])
         absent = color_check._beside_printer_report([_sensor("T9", "#112233")], self.HEADS)[0]
         self.assertIsNone(absent["printer_hex"])
@@ -93,7 +99,9 @@ class TestCardSource(unittest.TestCase):
 
     def test_the_job_check_names_the_detected_colour_in_words_not_only_a_swatch(self):
         text = _read("frontend/app-modules.js")
-        self.assertIn("{ who: 'The checker sees', hex: check.detected_hex, given: check.detected_name }", text)
+        self.assertIn(
+            "{ who: 'The checker sees', hex: check.detected_hex, given: check.detected_name }",
+            text)
         self.assertIn("detected_name: check.detected_name", text)
 
     def test_the_card_does_not_promise_a_setup_time_nobody_measured(self):
@@ -104,9 +112,11 @@ class TestCardSource(unittest.TestCase):
         start = page.index("<h2>Dock status rings</h2>")
         card = page[start:page.index("</section>", start)]
         self.assertIn("The rings are not built yet.", card)
-        self.assertIn('class="field-hint keep"', card)                 # .keep: the line is a fact, so "I know my way around" cannot hide it
+        # .keep: the line is a fact, so "I know my way around" cannot hide it
+        self.assertIn('class="field-hint keep"', card)
         self.assertIn('data-find-card="WLED bridge"', card)
-        self.assertIn("<h2>WLED bridge</h2>", page)                    # the card the button opens exists under that title
+        # the card the button opens exists under that title
+        self.assertIn("<h2>WLED bridge</h2>", page)
         self.assertNotIn("onclick", card)
         scripts = _read("frontend/app-modules.js")
         self.assertIn("window.Finder.go(jump.dataset.findCard)", scripts)
@@ -121,7 +131,8 @@ class TestColourWords(unittest.TestCase):
         cls.source = text[start:text.index("\n}\n", start) + 2]
 
     def words(self, hexes):
-        script = self.source + "\nconsole.log(JSON.stringify(%s.map(colourWords)));" % json.dumps(hexes)
+        script = self.source + "\nconsole.log(JSON.stringify(%s.map(colourWords)));" % json.dumps(
+            hexes)
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "words.js")
             with open(path, "w", encoding="utf-8") as handle:
@@ -131,8 +142,12 @@ class TestColourWords(unittest.TestCase):
         return json.loads(out.stdout)
 
     def test_everyday_colours_get_everyday_words(self):
-        got = self.words(["#000000", "#ffffff", "#808080", "#f26a1b", "#d11f1f", "#1f5fd1", "#2fa84f", "#f2d21b", "#6b3f1d"])
-        self.assertEqual(got, ["black", "white", "grey", "orange", "red", "blue", "green", "yellow", "brown"])
+        got = self.words([
+            "#000000", "#ffffff", "#808080", "#f26a1b", "#d11f1f", "#1f5fd1", "#2fa84f", "#f2d21b",
+            "#6b3f1d"
+        ])
+        self.assertEqual(
+            got, ["black", "white", "grey", "orange", "red", "blue", "green", "yellow", "brown"])
 
     def test_dark_and_light_are_said(self):
         got = self.words(["#5a1010", "#ffb3b3", "#222222", "#dddddd"])

@@ -36,10 +36,12 @@ try:
     from dvscreen import sim as screen_sim  # noqa: E402
 except ImportError:
     screen_looks = screen_sim = None
-MISSING = ("This copy doesn't have the printer-screen files yet. Open Settings, Version & updates and press "
-           "Check for updates, then Install: the update puts them in place")
+MISSING = (
+    "This copy doesn't have the printer-screen files yet. Open Settings, Version & updates and "
+    "press Check for updates, then Install: the update puts them in place")
 
-PRINTER_FOLDER = os.environ.get("DEJAVU_SCREEN_LOOKS", "/home/lava/printer_data/config/dejavu1/looks")
+PRINTER_FOLDER = os.environ.get("DEJAVU_SCREEN_LOOKS",
+                                "/home/lava/printer_data/config/dejavu1/looks")
 FOLDER = "screen-looks"
 MAX = getattr(screen_looks, "MAX_CUSTOM", 12)
 # Settings of a look beyond its colours, kept in the file as they are (clean() checks each on the screen too).
@@ -48,11 +50,14 @@ MAX_BYTES = 16384      # room for a look's own tunes
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 _lock = threading.Lock()
 SCENES = [("home-printing", "Printing"), ("home-idle", "Waiting"), ("pause-card", "Paused for you"),
-          ("error", "An error"), ("files", "Files"), ("controls", "Controls"), ("settings", "Settings")]
-NAMES = {"wall_top": "Background, top", "wall_bottom": "Background, bottom", "panel": "Panels", "rim": "Panel edge light",
-         "border": "Panel border", "text": "Text", "muted": "Quiet text", "accent": "Highlight",
-         "accent_text": "Text on the highlight", "ok": "Good", "warn": "Needs a look", "bad": "Problem",
-         "track": "Bars and tracks"}
+          ("error", "An error"), ("files", "Files"), ("controls", "Controls"),
+          ("settings", "Settings")]
+NAMES = {
+    "wall_top": "Background, top", "wall_bottom": "Background, bottom", "panel": "Panels",
+    "rim": "Panel edge light", "border": "Panel border", "text": "Text", "muted": "Quiet text",
+    "accent": "Highlight", "accent_text": "Text on the highlight", "ok": "Good",
+    "warn": "Needs a look", "bad": "Problem", "track": "Bars and tracks"
+}
 
 
 def _need():
@@ -88,13 +93,18 @@ def mine():
 
 def catalogue():
     _need()
-    builtin = [{"id": key, "look": dict(screen_looks.BUILTIN[key], base=key)} for key in screen_looks.ORDER]
-    return {"builtin": builtin, "mine": mine(), "where": where(), "max": MAX, "keys": list(screen_looks.COLOUR_KEYS),
-            "names": NAMES, "scenes": [{"id": i, "label": label} for i, label in SCENES], "layouts": list(screen_looks.LAYOUTS),
-            "options": {"wall": list(screen_looks.WALLS), "icons": list(screen_looks.ICONS),
-                        "text_size": list(screen_looks.TEXT_SIZES), "motion": list(screen_looks.MOTION),
-                        "sound_style": list(screen_looks.SOUND_STYLES)},
-            "tiers": dict(screen_looks.TIER_WORDS)}
+    builtin = [{"id": key, "look": dict(screen_looks.BUILTIN[key], base=key)}
+               for key in screen_looks.ORDER]
+    return {
+        "builtin": builtin, "mine": mine(), "where": where(), "max": MAX,
+        "keys": list(screen_looks.COLOUR_KEYS), "names": NAMES,
+        "scenes": [{"id": i, "label": label} for i, label in SCENES],
+        "layouts": list(screen_looks.LAYOUTS), "options": {
+            "wall": list(screen_looks.WALLS), "icons": list(screen_looks.ICONS),
+            "text_size": list(screen_looks.TEXT_SIZES), "motion": list(screen_looks.MOTION),
+            "sound_style": list(screen_looks.SOUND_STYLES)
+        }, "tiers": dict(screen_looks.TIER_WORDS)
+    }
 
 
 def preview(look, scene="home-printing"):
@@ -129,15 +139,19 @@ def advice(look):
     panel = _blend(lk["wall_top"], lk["panel"], float(lk["panel_alpha"]))
     pairs = [("text-panel", "text", panel, "The text", "the panels", 4.5),
              ("muted-panel", "muted", panel, "The quiet text", "the panels", 3.0),
-             ("accent-text", "accent_text", lk["accent"], "The text on the highlight", "the highlight", 4.5),
+             ("accent-text", "accent_text", lk["accent"], "The text on the highlight",
+              "the highlight", 4.5),
              ("text-background", "text", lk["wall_bottom"], "The text", "the background", 4.5)]
     notes = []
     for note_id, key, under, who, on, want in pairs:
         r = _ratio(lk[key], under)
         if round(r, 1) < want:
-            notes.append({"id": note_id, "key": key, "ratio": round(r, 1), "want": want,
-                          "text": "%s may be hard to read on %s (contrast %.1f to 1; %.1f or more reads well)."
-                                  % (who, on, r, want)})
+            notes.append({
+                "id": note_id, "key": key, "ratio": round(r, 1), "want": want,
+                "text": "%s may be hard to read on %s (contrast %.1f to 1; %.1f or more reads "
+                        "well)."
+                % (who, on, r, want)
+            })
     return notes
 
 
@@ -148,9 +162,11 @@ _SMART = {"\u201c": '"', "\u201d": '"', "\u201e": '"', "\u2018": "'", "\u2019": 
 # Read with getattr: a copy that an old updater left without onprinter/ must still start (it says MISSING instead).
 _KNOWN = set(("base", "label", "about", "layout", "panel_alpha", "radius", "material", "sounds")
              + tuple(getattr(screen_looks, "COLOUR_KEYS", ())) + EXTRA_KEYS)
-_CHOICES = {key: getattr(screen_looks, name, ()) for key, name in (
-    ("layout", "LAYOUTS"), ("wall", "WALLS"), ("text_size", "TEXT_SIZES"), ("icons", "ICONS"), ("motion", "MOTION"),
-    ("sound_style", "SOUND_STYLES"))}
+_CHOICES = {
+    key: getattr(screen_looks, name, ())
+    for key, name in (("layout", "LAYOUTS"), ("wall", "WALLS"), ("text_size", "TEXT_SIZES"),
+                      ("icons", "ICONS"), ("motion", "MOTION"), ("sound_style", "SOUND_STYLES"))
+}
 
 
 def _first_object(text):
@@ -193,7 +209,9 @@ def _mend(text):
 def _as_hex(value):
     """#abc, abc, #AABBCC, aabbcc and rgb(1, 2, 3) become #AABBCC; anything else is None."""
     v = str(value).strip()
-    m = re.fullmatch(r"rgba?\(\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*(?:[,/]\s*[\d.]+\s*)?\)", v, re.I)
+    m = re.fullmatch(
+        r"rgba?\(\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*(?:[,/]\s*[\d.]+\s*)?\)", v,
+        re.I)
     if m and all(int(g) <= 255 for g in m.groups()):
         return "#%02X%02X%02X" % tuple(int(g) for g in m.groups())
     v = v.lstrip("#")
@@ -221,59 +239,88 @@ def read_pasted(text, source="paste"):
         raise ValueError("That is too long to be a look. Paste only the look your AI wrote")
     found = _first_object(text)
     if found is None:
-        raise ValueError("I couldn't find a look in that text. Ask your AI to answer with only the look file, "
-                         "starting with { and ending with }")
+        raise ValueError(
+            "I couldn't find a look in that text. Ask your AI to answer with only the look file, "
+            "starting with { and ending with }")
     notes = []
     data = None
     for attempt in (found, _mend(found)):
         try:
             data = json.loads(attempt)
             if attempt is not found:
-                _note(notes, "mended", "I fixed small typing slips in what your AI wrote (curly quotes, a comma at the end "
-                                       "or a missing closing brace).")
+                _note(
+                    notes, "mended",
+                    "I fixed small typing slips in what your AI wrote (curly quotes, a comma at the "
+                    "end or a missing closing brace).")
             break
         except ValueError:
             continue
     if not isinstance(data, dict):
-        raise ValueError("I found something between braces but couldn't read it as a look. Ask your AI to send the look "
-                         "again as plain JSON")
+        raise ValueError(
+            "I found something between braces but couldn't read it as a look. Ask your AI to send "
+            "the look again as plain JSON")
     around = text.replace(found, "", 1)
     around = re.sub(r"```[a-zA-Z]*", "", around).strip()
     if around:
-        _note(notes, "words_around", "Your AI added words around the look. I used only the look itself.")
+        _note(notes, "words_around",
+              "Your AI added words around the look. I used only the look itself.")
     given = dict(data)
     if "base" in given and given["base"] not in screen_looks.BUILTIN:
-        _note(notes, "base", "The starting look \"%s\" isn't one the screen has, so I started from Enhanced."
-              % str(given["base"])[:30], value=str(given["base"])[:30])
+        _note(notes,
+              "base",
+              "The starting look \"%s\" isn't one the screen has, so I started from Enhanced."
+              % str(given["base"])[:30],
+              value=str(given["base"])[:30])
     for key in screen_looks.COLOUR_KEYS:
         if key not in given or given[key] is None:
             continue
         hexed = _as_hex(given[key])
         if hexed is None:
-            _note(notes, "colour", '"%s" is "%s", which isn\'t a colour like #3AA0FF, so the starting look\'s colour stays.'
-                  % (key, str(given[key])[:20]), key=key, name=NAMES.get(key, key), value=str(given[key])[:20])
+            _note(
+                notes,
+                "colour",
+                '"%s" is "%s", which isn\'t a colour like #3AA0FF, so the starting look\'s colour '
+                'stays.'
+                % (key, str(given[key])[:20]),
+                key=key,
+                name=NAMES.get(key, key),
+                value=str(given[key])[:20])
             given.pop(key)
         else:
-            given[key] = hexed                       # abc, #abc and rgb(1, 2, 3) are read the way they were meant
+            # abc, #abc and rgb(1, 2, 3) are read the way they were meant
+            given[key] = hexed
     for key, allowed in _CHOICES.items():
         if key in given and given[key] not in allowed:
-            _note(notes, "choice", '"%s" can\'t be "%s". The choices are %s, so I kept the starting look\'s.'
-                  % (key, str(given[key])[:20], ", ".join(allowed)), key=key, value=str(given[key])[:20],
+            _note(notes,
+                  "choice",
+                  '"%s" can\'t be "%s". The choices are %s, so I kept the starting look\'s.' %
+                  (key, str(given[key])[:20], ", ".join(allowed)),
+                  key=key,
+                  value=str(given[key])[:20],
                   choices=", ".join(allowed))
     for key, low, high in (("panel_alpha", 0.0, 1.0), ("radius", 0, 24)):
         if key in given:
             try:
                 num = float(given[key])
             except (TypeError, ValueError):
-                _note(notes, "number", '"%s" must be a number, so I kept the starting look\'s.' % key, key=key)
+                _note(notes,
+                      "number",
+                      '"%s" must be a number, so I kept the starting look\'s.' % key,
+                      key=key)
                 continue
             if num < low or num > high:
-                _note(notes, "range", '"%s" must be between %s and %s, so I brought it into range.' % (key, low, high),
-                      key=key, low=low, high=high)
+                _note(notes,
+                      "range",
+                      '"%s" must be between %s and %s, so I brought it into range.' %
+                      (key, low, high),
+                      key=key,
+                      low=low,
+                      high=high)
     if len(" ".join(str(given.get("label") or "").split())) > 24:
         _note(notes, "label", "The name was longer than 24 letters, so I shortened it.")
     if len(" ".join(str(given.get("about") or "").split())) > 60:
-        _note(notes, "about", "The one-line description was longer than 60 letters, so I shortened it.")
+        _note(notes, "about",
+              "The one-line description was longer than 60 letters, so I shortened it.")
     extra = sorted(str(k)[:24] for k in given if k not in _KNOWN)
     if extra:
         _note(notes, "unknown", "The screen has no setting called %s, so I left %s out."
@@ -284,18 +331,24 @@ def read_pasted(text, source="paste"):
         kept = lk.get("sounds") or {}
         lost = sorted(str(k)[:20] for k in given["sounds"] if k not in kept)
         if lost:
-            _note(notes, "tunes", "I left out the tunes for %s: they were not notes the speaker can play."
-                  % ", ".join(lost[:6]), names=", ".join(lost[:6]), count=len(lost))
+            _note(notes,
+                  "tunes",
+                  "I left out the tunes for %s: they were not notes the speaker can play."
+                  % ", ".join(lost[:6]),
+                  names=", ".join(lost[:6]),
+                  count=len(lost))
     elif "sounds" in given:
-        _note(notes, "tunes_shape", "The tunes weren't written the way the guide shows, so I left them out.")
+        _note(notes, "tunes_shape",
+              "The tunes weren't written the way the guide shows, so I left them out.")
     if source != "file":
         lk["made_with"] = "ai"
     reply = None
     if notes:
-        reply = ("Thanks, I tried your look. I could use it, but the screen needed to change a few things:\n- "
-                 + "\n- ".join(n["text"] for n in notes)
-                 + "\nPlease send the whole look again as one JSON file with only the settings and choices from the guide, "
-                   "and no other words around it.")
+        reply = (
+            "Thanks, I tried your look. I could use it, but the screen needed to change a few "
+            "things:\n- " + "\n- ".join(n["text"] for n in notes) +
+            "\nPlease send the whole look again as one JSON file with only the settings and choices "
+            "from the guide, and no other words around it.")
     return {"look": lk, "notes": notes, "advice": advice(lk), "reply": reply}
 
 
@@ -325,10 +378,14 @@ def save(look, look_id=None):
         if look_id:
             path = _file_for(look_id)
             if look_id not in existing and len(existing) >= MAX:
-                raise ValueError("The screen shows %d looks of your own at most. Delete one to keep this one" % MAX)
+                raise ValueError(
+                    "The screen shows %d looks of your own at most. Delete one to keep this one"
+                    % MAX)
         else:
             if len(existing) >= MAX:
-                raise ValueError("The screen shows %d looks of your own at most. Delete one to keep this one" % MAX)
+                raise ValueError(
+                    "The screen shows %d looks of your own at most. Delete one to keep this one"
+                    % MAX)
             base = _slug(lk["label"])
             look_id, n = base, 2
             while look_id in existing:

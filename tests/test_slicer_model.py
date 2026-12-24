@@ -18,9 +18,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 @unittest.skipUnless(shutil.which("node"), "Node is not installed")
 class TestSlicerModel(unittest.TestCase):
     def test_every_check_passes(self):
-        for script, at_least in (("slicer_model_check.js", 30), ("slicer_cut_check.js", 20), ("slicer_paint_check.js", 20)):
+        for script, at_least in (("slicer_model_check.js", 30), ("slicer_cut_check.js", 20),
+                                 ("slicer_paint_check.js", 20)):
             with self.subTest(script=script):
-                proc = subprocess.run(["node", os.path.join(HERE, script)], capture_output=True, text=True, timeout=180)
+                proc = subprocess.run(["node", os.path.join(HERE, script)],
+                                      capture_output=True,
+                                      text=True,
+                                      timeout=180)
                 lines = [ln for ln in proc.stdout.splitlines() if ln.startswith(("ok", "FAIL"))]
                 self.assertGreaterEqual(len(lines), at_least, proc.stdout + proc.stderr)
                 failed = [ln for ln in lines if ln.startswith("FAIL")]

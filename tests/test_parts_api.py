@@ -39,11 +39,14 @@ class TestPartRoutes(APITestCase):
         part = body["parts"][0]
         self.assertEqual((part["name"], part["current"], len(part["versions"])), ("bracket", 1, 1))
         version = part["versions"][0]
-        self.assertEqual((version["file"], version["state"], version["check"]["volume_cm3"]), (made["saved_as"], "ok", 8.0))
+        self.assertEqual((version["file"], version["state"], version["check"]["volume_cm3"]),
+                         (made["saved_as"], "ok", 8.0))
         self.assertNotIn("stamp", version)
 
     def upload(self, name, data, keep=False):
-        req = Request(self.base + "/api/files/upload?name=" + name + ("&keep=1" if keep else ""), data=data, method="POST",
+        req = Request(self.base + "/api/files/upload?name=" + name + ("&keep=1" if keep else ""),
+                      data=data,
+                      method="POST",
                       headers={"Content-Type": "application/octet-stream"})
         with urlopen(req, timeout=10) as resp:
             return resp.status, json.loads(resp.read())
@@ -80,12 +83,14 @@ class TestPartRoutes(APITestCase):
         self.assertEqual(self.get("/api/parts")[1]["parts"], [])
 
     def test_bad_input_is_refused_in_words_not_with_a_crash(self):
-        for path, body, words in (("/api/parts/start", {"file": "nothing.stl"}, "no file called"),
-                                  ("/api/parts/start", {}, ""),
-                                  ("/api/parts/use", {"part": "nothing", "version": 1}, "no such part"),
-                                  ("/api/parts/rename", {"part": "nothing", "name": "x"}, "no such part"),
-                                  ("/api/parts/forget", {"part": "nothing"}, "no such part"),
-                                  ("/api/parts/start", {"file": "../../etc/passwd"}, "")):
+        for path, body, words in (
+            ("/api/parts/start", {"file": "nothing.stl"}, "no file called"),
+            ("/api/parts/start", {}, ""),
+            ("/api/parts/use", {"part": "nothing", "version": 1}, "no such part"),
+            ("/api/parts/rename", {"part": "nothing", "name": "x"}, "no such part"),
+            ("/api/parts/forget", {"part": "nothing"}, "no such part"),
+            ("/api/parts/start", {"file": "../../etc/passwd"}, ""),
+        ):
             with self.subTest(path=path, body=body):
                 status, answer = self.post(path, body)
                 self.assertEqual(status, 400, answer)
@@ -101,8 +106,13 @@ class TestPartRoutes(APITestCase):
         self.assertEqual(self.post("/api/parts/start", {"file": "x.stl"})[0], 403)
 
     def test_a_cross_site_post_is_refused_like_every_other(self):
-        request = Request(self.base + "/api/parts/forget", data=b'{"part": "x"}', method="POST",
-                          headers={"Content-Type": "application/json", "Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"})
+        request = Request(self.base + "/api/parts/forget",
+                          data=b'{"part": "x"}',
+                          method="POST",
+                          headers={
+                              "Content-Type": "application/json", "Origin": "https://evil.example",
+                              "Sec-Fetch-Site": "cross-site"
+                          })
         with self.assertRaises(HTTPError) as caught:
             urlopen(request, timeout=10)
         self.assertEqual(caught.exception.code, 403)

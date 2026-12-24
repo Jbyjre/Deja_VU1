@@ -29,11 +29,13 @@ from urllib.parse import quote_plus
 import wiki_page
 
 CODE_RE = wiki_page.CODE_RE
-SEARCH = "https://www.youtube.com/results?search_query="  # the fallback where Snapmaker has no video for a code
+# the fallback where Snapmaker has no video for a code
+SEARCH = "https://www.youtube.com/results?search_query="
 _FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference", "u1_error_codes.json")
 # What the table leaves out, each entry with the page it came from: codes only Snapmaker's slicer pages list, known
 # causes Snapmaker published, and the firmware's messages that carry no code. See the file's own "about".
-_EXTRA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference", "u1_messages.json")
+_EXTRA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference",
+                           "u1_messages.json")
 _lock = threading.Lock()
 _cache = {}
 
@@ -48,8 +50,10 @@ def _table():
                 if not isinstance(data, dict) or not isinstance(data.get("codes"), dict):
                     raise ValueError("not a table")
             except (OSError, ValueError):
-                data = {"codes": {}, "levels": {}, "modules": {}, "articles": {}, "videos": {}, "notes": [],
-                        "structure": [], "source": {}}
+                data = {
+                    "codes": {}, "levels": {}, "modules": {}, "articles": {}, "videos": {},
+                    "notes": [], "structure": [], "source": {}
+                }
             _cache["t"] = data
         return _cache["t"]
 
@@ -82,7 +86,10 @@ def message_help(text):
         return None
     for entry in _extra()["messages"]:
         if any(word in low for word in entry.get("match", [])):
-            out = {k: entry.get(k) for k in ("id", "level", "headline", "happened", "url", "source", "read", "code")}
+            out = {
+                k: entry.get(k)
+                for k in ("id", "level", "headline", "happened", "url", "source", "read", "code")
+            }
             out["steps"] = list(entry.get("steps") or [])
             return out
     return None
@@ -192,29 +199,36 @@ def describe(code, message=None):
     more = None if entry else _extra()["codes"].get(parsed["code"])
     level = table["levels"].get(str(parsed["level"])) or {}
     out = dict(parsed)
-    out.update({
-        "known": entry is not None or more is not None,
-        "level_name": level.get("name") or {0: "Invalid", 1: "Notice", 2: "Warning", 3: "Error"}.get(parsed["level"]),
-        "effect": _effect(parsed["level"]),
-        "module_name": table["modules"].get(parsed["module"]),
-        "title": entry["title"] if entry else (more or {}).get("title"),
-        "details": entry["details"] if entry else (more or {}).get("details"),
-        "guide": None,
-        "video": None,
-        "source": dict(table.get("source") or {}),
-    })
+    out.update(
+        {
+            "known": entry is not None or more is not None,
+            "level_name": level.get("name")
+            or {0: "Invalid", 1: "Notice", 2: "Warning", 3: "Error"}.get(parsed["level"]),
+            "effect": _effect(parsed["level"]),
+            "module_name": table["modules"].get(parsed["module"]),
+            "title": entry["title"] if entry else (more or {}).get("title"),
+            "details": entry["details"] if entry else (more or {}).get("details"),
+            "guide": None,
+            "video": None,
+            "source": dict(table.get("source") or {}),
+        }
+    )
     if entry:
         out["guide"] = _guide(entry.get("article"), entry.get("match"))
         out["video"] = _video(entry.get("video"))
     elif more:
-        out["source"] = {"name": more.get("source"), "url": more.get("url"), "retrieved": more.get("read"),
-                         "page": more.get("source")}
+        out["source"] = {
+            "name": more.get("source"), "url": more.get("url"), "retrieved": more.get("read"),
+            "page": more.get("source")
+        }
     else:
         out["guide"] = _guide(_covered_by_guides(parsed["code"]))
     cause = _extra()["known_causes"].get(parsed["code"])
     if cause:
         out["known_cause"] = cause.get("text")
-        out["cause_source"] = {"name": cause.get("source"), "url": cause.get("url"), "retrieved": cause.get("read")}
+        out["cause_source"] = {
+            "name": cause.get("source"), "url": cause.get("url"), "retrieved": cause.get("read")
+        }
     if message:
         out["message"] = str(message)[:500]
     out["search"] = None
@@ -233,10 +247,12 @@ def level_row(level):
 def _row(code, entry, table):
     parsed = parse(code)
     level = table["levels"].get(str(parsed["level"])) or {}
-    return {"code": code, "level": parsed["level"], "level_name": level.get("name"), "title": entry["title"],
-            "details": entry["details"], "module": parsed["module"],
-            "module_name": table["modules"].get(parsed["module"]),
-            "guide": bool(entry.get("article")), "video": bool(entry.get("video"))}
+    return {
+        "code": code, "level": parsed["level"], "level_name": level.get("name"),
+        "title": entry["title"], "details": entry["details"], "module": parsed["module"],
+        "module_name": table["modules"].get(parsed["module"]), "guide": bool(entry.get("article")),
+        "video": bool(entry.get("video"))
+    }
 
 
 def search(query, limit=40):
@@ -261,24 +277,37 @@ def search(query, limit=40):
         words = [w for w in re.split(r"[\s,;:/]+", text) if w]
         for code, entry in table["codes"].items():
             title = entry["title"].lower()
-            hay = " ".join((title, entry["details"].lower(), str(table["modules"].get(code[5:9], "")).lower()))
+            hay = " ".join(
+                (title, entry["details"].lower(), str(table["modules"].get(code[5:9], "")).lower()))
             if all(w in hay for w in words):
                 rows.append((0 if all(w in title for w in words) else 1, code, entry))
     for code, entry in _extra()["codes"].items():
-        if code not in table["codes"] and (text in code or all(w in (entry.get("title", "") + " " +
-                                                                    entry.get("details", "")).lower()
-                                                               for w in re.split(r"[\s,;:/]+", text) if w)):
+        if (code not in table["codes"]
+                and (text in code
+                     or all(w in (entry.get("title", "") + " " + entry.get("details", "")).lower()
+                            for w in re.split(r"[\s,;:/]+", text)
+                            if w))):
             rows.append((1, code, entry))
     rows.sort(key=lambda r: (r[0], r[1]))
-    return {"results": [_row(code, entry, table) for _, code, entry in rows[:max(1, int(limit))]], "total": len(rows)}
+    return {
+        "results": [_row(code, entry, table) for _, code, entry in rows[:max(1, int(limit))]],
+        "total": len(rows)
+    }
 
 
 def reference():
     """How to read a code, and the table's size and source, for the dashboard's "how codes work" panel."""
     table = _table()
     codes = table["codes"]
-    return {"source": dict(table.get("source") or {}), "levels": table["levels"], "modules": table["modules"],
-            "structure": table["structure"], "notes": table["notes"],
-            "counts": {"codes": len(codes),
-                       "guides": sum(1 for e in codes.values() if e.get("article")),
-                       "videos": sum(1 for e in codes.values() if e.get("video"))}}
+    return {
+        "source": dict(table.get("source") or {}),
+        "levels": table["levels"],
+        "modules": table["modules"],
+        "structure": table["structure"],
+        "notes": table["notes"],
+        "counts": {
+            "codes": len(codes),
+            "guides": sum(1 for e in codes.values() if e.get("article")),
+            "videos": sum(1 for e in codes.values() if e.get("video")),
+        },
+    }

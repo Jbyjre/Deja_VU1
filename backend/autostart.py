@@ -52,7 +52,8 @@ LABEL = "io.github.jbyjre.dejavu1"
 TASK = "Deja Vu1"
 CHECK_EVERY = "PT5M"            # Task Scheduler's own duration format: every 5 minutes
 NO_WINDOW = 0x08000000          # CREATE_NO_WINDOW: schtasks never flashes a console window
-_cache = {}                     # the Task Scheduler answer, kept a minute (the page asks every few seconds)
+# the Task Scheduler answer, kept a minute (the page asks every few seconds)
+_cache = {}
 
 
 def _platform(platform=None):
@@ -75,7 +76,8 @@ def path(platform=None, env=None):
         appdata = env.get("APPDATA")
         if not appdata:
             return None
-        return os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Deja Vu1.cmd")
+        return os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs", "Startup",
+                            "Deja Vu1.cmd")
     if kind == "mac":
         return os.path.join(home, "Library", "LaunchAgents", LABEL + ".plist")
     if kind == "linux":
@@ -104,23 +106,25 @@ def content(platform=None, here=HERE, python=None):
             run = f'start "" "{quiet}" "{start}" --ensure\r\n'
         else:
             run = f'start "Deja Vu1" /min "{python}" "{start}" --ensure\r\n'
-        return ("@echo off\r\n"
-                "rem Starts Deja Vu1 at sign-in. Turn it off in Deja Vu1: Settings, Desktop app.\r\n"
-                "set DEJAVU_NO_BROWSER=1\r\n"
-                f'cd /d "{here}"\r\n' + run)
+        return (
+            "@echo off\r\n"
+            "rem Starts Deja Vu1 at sign-in. Turn it off in Deja Vu1: Settings, Desktop app.\r\n"
+            "set DEJAVU_NO_BROWSER=1\r\n"
+            f'cd /d "{here}"\r\n' + run)
     if kind == "mac":
-        return ('<?xml version="1.0" encoding="UTF-8"?>\n'
-                '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
-                '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
-                '<plist version="1.0"><dict>\n'
-                f"  <key>Label</key><string>{LABEL}</string>\n"
-                "  <key>ProgramArguments</key><array>"
-                f"<string>{escape(python)}</string><string>{escape(start)}</string><string>--ensure</string></array>\n"
-                f"  <key>WorkingDirectory</key><string>{escape(here)}</string>\n"
-                "  <key>EnvironmentVariables</key><dict><key>DEJAVU_NO_BROWSER</key><string>1</string></dict>\n"
-                "  <key>RunAtLoad</key><true/>\n"
-                "  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>\n"
-                "</dict></plist>\n")
+        return (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
+            '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+            '<plist version="1.0"><dict>\n'
+            f"  <key>Label</key><string>{LABEL}</string>\n"
+            "  <key>ProgramArguments</key><array>"
+            f"<string>{escape(python)}</string><string>{escape(start)}</string><string>--ensure</string></array>\n"
+            f"  <key>WorkingDirectory</key><string>{escape(here)}</string>\n"
+            "  <key>EnvironmentVariables</key><dict><key>DEJAVU_NO_BROWSER</key><string>1</string></dict>\n"
+            "  <key>RunAtLoad</key><true/>\n"
+            "  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>\n"
+            "</dict></plist>\n")
     if kind == "linux":
         # Desktop Entry Exec quoting: double quotes, with \ " ` $ escaped inside them.
         def q(s):
@@ -286,7 +290,10 @@ def _set_task(on, here, python, run, env):
 def status(platform=None, env=None, run=None, wait=True):
     where = path(platform, env)
     file_on = bool(where and os.path.exists(where))
-    out = {"supported": where is not None, "on": file_on, "where": where, "how": "file" if file_on else None}
+    out = {
+        "supported": where is not None, "on": file_on, "where": where,
+        "how": "file" if file_on else None
+    }
     if _platform(platform) == "windows" and where is not None:
         if _task_on(run or _schtasks, wait=wait):
             out.update(on=True, how="task", where="Task Scheduler: " + TASK, keeps_running=True)
@@ -309,8 +316,10 @@ def set_on(on, platform=None, env=None, here=HERE, python=None, run=None):
             _remove(where)          # one way only: the task replaces the Startup-folder file
             return status(platform, env, run)
         if on:
-            note = ("Task Scheduler refused (" + (words or "no reason given") + "), so Deja Vu1 starts at sign-in "
-                    "from the Startup folder instead. It isn't checked after sleep or every 5 minutes.")
+            note = (
+                "Task Scheduler refused (" +
+                (words or "no reason given") + "), so Deja Vu1 starts at sign-in "
+                "from the Startup folder instead. It isn't checked after sleep or every 5 minutes.")
     if on:
         os.makedirs(os.path.dirname(where), exist_ok=True)
         text = content(platform, here, python)
@@ -369,7 +378,8 @@ def _boot_time():
     return time.time() - time.monotonic()
 
 
-STOP_HOURS = 4          # a stop on purpose keeps the 5-minute check away this long, then Deja Vu1 may start again
+# a stop on purpose keeps the 5-minute check away this long, then Deja Vu1 may start again
+STOP_HOURS = 4
 
 
 def mark_stopped(data_dir):

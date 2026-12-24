@@ -38,11 +38,14 @@ _DATA_DIR = storage.DATA_DIR
 SCHEMA_VERSION = 3
 MAX_TEXT = 300                    # longest string kept in one field
 MAX_NOTE = 1200                   # the tester's own notes may be longer
-MAX_OUTPUT = 400000               # a failed slice keeps the engine's whole output, up to this many characters (the start and the end beyond it)
+# a failed slice keeps the engine's whole output, up to this many characters (the start and the end
+# beyond it)
+MAX_OUTPUT = 400000
 MAX_LIST = 12
 EXPORT_LIMIT = 20 * 1024 * 1024   # events.jsonl inside the saved zip stays under this
 COMPACT_AT = 40 * 1024 * 1024     # raw events on disk before the oldest routine ones are summed up
-STOP_AT = 120 * 1024 * 1024       # past this nothing more is written (a stuck recorder never fills a disk)
+# past this nothing more is written (a stuck recorder never fills a disk)
+STOP_AT = 120 * 1024 * 1024
 SLOW_CLICK_MS = 1000              # a click that took longer than this to show a change
 SLOW_REQUEST_MS = 2000
 LONG_TASK_MS = 200
@@ -85,38 +88,49 @@ def folder():
 
 _OCTET = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 _IPV4 = re.compile(r"(?<![\w.])" + _OCTET + r"(?:\." + _OCTET + r"){3}(?![\w])(?::\d{2,5})?")
-_IPV6 = re.compile(r"(?i)(?<![\w:])(?:(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?"
-                   r"|(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|::1)(?![\w:])")
+_IPV6 = re.compile(
+    r"(?i)(?<![\w:])(?:(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?"
+    r"|(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|::1)(?![\w:])")
 _MAC = re.compile(r"(?i)(?<![\w:-])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![\w:-])")
 _USERPATH = re.compile(r"(?i)((?:[a-z]:)?[\\/]{1,2}(?:users|home)[\\/]{1,2})"
                        r"(?:[^\\/\r\n'\"<>:|?*,;)\]]+(?=[\\/])|[^\\/\s'\"<>:|?*,;)\]]+)")
 _UNC = re.compile(r"(?<![\w\\])\\\\[\w.$-]+(?=\\)")
 _URL = re.compile(r"(?i)\b([a-z][a-z0-9+.-]{1,12}://)([^/\s'\"<>?#]+)")
-_QUERY_SECRET = re.compile(r"(?i)([?&;](?:api[_-]?key|apikey|token|access[_-]?token|key|secret|password|pwd|auth|"
-                           r"signature|sig)=)[^&\s'\"<>]+")
-_LOCAL_HOST = re.compile(r"(?i)\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:local|lan|home|internal|localdomain|"
-                         r"home\.arpa|ts\.net|duckdns\.org|nip\.io|ngrok(?:-free)?\.(?:app|io|dev)|"
-                         r"trycloudflare\.com|workers\.dev|pages\.dev|dyndns\.\w+|no-ip\.\w+)\b")
+_QUERY_SECRET = re.compile(
+    r"(?i)([?&;](?:api[_-]?key|apikey|token|access[_-]?token|key|secret|password|pwd|auth|"
+    r"signature|sig)=)[^&\s'\"<>]+")
+_LOCAL_HOST = re.compile(
+    r"(?i)\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:local|lan|home|internal|localdomain|"
+    r"home\.arpa|ts\.net|duckdns\.org|nip\.io|ngrok(?:-free)?\.(?:app|io|dev)|"
+    r"trycloudflare\.com|workers\.dev|pages\.dev|dyndns\.\w+|no-ip\.\w+)\b")
 _HOST_PORT = re.compile(r"(?i)\b(?!localhost\b)[a-z][a-z0-9-]{2,}(?=:\d{4,5}\b)")
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _BEARER = re.compile(r"(?i)\b(bearer|basic|token)\s+[A-Za-z0-9._~+/=-]{8,}")
-_SECRET_PAIR = re.compile(r"(?i)\b(api[_-]?key|apikey|x-api-key|access[_-]?token|refresh[_-]?token|auth(?:orization)?|"
-                          r"secret|password|passwd|pwd|token|webhook|api_key_sealed)(\\?[\"']?\s*[:=]\s*\\?[\"']?)"
-                          r"([^\s\"',;&}\\]{3,})")
-_KNOWN_KEYS = re.compile(r"\bsk-[A-Za-z0-9_-]{10,}|\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|"
-                         r"\bgithub_pat_[A-Za-z0-9_]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAIza[0-9A-Za-z_-]{30,}|"
-                         r"\bAKIA[0-9A-Z]{16}|\b\d{6,12}:[A-Za-z0-9_-]{30,}|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
+_SECRET_PAIR = re.compile(
+    r"(?i)\b(api[_-]?key|apikey|x-api-key|access[_-]?token|refresh[_-]?token|auth(?:orization)?|"
+    r"secret|password|passwd|pwd|token|webhook|api_key_sealed)(\\?[\"']?\s*[:=]\s*\\?[\"']?)"
+    r"([^\s\"',;&}\\]{3,})")
+_KNOWN_KEYS = re.compile(
+    r"\bsk-[A-Za-z0-9_-]{10,}|\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|"
+    r"\bgithub_pat_[A-Za-z0-9_]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAIza[0-9A-Za-z_-]{30,}|"
+    r"\bAKIA[0-9A-Z]{16}|\b\d{6,12}:[A-Za-z0-9_-]{30,}|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*"
+)
 _LONG_HEX = re.compile(r"\b[0-9a-fA-F]{20,}\b")
-_LONG_TOKEN = re.compile(r"(?<![\w-])(?=[A-Za-z0-9_+-]*\d)(?=[A-Za-z0-9_+-]*[A-Za-z])[A-Za-z0-9_+-]{24,}(?![\w-])")
+_LONG_TOKEN = re.compile(
+    r"(?<![\w-])(?=[A-Za-z0-9_+-]*\d)(?=[A-Za-z0-9_+-]*[A-Za-z])[A-Za-z0-9_+-]{24,}(?![\w-])")
 _UUID = re.compile(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
-_SERIAL = re.compile(r"(?i)\b(serial(?:[_ -]?(?:number|no))?|s/n|device[_-]?id|machine[_-]?id|uuid)\b"
-                     r"(\\?[\"']?\s*[:=#]?\s*\\?[\"']?)([A-Za-z0-9-]{4,})")
+_SERIAL = re.compile(
+    r"(?i)\b(serial(?:[_ -]?(?:number|no))?|s/n|device[_-]?id|machine[_-]?id|uuid)\b"
+    r"(\\?[\"']?\s*[:=#]?\s*\\?[\"']?)([A-Za-z0-9-]{4,})")
 # A quoted Wi-Fi name may hold spaces; an unquoted one is a single word.
-_WIFI = re.compile(r"(?i)\b(wi-?fi(?: network)?(?: name)?|ssid|network name)(\s+[\"'“‘])([^\"'”’\n]{1,40})")
-_WIFI_WORD = re.compile(r"(?i)\b(ssid|network name)(\\?[\"']?\s*[:=]\s*\\?[\"']?)([^\s\"',;]{1,40})")
+_WIFI = re.compile(
+    r"(?i)\b(wi-?fi(?: network)?(?: name)?|ssid|network name)(\s+[\"'“‘])([^\"'”’\n]{1,40})")
+_WIFI_WORD = re.compile(
+    r"(?i)\b(ssid|network name)(\\?[\"']?\s*[:=]\s*\\?[\"']?)([^\s\"',;]{1,40})")
 
 _EXT = "gcode|gco|bgcode|3mf|stl|obj|step|stp|amf|ufp|ply|mp4|webm|mov|png|jpe?g|gif|webp|zip"
-_EXT_I = "(?i:" + _EXT + ")"            # only the extension ignores case: the capital-letter words below must not
+# only the extension ignores case: the capital-letter words below must not
+_EXT_I = "(?i:" + _EXT + ")"
 # A name in quotes, whichever quotes. An apostrophe inside a word (Joe's) does not close a single-quoted name.
 _QUOTED_FILES = [re.compile(pattern) for pattern in (
     r"(?<!\w)()'((?:[^'\r\n]|'(?=\w)){1,200}?\.(" + _EXT_I + r"))'(?!\w)",
@@ -128,10 +142,12 @@ _QUOTED_FILES = [re.compile(pattern) for pattern in (
 _NAME_WORD = r"[A-Z0-9_(\[#][\w'()\[\]&+#,-]*"
 _HAS_EXT = re.compile(r"\.(?:" + _EXT + r")\b", re.I)
 _PATH_FILE = re.compile(r"(?:(?:" + _NAME_WORD + r")\s+){0,4}"
-                        r"(?:[A-Za-z]:)?(?:[\\/][^\\/\s\"'<>|*?:]+)*[\\/]?[^\\/\s\"'<>|*?:]+\.(" + _EXT_I + r")\b")
+                        r"(?:[A-Za-z]:)?(?:[\\/][^\\/\s\"'<>|*?:]+)*[\\/]?[^\\/\s\"'<>|*?:]+\.("
+                        + _EXT_I + r")\b")
 
 _known_cache = {"at": 0.0, "files": [], "printers": [], "spools": []}
-_seen_names = set()               # file names the hooks have handled this run (never written to disk)
+# file names the hooks have handled this run (never written to disk)
+_seen_names = set()
 _PLAIN_PRINTER = ("snapmaker u1", "u1", "printer", "demo printer")
 
 
@@ -185,7 +201,8 @@ def file_label(name, size=None):
     if ext:
         parts.append(ext)
     if isinstance(size, (int, float)) and size >= 0:
-        parts.append("%.1f MB" % (size / 1048576.0) if size >= 104858 else "%d KB" % max(1, round(size / 1024.0)))
+        parts.append("%.1f MB" % (size / 1048576.0) if size >= 104858 else "%d KB"
+                     % max(1, round(size / 1024.0)))
     return ", ".join(parts)
 
 
@@ -211,7 +228,8 @@ def _known_private():
             if isinstance(item, dict):
                 for key in ("name", "id", "moonraker_url", "url", "host", "serial"):
                     value = str(item.get(key) or "").strip()
-                    if len(value) >= 3 and value.lower() not in _PLAIN_PRINTER and not value.lower().startswith("demo printer"):
+                    if (len(value) >= 3 and value.lower() not in _PLAIN_PRINTER
+                            and not value.lower().startswith("demo printer")):
                         printers.add(value)
     except Exception:                      # noqa: BLE001
         pass
@@ -219,12 +237,15 @@ def _known_private():
         import filament_inventory
         for spool in filament_inventory.get_inventory():
             name = " ".join(str((spool or {}).get("color_name") or "").split())
-            if name != "Unnamed" and (len(name) >= 8 or " " in name):      # a plain "Black" is not a private name
+            # a plain "Black" is not a private name
+            if name != "Unnamed" and (len(name) >= 8 or " " in name):
                 spools.add(name)
     except Exception:                      # noqa: BLE001
         pass
-    _known_cache.update(at=now, files=sorted((f for f in files if len(f) >= 3), key=len, reverse=True),
-                        printers=sorted(printers, key=len, reverse=True), spools=sorted(spools, key=len, reverse=True))
+    _known_cache.update(at=now,
+                        files=sorted((f for f in files if len(f) >= 3), key=len, reverse=True),
+                        printers=sorted(printers, key=len, reverse=True),
+                        spools=sorted(spools, key=len, reverse=True))
     return _known_cache
 
 
@@ -256,7 +277,9 @@ def mask(text, limit=MAX_TEXT):
     text = _USERPATH.sub(lambda m: m.group(1) + "<user>", text)
     text = _UNC.sub(r"\\\\<host>", text)
     if _HAS_EXT.search(text):
-        text = _PATH_FILE.sub(lambda m: _inline(os.path.basename(m.group(0).replace("\\", "/")), "." + m.group(1)), text)
+        text = _PATH_FILE.sub(
+            lambda m: _inline(os.path.basename(m.group(0).replace("\\", "/")), "." + m.group(1)),
+            text)
     text = _QUERY_SECRET.sub(r"\1<hidden>", text)
     text = _URL.sub(lambda m: m.group(1) + "<host>", text)
     text = _BEARER.sub(r"\1 <key>", text)
@@ -286,7 +309,8 @@ def mask_output(text, limit=MAX_OUTPUT):
     text = "" if text is None else str(text)
     if len(text) > limit:
         head = limit // 4
-        text = "%s\n... (%d characters left out) ...\n%s" % (text[:head], len(text) - limit, text[-(limit - head):])
+        text = "%s\n... (%d characters left out) ...\n%s" % (text[:head], len(text) - limit,
+                                                             text[-(limit - head):])
     pieces, chunk, size = [], [], 0
     for line in text.split("\n"):
         if size + len(line) + 1 > 15000 and chunk:
@@ -349,10 +373,15 @@ def _day(t_ms):
 def _event_files():
     """Every events file, oldest first (the archive of summed-up days, then one file per day)."""
     try:
-        names = [n for n in os.listdir(folder()) if n.startswith("events-") and n.endswith(".jsonl")]
+        names = [
+            n for n in os.listdir(folder()) if n.startswith("events-") and n.endswith(".jsonl")
+        ]
     except OSError:
         return []
-    return [os.path.join(folder(), n) for n in sorted(names, key=lambda n: (n != "events-archive.jsonl", n))]
+    return [
+        os.path.join(folder(), n)
+        for n in sorted(names, key=lambda n: (n != "events-archive.jsonl", n))
+    ]
 
 
 def event_files():
@@ -386,10 +415,14 @@ def _append_lines(by_day):
                 _stats["refused"] += len(lines)
                 continue
             if _compacting.is_set():
-                day = today                  # finished days are being summed up: they must not change under it
+                # finished days are being summed up: they must not change under it
+                day = today
             data = "".join(lines)
             try:
-                with open(os.path.join(folder(), "events-%s.jsonl" % day), "a", encoding="utf-8", newline="\n") as f:
+                with open(os.path.join(folder(), "events-%s.jsonl" % day),
+                          "a",
+                          encoding="utf-8",
+                          newline="\n") as f:
                     f.write(data)
             except OSError:
                 _stats["failed"] += len(lines)
@@ -403,7 +436,8 @@ def _append_lines(by_day):
             _size["bytes"] = disk_bytes()
         if _size["bytes"] > COMPACT_AT and not _compacting.is_set():
             _compacting.set()
-            threading.Thread(target=_compact_in_background, name="tester-compact", daemon=True).start()
+            threading.Thread(target=_compact_in_background, name="tester-compact",
+                             daemon=True).start()
     return count
 
 
@@ -430,7 +464,8 @@ def compact(target=None):
             files = _event_files()
             today = "events-%s.jsonl" % _day(time.time() * 1000)
             old = [p for p in files if os.path.basename(p) != today]
-            keep_today = sum(os.path.getsize(p) for p in files if p not in old and os.path.exists(p))
+            keep_today = sum(
+                os.path.getsize(p) for p in files if p not in old and os.path.exists(p))
         if not old:
             return 0
         out = os.path.join(folder(), ".archive.tmp")
@@ -467,8 +502,9 @@ def record(_kind, **fields):
             if key in ("t", "k"):
                 continue
             if key in _VERSION_FIELDS:
-                event[key] = ({str(k)[:40]: version_text(v) for k, v in list(value.items())[:30]} if isinstance(value, dict)
-                              else version_text(value) if isinstance(value, (str, int, float)) else None)
+                event[key] = ({str(k)[:40]: version_text(v)
+                               for k, v in list(value.items())[:30]} if isinstance(value, dict) else
+                              version_text(value) if isinstance(value, (str, int, float)) else None)
             elif key in ("stdout", "stderr"):
                 event[key] = mask_output(value) if isinstance(value, (str, bytes)) else None
             else:
@@ -482,28 +518,143 @@ def record(_kind, **fields):
 # What the browser may send. A value of the wrong shape is dropped, so no field can carry typed text.
 #   w: one short word-like token   n: a number   b: yes/no   t: text (masked)   l: a short list of text
 _BROWSER = {
-    "session": {"ev": "w", "device": "w", "ms": "n", "w": "n", "h": "n", "dpr": "n", "first": "b", "up": "n"},
-    "setup": {"browser": "w", "bver": "w", "ua_os": "w", "w": "n", "h": "n", "dpr": "n", "look": "w", "theme": "w",
-              "lang": "w", "touch": "b", "density": "w", "motion": "w", "cores": "n", "mem": "n", "ptr": "w",
-              "standalone": "b", "tz": "n", "contrast": "w", "transp": "w", "cpref": "w", "conn": "w", "secure": "b"},
+    "session": {
+        "ev": "w",
+        "device": "w",
+        "ms": "n",
+        "w": "n",
+        "h": "n",
+        "dpr": "n",
+        "first": "b",
+        "up": "n",
+    },
+    "setup": {
+        "browser": "w",
+        "bver": "w",
+        "ua_os": "w",
+        "w": "n",
+        "h": "n",
+        "dpr": "n",
+        "look": "w",
+        "theme": "w",
+        "lang": "w",
+        "touch": "b",
+        "density": "w",
+        "motion": "w",
+        "cores": "n",
+        "mem": "n",
+        "ptr": "w",
+        "standalone": "b",
+        "tz": "n",
+        "contrast": "w",
+        "transp": "w",
+        "cpref": "w",
+        "conn": "w",
+        "secure": "b",
+    },
     "screen": {"screen": "w", "ms": "n", "via": "t"},
-    "click": {"ctl": "t", "screen": "w", "paint": "n", "req": "n", "route": "t", "slow": "b", "how": "w", "btn": "n",
-              "mods": "w", "dbl": "b", "x": "n", "y": "n", "gap": "n", "role": "w"},
-    "change": {"ctl": "t", "screen": "w", "role": "w", "val": "w", "num": "n", "on": "b", "idx": "n", "of": "n",
-               "files": "n", "ext": "w"},
+    "click": {
+        "ctl": "t",
+        "screen": "w",
+        "paint": "n",
+        "req": "n",
+        "route": "t",
+        "slow": "b",
+        "how": "w",
+        "btn": "n",
+        "mods": "w",
+        "dbl": "b",
+        "x": "n",
+        "y": "n",
+        "gap": "n",
+        "role": "w",
+    },
+    "change": {
+        "ctl": "t",
+        "screen": "w",
+        "role": "w",
+        "val": "w",
+        "num": "n",
+        "on": "b",
+        "idx": "n",
+        "of": "n",
+        "files": "n",
+        "ext": "w",
+    },
     "key": {"combo": "t", "screen": "w"},
     "long": {"ms": "n", "screen": "w", "ctl": "t"},
-    "req": {"route": "t", "method": "w", "status": "n", "ms": "n", "err": "t", "screen": "w", "slow": "b",
-            "n": "n", "ok": "n", "fail": "n", "p50": "n", "max": "n", "agg": "b", "bucket": "n"},
-    "err": {"kind": "w", "msg": "t", "file": "w", "line": "n", "col": "n", "screen": "w", "last": "l", "route": "t",
-            "stack": "l", "ctl": "t", "pstate": "w", "online": "b", "age": "n"},
+    "req": {
+        "route": "t",
+        "method": "w",
+        "status": "n",
+        "ms": "n",
+        "err": "t",
+        "screen": "w",
+        "slow": "b",
+        "n": "n",
+        "ok": "n",
+        "fail": "n",
+        "p50": "n",
+        "max": "n",
+        "agg": "b",
+        "bucket": "n",
+    },
+    "err": {
+        "kind": "w",
+        "msg": "t",
+        "file": "w",
+        "line": "n",
+        "col": "n",
+        "screen": "w",
+        "last": "l",
+        "route": "t",
+        "stack": "l",
+        "ctl": "t",
+        "pstate": "w",
+        "online": "b",
+        "age": "n",
+    },
     "printer": {"ev": "w", "what": "t", "ms": "n"},
-    "fps": {"surface": "w", "fps": "n", "secs": "n", "triangles": "n", "layers": "n", "screen": "w"},
+    "fps": {
+        "surface": "w",
+        "fps": "n",
+        "secs": "n",
+        "triangles": "n",
+        "layers": "n",
+        "screen": "w",
+    },
     "feature": {"name": "w"},
-    "note": {"text": "t", "screen": "w", "last": "l", "tag": "w", "after_err": "b", "err": "t", "pstate": "w"},
-    "onboarding": {"ev": "w", "step": "n", "of": "n", "name": "t", "ms": "n", "how": "w", "first": "b"},
-    "perf": {"fcp": "n", "lcp": "n", "cls": "n", "dcl": "n", "load": "n", "ttfb": "n", "heap": "n", "nodes": "n",
-             "long": "n", "up": "n", "boot": "b"},
+    "note": {
+        "text": "t",
+        "screen": "w",
+        "last": "l",
+        "tag": "w",
+        "after_err": "b",
+        "err": "t",
+        "pstate": "w",
+    },
+    "onboarding": {
+        "ev": "w",
+        "step": "n",
+        "of": "n",
+        "name": "t",
+        "ms": "n",
+        "how": "w",
+        "first": "b",
+    },
+    "perf": {
+        "fcp": "n",
+        "lcp": "n",
+        "cls": "n",
+        "dcl": "n",
+        "load": "n",
+        "ttfb": "n",
+        "heap": "n",
+        "nodes": "n",
+        "long": "n",
+        "up": "n",
+        "boot": "b",
+    },
     "net": {"ev": "w", "code": "n", "clean": "b", "ms": "n", "screen": "w"},
     "study": {"ev": "w", "n": "n", "days": "n", "ms": "n", "sec": "n", "of": "n"},
     "resize": {"w": "n", "h": "n", "bp": "w"},
@@ -535,7 +686,8 @@ def _browser_event(raw, now_ms):
         if value is None:
             continue
         if shape == "n":
-            if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+            if (isinstance(value, (int, float)) and not isinstance(value, bool)
+                    and math.isfinite(value)):
                 event[field] = int(value) if float(value).is_integer() else round(float(value), 3)
         elif shape == "b":
             event[field] = bool(value)
@@ -594,8 +746,13 @@ def note_error(kind, exc, route=None, status=None):
         return
     try:
         words = "%s: %s" % (type(exc).__name__, exc) if str(exc) else type(exc).__name__
-        record("err", kind=kind, msg=words, where=_where(exc), route=route_of(route) if route else None,
-               status=status, src="server")
+        record("err",
+               kind=kind,
+               msg=words,
+               where=_where(exc),
+               route=route_of(route) if route else None,
+               status=status,
+               src="server")
     except Exception:                   # noqa: BLE001
         pass
 
@@ -646,7 +803,9 @@ def note_link(printer_id, state, simulated):
         _links[printer_id] = "down" if lost else "up"
         if before is None and not lost:
             record("printer", ev="connect", printer=printer_label(printer_id))
-            threading.Thread(target=_record_versions, args=(printer_id,), name="tester-versions", daemon=True).start()
+            threading.Thread(
+                target=_record_versions, args=(printer_id,), name="tester-versions", daemon=True
+            ).start()
         elif before == "up" and lost:
             record("printer", ev="drop", printer=printer_label(printer_id))
         elif before == "down" and not lost:
@@ -667,9 +826,14 @@ def note_print_event(event):
     if not kind:
         return
     summary = event.get("summary") or {}
-    record("printer", ev=kind, printer=printer_label(event.get("printer")), demo=bool(event.get("demo")),
+    record("printer",
+           ev=kind,
+           printer=printer_label(event.get("printer")),
+           demo=bool(event.get("demo")),
            file=file_label(event.get("file")) if event.get("file") else None,
-           hours=summary.get("hours"), grams=summary.get("grams"), material=summary.get("material"))
+           hours=summary.get("hours"),
+           grams=summary.get("grams"),
+           material=summary.get("material"))
 
 
 def note_problem(printer_id, problem, demo=False):
@@ -677,9 +841,16 @@ def note_problem(printer_id, problem, demo=False):
     if not enabled() or not isinstance(problem, dict) or not problem.get("code"):
         return
     try:
-        said = ("%s: %s" % (problem["code"], problem["title"])) if problem.get("title") else problem["code"]
-        record("printer", ev="problem", printer=printer_label(printer_id), demo=bool(demo), code=problem["code"],
-               level=problem.get("level"), words=said, what=problem.get("level_name"))
+        said = (("%s: %s" %
+                 (problem["code"], problem["title"])) if problem.get("title") else problem["code"])
+        record("printer",
+               ev="problem",
+               printer=printer_label(printer_id),
+               demo=bool(demo),
+               code=problem["code"],
+               level=problem.get("level"),
+               words=said,
+               what=problem.get("level_name"))
     except Exception:                   # noqa: BLE001
         pass
 
@@ -696,23 +867,36 @@ def note_gate(filename, gate, size=None):
     if not enabled():
         return
     try:
-        record("gate", file=file_label(filename, size), verdict=gate.get("verdict"),
-               blocking=gate.get("blocking") or [], warnings=gate.get("warnings") or [],
-               info=len(gate.get("info") or []), printer_state=gate.get("printer_state"),
-               health=(gate.get("health") or {}).get("score") if isinstance(gate.get("health"), dict) else None)
+        record("gate",
+               file=file_label(filename, size),
+               verdict=gate.get("verdict"),
+               blocking=gate.get("blocking") or [],
+               warnings=gate.get("warnings") or [],
+               info=len(gate.get("info") or []),
+               printer_state=gate.get("printer_state"),
+               health=(gate.get("health") or {}).get("score") if isinstance(
+                   gate.get("health"), dict) else None)
     except Exception:                   # noqa: BLE001
         pass
 
 
 def _slice_summary(receipt):
     """A failed slice's report for help in few characters: what happened first (the stored line is cut at MAX_NOTE), the rest after."""
-    run, outcome, engine = receipt.get("run") or {}, receipt.get("outcome") or {}, receipt.get("engine") or {}
+    run, outcome, engine = receipt.get("run") or {}, receipt.get("outcome") or {}, receipt.get(
+        "engine") or {}
     cause = outcome.get("cause") or {}
-    summary = {"outcome": {"status": outcome.get("status"), "message": outcome.get("message"), "cause": cause.get("code")},
-               "stage": (receipt.get("stage") or {}).get("reached"),
-               "run": {k: run.get(k) for k in ("exit_code", "seconds", "timeout_s")},
-               "result_json": run.get("orca_result"),
-               "engine": {k: engine.get(k) for k in ("app", "version")}, "command": run.get("command")}
+    summary = {
+        "outcome": {
+            "status": outcome.get("status"),
+            "message": outcome.get("message"),
+            "cause": cause.get("code"),
+        },
+        "stage": (receipt.get("stage") or {}).get("reached"),
+        "run": {k: run.get(k) for k in ("exit_code", "seconds", "timeout_s")},
+        "result_json": run.get("orca_result"),
+        "engine": {k: engine.get(k) for k in ("app", "version")},
+        "command": run.get("command"),
+    }
     return json.dumps(summary, default=str)
 
 
@@ -731,21 +915,29 @@ def note_slice(job, receipt=None, output=None):
         try:
             from datetime import datetime
             if started and finished:
-                secs = round((datetime.fromisoformat(finished) - datetime.fromisoformat(started)).total_seconds(), 1)
+                secs = round((datetime.fromisoformat(finished)
+                              - datetime.fromisoformat(started)).total_seconds(), 1)
         except (ValueError, TypeError):
             secs = None
         failed = job.get("status") == "failed"
         output = output if isinstance(output, dict) else {}
         run = (receipt or {}).get("run") or {}
-        record("slice", engine=engine.get("app"), version=engine.get("version"), ok=job.get("status") in ("done", "queued"),
-               status=job.get("status"), secs=secs, stage=job.get("stage"),
-               cause=(job.get("cause") or {}).get("code") if isinstance(job.get("cause"), dict) else None,
-               model=file_label(job.get("model")) if job.get("model") else None,
-               exit=run.get("exit_code") if failed and isinstance(run.get("exit_code"), int) else None,
-               why=(job.get("error") or None) if failed else None,
-               stderr=output.get("stderr") if failed and output.get("stderr") else None,
-               stdout=output.get("stdout") if failed and output.get("stdout") else None,
-               report=_slice_summary(receipt) if (failed and receipt) else None)
+        record(
+            "slice",
+            engine=engine.get("app"),
+            version=engine.get("version"),
+            ok=job.get("status") in ("done", "queued"),
+            status=job.get("status"),
+            secs=secs,
+            stage=job.get("stage"),
+            cause=(job.get("cause") or {}).get("code")
+            if isinstance(job.get("cause"), dict) else None,
+            model=file_label(job.get("model")) if job.get("model") else None,
+            exit=run.get("exit_code") if failed and isinstance(run.get("exit_code"), int) else None,
+            why=(job.get("error") or None) if failed else None,
+            stderr=output.get("stderr") if failed and output.get("stderr") else None,
+            stdout=output.get("stdout") if failed and output.get("stdout") else None,
+            report=_slice_summary(receipt) if (failed and receipt) else None)
     except Exception:                   # noqa: BLE001
         pass
 
@@ -756,12 +948,17 @@ def note_convert(name, report=None, error=None):
         return
     try:
         report = report or {}
-        record("convert", source=report.get("source_label") or report.get("source"), ok=error is None,
+        record("convert",
+               source=report.get("source_label") or report.get("source"),
+               ok=error is None,
                plates=report.get("plates") if isinstance(report.get("plates"), (int, float)) else
                len(report.get("plates") or []) if isinstance(report.get("plates"), list) else None,
-               colours=report.get("filaments") if isinstance(report.get("filaments"), (int, float)) else
-               len(report.get("filaments") or []) if isinstance(report.get("filaments"), list) else None,
-               warnings=report.get("warnings") or report.get("notes") or [], error=error,
+               colours=report.get("filaments")
+               if isinstance(report.get("filaments"),
+                             (int, float)) else len(report.get("filaments") or []) if isinstance(
+                                 report.get("filaments"), list) else None,
+               warnings=report.get("warnings") or report.get("notes") or [],
+               error=error,
                file=file_label(name))
     except Exception:                   # noqa: BLE001
         pass
@@ -778,15 +975,18 @@ def note_update_result(result):
             return
         os.makedirs(folder(), exist_ok=True)
         storage.save_json(marker, {"at": result.get("at")})
-        record("update", **{"from": result.get("previous"), "to": result.get("version"), "ok": bool(result.get("ok")),
-                            "words": result.get("message") or ""})
+        record(
+            "update", **{
+                "from": result.get("previous"), "to": result.get("version"),
+                "ok": bool(result.get("ok")), "words": result.get("message") or ""
+            })
     except Exception:                   # noqa: BLE001
         pass
 
 
 SLOW_HANDLER_MS = 1500
-_NOT_TIMED = ("/api/camera/", "/api/live", "/api/timelapse/video", "/api/backup", "/api/tester/", "/api/assistant/chat",
-              "/api/files/raw")
+_NOT_TIMED = ("/api/camera/", "/api/live", "/api/timelapse/video", "/api/backup", "/api/tester/",
+              "/api/assistant/chat", "/api/files/raw")
 
 
 def note_handler(method, path, ms):
@@ -824,8 +1024,10 @@ def _rss_mb():
 
 def server_sample():
     """What the server process is using: uptime, processor time, memory, threads and free disk space."""
-    out = {"up": int(time.time() - _started), "cpu": round(time.process_time(), 1), "threads": threading.active_count(),
-           "rss": _rss_mb()}
+    out = {
+        "up": int(time.time() - _started), "cpu": round(time.process_time(), 1),
+        "threads": threading.active_count(), "rss": _rss_mb()
+    }
     try:
         import shutil
         out["disk_free"] = int(shutil.disk_usage(_DATA_DIR).free / 1048576)
@@ -874,9 +1076,12 @@ def status():
     import tester_report
     import tester_study
     totals = tester_report.totals()
-    return {"on": True, "always_on": bool(modules.TESTER_ALWAYS_ON), "schema_version": SCHEMA_VERSION, **totals,
-            "bytes": disk_bytes(), "limit_bytes": EXPORT_LIMIT, "write_failures": _stats["failed"],
-            "refused": _stats["refused"], "study": tester_study.describe()}
+    return {
+        "on": True, "always_on": bool(modules.TESTER_ALWAYS_ON), "schema_version": SCHEMA_VERSION,
+        **totals, "bytes": disk_bytes(), "limit_bytes": EXPORT_LIMIT,
+        "write_failures": _stats["failed"], "refused": _stats["refused"],
+        "study": tester_study.describe()
+    }
 
 
 def delete_all():
@@ -888,7 +1093,8 @@ def delete_all():
         except OSError:
             names = []
         for name in names:
-            if name.startswith(".") or name.endswith((".jsonl", ".json", ".tmp", ".prev")) or ".corrupt-" in name:
+            if (name.startswith(".") or name.endswith((".jsonl", ".json", ".tmp", ".prev"))
+                    or ".corrupt-" in name):
                 try:
                     os.remove(os.path.join(folder(), name))
                     removed += 1

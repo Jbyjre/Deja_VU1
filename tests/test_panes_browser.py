@@ -85,7 +85,8 @@ class TestFloatingPanelsAsSource(unittest.TestCase):
 
     def test_the_console_and_the_object_list_have_a_float_button(self):
         self.assertIn('id="gcode-float" data-float-open="console"', self.index)
-        self.assertIn('id="sl-obj-float" data-float-open="objects"', _read("frontend", "slicer-prepare.js"))
+        self.assertIn('id="sl-obj-float" data-float-open="objects"',
+                      _read("frontend", "slicer-prepare.js"))
 
     def test_reset_layout_puts_the_camera_window_back_too(self):
         cam = _read("frontend", "camera-window.js")

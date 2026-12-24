@@ -44,9 +44,16 @@ from pathlib import Path
 
 import file_library
 
-APPS = (("Snapmaker_Orca", "Snapmaker Orca"), ("OrcaSlicer", "OrcaSlicer"), ("BambuStudio", "Bambu Studio"),
-        ("Creality", "Creality Print"), ("ElegooSlicer", "Elegoo Slicer"), ("QIDIStudio", "QIDI Studio"),
-        ("Orca-Flashforge", "Flashforge Orca"), ("PrusaSlicer", "PrusaSlicer"))
+APPS = (
+    ("Snapmaker_Orca", "Snapmaker Orca"),
+    ("OrcaSlicer", "OrcaSlicer"),
+    ("BambuStudio", "Bambu Studio"),
+    ("Creality", "Creality Print"),
+    ("ElegooSlicer", "Elegoo Slicer"),
+    ("QIDIStudio", "QIDI Studio"),
+    ("Orca-Flashforge", "Flashforge Orca"),
+    ("PrusaSlicer", "PrusaSlicer"),
+)
 # Whose user presets the U1 engine can load (see the module note).
 PRESET_APPS = ("Snapmaker_Orca", "OrcaSlicer")
 KINDS = ("machine", "process", "filament")
@@ -169,7 +176,8 @@ def _conf(folder):
 
 def _projects(folder):
     recent = _conf(folder).get("recent_projects")
-    paths = list(recent.values()) if isinstance(recent, dict) else recent if isinstance(recent, list) else []
+    paths = (list(recent.values())
+             if isinstance(recent, dict) else recent if isinstance(recent, list) else [])
     out = []
     for value in paths:
         if len(out) >= MAX_PROJECTS:
@@ -181,8 +189,10 @@ def _projects(folder):
             st = path.stat()
         except OSError:
             continue
-        out.append({"id": _id(path), "name": path.name, "bytes": st.st_size, "modified": int(st.st_mtime),
-                    "in_library": file_library.exists(path.name), "_path": str(path)})
+        out.append({
+            "id": _id(path), "name": path.name, "bytes": st.st_size, "modified": int(st.st_mtime),
+            "in_library": file_library.exists(path.name), "_path": str(path)
+        })
     return out
 
 
@@ -211,13 +221,23 @@ def public(apps=None):
     apps = scan() if apps is None else apps
     clean = []
     for a in apps:
-        clean.append({"app": a["app"],
-                      "presets": {k: [{x: v for x, v in p.items() if x != "_path"} for p in a["presets"][k]] for k in KINDS},
-                      "projects": [{x: v for x, v in p.items() if x != "_path"} for p in a["projects"]]})
-    return {"apps": clean, "found": bool(clean),
-            "looked_in": ("the settings folders of Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, Elegoo "
-                          "Slicer, QIDI Studio, Flashforge Orca and PrusaSlicer on this computer"),
-            "note": "Nothing in the slicer's folders is changed. Projects are copied into Files; presets are used where they are."}
+        clean.append(
+            {
+                "app": a["app"],
+                "presets": {
+                    k: [{x: v for x, v in p.items() if x != "_path"} for p in a["presets"][k]]
+                    for k in KINDS
+                },
+                "projects": [{x: v for x, v in p.items() if x != "_path"} for p in a["projects"]],
+            }
+        )
+    return {
+        "apps": clean, "found": bool(clean), "looked_in": (
+            "the settings folders of Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, "
+            "Elegoo Slicer, QIDI Studio, Flashforge Orca and PrusaSlicer on this computer"),
+        "note": "Nothing in the slicer's folders is changed. Projects are copied into Files; "
+                "presets are used where they are."
+    }
 
 
 def _lookup(ids, pick):

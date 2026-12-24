@@ -33,7 +33,8 @@ exit 0
 """
 
 
-@unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the network keeper is a printer shell script")
+@unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the network keeper is a printer shell "
+                                                            "script")
 class NetKeeperCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -55,14 +56,31 @@ class NetKeeperCase(unittest.TestCase):
         self.write(self.power, "Power save: off\n")
         self.write(p("meminfo"), "MemTotal: 984000 kB\nMemAvailable: 500000 kB\n")
         b = lambda n: p("bin", n)
-        self.env = dict(os.environ, DEJAVU_FLAG=p("flag"), DEJAVU_NET_PID=p("pid"), DEJAVU_NET_LOG=self.log,
-                        DEJAVU_NET_STATE=p("state"), DEJAVU_SAVED_WIFI=self.saved, DEJAVU_SYSTEM_WIFI=p("system.conf"),
-                        DEJAVU_GUI_CONFIG=self.gui_config, DEJAVU_DROPBEAR_INIT=b("S50dropbear"),
-                        DEJAVU_NET_SYS=p("net"), DEJAVU_WPA_CLI=b("wpa_cli"), DEJAVU_WPA_SUP=b("wpa_supplicant"),
-                        DEJAVU_IW=b("iw"), DEJAVU_DHCPCD=b("dhcpcd"), DEJAVU_IP=b("ipstub"), DEJAVU_DMESG=b("dmesg"),
-                        DEJAVU_WPA_RUN=p("run"), DEJAVU_MEMINFO=p("meminfo"), FAKE_CALLS=self.calls,
-                        FAKE_WIFI=self.wifi, FAKE_POWER=self.power, FAKE_DMESG=p("dmesg.txt"),
-                        DEJAVU_DOWN_NUDGE_S="0", DEJAVU_DOWN_RESTART_S="0", DEJAVU_GONE_RESTART_S="0",
+        self.env = dict(os.environ,
+                        DEJAVU_FLAG=p("flag"),
+                        DEJAVU_NET_PID=p("pid"),
+                        DEJAVU_NET_LOG=self.log,
+                        DEJAVU_NET_STATE=p("state"),
+                        DEJAVU_SAVED_WIFI=self.saved,
+                        DEJAVU_SYSTEM_WIFI=p("system.conf"),
+                        DEJAVU_GUI_CONFIG=self.gui_config,
+                        DEJAVU_DROPBEAR_INIT=b("S50dropbear"),
+                        DEJAVU_NET_SYS=p("net"),
+                        DEJAVU_WPA_CLI=b("wpa_cli"),
+                        DEJAVU_WPA_SUP=b("wpa_supplicant"),
+                        DEJAVU_IW=b("iw"),
+                        DEJAVU_DHCPCD=b("dhcpcd"),
+                        DEJAVU_IP=b("ipstub"),
+                        DEJAVU_DMESG=b("dmesg"),
+                        DEJAVU_WPA_RUN=p("run"),
+                        DEJAVU_MEMINFO=p("meminfo"),
+                        FAKE_CALLS=self.calls,
+                        FAKE_WIFI=self.wifi,
+                        FAKE_POWER=self.power,
+                        FAKE_DMESG=p("dmesg.txt"),
+                        DEJAVU_DOWN_NUDGE_S="0",
+                        DEJAVU_DOWN_RESTART_S="0",
+                        DEJAVU_GONE_RESTART_S="0",
                         DEJAVU_NO_ADDRESS_S="0")
 
     def tool(self, name, body):
@@ -76,10 +94,14 @@ class NetKeeperCase(unittest.TestCase):
             fh.write(text)
 
     def link(self, state="COMPLETED", address="192.168.1.20"):
-        self.write(self.wifi, "wpa_state=%s\n%s" % (state, "ip_address=%s\n" % address if address else ""))
+        self.write(self.wifi, "wpa_state=%s\n%s" %
+                   (state, "ip_address=%s\n" % address if address else ""))
 
     def round(self, **env):
-        done = subprocess.run(["sh", KEEPER, "--once"], env=dict(self.env, **env), capture_output=True, timeout=30,
+        done = subprocess.run(["sh", KEEPER, "--once"],
+                              env=dict(self.env, **env),
+                              capture_output=True,
+                              timeout=30,
                               universal_newlines=True)
         self.assertEqual(done.returncode, 0, done.stderr)
 
@@ -91,7 +113,10 @@ class NetKeeperCase(unittest.TestCase):
             return ""
 
     def restarts(self):
-        return [line for line in self.read(self.calls).splitlines() if line.startswith("wpa_supplicant ")]
+        return [
+            line for line in self.read(self.calls).splitlines()
+            if line.startswith("wpa_supplicant ")
+        ]
 
     def test_a_working_link_is_left_alone_and_its_address_noted(self):
         self.link()
@@ -107,7 +132,8 @@ class NetKeeperCase(unittest.TestCase):
         self.round()
         self.link(address="192.168.1.31")
         self.round()
-        self.assertIn("The printer's address changed from 192.168.1.20 to 192.168.1.31", self.read(self.log))
+        self.assertIn("The printer's address changed from 192.168.1.20 to 192.168.1.31",
+                      self.read(self.log))
 
     def test_a_drop_is_given_time_then_a_reconnect_then_the_saved_network(self):
         self.link(state="DISCONNECTED", address="")
@@ -128,7 +154,8 @@ class NetKeeperCase(unittest.TestCase):
         self.link(state="SCANNING", address="")
         for _ in range(5):
             self.round()
-        self.assertEqual(len(self.restarts()), 1, "the service was started again more than once in two minutes")
+        self.assertEqual(len(self.restarts()), 1,
+                         "the service was started again more than once in two minutes")
 
     def test_a_service_that_stopped_is_started_with_the_saved_network(self):
         self.round()                                   # no answer from the Wi-Fi service at all
@@ -141,7 +168,8 @@ class NetKeeperCase(unittest.TestCase):
         os.remove(self.saved)
         self.round()
         self.round()
-        self.assertEqual(self.restarts(), ["wpa_supplicant -B -i wlan0 -c " + self.env["DEJAVU_SYSTEM_WIFI"]])
+        self.assertEqual(self.restarts(),
+                         ["wpa_supplicant -B -i wlan0 -c " + self.env["DEJAVU_SYSTEM_WIFI"]])
         self.assertIn("No network is saved on the printer's own screen yet.", self.read(self.log))
 
     def test_power_saving_is_switched_off(self):
@@ -192,7 +220,8 @@ class NetKeeperCase(unittest.TestCase):
         self.write(os.path.join(self.tmp, "dmesg.txt"),
                    "[1.0] Out of memory: Killed process 812 (moonraker) total-vm:1kB\n")
         self.round()
-        self.assertIn("The printer ran out of memory and stopped a program (moonraker).", self.read(self.log))
+        self.assertIn("The printer ran out of memory and stopped a program (moonraker).",
+                      self.read(self.log))
 
     def test_the_log_stays_short(self):
         self.link()
@@ -205,7 +234,8 @@ class NetKeeperCase(unittest.TestCase):
         with open(os.path.join(ROOT, "onprinter", "scripts", "start.sh")) as fh:
             start = fh.read()
         self.assertIn('detach "$SCRIPTS/net-keeper.sh"', start)
-        self.assertLess(start.index('detach "$SCRIPTS/net-keeper.sh"'), start.index('detach "$SCRIPTS/screen-keeper.sh"'))
+        self.assertLess(start.index('detach "$SCRIPTS/net-keeper.sh"'),
+                        start.index('detach "$SCRIPTS/screen-keeper.sh"'))
 
 
 if __name__ == "__main__":

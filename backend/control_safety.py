@@ -40,12 +40,15 @@ SOURCE = {
     "read": "2026-12-11",
 }
 BED_TABLE = {
-    "PLA": (55, 65), "PETG": (60, 80), "TPU": (30, 35), "PVA": (55, 65), "PCTG": (65, 85), "PET": (80, 100), "ABS": (90, 100),
-    "ASA": (90, 100), "PA": (60, 100), "PC": (80, 100), "PLA CF": (55, 65), "PETG CF": (60, 80), "PET CF": (70, 100),
-    "ABS GF": (90, 100), "ASA CF": (90, 100), "PA6 CF": (60, 100),
+    "PLA": (55, 65), "PETG": (60, 80), "TPU": (30, 35), "PVA": (55, 65), "PCTG": (65, 85),
+    "PET": (80, 100), "ABS": (90, 100), "ASA": (90, 100), "PA": (60, 100), "PC": (80, 100),
+    "PLA CF": (55, 65), "PETG CF": (60, 80), "PET CF": (70, 100), "ABS GF": (90, 100),
+    "ASA CF": (90, 100), "PA6 CF": (60, 100),
 }
 # What the printer or a spool may call a table row. "PA (Nylon)" is the guide's own name for PA.
-ALIASES = {"NYLON": "PA", "PA NYLON": "PA", "PA (NYLON)": "PA", "PA6": "PA", "PLA+": "PLA", "PETG+": "PETG"}
+ALIASES = {
+    "NYLON": "PA", "PA NYLON": "PA", "PA (NYLON)": "PA", "PA6": "PA", "PLA+": "PLA", "PETG+": "PETG"
+}
 
 # The plates and their names live with Snapmaker's plate tables (plate_advice.py).
 TEXTURED = plate_advice.TEXTURED
@@ -54,7 +57,8 @@ PLATES = plate_advice.PLATES
 
 PRINTING = ("printing", "paused")
 # Controls that work whatever the printer is doing (apart from a lost link): tuning is what a running print is for.
-ALWAYS_OK = ("temperature", "bed_temperature", "fan", "speed", "flow", "pressure_advance", "z_nudge", "limits", "led", "runout")
+ALWAYS_OK = ("temperature", "bed_temperature", "fan", "speed", "flow", "pressure_advance",
+             "z_nudge", "limits", "led", "runout")
 # Controls that move the head, change what is loaded or run the printer's own macros.
 LOCKED_IN_A_PRINT = {
     "home": "homing would drive the head through the print",
@@ -65,19 +69,25 @@ LOCKED_IN_A_PRINT = {
     "feed": "feeding moves the filament the print is using",
     "motors_off": "turning the motors off would drop the head in the middle of the print",
     "bed_mesh": "probing the bed would move the head through the print",
-    "macro": "a macro's own text can move the head or change what is loaded, and the printer does not say which",
+    "macro": "a macro's own text can move the head or change what is loaded, and the printer does "
+             "not say which",
 }
 LABELS = {
-    "home": "Homing", "jog": "Moving the head", "move": "Moving the head", "extrude": "Extruding", "tool": "Changing the head",
-    "feed": "Feeding", "motors_off": "Turning the motors off", "bed_mesh": "Probing the bed", "macro": "The printer's own buttons",
+    "home": "Homing", "jog": "Moving the head", "move": "Moving the head", "extrude": "Extruding",
+    "tool": "Changing the head", "feed": "Feeding", "motors_off": "Turning the motors off",
+    "bed_mesh": "Probing the bed", "macro": "The printer's own buttons",
 }
-MOTION_ACTIONS = ("home", "jog", "move", "extrude", "tool", "feed", "motors_off", "bed_mesh", "macro")
+MOTION_ACTIONS = ("home", "jog", "move", "extrude", "tool", "feed", "motors_off", "bed_mesh",
+                  "macro")
 # Routes taken whatever else runs: stopping things is never held back.
-NEVER_HELD = ("/api/printer/control/estop", "/api/printer/control/pause", "/api/printer/control/cancel", "/api/printer/control/restart")
+NEVER_HELD = ("/api/printer/control/estop", "/api/printer/control/pause",
+              "/api/printer/control/cancel", "/api/printer/control/restart")
 ROUTE_TO_ACTION = {
-    "/api/printer/control/home": "home", "/api/printer/control/jog": "jog", "/api/printer/control/move": "move",
-    "/api/printer/control/extrude": "extrude", "/api/printer/control/tool": "tool", "/api/printer/control/feed": "feed",
-    "/api/printer/control/motors-off": "motors_off", "/api/printer/control/bed-mesh": "bed_mesh", "/api/printer/control/macro": "macro",
+    "/api/printer/control/home": "home", "/api/printer/control/jog": "jog",
+    "/api/printer/control/move": "move", "/api/printer/control/extrude": "extrude",
+    "/api/printer/control/tool": "tool", "/api/printer/control/feed": "feed",
+    "/api/printer/control/motors-off": "motors_off", "/api/printer/control/bed-mesh": "bed_mesh",
+    "/api/printer/control/macro": "macro",
 }
 
 
@@ -97,7 +107,12 @@ def locks(state, job_words=None):
     if not state or not state.get("state"):
         return {n: {"ok": False, "why": "Waiting for the printer to answer"} for n in names}
     if state.get("link_lost"):
-        return {n: {"ok": False, "why": "The printer is not answering, so nothing is sent to it. Halt still works"} for n in names}
+        return {
+            n: {
+                "ok": False,
+                "why": "The printer is not answering, so nothing is sent to it. Halt still works"
+            } for n in names
+        }
     printing = state.get("state") in PRINTING
     for name in names:
         if job_words and name != "z_nudge":
@@ -105,16 +120,25 @@ def locks(state, job_words=None):
         elif name == "extrude" and state.get("state") == "printing":
             out[name] = {"ok": False, "why": f"Pause the print first: {LOCKED_IN_A_PRINT[name]}"}
         elif printing and name in LOCKED_IN_A_PRINT and name != "extrude":
-            out[name] = {"ok": False, "why": f"Not while a print is running or paused: {LOCKED_IN_A_PRINT[name]}"}
+            out[name] = {
+                "ok": False,
+                "why": f"Not while a print is running or paused: {LOCKED_IN_A_PRINT[name]}"
+            }
         else:
             out[name] = {"ok": True, "why": None}
     homed = state.get("homed_axes")
     if not printing and not job_words:
         for name in ("jog", "move"):
             if homed is None:
-                out[name] = {"ok": False, "why": "The printer has not said whether it is homed, so nothing is moved"}
+                out[name] = {
+                    "ok": False,
+                    "why": "The printer has not said whether it is homed, so nothing is moved"
+                }
             elif homed == "":
-                out[name] = {"ok": False, "why": "Home the printer first: it does not know where the head is yet"}
+                out[name] = {
+                    "ok": False,
+                    "why": "Home the printer first: it does not know where the head is yet"
+                }
         if state.get("active_toolhead") is None and "extrude" in out:
             out["extrude"] = {"ok": False, "why": "No head is on the toolhead. Pick one up first"}
     return out
@@ -123,8 +147,9 @@ def locks(state, job_words=None):
 def refuse_in_a_print(action, state):
     """Raise ValueError with the reason when `action` is locked while the printer prints or is paused; used by controls that had no check."""
     if action in LOCKED_IN_A_PRINT and (state or {}).get("state") in PRINTING:
-        raise ValueError(f"Not while a print is running or paused: {LOCKED_IN_A_PRINT[action]}. Pause or cancel the print first, "
-                         "or use Halt to stop everything")
+        raise ValueError(
+            f"Not while a print is running or paused: {LOCKED_IN_A_PRINT[action]}. Pause or cancel "
+            "the print first, or use Halt to stop everything")
 
 
 # -- the nozzle and the bed --------------------------------------------------------------------------------------------------------------
@@ -133,7 +158,8 @@ def z_floor(state):
     """The lowest Z (in the printer's own coordinates) a hand move may reach: its lowest Z, plus the margin, corrected for its Z offset."""
     machine = (state or {}).get("machine") or {}
     lows = machine.get("min_mm")
-    low = float(lows[2]) if isinstance(lows, list) and len(lows) == 3 and isinstance(lows[2], (int, float)) else 0.0
+    low = (float(lows[2]) if isinstance(lows, list) and len(lows) == 3
+           and isinstance(lows[2], (int, float)) else 0.0)
     offset = ((state or {}).get("tuning") or {}).get("z_offset")
     offset = float(offset) if isinstance(offset, (int, float)) else 0.0
     # A negative offset puts the nozzle lower for the same Z, so the same physical margin needs a higher Z.
@@ -158,8 +184,9 @@ def z_refusal(state, new_z=None, delta=None, what="Moving the head"):
         if delta is None or delta >= 0:
             return None
         if now is None:
-            return (f"{what} down is refused: the printer has not said where the nozzle is, so Deja Vu1 cannot tell how close it is to "
-                    "the bed")
+            return (
+                f"{what} down is refused: the printer has not said where the nozzle is, so Deja Vu1 "
+                "cannot tell how close it is to the bed")
         new_z = now + delta
     elif now is not None and new_z >= now:
         return None
@@ -169,8 +196,9 @@ def z_refusal(state, new_z=None, delta=None, what="Moving the head"):
             room = f" There is {now - floor:.2f} mm of room."
         elif now is not None:
             room = " The nozzle is already as low as a hand move goes."
-        return (f"{what} to Z {new_z:g} mm is refused: it would put the nozzle closer than {floor:g} mm to the bed "
-                f"(the lowest a hand move goes).{room}")
+        return (
+            f"{what} to Z {new_z:g} mm is refused: it would put the nozzle closer than {floor:g} mm "
+            f"to the bed (the lowest a hand move goes).{room}")
     return None
 
 
@@ -184,14 +212,17 @@ def nudge_refusal(state, delta):
     offset = ((state or {}).get("tuning") or {}).get("z_offset")
     now = _z_now(state)
     if not isinstance(offset, (int, float)) or now is None:
-        return ("Nudging the nozzle down is refused: the printer has not said where the nozzle is or how far its height is adjusted, so "
-                "Deja Vu1 cannot tell how close it is to the bed")
+        return (
+            "Nudging the nozzle down is refused: the printer has not said where the nozzle is or "
+            "how far its height is adjusted, so Deja Vu1 cannot tell how close it is to the bed")
     low = ((state or {}).get("machine") or {}).get("min_mm")
-    floor = (float(low[2]) if isinstance(low, list) and len(low) == 3 and isinstance(low[2], (int, float)) else 0.0)
+    floor = (float(low[2]) if isinstance(low, list) and len(low) == 3
+             and isinstance(low[2], (int, float)) else 0.0)
     gap = now + float(offset) + delta - max(floor, 0.0)
     if gap < Z_MARGIN_MM:
-        return (f"That nudge is refused: it would leave the nozzle {max(gap, 0):.2f} mm above the bed, under the {Z_MARGIN_MM:g} mm "
-                "Deja Vu1 keeps.")
+        return (
+            f"That nudge is refused: it would leave the nozzle {max(gap, 0):.2f} mm above the bed, "
+            f"under the {Z_MARGIN_MM:g} mm Deja Vu1 keeps.")
     return None
 
 
@@ -220,8 +251,9 @@ def one_motion_at_a_time(printer_id, route):
         running = _motion.get(printer_id)
         if running and time.monotonic() - running[1] < 3600:
             seconds = int(time.monotonic() - running[1])
-            raise ControlBusy(f"{LABELS[running[0]]} is still running on this printer ({seconds} s so far). Wait for it to finish, "
-                              "then press again")
+            raise ControlBusy(
+                f"{LABELS[running[0]]} is still running on this printer ({seconds} s so far). Wait "
+                "for it to finish, then press again")
         _motion[printer_id] = (action, time.monotonic())
     try:
         yield
@@ -294,21 +326,30 @@ def bed_advice(state, plate=None, ceiling=None):
     row in Snapmaker's table. Only for the idle printer: while a print runs its file sets the bed.
     """
     plate = plate if plate in PLATES else get_plate((state or {}).get("printer_id"))
-    out = {"plate": plate, "plate_label": PLATES[plate], "plates": PLATES, "source": SOURCE, "heads": [], "suggested_c": None, "range": None,
-           "state": "none", "why": "", "glue": []}
-    loaded = [info.get("filament_material") for _, info in sorted(((state or {}).get("toolheads") or {}).items())
-              if isinstance(info, dict) and info.get("filament_loaded") is not False and info.get("filament_material")]
+    out = {
+        "plate": plate, "plate_label": PLATES[plate], "plates": PLATES, "source": SOURCE,
+        "heads": [], "suggested_c": None, "range": None, "state": "none", "why": "", "glue": []
+    }
+    loaded = [
+        info.get("filament_material")
+        for _, info in sorted(((state or {}).get("toolheads") or {}).items())
+        if isinstance(info, dict) and info.get("filament_loaded") is not False
+        and info.get("filament_material")
+    ]
     # Glue and plate limits from Snapmaker's plate tables, for every plate they cover.
     out["glue"] = plate_advice.advice(plate, loaded)
     if not state or not state.get("state"):
         out["why"] = "Waiting for the printer to answer"
         return out
     if state.get("state") in PRINTING:
-        out.update(state="printing", why="A print is running: its own file sets the bed temperature")
+        out.update(state="printing",
+                   why="A print is running: its own file sets the bed temperature")
         return out
     if plate != TEXTURED:
-        out.update(state="other_plate", why="Deja Vu1 suggests a bed figure for the textured PEI plate only, from Snapmaker's "
-                                            "multi-colour guide. For this plate, use the range in the notes below or its maker's")
+        out.update(
+            state="other_plate",
+            why="Deja Vu1 suggests a bed figure for the textured PEI plate only, from Snapmaker's "
+            "multi-colour guide. For this plate, use the range in the notes below or its maker's")
         return out
     ranges, unknown = [], []
     for head, info in sorted((state.get("toolheads") or {}).items()):
@@ -318,27 +359,44 @@ def bed_advice(state, plate=None, ceiling=None):
         if not material:
             continue
         row = material_row(material)
-        item = {"head": head, "material": material, "row": row, "range": list(BED_TABLE[row]) if row else None}
+        item = {
+            "head": head, "material": material, "row": row,
+            "range": list(BED_TABLE[row]) if row else None
+        }
         out["heads"].append(item)
         (ranges if row else unknown).append(item)
     if not ranges:
-        out["why"] = ("Snapmaker's table has no row for " + ", ".join(sorted({i["material"] for i in unknown})) + "." if unknown
-                      else "The printer does not say which material is loaded, so there is nothing to suggest")
+        out["why"] = (
+            "Snapmaker's table has no row for "
+            + ", ".join(sorted({i["material"] for i in unknown})) + "." if unknown else
+            "The printer does not say which material is loaded, so there is nothing to suggest")
         return out
     low = max(i["range"][0] for i in ranges)
     high = min(i["range"][1] for i in ranges)
     names = ", ".join(sorted({i["row"] for i in ranges}))
     if low > high:
-        out.update(state="conflict", why=("These materials want different bed temperatures (" + "; ".join(
-            f"{i['row']} {i['range'][0]} to {i['range'][1]} °C" for i in sorted(ranges, key=lambda i: i["head"])) +
-            "). Pick the one the first layer needs and set it yourself"))
+        out.update(state="conflict",
+                   why=("These materials want different bed temperatures ("
+                        + "; ".join(f"{i['row']} {i['range'][0]} to {i['range'][1]} °C"
+                                    for i in sorted(ranges, key=lambda i: i["head"]))
+                        + "). Pick the one the first layer needs and set it yourself"))
         return out
     pick = _mid(low, high)
     if ceiling is not None and pick > ceiling:
-        out.update(state="above_limit", why=f"Snapmaker's range for {names} is above this printer's own bed limit of {ceiling:g} °C")
+        out.update(
+            state="above_limit",
+            why=
+            f"Snapmaker's range for {names} is above this printer's own bed limit of {ceiling:g} °C"
+        )
         return out
-    out.update(state="ok", suggested_c=pick, range=[low, high],
-               why=f"Snapmaker's range for {names} on the textured PEI plate is {low} to {high} °C. {pick} °C is the middle of it")
+    out.update(
+        state="ok",
+        suggested_c=pick,
+        range=[low, high],
+        why=f"Snapmaker's range for {names} on the textured PEI plate is {low} to {high} °C. {pick} "
+            "°C is the middle of it",
+    )
     if unknown:
-        out["why"] += ". No row for " + ", ".join(sorted({i["material"] for i in unknown})) + ", so it is left out"
+        out["why"] += ". No row for " + ", ".join(sorted({i["material"] for i in unknown
+                                                          })) + ", so it is left out"
     return out

@@ -240,7 +240,8 @@ class _Grid:
                     score += 3
         dark = sum(map(sum, grid))
         total = n * n
-        steps = (abs(dark * 20 - total * 10) + total - 1) // total - 1   # each 5% away from half dark
+        # each 5% away from half dark
+        steps = (abs(dark * 20 - total * 10) + total - 1) // total - 1
         return score + max(0, steps) * 10
 
 

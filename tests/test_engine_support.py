@@ -44,7 +44,8 @@ class TestAssess(unittest.TestCase):
     def test_the_release_name_and_the_build_name_are_one_engine(self):
         # `--help` says 01.10.01.50; the settings file, which is all a Windows build gives the app, says 2.4.1 (the same download).
         for name in ("2.4.1", "01.10.01.50"):
-            self.assertEqual(support.assess("Snapmaker_Orca", name, "Linux")["level"], "tested", name)
+            self.assertEqual(
+                support.assess("Snapmaker_Orca", name, "Linux")["level"], "tested", name)
         # The Windows engine reads only "2.4.1", and a recorded Windows run of that release makes it tested.
         windows = support.assess("Snapmaker_Orca", "2.4.1", "Windows")
         self.assertEqual(windows["level"], "tested")
@@ -55,7 +56,8 @@ class TestAssess(unittest.TestCase):
         self.assertEqual(mac["level"], "untested")
         self.assertIn("recorded runs are on Linux and Windows", mac["title"])
         self.assertIn("macOS is next", mac["title"])
-        self.assertNotIn("02.08.01.55", mac["title"])                      # not pointed at a different build
+        # not pointed at a different build
+        self.assertNotIn("02.08.01.55", mac["title"])
 
     def test_a_release_with_no_alias_is_still_another_version(self):
         self.assertIn("9.9.9", support.assess("Snapmaker_Orca", "9.9.9", "Windows")["title"])
@@ -66,8 +68,10 @@ class TestAssess(unittest.TestCase):
         self.assertIn("Ready to slice with SomethingElse", result["title"])
 
     def test_the_engine_name_matches_however_it_is_spelled(self):
-        self.assertEqual(support.assess("snapmaker orca", "02.08.01.55", "Linux")["level"], "tested")
-        self.assertEqual(support.assess("SNAPMAKER-ORCA", "02.08.01.55", "Linux")["level"], "tested")
+        self.assertEqual(
+            support.assess("snapmaker orca", "02.08.01.55", "Linux")["level"], "tested")
+        self.assertEqual(
+            support.assess("SNAPMAKER-ORCA", "02.08.01.55", "Linux")["level"], "tested")
 
     def test_every_untested_answer_lists_what_was_tested_and_never_blocks(self):
         result = support.assess("X", "1", "Windows")
@@ -96,8 +100,13 @@ class TestTheListForPeople(unittest.TestCase):
         for row in support.VERIFIED:
             for token in row["evidence"].replace(",", " ").replace(":", " ").split():
                 if token.endswith(".md"):
-                    self.assertTrue(os.path.isfile(os.path.join(HERE, "..", token)) or
-                                    os.path.isfile(os.path.join(HERE, "..", "docs", os.path.basename(token))), token)
+                    self.assertTrue(
+                        os.path.isfile(os.path.join(HERE, "..", token))
+                        or os.path.isfile(
+                            os.path.join(HERE, "..", "docs", os.path.basename(token))
+                        ),
+                        token,
+                    )
 
 
 if __name__ == "__main__":

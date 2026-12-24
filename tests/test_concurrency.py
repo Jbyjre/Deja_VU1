@@ -11,7 +11,8 @@ import threading
 import time
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import file_library     # noqa: E402
 import fleet            # noqa: E402
@@ -85,12 +86,14 @@ class TestQueue(SlowPrinter):
     def test_two_devices_pressing_start_next_start_one_print(self):
         print_queue.add(CUBE, printer_id="u1-workshop")
         print_queue.add(CUBE, printer_id="u1-workshop")
-        a, b = self.run_together(lambda: print_queue.start_next("u1-workshop"),
-                                 lambda: (time.sleep(0.1), print_queue.start_next("u1-workshop"))[1])
+        a, b = self.run_together(
+            lambda: print_queue.start_next("u1-workshop"), lambda:
+            (time.sleep(0.1), print_queue.start_next("u1-workshop"))[1])
         outcomes = sorted(k for r in (a, b) for k in ("started", "busy") if k in r)
         self.assertEqual(outcomes, ["busy", "started"])
         items = print_queue.get("u1-workshop")["items"]
-        self.assertEqual([i["status"] for i in items], ["started", "queued"])   # the second one still waits
+        # the second one still waits
+        self.assertEqual([i["status"] for i in items], ["started", "queued"])
 
     def test_an_item_being_started_cant_be_removed_or_moved(self):
         print_queue.add(CUBE, printer_id="u1-workshop")

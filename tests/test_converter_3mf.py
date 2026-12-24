@@ -71,21 +71,27 @@ class TestConverter(unittest.TestCase):
             converter_3mf.convert(b"not a zip")
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
-            z.writestr("3D/3dmodel.model", '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
-                                           '<metadata name="Application">Cura 5.8</metadata></model>')
+            z.writestr(
+                "3D/3dmodel.model",
+                '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+                '<metadata name="Application">Cura 5.8</metadata></model>')
         with self.assertRaisesRegex(converter_3mf.ConversionError, "are supported"):
             converter_3mf.convert(buf.getvalue())
         # A PrusaSlicer 3MF with no project settings in it is only a model.
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
-            z.writestr("3D/3dmodel.model", '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
-                                           '<metadata name="Application">PrusaSlicer-2.8</metadata></model>')
+            z.writestr(
+                "3D/3dmodel.model",
+                '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+                '<metadata name="Application">PrusaSlicer-2.8</metadata></model>')
         with self.assertRaisesRegex(converter_3mf.ConversionError, "only contains the model"):
             converter_3mf.convert(buf.getvalue())
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
-            z.writestr("3D/3dmodel.model", '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
-                                           '<metadata name="Application">BambuStudio-01.10</metadata></model>')
+            z.writestr(
+                "3D/3dmodel.model",
+                '<model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+                '<metadata name="Application">BambuStudio-01.10</metadata></model>')
         with self.assertRaisesRegex(converter_3mf.ConversionError, "only contains the model"):
             converter_3mf.convert(buf.getvalue())
 
@@ -159,16 +165,20 @@ class TestPlates(unittest.TestCase):
         self.assertAlmostEqual(after[2][9] - after[1][9], before[2][9] - before[1][9], places=6)
 
     def test_a_plate_that_cant_be_matched_up_is_left_alone(self):
-        data = _rebuild(sample_files.bambu_multiplate_project(), {
-            "Metadata/model_settings.config":
-                lambda s: s.replace('<metadata key="object_id" value="3"/>', '<metadata key="object_id" value="99"/>')})
+        data = _rebuild(
+            sample_files.bambu_multiplate_project(), {
+                "Metadata/model_settings.config": lambda s: s.replace(
+                    '<metadata key="object_id" value="3"/>',
+                    '<metadata key="object_id" value="99"/>')
+            })
         before = dict(_items(data))
         out, report = converter_3mf.convert(data)
         after = dict(_items(out))
         self.assertEqual(report["plates"]["skipped"], ["2"])
         self.assertEqual(after[3], before[3])
         self.assertNotEqual(after[1], before[1])
-        self.assertTrue(any("Plate 2" in w and "left exactly as it was" in w for w in report["warnings"]))
+        self.assertTrue(
+            any("Plate 2" in w and "left exactly as it was" in w for w in report["warnings"]))
 
     def test_the_converted_model_still_parses(self):
         out, _ = converter_3mf.convert(sample_files.bambu_multiplate_project())
@@ -182,10 +192,13 @@ class TestPlates(unittest.TestCase):
         self.assertEqual(report["plates"]["count"], 0)
 
     def test_a_bigger_bed_is_warned_about(self):
-        data = _rebuild(sample_files.bambu_multiplate_project(), {
-            "Metadata/project_settings.config":
-                lambda s: s.replace('"256x0"', '"350x0"').replace('"256x256"', '"350x320"').replace('"0x256"', '"0x320"'),
-            "3D/3dmodel.model": lambda s: s.replace(" 158.0000 128.0000 0", " 330.0000 128.0000 0")})
+        data = _rebuild(
+            sample_files.bambu_multiplate_project(), {
+                "Metadata/project_settings.config": lambda s: s.replace('"256x0"', '"350x0"').
+                replace('"256x256"', '"350x320"').replace('"0x256"', '"0x320"'),
+                "3D/3dmodel.model": lambda s: s.replace(" 158.0000 128.0000 0",
+                                                        " 330.0000 128.0000 0")
+            })
         _, report = converter_3mf.convert(data)
         self.assertTrue(any("outside the U1" in w for w in report["warnings"]), report["warnings"])
 
@@ -200,7 +213,8 @@ class TestErrors(unittest.TestCase):
         cases = [b"not a zip"]
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
-            z.writestr("3D/3dmodel.model", '<model><metadata name="Application">Cura 5.8</metadata></model>')
+            z.writestr("3D/3dmodel.model",
+                       '<model><metadata name="Application">Cura 5.8</metadata></model>')
         cases.append(buf.getvalue())
         out, _ = converter_3mf.convert(sample_files.bambu_style_project())
         cases.append(out)

@@ -6,12 +6,14 @@ import threading
 
 DEFAULTS = {
     "look": "enhanced", "sleep_minutes": 5, "brightness": 0.8, "moonraker": "http://127.0.0.1:7125",
-    "phone_port": 8000, "fb": "/dev/fb0", "touch": "/dev/input/event0", "swap_xy": False, "invert_x": False,
-    "invert_y": False, "gcode_dir": "/home/lava/printer_data/gcodes", "history": [],
-    "looks_shown": None, "night_look": None, "night_from": 22, "night_to": 7, "swap": None, "fixes": {},
-    "moonraker_key": "", "animations": "on", "sound": "on", "volume": 0.6, "quiet_at_night": True,
-    "tap_sound": False, "glance": True, "tweaks": {}, "muted_events": [], "flash_light": False, "queue": [],
-    "note": None, "welcomed": False, "phrases": True, "live_minutes": 2, "live_view": "corner", "live_style": "case", "live_spin": False,
+    "phone_port": 8000, "fb": "/dev/fb0", "touch": "/dev/input/event0", "swap_xy": False,
+    "invert_x": False, "invert_y": False, "gcode_dir": "/home/lava/printer_data/gcodes",
+    "history": [], "looks_shown": None, "night_look": None, "night_from": 22, "night_to": 7,
+    "swap": None, "fixes": {}, "moonraker_key": "", "animations": "on", "sound": "on",
+    "volume": 0.6, "quiet_at_night": True, "tap_sound": False, "glance": True, "tweaks": {},
+    "muted_events": [], "flash_light": False, "queue": [], "note": None, "welcomed": False,
+    "phrases": True, "live_minutes": 2, "live_view": "corner", "live_style": "case",
+    "live_spin": False,
 }
 
 

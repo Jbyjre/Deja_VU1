@@ -62,27 +62,32 @@ import timelapse
 import update_hold
 import watch_only
 from ai_assistant_part1 import (  # noqa: F401  (callers use these names from here)
-    CHARS_PER_TOKEN, DEFAULT_MODE, HIGH_STAKES, JUMPS, LIMITS, MAX_ACTIONS, MAX_MODEL_BYTES, MAX_RESULT,
-    MAX_ROUNDS, MAX_SAVED_CHATS, MAX_TEXT, MAX_THREADS, MODES, OLD_PLACES, PLACES, Refused, SLICE_WAIT_S,
-    STATE_CHARS, TALK, HINTS, JOBS, JOBS_FOR_CHAT, WATCH_CONFIRM_S, WATCH_DEFAULT_LOOKS, WATCH_LOOKS, WATCH_MINUTES, WATCH_SENSITIVITY, _CHATS_DIR,
-    _DATA_DIR, _DETAIL, _FILE_TOOLS, _OFFLINE, _SAFE_GCODE, _SETTINGS_PATH, _automation_add, _automation_toggle,
-    _automations, _brief_state, _build_model, _connections, _cool_down, _cut_holes, _demo_now, _edit_model,
-    _explain_error, _extrude, _file_delete, _file_info, _files, _guide_text, _gcode, _job_words, _lib_name, _lock, _logbook_add, _logbook_read,
-    _look, _make_shape, _model_info, _model_name, _money, _move, _move_by, _now, _now_ctx, _nozzle, _op,
-    _open_page, _part_triangles, _placed, _position, _print_settings, _printers, _ring, _save_model, _set_look,
-    _shape, _slice, _slice_status, _slicer_profiles, _snapshot, _start_print, _state, _stem, _suggest_settings,
-    _threads, _timelapse_keep, _timelapses, _tokens, _tool, _tour, _triangles, _ui, _watch, _watch_due,
-    _watch_log, _watch_settings, _watch_system, _watch_verdict, _z_floor, watch_picture,
+    CHARS_PER_TOKEN, DEFAULT_MODE, HIGH_STAKES, JUMPS, LIMITS, MAX_ACTIONS, MAX_MODEL_BYTES,
+    MAX_RESULT, MAX_ROUNDS, MAX_SAVED_CHATS, MAX_TEXT, MAX_THREADS, MODES, OLD_PLACES, PLACES,
+    Refused, SLICE_WAIT_S, STATE_CHARS, TALK, HINTS, JOBS, JOBS_FOR_CHAT, WATCH_CONFIRM_S,
+    WATCH_DEFAULT_LOOKS, WATCH_LOOKS, WATCH_MINUTES, WATCH_SENSITIVITY, _CHATS_DIR, _DATA_DIR,
+    _DETAIL, _FILE_TOOLS, _OFFLINE, _SAFE_GCODE, _SETTINGS_PATH, _automation_add,
+    _automation_toggle, _automations, _brief_state, _build_model, _connections, _cool_down,
+    _cut_holes, _demo_now, _edit_model, _explain_error, _extrude, _file_delete, _file_info, _files,
+    _guide_text, _gcode, _job_words, _lib_name, _lock, _logbook_add, _logbook_read, _look,
+    _make_shape, _model_info, _model_name, _money, _move, _move_by, _now, _now_ctx, _nozzle, _op,
+    _open_page, _part_triangles, _placed, _position, _print_settings, _printers, _ring, _save_model,
+    _set_look, _shape, _slice, _slice_status, _slicer_profiles, _snapshot, _start_print, _state,
+    _stem, _suggest_settings, _threads, _timelapse_keep, _timelapses, _tokens, _tool, _tour,
+    _triangles, _ui, _watch, _watch_due, _watch_log, _watch_settings, _watch_system, _watch_verdict,
+    _z_floor, watch_picture,
 )
 from ai_assistant_part2 import (  # noqa: F401  (callers use these names from here)
-    _ACTION, _GATES, _HEX, _PICTURE, _add, _card, _chat_path, _ctx, _drop_chat_file, _load_chat, _neg, _picture,
-    _results_text, _save_chat, _thread, _touch, chats, clear, parse, reset, stop, view,
+    _ACTION, _GATES, _HEX, _PICTURE, _add, _card, _chat_path, _ctx, _drop_chat_file, _load_chat,
+    _neg, _picture, _results_text, _save_chat, _thread, _touch, chats, clear, parse, reset, stop,
+    view,
 )
 from ai_assistant_part3 import (  # noqa: F401  (callers use these names from here)
-    TOOLS, _NEEDS_PRINTER, _WRITES_PRINTER, _advance, _carry_out, _check_allowed, _count_usage, _label,
-    _needs_yes, _other_ais, _price_row, _print_watch, _run, _settings, _start, _system, _waits_for_a_yes, _watch_ask, _watch_one, budget, chat,
-    decide, estimate, forget, retry, select, signin, status, test, watch_loop, watch_now, watch_once_for_rule,
-    watch_judge, watch_look_picture, watch_rehearse, watch_settings, watch_tick, watch_view,
+    TOOLS, _NEEDS_PRINTER, _WRITES_PRINTER, _advance, _carry_out, _check_allowed, _count_usage,
+    _label, _needs_yes, _other_ais, _price_row, _print_watch, _run, _settings, _start, _system,
+    _waits_for_a_yes, _watch_ask, _watch_one, budget, chat, decide, estimate, forget, retry, select,
+    signin, status, test, watch_loop, watch_now, watch_once_for_rule, watch_judge,
+    watch_look_picture, watch_rehearse, watch_settings, watch_tick, watch_view,
 )
 
 

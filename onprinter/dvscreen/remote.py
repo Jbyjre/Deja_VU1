@@ -32,13 +32,15 @@ DB_NAMESPACE = "dejavu1"
 LOOKS_EVERY_S = 10.0    # the looks the computer keeps for the screen are read this often
 LOOK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.json$")
 LOOK_MAX_BYTES = 64 * 1024
-FROM_DB = ".from-printer-database.json"   # which files in looks/ came from the database, so a removed one goes
+# which files in looks/ came from the database, so a removed one goes
+FROM_DB = ".from-printer-database.json"
 
 
 def logs_folder(config_dir, roots=None):
     """Where Moonraker's logs root is. Moonraker's own list of roots wins; otherwise the folder next to the config one."""
     for row in roots or []:
-        if isinstance(row, dict) and row.get("name") == "logs" and isinstance(row.get("path"), str) and row["path"]:
+        if (isinstance(row, dict) and row.get("name") == "logs"
+                and isinstance(row.get("path"), str) and row["path"]):
             return row["path"]
     return os.path.join(os.path.dirname(os.path.abspath(config_dir)), "logs")
 
@@ -68,7 +70,8 @@ class Remote:
         self.player = None          # the computer's video offer (tube.offer_from checks it)
         self.video = None           # a video sent from the computer, until the screen takes it
         self.video_seen = None      # the last one that was there at start-up or was taken
-        self.trouble = None         # where a surprise is written down (safety.Trouble), set by the program
+        # where a surprise is written down (safety.Trouble), set by the program
+        self.trouble = None
 
     # -- the database: read on a thread of its own, so a slow Moonraker never holds up drawing --------------------------
     def attach(self, client, looks_dir=None, start=True):
@@ -86,7 +89,8 @@ class Remote:
         while not self.db_stop.is_set():
             try:
                 self.db_step(self.clock())
-            except Exception as exc:        # a bad answer must never end the thread that reads the computer's asks
+            # a bad answer must never end the thread that reads the computer's asks
+            except Exception as exc:
                 if self.trouble is not None:
                     self.trouble.note("reading the computer's asks", exc)
             self.db_stop.wait(POLL_S)
@@ -96,7 +100,8 @@ class Remote:
         if client is None or not hasattr(client, "db_get"):
             return
         found, ask = client.db_get(DB_NAMESPACE, "remote")
-        if found is not None:                          # None means Moonraker didn't answer: keep what we had
+        # None means Moonraker didn't answer: keep what we had
+        if found is not None:
             self.db_ask = ask if isinstance(ask, dict) else None
             self.db_read = True
         if self.looks_dir and now - self.looks_at >= LOOKS_EVERY_S:
@@ -110,9 +115,13 @@ class Remote:
             sent = sent if isinstance(sent, dict) else {}
             sent_id = str(sent.get("id") or "")[:64]
             if self.video_seen is not None and sent_id and sent_id != self.video_seen:
-                new = {"v": str(sent.get("v") or "")[:20], "title": str(sent.get("title") or "")[:120]}
-                self.player_at = now - LOOKS_EVERY_S          # read where to get it before saying it is here
-            self.video_seen = sent_id                         # whatever was waiting at start-up is not a new one
+                new = {
+                    "v": str(sent.get("v") or "")[:20], "title": str(sent.get("title") or "")[:120]
+                }
+                # read where to get it before saying it is here
+                self.player_at = now - LOOKS_EVERY_S
+            # whatever was waiting at start-up is not a new one
+            self.video_seen = sent_id
         if now - getattr(self, "player_at", -LOOKS_EVERY_S) >= LOOKS_EVERY_S:
             # Where Deja Vu1 on the computer sends error-code videos to this screen (tube.py), every 10 s.
             self.player_at = now
@@ -165,7 +174,8 @@ class Remote:
                 except OSError:
                     pass
         try:
-            _write(os.path.join(self.looks_dir, FROM_DB), json.dumps(sorted(now_names)).encode("utf-8"))
+            _write(os.path.join(self.looks_dir, FROM_DB),
+                   json.dumps(sorted(now_names)).encode("utf-8"))
         except OSError:
             pass
         return sorted(now_names)
@@ -177,7 +187,8 @@ class Remote:
         ask = self.db_ask or {}
         ask_id = str(ask.get("id") or "")[:64]
         if getattr(self, "db_seen", None) is None:
-            self.db_seen = ask_id                      # whatever was waiting at start-up is not a new ask
+            # whatever was waiting at start-up is not a new ask
+            self.db_seen = ask_id
             return None, True
         if not ask_id or ask_id == self.db_seen:
             return None, True
@@ -260,11 +271,15 @@ class Remote:
             return False
         self.beat += 1
         note = dict(info or {})
-        note.update({"beat": self.beat, "frames": self.frames, "live_left_s": int(max(0, self.live_until - now)),
-                     "picture_age_s": round(now - self.last_frame, 1) if self.frames else None})
+        note.update({
+            "beat": self.beat, "frames": self.frames,
+            "live_left_s": int(max(0, self.live_until - now)),
+            "picture_age_s": round(now - self.last_frame, 1) if self.frames else None
+        })
         try:
             os.makedirs(self.logs_dir, exist_ok=True)
-            _write(os.path.join(self.logs_dir, NOTE), json.dumps(note, separators=(",", ":")).encode("utf-8"))
+            _write(os.path.join(self.logs_dir, NOTE),
+                   json.dumps(note, separators=(",", ":")).encode("utf-8"))
         except OSError:
             return False
         self.last_note = now
@@ -275,7 +290,8 @@ def choices(app):
     """The looks a person can pick from the computer, in the screen's own order, then their own ones."""
     from dvscreen import looks as looks_mod
     have = getattr(app, "looks", {}) or {}
-    keys = [k for k in looks_mod.ORDER if k in have] + sorted(k for k in have if k.startswith("custom-"))
+    keys = [k for k in looks_mod.ORDER if k in have] + sorted(
+        k for k in have if k.startswith("custom-"))
     return [{"key": k, "label": str(have[k].get("label") or k)[:40]} for k in keys]
 
 
@@ -290,7 +306,8 @@ def use_look(app, key):
         return False
     inbox = getattr(app, "look_inbox", None)
     if isinstance(inbox, list) and key in inbox:
-        inbox.remove(key)                 # asked for by name from the computer: no need to ask again on the screen
+        # asked for by name from the computer: no need to ask again on the screen
+        inbox.remove(key)
     if getattr(app, "overlay", None) == "new_look" and getattr(app, "overlay_arg", None) == key:
         app.overlay = None
     app.settings.set("look", key)
@@ -302,6 +319,8 @@ def use_look(app, key):
 def info(app, asleep):
     """What the note tells the computer about the screen right now."""
     showing = app.look_key() if hasattr(app, "look_key") else app.settings.get("look")
-    return {"look": app.settings.get("look"), "showing": showing, "page": getattr(app, "page", None),
-            "overlay": getattr(app, "overlay", None), "asleep": bool(asleep), "w": app.w, "h": app.h,
-            "looks": choices(app), "version": getattr(app, "version", None)}
+    return {
+        "look": app.settings.get("look"), "showing": showing, "page": getattr(app, "page", None),
+        "overlay": getattr(app, "overlay", None), "asleep": bool(asleep), "w": app.w, "h": app.h,
+        "looks": choices(app), "version": getattr(app, "version", None)
+    }

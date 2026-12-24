@@ -42,20 +42,28 @@ MAX_WALL_POINTS = 160000
 MAX_FILL_POINTS = 60000
 MAX_SUPPORT_POINTS = 60000
 MAX_TOWER_POINTS = 50000
-INLINE_FILE_BYTES = 32 * 1024 * 1024     # a printer's file up to this size is read in one request; a bigger one by a background job
+# a printer's file up to this size is read in one request; a bigger one by a background job
+INLINE_FILE_BYTES = 32 * 1024 * 1024
 MAX_STREAM_BYTES = 8 * 1024 ** 3         # past this a file is not read at all (the reason says so)
-WORK_FACTOR = 8                          # a streamed read keeps at most this many times a kind's budget while it reads
-LOOSEST = 2.5 ** 3                       # the loosest tolerance a kind is thinned to, as a multiple of its first (three steps of 2.5)
-MAX_LAYER_STEP = 64                      # a kind too big at the loosest tolerance keeps every 2nd, 4th ... up to every 64th layer
-RUN_MERGE_FACTOR = 4                     # ... and this many times MAX_EXTRUSION_RUNS stretches of extrusion
-MAX_TRACK_POINTS = 30000          # nozzle keyframes kept for the twin's G-code sync (up to twice this)
+# a streamed read keeps at most this many times a kind's budget while it reads
+WORK_FACTOR = 8
+# the loosest tolerance a kind is thinned to, as a multiple of its first (three steps of 2.5)
+LOOSEST = 2.5 ** 3
+# a kind too big at the loosest tolerance keeps every 2nd, 4th ... up to every 64th layer
+MAX_LAYER_STEP = 64
+# ... and this many times MAX_EXTRUSION_RUNS stretches of extrusion
+RUN_MERGE_FACTOR = 4
+# nozzle keyframes kept for the twin's G-code sync (up to twice this)
+MAX_TRACK_POINTS = 30000
 MAX_EXTRUSION_RUNS = 40000        # stretches of extrusion kept for the twin's nozzle glow
-RETRY_SECONDS = 5                 # how soon the browser should ask again after a read that may work later
+# how soon the browser should ask again after a read that may work later
+RETRY_SECONDS = 5
 _UNIT = 100                      # coordinates are sent as hundredths of a millimetre
 
 # Orca/Bambu/Snapmaker ("Outer wall"), PrusaSlicer ("External perimeter")
 # and Cura (";TYPE:WALL-OUTER", ";TYPE:SKIN": CuraEngine gcodeExport.cpp).
-_WALL_FEATURES = ("outer wall", "external perimeter", "overhang wall", "overhang perimeter", "wall-outer")
+_WALL_FEATURES = ("outer wall", "external perimeter", "overhang wall", "overhang perimeter",
+                  "wall-outer")
 _FILL_FEATURES = ("top surface", "top solid infill", "solid infill", "ironing", "skin")
 # Orca ("Support", "Support interface", "Support transition"), PrusaSlicer ("Support material", "Support material interface"),
 # Cura (";TYPE:SUPPORT", "SUPPORT-INTERFACE").
@@ -107,7 +115,8 @@ def _merge_runs(runs, pause):
     return merged
 
 
-MAX_LINE_BYTES = 4 * 1024 * 1024    # a longer line than this is not G-code (a streamed read stops instead of growing without end)
+# a longer line than this is not G-code (a streamed read stops instead of growing without end)
+MAX_LINE_BYTES = 4 * 1024 * 1024
 
 
 def _lines_from_chunks(chunks):
@@ -211,22 +220,31 @@ def build_lines(lines, bounded=False, progress=None):
     t = 0.0                       # nominal seconds since the start of the file
     layer_z = []                  # distinct extrusion heights, in print order
     layer_of = {}                 # rounded z -> index
-    base_tols = {"wall": WALL_TOLERANCE_MM, "fill": WALL_TOLERANCE_MM * 2, "support": WALL_TOLERANCE_MM * 2,
-                 "tower": WALL_TOLERANCE_MM * 2}
-    kept = {kind: preview_store.Kept(base_tols[kind] if bounded else None) for kind in _KEYS}   # flat arrays, not a tuple a point
-    open_path = None              # [tool, kind, layer, object, [(x, y, t), ...]]: the path being drawn, stored when the next begins
+    base_tols = {
+        "wall": WALL_TOLERANCE_MM, "fill": WALL_TOLERANCE_MM * 2, "support": WALL_TOLERANCE_MM * 2,
+        "tower": WALL_TOLERANCE_MM * 2
+    }
+    # flat arrays, not a tuple a point
+    kept = {kind: preview_store.Kept(base_tols[kind] if bounded else None) for kind in _KEYS}
+    # [tool, kind, layer, object, [(x, y, t), ...]]: the path being drawn, stored when the next
+    # begins
+    open_path = None
     squeezed = False              # a bounded read had to thin or drop what it held
-    dropped = set()               # kinds a bounded read gave up on: they could only end over their budget
+    # kinds a bounded read gave up on: they could only end over their budget
+    dropped = set()
     run_pause = 0.03              # extrusion stretches closer than this (seconds) are one
-    objects = []                  # object names, from EXCLUDE_OBJECT_START (upper-cased, as Klipper does)
+    # object names, from EXCLUDE_OBJECT_START (upper-cased, as Klipper does)
+    objects = []
     obj = -1
     current = None                # the path being extended
     track = _Track(MAX_TRACK_POINTS)
     tool_marks = []               # [byte, seconds, tool] at each tool change
     first_extrusion = None
     runs = []                     # [start s, end s] of each stretch of extruding moves, any feature
-    used = {}                     # layer index -> {tool: mm of filament}, the prime tower left out (colour_runs)
-    pauses = []                   # [command, last layer index printed before it, line number, Deja Vu1's hand-swap note or None]
+    # layer index -> {tool: mm of filament}, the prime tower left out (colour_runs)
+    used = {}
+    # [command, last layer index printed before it, line number, Deja Vu1's hand-swap note or None]
+    pauses = []
     swap_note = None
     tool_changes = 0
     last_layer = -1
@@ -259,7 +277,10 @@ def build_lines(lines, bounded=False, progress=None):
         if bounded:
             # Applied as the file goes by: a kind may hold WORK_FACTOR times its budget while it reads (its top surfaces, which are
             # all or nothing, only their budget), then is squeezed.
-            budget = {"wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS, "tower": MAX_TOWER_POINTS}[kind]
+            budget = {
+                "wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS,
+                "tower": MAX_TOWER_POINTS
+            }[kind]
             limit = budget if kind == "fill" else budget * WORK_FACTOR
             if kept[kind].points > limit:
                 squeeze(kind, limit)
@@ -288,7 +309,8 @@ def build_lines(lines, bounded=False, progress=None):
                 any_tags = True
                 current = None
             elif low.startswith(colour_runs.SWAP_NOTE):
-                swap_note = low                    # The line Deja Vu1 writes above a hand-swap pause says what to swap
+                # The line Deja Vu1 writes above a hand-swap pause says what to swap
+                swap_note = low
             continue
         cmd, params, _line = gcode_tools.klipper_command(raw)
         if not cmd:
@@ -327,7 +349,8 @@ def build_lines(lines, bounded=False, progress=None):
                 arc = gcode_tools._arc_points(pos, end, i, j, cmd == "G2")
                 dist = gcode_tools._path_length(pos, arc)
             else:
-                dist = math.sqrt((end["X"] - pos["X"]) ** 2 + (end["Y"] - pos["Y"]) ** 2 + (end["Z"] - pos["Z"]) ** 2)
+                dist = math.sqrt((end["X"] - pos["X"])**2 + (end["Y"] - pos["Y"])**2
+                                 + (end["Z"] - pos["Z"])**2)
             if dist < 1e-9:
                 dist = abs(de)
             t0 = t
@@ -339,7 +362,8 @@ def build_lines(lines, bounded=False, progress=None):
                     runs[-1][1] = t
                 else:
                     runs.append([t0, t])
-                    if bounded and len(runs) > RUN_MERGE_FACTOR * MAX_EXTRUSION_RUNS and run_pause < 60:
+                    if (bounded and len(runs) > RUN_MERGE_FACTOR * MAX_EXTRUSION_RUNS
+                            and run_pause < 60):
                         run_pause *= 2
                         runs = _merge_runs(runs, run_pause)
                 kind = _feature_kind(feature)
@@ -355,8 +379,9 @@ def build_lines(lines, bounded=False, progress=None):
                     else:
                         pts = [(end["X"], end["Y"], t)]
                     li = last_layer
-                    if (current is None or current[0] != tool or current[1] != keep or current[2] != li
-                            or current[3] != obj or current[4][-1][:2] != (pos["X"], pos["Y"])):
+                    if (current is None or current[0] != tool or current[1] != keep
+                            or current[2] != li or current[3] != obj
+                            or current[4][-1][:2] != (pos["X"], pos["Y"])):
                         if open_path is not None:
                             store(open_path)
                         current = open_path = [tool, keep, li, obj, [(pos["X"], pos["Y"], t0)]]
@@ -406,16 +431,26 @@ def build_lines(lines, bounded=False, progress=None):
     order = sorted(range(len(layer_z)), key=lambda i: layer_z[i])
     remap = {old: new for new, old in enumerate(order)}
     zs = [layer_z[i] for i in order]
-    layers = [{"z": z, "h": round(z - (zs[k - 1] if k else 0.0), 3) or 0.2} for k, z in enumerate(zs)]
+    layers = [{"z": z, "h": round(z - (zs[k - 1] if k else 0.0), 3) or 0.2}
+              for k, z in enumerate(zs)]
 
-    result = {"layers": layers, "tools": {}, "objects": objects, "tagged": any_tags, "simplified": False}
+    result = {
+        "layers": layers, "tools": {}, "objects": objects, "tagged": any_tags, "simplified": False
+    }
     result["colour"] = colour_runs.summarise(
         zs, {remap[i]: tally for i, tally in used.items()},
         # byte: where in the file the printer reaches it (Klipper's file_position); at_s: the file's own seconds to it.
-        [dict({"command": c, "after_layer": remap[i] + 1 if i >= 0 else 0, "line": n, "byte": b, "at_s": round(ts, 1)},
-              **colour_runs.swap_fields(note))
-         for c, i, n, note, b, ts in pauses], tool_changes)
-    budgets = {"wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS, "tower": MAX_TOWER_POINTS}
+        [
+            dict(
+                {
+                    "command": c, "after_layer": remap[i] + 1 if i >= 0 else 0, "line": n,
+                    "byte": b, "at_s": round(ts, 1)
+                }, **colour_runs.swap_fields(note)) for c, i, n, note, b, ts in pauses
+        ], tool_changes)
+    budgets = {
+        "wall": MAX_WALL_POINTS, "fill": MAX_FILL_POINTS, "support": MAX_SUPPORT_POINTS,
+        "tower": MAX_TOWER_POINTS
+    }
     # A wall keeps its fine tolerance, every other kind is allowed twice as much. Over its budget a wall, a support and a tower are
     # thinned further (up to four times); top surfaces are all or nothing.
     tols = {kind: max(base_tols[kind], kept[kind].tol or 0.0) for kind in budgets}
@@ -439,11 +474,13 @@ def build_lines(lines, bounded=False, progress=None):
             key = _KEYS[kind]
             for tl, li, oi, pts in store_k.paths():
                 # A path already thinned this far (a bounded read does it as the path arrives) is not thinned again.
-                thin = pts if store_k.tol is not None and tols[kind] <= store_k.tol else _thin(pts, tols[kind])
+                thin = (pts if store_k.tol is not None and tols[kind] <= store_k.tol else _thin(
+                    pts, tols[kind]))
                 if len(thin) < 2:
                     continue
                 counts[kind] += len(thin)
-                entry = tools.setdefault(f"T{tl}", {"walls": [], "fill": [], "walls_t": [], "fill_t": []})
+                entry = tools.setdefault(f"T{tl}",
+                                         {"walls": [], "fill": [], "walls_t": [], "fill_t": []})
                 # [layer, object, x0, y0, then each next point as a step from the one before]
                 flat = [remap[li], oi]
                 times = []
@@ -462,7 +499,8 @@ def build_lines(lines, bounded=False, progress=None):
         result["simplified"] = True
         for kind in over:
             if kind == "fill" or attempt >= 3:
-                left_out.add(kind)             # thinning would not save it: leave this kind out whole
+                # thinning would not save it: leave this kind out whole
+                left_out.add(kind)
             else:
                 tols[kind] *= 2.5
         if attempt == 4:                       # the last pass only counts what is left
@@ -491,10 +529,12 @@ def build_lines(lines, bounded=False, progress=None):
         ix, iy, iz = int(round(x * _UNIT)), int(round(y * _UNIT)), int(round(z * _UNIT))
         flat += [ib - pb, it - pt, ix - px, iy - py, iz - pz]
         pb, pt, px, py, pz = ib, it, ix, iy, iz
-    result["timeline"] = {"bytes": max(0, offset - 1), "seconds": round(t, 2), "track": flat,
-                          "keyframes": len(track.rows), "step_s": track.step, "tools": tool_marks,
-                          "first_extrusion_s": round(first_extrusion, 2) if first_extrusion is not None else None,
-                          "extrusion": _extrusion_runs(runs), "nominal": True}
+    result["timeline"] = {
+        "bytes": max(0, offset - 1), "seconds": round(t, 2), "track": flat,
+        "keyframes": len(track.rows), "step_s": track.step, "tools": tool_marks,
+        "first_extrusion_s": round(first_extrusion, 2) if first_extrusion is not None else None,
+        "extrusion": _extrusion_runs(runs), "nominal": True
+    }
     return result
 
 
@@ -541,7 +581,8 @@ def for_stream(name, chunks, source, version, progress=None):
 
         def lines():
             for raw in _lines_from_chunks(chunks):
-                if raw[:1] == ";" and "=" in raw and len(colour_lines) < 40 and "colo" in raw[:40].lower():
+                if (raw[:1] == ";" and "=" in raw and len(colour_lines) < 40
+                        and "colo" in raw[:40].lower()):
                     colour_lines.append(raw)
                 yield raw
 
@@ -576,10 +617,14 @@ def for_library(name, allow_sample=False):
     try:
         path = file_library._path(name)
         st = os.stat(path)
-        return {**for_file(name, _library_text(name), "library", (st.st_size, st.st_mtime_ns)), "file": name}
+        return {
+            **for_file(name, _library_text(name), "library", (st.st_size, st.st_mtime_ns)),
+            "file": name,
+        }
     except (ValueError, OSError, LookupError):
         pass
-    if allow_sample and str(name).lower().endswith(".gcode") and (name in sample_files.SAMPLES or name in sample_files.LEGACY):
+    if (allow_sample and str(name).lower().endswith(".gcode")
+            and (name in sample_files.SAMPLES or name in sample_files.LEGACY)):
         text = sample_files.build(name).decode("utf-8")
         return {**for_file(name, text, "sample", len(text)), "file": name}
     return {"file": name, "reason": f"{name} isn't in Files any more, so its layers can't be drawn"}
@@ -592,7 +637,10 @@ def colours(name):
     """
     got = for_library(str(name or ""), allow_sample=True)
     if got.get("reason") or not got.get("colour"):
-        return {"file": got.get("file", name), "reason": got.get("reason") or "No colours could be read from this file"}
+        return {
+            "file": got.get("file", name), "reason": got.get("reason")
+            or "No colours could be read from this file"
+        }
     return {"file": got["file"], "colour": got["colour"], "words": colour_runs.words(got["colour"])}
 
 
@@ -632,7 +680,8 @@ def for_current(file=None):
             if hit is not None and version != (None, None):
                 print_eta.remember(printer_id, name, hit)
                 return {**hit, "file": name, "source": source}
-            size = version[0] if isinstance(version[0], int) and not isinstance(version[0], bool) else None
+            size = (version[0]
+                    if isinstance(version[0], int) and not isinstance(version[0], bool) else None)
             if size is None or size > INLINE_FILE_BYTES:
                 # A big file (or one whose size the printer did not say) is read in pieces by a background job, which reports
                 # its progress until the layers are ready (preview_reader.py); the browser keeps asking.
@@ -640,7 +689,8 @@ def for_current(file=None):
                 return preview_reader.answer(printer_id, name, version, size)
             data = mock_moonraker.fetch_gcode(name, INLINE_FILE_BYTES * 2)
             out = for_file(name, data.decode("utf-8", "surrogateescape"), source, version)
-            print_eta.remember(printer_id, name, out)      # the time-left estimate follows the file's own time, not just its bytes
+            # the time-left estimate follows the file's own time, not just its bytes
+            print_eta.remember(printer_id, name, out)
             return out
         except (mock_moonraker.PrinterCommandError, OSError, ValueError) as exc:
             reason = str(exc)
@@ -650,13 +700,16 @@ def for_current(file=None):
             out = for_file(name, _library_text(name), "library", (st.st_size, st.st_mtime_ns))
             if mock_moonraker.is_real(printer_id):
                 print_eta.remember(printer_id, name, out)
-            out["note"] = ("Drawn from this dashboard's copy of the file: the printer's own copy could "
-                           f"not be read ({reason})")
+            out["note"] = (
+                "Drawn from this dashboard's copy of the file: the printer's own copy could "
+                f"not be read ({reason})")
             return out
         except (ValueError, OSError, LookupError):
             # The printer may answer in a moment (it was busy, or still reading the file): say when to ask again.
-            return {"file": name, "reason": f"The printer's copy of {name} could not be read: {reason}",
-                    "retry_s": RETRY_SECONDS}
+            return {
+                "file": name, "reason": f"The printer's copy of {name} could not be read: {reason}",
+                "retry_s": RETRY_SECONDS
+            }
 
     try:
         path = file_library._path(name)
@@ -668,4 +721,6 @@ def for_current(file=None):
         if name.lower().endswith(".gcode"):
             text = sample_files.build(name).decode("utf-8")
             return for_file(name, text, "sample", len(text))
-    return {"file": name, "reason": f"{name} isn't in the file library, so its layers can't be drawn"}
+    return {
+        "file": name, "reason": f"{name} isn't in the file library, so its layers can't be drawn"
+    }

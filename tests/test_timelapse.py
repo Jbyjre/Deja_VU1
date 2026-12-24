@@ -23,7 +23,10 @@ class TestTimelapse(unittest.TestCase):
 
     def test_frames_every_n_layers(self):
         session = timelapse.begin("u1-workshop", "cube.gcode", "simulated")
-        stored = [timelapse.maybe_capture("u1-workshop", layer, b"<svg/>", "svg") for layer in range(1, 11)]
+        stored = [
+            timelapse.maybe_capture("u1-workshop", layer, b"<svg/>", "svg")
+            for layer in range(1, 11)
+        ]
         self.assertEqual(sum(stored), 5)
         timelapse.finish("u1-workshop")
         self.assertEqual(len(timelapse.frames("u1-workshop", session)), 5)
@@ -36,7 +39,10 @@ class TestTimelapse(unittest.TestCase):
             timelapse.frames("u1-workshop", "../../etc")
 
     def test_simulated_frames_say_so(self):
-        state = {"layer": {"current": 5, "total": 50}, "toolheads": {}, "toolhead_position": [135, 135, 1]}
+        state = {
+            "layer": {"current": 5, "total": 50}, "toolheads": {},
+            "toolhead_position": [135, 135, 1]
+        }
         self.assertIn(b"SIMULATED FRAME", timelapse.simulated_frame(state, {}))
 
     def test_old_sessions_are_pruned(self):
@@ -87,7 +93,8 @@ class TestFramesByTimeAsWellAsByLayer(unittest.TestCase):
         self.assertTrue(timelapse.request_camera(self.PID, None))
         self.settle()
         self.assertEqual(self.frames(), 1)
-        self.assertFalse(timelapse.request_camera(self.PID, None))            # and the clock starts again
+        # and the clock starts again
+        self.assertFalse(timelapse.request_camera(self.PID, None))
 
     def test_a_layer_that_jumped_ahead_does_not_stop_the_frames(self):
         # The lift at a tool change read as layer 26; the real layers 3, 4, 5 never count as new against it.
@@ -98,8 +105,10 @@ class TestFramesByTimeAsWellAsByLayer(unittest.TestCase):
         self.settle()
         self.assertEqual(self.frames(), 2)
         meta = storage.load_json(timelapse._meta_path(self.PID, self.session), {})
-        self.assertEqual(meta["last_layer"], 5)                                # the frame by time puts the mark back on the real layer
-        self.assertTrue(timelapse.request_camera(self.PID, 7))                 # so the layers count again from there
+        # the frame by time puts the mark back on the real layer
+        self.assertEqual(meta["last_layer"], 5)
+        # so the layers count again from there
+        self.assertTrue(timelapse.request_camera(self.PID, 7))
         self.settle()
         self.assertEqual(self.frames(), 3)
 

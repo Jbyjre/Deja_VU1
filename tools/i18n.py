@@ -43,7 +43,9 @@ import i18n_scan  # noqa: E402
 
 
 def _tool(name):
-    spec = importlib.util.spec_from_file_location(name + "_tool", os.path.join(ROOT, "tools", name + ".py"))
+    spec = importlib.util.spec_from_file_location(
+        name + "_tool", os.path.join(ROOT, "tools", name + ".py")
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -86,7 +88,10 @@ def english():
 
 def known(code):
     if code not in language_codes():
-        raise SystemExit(f"{code} is not in frontend/strings/languages.json. Known: {', '.join(language_codes())}")
+        raise SystemExit(
+            f"{code} is not in frontend/strings/languages.json. Known: "
+            f"{', '.join(language_codes())}"
+        )
     return code
 
 
@@ -111,7 +116,8 @@ def why_not(source, result, keep):
     if pieces(source) != pieces(result):
         found.append("a placeholder, tag, code or link changed")
     for name in keep:
-        if re.search(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", source) and name not in result:
+        if (re.search(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", source)
+                and name not in result):
             found.append(f"{name} was translated but must stay as written")
     if len(result) > 4 * len(source) + 40:
         found.append("far longer than the English")
@@ -145,12 +151,17 @@ def cmd_extract(args):
     gone = [k for k in old if k not in fresh]
     if args.check:
         if added or gone:
-            print(f"frontend/strings/en.json is out of date: {len(added)} new, {len(gone)} gone. Run: python3 tools/i18n.py extract")
+            print(
+                f"frontend/strings/en.json is out of date: {len(added)} new, {len(gone)} gone. Run: "
+                "python3 tools/i18n.py extract")
             return 1
         print(f"frontend/strings/en.json is up to date ({len(fresh)} texts).")
         return 0
     write_json(EN, fresh)
-    print(f"Wrote frontend/strings/en.json: {len(fresh)} texts ({len(added)} new, {len(gone)} gone since the last file).")
+    print(
+        f"Wrote frontend/strings/en.json: {len(fresh)} texts ({len(added)} new, {len(gone)} gone "
+        "since the last file)."
+    )
     for key in added[:15]:
         print(f"  + {fresh[key][:100]}")
     if len(added) > 15:
@@ -162,8 +173,11 @@ def merges_since(sha):
     if not sha:
         return None
     try:
-        out = subprocess.run(["git", "rev-list", "--merges", "--count", sha + "..HEAD"], cwd=ROOT, capture_output=True,
-                             text=True, timeout=20)
+        out = subprocess.run(["git", "rev-list", "--merges", "--count", sha + "..HEAD"],
+                             cwd=ROOT,
+                             capture_output=True,
+                             text=True,
+                             timeout=20)
         return int(out.stdout.strip()) if out.returncode == 0 else None
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
@@ -171,7 +185,9 @@ def merges_since(sha):
 
 def head_sha():
     try:
-        out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=20)
+        out = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, timeout=20
+        )
         return out.stdout.strip() if out.returncode == 0 else None
     except (OSError, subprocess.SubprocessError):
         return None
@@ -184,21 +200,35 @@ def cmd_status(args):
     gone = [k for k in en if k not in fresh]
     glossary = translate.load_glossary(translate.GLOSSARY)
     meta = read_json(META)
-    print(f"English catalogue: {len(en)} texts. Page files now hold {len(fresh)}: {len(new)} not in the catalogue yet, {len(gone)} no longer used."
-          + ("  Run `python3 tools/i18n.py extract` first." if new or gone else ""))
+    print(
+        f"English catalogue: {len(en)} texts. Page files now hold {len(fresh)}: {len(new)} not in "
+        f"the catalogue yet, {len(gone)} no longer used."
+        + ("  Run `python3 tools/i18n.py extract` first." if new or gone else ""))
     since = merges_since(meta.get("baseline"))
     if since is None:
-        print("Merges since the last translation: not known (no baseline recorded, or git is not available).")
+        print(
+            "Merges since the last translation: not known (no baseline recorded, or git is not "
+            "available)."
+        )
     else:
-        print(f"Merges since the last translation: {since}" + (f" (a new round is due after {DUE_AFTER_MERGES})." if since >= DUE_AFTER_MERGES else "."))
-    print(f"{'code':7} {'language':22} {'translated':>10} {'missing':>8} {'refused':>8} {'stale':>6}")
+        print(f"Merges since the last translation: {since}"
+              + (f" (a new round is due after {DUE_AFTER_MERGES})." if since >=
+                 DUE_AFTER_MERGES else "."))
+    print(
+        f"{'code':7} {'language':22} {'translated':>10} {'missing':>8} {'refused':>8} {'stale':>6}")
     for item in languages():
         code = item["code"]
         if not os.path.exists(language_file(code)):
-            print(f"{code:7} {item['name']:22} {'-':>10} {len(en):>8} {'-':>8} {'-':>6}   (no file yet)")
+            print(
+                f"{code:7} {item['name']:22} {'-':>10} {len(en):>8} {'-':>8} {'-':>6}   (no file "
+                "yet)"
+            )
             continue
         good, bad, stale = check_language(code, en, glossary)
-        print(f"{code:7} {item['name']:22} {good:>10} {len(en) - good - len(bad):>8} {len(bad):>8} {len(stale):>6}")
+        print(
+            f"{code:7} {item['name']:22} {good:>10} {len(en) - good - len(bad):>8} {len(bad):>8} "
+            f"{len(stale):>6}"
+        )
     return 0
 
 
@@ -209,26 +239,36 @@ def cmd_todo(args):
     have = read_json(language_file(code))
     where = i18n_scan.scan()
     places = {i18n_scan.key_for(text): files for text, files in where.items()}
-    missing = {k: v for k, v in en.items() if k not in have or why_not(v, have[k], glossary["keep"])}
+    missing = {
+        k: v for k, v in en.items() if k not in have or why_not(v, have[k], glossary["keep"])
+    }
     if args.limit:
         missing = dict(list(missing.items())[:args.limit])
     system = translate._instructions(code, glossary)
     fixed = [name for name in glossary["fixed"] if name not in glossary["chosen"].get(code, {})]
     if fixed:
-        system += ("\nThese screen names must read the same everywhere. Translate each once (put them under \"chosen\" in your answers file), "
-                   "then use exactly that translation inside every sentence that contains the name: " + "; ".join(fixed) + ".")
+        system += (
+            "\nThese screen names must read the same everywhere. Translate each once (put them "
+            "under \"chosen\" in your answers file), then use exactly that translation inside every "
+            "sentence that contains the name: " + "; ".join(fixed) + ".")
     out = {
         "fixed_names": fixed,
         "language": code,
         "language_name": translate.language_name(code),
-        "how": ("Translate every value in `items` into the language above, as the instructions say. Answer with one JSON object "
-                "{key: translation} for the same keys, then run: python3 tools/i18n.py merge " + code + " <your file>. "
-                "Slots such as {0}, {1}, {name}, tags such as <b>, `code`, [[terms]] and links must stay exactly as they are, "
-                "and each must appear once. Keep a text short enough for a button when the English is. "
-                "Where the code glues an English piece onto a word or picks a word for one or many (\"{0} setting{1} changed\", "
-                "where {1} is \"\" or \"s\"; {2} is \"it\" or \"them\"), write a choice slot that names the English piece and "
-                "the words to show for it: {1|=Einstellung|s=Einstellungen}, {2|it=es|them=sie}. One option without \"=\" is "
-                "the default. A choice slot counts as its piece."),
+        "how": (
+            "Translate every value in `items` into the language above, as the instructions say. "
+            "Answer with one JSON object {key: translation} for the same keys, then run: python3 "
+            "tools/i18n.py merge "
+            + code
+            + " <your file>. Slots such as {0}, {1}, {name}, tags such as <b>, `code`, [[terms]] "
+            "and links must stay exactly as they are, and each must appear once. Keep a text "
+            "short enough for a button when the English is. Where the code glues an English piece "
+            "onto a word or picks a word for one or many (\"{0} setting{1} changed\", where {1} "
+            "is \"\" or \"s\"; {2} is \"it\" or \"them\"), write a choice slot that names the "
+            "English piece and the words to show for it: {1|=Einstellung|s=Einstellungen}, "
+            "{2|it=es|them=sie}. One option without \"=\" is the default. A choice slot counts as "
+            "its piece."
+        ),
         "instructions": system,
         "context": {k: places.get(k, [])[:3] for k in missing},
         "items": missing,
@@ -236,7 +276,10 @@ def cmd_todo(args):
     path = args.out or os.path.join(tempfile.gettempdir(), f"dejavu1-todo-{code}.json")
     write_json(path, out)
     chars = sum(len(v) for v in missing.values())
-    print(f"{len(missing)} text(s) to translate into {translate.language_name(code)} (about {chars // 4:,} tokens of English). Wrote {path}")
+    print(
+        f"{len(missing)} text(s) to translate into {translate.language_name(code)} (about "
+        f"{chars // 4:,} tokens of English). Wrote {path}"
+    )
     return 0
 
 
@@ -254,7 +297,8 @@ def cmd_merge(args):
         raise SystemExit("The answers file must be one JSON object: {key: translation}.")
     taken_names = 0
     for name, word in chosen.items():
-        if name in glossary["fixed"] and isinstance(word, str) and word.strip() and "\n" not in word:
+        if (name in glossary["fixed"] and isinstance(word, str) and word.strip()
+                and "\n" not in word):
             glossary["chosen"].setdefault(code, {})[name] = word.strip()
             taken_names += 1
     if taken_names:
@@ -276,8 +320,10 @@ def cmd_merge(args):
     ordered = {k: have[k] for k in en if k in have}
     write_json(language_file(code), ordered)
     refresh_meta(stamp=True)
-    print(f"{code}: stored {taken}, refused {len(refused)}, ignored {unknown} unknown key(s). {len(ordered)} of {len(en)} texts are translated."
-          + (f" Saved {taken_names} screen name(s) to the glossary." if taken_names else ""))
+    print(
+        f"{code}: stored {taken}, refused {len(refused)}, ignored {unknown} unknown key(s). "
+        f"{len(ordered)} of {len(en)} texts are translated."
+        + (f" Saved {taken_names} screen name(s) to the glossary." if taken_names else ""))
     for key, source, why in refused[:25]:
         print(f"  refused {key}: {why}: {source[:80]}")
     if len(refused) > 25:
@@ -303,8 +349,9 @@ def cmd_check(args):
 
 # The letters each language is written in. A translation with letters and none of these is probably still English.
 SCRIPTS = {
-    "ru": "\u0400-\u04ff", "uk": "\u0400-\u04ff", "zh-CN": "\u4e00-\u9fff", "zh-TW": "\u4e00-\u9fff", "ja": "\u3040-\u30ff\u4e00-\u9fff",
-    "ko": "\uac00-\ud7af", "th": "\u0e00-\u0e7f", "hi": "\u0900-\u097f",
+    "ru": "\u0400-\u04ff", "uk": "\u0400-\u04ff", "zh-CN": "\u4e00-\u9fff",
+    "zh-TW": "\u4e00-\u9fff", "ja": "\u3040-\u30ff\u4e00-\u9fff", "ko": "\uac00-\ud7af",
+    "th": "\u0e00-\u0e7f", "hi": "\u0900-\u097f",
 }
 
 
@@ -319,7 +366,8 @@ def cmd_review(args):
     letters = re.compile(r"[^\W\d_]")
     wordy = [p for p in pairs if len(letters.findall(translate.protect(p[1])[0])) >= 3]
     same = [p for p in wordy if p[1] == p[2]]
-    ratio = sorted(((len(v) / max(1, len(e)), k, e, v) for k, e, v in wordy if len(e) >= 6), reverse=True)
+    ratio = sorted(((len(v) / max(1, len(e)), k, e, v) for k, e, v in wordy if len(e) >= 6),
+                   reverse=True)
     print(f"{code} ({translate.language_name(code)}): {len(pairs)} of {len(en)} texts translated.")
     print(f"  identical to the English: {len(same)} (names and units are fine; a sentence is not)")
     for _k, e, _v in same[:8]:
@@ -327,13 +375,18 @@ def cmd_review(args):
     if code in SCRIPTS:
         script = re.compile("[" + SCRIPTS[code] + "]")
         english_looking = [p for p in wordy if p[1] != p[2] and not script.search(p[2])]
-        print(f"  letters but none of the language's own script: {len(english_looking)} (likely still English)")
+        print(
+            f"  letters but none of the language's own script: {len(english_looking)} (likely still "
+            "English)")
         for _k, e, v in english_looking[:8]:
             print(f"    {e[:50]} -> {v[:50]}")
     print("  longest compared with the English (these are the labels that may not fit):")
     for r, _k, e, v in ratio[:8]:
         print(f"    x{r:.1f}  {e[:50]} -> {v[:60]}")
-    print(f"  a sample of {min(args.sample, len(pairs))} to read (seed {args.seed}, so the same reviewer sees the same ones):")
+    print(
+        f"  a sample of {min(args.sample, len(pairs))} to read (seed {args.seed}, so the same "
+        "reviewer sees the same ones):"
+    )
     for _, e, v in random.Random(args.seed).sample(pairs, min(args.sample, len(pairs))):
         print(f"    {e[:70]}\n      {v[:70]}")
     return 0
@@ -371,7 +424,10 @@ def refresh_meta(stamp=False):
 
 def cmd_meta(args):
     meta = refresh_meta(stamp=args.stamp)
-    print(f"meta.json: {meta['strings']} texts, languages: {', '.join(sorted(meta['languages'])) or 'none yet'}.")
+    print(
+        f"meta.json: {meta['strings']} texts, languages: "
+        f"{', '.join(sorted(meta['languages'])) or 'none yet'}."
+    )
     return 0
 
 
@@ -401,11 +457,15 @@ def main(argv=None):
     p.add_argument("--sample", type=int, default=30)
     p.add_argument("--seed", type=int, default=1)
     p = sub.add_parser("meta", help="refresh meta.json")
-    p.add_argument("--stamp", action="store_true", help="also record today and the current commit as the baseline")
+    p.add_argument("--stamp",
+                   action="store_true",
+                   help="also record today and the current commit as the baseline")
     sub.add_parser("languages", help="list the languages")
     args = parser.parse_args(argv)
-    return {"extract": cmd_extract, "status": cmd_status, "todo": cmd_todo, "merge": cmd_merge, "check": cmd_check,
-            "meta": cmd_meta, "languages": cmd_languages, "review": cmd_review}[args.command](args)
+    return {
+        "extract": cmd_extract, "status": cmd_status, "todo": cmd_todo, "merge": cmd_merge,
+        "check": cmd_check, "meta": cmd_meta, "languages": cmd_languages, "review": cmd_review
+    }[args.command](args)
 
 
 if __name__ == "__main__":

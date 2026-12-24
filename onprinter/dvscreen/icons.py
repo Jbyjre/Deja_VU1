@@ -11,15 +11,20 @@ import math
 from . import vec
 from .canvas import mix
 
-NAMES = ("home", "files", "controls", "help", "settings", "heat", "print", "pause", "play", "stop", "check",
-         "warn", "light", "fan", "speaker", "moon", "phone", "spool", "spark", "mix", "layers", "eye", "queue", "note",
-         "palette", "axes", "bell", "sliders", "wifi", "nozzle", "bed", "back", "chev", "chev_down", "badge", "chamber",
-         "camera", "cloud", "cloud_off", "hex", "tray", "pencil", "arrow_up", "arrow_down", "tri_up", "tri_down",
-         "tri_left", "tri_right", "gauge", "bulb", "plus", "minus", "wifi0", "wifi1", "wifi2", "wifi3", "target")
+NAMES = ("home", "files", "controls", "help", "settings", "heat", "print", "pause", "play", "stop",
+         "check", "warn", "light", "fan", "speaker", "moon", "phone", "spool", "spark", "mix",
+         "layers", "eye", "queue", "note", "palette", "axes", "bell", "sliders", "wifi", "nozzle",
+         "bed", "back", "chev", "chev_down", "badge", "chamber", "camera", "cloud", "cloud_off",
+         "hex", "tray", "pencil", "arrow_up", "arrow_down", "tri_up", "tri_down", "tri_left",
+         "tri_right", "gauge", "bulb", "plus", "minus", "wifi0", "wifi1", "wifi2", "wifi3",
+         "target")
 # Icons whose drawing changes with the phase; the rest are drawn once per size and colour and copied.
-MOVING = {"settings": 24, "heat": 24, "print": 32, "fan": 24, "speaker": 16, "spool": 24, "spark": 16, "layers": 24,
-          "light": 16, "warn": 16, "controls": 24, "eye": 24, "queue": 16, "bell": 16, "wifi": 16, "check": 1,
-          "nozzle": 16, "bed": 24, "chamber": 24, "wifi1": 16, "wifi2": 16, "wifi3": 16, "gauge": 24, "bulb": 16}
+MOVING = {
+    "settings": 24, "heat": 24, "print": 32, "fan": 24, "speaker": 16, "spool": 24, "spark": 16,
+    "layers": 24, "light": 16, "warn": 16, "controls": 24, "eye": 24, "queue": 16, "bell": 16,
+    "wifi": 16, "check": 1, "nozzle": 16, "bed": 24, "chamber": 24, "wifi1": 16, "wifi2": 16,
+    "wifi3": 16, "gauge": 24, "bulb": 16
+}
 _MASKS = {}
 TAU = 2 * math.pi
 
@@ -122,7 +127,8 @@ def _home(d, p):
 def _print(d, p):
     # nozzle travelling over a part that grows layer by layer
     nx = 12 + math.sin(p * TAU) * 5
-    d.poly([(nx - 4.5, 3), (nx + 4.5, 3), (nx + 4.5, 7), (nx + 1.6, 10.5), (nx - 1.6, 10.5), (nx - 4.5, 7)])
+    d.poly([(nx - 4.5, 3), (nx + 4.5, 3), (nx + 4.5, 7), (nx + 1.6, 10.5), (nx - 1.6, 10.5),
+            (nx - 4.5, 7)])
     d.line(3, 20.5, 21, 20.5)
     layers = 1 + int(p * 3) % 3 if p else 2
     for i in range(layers):
@@ -157,7 +163,8 @@ def _settings(d, p):
     spin = p * TAU / 8
     for i in range(8):
         a = spin + i * TAU / 8
-        d.line(12 + math.cos(a) * 7.0, 12 + math.sin(a) * 7.0, 12 + math.cos(a) * 8.8, 12 + math.sin(a) * 8.8, 3.8)
+        d.line(12 + math.cos(a) * 7.0, 12 + math.sin(a) * 7.0, 12 + math.cos(a) * 8.8,
+               12 + math.sin(a) * 8.8, 3.8)
     d.ring(12, 12, 6.2, 2.4)
     d.ring(12, 12, 2.6, 2.0)
 
@@ -218,7 +225,8 @@ def _fan(d, p):
             t = j * TAU / 16
             ex, ey = math.cos(t) * 5.0, math.sin(t) * 2.6
             r = a + 0.5
-            pts.append((cx + ex * math.cos(r) - ey * math.sin(r), cy + ex * math.sin(r) + ey * math.cos(r)))
+            pts.append((cx + ex * math.cos(r) - ey * math.sin(r),
+                        cy + ex * math.sin(r) + ey * math.cos(r)))
         d.poly(pts)
     d.disc(12, 12, 2.6)
 
@@ -252,14 +260,15 @@ def _spool(d, p):
     d.ring(12, 12, 2.5, 1.8)
     for i in range(3):
         a = p * TAU + i * TAU / 3
-        d.line(12 + math.cos(a) * 3.6, 12 + math.sin(a) * 3.6, 12 + math.cos(a) * 7.2, 12 + math.sin(a) * 7.2, 1.8)
+        d.line(12 + math.cos(a) * 3.6, 12 + math.sin(a) * 3.6, 12 + math.cos(a) * 7.2,
+               12 + math.sin(a) * 7.2, 1.8)
 
 
 def _spark(d, p):
     k = 1.0 - 0.18 * _ease(p) if p else 1.0
     r, n = 9 * k, 2.2 * k
-    d.poly([(12, 12 - r), (12 + n, 12 - n), (12 + r, 12), (12 + n, 12 + n), (12, 12 + r), (12 - n, 12 + n),
-            (12 - r, 12), (12 - n, 12 - n)])
+    d.poly([(12, 12 - r), (12 + n, 12 - n), (12 + r, 12), (12 + n, 12 + n), (12, 12 + r),
+            (12 - n, 12 + n), (12 - r, 12), (12 - n, 12 - n)])
     d.disc(19, 5, 1.4 * (2 - k))
 
 
@@ -307,7 +316,8 @@ def _note(d, p):
 def _axes(d, p):
     d.ring(12, 12, 6.5)
     d.disc(12, 12, 1.8)
-    for a, b, c2, e in ((12, 2.5, 12, 5.5), (12, 18.5, 12, 21.5), (2.5, 12, 5.5, 12), (18.5, 12, 21.5, 12)):
+    for a, b, c2, e in ((12, 2.5, 12, 5.5), (12, 18.5, 12, 21.5), (2.5, 12, 5.5, 12), (18.5, 12,
+                                                                                       21.5, 12)):
         d.line(a, b, c2, e)
 
 
@@ -315,7 +325,8 @@ def _bell(d, p):
     sw = math.sin(p * TAU) * 0.18 if p else 0.0
     cx = 12 + sw * 6
     d.arc(cx, 11, 6, math.pi, 0)
-    d.lines([(cx - 6, 11), (cx - 6.5, 16.5), (4.5, 17.5), (19.5, 17.5), (cx + 6.5, 16.5), (cx + 6, 11)])
+    d.lines([(cx - 6, 11), (cx - 6.5, 16.5), (4.5, 17.5), (19.5, 17.5), (cx + 6.5, 16.5),
+             (cx + 6, 11)])
     d.arc(12, 19, 2.2, 0, math.pi)
 
 
@@ -598,7 +609,8 @@ def build(cv, cx, plate_y, scale, t, colours, nozzle=True):
         if nozzle_at is None and progress >= 1.0:
             away = _ease_out((t - build_seconds()) / 0.35)
             last = LAYERS - 1
-            end_x = cx + widest * _width(last) / 2 if last % 2 == 0 else cx - widest * _width(last) / 2
+            end_x = (cx + widest * _width(last) / 2 if last % 2 == 0 else cx
+                     - widest * _width(last) / 2)
             nozzle_at = (end_x, top - 26 * s * away)
             fade = away
         elif nozzle_at is None:

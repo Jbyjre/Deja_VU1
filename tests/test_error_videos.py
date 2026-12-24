@@ -38,7 +38,8 @@ class EveryCodeOnThePrinter(unittest.TestCase):
                 videos += 1
                 found = WATCH.match(info["video"])
                 self.assertTrue(found, (code, info["video"]))
-                self.assertIn(found.group(1), t["videos"], "%s: a video the wiki does not link" % code)
+                self.assertIn(found.group(1), t["videos"],
+                              "%s: a video the wiki does not link" % code)
                 self.assertEqual(t["videos"][found.group(1)]["channel"], "Snapmaker")
                 self.assertTrue(info["video_title"], code)
                 self.assertNotIn("search", info, code)
@@ -49,7 +50,8 @@ class EveryCodeOnThePrinter(unittest.TestCase):
         self.assertEqual(videos, 165)
 
     def test_a_code_without_its_own_video_takes_the_first_video_of_its_guide(self):
-        info = errors.explain("0001-0523-0000-0037")   # toolhead maintenance: the care guide holds the video
+        # toolhead maintenance: the care guide holds the video
+        info = errors.explain("0001-0523-0000-0037")
         self.assertEqual(info["video"], "https://www.youtube.com/watch?v=EGfoaHfxalA")
         self.assertEqual(info["video_title"], "U1 Video Guide: Key Components Maintenance")
 
@@ -106,8 +108,10 @@ class ThePhoneSheet(unittest.TestCase):
         app, said = self.drawn("enhanced", [s for s in sim.scenes() if s[0] == "error"][0])
         hit = [h for h in app.hits if h[4] == "phone"]
         self.assertEqual(len(hit), 1)
-        self.assertEqual([k for k, *_ in hit[0][5]], ["video"], "code 0026 has a video and no guide")
-        self.assertIn("Video & help", [s for s, _ in said])      # "Help on phone" when Snapmaker has no video
+        self.assertEqual([k for k, *_ in hit[0][5]], ["video"],
+                         "code 0026 has a video and no guide")
+        # "Help on phone" when Snapmaker has no video
+        self.assertIn("Video & help", [s for s, _ in said])
 
     def test_the_video_and_the_search_sheets_say_what_they_open_in_every_look(self):
         for look in looks.ORDER:
@@ -123,10 +127,13 @@ class ThePhoneSheet(unittest.TestCase):
                     self.assertIn("Find a video on your phone", words, look)
                     self.assertIn("other people's", words, look)
                     self.assertIn("0002-0525-0001-0002", words, look)
-                    self.assertNotIn("search_query", words, "%s: a search address is no use to type" % look)
+                    self.assertNotIn("search_query", words,
+                                     "%s: a search address is no use to type" % look)
                 # nothing written runs under the row of buttons at the bottom
                 buttons = ("Video", "Guide", "Search", "Close")
-                low = [(s, bottom) for s, bottom in said if bottom > 320 - 62 - 2 and s not in buttons]
+                low = [(s, bottom)
+                       for s, bottom in said
+                       if bottom > 320 - 62 - 2 and s not in buttons]
                 self.assertEqual(low, [], "%s / %s" % (look, name))
 
 

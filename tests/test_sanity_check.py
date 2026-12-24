@@ -43,10 +43,15 @@ class TestSanityCheck(unittest.TestCase):
         self.assertGreater(len(result["reasons"]), 0)
 
     def test_optical_observation_does_not_claim_a_file_comparison_or_block_a_print(self):
-        with mock.patch.object(sanity_check.color_check, "check_current_job", return_value={
-                "overall": "sensor_readings", "sensors": [{"status": "reading"}]}), \
-                mock.patch.object(sanity_check.maintenance, "get_status", return_value={"tasks": []}), \
-                mock.patch.object(sanity_check.led_status, "get_all_ring_states", return_value={"rings": []}):
+        with mock.patch.object(
+            sanity_check.color_check,
+            "check_current_job",
+            return_value={"overall": "sensor_readings", "sensors": [{"status": "reading"}]},
+        ), mock.patch.object(
+            sanity_check.maintenance, "get_status", return_value={"tasks": []}
+        ), mock.patch.object(
+            sanity_check.led_status, "get_all_ring_states", return_value={"rings": []}
+        ):
             result = sanity_check.check()
         self.assertTrue(result["colour_measured"])
         self.assertFalse(result["colour_compared"])

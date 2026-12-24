@@ -7,7 +7,8 @@ from . import icons, offline
 
 
 class Offline:
-    offline_since = None       # when the printer stopped answering, on the screen's clock; None while it answers
+    # when the printer stopped answering, on the screen's clock; None while it answers
+    offline_since = None
     poll_now = None            # set by the main loop: asks the printer again at once
 
     def offline_seconds(self):
@@ -24,7 +25,8 @@ class Offline:
     def page_offline(self, cv, x, y, w, h):
         f = self.fonts()
         s = self.state
-        _short, title, text = offline.words(s.get("why"), self.offline_seconds(), s.get("detail") or "")
+        _short, title, text = offline.words(s.get("why"), self.offline_seconds(),
+                                            s.get("detail") or "")
         self.panel(cv, 14, y + 14, w - 28, h - 28)
         tx = 34
         if self.motion() != "off":

@@ -44,5 +44,8 @@ class TestTheHeadSwap(unittest.TestCase):
             self.assertIn(f"PASS  {label}: every control sits inside the dialog", self.out)
 
     def test_closing_without_starting_puts_the_map_back_and_a_start_keeps_it(self):
-        self.assertIn("PASS  flow: closing without starting sends back the map the printer held when it opened", self.out)
+        self.assertIn(
+            "PASS  flow: closing without starting sends back the map the printer held when it "
+            "opened",
+            self.out)
         self.assertIn("PASS  flow: a started print puts nothing back", self.out)

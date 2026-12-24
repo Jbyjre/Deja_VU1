@@ -103,7 +103,8 @@ class Monitor:
         self.pending[self.seq] = slot
         if method.startswith('camera.'):
             params = dict(params, req_id=self.seq)
-        self.ws.send_text(json.dumps({'jsonrpc': '2.0', 'id': self.seq, 'method': method, 'params': params}))
+        self.ws.send_text(
+            json.dumps({'jsonrpc': '2.0', 'id': self.seq, 'method': method, 'params': params}))
         return slot
 
     def _call(self, method, params):
@@ -115,16 +116,19 @@ class Monitor:
         try:
             if method.startswith('camera.'):
                 params = dict(params, req_id=self.seq)
-            self.ws.send_text(json.dumps({'jsonrpc': '2.0', 'id': self.seq, 'method': method, 'params': params}))
+            self.ws.send_text(
+                json.dumps({'jsonrpc': '2.0', 'id': self.seq, 'method': method, 'params': params}))
             if not slot['event'].wait(CALL_SECONDS):
                 raise ValueError('The printer did not answer the camera request. Try reconnecting')
             reply = slot['reply']
             if reply.get('error'):
-                raise ValueError('The built-in camera is unavailable: ' + mc.clean_error(reply['error'].get('message')))
+                raise ValueError('The built-in camera is unavailable: '
+                                 + mc.clean_error(reply['error'].get('message')))
             result = reply.get('result')
             if isinstance(result, dict) and result.get('state') == 'failed':
-                raise ValueError('The built-in camera is unavailable: '
-                                 + mc.clean_error(result.get('message') or 'the printer said it failed'))
+                raise ValueError(
+                    'The built-in camera is unavailable: '
+                    + mc.clean_error(result.get('message') or 'the printer said it failed'))
             return result
         finally:
             self.pending.pop(self.seq, None)
@@ -140,8 +144,11 @@ class Monitor:
                 # camera.start_monitor after the restart starts the camera again.
                 if not update_hold.active():
                     self.seq += 1
-                    self.ws.send_text(json.dumps({'jsonrpc': '2.0', 'id': self.seq, 'method': 'camera.stop_monitor',
-                                                  'params': {'domain': 'lan', 'req_id': self.seq}}))
+                    self.ws.send_text(
+                        json.dumps({
+                            'jsonrpc': '2.0', 'id': self.seq, 'method': 'camera.stop_monitor',
+                            'params': {'domain': 'lan', 'req_id': self.seq}
+                        }))
             except Exception:
                 pass
             self.ws.close()
@@ -182,8 +189,10 @@ class Monitor:
             except (OSError, http.client.HTTPException) as exc:
                 conn.close()
                 if keep and attempt == 0:
-                    continue          # a kept connection the printer had closed: once more on a fresh one
-                raise ValueError(f"Can't reach {what}: {getattr(exc, 'strerror', None) or exc}") from None
+                    # a kept connection the printer had closed: once more on a fresh one
+                    continue
+                raise ValueError(
+                    f"Can't reach {what}: {getattr(exc, 'strerror', None) or exc}") from None
             if keep and not response.will_close:
                 self.conns[key] = conn
             else:
@@ -219,15 +228,20 @@ class Monitor:
                 port = parsed.port or (443 if tls else 80)
             except ValueError:
                 continue
-            self.webcam_url = (tls, port, (parsed.path or '/') + ('?' + parsed.query if parsed.query else ''))
+            self.webcam_url = (tls, port, (parsed.path or '/') +
+                               ('?' + parsed.query if parsed.query else ''))
             break
         return self.webcam_url
 
     def _webcam_picture(self):
         tls, port, path = self.webcam_url
         sep = '&' if '?' in path else '?'
-        _, data = self._get(self.printer.endpoint.host, port, tls, path + sep + 't=' + str(time.time_ns()),
-                            'The printer camera', keep=True)
+        _, data = self._get(self.printer.endpoint.host,
+                            port,
+                            tls,
+                            path + sep + 't=' + str(time.time_ns()),
+                            'The printer camera',
+                            keep=True)
         if len(data) > MAX_FRAME or not data.startswith(b'\xff\xd8'):
             raise ValueError('The printer camera returned no JPEG picture')
         return data
@@ -235,14 +249,17 @@ class Monitor:
     def _open_socket(self):
         if self.ws and not self.ws.closed:
             return
-        self.ws = mc.WebSocketClient.open(self.printer.endpoint,
-                                          headers={'X-Api-Key': self.printer.api_key} if self.printer.api_key else {})
+        self.ws = mc.WebSocketClient.open(
+            self.printer.endpoint,
+            headers={'X-Api-Key': self.printer.api_key} if self.printer.api_key else {})
         self.ws.settimeout(None)
         threading.Thread(target=self._receive, args=(self.ws,), daemon=True).start()
         if self.printer.api_key:
-            self._call('server.connection.identify', {'client_name': 'DejaVu1 camera',
-                       'version': mc.CLIENT_VERSION, 'type': 'other', 'url': 'https://github.com/Jbyjre/Deja_VU1',
-                       'api_key': self.printer.api_key})
+            self._call(
+                'server.connection.identify', {
+                    'client_name': 'DejaVu1 camera', 'version': mc.CLIENT_VERSION, 'type': 'other',
+                    'url': 'https://github.com/Jbyjre/Deja_VU1', 'api_key': self.printer.api_key
+                })
         self.started = 0
 
     def _start(self):
@@ -274,13 +291,15 @@ class Monitor:
         found = []
         offered, _ = self._reply_words()
         if offered:
-            parsed = urlparse(offered if '://' in offered else f'http://{ep.host}/' + offered.lstrip('/'))
+            parsed = urlparse(offered if '://' in offered else f'http://{ep.host}/'
+                              + offered.lstrip('/'))
             try:
                 port = parsed.port or (443 if parsed.scheme == 'https' else 80)
             except ValueError:
                 port = None
             # Only ever the printer itself, never another machine named in a reply.
-            if port and parsed.scheme in ('http', 'https') and parsed.hostname in (ep.host, 'localhost', '127.0.0.1'):
+            if (port and parsed.scheme in ('http', 'https')
+                    and parsed.hostname in (ep.host, 'localhost', '127.0.0.1')):
                 found.append((ep.host, port, parsed.scheme == 'https',
                               (parsed.path or '/') + ('?' + parsed.query if parsed.query else '')))
         path = '/server/files/camera/monitor.jpg'
@@ -306,7 +325,8 @@ class Monitor:
             except ValueError as exc:
                 reasons.append(str(exc))
                 continue
-            if len(data) > MAX_FRAME or not data.startswith(b'\xff\xd8') or not data.endswith(b'\xff\xd9'):
+            if (len(data) > MAX_FRAME or not data.startswith(b'\xff\xd8')
+                    or not data.endswith(b'\xff\xd9')):
                 reasons.append(f'Port {port} answered without a complete JPEG picture')
                 continue
             self.target = target
@@ -325,11 +345,13 @@ class Monitor:
                 # A camera just started needs a moment to write its first picture (it answers 404 till then),
                 # unless the printer has already said why it won't start.
                 _, why = self._reply_words()
-                if not why and time.monotonic() < deadline and time.monotonic() - self.started < FIRST_PICTURE_SECONDS + 1:
+                if (not why and time.monotonic() < deadline
+                        and time.monotonic() - self.started < FIRST_PICTURE_SECONDS + 1):
                     time.sleep(0.3)
                     continue
                 _, why = self._reply_words()
-                raise ValueError(f'The built-in camera is unavailable: {why}' if why else str(exc)) from None
+                raise ValueError(
+                    f'The built-in camera is unavailable: {why}' if why else str(exc)) from None
         modified = response.getheader('Last-Modified') or str(len(data)) + str(hash(data[-64:]))
         changed = modified != self.last_modified
         if changed:
@@ -337,10 +359,12 @@ class Monitor:
         self.last_modified = modified
         stale = time.monotonic() - self.frame_at
         if stale > STALE_SECONDS:
-            self._start()                  # once, gently: the cooldown keeps it from hammering the camera
+            # once, gently: the cooldown keeps it from hammering the camera
+            self._start()
         if stale > 20:
             _, why = self._reply_words()
-            raise ValueError('The camera picture stopped changing. ' + (why or 'Reconnect and check the printer'))
+            raise ValueError('The camera picture stopped changing. '
+                             + (why or 'Reconnect and check the printer'))
         return data
 
     def snapshot(self):

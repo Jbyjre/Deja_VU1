@@ -36,7 +36,11 @@ class PrinterAnnouncements:
                 self._processor(pa.throttle(params))
             elif method == "notify_announcement_update":
                 for row in pa.announcements(params):
-                    self._keep_notice("announcement", row["key"], row["text"], priority=row["priority"], link=row["link"])
+                    self._keep_notice("announcement",
+                                      row["key"],
+                                      row["text"],
+                                      priority=row["priority"],
+                                      link=row["link"])
             elif method == "notify_announcement_dismissed":
                 key = pa.dismissed(params)
                 if key:
@@ -70,7 +74,8 @@ class PrinterAnnouncements:
         if not reading["text"]:
             return
         self._keep_notice("throttled", "processor", reading["text"])
-        if reading["now"]:                      # an earlier throttling since start-up is kept, but nobody needs a pop-up for it
+        # an earlier throttling since start-up is kept, but nobody needs a pop-up for it
+        if reading["now"]:
             self._queue_notice("throttled", ",".join(reading["now"]), reading["text"])
 
     def _read_updates(self):
@@ -85,13 +90,19 @@ class PrinterAnnouncements:
 
     def _keep_notice(self, kind, key, text, replace_kind=False, **extra):
         """Keep one row of kind `kind`. It replaces the earlier row with the same key (or, with `replace_kind`, of that kind for the same application)."""
-        row = {"time": datetime.now().isoformat(timespec="seconds"), "kind": kind, "key": key, "detail": text}
+        row = {
+            "time": datetime.now().isoformat(timespec="seconds"), "kind": kind, "key": key,
+            "detail": text
+        }
         row.update({k: v for k, v in extra.items() if v is not None})
         with self.lock:
             kept = [m for m in self.messages if not (m.get("kind") == kind and m.get("key") == key)]
             if replace_kind:
                 app = key.split(":")[0]
-                kept = [m for m in kept if not (m.get("kind") == kind and str(m.get("key", "")).split(":")[0] == app)]
+                kept = [
+                    m for m in kept
+                    if not (m.get("kind") == kind and str(m.get("key", "")).split(":")[0] == app)
+                ]
             self.messages.clear()
             self.messages.extend(kept)
             self.messages.append(row)
@@ -99,7 +110,10 @@ class PrinterAnnouncements:
 
     def _drop_notice(self, kind, key=None):
         with self.lock:
-            kept = [m for m in self.messages if not (m.get("kind") == kind and (key is None or m.get("key") == key))]
+            kept = [
+                m for m in self.messages
+                if not (m.get("kind") == kind and (key is None or m.get("key") == key))
+            ]
             changed = len(kept) != len(self.messages)
             if changed:
                 self.messages.clear()

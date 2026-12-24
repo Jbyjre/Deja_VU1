@@ -352,9 +352,13 @@ def _evaluate_event_task(task, entry, usage):
     if swap:
         status, percent = "overdue", 100.0
         if swap["kind"] == "hotend":
-            reason = f"Hotend swapped on {swap['toolhead']} {swap['at'][:10]} - not recalibrated since"
+            reason = (
+                f"Hotend swapped on {swap['toolhead']} {swap['at'][:10]} - not recalibrated since"
+            )
         else:
-            reason = f"Nozzle swapped on {swap['toolhead']} {swap['at'][:10]} - not recalibrated since"
+            reason = (
+                f"Nozzle swapped on {swap['toolhead']} {swap['at'][:10]} - not recalibrated since"
+            )
     else:
         status, percent = "ok", 0.0
         reason = "No nozzle or hotend swap recorded since the last calibration"
@@ -418,13 +422,17 @@ def record_swap(kind, toolhead, note="", nozzle=None):
     log = _load_log()
     now = datetime.now().isoformat(timespec="seconds")
     log["tasks"]["calibration"]["swap_pending"] = {"kind": kind, "toolhead": toolhead, "at": now}
-    log["history"].append({
-        "task_id": "hardware_swap",
-        "task_name": f"Hotend swapped on {toolhead}" if kind == "hotend" else f"Nozzle swapped on {toolhead}",
-        "completed_at": now,
-        "printer_hours_at_completion": get_printer_totals()["total_print_hours"],
-        "note": note,
-    })
+    log["history"].append(
+        {
+            "task_id": "hardware_swap",
+            "task_name": f"Hotend swapped on {toolhead}"
+            if kind == "hotend"
+            else f"Nozzle swapped on {toolhead}",
+            "completed_at": now,
+            "printer_hours_at_completion": get_printer_totals()["total_print_hours"],
+            "note": note,
+        }
+    )
     _save_log(log)
     status = get_status()
     if setup_note:
@@ -468,8 +476,12 @@ def get_status():
         "totals": get_printer_totals(),
         "tasks": results,
         "summary": {
-            "overdue": sum(1 for r in results if r["status"] == "overdue" and not r["snoozed_until"]),
-            "due_soon": sum(1 for r in results if r["status"] == "due_soon" and not r["snoozed_until"]),
+            "overdue": sum(
+                1 for r in results if r["status"] == "overdue" and not r["snoozed_until"]
+            ),
+            "due_soon": sum(
+                1 for r in results if r["status"] == "due_soon" and not r["snoozed_until"]
+            ),
             "snoozed": sum(1 for r in results if r["snoozed_until"] and r["status"] != "ok"),
             "ok": sum(1 for r in results if r["status"] == "ok"),
         },

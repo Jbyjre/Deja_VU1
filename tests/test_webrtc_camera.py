@@ -95,7 +95,8 @@ class WebRTCCamera(unittest.TestCase):
         modules.reset_state()
 
     def request(self, path, body=None):
-        req = Request(self.base + path, data=json.dumps(body).encode() if body is not None else None,
+        req = Request(self.base + path,
+                      data=json.dumps(body).encode() if body is not None else None,
                       headers={"Content-Type": "application/json"})
         try:
             with urlopen(req, timeout=10) as resp:
@@ -112,9 +113,11 @@ class WebRTCCamera(unittest.TestCase):
         entry = next(m for m in modules.get_all() if m["id"] == "webrtc_camera")
         self.assertFalse(entry["enabled"])
         self.assertEqual(entry["status"], "optional")
-        for path, body in (("/api/camera/webrtc/settings", None),
-                           ("/api/camera/webrtc/settings", {"go2rtc_url": self.fake_url, "stream": "u1"}),
-                           ("/api/camera/webrtc/offer", OFFER)):
+        for path, body in (
+            ("/api/camera/webrtc/settings", None),
+            ("/api/camera/webrtc/settings", {"go2rtc_url": self.fake_url, "stream": "u1"}),
+            ("/api/camera/webrtc/offer", OFFER),
+        ):
             status, data = self.request(path, body)
             self.assertEqual(status, 403, path)
             self.assertTrue(data["module_disabled"])
@@ -124,15 +127,22 @@ class WebRTCCamera(unittest.TestCase):
         with open(webrtc_camera.__file__, encoding="utf-8") as fh:
             src = fh.read()
         imports = [line for line in src.splitlines() if line.startswith(("import ", "from "))]
-        self.assertTrue(all(line.split()[1].split(".")[0] in
-                            {"base64", "json", "os", "re", "urllib", "storage"} for line in imports), imports)
+        self.assertTrue(
+            all(
+                line.split()[1].split(".")[0] in {"base64", "json", "os", "re", "urllib", "storage"}
+                for line in imports
+            ),
+            imports,
+        )
 
     # -- settings --------------------------------------------------------
 
     def test_settings_start_empty_and_save(self):
         self.turn_on()
-        self.assertEqual(self.request("/api/camera/webrtc/settings"), (200, {"go2rtc_url": "", "stream": ""}))
-        status, data = self.request("/api/camera/webrtc/settings", {"go2rtc_url": self.fake_url + "/", "stream": "u1"})
+        self.assertEqual(self.request("/api/camera/webrtc/settings"),
+                         (200, {"go2rtc_url": "", "stream": ""}))
+        status, data = self.request("/api/camera/webrtc/settings",
+                                    {"go2rtc_url": self.fake_url + "/", "stream": "u1"})
         self.assertEqual(status, 200)
         self.assertEqual(data, {"go2rtc_url": self.fake_url, "stream": "u1"})
         status, data = self.request("/api/camera/webrtc/settings", {"go2rtc_url": "", "stream": ""})
@@ -197,7 +207,8 @@ class WebRTCCamera(unittest.TestCase):
 
     def test_go2rtc_not_running(self):
         self.turn_on()
-        self.request("/api/camera/webrtc/settings", {"go2rtc_url": "http://127.0.0.1:9", "stream": "u1"})
+        self.request("/api/camera/webrtc/settings",
+                     {"go2rtc_url": "http://127.0.0.1:9", "stream": "u1"})
         status, data = self.request("/api/camera/webrtc/offer", OFFER)
         self.assertEqual(status, 400)
         self.assertIn("Couldn't reach go2rtc", data["error"])
@@ -208,13 +219,15 @@ class WebRTCCamera(unittest.TestCase):
         self.turn_on()
         FakeGo2rtc.credentials = ("admin", "p@ss word")
         host = self.fake_url.split("//")[1]
-        self.request("/api/camera/webrtc/settings", {"go2rtc_url": f"http://admin:p%40ss%20word@{host}", "stream": "u1"})
+        self.request("/api/camera/webrtc/settings",
+                     {"go2rtc_url": f"http://admin:p%40ss%20word@{host}", "stream": "u1"})
         status, data = self.request("/api/camera/webrtc/offer", OFFER)
         self.assertEqual(status, 200, data)
         _, shown = self.request("/api/camera/webrtc/settings")
         self.assertNotIn("p%40ss", shown["go2rtc_url"])
         # Saving the masked address back unchanged keeps the password.
-        self.request("/api/camera/webrtc/settings", {"go2rtc_url": shown["go2rtc_url"], "stream": "u1"})
+        self.request("/api/camera/webrtc/settings",
+                     {"go2rtc_url": shown["go2rtc_url"], "stream": "u1"})
         self.assertEqual(self.request("/api/camera/webrtc/offer", OFFER)[0], 200)
         FakeGo2rtc.credentials = ("admin", "other")
         status, data = self.request("/api/camera/webrtc/offer", OFFER)

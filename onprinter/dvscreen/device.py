@@ -108,7 +108,8 @@ class Framebuffer:
         if self.bpp not in (16, 32):
             raise RuntimeError("Unsupported framebuffer depth: %d bits" % self.bpp)
         self.fd = os.open(path, os.O_RDWR)
-        self.map = mmap.mmap(self.fd, self.stride * self.h, mmap.MAP_SHARED, mmap.PROT_WRITE | mmap.PROT_READ)
+        self.map = mmap.mmap(self.fd, self.stride * self.h, mmap.MAP_SHARED,
+                             mmap.PROT_WRITE | mmap.PROT_READ)
         self.order = "bgrx"
 
     def show(self, canvas):
@@ -145,7 +146,13 @@ def _absinfo(fd, code):
 class Touch:
     """Turns raw touch events into ("down"|"move"|"up", x, y) in screen pixels."""
 
-    def __init__(self, path="/dev/input/event0", width=480, height=320, swap_xy=False, invert_x=False, invert_y=False):
+    def __init__(self,
+                 path="/dev/input/event0",
+                 width=480,
+                 height=320,
+                 swap_xy=False,
+                 invert_x=False,
+                 invert_y=False):
         self.fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
         self.w, self.h = width, height
         self.swap, self.inv_x, self.inv_y = swap_xy, invert_x, invert_y
@@ -244,7 +251,9 @@ class Console:
     brings the console back (scripts/console-quiet.sh does the same for the times this program is not running).
     Everything here is best effort: a printer without a console is left alone."""
 
-    def __init__(self, devices=("/dev/tty0", "/dev/console"), blink="/sys/class/graphics/fbcon/cursor_blink"):
+    def __init__(self,
+                 devices=("/dev/tty0", "/dev/console"),
+                 blink="/sys/class/graphics/fbcon/cursor_blink"):
         self.devices = devices
         self.blink = blink
         self.fd = None
@@ -257,7 +266,8 @@ class Console:
             except OSError:
                 continue
             try:
-                fcntl.ioctl(fd, KDGETMODE, bytearray(4), True)      # only a real console answers this
+                # only a real console answers this
+                fcntl.ioctl(fd, KDGETMODE, bytearray(4), True)
                 fcntl.ioctl(fd, KDSETMODE, KD_GRAPHICS)
             except OSError:
                 os.close(fd)

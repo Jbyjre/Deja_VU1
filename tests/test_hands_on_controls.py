@@ -10,7 +10,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import mock_moonraker      # noqa: E402
@@ -32,7 +33,8 @@ class TestSimulated(unittest.TestCase):
     def test_motion_waits_for_the_print(self):
         self.assertEqual(mock_moonraker.get_printer_state()["state"], "printing")
         for call in (lambda: printer_control.jog("X", 10), lambda: printer_control.move_to(x=10),
-                     printer_control.motors_off, printer_control.bed_mesh, lambda: printer_control.pick_up("T1")):
+                     printer_control.motors_off, printer_control.bed_mesh,
+                     lambda: printer_control.pick_up("T1")):
             with self.assertRaises(ValueError):
                 call()
 
@@ -69,9 +71,11 @@ class TestSimulated(unittest.TestCase):
         self.assertIn("Home Z first", str(caught.exception))
 
     def test_values_are_checked(self):
-        for call in (lambda: printer_control.set_factor("speed", 900), lambda: printer_control.set_fan(150),
-                     lambda: printer_control.set_pressure_advance("T0", 3), lambda: printer_control.z_nudge(2),
-                     lambda: printer_control.extrude(500), lambda: printer_control.run_macro("RM -RF"),
+        for call in (lambda: printer_control.set_factor("speed", 900),
+                     lambda: printer_control.set_fan(150),
+                     lambda: printer_control.set_pressure_advance("T0", 3),
+                     lambda: printer_control.z_nudge(2), lambda: printer_control.extrude(500),
+                     lambda: printer_control.run_macro("RM -RF"),
                      lambda: printer_control.run_macro("NOT_LISTED")):
             with self.assertRaises(ValueError):
                 call()
@@ -97,9 +101,11 @@ class TestReal(unittest.TestCase):
         fast(self)
         self.fake = FakeMoonraker()
         self.addCleanup(self.fake.close)
-        self.fake.objects = sorted(set(self.fake.objects) | {"fan", "idle_timeout", "bed_mesh",
-                                                              "gcode_macro AUTO_FEED", "gcode_macro _HIDDEN",
-                                                              "heater_fan hotend_fan", "temperature_sensor mcu_temp"})
+        self.fake.objects = sorted(
+            set(self.fake.objects) | {
+                "fan", "idle_timeout", "bed_mesh", "gcode_macro AUTO_FEED", "gcode_macro _HIDDEN",
+                "heater_fan hotend_fan", "temperature_sensor mcu_temp"
+            })
         self.fake.status.setdefault("fan", {"speed": 0.25, "rpm": 3000})
         self.fake.status.setdefault("idle_timeout", {"state": "Ready"})
         self.fake.status.setdefault("bed_mesh", {"profile_name": "default"})
@@ -108,7 +114,8 @@ class TestReal(unittest.TestCase):
         self.printer = mc.MoonrakerPrinter("p1", "Test U1", self.fake.url)
         self.printer.start()
         self.addCleanup(self.printer.stop)
-        self.assertTrue(wait_for(self.printer.is_connected), self.printer.diagnostics()["last_error"])
+        self.assertTrue(wait_for(self.printer.is_connected),
+                        self.printer.diagnostics()["last_error"])
 
     def test_the_printers_own_readings_and_buttons_come_through(self):
         tuning = self.printer.snapshot()["tuning"]

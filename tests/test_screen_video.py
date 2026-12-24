@@ -37,7 +37,8 @@ import pairing                 # noqa: E402
 import screen_video as sv      # noqa: E402
 from dvscreen import tube      # noqa: E402
 
-VID = "GgDL4Bqjk_Y"            # Snapmaker's "How to Remove the Side Panels", linked from the error table
+# Snapmaker's "How to Remove the Side Panels", linked from the error table
+VID = "GgDL4Bqjk_Y"
 
 AUTO_VTT = """WEBVTT
 Kind: captions
@@ -62,25 +63,45 @@ the side panel
 class Captions(unittest.TestCase):
     def test_rolling_captions_keep_only_what_is_new_and_lose_their_timing_tags(self):
         cues = sv.parse_vtt(AUTO_VTT)
-        self.assertEqual([c[2] for c in cues], ["first remove the", "four screws & lift", "the side panel"])
+        self.assertEqual([c[2] for c in cues],
+                         ["first remove the", "four screws & lift", "the side panel"])
         self.assertEqual(cues[0][:2], [0.4, 2.0])
         self.assertEqual(cues[-1][:2], [4.5, 7.0])
 
     def test_written_captions_and_rubbish(self):
-        self.assertEqual(sv.parse_vtt("WEBVTT\n\n1\n00:01:02.500 --> 00:01:04,000\nHello <b>there</b>\n"),
-                         [[62.5, 64.0, "Hello there"]])
+        self.assertEqual(
+            sv.parse_vtt("WEBVTT\n\n1\n00:01:02.500 --> 00:01:04,000\nHello <b>there</b>\n"),
+            [[62.5, 64.0, "Hello there"]])
         self.assertEqual(sv.parse_vtt("not captions at all"), [])
         self.assertEqual(sv.parse_vtt(""), [])
 
     def test_people_written_english_comes_before_youtubes_own(self):
-        info = {"automatic_captions": {"en": [{"ext": "vtt", "url": "https://www.youtube.com/api/timedtext?a"}]},
-                "subtitles": {"en-GB": [{"ext": "srv3", "url": "https://x"}, {"ext": "vtt", "url": "https://www.youtube.com/b"}]}}
+        info = {
+            "automatic_captions": {
+                "en": [{"ext": "vtt", "url": "https://www.youtube.com/api/timedtext?a"}]
+            },
+            "subtitles": {
+                "en-GB": [
+                    {"ext": "srv3", "url": "https://x"},
+                    {"ext": "vtt", "url": "https://www.youtube.com/b"},
+                ]
+            },
+        }
         self.assertEqual(sv.caption_url(info), "https://www.youtube.com/b")
-        self.assertIsNone(sv.caption_url({"subtitles": {"de": [{"ext": "vtt", "url": "https://www.youtube.com/c"}]}}))
+        self.assertIsNone(
+            sv.caption_url(
+                {"subtitles": {"de": [{"ext": "vtt", "url": "https://www.youtube.com/c"}]}}
+            )
+        )
 
     def test_captions_come_only_from_youtube(self):
         with mock.patch.object(sv, "urlopen") as opened:
-            self.assertEqual(sv.captions({"subtitles": {"en": [{"ext": "vtt", "url": "https://evil.example/x.vtt"}]}}), [])
+            self.assertEqual(
+                sv.captions(
+                    {"subtitles": {"en": [{"ext": "vtt", "url": "https://evil.example/x.vtt"}]}}
+                ),
+                [],
+            )
             opened.assert_not_called()
 
 
@@ -99,17 +120,28 @@ class WhichVideos(unittest.TestCase):
         self.assertIn("Deja Vu1 plays Snapmaker's videos", str(caught.exception))
 
     def links_as_people_copy_them(self):
-        for link in ("dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=x", "youtu.be/dQw4w9WgXcQ?t=4",
-                     "https://m.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ", " https://youtube.com/shorts/dQw4w9WgXcQ?feature=share ",
-                     "https://www.youtube.com/live/dQw4w9WgXcQ", "https://www.youtube.com/embed/dQw4w9WgXcQ"):
+        for link in ("dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=x",
+                     "youtu.be/dQw4w9WgXcQ?t=4",
+                     "https://m.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ",
+                     " https://youtube.com/shorts/dQw4w9WgXcQ?feature=share ",
+                     "https://www.youtube.com/live/dQw4w9WgXcQ",
+                     "https://www.youtube.com/embed/dQw4w9WgXcQ"):
             self.assertEqual(sv.id_from_link(link), "dQw4w9WgXcQ", link)
-        for link in ("", None, "https://www.youtube.com/@someone", "https://youtube.com.example.com/watch?v=dQw4w9WgXcQ",
+        for link in ("", None, "https://www.youtube.com/@someone",
+                     "https://youtube.com.example.com/watch?v=dQw4w9WgXcQ",
                      "https://example.com/dQw4w9WgXcQ", "--exec=x", "https://youtu.be/"):
             with self.assertRaises(sv.VideoProblem):
                 sv.id_from_link(link)
-        only_pieces = {"formats": [{"url": "https://x/a.m3u8", "vcodec": "avc1", "height": 360, "protocol": "m3u8_native"}]}
+        only_pieces = {
+            "formats": [{
+                "url": "https://x/a.m3u8", "vcodec": "avc1", "height": 360,
+                "protocol": "m3u8_native"
+            }]
+        }
         self.assertEqual(sv.pick_format(only_pieces)[0], "https://x/a.m3u8")
-        only_pieces["formats"].append({"url": "https://x/b.mp4", "vcodec": "vp9", "height": 1080, "protocol": "https"})
+        only_pieces["formats"].append({
+            "url": "https://x/b.mp4", "vcodec": "vp9", "height": 1080, "protocol": "https"
+        })
         self.assertEqual(sv.pick_format(only_pieces)[0], "https://x/b.mp4")
 
     def test_the_stream_it_picks(self):
@@ -127,19 +159,22 @@ class WhichVideos(unittest.TestCase):
             sv.pick_format({"formats": formats[4:]})
 
     def test_youtubes_refusals_in_words(self):
-        self.assertIn("sign in", sv._words_from("ERROR: [youtube] x: Sign in to confirm you're not a bot."))
+        self.assertIn("sign in",
+                      sv._words_from("ERROR: [youtube] x: Sign in to confirm you're not a bot."))
         self.assertIn("not available", sv._words_from("ERROR: Video unavailable"))
         self.assertIn("boom", sv._words_from("WARNING: a\nERROR: boom"))
 
     def test_ffmpeg_reads_from_the_start_asked_with_the_streams_headers(self):
-        args = sv.ffmpeg_args("ffmpeg", "https://v", {"User-Agent": "UA", "Referer": "https://www.youtube.com/"}, 42.0, 9)
+        args = sv.ffmpeg_args("ffmpeg", "https://v",
+                              {"User-Agent": "UA", "Referer": "https://www.youtube.com/"}, 42.0, 9)
         self.assertEqual(args[args.index("-ss") + 1], "42.00")
         self.assertEqual(args[args.index("-user_agent") + 1], "UA")
         self.assertIn("Referer: https://www.youtube.com/\r\n", args[args.index("-headers") + 1])
         self.assertIn("fps=9,scale=480:270", args[args.index("-vf") + 1])
         self.assertEqual(args[-1], "pipe:1")
         self.assertNotIn("-ss", sv.ffmpeg_args("ffmpeg", "x", {}, 0, 9))
-        self.assertEqual((sv.clamp_fps("99"), sv.clamp_fps("1"), sv.clamp_fps("nonsense")), (15, 4, 12))
+        self.assertEqual((sv.clamp_fps("99"), sv.clamp_fps("1"), sv.clamp_fps("nonsense")),
+                         (15, 4, 12))
 
 
     def test_yt_dlp_uses_deno_by_itself_and_node_only_when_asked(self):
@@ -159,8 +194,9 @@ class WhichVideos(unittest.TestCase):
     def found_with_no_restart(self):
         """A program installed after Deja Vu1 started, whose PATH is then an old one."""
         with tempfile.TemporaryDirectory() as folder:
-            with mock.patch.object(sv.shutil, "which", lambda name: None), \
-                    mock.patch.object(sv, "_more_folders", lambda: [os.path.join(folder, "gone"), folder]):
+            with mock.patch.object(sv.shutil, "which", lambda name: None), mock.patch.object(
+                sv, "_more_folders", lambda: [os.path.join(folder, "gone"), folder]
+            ):
                 self.assertIsNone(sv.find_program("ffmpeg"))
                 path = os.path.join(folder, "ffmpeg.exe" if os.name == "nt" else "ffmpeg")
                 with open(path, "w") as fh:
@@ -173,12 +209,15 @@ class WhichVideos(unittest.TestCase):
         with tempfile.TemporaryDirectory() as base:
             packages = os.path.join(base, "Microsoft", "WinGet", "Packages")
             yt = os.path.join(packages, "yt-dlp.yt-dlp_Microsoft.Winget.Source_8wekyb3d8bbwe")
-            ff = os.path.join(packages, "Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe", "ffmpeg-8.0-full_build", "bin")
+            ff = os.path.join(packages, "Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe",
+                              "ffmpeg-8.0-full_build", "bin")
             for made in (yt, ff):
                 os.makedirs(made)
             with mock.patch.object(sv, "_registry_path", lambda: ["C:\\new"]):
                 found = sv._more_folders(windows=True, env={"LOCALAPPDATA": base})
-            self.assertEqual(found[:2], ["C:\\new", os.path.join(base, "Microsoft", "WinGet", "Links")])
+            self.assertEqual(found[:2],
+                             ["C:\\new",
+                              os.path.join(base, "Microsoft", "WinGet", "Links")])
             self.assertIn(yt, found)
             self.assertIn(ff, found)
 
@@ -200,7 +239,9 @@ class Offer(unittest.TestCase):
         self.printer = StandInPrinter()
         for patcher in (mock.patch.object(mock_moonraker, "real_printer_ids", lambda: ["u1"]),
                         mock.patch.object(mock_moonraker, "real_printer", lambda pid: self.printer),
-                        mock.patch.object(sv, "address_towards", lambda host, port=7125: "192.168.1.20"),
+                        mock.patch.object(sv,
+                                          "address_towards",
+                                          lambda host, port=7125: "192.168.1.20"),
                         mock.patch.object(sv, "ytdlp_command", lambda: ["yt-dlp"]),
                         mock.patch.object(sv, "ffmpeg_command", lambda: "ffmpeg")):
             patcher.start()
@@ -221,9 +262,11 @@ class Offer(unittest.TestCase):
         sv.offer_round(8000, now=160.0)
         self.assertEqual(len(self.printer.kept), 1)                  # unchanged: not written again
         sv.offer_round(8000, now=100.0 + sv.OFFER_AGAIN_S + 1)
-        self.assertEqual(len(self.printer.kept), 2)                  # a printer that restarted gets it again
+        # a printer that restarted gets it again
+        self.assertEqual(len(self.printer.kept), 2)
 
-    def test_switching_the_extra_off_takes_the_offer_back_and_a_printer_never_offered_hears_nothing(self):
+    def test_switching_the_extra_off_takes_the_offer_back_and_a_printer_never_offered_hears_nothing(
+            self):
         self.on = False
         sv.offer_round(8000, now=100.0)
         self.assertEqual(self.printer.kept, [])
@@ -252,10 +295,14 @@ class Offer(unittest.TestCase):
         self.assertIn("not written", said.call_args[0][0])
 
     def test_the_screen_checks_what_it_reads(self):
-        good = {"v": 1, "ready": True, "url": "http://192.168.1.20:8000/api/screen-video/stream", "key": "k" * 32}
+        good = {
+            "v": 1, "ready": True, "url": "http://192.168.1.20:8000/api/screen-video/stream",
+            "key": "k" * 32
+        }
         self.assertIsNotNone(tube.offer_from(good))
-        for bad in ({**good, "url": "http://192.168.1.20:8000/api/other"}, {**good, "url": "https://x/api/screen-video/stream"},
-                    {**good, "key": "short"}, {**good, "v": 2}, {**good, "ready": "yes"}, "text", None):
+        for bad in ({**good, "url": "http://192.168.1.20:8000/api/other"},
+                    {**good, "url": "https://x/api/screen-video/stream"}, {**good, "key": "short"},
+                    {**good, "v": 2}, {**good, "ready": "yes"}, "text", None):
             self.assertIsNone(tube.offer_from(bad), bad)
         self.assertEqual(tube.video_id("https://www.youtube.com/watch?v=" + VID), VID)
         self.assertIsNone(tube.video_id("https://example.com/watch?v=" + VID))
@@ -282,17 +329,24 @@ class Pictures(unittest.TestCase):
     def test_the_screen_reads_back_exactly_what_the_computer_packed(self):
         frames = pictures(sv.KEY + 5)
         packer = sv.Packer()
-        body = sv.head_bytes({"w": sv.W, "h": sv.H, "fps": 12, "duration": 2.0, "captions": [[0, 1, "Hi"], "junk"]})
+        body = sv.head_bytes({
+            "w": sv.W, "h": sv.H, "fps": 12, "duration": 2.0, "captions": [[0, 1, "Hi"], "junk"]
+        })
         body += b"".join(packer.add(f) for f in frames) + sv.record(2, b'{"done": true}')
         kinds = []
-        at = len(sv.head_bytes({"w": sv.W, "h": sv.H, "fps": 12, "duration": 2.0, "captions": [[0, 1, "Hi"], "junk"]}))
+        at = len(
+            sv.head_bytes({
+                "w": sv.W, "h": sv.H, "fps": 12, "duration": 2.0, "captions": [[0, 1, "Hi"], "junk"]
+            }))
         while at < len(body):
             kind, n = struct.unpack("<BI", body[at:at + 5])
             kinds.append(kind)
             at += 5 + n
         self.assertEqual(kinds[:2], [0, 1])
         self.assertEqual(kinds[sv.KEY], 0)                     # a whole picture again every KEY
-        s = tube.Stream({"url": "http://x/api/screen-video/stream", "key": "k" * 20}, VID, run=False)
+        s = tube.Stream({"url": "http://x/api/screen-video/stream", "key": "k" * 20},
+                        VID,
+                        run=False)
         s.reply = Reply(body)
         got = []
         reader = threading.Thread(target=s._read)
@@ -309,14 +363,17 @@ class Pictures(unittest.TestCase):
         self.assertEqual(s.head["captions"], [[0, 1, "Hi"]])
 
     def test_a_note_with_a_reason_ends_the_stream_in_those_words(self):
-        body = sv.head_bytes({"w": 4, "h": 2, "fps": 10}) + sv.record(2, json.dumps({"why": "FFmpeg could not read"}).encode())
+        body = sv.head_bytes({"w": 4, "h": 2, "fps": 10}) + sv.record(
+            2, json.dumps({"why": "FFmpeg could not read"}).encode()
+        )
         s = tube.Stream({"url": "u", "key": "k"}, VID, run=False)
         s.reply = Reply(body)
         s._read()
         self.assertEqual((s.state, s.why), ("failed", "FFmpeg could not read"))
 
     def test_rubbish_is_refused(self):
-        for body in (b"HTTP", b"DVS1" + struct.pack("<I", 9) + b'{"w":9999', sv.head_bytes({"w": 999, "h": 2, "fps": 10}),
+        for body in (b"HTTP", b"DVS1" + struct.pack("<I", 9) + b'{"w":9999',
+                     sv.head_bytes({"w": 999, "h": 2, "fps": 10}),
                      sv.head_bytes({"w": 4, "h": 2, "fps": 10}) + sv.record(1, b"x")):
             s = tube.Stream({"url": "u", "key": "k"}, VID, run=False)
             s.reply = Reply(body)
@@ -326,7 +383,11 @@ class Pictures(unittest.TestCase):
     def test_a_computer_that_does_not_answer_and_one_that_refuses(self):
         def gone(*_a, **_k):
             raise urllib.error.URLError("refused")
-        s = tube.Stream({"url": "http://192.168.1.20:8000/api/screen-video/stream", "key": "k" * 20}, VID, opener=gone, run=False)
+        s = tube.Stream(
+            {"url": "http://192.168.1.20:8000/api/screen-video/stream", "key": "k" * 20},
+            VID,
+            opener=gone,
+            run=False)
         s.run()
         self.assertEqual(s.state, "failed")
         self.assertIn("isn't answering", s.why)
@@ -334,11 +395,18 @@ class Pictures(unittest.TestCase):
         self.assertIn("The rest of this screen works without it", s.why)
 
         def refuse(*_a, **_k):
-            raise urllib.error.HTTPError("u", 409, "Conflict", {}, io.BytesIO(b'{"error": "YouTube asked this computer to sign in"}'))
+            raise urllib.error.HTTPError(
+                "u", 409, "Conflict", {},
+                io.BytesIO(b'{"error": "YouTube asked this computer to sign in"}'))
         s = tube.Stream({"url": "u", "key": "k"}, VID, opener=refuse, run=False)
         s.run()
         self.assertEqual(s.why, "YouTube asked this computer to sign in")
-        self.assertIn("t=12.5", tube.Stream({"url": "http://h/api/screen-video/stream", "key": "k"}, VID, 12.5, run=False).address())
+        self.assertIn(
+            "t=12.5",
+            tube.Stream({"url": "http://h/api/screen-video/stream", "key": "k"},
+                        VID,
+                        12.5,
+                        run=False).address())
 
 
 class FakeStream:
@@ -346,8 +414,10 @@ class FakeStream:
 
     def __init__(self, offer, vid, start=0.0, fps=12, **_k):
         self.offer, self.vid, self.start, self.fps = offer, vid, start, fps
-        self.head = {"w": 4, "h": 2, "fps": fps, "duration": 60.0, "captions": [[1.0, 2.0, "Lift the panel"]],
-                     "starts": [1.0]}
+        self.head = {
+            "w": 4, "h": 2, "fps": fps, "duration": 60.0,
+            "captions": [[1.0, 2.0, "Lift the panel"]], "starts": [1.0]
+        }
         self.state, self.done, self.queue, self.stopped = "playing", 0, [], False
         FakeStream.made.append(self)
 
@@ -372,14 +442,17 @@ class FakeStream:
 class ThePlayer(unittest.TestCase):
     def setUp(self):
         FakeStream.made = []
-        self.p = tube.Player({"url": "u", "key": "k"}, VID, "Side panels", clock=lambda: 0.0, make=FakeStream)
+        self.p = tube.Player(
+            {"url": "u", "key": "k"}, VID, "Side panels", clock=lambda: 0.0, make=FakeStream
+        )
         self.s = FakeStream.made[-1]
 
     def test_it_waits_for_the_first_picture_then_follows_the_clock(self):
         self.assertFalse(self.p.tick(0.0))
         self.assertEqual(self.p.state, "waiting")
         self.s.push(30)
-        self.assertTrue(self.p.tick(10.0))                       # the clock starts at the first picture
+        # the clock starts at the first picture
+        self.assertTrue(self.p.tick(10.0))
         self.assertEqual(self.p.shown, 0)
         self.p.tick(10.5)
         self.assertEqual(self.p.shown, 6)                        # half a second at 12 a second
@@ -388,16 +461,19 @@ class ThePlayer(unittest.TestCase):
     def test_late_pictures_hold_the_clock_instead_of_skipping(self):
         self.s.push(3)
         self.p.tick(0.0)
-        self.p.tick(1.0)                                         # wants picture 12, only 0 to 2 came
+        # wants picture 12, only 0 to 2 came
+        self.p.tick(1.0)
         self.p.tick(1.1)
         self.assertEqual(self.p.state, "waiting")
         self.s.push(20)
-        self.p.tick(3.0)                                         # two seconds late: carries on from where it stood
+        # two seconds late: carries on from where it stood
+        self.p.tick(3.0)
         self.assertLessEqual(self.p.shown, 13)
 
     def test_the_last_pictures_still_play_after_the_computer_finished_sending(self):
         self.s.push(24)
-        self.s.state = "ended"                                   # all came; two seconds are still queued
+        # all came; two seconds are still queued
+        self.s.state = "ended"
         self.p.tick(0.0)
         self.assertNotEqual(self.p.state, "ended")
         self.p.tick(1.0)
@@ -445,19 +521,26 @@ def _have_ffmpeg():
     return shutil.which("ffmpeg") is not None and os.name != "nt"
 
 
-@unittest.skipUnless(_have_ffmpeg(), "FFmpeg is needed (and a stand-in yt-dlp script, which this test writes)")
+@unittest.skipUnless(_have_ffmpeg(), "FFmpeg is needed (and a stand-in yt-dlp script, which this "
+                                     "test writes)")
 class OverHttp(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.folder = tempfile.mkdtemp()
         cls.video = os.path.join(cls.folder, "clip.mp4")
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24",
-                        "-t", "2", "-pix_fmt", "yuv420p", cls.video], check=True, timeout=60)
+        subprocess.run([
+            "ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+            "testsrc2=size=320x180:rate=24", "-t", "2", "-pix_fmt", "yuv420p", cls.video
+        ],
+                       check=True,
+                       timeout=60)
         cls.ytdlp = os.path.join(cls.folder, "yt-dlp")
         with open(cls.ytdlp, "w", encoding="utf-8") as fh:
             fh.write("#!%s\nimport json\nprint(json.dumps(%r))\n" % (sys.executable, {
-                "title": "Stand-in video", "duration": 2.0,
-                "formats": [{"url": cls.video, "vcodec": "avc1.4d401e", "height": 180, "protocol": "file"}]}))
+                "title": "Stand-in video", "duration": 2.0, "formats": [{
+                    "url": cls.video, "vcodec": "avc1.4d401e", "height": 180, "protocol": "file"
+                }]
+            }))
         os.chmod(cls.ytdlp, os.stat(cls.ytdlp).st_mode | stat.S_IEXEC)
         cls.server = dv_app.DejaVuServer(("127.0.0.1", 0), dv_app.DejaVuHandler)
         cls.port = cls.server.server_port
@@ -480,7 +563,13 @@ class OverHttp(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def url(self, key=None, vid=VID, extra=""):
-        return "http://127.0.0.1:%d%s?v=%s&fps=8&key=%s%s" % (self.port, sv.ROUTE, vid, sv._token if key is None else key, extra)
+        return "http://127.0.0.1:%d%s?v=%s&fps=8&key=%s%s" % (
+            self.port,
+            sv.ROUTE,
+            vid,
+            sv._token if key is None else key,
+            extra,
+        )
 
     def refused(self, url, headers=None):
         try:
@@ -507,8 +596,10 @@ class OverHttp(unittest.TestCase):
         self.assertTrue(15 <= len(got) <= 17, len(got))          # two seconds at 8 a second
         w, h, rgb = got[0][1]
         self.assertEqual((w, h, len(rgb)), (480, 270, 480 * 270 * 3))
-        self.assertNotEqual(set(rgb), {0})                       # a 16:9 picture fills the 480 x 270 area
-        end = time.monotonic() + 10                              # the server notices the end just after the reader does
+        # a 16:9 picture fills the 480 x 270 area
+        self.assertNotEqual(set(rgb), {0})
+        # the server notices the end just after the reader does
+        end = time.monotonic() + 10
         while sv._live["playing"] and time.monotonic() < end:
             time.sleep(0.02)
         self.assertIsNone(sv._live["playing"])
@@ -549,13 +640,15 @@ class OverHttp(unittest.TestCase):
         with mock.patch.object(dv_app.DejaVuHandler, "_this_computer", lambda self: False):
             code, body = self.refused(self.url(key="x" * 32), other)
             self.assertEqual((code, body.get("pairing_required")), (401, True))
-            reply = urllib.request.urlopen(urllib.request.Request(self.url(), headers=other), timeout=30)
+            reply = urllib.request.urlopen(urllib.request.Request(self.url(), headers=other),
+                                           timeout=30)
             self.assertEqual(reply.read(4), b"DVS1")
             reply.close()
 
     def post(self, verb, link):
-        request = urllib.request.Request("http://127.0.0.1:%d/api/screen-video/%s" % (self.port, verb),
-                                         json.dumps({"link": link}).encode(), {"Content-Type": "application/json"})
+        request = urllib.request.Request(
+            "http://127.0.0.1:%d/api/screen-video/%s" % (self.port, verb),
+            json.dumps({"link": link}).encode(), {"Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(request, timeout=60) as reply:
                 return reply.status, json.loads(reply.read())
@@ -589,7 +682,8 @@ class OverHttp(unittest.TestCase):
                 return (True, kept[key]) if key in kept else (False, None)
         vid = "dQw4w9WgXcQ"
         self.addCleanup(sv._picked.clear)
-        self.assertEqual(self.refused(self.url(vid=vid))[0], 409)             # not sent yet: the key alone is not enough
+        # not sent yet: the key alone is not enough
+        self.assertEqual(self.refused(self.url(vid=vid))[0], 409)
         asks = remote.Remote(tempfile.mkdtemp(dir=self.folder), self.folder)
         asks.attach(Client(), start=False)
         asks.db_step(0.0)
@@ -599,10 +693,13 @@ class OverHttp(unittest.TestCase):
             with self.assertRaisesRegex(sv.VideoProblem, "busy with a print"):
                 sv.send_to(Printer(), vid, state="printing")
             self.assertEqual(kept, {})
-            sent = sv.send_to(Printer(), "https://www.youtube.com/watch?v=%s&t=9s" % vid, state="standby")
+            sent = sv.send_to(Printer(),
+                              "https://www.youtube.com/watch?v=%s&t=9s" % vid,
+                              state="standby")
         self.assertEqual((sent["id"], sent["title"]), (vid, "Stand-in video"))
         self.assertIsNone(sv.status()["asked"])
-        asks.db_step(2.0)                                                     # the next look, two seconds later
+        # the next look, two seconds later
+        asks.db_step(2.0)
         app = sim.make([sc for sc in sim.scenes() if sc[0] == "help-play"][0][1], "twin")
         app.state["state"], app.overlay = "standby", None
         app.video_offer = asks.player
@@ -610,21 +707,25 @@ class OverHttp(unittest.TestCase):
         self.assertIsNone(asks.take_video())
         self.addCleanup(app.tube.close)
         deadline = time.monotonic() + 20
-        while app.tube.picture is None and app.tube.state != "failed" and time.monotonic() < deadline:
+        while (app.tube.picture is None and app.tube.state != "failed"
+               and time.monotonic() < deadline):
             app.tube.tick()
             time.sleep(0.02)
         self.assertIsNotNone(app.tube.picture, app.tube.stream.why)
         self.assertEqual(app.tube.picture[:2], (480, 270))
-        self.assertGreater(len(set(app.tube.picture[2])), 20)                 # a real picture, not one flat colour
+        # a real picture, not one flat colour
+        self.assertGreater(len(set(app.tube.picture[2])), 20)
         self.assertEqual((sv.status()["asked"], sv.status()["problem"]), (vid, ""))
         app.act("tube_close")
-        self.assertEqual((app.overlay, app.tube), (None, None))               # back to Home, not to a phone sheet
+        # back to Home, not to a phone sheet
+        self.assertEqual((app.overlay, app.tube), (None, None))
 
     def test_the_status_route(self):
         self.a_link_sent_from_the_computer_plays()
         self.a_link_is_tried_here()
         modules.set_enabled("screen_video", True)
-        with urllib.request.urlopen("http://127.0.0.1:%d/api/screen-video" % self.port, timeout=10) as reply:
+        with urllib.request.urlopen("http://127.0.0.1:%d/api/screen-video" % self.port,
+                                    timeout=10) as reply:
             body = json.loads(reply.read())
         self.assertTrue(body["enabled"])
         self.assertTrue(body["ytdlp"])
@@ -648,7 +749,8 @@ class ScreenSide(unittest.TestCase):
 
     def test_play_here_shows_only_when_the_computer_offers_videos(self):
         self.assertIn("tube_play", self.render(self.app("help-play")))
-        self.assertNotIn("tube_play", self.render(self.app("help-video")))      # no offer: the phone's code only
+        # no offer: the phone's code only
+        self.assertNotIn("tube_play", self.render(self.app("help-video")))
 
     def test_play_opens_the_player_and_close_goes_back_to_the_phone_sheet(self):
         from dvscreen import sim
@@ -692,7 +794,8 @@ class ScreenSide(unittest.TestCase):
         r.db_step(100.0)
         self.assertEqual(r.player, {"v": 1, "ready": True})
         main = ""
-        for name in ("__main__.py", "loop.py"):         # the main loop lives in loop.py, started by __main__.py
+        # the main loop lives in loop.py, started by __main__.py
+        for name in ("__main__.py", "loop.py"):
             with open(os.path.join(ROOT, "onprinter", "dvscreen", name), encoding="utf-8") as fh:
                 main += fh.read()
         self.assertIn('app.overlay not in ("error", "clip", "tube")', main)

@@ -12,7 +12,8 @@ import sys
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import ai_assistant         # noqa: E402
@@ -28,7 +29,8 @@ class AISettingsBase(Base):
         with patch.object(ai_providers, "ask", return_value="ready"):
             ai_assistant.test("codex")
         ai_assistant.select(provider="claude-code")
-        self.assertEqual({c["id"] for c in ai_assistant.status()["connections"]}, {"claude-code", "codex"})
+        self.assertEqual({c["id"] for c in ai_assistant.status()["connections"]},
+                         {"claude-code", "codex"})
 
     def asked(self, job=None):
         """What the stand-in model was asked as: [(AI, model), ...]."""
@@ -64,7 +66,8 @@ class TestHints(AISettingsBase):
         s["hints"], s["mode"], s["talk"] = ["nonsense"], {"a": 1}, 7
         ai_assistant_part3.storage.save_json(ai_assistant_part3._SETTINGS_PATH, s)
         status = ai_assistant.status()
-        self.assertEqual((status["hints"], status["talk"], status["mode"]), ("all", "normal", ai_assistant.DEFAULT_MODE))
+        self.assertEqual((status["hints"], status["talk"], status["mode"]),
+                         ("all", "normal", ai_assistant.DEFAULT_MODE))
 
 
 class TestWhichAIDoesWhat(AISettingsBase):
@@ -82,7 +85,8 @@ class TestWhichAIDoesWhat(AISettingsBase):
         self.assertEqual(jobs["parts"]["using"]["model"], "small-one")
         self.assertEqual(jobs["watch"]["ai"], "")
         self.assertEqual(jobs["chat"]["using"]["id"], "claude-code")
-        self.assertEqual(ai_assistant.status()["provider"], "claude-code")       # the AI in use did not change
+        # the AI in use did not change
+        self.assertEqual(ai_assistant.status()["provider"], "claude-code")
 
     def test_the_watch_choice_lands_where_the_watch_reads_it(self):
         ai_assistant.select(jobs={"watch": {"ai": "codex", "model": "eyes-1"}})
@@ -120,7 +124,8 @@ class TestWhichAIDoesWhat(AISettingsBase):
         row = ai_assistant.status()["jobs"]["parts"]
         self.assertEqual((row["ai"], row["model"]), ("", ""))
         self.assertEqual(row["using"]["id"], "claude-code")
-        self.assertEqual(self.asked("parts"), [("claude-code", ai_assistant.status()["connections"][0]["model"])])
+        self.assertEqual(self.asked("parts"),
+                         [("claude-code", ai_assistant.status()["connections"][0]["model"])])
 
 
 class TestChatUsesTheChosenAI(AISettingsBase):
@@ -161,7 +166,8 @@ class TestChatUsesTheChosenAI(AISettingsBase):
         ai_assistant.select(jobs={"parts": {"ai": "codex", "model": "small-one"}})
         usual = ai_assistant.estimate(self.tid, "hi", PRINTER, True)
         parts = ai_assistant.estimate(self.tid, "hi", PRINTER, True, job="parts")
-        self.assertEqual((usual["provider"], parts["provider"], parts["model"]), ("claude-code", "codex", "small-one"))
+        self.assertEqual((usual["provider"], parts["provider"], parts["model"]),
+                         ("claude-code", "codex", "small-one"))
 
     def test_the_route_takes_the_settings_and_the_job(self):
         import app_post
@@ -182,8 +188,9 @@ class TestThePageSource(unittest.TestCase):
         cls.css = read_frontend("assistant.css")
 
     def test_one_card_holds_the_jobs_and_the_hints(self):
-        for needle in ('id="ai-settings"', 'data-job-ai', 'data-job-model', 'name="ai-hints-page"', 'data-ai-jump="ai-may"',
-                       'data-ai-jump="ai-talk"', 'data-ai-jump="ai-watch-more"', "Same as chat"):
+        for needle in ('id="ai-settings"', 'data-job-ai', 'data-job-model', 'name="ai-hints-page"',
+                       'data-ai-jump="ai-may"', 'data-ai-jump="ai-talk"',
+                       'data-ai-jump="ai-watch-more"', "Same as chat"):
             self.assertIn(needle, self.page)
 
     def test_the_page_sends_the_choices_to_the_server(self):
@@ -196,24 +203,30 @@ class TestThePageSource(unittest.TestCase):
         self.assertRegex(self.page, r"job:\s*job \|\| undefined")
 
     def test_few_keeps_only_the_shortcuts_that_explain_a_problem(self):
-        marked = [row for row in self.page.split("const SPOTS = [")[1].split("];")[0].splitlines() if row.rstrip().endswith("true],")]
+        marked = [
+            row for row in self.page.split("const SPOTS = [")[1].split("];")[0].splitlines()
+            if row.rstrip().endswith("true],")
+        ]
         self.assertEqual(len(marked), 3)
         for label in ("Explain these checks", "What first?", "Explain the replies"):
             self.assertTrue(any(label in row for row in marked), label)
         self.assertIn("level === 'all' || (level === 'few' && !!SPOTS[i][3])", self.page)
 
     def test_none_and_few_take_away_the_glow_the_rule_writer_and_the_ideas(self):
-        self.assertRegex(self.page, r"function glow\(\) \{\s*if \(hintsLevel\(\) !== 'all'\) return;")
+        self.assertRegex(self.page,
+                         r"function glow\(\) \{\s*if \(hintsLevel\(\) !== 'all'\) return;")
         self.assertIn("if (level === 'all') ruleMaker();", self.page)
         self.assertIn("if (hintsLevel() === 'none') return [];", self.page)
 
     def test_no_handler_is_written_into_the_markup(self):
-        card = self.page.split("function settingsCard()")[1].split("/* Which connected AI does the looking")[0]
+        card = self.page.split("function settingsCard()")[1].split(
+            "/* Which connected AI does the looking")[0]
         self.assertNotRegex(card, r"\son[a-z]+=")
         self.assertIn("esc(short(c.name))", card)
 
     def test_the_card_has_its_styles_and_a_narrow_layout(self):
-        for needle in (".ai-settings", ".ai-job", ".ai-jobs", "@media (max-width: 620px) { .ai-job"):
+        for needle in (".ai-settings", ".ai-job", ".ai-jobs",
+                       "@media (max-width: 620px) { .ai-job"):
             self.assertIn(needle, self.css)
 
 

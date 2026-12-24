@@ -43,7 +43,8 @@ class TestPacmanMaze(unittest.TestCase):
         self.assertEqual({len(r) for r in self.rows}, {19})
 
     def test_every_dot_reachable_from_the_start(self):
-        start = next((c, r) for r, row in enumerate(self.rows) for c, ch in enumerate(row) if ch == "P")
+        start = next(
+            (c, r) for r, row in enumerate(self.rows) for c, ch in enumerate(row) if ch == "P")
         seen, queue = {start}, deque([start])
         while queue:
             c, r = queue.popleft()
@@ -63,7 +64,8 @@ class TestPacmanMaze(unittest.TestCase):
             for c, _ in enumerate(row):
                 if not self.open_cell(c, r):
                     continue
-                exits = sum(self.open_cell(c + dc, r + dr) for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                exits = sum(
+                    self.open_cell(c + dc, r + dr) for dc, dr in ((1, 0), (-1, 0), (0, 1), (0, -1)))
                 self.assertGreaterEqual(exits, 2, f"dead end at column {c}, row {r}")
 
     def test_ghost_house_has_one_door(self):
@@ -72,8 +74,9 @@ class TestPacmanMaze(unittest.TestCase):
 
 class TestTwinModel(unittest.TestCase):
     def test_outer_size_is_the_published_figure(self):
-        m = re.search(r"const ENVELOPE = \{ x0: (-?\d+), x1: (-?\d+), y0: (-?\d+), y1: (-?\d+), z0: (-?\d+), z1: (-?\d+) \}",
-                      read("twin3d.js"))
+        m = re.search(
+            r"const ENVELOPE = \{ x0: (-?\d+), x1: (-?\d+), y0: (-?\d+), y1: (-?\d+), z0: (-?\d+), z1: (-?\d+) \}",
+            read("twin3d.js"))
         x0, x1, y0, y1, z0, z1 = map(int, m.groups())
         self.assertEqual((x1 - x0, y1 - y0, z1 - z0), (584, 499, 730))
 
@@ -84,8 +87,12 @@ class TestTwinModel(unittest.TestCase):
 
     def test_the_body_fits_inside_the_published_envelope(self):
         src = read("twin3d.js")
-        body = dict(re.findall(r"(x0|x1|y0|y1|z0|z1): (-?\d+)", re.search(r"const BODY = \{([^}]*)\}", src).group(1)))
-        env = dict(re.findall(r"(x0|x1|y0|y1|z0|z1): (-?\d+)", re.search(r"const ENVELOPE = \{([^}]*)\}", src).group(1)))
+        body = dict(
+            re.findall(r"(x0|x1|y0|y1|z0|z1): (-?\d+)",
+                       re.search(r"const BODY = \{([^}]*)\}", src).group(1)))
+        env = dict(
+            re.findall(r"(x0|x1|y0|y1|z0|z1): (-?\d+)",
+                       re.search(r"const ENVELOPE = \{([^}]*)\}", src).group(1)))
         b = {k: int(v) for k, v in body.items()}
         e = {k: int(v) for k, v in env.items()}
         self.assertTrue(e["x0"] <= b["x0"] < b["x1"] <= e["x1"])
@@ -93,8 +100,9 @@ class TestTwinModel(unittest.TestCase):
         self.assertTrue(e["z0"] <= b["z0"] < b["z1"] <= e["z1"])
 
     def test_drawing_uses_the_same_outer_size(self):
-        m = re.search(r"OUTER: \{ x0: (-?\d+), x1: (-?\d+), y0: (-?\d+), y1: (-?\d+), z0: (-?\d+), z1: (-?\d+) \}",
-                      read("workshop.js"))
+        m = re.search(
+            r"OUTER: \{ x0: (-?\d+), x1: (-?\d+), y0: (-?\d+), y1: (-?\d+), z0: (-?\d+), z1: (-?\d+) \}",
+            read("workshop.js"))
         x0, x1, y0, y1, z0, z1 = map(int, m.groups())
         self.assertEqual((x1 - x0, y1 - y0, z1 - z0), (584, 499, 730))
 
@@ -110,9 +118,15 @@ class TestPageWiring(unittest.TestCase):
 
     def test_background_defaults_to_dots_with_surprises_on(self):
         src = read("backdrop.js")
-        self.assertIn("const DEFAULT = { style: 'dots', palette: 'glacier', energy: 'lively', surprises: true, dot: '' };", src)
+        self.assertIn(
+            "const DEFAULT = { style: 'dots', palette: 'glacier', energy: 'lively', surprises: "
+            "true, dot: '' };",
+            src)
         # Reduced motion, and every look but Glass, switch the background to Still and the surprises off.
-        self.assertIn("const effectiveStyle = () => (reducedMotion() || !glassLook() ? 'still' : prefs.style);", src)
+        self.assertIn(
+            "const effectiveStyle = () => (reducedMotion() || !glassLook() ? 'still' : "
+            "prefs.style);",
+            src)
         self.assertIn("prefs.surprises && !reducedMotion()", src)
 
     def test_every_dot_is_one_colour_you_can_choose(self):
@@ -140,8 +154,10 @@ class TestPageWiring(unittest.TestCase):
             if name.endswith(".css"):
                 with open(os.path.join(FRONTEND, name), encoding="utf-8") as sheet:
                     css = re.sub(r"/\*.*?\*/", "", sheet.read(), flags=re.S)
-                found = re.findall(r"(?:^|[\s,}>])((?:html|body|:root)(?:[.#:\[][^\s,{>]*)?:has\()", css)
-                self.assertEqual(found, [], name + ": use body[data-shown~=...], not :has() on the whole page")
+                found = re.findall(r"(?:^|[\s,}>])((?:html|body|:root)(?:[.#:\[][^\s,{>]*)?:has\()",
+                                   css)
+                self.assertEqual(found, [],
+                                 name + ": use body[data-shown~=...], not :has() on the whole page")
 
     def test_every_tab_has_an_introduction(self):
         # Every screen, including Photo studio, which Files opens instead of a tab button.
@@ -152,16 +168,19 @@ class TestPageWiring(unittest.TestCase):
     def test_games_load_only_when_the_games_tab_opens(self):
         app_src, page = read("app.js"), read("index.html")
         listed = re.search(r"const GAME_PARTS = \[(.*?)\];", app_src, re.S).group(1)
-        self.assertEqual(re.findall(r"'([a-z0-9-]+\.js)'", listed), parts_of("games.js"))   # loadGames() fetches every part, in order
+        # loadGames() fetches every part, in order
+        self.assertEqual(re.findall(r"'([a-z0-9-]+\.js)'", listed), parts_of("games.js"))
         for part in parts_of("games.js"):
             self.assertNotIn(part, page)                    # not a start-up script
         self.assertIn("s.src = file", app_src)
         self.assertNotIn("function newPacmanArcade", app_src)
-        self.assertTrue(read("games.js").rstrip().endswith("initGames();"))   # the last part starts the arcade
+        # the last part starts the arcade
+        self.assertTrue(read("games.js").rstrip().endswith("initGames();"))
         # The start-up timers settle which game functions are active, so they sit in the last part: started
         # earlier, a slow computer could run them before the later parts arrive.
         last = parts_of("games.js")[-1]
-        for timer in ("setTimeout(installArcadePlus, 50);", "stopCurrentGame = () => {\n    gameStop();"):
+        for timer in ("setTimeout(installArcadePlus, 50);",
+                      "stopCurrentGame = () => {\n    gameStop();"):
             homes = [part for part in parts_of("games.js")
                      if timer in open(os.path.join(FRONTEND, part), encoding="utf-8").read()]
             self.assertEqual(homes, [last], timer)
@@ -206,7 +225,8 @@ class TestDialogCloseHandlers(unittest.TestCase):
     A handler that stops a timer, a video or a plugin must ignore a late event, or it stops the new window's work
     (the colour checker's setup window stopped refreshing and Turn it on stayed on "Turning on...", 29 November 2026)."""
 
-    RECORDERS = {"tester.js", "tester-study.js"}        # they only write down that a dialog closed; they stop nothing
+    # they only write down that a dialog closed; they stop nothing
+    RECORDERS = {"tester.js", "tester-study.js"}
 
     def test_a_close_handler_that_stops_work_ignores_a_late_event(self):
         seen = 0
@@ -218,9 +238,12 @@ class TestDialogCloseHandlers(unittest.TestCase):
             for found in re.finditer(r"addEventListener\(\s*'close'\s*,", src):
                 seen += 1
                 handler = src[found.start():found.start() + 420]
-                self.assertTrue(re.search(r"\.open\b|\[open\]", handler),
-                                "%s: a close handler must check that the dialog is still closed (dialog.open)" % name)
-        self.assertGreaterEqual(seen, 7)                  # the scan found the dialogs it is meant to guard
+                self.assertTrue(
+                    re.search(r"\.open\b|\[open\]", handler),
+                    "%s: a close handler must check that the dialog is still closed (dialog.open)"
+                    % name)
+        # the scan found the dialogs it is meant to guard
+        self.assertGreaterEqual(seen, 7)
 
 
 if __name__ == "__main__":
@@ -234,7 +257,8 @@ class TestFromTheDecemberTesterReport(unittest.TestCase):
         # The browser kept asking for printer-f0f37e after it was gone: every read answered 404, the printer list
         # included, so the fallback in renderFleet never ran. getJSON now forgets the choice and asks again.
         demo = read("app-demo.js")
-        self.assertIn("forgetGonePrinter(body, url)) return getJSON(withoutPrinter(url))", demo.replace("\n", " "))
+        self.assertIn("forgetGonePrinter(body, url)) return getJSON(withoutPrinter(url))",
+                      demo.replace("\n", " "))
         self.assertIn("`Unknown printer: ${currentPrinter}`", demo)
         start = demo.index("function withoutPrinter(url)")
         body = demo[start:demo.index("\n}\n", start) + 2]
@@ -245,15 +269,18 @@ class TestFromTheDecemberTesterReport(unittest.TestCase):
         console.log(JSON.stringify(cases.map(withoutPrinter)));"""
         out = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30)
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertEqual(json.loads(out.stdout), ["/api/fleet", "/api/a?demo=1", "/api/a?since=3", "/api/a?q=1"])
+        self.assertEqual(json.loads(out.stdout),
+                         ["/api/fleet", "/api/a?demo=1", "/api/a?since=3", "/api/a?q=1"])
 
     def test_a_lost_server_is_not_recorded_as_a_script_error(self):
         # "Deja Vu1 did not answer" came from pressing Install update: the server restarts, and that is not a crash.
         tester = read("tester.js")
         handler = tester[tester.index("addEventListener('unhandledrejection'"):]
-        self.assertLess(handler.index("r.quiet === true) return"), handler.index("pushError('promise'"))
+        self.assertLess(handler.index("r.quiet === true) return"),
+                        handler.index("pushError('promise'"))
         start = read("app-start.js")
-        self.assertLess(start.index("err.quiet === true) return"), start.index("console.error('Dashboard failed to load:'"))
+        self.assertLess(start.index("err.quiet === true) return"),
+                        start.index("console.error('Dashboard failed to load:'"))
 
     def test_a_project_that_is_already_a_snapmaker_one_is_not_shown_as_a_failure(self):
         page = read("workshop-part4.js")

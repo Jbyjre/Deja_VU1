@@ -27,9 +27,10 @@ U1 = {
     "note": None,
 }
 
-UNTESTED_NOTE = ("Deja Vu1 is made for the Snapmaker U1. This printer's size and heads come from its own "
-                 "Klipper settings, and the U1-only parts (dock sensors, loaded-filament colours, the 3D "
-                 "twin) stay empty.")
+UNTESTED_NOTE = (
+    "Deja Vu1 is made for the Snapmaker U1. This printer's size and heads come from its own "
+    "Klipper settings, and the U1-only parts (dock sensors, loaded-filament colours, the 3D "
+    "twin) stay empty.")
 
 # A reported axis outside these limits is a misreading, not a printer.
 _MIN_SPAN_MM, _MAX_SPAN_MM = 20.0, 2000.0
@@ -58,7 +59,9 @@ def from_klipper(axis_minimum, axis_maximum, heads, kinematics=None, nozzle_mm=N
     return {
         "model": KLIPPER_ID,
         "name": "Klipper printer",
-        "kind": f"Klipper printer ({kinematics})" if isinstance(kinematics, str) and kinematics else "Klipper printer",
+        "kind": f"Klipper printer ({kinematics})"
+        if isinstance(kinematics, str) and kinematics
+        else "Klipper printer",
         "min_mm": lo,
         "max_mm": hi,
         "heads": max(1, int(heads)) if isinstance(heads, int) else 1,
@@ -83,7 +86,8 @@ def label(machine):
     if m.get("reference"):
         return m["name"]
     size = size_mm(m)
-    return m["kind"] + (f" · {size[0]:g} × {size[1]:g} × {size[2]:g} mm" if size else " · size not reported")
+    return m["kind"] + (f" · {size[0]:g} × {size[1]:g} × {size[2]:g} mm"
+                        if size else " · size not reported")
 
 
 def public(machine):
@@ -97,4 +101,5 @@ def public(machine):
 def key(machine):
     """A hashable identity for caching checks made against this machine."""
     m = machine or U1
-    return (m.get("model"), tuple(m.get("min_mm") or ()), tuple(m.get("max_mm") or ()), m.get("heads"))
+    return (m.get("model"), tuple(m.get("min_mm") or ()), tuple(m.get("max_mm") or ()),
+            m.get("heads"))

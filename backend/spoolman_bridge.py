@@ -68,7 +68,8 @@ def _spool_row(spool):
     name = " ".join(str(p) for p in (vendor, f.get("name")) if p) or "Unnamed"
     grams = spool.get("remaining_weight")
     try:
-        grams = max(0.0, min(float(grams), filament_inventory.MAX_GRAMS)) if grams is not None else None
+        grams = (max(0.0, min(float(grams), filament_inventory.MAX_GRAMS))
+                 if grams is not None else None)
     except (TypeError, ValueError):
         grams = None
     return {"spoolman_id": str(spool.get("id")), "material": str(f.get("material") or "PLA")[:20],
@@ -84,7 +85,8 @@ def import_spools(url=None):
         raise ValueError(reply["error"])
     spools = reply.get("body")
     if not isinstance(spools, list):
-        raise ValueError("Spoolman answered, but not with a list of spools - is that address really Spoolman?")
+        raise ValueError(
+            "Spoolman answered, but not with a list of spools - is that address really Spoolman?")
     rows, skipped = [], []
     for spool in spools:
         row, why = _spool_row(spool)

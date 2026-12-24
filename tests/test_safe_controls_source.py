@@ -35,7 +35,8 @@ class TestThePage(unittest.TestCase):
 
     def test_the_script_loads_after_what_it_uses_and_before_the_sidebar(self):
         page = read("index.html")
-        names = ("workshop-part2.js", "printer-page.js", "calibrate-care.js", "safe-controls.js", "cockpit.js", "rail.js")
+        names = ("workshop-part2.js", "printer-page.js", "calibrate-care.js", "safe-controls.js",
+                 "cockpit.js", "rail.js")
         order = [page.index(f'<script src="{name}"></script>') for name in names]
         self.assertEqual(order, sorted(order))
 
@@ -76,7 +77,8 @@ class TestTheScript(unittest.TestCase):
         # The source link only opens over https and never lets the page see where it came from.
         self.assertIn("/^https:\\/\\//", script)
         self.assertIn('rel="noopener noreferrer"', script)
-        for field in ("adviceTitle(a)", "adviceText(a)", "a.source.title", "a.source.read", "a.plates[p]"):
+        for field in ("adviceTitle(a)", "adviceText(a)", "a.source.title", "a.source.read",
+                      "a.plates[p]"):
             self.assertRegex(script, r"esc\([^)]*" + re.escape(field), field)
 
     def test_a_source_line_stays_for_people_who_hid_the_hints(self):

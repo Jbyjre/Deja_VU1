@@ -112,18 +112,20 @@ class ModelMaker(unittest.TestCase):
         data = self.saved[result['file']['name']]
         maker.check_slice_contract(data, {'layer_height': '.2', 'initial_layer_print_height': '.2'})
         with self.assertRaisesRegex(ValueError, 'first-layer height'):
-            maker.check_slice_contract(data, {'layer_height': '.2', 'initial_layer_print_height': '.25'})
+            maker.check_slice_contract(data,
+                                       {'layer_height': '.2', 'initial_layer_print_height': '.25'})
         self.heads[1]['nozzle'] = 0.6
         with self.assertRaisesRegex(ValueError, 'tools changed'):
-            maker.check_slice_contract(data, {'layer_height': '.2', 'initial_layer_print_height': '.2'})
+            maker.check_slice_contract(data,
+                                       {'layer_height': '.2', 'initial_layer_print_height': '.2'})
 
     def test_generated_colour_layers_refuse_different_tool_heights(self):
         result = maker.build(self.body())
         data = self.saved[result['file']['name']]
         with self.assertRaisesRegex(ValueError, 'same layer thickness'):
-            maker.check_slice_contract(
-                data, {'layer_height': '.2', 'initial_layer_print_height': '.2'}, preferred_heights=[0.2, 0.4, 0.2, 0.2]
-            )
+            maker.check_slice_contract(data,
+                                       {'layer_height': '.2', 'initial_layer_print_height': '.2'},
+                                       preferred_heights=[0.2, 0.4, 0.2, 0.2])
 
     def test_calibration_is_scoped_to_printer(self):
         with patch('mock_moonraker.selected_printer_id', return_value='one'):
@@ -144,17 +146,23 @@ class ModelMaker(unittest.TestCase):
             transform = list(plate_project.IDENTITY)
             transform[8] = -1
             with self.assertRaisesRegex(ValueError, 'upright'):
-                plate_project.build({'objects': [{'name': name, 'tool': 0, 'transform': transform}]})
+                plate_project.build({
+                    'objects': [{'name': name, 'tool': 0, 'transform': transform}]
+                })
 
     def test_terrain_mesh_is_closed_with_every_edge_used_twice(self):
         part = maker.terrain(self.body()['pixels'], 2, 2, 40, 40, 10, 0.8)
-        counts = Counter(tuple(sorted(edge)) for a, b, c in part['triangles'] for edge in [(a, b), (b, c), (c, a)])
+        counts = Counter(
+            tuple(sorted(edge))
+            for a, b, c in part['triangles']
+            for edge in [(a, b), (b, c), (c, a)])
         self.assertEqual(set(counts.values()), {2})
         self.assertTrue(all(z >= 0 for x, y, z in part['vertices']))
         maker.build(self.body('terrain'))
 
     def test_invalid_pixels_and_oversize_grid_refused(self):
-        for changes in [{'pixels_w': 97}, {'pixels': [0]}, {'width': float('nan')}, {'pixels': [-1] * 12}]:
+        for changes in [{'pixels_w': 97}, {'pixels': [0]}, {'width': float('nan')},
+                        {'pixels': [-1] * 12}]:
             with self.assertRaises(ValueError):
                 maker.build(dict(self.body(), **changes))
 
@@ -175,17 +183,25 @@ class CalibrationProcess(unittest.TestCase):
         process = {'layer_height': '.2', 'outer_wall_speed': '100', 'name': 'first'}
         material = {'nozzle_temperature': ['220'], 'filament_flow_ratio': ['.98']}
         initial = maker.process_signature(process, [material])
-        self.assertEqual(initial, maker.process_signature(dict(process, name='renamed'), [material]))
-        self.assertNotEqual(initial, maker.process_signature(dict(process, outer_wall_speed='120'), [material]))
-        self.assertNotEqual(initial, maker.process_signature(process, [dict(material, nozzle_temperature=['230'])]))
-        self.assertNotEqual(initial, maker.process_signature(process, [dict(material, filament_flow_ratio=['1.02'])]))
+        self.assertEqual(
+            initial, maker.process_signature(dict(process, name='renamed'), [material])
+        )
+        self.assertNotEqual(
+            initial, maker.process_signature(dict(process, outer_wall_speed='120'), [material]))
+        self.assertNotEqual(
+            initial, maker.process_signature(process, [dict(material, nozzle_temperature=['230'])]))
+        self.assertNotEqual(
+            initial, maker.process_signature(process,
+                                             [dict(material, filament_flow_ratio=['1.02'])]))
 
     def test_saved_process_changes_invalidate_measurements(self):
         with tempfile.TemporaryDirectory() as folder, \
                 patch.object(maker, '_PATH', os.path.join(folder, 'cal.json')), \
                 patch('model_maker.palette', return_value=[{'nozzle': 0.4}] * 4), \
                 patch('model_maker.profile_process', return_value='original') as process:
-            maker.save_calibration({'measured': True, 'colours': ['#123456'] * 16, 'profile': 'chosen'})
+            maker.save_calibration({
+                'measured': True, 'colours': ['#123456'] * 16, 'profile': 'chosen'
+            })
             self.assertEqual(maker.settings()['calibration_state'], 'valid')
             process.return_value = 'changed'
             state = maker.settings()

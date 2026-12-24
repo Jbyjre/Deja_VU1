@@ -43,10 +43,17 @@ class TestTheBedMeshCard(unittest.TestCase):
         for label in ("desktop", "dark desktop", "phone"):
             self.assertIn(f"PASS  {label}: the measure runs to the end", self.out)
             self.assertIn(f"PASS  {label}: Forget asks first and nothing is lost yet", self.out)
-            self.assertIn(f"PASS  {label}: ticking the twin box paints the printer's mesh on the twin", self.out)
+            self.assertIn(
+                f"PASS  {label}: ticking the twin box paints the printer's mesh on the twin",
+                self.out)
 
     def test_the_mesh_is_painted_the_right_way_round(self):
-        self.assertIn("the lowest corner paints blue at the front left and the highest warm at the back right of the plate", self.out)
+        self.assertIn(
+            "the lowest corner paints blue at the front left and the highest warm at the back right "
+            "of the plate",
+            self.out,
+        )
 
     def test_a_print_stops_the_card_from_measuring(self):
-        self.assertIn("PASS  desktop: Start stays off while a print runs, even with the box ticked", self.out)
+        self.assertIn("PASS  desktop: Start stays off while a print runs, even with the box ticked",
+                      self.out)

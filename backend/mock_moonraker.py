@@ -70,12 +70,13 @@ import moonraker_client
 import print_eta
 import printer_extras
 from mock_moonraker_part1 import (  # noqa: F401  (callers use these names from here)
-    AMBIENT_C, BUILD_VOLUME_MM, DEFAULT_PRINTER_ID, DEMO_MACROS, FILAMENT_COLORS, MAX_SANDBOX_PRINTERS,
-    PrinterCommandError, PrinterRefused, TOOLHEADS, _FLEET_SPEC, _JOB_NAMES, _REAL, _TUNE_TIMEOUTS, _approach,
-    _build_print_history, _demo_objects, _demo_tuning, _fleet_lock, _plate, _point_on_rectangle,
-    _attach_problem, _clear_problem, _record_failed_job, _selected, _stop_with_error, any_connected, attach_real_printer, detach_real_printer,
-    diagnostics, is_sandbox_printer, retry_link, printer_ids, real_printer, real_printer_ids, selection_only,
-    simulated_printer_ids, starting_scenario, _trouble,
+    AMBIENT_C, BUILD_VOLUME_MM, DEFAULT_PRINTER_ID, DEMO_MACROS, FILAMENT_COLORS,
+    MAX_SANDBOX_PRINTERS, PrinterCommandError, PrinterRefused, TOOLHEADS, _FLEET_SPEC, _JOB_NAMES,
+    _REAL, _TUNE_TIMEOUTS, _approach, _build_print_history, _demo_objects, _demo_tuning,
+    _fleet_lock, _plate, _point_on_rectangle, _attach_problem, _clear_problem, _record_failed_job,
+    _selected, _stop_with_error, any_connected, attach_real_printer, detach_real_printer,
+    diagnostics, is_sandbox_printer, retry_link, printer_ids, real_printer, real_printer_ids,
+    selection_only, simulated_printer_ids, starting_scenario, _trouble,
 )
 
 
@@ -169,9 +170,25 @@ class SimulatedPrinter:
                 "swap_retries": (seed >> i) % 4,
                 "swap_errors": 1 if (seed + i) % 7 == 0 else 0,
                 # A practice spool tag on the first two heads, shaped like a real U1's (spool_tags.py): demo data.
-                "tag": ({"vendor": "Snapmaker", "type": "PLA", "sub_type": "SnapSpeed" if i else "Basic", "colours": [loaded[th]["hex"]],
-                         "nozzle_min_c": 190, "nozzle_max_c": 230, "bed_c": 60, "diameter_mm": 1.75, "weight_g": 1000,
-                         "made": None, "tag": "present", "has_data": True, "from_tag": True} if i < 2 else None),
+                "tag": (
+                    {
+                        "vendor": "Snapmaker",
+                        "type": "PLA",
+                        "sub_type": "SnapSpeed" if i else "Basic",
+                        "colours": [loaded[th]["hex"]],
+                        "nozzle_min_c": 190,
+                        "nozzle_max_c": 230,
+                        "bed_c": 60,
+                        "diameter_mm": 1.75,
+                        "weight_g": 1000,
+                        "made": None,
+                        "tag": "present",
+                        "has_data": True,
+                        "from_tag": True,
+                    }
+                    if i < 2
+                    else None
+                ),
             }
         if s.get("dock_error"):
             toolheads[s["dock_error"]]["status"] = "error"
@@ -180,10 +197,10 @@ class SimulatedPrinter:
 
         bed = 60.0 if printing else AMBIENT_C
         live = {
-            "state": s["state"],              # printing | ready | paused | error | complete
+            "state": s["state"],  # printing | ready | paused | error | complete
             "state_message": message,
             "current_file": s["file"],
-            "progress": s["progress"],        # 0.0 to 1.0
+            "progress": s["progress"],  # 0.0 to 1.0
             "print_duration_hours": s["hours"],
             "active_toolhead": active,
             "toolheads": toolheads,
@@ -199,12 +216,17 @@ class SimulatedPrinter:
             "layer": {"current": layer, "total": s["layers"]},
             "printer_id": self.id,
             "printer_name": self.name,
-            "machine": machines.public(machines.U1),    # every simulated printer is a U1
-            **({"objects": _plate(s.get("objects") or _demo_objects(s["file"]))} if printing else {}),
+            "machine": machines.public(machines.U1),  # every simulated printer is a U1
+            **(
+                {"objects": _plate(s.get("objects") or _demo_objects(s["file"]))}
+                if printing
+                else {}
+            ),
         }
         if s.get("problem"):
-            _attach_problem(live, s["state"], s["problem"]["level"], s["problem"]["id"], s["problem"]["index"],
-                            s["problem"]["code"], s["problem"].get("message"))
+            _attach_problem(live, s["state"], s["problem"]["level"], s["problem"]["id"],
+                            s["problem"]["index"], s["problem"]["code"],
+                            s["problem"].get("message"))
         return live
 
     # -- helpers ------------------------------------------------------------
@@ -270,20 +292,23 @@ class SimulatedPrinter:
                 ripple = self.ripple = {}
             def held(key, reported, target, tau, amp, period, phase):
                 true, shown = ripple.get(key, (reported, reported))
-                if abs(reported - shown) > 0.011:        # set elsewhere (a fault, a reset): follow it
+                # set elsewhere (a fault, a reset): follow it
+                if abs(reported - shown) > 0.011:
                     true = reported
                 true = _approach(true, target, sim, tau)
                 near = max(0.0, 1.0 - abs(true - target) / 3.0) if target > AMBIENT_C + 10 else 0.0
                 wobble = near * amp * (math.sin(self.sim_clock * 2 * math.pi / period + phase)
-                                       + 0.4 * math.sin(self.sim_clock * 2 * math.pi / (period * 0.37) + 2 * phase))
+                                       + 0.4 * math.sin(self.sim_clock * 2 * math.pi /
+                                                        (period * 0.37) + 2 * phase))
                 shown = round(true + wobble, 2)
                 ripple[key] = (true, shown)
                 return shown
             for i, (th, data) in enumerate(live["toolheads"].items()):
-                data["temperature"] = held(th, data["temperature"], data["target_temperature"] or AMBIENT_C + 8.5,
-                                           25.0, 0.22, 6.0 + i, i * 1.3)
-            live["bed_temperature"] = held("bed", live["bed_temperature"], live.get("bed_target") or AMBIENT_C,
-                                           90.0, 0.12, 14.0, 0.5)
+                data["temperature"] = held(th, data["temperature"], data["target_temperature"]
+                                           or AMBIENT_C + 8.5, 25.0, 0.22, 6.0 + i, i * 1.3)
+            live["bed_temperature"] = held("bed", live["bed_temperature"],
+                                           live.get("bed_target") or AMBIENT_C, 90.0, 0.12, 14.0,
+                                           0.5)
             chamber_goal = AMBIENT_C + (0.2 * (live["bed_temperature"] - AMBIENT_C))
             if live["state"] == "printing":
                 chamber_goal += 6.0
@@ -305,7 +330,9 @@ class SimulatedPrinter:
                     # Each layer prints the objects in turn; skipped ones are passed over.
                     left = [o["name"] for o in plate["list"] if o["name"] not in plate["excluded"]]
                     within = (live["progress"] * layers) % 1.0
-                    plate["current"] = left[min(len(left) - 1, int(within * len(left)))] if left else None
+                    plate["current"] = (
+                        left[min(len(left) - 1, int(within * len(left)))] if left else None
+                    )
                     plan = self.job.get("object_tools", {}).get(plate["current"])
                     if plan:
                         self._switch_to(plan[0] if layer <= plan[2] else plan[1], layer)
@@ -357,7 +384,8 @@ class SimulatedPrinter:
     def _finish(self):
         live = self.live
         live.pop("objects", None)
-        head_map.reset_in(live)              # the printer clears the head map itself when a print ends
+        # the printer clears the head map itself when a print ends
+        head_map.reset_in(live)
         live["state"] = "complete"
         live["progress"] = 1.0
         live["state_message"] = f"Finished {live['current_file']}"
@@ -500,8 +528,11 @@ def get_printer_state():
     if isinstance(state, dict) and state.get("state") in ("printing", "paused"):
         try:
             job = printer.get_current_job() if printer.real else printer.job
-            print_eta.attach(state, getattr(printer, "id", None) or selected_printer_id(), (job or {}).get("total_hours"))
-        except Exception:                                  # the estimate is an extra: never let it stop the state
+            print_eta.attach(state,
+                             getattr(printer, "id", None) or selected_printer_id(),
+                             (job or {}).get("total_hours"))
+        # the estimate is an extra: never let it stop the state
+        except Exception:
             state.pop("eta", None)
     return state
 
@@ -729,8 +760,9 @@ def home_axes(axes):
     with printer.lock:
         printer.check_link("home")
         if printer.live["state"] in ("printing", "paused"):
-            raise ValueError("Homing is refused while a print is running or paused - it would drive the "
-                             "toolhead through the print")
+            raise ValueError(
+                "Homing is refused while a print is running or paused - it would drive the "
+                "toolhead through the print")
         printer.check_failure("home")
         printer.log("home", "".join(axes))
     return {"homed": list(axes)}
@@ -766,8 +798,12 @@ def run_gcode(command):
         printer.log("gcode", command)
         if command.strip().upper().split(" ")[0] == "M112":
             printer.live["state"] = "error"
-            printer.live["state_message"] = "Emergency stop: Klipper is shut down. Restart the firmware to go on"
-            return {"command": command, "response": "Emergency stop sent - Klipper is now shut down"}
+            printer.live["state_message"] = (
+                "Emergency stop: Klipper is shut down. Restart the firmware to go on"
+            )
+            return {
+                "command": command, "response": "Emergency stop sent - Klipper is now shut down"
+            }
     return {"command": command, "response": "ok"}
 
 
@@ -782,7 +818,8 @@ def tune(action, script, effect):
     if printer.real:
         return printer.tune(action, script, _TUNE_TIMEOUTS.get(action))
     if action in mock_calibrate.ACTIONS:
-        return mock_calibrate.simulate(printer, action, script)       # a run takes a moment: it must not hold the printer's lock
+        # a run takes a moment: it must not hold the printer's lock
+        return mock_calibrate.simulate(printer, action, script)
     with printer.lock:
         printer.check_link(action)
         printer.check_failure(action)
@@ -894,7 +931,8 @@ def fetch_printer_file(path):
     """Copy a G-code file from a real printer's own storage into the file library."""
     printer = _current()
     if not printer.real:
-        raise ValueError("Demo printers print from your file library; they keep no files of their own")
+        raise ValueError(
+            "Demo printers print from your file library; they keep no files of their own")
     import file_library
     data = printer.fetch_gcode(path, file_library.MAX_BYTES)
     name = _copy_name(file_library, str(path).replace("\\", "/").split("/")[-1])
@@ -908,7 +946,8 @@ def _copy_name(file_library, name):
     stem, dot, ext = name.rpartition(".")
     if not dot:
         stem, ext = name, "gcode"
-    for candidate in [name] + [f"{stem}-printer.{ext}"] + [f"{stem}-printer-{i}.{ext}" for i in range(2, 10)]:
+    for candidate in [name] + [f"{stem}-printer.{ext}"
+                               ] + [f"{stem}-printer-{i}.{ext}" for i in range(2, 10)]:
         if not file_library.exists(candidate):
             return candidate
         try:
@@ -923,7 +962,8 @@ def _file_printer():
     """The selected printer when it is a real one; a simulated printer keeps no files of its own."""
     printer = _current()
     if not printer.real:
-        raise ValueError("Demo printers print from your file library; they keep no files of their own")
+        raise ValueError(
+            "Demo printers print from your file library; they keep no files of their own")
     return printer
 
 
@@ -941,7 +981,10 @@ def printer_files(limit=40):
         return {"files": [], "demo": True}
     running = _running_file(printer)
     limit = max(1, min(int(limit), printer_extras.MAX_FILE_ROWS))
-    return {"files": printer_extras.file_rows(printer.file_listing(), running, limit), "printing": running}
+    return {
+        "files": printer_extras.file_rows(printer.file_listing(), running, limit),
+        "printing": running
+    }
 
 
 def rename_printer_file(path, new_name):
@@ -967,7 +1010,10 @@ def delete_printer_files(paths):
         try:
             path = printer_extras.clean_path(raw)
             if path == running:
-                refused.append({"path": path, "reason": "It is printing now. It can be deleted when the print ends"})
+                refused.append({
+                    "path": path,
+                    "reason": "It is printing now. It can be deleted when the print ends"
+                })
                 continue
             deleted.append(printer.delete_file(path))
         except (watch_only.WatchOnly, update_hold.UpdateHold):
@@ -1079,15 +1125,17 @@ def printer_reading(kind):
         return printer.extra(kind)  # nosec B610: a printer method named extra, not a database call
     with printer.lock:
         if printer.link_lost_at:
-            raise PrinterCommandError("No answer from Moonraker - the network link to this printer is down "
-                                      "(simulated drop)")
+            raise PrinterCommandError(
+                "No answer from Moonraker - the network link to this printer is down "
+                "(simulated drop)")
         live = printer.live
         tuning = live.get("tuning") or _demo_tuning()
         heads = sorted(live.get("toolheads") or {})
         if kind == "macros":
             return printer_extras.demo_macros(tuning.get("macros") or [])
         if kind == "mesh":
-            return printer_extras.demo_mesh(tuning.get("mesh_profile"), tuning.get("mesh_runs") or 0)
+            return printer_extras.demo_mesh(tuning.get("mesh_profile"),
+                                            tuning.get("mesh_runs") or 0)
         if kind == "endstops":
             return printer_extras.demo_endstops()
         if kind == "help":
@@ -1117,10 +1165,13 @@ def get_update_status():
     if printer.real:
         return printer.get_update_status()
     return {
-        "packages": [
-            {"name": "klipper", "current_version": "v0.12.0-312", "remote_version": "v0.12.0-312", "update_available": False},
-            {"name": "moonraker", "current_version": "v0.9.2-88", "remote_version": "v0.9.2-94", "update_available": True},
-        ],
+        "packages": [{
+            "name": "klipper", "current_version": "v0.12.0-312", "remote_version": "v0.12.0-312",
+            "update_available": False
+        }, {
+            "name": "moonraker", "current_version": "v0.9.2-88", "remote_version": "v0.9.2-94",
+            "update_available": True
+        }, ],
     }
 
 
@@ -1376,12 +1427,13 @@ def add_wear(hours):
             end = datetime.now() - timedelta(hours=n * 7)
             n += 1
             printer.session_jobs.append({
-                "job_id": f"wear-{len(printer.session_jobs) + 1:03d}", "filename": "sandbox_wear.gcode",
-                "status": "completed", "start_time": (end - timedelta(hours=chunk)).isoformat(timespec="seconds"),
-                "end_time": end.isoformat(timespec="seconds"), "print_duration_hours": round(chunk, 2),
-                "filament_used_grams": round(chunk * 12.0, 1), "filament_type": "PLA",
-                "filament_color_name": FILAMENT_COLORS[0]["name"], "filament_color_hex": FILAMENT_COLORS[0]["hex"],
-                "toolheads_used": ["T0"],
+                "job_id": f"wear-{len(printer.session_jobs) + 1:03d}",
+                "filename": "sandbox_wear.gcode", "status": "completed",
+                "start_time": (end - timedelta(hours=chunk)).isoformat(timespec="seconds"),
+                "end_time": end.isoformat(timespec="seconds"), "print_duration_hours": round(
+                    chunk, 2), "filament_used_grams": round(chunk * 12.0, 1),
+                "filament_type": "PLA", "filament_color_name": FILAMENT_COLORS[0]["name"],
+                "filament_color_hex": FILAMENT_COLORS[0]["hex"], "toolheads_used": ["T0"],
             })
             left -= chunk
         printer.log("wear", f"+{hours:g} print hours")
@@ -1500,7 +1552,8 @@ def set_filament(body):
             raise ValueError("Filament settings can only change while the printer is idle")
         if state["toolheads"][tool].get("filament_loaded") is not True:
             raise ValueError(f"Load filament into {tool} before changing its identity")
-        printer.live["toolheads"][tool].update(filament_color_hex=colour, filament_color_name=colour,
-                                                 filament_material=material)
+        printer.live["toolheads"][tool].update(
+            filament_color_hex=colour, filament_color_name=colour, filament_material=material
+        )
         printer.log("filament", f"{tool}: {material} {colour}")
     return {"toolhead": tool, "color_hex": colour, "material": material, "verified": True}

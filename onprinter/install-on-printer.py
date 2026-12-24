@@ -40,7 +40,8 @@ def unpack(zip_path, target=TARGET):
     with zipfile.ZipFile(zip_path) as archive:
         names = [n for n in archive.namelist() if wanted(n)]
         if NEEDED not in names:
-            raise ValueError("This download isn't a Deja Vu1 release with the printer screen in it.")
+            raise ValueError(
+                "This download isn't a Deja Vu1 release with the printer screen in it.")
         fresh = target + ".new"
         shutil.rmtree(fresh, ignore_errors=True)
         try:

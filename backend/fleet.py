@@ -94,13 +94,17 @@ def sync_real_printers():
     for pid in mock_moonraker.real_printer_ids():
         entry = wanted.get(pid)
         current = mock_moonraker.real_printer(pid)
-        if entry is None or current.url != entry["moonraker_url"] or current.api_key != (entry.get("api_key") or None):
+        if (entry is None or current.url != entry["moonraker_url"]
+                or current.api_key != (entry.get("api_key") or None)):
             mock_moonraker.detach_real_printer(pid)
     for pid, entry in wanted.items():
         if mock_moonraker.real_printer(pid) is None:
             try:
-                mock_moonraker.attach_real_printer(pid, entry["name"], entry["moonraker_url"],
-                                                   api_key=entry.get("api_key") or None, on_change=_changed)
+                mock_moonraker.attach_real_printer(pid,
+                                                   entry["name"],
+                                                   entry["moonraker_url"],
+                                                   api_key=entry.get("api_key") or None,
+                                                   on_change=_changed)
             except ValueError:
                 continue                  # an address saved before validation was this strict
 
@@ -148,15 +152,18 @@ def check_url(url):
     m = re.search(r":(\d+)/?$", str(url).strip())
     port = int(m.group(1)) if m else None
     if port is not None and not 1 <= port <= 65535:
-        raise ValueError(f"{port} isn't a port number - ports run from 1 to 65535 (Moonraker usually uses 7125)")
+        raise ValueError(
+            f"{port} isn't a port number - ports run from 1 to 65535 (Moonraker usually uses 7125)")
     # Numbers and dots only is meant as an IP address. The system reads a short one such as 192.168.1 as a different
     # address (192.168.0.1) without a word, so an incomplete or impossible one is refused here, with the fix.
     host = re.sub(r"^https?://", "", str(url).strip()).split("/")[0].split(":")[0]
     if re.fullmatch(r"[0-9.]+", host):
         parts = host.split(".")
         if len(parts) != 4 or not all(p.isdigit() and int(p) <= 255 for p in parts):
-            raise ValueError(f"{host} isn't a full address. An address is four numbers from 0 to 255 with dots between them, "
-                             "like 192.168.1.50; the printer's screen or your router's list of devices shows it")
+            raise ValueError(
+                f"{host} isn't a full address. An address is four numbers from 0 to 255 with dots "
+                "between them, like 192.168.1.50; the printer's screen or your router's list of "
+                "devices shows it")
 
 
 def add(name, moonraker_url, api_key=None):
@@ -167,7 +174,8 @@ def add(name, moonraker_url, api_key=None):
         raise ValueError("Give the printer a name")
     check_url(url)
     if api_key and not re.fullmatch(r"[A-Za-z0-9_\-]{8,128}", api_key):
-        raise ValueError("That doesn't look like a Moonraker API key (letters and digits, 32 of them usually)")
+        raise ValueError(
+            "That doesn't look like a Moonraker API key (letters and digits, 32 of them usually)")
     with _lock:
         items = registered()
         if len(items) >= 12:
@@ -234,13 +242,15 @@ def _public(entry):
     """A registry entry for the browser: the API key masked, the link described."""
     out = {k: v for k, v in entry.items() if k != "api_key"}
     out["api_key"] = storage.mask_secret(entry.get("api_key"))
-    for field in ("moonraker_url", "camera_url"):          # a login inside an address is a key too: the page never needs it
+    # a login inside an address is a key too: the page never needs it
+    for field in ("moonraker_url", "camera_url"):
         if out.get(field):
             out[field] = storage.mask_address(out[field])
     diag = mock_moonraker.diagnostics(entry["id"])
     out["connected"] = bool(diag and diag["connected"])
     if diag is None:
-        out["link"] = "The printer connection module is off" if not _link_module_on() else "Connecting..."
+        out["link"] = ("The printer connection module is off"
+                       if not _link_module_on() else "Connecting...")
     elif diag["connected"]:
         out["link"] = "Connected" + (f" - Klipper is {diag['klippy_state']}"
                                      if diag["klippy_state"] not in (None, "ready") else "")
@@ -300,13 +310,18 @@ def _alerts(state, maint):
         alerts.append({"level": "error", "text": state.get("state_message") or "Printer error"})
     if state["state"] == "paused":
         # A pause the printer raised itself says why (its code with the wiki's title); one pressed by hand stays "Paused".
-        alerts.append({"level": "warning", "text": state.get("state_message") if state.get("problem") else "Paused"})
+        alerts.append({
+            "level": "warning",
+            "text": state.get("state_message") if state.get("problem") else "Paused"
+        })
     if state.get("never_connected"):
         alerts.append({"level": "error", "text": state.get("state_message") or "Not connected yet"})
     elif state.get("link_lost"):
         since = (state.get("link_lost_at") or "")[11:19]
-        alerts.append({"level": "error",
-                       "text": f"No answer since {since or 'a moment ago'} - showing its last report"})
+        alerts.append({
+            "level": "error",
+            "text": f"No answer since {since or 'a moment ago'} - showing its last report"
+        })
     overdue = maint["summary"]["overdue"]
     if overdue:
         alerts.append({"level": "warning", "text": f"{overdue} maintenance overdue"})
@@ -321,10 +336,12 @@ def summary_for(printer_id, state=None):
         health = print_gate.printer_health()
     progress = state.get("progress") or 0.0
     elapsed = state.get("print_duration_hours") or 0.0
-    remaining = (elapsed / progress - elapsed) if 0 < progress < 1 and state["state"] == "printing" else None
+    remaining = ((elapsed / progress
+                  - elapsed) if 0 < progress < 1 and state["state"] == "printing" else None)
     eta = state.get("eta") if isinstance(state.get("eta"), dict) else None
     if state["state"] == "printing" and eta and eta.get("remaining_hours") is not None:
-        remaining = eta["remaining_hours"]          # print_eta.py: the file's estimate and the print's own pace together
+        # print_eta.py: the file's estimate and the print's own pace together
+        remaining = eta["remaining_hours"]
     active = state.get("active_toolhead")
     head = (state.get("toolheads") or {}).get(active) or {}
     return {
@@ -341,19 +358,30 @@ def summary_for(printer_id, state=None):
         "nozzle_temperature": head.get("temperature"),
         "bed_temperature": state.get("bed_temperature"),
         "chamber_temperature": state.get("chamber_temperature"),
-        "docks": {th: {"status": d.get("status"), "color": d.get("filament_color_hex"),
-                       "loaded": d.get("filament_loaded"), "name": d.get("filament_color_name"),
-                       "material": d.get("filament_material")}
-                  for th, d in (state.get("toolheads") or {}).items()},
+        "docks": {
+            th: {
+                "status": d.get("status"),
+                "color": d.get("filament_color_hex"),
+                "loaded": d.get("filament_loaded"),
+                "name": d.get("filament_color_name"),
+                "material": d.get("filament_material"),
+            }
+            for th, d in (state.get("toolheads") or {}).items()
+        },
         "alerts": _alerts(state, maint),
-        "problem": ({k: state["problem"].get(k) for k in ("code", "level", "level_name", "title", "effect")}
-                    if state.get("problem") else None),
-        "resume_saved": bool(state.get("resume_saved")),     # a real U1 that still holds a halted print and could restart it by itself
+        "problem": (
+            {k: state["problem"].get(k) for k in ("code", "level", "level_name", "title", "effect")}
+            if state.get("problem")
+            else None
+        ),
+        # a real U1 that still holds a halted print and could restart it by itself
+        "resume_saved": bool(state.get("resume_saved")),
         "health": health["score"],
-        "health_band": health["band"],    # "blocked" while Confirm Print would refuse the loaded job
+        # "blocked" while Confirm Print would refuse the loaded job
+        "health_band": health["band"],
         "link_lost": bool(state.get("link_lost")),
         "sandbox": mock_moonraker.is_sandbox_printer(printer_id),
-        "machine": state.get("machine"),          # machines.public(); None while never connected
+        "machine": state.get("machine"),  # machines.public(); None while never connected
     }
 
 
@@ -375,9 +403,12 @@ def overview():
                 name = mock_moonraker.printer_name(pid)
             except Exception:                 # noqa: BLE001 - the id still names it
                 name = pid
-            row = {"id": pid, "name": name, "state": "error", "state_message": f"Couldn't read it: {exc}",
-                   "alerts": [{"level": "error", "text": "Couldn't read this printer"}], "docks": {},
-                   "progress": 0.0, "health": None, "link_lost": True}
+            row = {
+                "id": pid, "name": name, "state": "error",
+                "state_message": f"Couldn't read it: {exc}",
+                "alerts": [{"level": "error", "text": "Couldn't read this printer"}
+                           ], "docks": {}, "progress": 0.0, "health": None, "link_lost": True
+            }
         row["demo"] = not mock_moonraker.is_real(pid)
         if not row["demo"]:
             row["web_url"] = web_page(pid)
@@ -460,7 +491,8 @@ def _preheat_params(params):
         except (TypeError, ValueError):
             raise ValueError(f"{what} temperature must be a number")
         if not printer_control.MIN_TEMP <= v <= top:
-            raise ValueError(f"{what} temperature must be between {printer_control.MIN_TEMP} and {top}")
+            raise ValueError(
+                f"{what} temperature must be between {printer_control.MIN_TEMP} and {top}")
     return {"nozzle": None if nozzle in (None, "") else float(nozzle),
             "bed": None if bed in (None, "") else float(bed), "toolheads": toolheads}
 
@@ -484,8 +516,9 @@ def _run_one(printer_id, action, params):
                     # A farm-wide preheat is for idle printers. Sent to one
                     # mid-print it would rewrite the running print's nozzle
                     # and bed temperatures; change those from its own page.
-                    raise ValueError(f"It's {busy['state']} - preheat is for idle printers; change a running "
-                                     "print's temperatures from its own Control page")
+                    raise ValueError(
+                        f"It's {busy['state']} - preheat is for idle printers; change a running "
+                        "print's temperatures from its own Control page")
                 for th in params["toolheads"]:
                     if params["nozzle"] is not None:
                         printer_control.set_temperature(th, params["nozzle"])
@@ -501,7 +534,10 @@ def _run_one(printer_id, action, params):
                 printer_control.home(params.get("axes") or ["X", "Y", "Z"])
             state = mock_moonraker.get_printer_state()
     except mock_moonraker.PrinterCommandError as exc:
-        return {**row, "ok": False, "kind": "printer_failed", "error": f"The printer reported a failure: {exc}"}
+        return {
+            **row, "ok": False, "kind": "printer_failed",
+            "error": f"The printer reported a failure: {exc}"
+        }
     except ValueError as exc:
         return {**row, "ok": False, "kind": "refused", "error": str(exc)}
     except Exception as exc:                       # noqa: BLE001 - one printer can't sink the rest
@@ -515,15 +551,25 @@ def _run_one(printer_id, action, params):
         # The same read-back the single-printer temperature control makes:
         # the target the printer now reports must be the one asked for (to
         # the 0.1 °C a real printer is sent - moonraker_client's TARGET=%.1f).
-        wrong = [th for th in params["toolheads"] if params["nozzle"] is not None
-                 and abs(state["toolheads"][th]["target_temperature"] - params["nozzle"]) > TARGET_TOLERANCE]
-        if params["bed"] is not None and abs((state.get("bed_target") or 0) - params["bed"]) > TARGET_TOLERANCE:
+        wrong = [
+            th for th in params["toolheads"]
+            if params["nozzle"] is not None and abs(state["toolheads"][th]["target_temperature"]
+                                                    - params["nozzle"]) > TARGET_TOLERANCE
+        ]
+        if (params["bed"] is not None
+                and abs((state.get("bed_target") or 0) - params["bed"]) > TARGET_TOLERANCE):
             wrong.append("bed")
         if wrong:
-            return {**row, "ok": False, "kind": "not_confirmed",
-                    "error": f"Sent, but the printer doesn't report the new target for {', '.join(wrong)}"}
-        targets = [f"{th} {state['toolheads'][th]['target_temperature']:.0f}°C" for th in params["toolheads"]
-                   if params["nozzle"] is not None]
+            return {
+                **row, "ok": False, "kind": "not_confirmed",
+                "error": "Sent, but the printer doesn't report the new target for "
+                         f"{', '.join(wrong)}"
+            }
+        targets = [
+            f"{th} {state['toolheads'][th]['target_temperature']:.0f}°C"
+            for th in params["toolheads"]
+            if params["nozzle"] is not None
+        ]
         if params["bed"] is not None:
             targets.append(f"bed {state.get('bed_target', 0):.0f}°C")
         row["detail"] = "Targets now " + ", ".join(targets)
@@ -572,7 +618,8 @@ def route_file(filename, target, from_printer=None, item_id=None, include_demo=T
             raise ValueError("That printer isn't connected yet, so it has no queue to add to")
         raise ValueError(f"Unknown printer: {target}")
     for pid in (target, from_printer if item_id else None):
-        if pid and not include_demo and mock_moonraker.has_printer(pid) and not mock_moonraker.is_real(pid):
+        if (pid and not include_demo and mock_moonraker.has_printer(pid)
+                and not mock_moonraker.is_real(pid)):
             raise ValueError(f"{pid} is a simulated printer - switch demo data on to use it")
     if item_id:
         if not mock_moonraker.has_printer(str(from_printer or "")):
@@ -637,8 +684,10 @@ def history(days=30, bucket="day", include_demo=True):
         cursor += timedelta(days=1)
 
     # grams_<outcome> splits material by how the print ended - what failures cost.
-    empty = lambda: {"completed": 0, "error": 0, "cancelled": 0, "grams": 0.0, "hours": 0.0,  # noqa: E731
-                     "grams_completed": 0.0, "grams_error": 0.0, "grams_cancelled": 0.0}
+    empty = lambda: {
+        "completed": 0, "error": 0, "cancelled": 0, "grams": 0.0, "hours": 0.0,  # noqa: E731
+        "grams_completed": 0.0, "grams_error": 0.0, "grams_cancelled": 0.0
+    }
     farm_series = {k: empty() for k in keys}
     printers, total = [], {**empty(), "materials": defaultdict(float)}
     for pid in visible_ids(include_demo):
@@ -658,7 +707,10 @@ def history(days=30, bucket="day", include_demo=True):
                 continue                  # still running: not an outcome yet
             if status not in ("completed", "error", "cancelled"):
                 status = "error"          # klippy_shutdown, interrupted, ... - it didn't finish
-            grams, hours = float(job.get("filament_used_grams") or 0), float(job.get("print_duration_hours") or 0)
+            grams, hours = (
+                float(job.get("filament_used_grams") or 0),
+                float(job.get("print_duration_hours") or 0),
+            )
             k = key_for(when)
             for bag in (series.get(k), farm_series.get(k), counts, total):
                 if bag is None:
@@ -669,24 +721,39 @@ def history(days=30, bucket="day", include_demo=True):
                 bag["hours"] += hours
             materials[job.get("filament_type") or "Unknown"] += grams
             total["materials"][job.get("filament_type") or "Unknown"] += grams
-        printers.append({
-            "id": pid, "name": mock_moonraker.printer_name(pid),
-            "prints": counts["completed"] + counts["error"] + counts["cancelled"],
-            **{k: counts[k] for k in ("completed", "error", "cancelled")},
-            "grams": round(counts["grams"], 1), "hours": round(counts["hours"], 2), **_rates(counts),
-            "grams_failed": round(counts["grams_error"] + counts["grams_cancelled"], 1),
-            "materials": {m: round(g, 1) for m, g in sorted(materials.items())},
-            "series": [{"bucket": k, **{f: round(v, 2) for f, v in series[k].items()}} for k in keys],
-        })
+        printers.append(
+            {
+                "id": pid,
+                "name": mock_moonraker.printer_name(pid),
+                "prints": counts["completed"] + counts["error"] + counts["cancelled"],
+                **{k: counts[k] for k in ("completed", "error", "cancelled")},
+                "grams": round(counts["grams"], 1),
+                "hours": round(counts["hours"], 2),
+                **_rates(counts),
+                "grams_failed": round(counts["grams_error"] + counts["grams_cancelled"], 1),
+                "materials": {m: round(g, 1) for m, g in sorted(materials.items())},
+                "series": [
+                    {"bucket": k, **{f: round(v, 2) for f, v in series[k].items()}} for k in keys
+                ],
+            }
+        )
     return {
-        "days": days, "bucket": bucket, "since": since.isoformat(timespec="seconds"),
+        "days": days,
+        "bucket": bucket,
+        "since": since.isoformat(timespec="seconds"),
         "printers": printers,
-        "farm": {"prints": total["completed"] + total["error"] + total["cancelled"],
-                 **{k: total[k] for k in ("completed", "error", "cancelled")},
-                 "grams": round(total["grams"], 1), "hours": round(total["hours"], 2), **_rates(total),
-                 "grams_failed": round(total["grams_error"] + total["grams_cancelled"], 1),
-                 "materials": {m: round(g, 1) for m, g in sorted(total["materials"].items())},
-                 "series": [{"bucket": k, **{f: round(v, 2) for f, v in farm_series[k].items()}} for k in keys]},
+        "farm": {
+            "prints": total["completed"] + total["error"] + total["cancelled"],
+            **{k: total[k] for k in ("completed", "error", "cancelled")},
+            "grams": round(total["grams"], 1),
+            "hours": round(total["hours"], 2),
+            **_rates(total),
+            "grams_failed": round(total["grams_error"] + total["grams_cancelled"], 1),
+            "materials": {m: round(g, 1) for m, g in sorted(total["materials"].items())},
+            "series": [
+                {"bucket": k, **{f: round(v, 2) for f, v in farm_series[k].items()}} for k in keys
+            ],
+        },
     }
 
 

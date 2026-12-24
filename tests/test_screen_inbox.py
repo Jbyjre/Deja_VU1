@@ -14,7 +14,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from dvscreen import canvas, settings, sim, ui, ui_inbox  # noqa: E402
 
-LOOK = {"label": "Harbour", "about": "Blue and calm", "base": "night", "accent": "#3AA0FF", "made_with": "ai"}
+LOOK = {
+    "label": "Harbour", "about": "Blue and calm", "base": "night", "accent": "#3AA0FF",
+    "made_with": "ai"
+}
 
 
 class Inbox(unittest.TestCase):
@@ -28,7 +31,11 @@ class Inbox(unittest.TestCase):
         st = settings.Settings(None)
         st.set("look", look)
         st.set("welcomed", True)
-        app = ui.App(sim.FakeClient(), st, custom_looks=self.dir, clock=lambda: self.clock["t"], run_async=False)
+        app = ui.App(sim.FakeClient(),
+                     st,
+                     custom_looks=self.dir,
+                     clock=lambda: self.clock["t"],
+                     run_async=False)
         app.anim_clock = lambda: 1.3
         app.transitions = False
         app.update(dict(state or sim.DEMO))
@@ -110,7 +117,8 @@ class TestOffering(Inbox):
         app.overlay = "error"
         self.drop("harbour", stamp=2000)
         self.wait(app)
-        self.assertEqual(app.overlay, "error")               # never on top of something the person is reading
+        # never on top of something the person is reading
+        self.assertEqual(app.overlay, "error")
         self.assertEqual(app.look_inbox, ["custom-harbour"])
         app.overlay = None
         self.wait(app, 0.1)
@@ -158,7 +166,8 @@ class TestOffering(Inbox):
         self.assertIn("2 more waiting.", seen)
         app.act("new_look_skip", first)
         self.assertIsNone(app.overlay)
-        app.tick(self.clock["t"])                            # the next one in the line comes up on the next beat
+        # the next one in the line comes up on the next beat
+        app.tick(self.clock["t"])
         self.assertEqual(app.overlay, "new_look")
         self.assertNotEqual(app.overlay_arg, first)
 
@@ -175,7 +184,9 @@ class TestOffering(Inbox):
     def test_a_screen_with_no_looks_folder_does_nothing(self):
         st = settings.Settings(None)
         st.set("welcomed", True)
-        app = ui.App(sim.FakeClient(), st, custom_looks=None, clock=lambda: self.clock["t"], run_async=False)
+        app = ui.App(
+            sim.FakeClient(), st, custom_looks=None, clock=lambda: self.clock["t"], run_async=False
+        )
         app.update(dict(sim.DEMO))
         for _ in range(3):
             self.wait(app)
@@ -200,7 +211,8 @@ class TestAnswering(Inbox):
         self.assertEqual(app.settings.get("look"), "custom-harbour")
         self.assertIsNone(app.overlay)
         self.assertEqual(app.look_inbox, [])
-        self.assertIn("Using Harbour", app.toast[0] if isinstance(app.toast, (tuple, list)) else str(app.toast))
+        self.assertIn("Using Harbour",
+                      app.toast[0] if isinstance(app.toast, (tuple, list)) else str(app.toast))
         self.draw(app)                                       # and the new look draws
 
     def test_not_now_changes_nothing_and_is_not_offered_again(self):
@@ -244,7 +256,8 @@ class TestAnswering(Inbox):
         self.assertIsNone(app.overlay)
 
     def test_every_look_in_the_catalogue_draws_the_offer(self):
-        for look in ("enhanced", "dots", "timer", "twin", "dashboard", "halo", "big", "daylight", "night", "contrast"):
+        for look in ("enhanced", "dots", "timer", "twin", "dashboard", "halo", "big", "daylight",
+                     "night", "contrast"):
             app = self.app(look=look)
             self.drop("harbour", stamp=2000)
             self.wait(app)

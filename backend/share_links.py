@@ -83,10 +83,15 @@ def create(kind, name, printer_id=""):
     with _lock:
         _prune(now)
         if len(_links) >= MAX_LIVE:
-            raise ValueError("%d links are open. Stop one, or wait for one to run out, then share again." % MAX_LIVE)
+            raise ValueError(
+                "%d links are open. Stop one, or wait for one to run out, then share again."
+                % MAX_LIVE)
         key = secrets.token_urlsafe(24)
-        record = {"id": secrets.token_hex(4), "kind": kind, "name": str(name), "printer": str(printer_id or ""),
-                  "shown": shown, "created": now, "expires": now + TTL_SECONDS, "opened": 0}
+        record = {
+            "id": secrets.token_hex(4), "kind": kind, "name": str(name), "printer": str(printer_id
+                                                                                        or ""),
+            "shown": shown, "created": now, "expires": now + TTL_SECONDS, "opened": 0
+        }
         _links[key] = record
         out = dict(record)
     out["key"] = key
@@ -122,8 +127,11 @@ def listing():
     now = _now()
     with _lock:
         _prune(now)
-        rows = [{"id": v["id"], "kind": v["kind"], "name": v["name"], "seconds_left": max(0, int(v["expires"] - now)),
-                 "expires_at": v["expires"], "opened": v["opened"], "created": v["created"]} for v in _links.values()]
+        rows = [{
+            "id": v["id"], "kind": v["kind"], "name": v["name"],
+            "seconds_left": max(0, int(v["expires"] - now)), "expires_at": v["expires"],
+            "opened": v["opened"], "created": v["created"]
+        } for v in _links.values()]
     return sorted(rows, key=lambda row: row["created"], reverse=True)
 
 

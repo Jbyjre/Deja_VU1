@@ -34,7 +34,8 @@ class TestProjectRoutes(APITestCase):
         self.dir.mkdir()
         self.path = self.dir / "Benchy plates.3mf"
         self.path.write_bytes(sample_files.bambu_multiplate_project())
-        (root / "BambuStudio.conf").write_text(json.dumps({"recent_projects": {"001": str(self.path)}}))
+        (root
+         / "BambuStudio.conf").write_text(json.dumps({"recent_projects": {"001": str(self.path)}}))
         env = patch.dict(os.environ, DEJAVU_ORCA_DIR=str(root))
         env.start()
         self.addCleanup(env.stop)
@@ -57,7 +58,8 @@ class TestProjectRoutes(APITestCase):
 
     def test_the_picture_route_serves_the_projects_own_picture(self):
         key = self.get("/api/projects")[1]["projects"][0]["key"]
-        with urlopen(self.base + "/api/projects/thumb?key=" + key.replace(":", "%3A"), timeout=10) as response:
+        with urlopen(self.base + "/api/projects/thumb?key=" + key.replace(":", "%3A"),
+                     timeout=10) as response:
             self.assertEqual(response.headers["Content-Type"], "image/png")
             self.assertTrue(response.read().startswith(b"\x89PNG"))
         status, body = self.get("/api/projects/thumb?key=slicer%3A0000000000000000")
@@ -73,7 +75,8 @@ class TestProjectRoutes(APITestCase):
         self.assertTrue(body["words"])
         status, listed = self.get("/api/projects")
         names = [p["name"] for p in listed["projects"]]
-        self.assertEqual(names, ["Benchy plates_U1.3mf"])             # one row: the U1 copy, the original beside it
+        # one row: the U1 copy, the original beside it
+        self.assertEqual(names, ["Benchy plates_U1.3mf"])
         self.assertEqual(listed["projects"][0]["from"]["original"], "Benchy plates.3mf")
 
     def test_a_request_the_list_cannot_serve_is_refused_in_words(self):
@@ -98,7 +101,8 @@ class TestProjectRoutes(APITestCase):
         self.assertEqual(self.get("/api/projects")[0], 403)
         self.assertEqual(self.get("/api/projects/thumb?key=file%3Ax.3mf")[0], 403)
         self.assertEqual(self.post("/api/projects/open", {"key": "file:x.3mf"})[0], 403)
-        self.assertEqual(self.post("/api/projects/reveal", {"key": "file:x.3mf", "how": "open"})[0], 403)
+        self.assertEqual(
+            self.post("/api/projects/reveal", {"key": "file:x.3mf", "how": "open"})[0], 403)
         self.assertEqual(self.post("/api/projects/settings", {"slicers": True})[0], 403)
 
     def test_the_slicer_hand_off_starts_a_program_only_for_this_computer(self):

@@ -54,7 +54,8 @@ def check(now=None, search=None, publish=None):
                 _down_since.pop(pid, None)
                 continue
             since = _down_since.setdefault(pid, now)
-            if not serial or now - since < DOWN_FOR or now - _searched_at.get(pid, -SEARCH_EVERY) < SEARCH_EVERY:
+            if (not serial or now - since < DOWN_FOR
+                    or now - _searched_at.get(pid, -SEARCH_EVERY) < SEARCH_EVERY):
                 continue
             _searched_at[pid] = now
             try:
@@ -68,10 +69,16 @@ def check(now=None, search=None, publish=None):
                 continue
             moved = fleet.move(pid, match["url"])
             _down_since.pop(pid, None)
-            moves.append({"id": pid, "name": entry["name"], "from": entry["moonraker_url"], "to": moved["moonraker_url"]})
+            moves.append({
+                "id": pid, "name": entry["name"], "from": entry["moonraker_url"],
+                "to": moved["moonraker_url"]
+            })
     for m in moves:
         import console
-        console.write(f"  {m['name']} answered at a new address, {m['to']} (was {m['from']}); Deja Vu1 uses it now\n")
+        console.write(
+            f"  {m['name']} answered at a new address, {m['to']} (was {m['from']}); Deja Vu1 uses "
+            "it now\n"
+        )
         if publish:
             publish({"type": "printer_moved", "printer": m["id"], "printer_name": m["name"],
                      "from": m["from"], "to": m["to"]})

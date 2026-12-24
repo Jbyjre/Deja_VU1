@@ -27,7 +27,8 @@ def job_from_metadata(filename, meta):
         "footprint_mm": None,
         "layer_height": _num(meta.get("layer_height")),
         "first_layer_height": _num(meta.get("first_layer_height")),
-        "filament_diameter": _num(_at(meta.get("filament_diameter"), 0)) if isinstance(meta.get("filament_diameter"), list)
+        "filament_diameter": _num(_at(meta.get("filament_diameter"), 0))
+        if isinstance(meta.get("filament_diameter"), list)
         else _num(meta.get("filament_diameter")),
         "source": "metadata",
     }
@@ -41,7 +42,8 @@ def _toolheads(status, extruders, ptc):
     if any(isinstance(s, str) for s in parked_states.values()):
         # The U1 reports each head's dock sensor: ACTIVATE = on the carriage.
         on = [th for th, s in parked_states.items() if s == "ACTIVATE"]
-        active = on[0] if len(on) == 1 else (toolhead_for(carriage) if toolhead_for(carriage) in on else None)
+        active = (on[0] if len(on) == 1 else
+                  (toolhead_for(carriage) if toolhead_for(carriage) in on else None))
     else:
         active = toolhead_for(carriage) if toolhead_for(carriage) in extruders else None
     out = {}
@@ -56,8 +58,10 @@ def _toolheads(status, extruders, ptc):
         vendor = _at(ptc.get("filament_vendor"), i)
         label = None
         if known:
-            parts = [vendor if isinstance(vendor, str) and vendor.upper() not in ("", "NONE") else None,
-                     ftype.strip(), colour]
+            parts = [
+                vendor if isinstance(vendor, str) and vendor.upper() not in ("", "NONE") else None,
+                ftype.strip(), colour
+            ]
             label = " ".join(p for p in parts if p)
         out[th] = {
             "status": "active" if th == active else "docked",
@@ -70,7 +74,9 @@ def _toolheads(status, extruders, ptc):
             "filament_color_hex": colour,
             "filament_color_name": label,
             "filament_material": ftype.strip() if known else None,
-            "dock_sensor": parked_states.get(th) if isinstance(parked_states.get(th), str) else None,
+            "dock_sensor": parked_states.get(th)
+            if isinstance(parked_states.get(th), str)
+            else None,
             # None = this printer doesn't report it (anything but a U1).
             "nozzle_diameter": _num(e.get("nozzle_diameter")),
             "swaps": _count(e.get("switch_count")),
@@ -115,14 +121,16 @@ def translate_state(status, ctx):
     job = ctx.get("job") or {}
     klippy = ctx.get("klippy_state") or _str(wh.get("state")) or "ready"
     raw = ps.get("state") if "state" in ps else "standby"
-    raw = raw if isinstance(raw, str) and raw else ("standby" if raw in (None, "") else repr(raw)[:40])
+    raw = (raw if isinstance(raw, str) and raw else
+           ("standby" if raw in (None, "") else repr(raw)[:40]))
     filename = _str(ps.get("filename")) or None
 
     state = _PRINT_STATES.get(raw)
     message = None
     if klippy != "ready":
         state = "error"
-        message = clean_error(ctx.get("klippy_message") or _str(wh.get("state_message")) or f"Klipper is {klippy}")
+        message = clean_error(
+            ctx.get("klippy_message") or _str(wh.get("state_message")) or f"Klipper is {klippy}")
     elif state is None:
         state = "error"
         message = f"The printer reports a state this dashboard doesn't know: {raw!r}"
@@ -137,7 +145,8 @@ def translate_state(status, ctx):
     current, total = info.get("current_layer"), info.get("total_layer")
     estimated_layer = False
     if not isinstance(total, int) or total <= 0:
-        total = job.get("layers") if isinstance(job.get("layers"), int) and job.get("layers") > 0 else None
+        total = (job.get("layers")
+                 if isinstance(job.get("layers"), int) and job.get("layers") > 0 else None)
     if not isinstance(current, int) and state in ("printing", "paused") and total:
         # Klipper only knows the layer when the slicer sends
         # SET_PRINT_STATS_INFO; otherwise estimate it from the nozzle height,
@@ -174,8 +183,12 @@ def translate_state(status, ctx):
 
     # The U1 says why a print paused or stopped as a code (print_stats.exception); the code is read here, whatever the
     # state, so a pause the printer raised itself is never mistaken for one pressed by hand.
-    texts = [t for t in (_str(ps.get("message")), _str(ctx.get("klippy_message")), _str(wh.get("state_message"))) if t]
-    standing = list(_obj(status, "exception_manager").get("exceptions") or []) + list(ctx.get("standing") or [])
+    texts = [
+        t for t in (_str(ps.get("message")), _str(ctx.get("klippy_message")),
+                    _str(wh.get("state_message"))) if t
+    ]
+    standing = list(_obj(status, "exception_manager").get("exceptions") or []) + list(
+        ctx.get("standing") or [])
     problems = [printer_problems.public(p) for p in printer_problems.collect(
         state, ps.get("exception"), standing, ctx.get("notified"), texts)]
     if problems and state in ("paused", "error"):
@@ -183,7 +196,8 @@ def translate_state(status, ctx):
         if state == "paused":
             message = f"Paused: {said}"
         elif problems[0]["code"] not in message:
-            message = said if message.startswith("The print stopped with an error") else f"{message} ({problems[0]['code']})"
+            message = (said if message.startswith("The print stopped with an error") else
+                       f"{message} ({problems[0]['code']})")
     elif state == "paused" and _str(ps.get("message")):
         message = "Paused: " + clean_error(_str(ps.get("message")))
 
@@ -193,7 +207,11 @@ def translate_state(status, ctx):
         "current_file": filename if state != "ready" else None,
         "progress": round(progress, 4),
         "print_duration_hours": round(_num(ps.get("print_duration"), 0.0) / 3600.0, 4),
-        "display_progress": (round(min(1.0, max(0.0, _num(ds.get("progress")))), 4) if _num(ds.get("progress")) is not None else None),
+        "display_progress": (
+            round(min(1.0, max(0.0, _num(ds.get("progress")))), 4)
+            if _num(ds.get("progress")) is not None
+            else None
+        ),
         "active_toolhead": active,
         "toolheads": toolheads,
         "bed_temperature": _num(bed.get("temperature")),
@@ -201,7 +219,11 @@ def translate_state(status, ctx):
         "chamber_temperature": chamber,
         "toolhead_position": [round(_num(v, 0.0), 2) for v in pos],
         "position_source": source,
-        "layer": {"current": current, "total": total, **({"estimated": True} if estimated_layer else {})},
+        "layer": {
+            "current": current,
+            "total": total,
+            **({"estimated": True} if estimated_layer else {}),
+        },
         "printer_id": ctx.get("printer_id"),
         "printer_name": ctx.get("name"),
         "klipper_state": raw,
@@ -238,6 +260,8 @@ def translate_state(status, ctx):
             out["extruder_map"] = mapping
         # The whole table (heads only), so "no change" and "not reported" can be told apart.
         heads = min(len(table), len(extruders))
-        if heads and all(isinstance(v, int) and not isinstance(v, bool) and 0 <= v < heads for v in table[:heads]):
+        if (heads and all(
+                isinstance(v, int) and not isinstance(v, bool) and 0 <= v < heads
+                for v in table[:heads])):
             out["head_map_table"] = list(table[:heads])
     return out

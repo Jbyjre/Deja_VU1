@@ -72,7 +72,9 @@ class TestPhoneLink(APITestCase):
         pairing.reset()
 
     def test_localhost_page_gets_the_computers_home_address(self):
-        with mock.patch.object(discovery, "home_addresses", return_value=["192.168.1.23", "10.8.0.2"]):
+        with mock.patch.object(discovery,
+                               "home_addresses",
+                               return_value=["192.168.1.23", "10.8.0.2"]):
             status, body = self.post("/api/pairing/link", {"base": "http://localhost:8000"})
         self.assertEqual(status, 200)
         self.assertEqual(body["origin"], f"http://192.168.1.23:{dv_app.PORT}")
@@ -89,7 +91,8 @@ class TestPhoneLink(APITestCase):
     def test_a_foreign_name_is_never_put_in_the_code(self):
         # Only names the server itself answers to (host_is_local) are used.
         with mock.patch.object(discovery, "home_addresses", return_value=["192.168.1.23"]):
-            for base in ("https://evil.example.com", "http://user@192.168.1.9:8000", "javascript:alert(1)", 42):
+            for base in ("https://evil.example.com", "http://user@192.168.1.9:8000",
+                         "javascript:alert(1)", 42):
                 status, body = self.post("/api/pairing/link", {"base": base})
                 self.assertEqual(status, 200)
                 self.assertEqual(body["origin"], f"http://192.168.1.23:{dv_app.PORT}", base)
@@ -104,7 +107,8 @@ class TestPhoneLink(APITestCase):
     def test_the_code_in_the_link_pairs_the_phone_once(self):
         with mock.patch.object(discovery, "home_addresses", return_value=["192.168.1.23"]):
             _, body = self.post("/api/pairing/link", {})
-        status, device = self.post("/api/pairing/redeem", {"code": body["code"], "device_name": "iPhone"})
+        status, device = self.post("/api/pairing/redeem",
+                                   {"code": body["code"], "device_name": "iPhone"})
         self.assertEqual(status, 200)
         self.assertEqual(device["name"], "iPhone")
         status, _ = self.post("/api/pairing/redeem", {"code": body["code"], "device_name": "Again"})
@@ -114,7 +118,8 @@ class TestPhoneLink(APITestCase):
         _, first = self.post("/api/pairing/link", {})
         _, second = self.post("/api/pairing/link", {})
         if first["code"] != second["code"]:
-            status, _ = self.post("/api/pairing/redeem", {"code": first["code"], "device_name": "Old"})
+            status, _ = self.post("/api/pairing/redeem",
+                                  {"code": first["code"], "device_name": "Old"})
             self.assertEqual(status, 400)
 
 

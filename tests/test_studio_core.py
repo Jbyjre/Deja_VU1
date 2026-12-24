@@ -45,7 +45,9 @@ class TestStudioCore(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        out = subprocess.run([NODE, "-e", SCRIPT, STUDIO], capture_output=True, text=True, timeout=60)
+        out = subprocess.run(
+            [NODE, "-e", SCRIPT, STUDIO], capture_output=True, text=True, timeout=60
+        )
         if out.returncode:
             raise AssertionError(out.stderr)
         cls.r = json.loads(out.stdout)

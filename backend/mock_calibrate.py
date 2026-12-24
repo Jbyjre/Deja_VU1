@@ -19,8 +19,14 @@ ACTIONS = ("pid_calibrate", "shaper_calibrate", "shaper_read")
 _PID = re.compile(r"^PID_CALIBRATE HEATER=([a-z0-9_]+) TARGET=([0-9.]+)$", re.I)
 
 # What the U1's own Klipper starts with when its config sets nothing (input_shaper.py: shaper_freq_x 54, shaper_freq_y 47.5, damping 0.1).
-START_SHAPER = {"x": {"type": "mzv", "freq": 54.0, "damping": 0.1}, "y": {"type": "mzv", "freq": 47.5, "damping": 0.1}}
-START_OFFSETS = {"T0": [0.0, 0.0, 0.0], "T1": [0.18, -0.07, 0.03], "T2": [-0.12, 0.21, -0.05], "T3": [0.05, -0.16, 0.08]}
+START_SHAPER = {
+    "x": {"type": "mzv", "freq": 54.0, "damping": 0.1},
+    "y": {"type": "mzv", "freq": 47.5, "damping": 0.1}
+}
+START_OFFSETS = {
+    "T0": [0.0, 0.0, 0.0], "T1": [0.18, -0.07, 0.03], "T2": [-0.12, 0.21, -0.05],
+    "T3": [0.05, -0.16, 0.08]
+}
 HEATERS = {"T0": "extruder", "T1": "extruder1", "T2": "extruder2", "T3": "extruder3"}
 
 
@@ -75,33 +81,58 @@ def reading(printer):
     with printer.lock:
         live = printer.live
         tuning = live.setdefault("tuning", {})
-        heads = {label: HEATERS[label] for label in sorted(live.get("toolheads") or {}) if label in HEATERS}
+        heads = {
+            label: HEATERS[label]
+            for label in sorted(live.get("toolheads") or {})
+            if label in HEATERS
+        }
         offsets = tuning.get("head_offsets") or START_OFFSETS
         status, settings = {}, {}
         for label, name in heads.items():
             h = live["toolheads"][label]
-            status[name] = {"temperature": h.get("temperature"), "target": h.get("target_temperature"),
-                            "extruder_offset": list(offsets.get(label) or [0.0, 0.0, 0.0]),
-                            "pressure_advance": h.get("pressure_advance"), "smooth_time": h.get("smooth_time")}
-            settings[name] = {"max_temp": 300.0, "min_temp": 0.0, "control": "pid", "ignore_pid_json": False, "allow_pid_calibrate": True}
-        status["heater_bed"] = {"temperature": live.get("bed_temperature"), "target": live.get("bed_target")}
-        settings["heater_bed"] = {"max_temp": 120.0, "min_temp": 0.0, "control": "pid", "ignore_pid_json": False, "allow_pid_calibrate": True}
+            status[name] = {
+                "temperature": h.get("temperature"), "target": h.get("target_temperature"),
+                "extruder_offset": list(offsets.get(label) or [0.0, 0.0, 0.0]),
+                "pressure_advance": h.get("pressure_advance"), "smooth_time": h.get("smooth_time")
+            }
+            settings[name] = {
+                "max_temp": 300.0, "min_temp": 0.0, "control": "pid", "ignore_pid_json": False,
+                "allow_pid_calibrate": True
+            }
+        status["heater_bed"] = {
+            "temperature": live.get("bed_temperature"), "target": live.get("bed_target")
+        }
+        settings["heater_bed"] = {
+            "max_temp": 120.0, "min_temp": 0.0, "control": "pid", "ignore_pid_json": False,
+            "allow_pid_calibrate": True
+        }
         settings["resonance_tester"] = {"accel_chip": "demo accelerometer"}
         settings["input_shaper"] = {}
         pending = {}
         for heater, v in (tuning.get("pid_pending") or {}).items():
-            pending[heater] = {"control": "pid", "pid_Kp": str(v["kp"]), "pid_Ki": str(v["ki"]), "pid_Kd": str(v["kd"])}
-        status["configfile"] = {"save_config_pending": bool(pending), "save_config_pending_items": pending}
-        status["machine_state_manager"] = {"main_state": 5 if tuning.get("sim_busy") == "shaper" else 0}
+            pending[heater] = {
+                "control": "pid", "pid_Kp": str(v["kp"]), "pid_Ki": str(v["ki"]),
+                "pid_Kd": str(v["kd"])
+            }
+        status["configfile"] = {
+            "save_config_pending": bool(pending), "save_config_pending_items": pending
+        }
+        status["machine_state_manager"] = {
+            "main_state": 5 if tuning.get("sim_busy") == "shaper" else 0
+        }
         status["extruder_offset_calibration"] = {"calibration_step": "idle"}
-    out = calibrate_read.build_reading(heads, status, calibrate_read.settings_facts(settings), set(calibrate_read.COMMANDS), True)
+    out = calibrate_read.build_reading(heads, status, calibrate_read.settings_facts(settings),
+                                       set(calibrate_read.COMMANDS), True)
     out["demo"] = True
     return out
 
 
 def _pid_numbers(heater, target, runs):
     seed = sum(ord(c) for c in heater) + int(target) + 7 * runs
-    return {"kp": round(18.0 + (seed % 90) / 7.0, 3), "ki": round(0.9 + (seed % 23) / 17.0, 3), "kd": round(80.0 + (seed % 131) / 1.3, 3)}
+    return {
+        "kp": round(18.0 + (seed % 90) / 7.0, 3), "ki": round(0.9 + (seed % 23) / 17.0, 3),
+        "kd": round(80.0 + (seed % 131) / 1.3, 3)
+    }
 
 
 def _wait(seconds):
@@ -131,8 +162,12 @@ def simulate(printer, action, script):
             tuning["pid_runs"][heater] = runs
             values = _pid_numbers(heater, target, runs)
             tuning.setdefault("pid_pending", {})[heater] = values
-        _say(printer, "PID parameters: pid_Kp=%.3f pid_Ki=%.3f pid_Kd=%.3f\nThe SAVE_CONFIG command will update the printer config file\n"
-                      "with these parameters and restart the printer." % (values["kp"], values["ki"], values["kd"]))
+        _say(
+            printer,
+            "PID parameters: pid_Kp=%.3f pid_Ki=%.3f pid_Kd=%.3f\n"
+            "The SAVE_CONFIG command will update the printer config file\n"
+            "with these parameters and restart the printer." %
+            (values["kp"], values["ki"], values["kd"]))
     elif action == "shaper_calibrate":
         with printer.lock:
             tuning["sim_busy"] = "shaper"
@@ -143,11 +178,19 @@ def simulate(printer, action, script):
             _wait(SIM_SECONDS)
             now = {}
             for letter, base in (("x", 51.0 + 0.4 * runs), ("y", 40.0 + 0.3 * runs)):
-                fits = (("zv", base + 1.6, 4.0, 0.132), ("mzv", base, 0.0, 0.170), ("ei", base + 6.2, 0.0, 0.188))
+                fits = (("zv", base + 1.6, 4.0, 0.132), ("mzv", base, 0.0, 0.170),
+                        ("ei", base + 6.2, 0.0, 0.188))
                 for kind, freq, vib, smooth in fits:
-                    _say(printer, f"Fitted shaper '{kind}' frequency = {freq:.1f} Hz (vibrations = {vib:.1f}%, smoothing ~= {smooth:.3f})")
-                _say(printer, f"Recommended shaper_type_{letter} = mzv, shaper_freq_{letter} = {base:.1f} Hz")
-                _say(printer, f"Selected shaper_type_{letter} = mzv, shaper_freq_{letter} = {base:.1f} Hz")
+                    _say(
+                        printer,
+                        f"Fitted shaper '{kind}' frequency = {freq:.1f} Hz (vibrations = "
+                        f"{vib:.1f}%, smoothing ~= {smooth:.3f})"
+                    )
+                _say(
+                    printer,
+                    f"Recommended shaper_type_{letter} = mzv, shaper_freq_{letter} = {base:.1f} Hz")
+                _say(printer,
+                     f"Selected shaper_type_{letter} = mzv, shaper_freq_{letter} = {base:.1f} Hz")
                 now[letter] = {"type": "mzv", "freq": round(base, 1), "damping": 0.1}
             with printer.lock:
                 tuning["shaper"] = now
@@ -159,7 +202,9 @@ def simulate(printer, action, script):
             now = tuning.get("shaper") or START_SHAPER
         for letter in ("x", "y"):
             v = now[letter]
-            _say(printer, "shaper_type_%s:%s shaper_freq_%s:%.3f damping_ratio_%s:%.6f" % (letter, v["type"], letter, v["freq"], letter, v["damping"]))
+            _say(
+                printer, "shaper_type_%s:%s shaper_freq_%s:%.3f damping_ratio_%s:%.6f" %
+                (letter, v["type"], letter, v["freq"], letter, v["damping"]))
     else:
         raise ValueError(f"Unknown calibration action {action}")
     with printer.lock:

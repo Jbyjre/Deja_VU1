@@ -17,14 +17,18 @@ import time
 from collections import Counter
 
 # A failed request the page itself could not finish: the server was not there to answer.
-NETWORK_WORDS = re.compile(r"(?i)failed to fetch|networkerror|network error|load failed|network connection was lost|err_connection|"
-                           r"err_network|err_internet|the user aborted")
+NETWORK_WORDS = re.compile(
+    r"(?i)failed to fetch|networkerror|network error|load failed|network connection was lost|err_connection|"
+    r"err_network|err_internet|the user aborted")
 
 MIN_WAITING = 3             # requests that waited together before it counts as one stall
-MIN_ROUTES = 2              # ... on at least this many different routes (one slow route alone is a slow route)
+# ... on at least this many different routes (one slow route alone is a slow route)
+MIN_ROUTES = 2
 LOSS_GAP_S = 60             # failures closer together than this are one loss of the server
-FAST_MS = 1500              # a route whose usual answer is quicker than this is not what a stall was waiting for
-QUIET_GAP_S = 15 * 60       # no sample from the server for this long: the computer slept or Deja Vu1 was not running
+# a route whose usual answer is quicker than this is not what a stall was waiting for
+FAST_MS = 1500
+# no sample from the server for this long: the computer slept or Deja Vu1 was not running
+QUIET_GAP_S = 15 * 60
 
 # What a long request is doing, in words a tester would recognise. The first match wins.
 JOB_WORDS = (("/api/timelapse/keep", "keeping a time-lapse video"),
@@ -41,33 +45,71 @@ JOB_WORDS = (("/api/timelapse/keep", "keeping a time-lapse video"),
              ("/api/camera", "the camera"))
 
 # Where a request's work is done: the module that answers it (checked by tests/test_tester_insights.py: every path exists).
-ROUTE_CODE = (("/api/printer/control/", ["backend/printer_control.py"]), ("/api/print/", ["backend/print_gate.py"]),
-              ("/api/files", ["backend/file_library.py"]), ("/api/slicer", ["backend/slicer_bridge.py"]),
-              ("/api/convert", ["backend/converter_3mf.py"]), ("/api/colours", ["backend/colour_map.py"]),
-              ("/api/queue", ["backend/print_queue.py"]), ("/api/filament", ["backend/filament_inventory.py"]),
-              ("/api/maintenance", ["backend/maintenance.py"]), ("/api/camera", ["backend/camera.py", "backend/stock_camera.py"]),
-              ("/api/timelapse", ["backend/timelapse.py"]), ("/api/prints", ["backend/print_record.py"]), ("/api/assistant", ["backend/ai_assistant.py"]),
-              ("/api/app/", ["backend/app_updates.py", "backend/app_post.py"]), ("/api/updates", ["backend/app_updates.py"]),
-              ("/api/fleet", ["backend/fleet.py"]), ("/api/printers", ["backend/fleet.py"]),
-              ("/api/notifications", ["backend/notifications.py"]), ("/api/automations", ["backend/automations.py"]),
-              ("/api/remote", ["backend/remote.py"]), ("/api/pairing", ["backend/pairing.py"]),
-              ("/api/modules", ["backend/modules.py"]), ("/api/studio", ["backend/photo_studio.py"]),
-              ("/api/leds", ["backend/led_status.py"]), ("/api/cost", ["backend/cost_calculator.py"]),
-              ("/api/health", ["backend/print_gate.py"]), ("/api/backup", ["backend/backup.py"]),
-              ("/api/connection", ["backend/app_get.py", "backend/mock_moonraker.py"]))
+ROUTE_CODE = (
+    ("/api/printer/control/", ["backend/printer_control.py"]),
+    ("/api/print/", ["backend/print_gate.py"]),
+    ("/api/files", ["backend/file_library.py"]),
+    ("/api/slicer", ["backend/slicer_bridge.py"]),
+    ("/api/convert", ["backend/converter_3mf.py"]),
+    ("/api/colours", ["backend/colour_map.py"]),
+    ("/api/queue", ["backend/print_queue.py"]),
+    ("/api/filament", ["backend/filament_inventory.py"]),
+    ("/api/maintenance", ["backend/maintenance.py"]),
+    ("/api/camera", ["backend/camera.py", "backend/stock_camera.py"]),
+    ("/api/timelapse", ["backend/timelapse.py"]),
+    ("/api/prints", ["backend/print_record.py"]),
+    ("/api/assistant", ["backend/ai_assistant.py"]),
+    ("/api/app/", ["backend/app_updates.py", "backend/app_post.py"]),
+    ("/api/updates", ["backend/app_updates.py"]),
+    ("/api/fleet", ["backend/fleet.py"]),
+    ("/api/printers", ["backend/fleet.py"]),
+    ("/api/notifications", ["backend/notifications.py"]),
+    ("/api/automations", ["backend/automations.py"]),
+    ("/api/remote", ["backend/remote.py"]),
+    ("/api/pairing", ["backend/pairing.py"]),
+    ("/api/modules", ["backend/modules.py"]),
+    ("/api/studio", ["backend/photo_studio.py"]),
+    ("/api/leds", ["backend/led_status.py"]),
+    ("/api/cost", ["backend/cost_calculator.py"]),
+    ("/api/health", ["backend/print_gate.py"]),
+    ("/api/backup", ["backend/backup.py"]),
+    ("/api/connection", ["backend/app_get.py", "backend/mock_moonraker.py"]),
+)
 
 # Where a screen's code lives, for a slow press or a freeze that has no script error to point at.
-AREA_CODE = {"Overview": ["frontend/telemetry.js", "frontend/app-shell.js"], "Printers": ["frontend/desk.js", "frontend/workshop-part5.js"],
-             "Printer page": ["frontend/workshop-part2.js", "frontend/workshop-part3.js", "frontend/workshop-part5.js", "frontend/prints.js"],
-             "Files": ["frontend/workshop-part5.js", "frontend/gcode-view.js"],
-             "Slicing": ["frontend/slicer-prepare.js", "frontend/slicer-settings.js", "frontend/slicer-preview.js"],
-             "Queue": ["frontend/workshop-part4.js", "frontend/farm-part1.js"], "Filament": ["frontend/app-print.js"],
-             "Maintenance": ["frontend/app-modules.js", "frontend/logbook.js"], "Settings": ["frontend/app-modules.js"],
-             "Insights": ["frontend/insights.js"], "Care log": ["frontend/logbook.js"], "Camera": ["frontend/workshop-part3.js"],
-             "Time-lapses": ["frontend/workshop-part3.js", "frontend/workshop-part5.js"],
-             "AI assistant": ["frontend/assistant.js", "frontend/assistant-part1.js"], "Photo Studio": ["frontend/studio.js"],
-             "The 3D twin": ["frontend/twin3d.js", "frontend/twin3d-part1.js", "frontend/twin3d-part2.js",
-                             "frontend/twin3d-part3.js"], "The G-code preview": ["frontend/gcode-view.js"]}
+AREA_CODE = {
+    "Overview": ["frontend/telemetry.js", "frontend/app-shell.js"],
+    "Printers": ["frontend/desk.js", "frontend/workshop-part5.js"],
+    "Printer page": [
+        "frontend/workshop-part2.js",
+        "frontend/workshop-part3.js",
+        "frontend/workshop-part5.js",
+        "frontend/prints.js",
+    ],
+    "Files": ["frontend/workshop-part5.js", "frontend/gcode-view.js"],
+    "Slicing": [
+        "frontend/slicer-prepare.js",
+        "frontend/slicer-settings.js",
+        "frontend/slicer-preview.js",
+    ],
+    "Queue": ["frontend/workshop-part4.js", "frontend/farm-part1.js"],
+    "Filament": ["frontend/app-print.js"],
+    "Maintenance": ["frontend/app-modules.js", "frontend/logbook.js"],
+    "Settings": ["frontend/app-modules.js"],
+    "Insights": ["frontend/insights.js"],
+    "Care log": ["frontend/logbook.js"],
+    "Camera": ["frontend/workshop-part3.js"],
+    "Time-lapses": ["frontend/workshop-part3.js", "frontend/workshop-part5.js"],
+    "AI assistant": ["frontend/assistant.js", "frontend/assistant-part1.js"],
+    "Photo Studio": ["frontend/studio.js"],
+    "The 3D twin": [
+        "frontend/twin3d.js",
+        "frontend/twin3d-part1.js",
+        "frontend/twin3d-part2.js",
+        "frontend/twin3d-part3.js",
+    ],
+    "The G-code preview": ["frontend/gcode-view.js"],
+}
 
 
 def route_words(route):
@@ -120,7 +162,9 @@ def _stall_rows(rows):
     """
     stalls, rows = [], list(rows)
     while len(rows) >= MIN_WAITING:
-        events = sorted([(r[0], 1, i) for i, r in enumerate(rows)] + [(r[1], -1, i) for i, r in enumerate(rows)])
+        events = sorted(
+            [(r[0], 1, i) for i, r in enumerate(rows)] + [(r[1], -1, i) for i, r in enumerate(rows)]
+        )
         alive, best = set(), set()
         for _t, kind, i in events:
             if kind == 1:
@@ -159,16 +203,21 @@ def find_stalls(waits, busy, quiet, typical=None):
             if b[0] < end and b[1] > start and (b[1] - b[0]) >= max(3000, 0.5 * span):
                 usual = (typical or {}).get((b[2], b[3]))
                 if usual is not None and usual < FAST_MS:
-                    continue                 # it normally answers at once: it waited inside the server, it is not what held things up
+                    # it normally answers at once: it waited inside the server, it is not what held
+                    # things up
+                    continue
                 running[(b[2], b[3])] = max(running.get((b[2], b[3]), 0), b[1] - b[0])
         waiting_keys = Counter((r[2], r[3]) for r in rows)
         for key in list(running):
-            if waiting_keys.get(key, 0) >= 2:            # many of the same: a route that was slow, not a job the rest waited for
+            # many of the same: a route that was slow, not a job the rest waited for
+            if waiting_keys.get(key, 0) >= 2:
                 del running[key]
-        if not running:                      # no server-side record: the longest request of the stall, if it clearly outlasted the rest
+        # no server-side record: the longest request of the stall, if it clearly outlasted the rest
+        if not running:
             longest = max(rows, key=lambda r: r[1] - r[0])
             others = [r[1] - r[0] for r in rows if r is not longest]
-            if others and (longest[1] - longest[0]) >= 1.5 * statistics.median(others) and waiting_keys[(longest[2], longest[3])] == 1:
+            if (others and (longest[1] - longest[0]) >= 1.5 * statistics.median(others)
+                    and waiting_keys[(longest[2], longest[3])] == 1):
                 running[(longest[2], longest[3])] = longest[1] - longest[0]
         waiting = [r for r in rows if (r[2], r[3]) not in running]
         if len({(r[2], r[3]) for r in waiting}) < MIN_ROUTES or len(waiting) < MIN_WAITING - 1:
@@ -184,18 +233,25 @@ def find_stalls(waits, busy, quiet, typical=None):
                 server_saw += 1
         away = next((q for q in quiet if q[0] < end and q[1] > start), None)
         out.append({
-            "start": _iso(start), "end": _iso(end), "end_plus": _iso(end + 1500), "start_ms": int(start), "at": _hm(start), "seconds": int(round(statistics.median(waits_ms) / 1000.0)),
-            "longest_seconds": int(round(waits_ms[-1] / 1000.0)), "waited": len(waiting),
-            "routes": [{"method": m, "route": route, "count": n, "slowest_ms": int(slowest[(m, route)])}
-                       for (m, route), n in sorted(by_route.items(), key=lambda kv: (-kv[1], kv[0]))[:8]],
-            "running": [{"method": m, "route": route, "seconds": int(round(ms / 1000.0)), "what": route_words(route)}
-                        for (m, route), ms in sorted(running.items(), key=lambda kv: -kv[1])[:3]],
-            "server_saw": server_saw,
-            "where_waited": ("inside the server: it recorded most of these requests as slow itself, so something held them up in the "
-                             "server (a lock, or a slow call to the printer)") if server_saw * 2 >= len(waiting) else
-                            ("before the requests reached the server's code: the server answered quickly once it had them, so they "
-                             "queued (the browser allows few connections at once, or the server was busy taking them in)"),
-            "condition": away[2] if away else None})
+            "start": _iso(start), "end": _iso(end), "end_plus": _iso(end + 1500),
+            "start_ms": int(start), "at": _hm(start),
+            "seconds": int(round(statistics.median(waits_ms)
+                                 / 1000.0)), "longest_seconds": int(round(waits_ms[-1] / 1000.0)),
+            "waited": len(waiting), "routes": [
+                {"method": m, "route": route, "count": n, "slowest_ms": int(slowest[(m, route)])}
+                for (m, route), n in sorted(by_route.items(), key=lambda kv: (-kv[1], kv[0]))[:8]
+            ], "running": [{
+                "method": m, "route": route, "seconds": int(round(ms / 1000.0)),
+                "what": route_words(route)
+            } for (m, route), ms in sorted(running.items(), key=lambda kv: -kv[1])[:3]],
+            "server_saw": server_saw, "where_waited": (
+                "inside the server: it recorded most of these requests as slow itself, so something "
+                "held them up in the server (a lock, or a slow call to the printer)")
+            if server_saw * 2 >= len(waiting) else
+            ("before the requests reached the server's code: the server answered quickly once it "
+             "had them, so they queued (the browser allows few connections at once, or the server "
+             "was busy taking them in)"), "condition": away[2] if away else None
+        })
     out.sort(key=lambda s: (-s["seconds"] * s["waited"], s["start"]))
     return out[:60]
 
@@ -224,25 +280,37 @@ def lost_link(failed, error_groups, restarts, quiet, offline):
         if any(lo <= r <= hi for r in restarts):
             why = "while Deja Vu1 restarted (an update or a restart)"
         else:
-            asleep = next((q for q in quiet if q[0] - 5000 <= loss["end"] and q[1] + 5000 >= loss["start"]), None)
-            gone = next((q for q in offline if q[0] - 5000 <= loss["end"] and q[1] + 5000 >= loss["start"]), None)
+            asleep = next(
+                (q for q in quiet if q[0] - 5000 <= loss["end"] and q[1] + 5000 >= loss["start"]),
+                None)
+            gone = next(
+                (q for q in offline if q[0] - 5000 <= loss["end"] and q[1] + 5000 >= loss["start"]),
+                None)
             why = (asleep or gone or (None, None, None))[2]
         loss["why"] = why
         loss["at"] = _hm(loss["start"])
         loss["start"], loss["end"] = _iso(loss["start"]), _iso(loss["end"])
     routes = Counter(f[2] for f in rows)
-    return {"losses": losses[:40], "times": len(losses) or sum(g["count"] for g in shown), "requests": len(rows),
-            "shown_as_errors": sum(g["count"] for g in shown), "unexplained": sum(1 for x in losses if not x["why"]),
-            "routes": dict(routes.most_common(5))}
+    return {
+        "losses": losses[:40], "times": len(losses) or sum(g["count"] for g in shown),
+        "requests": len(rows), "shown_as_errors": sum(g["count"] for g in shown),
+        "unexplained": sum(1 for x in losses if not x["why"]), "routes": dict(routes.most_common(5))
+    }
 
 
 def quiet_gaps(samples, gap_s=QUIET_GAP_S):
     """Periods with no sample from the server for gap_s or more: the computer slept or Deja Vu1 was not running. samples: ms times."""
     times = sorted(samples)
-    return [(a, b, "the computer was asleep or Deja Vu1 was not running") for a, b in zip(times, times[1:]) if b - a >= gap_s * 1000]
+    return [(a, b, "the computer was asleep or Deja Vu1 was not running")
+            for a, b in zip(times, times[1:])
+            if b - a >= gap_s * 1000]
 
 
 def restarts_from(samples):
     """When the server started again: the samples (ms, uptime seconds) where uptime went down."""
     rows = sorted(samples)
-    return [b[0] for a, b in zip(rows, rows[1:]) if isinstance(a[1], (int, float)) and isinstance(b[1], (int, float)) and b[1] < a[1]]
+    return [
+        b[0]
+        for a, b in zip(rows, rows[1:])
+        if isinstance(a[1], (int, float)) and isinstance(b[1], (int, float)) and b[1] < a[1]
+    ]

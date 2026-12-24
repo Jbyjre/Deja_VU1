@@ -5,7 +5,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import file_library         # noqa: E402
@@ -20,17 +21,28 @@ from test_api import APITestCase  # noqa: E402
 SAMPLE = "3dbenchy_pla.gcode"
 
 
-def state(name, layer=None, how="printing", temps=(215.0, 30.0, 30.0, 30.0), bed=60.0, progress=0.1):
-    return {"state": how, "current_file": name, "active_toolhead": "T0", "progress": progress, "bed_temperature": bed,
-            "layer": {"current": layer, "total": 100},
-            "toolheads": {h: {"temperature": t, "filament_material": "PLA", "filament_color_name": "Red",
-                              "filament_color_hex": "#ff0000"} for h, t in zip(print_track.HEADS, temps)}}
+def state(
+    name, layer=None, how="printing", temps=(215.0, 30.0, 30.0, 30.0), bed=60.0, progress=0.1
+):
+    return {
+        "state": how, "current_file": name, "active_toolhead": "T0", "progress": progress,
+        "bed_temperature": bed, "layer": {"current": layer, "total": 100}, "toolheads": {
+            h: {
+                "temperature": t, "filament_material": "PLA", "filament_color_name": "Red",
+                "filament_color_hex": "#ff0000"
+            } for h, t in zip(print_track.HEADS, temps)
+        }
+    }
 
 
 def job(name):
-    return {"filename": name, "total_hours": 1.0, "filament_grams": 10.0, "material": "PLA",
-            "required_filament": [{"toolhead": "T0", "expected_material": "PLA", "expected_color_name": "Red",
-                                   "expected_color_hex": "#ff0000", "grams": 10.0}]}
+    return {
+        "filename": name, "total_hours": 1.0, "filament_grams": 10.0, "material": "PLA",
+        "required_filament": [{
+            "toolhead": "T0", "expected_material": "PLA", "expected_color_name": "Red",
+            "expected_color_hex": "#ff0000", "grams": 10.0
+        }]
+    }
 
 
 class ReplayCase(unittest.TestCase):
@@ -59,18 +71,25 @@ class TestTrace(ReplayCase):
     def test_a_point_per_layer_and_every_half_minute_and_the_trace_is_written_at_the_end(self):
         eid = self.start("trace.gcode")
         self.assertTrue(print_track.sample("p1", state("trace.gcode", 1), 1000.0, frames=0))
-        self.assertFalse(print_track.sample("p1", state("trace.gcode", 1), 1005.0))       # nothing new: no point
-        self.assertTrue(print_track.sample("p1", state("trace.gcode", 2), 1006.0))        # a new layer
-        self.assertTrue(print_track.sample("p1", state("trace.gcode", 2), 1036.0))        # half a minute on
-        self.assertTrue(print_track.sample("p1", state("trace.gcode", 3, how="paused"), 1040.0, frames=4))
-        self.assertFalse(print_track.sample("p1", {**state("trace.gcode", 4), "state": "standby"}, 1100.0))
-        self.assertEqual(print_track.end("p1", state("trace.gcode", 5, how="cancelled"), 1200.0, 6), eid)
+        # nothing new: no point
+        self.assertFalse(print_track.sample("p1", state("trace.gcode", 1), 1005.0))
+        # a new layer
+        self.assertTrue(print_track.sample("p1", state("trace.gcode", 2), 1006.0))
+        # half a minute on
+        self.assertTrue(print_track.sample("p1", state("trace.gcode", 2), 1036.0))
+        self.assertTrue(
+            print_track.sample("p1", state("trace.gcode", 3, how="paused"), 1040.0, frames=4))
+        self.assertFalse(
+            print_track.sample("p1", {**state("trace.gcode", 4), "state": "standby"}, 1100.0))
+        self.assertEqual(print_track.end("p1", state("trace.gcode", 5, how="cancelled"), 1200.0, 6),
+                         eid)
         kept = print_track.load(eid)
         self.assertTrue(kept["ended"])
         self.assertEqual([p[1] for p in kept["points"]], [1, 2, 2, 3, 5])
         first = kept["points"][0]
         self.assertEqual(first[:4], [0, 1, 0.1, 60.0])
-        self.assertEqual((first[4], first[5], first[6], first[7]), ([215.0, 30.0, 30.0, 30.0], 0, 0, 0))
+        self.assertEqual((first[4], first[5], first[6], first[7]),
+                         ([215.0, 30.0, 30.0, 30.0], 0, 0, 0))
         self.assertEqual((kept["points"][3][6], kept["points"][3][7]), (4, 1))
         self.assertIsNone(print_track.tracking("p1"))
 
@@ -110,7 +129,8 @@ class TestTrace(ReplayCase):
         self.assertEqual(print_track.tracking(pid), eid)
         print_track.sample(pid, state("feed.gcode", 1), 2e9)
         with mock_moonraker.use_printer(pid):
-            live_feed._record_print(pid, "failed", state("feed.gcode", 2, how="error"), None, {}, True)
+            live_feed._record_print(pid, "failed", state("feed.gcode", 2, how="error"), None, {},
+                                    True)
         self.assertIsNone(print_track.tracking(pid))
         self.assertTrue(print_track.load(eid)["ended"])
 
@@ -122,11 +142,14 @@ class TestReplay(ReplayCase):
         print_track.sample("p1", state("replay_a.gcode", 1), 1000.0)
         print_track.sample("p1", state("replay_a.gcode", 2, how="paused"), 1060.0)
         print_track.sample("p1", state("replay_a.gcode", 3), 1120.0)
-        print_record.add_watch_note("p1", "The first layer is lifting at one corner", "worry", {"current": 2, "total": 100})
-        print_record.ended("p1", "failed", {**state("replay_a.gcode", 3), "state_message": "Nozzle clogged"})
+        print_record.add_watch_note("p1", "The first layer is lifting at one corner", "worry",
+                                    {"current": 2, "total": 100})
+        print_record.ended("p1", "failed",
+                           {**state("replay_a.gcode", 3), "state_message": "Nozzle clogged"})
         print_track.end("p1")
         r = recall.replay(eid)
-        self.assertEqual((r["file"], r["layers"], r["stop_layer"], r["total_layers"]), ("replay_a.gcode", "library", 3, 100))
+        self.assertEqual((r["file"], r["layers"], r["stop_layer"], r["total_layers"]),
+                         ("replay_a.gcode", "library", 3, 100))
         self.assertEqual(len(r["track"]["points"]), 3)
         kinds = [(e["kind"], e["layer"]) for e in r["events"]]
         self.assertEqual(kinds, [("watch", 2), ("pause", 2), ("end", 3)])
@@ -163,7 +186,9 @@ class TestRoutes(APITestCase):
     def test_replay_and_its_layers(self):
         file_library.save("replay_route.gcode", sample_files.build(SAMPLE))
         self.addCleanup(file_library.delete, "replay_route.gcode")
-        entry = print_record.started("p1", "Bench", state("replay_route.gcode"), job("replay_route.gcode"), demo=False)
+        entry = print_record.started(
+            "p1", "Bench", state("replay_route.gcode"), job("replay_route.gcode"), demo=False
+        )
         print_record.ended("p1", "finished", state("replay_route.gcode", 10))
         status, body = self.get(f"/api/prints/replay?id={entry['id']}")
         self.assertEqual((status, body["layers"], body["track"]), (200, "library", None))
@@ -174,7 +199,10 @@ class TestRoutes(APITestCase):
 
     def test_the_demo_replays_a_sample_from_the_simulated_history(self):
         status, body = self.get("/api/prints?demo=1")
-        rows = [p for p in body["prints"] if p.get("file") in sample_files.SAMPLES and p.get("status") != "running"]
+        rows = [
+            p for p in body["prints"]
+            if p.get("file") in sample_files.SAMPLES and p.get("status") != "running"
+        ]
         if not rows:
             self.skipTest("the simulated history is random and holds no sample this time")
         status, body = self.get(f"/api/prints/replay?id={rows[0]['id']}&demo=1")

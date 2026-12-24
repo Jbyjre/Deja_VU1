@@ -32,7 +32,8 @@ class TestIdleStop(unittest.TestCase):
         self.env.stop()
 
     def test_stops_after_the_wait_with_no_page_and_nothing_under_way(self):
-        idle_stop._state["since"] = 100.0                                    # the server started, or a page closed
+        # the server started, or a page closed
+        idle_stop._state["since"] = 100.0
         self.assertFalse(idle_stop.should_stop(now=100.0))
         self.assertFalse(idle_stop.should_stop(now=100.0 + 4 * 60))
         self.assertTrue(idle_stop.should_stop(now=100.0 + 5 * 60))
@@ -56,7 +57,8 @@ class TestIdleStop(unittest.TestCase):
         self.assertFalse(idle_stop.should_stop(now=100.0))
         self.assertFalse(idle_stop.should_stop(now=100.0 + 3600))
         self.busy.return_value = []
-        self.assertFalse(idle_stop.should_stop(now=100.0 + 3600 + 60))      # the wait starts when the job ends
+        # the wait starts when the job ends
+        self.assertFalse(idle_stop.should_stop(now=100.0 + 3600 + 60))
         self.assertTrue(idle_stop.should_stop(now=100.0 + 3600 + 60 + 5 * 60))
 
     def test_not_armed_only_when_started_by_hand(self):
@@ -121,14 +123,15 @@ class TestAStartByHandLeavesTheComputerAlone(unittest.TestCase):
     def run_start(self, on):
         import autostart
         calls = []
-        with mock.patch.dict(os.environ, {"DEJAVU_NO_BROWSER": "1"}), \
-                mock.patch.dict(os.environ, {"DEJAVU_NO_REGISTER": ""}), \
-                mock.patch.object(self.start, "already_running", return_value="0.21.0"), \
-                mock.patch.object(self.start, "register_starters"), \
-                mock.patch.object(self.start, "show_ready"), \
-                mock.patch.object(self.start, "say", side_effect=calls.append), \
-                mock.patch.object(autostart, "status", return_value={"on": on, "supported": True}), \
-                mock.patch.object(autostart, "set_on", return_value={"on": False}) as set_on:
+        with mock.patch.dict(os.environ, {"DEJAVU_NO_BROWSER": "1"}), mock.patch.dict(
+            os.environ, {"DEJAVU_NO_REGISTER": ""}
+        ), mock.patch.object(
+            self.start, "already_running", return_value="0.21.0"
+        ), mock.patch.object(self.start, "register_starters"), mock.patch.object(
+            self.start, "show_ready"
+        ), mock.patch.object(self.start, "say", side_effect=calls.append), mock.patch.object(
+            autostart, "status", return_value={"on": on, "supported": True}
+        ), mock.patch.object(autostart, "set_on", return_value={"on": False}) as set_on:
             self.start.start_in_background()
         return set_on, " ".join(calls)
 

@@ -47,7 +47,8 @@ import screen_setup
 import screen_looks
 import your_changes
 from app_part1 import (  # noqa: F401
-    _APP_ROUTES, _DATA_ROUTES, _FARM_ROUTES, _Gone, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD, PORT, _demo, _fleet_rows, _q, module_routes,
+    _APP_ROUTES, _DATA_ROUTES, _FARM_ROUTES, _Gone, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD, PORT,
+    _demo, _fleet_rows, _q, module_routes,
 )
 
 
@@ -56,13 +57,16 @@ class GetRoutes:
 
     def _words_page(self, status, heading, text):
         """A small page in words, for a phone that opened a link that no longer works (same policy as the refusal page)."""
-        body = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-                "<title>Deja Vu1</title><body style='font:16px system-ui;margin:12vh auto;max-width:30em;padding:0 1em'>"
-                "<h1 style='font-size:1.2em'>%s</h1><p>%s</p>" % (heading, text)).encode("utf-8")
+        body = (
+            "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+            "<title>Deja Vu1</title><body style='font:16px system-ui;margin:12vh "
+            "auto;max-width:30em;padding:0 1em'><h1 "
+            "style='font-size:1.2em'>%s</h1><p>%s</p>" % (heading, text)).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         if self.command != "HEAD":
@@ -76,14 +80,18 @@ class GetRoutes:
         """
         key = urlparse(self.path).path[len("/s/"):]
         found = share_links.open_for_download(key)
-        gone = ("This link has ended", "A link to a file lasts ten minutes, or until it is stopped. Ask for a new QR code on the "
-                                       "computer that runs Deja Vu1.")
+        gone = (
+            "This link has ended",
+            "A link to a file lasts ten minutes, or until it is stopped. Ask for a new QR code on "
+            "the computer that runs Deja Vu1.")
         if found is None:
             return self._words_page(404, *gone)
         path, ctype, filename, kind = found
         if not modules.is_enabled(share_links.MODULE_OF[kind]):
-            return self._words_page(403, "Sharing is switched off", "The module that holds this file is switched off on the "
-                                                                   "computer that runs Deja Vu1.")
+            return self._words_page(
+                403, "Sharing is switched off",
+                "The module that holds this file is switched off on the "
+                "computer that runs Deja Vu1.")
         return self._send_file_ranged(path, ctype, filename=filename)
 
     def _security_status(self):
@@ -100,14 +108,20 @@ class GetRoutes:
             "port": PORT,
             "listening": "this_computer" if loopback_only else "network",
             "restart_needed": loopback_only != want_loopback,
-            "addresses": [] if want_loopback else [f"http://{a}:{PORT}" for a in discovery.home_addresses()],
+            "addresses": []
+            if want_loopback
+            else [f"http://{a}:{PORT}" for a in discovery.home_addresses()],
             "allowed_hosts": self._extra_hosts(),
             "devices": pairing.list_devices(),
             "recent": access_log.recent(40),
             "summary": access_log.summary(24),
             "headers": security_headers.describe(),
-            "limits": {"connections": MAX_CONNECTIONS, "upload_megabytes": MAX_UPLOAD // (1024 * 1024),
-                       "commands": rate_limit.limits(), "commands_held": rate_limit.held_count()},
+            "limits": {
+                "connections": MAX_CONNECTIONS,
+                "upload_megabytes": MAX_UPLOAD // (1024 * 1024),
+                "commands": rate_limit.limits(),
+                "commands_held": rate_limit.held_count(),
+            },
             "pairing": {"minutes": pairing.CODE_TTL_MINUTES, "tries": pairing.MAX_ATTEMPTS},
         }
 
@@ -132,7 +146,8 @@ class GetRoutes:
             return None
         except printer_control.PrintBlocked as exc:
             self._note_refusal(409, str(exc))
-            return self._send_json({"error": str(exc), "blocked": True, "gate": exc.gate}, status=409)
+            return self._send_json({"error": str(exc), "blocked": True, "gate": exc.gate},
+                                   status=409)
         except watch_only.WatchOnly as exc:
             # Refused here on purpose, not by the printer: said as such.
             self._note_refusal(409, str(exc))
@@ -181,15 +196,18 @@ class GetRoutes:
         connected = mock_moonraker.is_connected(printer_id)
 
         if route == "/api/connection":
-            real = [{"id": pid, "name": mock_moonraker.printer_name(pid),
-                     "connected": mock_moonraker.is_connected(pid)} for pid in mock_moonraker.real_printer_ids()]
+            real = [{
+                "id": pid, "name": mock_moonraker.printer_name(pid),
+                "connected": mock_moonraker.is_connected(pid)
+            } for pid in mock_moonraker.real_printer_ids()]
             waiting = [p for p in real if not p["connected"]]
             if connected:
                 message = "Printer connected."
             elif real:
                 diag = mock_moonraker.diagnostics(waiting[0]["id"]) if waiting else None
-                message = (f"{waiting[0]['name']} isn't connected yet: "
-                           f"{(diag or {}).get('last_error') or 'connecting...'}") if waiting else "Printer connected."
+                message = ((f"{waiting[0]['name']} isn't connected yet: "
+                            f"{(diag or {}).get('last_error') or 'connecting...'}")
+                           if waiting else "Printer connected.")
             else:
                 message = ("No printer connected. Turn on demo data to "
                            "preview the dashboard with simulated values.")
@@ -209,17 +227,26 @@ class GetRoutes:
             return self._send_json({"devices": pairing.list_devices()})
         if route == "/api/pairing/status":
             device = self._device()
-            return self._send_json({"lock": pairing.lock_enabled(), "mode": pairing.mode(),
-                                    "this_computer": self._this_computer(),
-                                    "paired": bool(device), "device": device["name"] if device else None})
+            return self._send_json({
+                "lock": pairing.lock_enabled(), "mode": pairing.mode(),
+                "this_computer": self._this_computer(), "paired": bool(device),
+                "device": device["name"] if device else None
+            })
         if route == "/api/security":
             return self._send_json(self._security_status())
 
         if route == "/api/share":
             if not self._this_computer():
-                return self._send_json({"error": "Share files from the computer running Deja Vu1, at http://localhost:%d" % PORT},
-                                       status=403)
-            return self._send_json({"shares": share_links.listing(), "seconds": share_links.TTL_SECONDS})
+                return self._send_json(
+                    {
+                        "error": "Share files from the computer running Deja Vu1, at "
+                                 "http://localhost:%d"
+                        % PORT
+                    },
+                    status=403)
+            return self._send_json({
+                "shares": share_links.listing(), "seconds": share_links.TTL_SECONDS
+            })
 
         if route == "/api/backup":
             if self._module_blocked("backup"):
@@ -251,14 +278,17 @@ class GetRoutes:
             kind = file_library.kind_of(name)
             ctype = "text/plain; charset=utf-8" if kind == "gcode" else "application/octet-stream"
             download = query.get("download", ["0"])[0] == "1"
-            return self._send_bytes(data, ctype, filename=file_library.clean_name(name) if download else None)
+            return self._send_bytes(data,
+                                    ctype,
+                                    filename=file_library.clean_name(name) if download else None)
 
         if route == "/api/assistant/watch/picture":
             if self._module_blocked("ai_assistant"):
                 return None
             look = query.get("look", [""])[0]
             try:
-                seen = ai_assistant.watch_look_picture(look) if look else ai_assistant.watch_picture(query.get("printer", [""])[0])
+                seen = (ai_assistant.watch_look_picture(look)
+                        if look else ai_assistant.watch_picture(query.get("printer", [""])[0]))
             except ValueError as error:
                 return self._send_json({"error": str(error)}, status=400)
             if not seen:
@@ -279,7 +309,8 @@ class GetRoutes:
                 return None
             if force_disconnected or (not connected and not _demo(query)):
                 return self._send_json({"connected": False, "demo": False})
-            found = layer_watch.picture(mock_moonraker.selected_printer_id(), query.get("kind", ["last"])[0])
+            found = layer_watch.picture(mock_moonraker.selected_printer_id(),
+                                        query.get("kind", ["last"])[0])
             if not found:
                 return self._send_json({"error": "No picture yet"}, status=404)
             return self._send_bytes(*found)
@@ -298,7 +329,8 @@ class GetRoutes:
             if route.endswith("/share"):
                 name, page = black_box.share_page(mock_moonraker.selected_printer_id(), wanted)
                 return self._send_bytes(page, "text/html; charset=utf-8", filename=name)
-            found = black_box.frame(mock_moonraker.selected_printer_id(), wanted, query.get("n", ["0"])[0])
+            found = black_box.frame(mock_moonraker.selected_printer_id(), wanted,
+                                    query.get("n", ["0"])[0])
             if not found:
                 return self._send_json({"error": "No picture for that moment"}, status=404)
             return self._send_bytes(*found, cache=True)
@@ -334,8 +366,9 @@ class GetRoutes:
         if route == "/api/tester/report.html":
             if self._module_blocked("tester"):
                 return None
-            return self._send_bytes(tester_report.build_html(_q(query, "theme", "")).encode("utf-8"),
-                                    "text/html; charset=utf-8")
+            return self._send_bytes(
+                tester_report.build_html(_q(query, "theme", "")).encode("utf-8"),
+                "text/html; charset=utf-8")
 
         if route == "/api/tester/report.zip":
             if self._module_blocked("tester"):
@@ -359,7 +392,8 @@ class GetRoutes:
         if route == "/api/your-changes":
             return self._send_json(your_changes.status(here=self._this_computer()))
         if route.startswith("/api/your-changes/"):
-            found = your_changes.read(route[len("/api/your-changes/"):]) if your_changes.active() else None
+            found = (your_changes.read(route[len("/api/your-changes/"):])
+                     if your_changes.active() else None)
             if not found:
                 return self._send_json({"error": "Not one of your changes"}, status=404)
             return self._send_bytes(found[0], found[1])
@@ -373,10 +407,13 @@ class GetRoutes:
                 return None
             return self._send_json(model_inbox.status(here=self._this_computer()))
 
-        if route.startswith("/api/benchtest/") and route[len("/api/benchtest/"):] in bench_report.DOWNLOADS:
+        if (route.startswith("/api/benchtest/")
+                and route[len("/api/benchtest/"):] in bench_report.DOWNLOADS):
             if self._module_blocked("color_check"):
                 return None
-            data, kind, filename, csp = bench_report.download(route[len("/api/benchtest/"):], _q(query, "save", "0") == "1")
+            data, kind, filename, csp = bench_report.download(
+                route[len("/api/benchtest/") :], _q(query, "save", "0") == "1"
+            )
             return self._send_bytes(data, kind, filename=filename, csp=csp)
 
         if route in _APP_ROUTES:
@@ -411,9 +448,14 @@ class GetRoutes:
                     self.send_header("Cache-Control", "private, max-age=60")
                     self.end_headers()
                     return None
-                return self._send_bytes(data, "image/jpeg" if data[:2] == b"\xff\xd8" else "image/png", cache=True)
+                return self._send_bytes(data,
+                                        "image/jpeg" if data[:2] == b"\xff\xd8" else "image/png",
+                                        cache=True)
             with mock_moonraker.printer_file_stream(path) as (status, headers, chunks):
-                return self._send_stream(status, "application/octet-stream", chunks, length=headers.get("content-length"),
+                return self._send_stream(status,
+                                         "application/octet-stream",
+                                         chunks,
+                                         length=headers.get("content-length"),
                                          filename=printer_extras.download_name(path))
 
         if route in ("/api/timelapse/video", "/api/timelapse/printer-video"):
@@ -429,12 +471,20 @@ class GetRoutes:
                 return self._send_json({"connected": False, "demo": False})
             path = _q(query, "path")
             name = os.path.basename(path)
-            ctype = timelapse.VIDEO_TYPES.get(name.rsplit(".", 1)[-1].lower(), "application/octet-stream")
+            ctype = timelapse.VIDEO_TYPES.get(
+                name.rsplit(".", 1)[-1].lower(), "application/octet-stream")
             # Passed on as the printer sends it (and a scrub is a Range request the printer answers), so a large video starts
             # playing at once instead of after the whole file has crossed the printer's Wi-Fi, and none of it is held in memory.
-            with mock_moonraker.printer_video_stream(_q(query, "root"), path, self.headers.get("Range")) as (status, headers, chunks):
-                extra = {"Content-Range": headers["content-range"]} if headers.get("content-range") else None
-                return self._send_stream(status, ctype, chunks, length=headers.get("content-length"), extra=extra,
+            with mock_moonraker.printer_video_stream(
+                _q(query, "root"), path, self.headers.get("Range")
+            ) as (status, headers, chunks):
+                extra = ({"Content-Range": headers["content-range"]}
+                         if headers.get("content-range") else None)
+                return self._send_stream(status,
+                                         ctype,
+                                         chunks,
+                                         length=headers.get("content-length"),
+                                         extra=extra,
                                          filename=name if download else None)
 
         if route == "/api/prints/picture":
@@ -449,7 +499,8 @@ class GetRoutes:
                 return None
             data = mock_moonraker.screen_remote_picture()
             if not data:
-                return self._send_json({"error": "The printer's screen hasn't sent a picture yet"}, status=404)
+                return self._send_json({"error": "The printer's screen hasn't sent a picture yet"},
+                                       status=404)
             return self._send_bytes(data, "image/png")
 
         if route == "/api/timelapse/frame":
@@ -495,7 +546,8 @@ class GetRoutes:
         self.close_connection = True
         if not self._same_origin():
             self._note_refused(403, "other_site")
-            return self._send_json({"error": "Refused: this connection came from another website"}, status=403)
+            return self._send_json({"error": "Refused: this connection came from another website"},
+                                   status=403)
         try:
             response = websocket.handshake_response(self.headers)
         except websocket.ProtocolError as exc:
@@ -586,12 +638,14 @@ class GetRoutes:
                 if event_id != last_event:
                     for event in live_feed.events_since(last_event):
                         # Events about simulated printers go only to demo connections.
-                        if not demo and event.get("printer") and not mock_moonraker.is_real(event["printer"]):
+                        if (not demo and event.get("printer")
+                                and not mock_moonraker.is_real(event["printer"])):
                             continue
                         about = event.get("printer")
                         if not about or not mock_moonraker.has_printer(about):
                             about = current
-                        conn.send_text(json.dumps({"type": "event", "event": event, **tag_for(about)}))
+                        conn.send_text(
+                            json.dumps({"type": "event", "event": event, **tag_for(about)}))
                     last_event = event_id
                 if sub["fleet"]:
                     snap = _fleet_rows(demo)

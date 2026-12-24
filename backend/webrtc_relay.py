@@ -49,7 +49,8 @@ def _listed(printer):
         listed = None
     host = printer.endpoint.host
     for cam in (listed or {}).get("webcams") or []:
-        if not isinstance(cam, dict) or cam.get("enabled") is False or cam.get("service") != SERVICE:
+        if (not isinstance(cam, dict) or cam.get("enabled") is False
+                or cam.get("service") != SERVICE):
             continue
         url = str(cam.get("stream_url") or "").strip()
         if not url:
@@ -96,7 +97,9 @@ def signal(printer, body):
         response = conn.getresponse()
         raw = response.read(MAX_BODY + 1)
     except (OSError, http.client.HTTPException) as exc:
-        raise ValueError(f"The printer's camera didn't answer: {getattr(exc, 'strerror', None) or exc}") from None
+        raise ValueError(
+            f"The printer's camera didn't answer: {getattr(exc, 'strerror', None) or exc}"
+        ) from None
     finally:
         conn.close()
     if response.status != 200:
@@ -106,7 +109,8 @@ def signal(printer, body):
     try:
         answer = json.loads(raw[:MAX_BODY].decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
-        raise ValueError("The printer's camera sent something that isn't its WebRTC answer") from None
+        raise ValueError(
+            "The printer's camera sent something that isn't its WebRTC answer") from None
     return answer if isinstance(answer, dict) else {}
 
 

@@ -130,8 +130,11 @@ class TestColorCheckJob(unittest.TestCase):
         self.assertEqual({c["verdict"] for c in self.data["checks"]}, {"match"})
         self.addCleanup(mock_moonraker.reset_all)
         with mock_moonraker.use_printer("u1-workshop"):
-            mock_moonraker.load_filament("T1", 1)                       # white, where the file asks for black
-            swapped = {c["toolhead"]: c["verdict"] for c in color_check.check_current_job()["checks"]}
+            # white, where the file asks for black
+            mock_moonraker.load_filament("T1", 1)
+            swapped = {
+                c["toolhead"]: c["verdict"] for c in color_check.check_current_job()["checks"]
+            }
         self.assertEqual(swapped, {"T0": "match", "T1": "mismatch"})
 
     def test_overall_verdict_reflects_the_worst_check(self):

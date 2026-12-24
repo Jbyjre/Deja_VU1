@@ -40,15 +40,19 @@ class TestSendToPhoneInABrowser(unittest.TestCase):
         self.assertIn("All share checks passed", self.out)
 
     def test_it_was_walked_in_light_dark_and_on_a_phone(self):
-        for text in ("PASS  desktop: the sheet shows the link", "PASS  dark desktop: the sheet shows the link", "PASS  phone: the sheet shows the link"):
+        for text in ("PASS  desktop: the sheet shows the link",
+                     "PASS  dark desktop: the sheet shows the link",
+                     "PASS  phone: the sheet shows the link"):
             self.assertIn(text, self.out)
 
     def test_the_link_was_proved_from_the_phone_side(self):
-        for text in ("PASS  the link gives the phone the file, byte for byte", "PASS  the sheet says when the phone has opened the link",
-                     "PASS  after Stop sharing the phone is told the link has ended, in words",
-                     "PASS  the page keeps the key nowhere: not in its address, not in what it saves",
-                     "PASS  the list of open links holds no key",
-                     "PASS  no network address: the sheet says so in words and shows no link"):
+        for text in (
+                "PASS  the link gives the phone the file, byte for byte",
+                "PASS  the sheet says when the phone has opened the link",
+                "PASS  after Stop sharing the phone is told the link has ended, in words",
+                "PASS  the page keeps the key nowhere: not in its address, not in what it saves",
+                "PASS  the list of open links holds no key",
+                "PASS  no network address: the sheet says so in words and shows no link"):
             self.assertIn(text, self.out)
 
 

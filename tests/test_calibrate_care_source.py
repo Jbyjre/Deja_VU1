@@ -19,13 +19,17 @@ def read(name):
 
 
 class TestThePage(unittest.TestCase):
-    def test_the_card_has_one_host_inside_a_printer_control_wrapper_and_the_script_loads_in_order(self):
+    def test_the_card_has_one_host_inside_a_printer_control_wrapper_and_the_script_loads_in_order(
+            self):
         page = read("index.html")
         self.assertEqual(page.count('id="pp-calibrate-body"'), 1)
         wrapper = page[:page.index('id="pp-calibrate"')]
         wrapper = wrapper[wrapper.rindex('<div class="grid-2"'):]
         self.assertIn('data-module-body="printer_control"', wrapper)
-        order = [page.index(f'<script src="{name}"></script>') for name in ("head-care.js", "calibrate-care.js", "cockpit.js", "rail.js")]
+        order = [
+            page.index(f'<script src="{name}"></script>')
+            for name in ("head-care.js", "calibrate-care.js", "cockpit.js", "rail.js")
+        ]
         self.assertEqual(order, sorted(order))
 
     def test_the_sheet_and_its_dock_button_exist(self):

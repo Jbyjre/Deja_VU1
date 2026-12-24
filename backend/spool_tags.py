@@ -61,10 +61,15 @@ def from_tag(record):
         "nozzle_min_c": _int(record.get("HOTEND_MIN_TEMP"), 100, 500),
         "nozzle_max_c": _int(record.get("HOTEND_MAX_TEMP"), 100, 500),
         "bed_c": _int(record.get("BED_TEMP"), 0, 150),
-        "diameter_mm": round(float(record["DIAMETER"]) / (100.0 if record["DIAMETER"] > 10 else 1.0), 2)
-        if _int(record.get("DIAMETER"), 1, 400) else None,
+        "diameter_mm": round(
+            float(record["DIAMETER"]) / (100.0 if record["DIAMETER"] > 10 else 1.0), 2
+        )
+        if _int(record.get("DIAMETER"), 1, 400)
+        else None,
         "weight_g": _int(record.get("WEIGHT"), 1, 20000),
-        "made": _word(str(record.get("MF_DATE"))) if isinstance(record.get("MF_DATE"), (str, int)) else None,
+        "made": _word(str(record.get("MF_DATE")))
+        if isinstance(record.get("MF_DATE"), (str, int))
+        else None,
         "tag": "present" if present or official else None,
         "has_data": bool(official),
     }
@@ -77,7 +82,8 @@ def for_heads(status, heads=4):
     """{T0: {...}, ...} from the printer's objects: the tag where filament_detect has a record, else print_task_config's mirror."""
     status = status if isinstance(status, dict) else {}
     fd = status.get("filament_detect") if isinstance(status.get("filament_detect"), dict) else {}
-    ptc = status.get("print_task_config") if isinstance(status.get("print_task_config"), dict) else {}
+    ptc = (status.get("print_task_config")
+           if isinstance(status.get("print_task_config"), dict) else {})
     info = fd.get("info") if isinstance(fd.get("info"), list) else []
     out = {}
     for i in range(heads):
@@ -86,8 +92,11 @@ def for_heads(status, heads=4):
         sub = _word(_at(ptc.get("filament_sub_type"), i))
         if tag is None and not isinstance(official, bool) and not sub:
             continue
-        tag = tag or {"vendor": None, "type": None, "sub_type": None, "colours": [], "nozzle_min_c": None, "nozzle_max_c": None,
-                      "bed_c": None, "diameter_mm": None, "weight_g": None, "made": None, "tag": None, "has_data": False}
+        tag = (tag or {
+            "vendor": None, "type": None, "sub_type": None, "colours": [], "nozzle_min_c": None,
+            "nozzle_max_c": None, "bed_c": None, "diameter_mm": None, "weight_g": None,
+            "made": None, "tag": None, "has_data": False
+        })
         if not tag["sub_type"] and sub:
             tag["sub_type"] = sub
         if isinstance(official, bool):
@@ -112,6 +121,6 @@ def words(tag):
         bits.append(f"nozzle {tag['nozzle_min_c']} to {tag['nozzle_max_c']} °C")
     if tag.get("bed_c"):
         bits.append(f"bed {tag['bed_c']} °C")
-    head = ("From the spool's tag: " if tag.get("from_tag") else "Set on the printer: " if tag.get("from_tag") is False
-            else "The printer says: ") + (name or "a spool")
+    head = ("From the spool's tag: " if tag.get("from_tag") else "Set on the printer: "
+            if tag.get("from_tag") is False else "The printer says: ") + (name or "a spool")
     return head + (" (" + ", ".join(bits) + ")" if bits else "") + "."

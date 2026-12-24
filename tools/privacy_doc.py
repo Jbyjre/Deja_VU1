@@ -16,13 +16,15 @@ TARGET = os.path.join(ROOT, "docs", "privacy.md")
 
 
 def render(data):
-    lines = ["# What leaves this computer", "",
-             data["summary"], "",
-             "This page is made from `frontend/privacy.json`, the list the Settings card shows. "
-             "`tests/test_privacy.py` fails when the code can reach an address that is not on it.", "",
-             "Deja Vu1 never sends:", ""]
+    lines = [
+        "# What leaves this computer", "", data["summary"], "",
+        "This page is made from `frontend/privacy.json`, the list the Settings card shows. "
+        "`tests/test_privacy.py` fails when the code can reach an address that is not on it.", "",
+        "Deja Vu1 never sends:", ""
+    ]
     lines += [f"- {item}" for item in data["never"]]
-    for scope, heading in (("internet", "Connections to the internet"), ("your network", "Connections on your own network")):
+    for scope, heading in (("internet", "Connections to the internet"),
+                           ("your network", "Connections on your own network")):
         lines += ["", f"## {heading}", ""]
         for item in data["connections"]:
             if item["scope"] != scope:
@@ -33,7 +35,8 @@ def render(data):
                       f"- **What is sent:** {item['sends']}",
                       f"- **How to stop it:** {item['stop']}"]
             if item["code"]:
-                lines.append("- **Code:** " + ", ".join(f"`backend/{name}`" for name in item["code"]))
+                lines.append("- **Code:** "
+                             + ", ".join(f"`backend/{name}`" for name in item["code"]))
             lines.append("")
     while lines and lines[-1] == "":
         lines.pop()

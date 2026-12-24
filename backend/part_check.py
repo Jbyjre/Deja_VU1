@@ -14,7 +14,8 @@ import math
 
 import gcode_tools
 
-MAX_FULL_CHECK = 450_000        # triangles; above this only size, volume and weight are worked out (a pass of seconds)
+# triangles; above this only size, volume and weight are worked out (a pass of seconds)
+MAX_FULL_CHECK = 450_000
 WELD = 1000.0                   # corners within a thousandth of a millimetre are one corner
 DEFAULT_MATERIAL = "PLA"
 
@@ -70,8 +71,11 @@ def check(triangles, material=DEFAULT_MATERIAL):
     })
     out["weight_g"] = round(out["volume_cm3"] * density, 1)
     if count > MAX_FULL_CHECK:
-        out.update({"checked": False,
-                    "why": f"{count:,} triangles is more than the {MAX_FULL_CHECK:,} this check reads, so the edges were not counted"})
+        out.update({
+            "checked": False,
+            "why": f"{count:,} triangles is more than the {MAX_FULL_CHECK:,} this check reads, so "
+                   "the edges were not counted"
+        })
         return out
     out.update(_edges(triangles, volume_mm3))
     out["checked"] = True
@@ -101,7 +105,8 @@ def _edges(triangles, volume_mm3):
     for a, b, c in triangles:
         i, j, k = corner(a), corner(b), corner(c)
         if i == j or j == k or i == k:
-            degenerate += 1             # two corners welded into one: a sliver with no area, no edges to count
+            # two corners welded into one: a sliver with no area, no edges to count
+            degenerate += 1
             continue
         for u, v in ((i, j), (j, k), (k, i)):
             directed[(u, v)] = directed.get((u, v), 0) + 1
@@ -123,8 +128,10 @@ def _edges(triangles, volume_mm3):
         elif total > 2:
             non_manifold += 1
         elif n == 2 or back == 2:
-            wrong_way += 1              # two triangles share the edge but run it the same way: one of them faces in
-    touched = {corner_id for edge in directed for corner_id in edge}   # corners that only slivers touch are no piece
+            # two triangles share the edge but run it the same way: one of them faces in
+            wrong_way += 1
+    # corners that only slivers touch are no piece
+    touched = {corner_id for edge in directed for corner_id in edge}
     pieces = len({find(n) for n in touched})
     closed = open_edges == 0 and non_manifold == 0
     inside_out = closed and wrong_way == 0 and volume_mm3 < 0
@@ -148,13 +155,21 @@ def verdict(facts):
     if facts.get("open_edges") or facts.get("non_manifold_edges"):
         bits = []
         if facts.get("open_edges"):
-            bits.append(f"{facts['open_edges']:,} open edge{'s' if facts['open_edges'] != 1 else ''} (a gap in the surface)")
+            bits.append(
+                f"{facts['open_edges']:,} open edge{'s' if facts['open_edges'] != 1 else ''} (a gap "
+                "in the surface)")
         if facts.get("non_manifold_edges"):
-            bits.append(f"{facts['non_manifold_edges']:,} edge{'s' if facts['non_manifold_edges'] != 1 else ''} shared by more than two faces")
+            bits.append(
+                f"{facts['non_manifold_edges']:,} "
+                f"edge{'s' if facts['non_manifold_edges'] != 1 else ''} shared by more than two "
+                "faces"
+            )
         return "Not closed: " + " and ".join(bits) + ". The slicer may repair it or leave a hole."
     if facts.get("wrong_way_edges"):
-        return (f"Closed, but {facts['wrong_way_edges']:,} edge{'s' if facts['wrong_way_edges'] != 1 else ''} join faces that "
-                "point opposite ways. Slicers usually fix this on their own.")
+        return (
+            f"Closed, but {facts['wrong_way_edges']:,} "
+            f"edge{'s' if facts['wrong_way_edges'] != 1 else ''} join faces that point opposite "
+            "ways. Slicers usually fix this on their own.")
     if facts.get("inside_out"):
         return "Closed, but turned inside out. Slicers usually fix this on their own."
     if facts.get("pieces", 1) > 1:

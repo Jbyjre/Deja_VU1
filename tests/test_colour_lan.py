@@ -42,7 +42,8 @@ class LanCase(WifiCase):
         if not cls.lan:
             raise unittest.SkipTest("this computer has no network address besides loopback")
         cls.server = dv_app.DejaVuServer(("0.0.0.0", 0), dv_app.DejaVuHandler)
-        cls.base = "http://127.0.0.1:%d" % cls.server.server_port  # the test itself is this computer
+        # the test itself is this computer
+        cls.base = "http://127.0.0.1:%d" % cls.server.server_port
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
     def setUp(self):

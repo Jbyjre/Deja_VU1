@@ -15,8 +15,8 @@ _lock = threading.RLock()
 # filament table knows (klippy/extras/filament_parameters.py in Snapmaker's u1-klipper: carbon and glass filled blends, PA6, PAHT,
 # PC-ABS and the flexible PEBA) and three the engine's U1 filament profiles add (PETG-GF, PCTG, BVOH). The firmware takes any name
 # in SET_PRINT_FILAMENT_CONFIG and looks its own values up by type, so these names match its table word for word.
-MATERIALS = ("PLA", "PETG", "ABS", "ASA", "TPU", "PVA", "PA", "PC",
-             "PLA-CF", "PETG-CF", "PETG-GF", "PCTG", "PA-CF", "PA-GF", "PA6-CF", "PA6-GF", "PAHT-CF", "PC-ABS", "PEBA", "BVOH")
+MATERIALS = ("PLA", "PETG", "ABS", "ASA", "TPU", "PVA", "PA", "PC", "PLA-CF", "PETG-CF", "PETG-GF",
+             "PCTG", "PA-CF", "PA-GF", "PA6-CF", "PA6-GF", "PAHT-CF", "PC-ABS", "PEBA", "BVOH")
 # The firmware's own rule for a 0.2 mm nozzle (filament_parameters.py, is_allow_to_print): these types, any PA or PC type and any
 # carbon or glass filled type are refused at the start of a print.
 _FINE_NOZZLE_REFUSED = ("PLA-CF", "PETG-CF", "TPU", "PVA", "PA", "PC", "PEBA")
@@ -29,7 +29,8 @@ def fine_nozzle_refusal(material, nozzle):
     except (TypeError, ValueError):
         return None
     m = str(material or "").upper()
-    if fine and (m in _FINE_NOZZLE_REFUSED or m.startswith(("PA", "PC")) or "-CF" in m or "-GF" in m):
+    if (fine and (m in _FINE_NOZZLE_REFUSED or m.startswith(
+        ("PA", "PC")) or "-CF" in m or "-GF" in m)):
         return f"The U1's firmware does not print {m} with a 0.2 mm nozzle. Fit a 0.4 mm or larger nozzle for it"
     return None
 
@@ -39,7 +40,8 @@ def filament_fields(body):
     colour = str(body.get("color_hex", ""))
     material = str(body.get("material", "")).upper()
     if tool not in ("T0", "T1", "T2", "T3"):
-        raise ValueError("Choose a physical toolhead, T0 to T3. Feeder slots are not extra toolheads")
+        raise ValueError(
+            "Choose a physical toolhead, T0 to T3. Feeder slots are not extra toolheads")
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", colour):
         raise ValueError("Choose a colour in #RRGGBB format")
     if material not in MATERIALS:
@@ -51,8 +53,11 @@ def get(printer_id=None):
     pid = printer_id or mock_moonraker.selected_printer_id()
     with _lock:
         saved = storage.load_json(_PATH, {}).get(pid, {})
-    return {"printer": pid, "heads": copy.deepcopy(saved.get("heads", [])),
-            "note": "Saved choices are not sensor readings. Apply filament changes while idle and check the printer's reply."}
+    return {
+        "printer": pid, "heads": copy.deepcopy(saved.get("heads", [])),
+        "note": "Saved choices are not sensor readings. Apply filament changes while idle and check "
+                "the printer's reply."
+    }
 
 
 def save(body):
@@ -72,13 +77,18 @@ def save(body):
             raise ValueError(f"{tool}: {refused}")
         if not lo <= height <= hi:
             raise ValueError(f"{tool}: use a layer height between {lo} and {hi} mm for this nozzle")
-        checked.append({"toolhead": tool, "color_hex": colour, "material": material,
-                        "nozzle": nozzle, "height": height, "spool_id": str(row.get("spool_id") or "")[:80]})
+        checked.append({
+            "toolhead": tool, "color_hex": colour, "material": material, "nozzle": nozzle,
+            "height": height, "spool_id": str(row.get("spool_id") or "")[:80]
+        })
     if len({h["toolhead"] for h in checked}) != 4:
         raise ValueError("Each physical toolhead must appear exactly once")
     assigned=[h['spool_id'] for h in checked if h['spool_id']]
     if len(assigned)!=len(set(assigned)):
-        raise ValueError('A physical spool can be assigned to one head. Add separate spool records for separate spools of the same colour')
+        raise ValueError(
+            'A physical spool can be assigned to one head. Add separate spool records for separate '
+            'spools of the same colour'
+        )
     if assigned:
         import filament_inventory
         inventory={s['id']:s for s in filament_inventory.get_inventory()}
@@ -87,13 +97,22 @@ def save(body):
                 continue
             spool=inventory.get(h['spool_id'])
             if not spool:
-                raise ValueError(f"{h['toolhead']}: that spool no longer exists. Choose another or select by hand")
-            if spool['material'].upper()!=h['material'] or spool['color_hex'].lower()!=h['color_hex']:
-                raise ValueError(f"{h['toolhead']}: the selected spool has a different material or colour. Update the spool or choose by hand")
+                raise ValueError(
+                    f"{h['toolhead']}: that spool no longer exists. Choose another or select by "
+                    "hand"
+                )
+            if (spool['material'].upper() != h['material']
+                    or spool['color_hex'].lower() != h['color_hex']):
+                raise ValueError(
+                    f"{h['toolhead']}: the selected spool has a different material or colour. "
+                    "Update the spool or choose by hand"
+                )
     pid = mock_moonraker.selected_printer_id()
     with _lock:
         data = storage.load_json(_PATH, {})
-        before = {h["toolhead"]: h.get("spool_id") or None for h in data.get(pid, {}).get("heads", [])}
+        before = {
+            h["toolhead"]: h.get("spool_id") or None for h in data.get(pid, {}).get("heads", [])
+        }
         data[pid] = {"heads": sorted(checked, key=lambda h: h["toolhead"])}
         storage.save_json(_PATH, data)
     after = {h["toolhead"]: h["spool_id"] or None for h in checked}
@@ -104,8 +123,9 @@ def save(body):
     result = get(pid)
     if changed:
         result["mid_print_changes"] = changed
-        result["note"] = ("A print is running on this printer: it will still be charged to the rolls it started "
-                          "with. If you really swapped a roll, move the charge when it finishes.")
+        result["note"] = (
+            "A print is running on this printer: it will still be charged to the rolls it started "
+            "with. If you really swapped a roll, move the charge when it finishes.")
     return result
 
 
@@ -114,7 +134,10 @@ def check_saved(state):
     for row in get(state.get("printer_id"))["heads"]:
         actual = state.get("toolheads", {}).get(row["toolhead"], {}).get("nozzle_diameter")
         if actual is not None and abs(actual - row["nozzle"]) > .001:
-            notes.append(f"{row['toolhead']}: saved nozzle {row['nozzle']} mm differs from the printer's {actual} mm. Update preparation before slicing")
+            notes.append(
+                f"{row['toolhead']}: saved nozzle {row['nozzle']} mm differs from the printer's "
+                f"{actual} mm. Update preparation before slicing"
+            )
     return notes
 
 
@@ -130,8 +153,14 @@ def compatibility():
         names = ["print_task_config", "extruder", "extruder1", "extruder2", "extruder3"]
     groups = [("Automatic feeder", ("afc",)), ("Serial feeder", ("bmcu",)),
               ("External feeder lanes", ("sc_lane", "multiace"))]
-    return {"physical_heads": 4, "objects": names,
-            "addons": [{"name": label, "detected": any(any(t in n.lower() for t in tokens) for n in names)}
-                       for label, tokens in groups],
-            "installation_allowed": False,
-            "note": "Read-only detection. Extra feeder slots need verified tool mapping and post-processing. No printer software is installed or changed here."}
+    return {
+        "physical_heads": 4,
+        "objects": names,
+        "addons": [
+            {"name": label, "detected": any(any(t in n.lower() for t in tokens) for n in names)}
+            for label, tokens in groups
+        ],
+        "installation_allowed": False,
+        "note": "Read-only detection. Extra feeder slots need verified tool mapping and "
+                "post-processing. No printer software is installed or changed here.",
+    }

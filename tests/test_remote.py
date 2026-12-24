@@ -86,7 +86,8 @@ class Remote(unittest.TestCase):
         with patch.object(remote, "cli", return_value=None):
             r = remote.status(8000)
         self.assertEqual((r["installed"], r["running"], r["shared_url"]), (False, False, None))
-        with patch.object(remote, "cli", return_value=None), self.assertRaisesRegex(ValueError, "isn't installed"):
+        with patch.object(remote, "cli",
+                          return_value=None), self.assertRaisesRegex(ValueError, "isn't installed"):
             remote.share(8000)
 
     def test_connected_but_not_shared_offers_the_plain_tailnet_address(self):
@@ -112,7 +113,9 @@ class Remote(unittest.TestCase):
     def test_https_switched_on_first_shows_tailscales_link_then_finishes(self):
         self.set(backend="Running", needs_https=True)
         out = remote.share(8000, wait=5)
-        self.assertEqual(out, {"waiting": True, "approval_url": "https://login.tailscale.com/f/serve?node=abc123"})
+        self.assertEqual(
+            out,
+            {"waiting": True, "approval_url": "https://login.tailscale.com/f/serve?node=abc123"})
         self.assertTrue(remote.status(8000)["waiting"])
         with open(self.state) as f:
             state = json.load(f)
@@ -124,13 +127,22 @@ class Remote(unittest.TestCase):
         self.assertEqual(remote.status(8000)["shared_url"], "https://bench-pc.tail1234.ts.net")
 
     def test_tailscales_own_refusal_is_passed_on(self):
-        self.set(backend="Running", refuse="Access denied: serve config denied. Use 'sudo tailscale serve'.")
+        self.set(backend="Running",
+                 refuse="Access denied: serve config denied. Use 'sudo tailscale serve'.")
         with self.assertRaisesRegex(ValueError, "Access denied"):
             remote.share(8000, wait=10)
 
     def test_only_a_share_pointing_at_this_dashboard_counts(self):
-        serve = {"Web": {"bench-pc.tail1234.ts.net:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:3000"}}},
-                         "bench-pc.tail1234.ts.net:8443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8000"}}}}}
+        serve = {
+            "Web": {
+                "bench-pc.tail1234.ts.net:443": {
+                    "Handlers": {"/": {"Proxy": "http://127.0.0.1:3000"}}
+                },
+                "bench-pc.tail1234.ts.net:8443": {
+                    "Handlers": {"/": {"Proxy": "http://127.0.0.1:8000"}}
+                },
+            }
+        }
         self.assertEqual(remote.shared_url(serve, 8000), "https://bench-pc.tail1234.ts.net:8443")
         self.assertIsNone(remote.shared_url(serve, 9000))
         self.assertTrue(remote.points_here("localhost:8000", 8000))
@@ -157,7 +169,9 @@ class RemoteThroughTheServer(unittest.TestCase):
     def post(self, path, host):
         import http.client
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-        conn.request("POST", path, body=b"{}", headers={"Host": host, "Content-Type": "application/json"})
+        conn.request(
+            "POST", path, body=b"{}", headers={"Host": host, "Content-Type": "application/json"}
+        )
         resp = conn.getresponse()
         return resp.status, json.loads(resp.read() or b"{}")
 

@@ -32,12 +32,18 @@ FOLDER = "your-changes"
 STYLE = "style.css"
 SCRIPT = "script.js"
 FILES = "files"
-MAX_BYTES = 2_000_000            # per file: a stylesheet or script past this is a mistake, not a change
-_FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}\.(png|jpe?g|webp|gif|woff2?|ttf|otf)$", re.I)
-TYPES = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "gif": "image/gif",
-         "woff": "font/woff", "woff2": "font/woff2", "ttf": "font/ttf", "otf": "font/otf"}
+# per file: a stylesheet or script past this is a mistake, not a change
+MAX_BYTES = 2_000_000
+_FILE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}\.(png|jpe?g|webp|gif|woff2?|ttf|otf)$",
+                        re.I)
+TYPES = {
+    "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp",
+    "gif": "image/gif", "woff": "font/woff", "woff2": "font/woff2", "ttf": "font/ttf",
+    "otf": "font/otf"
+}
 GUIDE_FILES = ("AGENTS.md", "CLAUDE.md")
-_GUIDE_SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference", "your-changes-guide.md")
+_GUIDE_SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference",
+                             "your-changes-guide.md")
 APP_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 STARTER_STYLE = """/* Your changes to how Deja Vu1 looks. This file loads after every stylesheet of the app.
@@ -87,7 +93,8 @@ def _file_row(name, path):
 def _pictures():
     base = os.path.join(folder(), FILES)
     try:
-        names = sorted(n for n in os.listdir(base) if _FILE_NAME.match(n) and os.path.isfile(os.path.join(base, n)))
+        names = sorted(n for n in os.listdir(base)
+                       if _FILE_NAME.match(n) and os.path.isfile(os.path.join(base, n)))
     except OSError:
         return []
     return [row for row in (_file_row(n, os.path.join(base, n)) for n in names[:200]) if row]
@@ -96,7 +103,10 @@ def _pictures():
 def present():
     """Which of the two loaded files exist: {"style": bool, "script": bool}."""
     base = folder()
-    return {"style": os.path.isfile(os.path.join(base, STYLE)), "script": os.path.isfile(os.path.join(base, SCRIPT))}
+    return {
+        "style": os.path.isfile(os.path.join(base, STYLE)),
+        "script": os.path.isfile(os.path.join(base, SCRIPT))
+    }
 
 
 def active():
@@ -197,8 +207,9 @@ def refresh_guide():
         return False
     try:
         _write_if_changed(os.path.join(base, "AGENTS.md"), guide_text())
-        _write_if_changed(os.path.join(base, "CLAUDE.md"),
-                          "# Deja Vu1: your changes\n\nRead and follow the guide in this folder:\n\n@AGENTS.md\n")
+        _write_if_changed(
+            os.path.join(base, "CLAUDE.md"),
+            "# Deja Vu1: your changes\n\nRead and follow the guide in this folder:\n\n@AGENTS.md\n")
     except OSError:
         return False
     return True
@@ -208,8 +219,9 @@ def setup():
     """Make the folder with the guide and two starter files. Never overwrites a file that is already there."""
     base = folder()
     os.makedirs(os.path.join(base, FILES), exist_ok=True)
-    for name, text in ((STYLE, STARTER_STYLE), (SCRIPT, STARTER_SCRIPT),
-                       ("NOTES.md", "# My notes\n\nWhat I changed and why. Deja Vu1 never writes to this file.\n")):
+    for name, text in ((STYLE, STARTER_STYLE), (SCRIPT, STARTER_SCRIPT), (
+            "NOTES.md",
+            "# My notes\n\nWhat I changed and why. Deja Vu1 never writes to this file.\n")):
         path = os.path.join(base, name)
         if not os.path.exists(path):
             storage._write_atomic(path, text)
@@ -246,8 +258,12 @@ def reveal():
         elif sys.platform == "darwin":
             subprocess.Popen(["open", base])      # nosec B603 B607: the app's own data folder
         else:
-            subprocess.Popen(["xdg-open", base], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL)  # nosec B603 B607: the app's own data folder
+            subprocess.Popen(
+                ["xdg-open", base],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL)  # nosec B603 B607: the app's own data folder
     except (OSError, AttributeError):
-        raise ValueError("This computer has no file manager Deja Vu1 can open. Copy the folder's path instead.")
+        raise ValueError(
+            "This computer has no file manager Deja Vu1 can open. Copy the folder's path instead.")
     return {"ok": True, "words": "Opening your folder."}

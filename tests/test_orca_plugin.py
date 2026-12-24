@@ -93,11 +93,14 @@ def stand_in_orca():
     orca.ExecutionResult = ExecutionResult
     orca.PluginResult = types.SimpleNamespace(RecoverableError="recoverable", FatalError="fatal")
     orca.script = types.SimpleNamespace(ScriptPluginCapabilityBase=Capability)
-    orca.slicing = types.SimpleNamespace(SlicingPipelineCapabilityBase=Capability,
-                                         Step=types.SimpleNamespace(psGCodePostProcess="post", psSlicing="slicing"))
-    orca.host = types.SimpleNamespace(ui=types.SimpleNamespace(
-        message=lambda text, title="", buttons="ok", icon="info": orca.calls["messages"].append((icon, text)) or "ok",
-        create_dock_panel=create_dock_panel))
+    orca.slicing = types.SimpleNamespace(
+        SlicingPipelineCapabilityBase=Capability,
+        Step=types.SimpleNamespace(psGCodePostProcess="post", psSlicing="slicing"),
+    )
+    orca.host = types.SimpleNamespace(
+        ui=types.SimpleNamespace(message=lambda text, title="", buttons="ok", icon="info": orca.
+                                 calls["messages"].append((icon, text)) or "ok",
+                                 create_dock_panel=create_dock_panel))
     orca.base = object
     orca.plugin_classes = []
     orca.plugin = lambda cls: orca.plugin_classes.append(cls) or cls
@@ -143,42 +146,63 @@ class Helpers(unittest.TestCase):
         self.assertEqual(c("localhost:8000"), "http://localhost:8000")
         self.assertEqual(c("http://192.168.1.20:8000/"), "http://192.168.1.20:8000")
         self.assertEqual(c("https://dv.example.ts.net"), "https://dv.example.ts.net")
-        for bad in ("", "ftp://x", "http://user:pw@host", "http://host/path", "http://host?x=1", "javascript:alert(1)"):
+        for bad in ("", "ftp://x", "http://user:pw@host", "http://host/path", "http://host?x=1",
+                    "javascript:alert(1)"):
             self.assertIsNone(c(bad), bad)
 
     def test_settings_keep_only_checked_values(self):
         s = self.p.settings
         self.assertEqual(s(""), self.p.DEFAULT_CONFIG)
         self.assertEqual(s("not json")["address"], "http://localhost:8000")
-        got = s(json.dumps({"address": "10.0.0.5:9000", "after_export": "off", "refresh_seconds": 10}))
-        self.assertEqual(got, {"address": "http://10.0.0.5:9000", "after_export": "off", "refresh_seconds": 10})
-        self.assertEqual(s(json.dumps({"after_export": "print", "refresh_seconds": 0.5}))["after_export"], "check")
+        got = s(
+            json.dumps({"address": "10.0.0.5:9000", "after_export": "off", "refresh_seconds": 10}))
+        self.assertEqual(
+            got, {"address": "http://10.0.0.5:9000", "after_export": "off", "refresh_seconds": 10})
+        self.assertEqual(
+            s(json.dumps({"after_export": "print", "refresh_seconds": 0.5}))["after_export"],
+            "check")
         self.assertEqual(s(json.dumps({"refresh_seconds": True}))["refresh_seconds"], 5)
 
     def test_file_names(self):
-        self.assertEqual(self.p.file_name("Cube_PLA_1h.gcode", "/tmp/x.gcode.pp"), "Cube_PLA_1h.gcode")
+        self.assertEqual(self.p.file_name("Cube_PLA_1h.gcode", "/tmp/x.gcode.pp"),
+                         "Cube_PLA_1h.gcode")
         self.assertEqual(self.p.file_name("", "C:\\Users\\a\\plate_1.gcode"), "plate_1.gcode")
         self.assertEqual(self.p.file_name("part.3mf", ""), "part.gcode")
 
     def test_the_verdict_in_words(self):
         w = self.p.verdict_words
-        level, text = w({"verdict": "blocked", "blocking": ["T2 holds PETG, the file wants PLA"]}, "a.gcode")
+        level, text = w({"verdict": "blocked", "blocking": ["T2 holds PETG, the file wants PLA"]},
+                        "a.gcode")
         self.assertEqual(level, "error")
         self.assertIn("would refuse a.gcode", text)
         self.assertIn("T2 holds PETG", text)
-        level, text = w({"verdict": "confirm", "warnings": ["Maintenance overdue"], "estimated_hours": 2.5,
-                         "filament_grams": 40}, "a.gcode")
+        level, text = w(
+            {
+                "verdict": "confirm",
+                "warnings": ["Maintenance overdue"],
+                "estimated_hours": 2.5,
+                "filament_grams": 40,
+            },
+            "a.gcode",
+        )
         self.assertEqual(level, "warning")
         self.assertIn("About 2.5 h and 40 g.", text)
         self.assertEqual(w({"verdict": "clear"}, "a.gcode")[0], "info")
-        self.assertIn("no printer is connected", w({"connected": False, "demo": False}, "a.gcode")[1])
+        self.assertIn("no printer is connected",
+                      w({"connected": False, "demo": False}, "a.gcode")[1])
         self.assertIn("through Confirm Print", w({"verdict": "clear"}, "a.gcode")[1])
 
     def test_panel_data_keeps_plain_values_only(self):
-        data = self.p.panel_data({"printers": [{"name": "U1", "state": "printing", "progress": 41.27, "remaining_hours": 1.5,
-                                                "docks": {"T1": {"color": "#112233", "material": "PLA", "loaded": True,
-                                                                 "status": "active"},
-                                                          "T0": {"color": "red;background:url(x)", "loaded": False}}}]})
+        data = self.p.panel_data({
+            "printers": [{
+                "name": "U1", "state": "printing", "progress": 41.27, "remaining_hours": 1.5,
+                "docks": {
+                    "T1": {
+                        "color": "#112233", "material": "PLA", "loaded": True, "status": "active"
+                    }, "T0": {"color": "red;background:url(x)", "loaded": False}
+                }
+            }]
+        })
         row = data["printers"][0]
         self.assertEqual(row["progress"], 41.3)
         self.assertEqual([h["head"] for h in row["heads"]], ["T0", "T1"])
@@ -233,12 +257,14 @@ class AgainstDejaVu1(APITestCase):
     def test_the_panel_reads_the_printers(self):
         # The fleet route's rows come from the live feed; a row built the way it builds them stands in for its tick.
         row = fleet.summary_for("u1-workshop")
-        with mock.patch.object(live_feed, "fleet_snapshot", return_value={"printers": [{**row, "demo": False}]}), \
-                mock.patch.object(mock_moonraker, "any_connected", return_value=True):
+        with mock.patch.object(
+            live_feed, "fleet_snapshot", return_value={"printers": [{**row, "demo": False}]}
+        ), mock.patch.object(mock_moonraker, "any_connected", return_value=True):
             data = self.p.panel_data(self.p.get_json(self.base, "/api/fleet"))
         self.assertEqual(len(data["printers"]), 1)
         self.assertEqual(len(data["printers"][0]["heads"]), 4)
-        self.assertTrue(all(isinstance(h["head"], str) for row in data["printers"] for h in row["heads"]))
+        self.assertTrue(
+            all(isinstance(h["head"], str) for row in data["printers"] for h in row["heads"]))
 
 
 class InsideAStandInOrca(unittest.TestCase):
@@ -264,7 +290,8 @@ class InsideAStandInOrca(unittest.TestCase):
         opened["panel"].on_message({"type": "refresh"})
         self.assertEqual(opened["panel"].posted[-1]["type"], "error")
         cap.execute()
-        self.assertEqual(len(self.orca.calls["panels"]), 1, "a second press shows the open panel again")
+        self.assertEqual(len(self.orca.calls["panels"]), 1,
+                         "a second press shows the open panel again")
 
     def test_the_post_process_step_only_runs_at_its_seam_and_can_be_off(self):
         cap = self.p.CheckWithDejaVu()
@@ -272,7 +299,12 @@ class InsideAStandInOrca(unittest.TestCase):
         self.assertEqual(cap.execute(ctx).status, "success")
         self.assertEqual(self.orca.calls["messages"], [])
         cap.config = json.dumps({"after_export": "off"})
-        self.assertEqual(cap.execute(types.SimpleNamespace(step="post", gcode_path="x.gcode", output_name="")).status, "skipped")
+        self.assertEqual(
+            cap.execute(
+                types.SimpleNamespace(step="post", gcode_path="x.gcode", output_name="")
+            ).status,
+            "skipped",
+        )
 
     def test_a_missing_deja_vu1_never_fails_the_export(self):
         cap = self.p.CheckWithDejaVu()
@@ -280,7 +312,8 @@ class InsideAStandInOrca(unittest.TestCase):
         with tempfile.NamedTemporaryFile(suffix=".gcode", delete=False) as f:
             f.write(b"G28\n")
         try:
-            result = cap.execute(types.SimpleNamespace(step="post", gcode_path=f.name, output_name="a.gcode"))
+            result = cap.execute(
+                types.SimpleNamespace(step="post", gcode_path=f.name, output_name="a.gcode"))
         finally:
             os.unlink(f.name)
         self.assertEqual(result.status, "success")

@@ -33,7 +33,8 @@ class TestShapes(unittest.TestCase):
         self.check(shapes.extrude(list(reversed(SQUARE)), 5), 40 * 30 * 5)
 
     def test_an_l_shaped_outline_with_a_reflex_corner(self):
-        self.check(shapes.extrude([[0, 0], [30, 0], [30, 5], [5, 5], [5, 25], [0, 25]], 3), (30 * 5 + 5 * 20) * 3)
+        self.check(shapes.extrude([[0, 0], [30, 0], [30, 5], [5, 5], [5, 25], [0, 25]], 3),
+                   (30 * 5 + 5 * 20) * 3)
 
     def test_holes_go_right_through(self):
         holes = [shapes.circle(8, 64, (10, 10)), shapes.circle(8, 64, (30, 20))]
@@ -41,7 +42,8 @@ class TestShapes(unittest.TestCase):
         self.check(shapes.extrude(SQUARE, 5, holes=holes), (40 * 30 - 2 * hole_area) * 5)
 
     def test_rounded_corners(self):
-        self.check(shapes.extrude(SQUARE, 5, radius=5), (40 * 30 - (4 - math.pi) * 25) * 5, delta=0.003)
+        self.check(shapes.extrude(SQUARE, 5, radius=5), (40 * 30 - (4 - math.pi) * 25) * 5,
+                   delta=0.003)
 
     def test_a_profile_spun_round_makes_a_cup_with_a_floor(self):
         cup = shapes.revolve([[0, 0], [30, 0], [30, 60], [27, 60], [27, 3], [0, 3]], 128)
@@ -53,7 +55,8 @@ class TestShapes(unittest.TestCase):
         self.assertEqual(info, {"pitch_diameter": 40.0, "outside_diameter": 44.0})
         radii = [math.hypot(x, y) for x, y in outline]
         self.assertAlmostEqual(max(radii), 22, places=6)
-        self.assertAlmostEqual(min(radii), 17.5, places=6)               # root: pitch radius less 1.25 modules
+        # root: pitch radius less 1.25 modules
+        self.assertAlmostEqual(min(radii), 17.5, places=6)
         gear = shapes.extrude(outline, 6, holes=[shapes.circle(5, 48)])
         self.assertTrue(closed(gear))
         self.assertLess(carve.volume(gear), math.pi * 22 ** 2 * 6)

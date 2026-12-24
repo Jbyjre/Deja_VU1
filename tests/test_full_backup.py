@@ -58,7 +58,8 @@ class FullBackup(unittest.TestCase):
         result = backup.restore({'id': review['id'], 'confirmed': True})
         folder = Path(result['folder'])
         self.assertEqual((self.root / 'print_queue.json').read_bytes(), original)
-        self.assertFalse(json.loads((folder / 'data/print_queue.json').read_text())['real']['auto_advance'])
+        self.assertFalse(
+            json.loads((folder / 'data/print_queue.json').read_text())['real']['auto_advance'])
         self.assertFalse(json.loads((folder / 'data/modules.json').read_text())['automations'])
         self.assertIsNone(json.loads((folder / 'data/slicer.json').read_text())['last_check'])
         self.assertEqual(
@@ -85,14 +86,16 @@ class FullBackup(unittest.TestCase):
         with patch.object(backup, 'open', spy, create=True):
             folder = Path(backup.restore({'id': review['id'], 'confirmed': True})['folder'])
         names = {n for n, _, _ in opened}
-        for name in ('launch-restored.py', 'Start restored app.command', 'Start restored app.bat', 'RECOVERY.txt'):
+        for name in ('launch-restored.py', 'Start restored app.command', 'Start restored app.bat',
+                     'RECOVERY.txt'):
             self.assertIn(name, names)
         for name, encoding, newline in opened:
             self.assertEqual((encoding, newline), ('utf-8', ''), name)
         batch = (folder / 'Start restored app.bat').read_bytes()
         self.assertIn(b'\r\n', batch)
         self.assertNotIn(b'\r\r', batch)
-        compile((folder / 'launch-restored.py').read_text(encoding='utf-8'), 'launch-restored.py', 'exec')
+        compile((folder / 'launch-restored.py').read_text(encoding='utf-8'), 'launch-restored.py',
+                'exec')
 
     def test_checksum_traversal_duplicate_and_old_exports_refused(self):
         valid = self.archive()
@@ -134,7 +137,9 @@ class FullBackup(unittest.TestCase):
             pass
         with zipfile.ZipFile(io.BytesIO(self.archive())) as z:
             self.assertNotIn('external.json', z.namelist())
-            self.assertEqual(json.loads(z.read('camera_settings.json'))['url'], 'https://example.test/frame?size=2')
+            self.assertEqual(
+                json.loads(z.read('camera_settings.json'))['url'],
+                'https://example.test/frame?size=2')
 
     def test_discard_only_removes_its_staged_upload(self):
         review = backup.preview_restore(self.archive())

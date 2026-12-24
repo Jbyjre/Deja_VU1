@@ -94,7 +94,8 @@ def _area(mesh):
     """(min_x, min_y, max_x, max_y) in bed millimetres, or None when the printer did not say."""
     lo, hi = (mesh or {}).get("mesh_min"), (mesh or {}).get("mesh_max")
     try:
-        if isinstance(lo, (list, tuple)) and isinstance(hi, (list, tuple)) and len(lo) == 2 and len(hi) == 2:
+        if (isinstance(lo, (list, tuple)) and isinstance(hi, (list, tuple)) and len(lo) == 2
+                and len(hi) == 2):
             return float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])
     except (TypeError, ValueError):
         pass
@@ -126,8 +127,12 @@ def _spot(r, c, rows, cols, area, z):
     out = {"row": r, "col": c, "z": round(z, 4), "where": where(r, c, rows, cols)}
     if area:
         min_x, min_y, max_x, max_y = area
-        out["x"] = round(min_x + (max_x - min_x) * c / (cols - 1), 1) if cols > 1 else round(min_x, 1)
-        out["y"] = round(min_y + (max_y - min_y) * r / (rows - 1), 1) if rows > 1 else round(min_y, 1)
+        out["x"] = (
+            round(min_x + (max_x - min_x) * c / (cols - 1), 1) if cols > 1 else round(min_x, 1)
+        )
+        out["y"] = (
+            round(min_y + (max_y - min_y) * r / (rows - 1), 1) if rows > 1 else round(min_y, 1)
+        )
     return out
 
 
@@ -175,7 +180,8 @@ def decompose(grid):
     for key, shape in _regressors(rows, cols).items():
         norm = sum(s * s for row in shape for s in row)
         if norm < 1e-9:
-            continue                                  # a side with one or two points has no bowl to fit
+            # a side with one or two points has no bowl to fit
+            continue
         coef = sum(centred[r][c] * shape[r][c] for r in range(rows) for c in range(cols)) / norm
         parts[key] = {"coef": coef, "ss": coef * coef * norm}
     shapes = _regressors(rows, cols)
@@ -203,11 +209,19 @@ def analyse(mesh):
     high = max(flat)
     low_at = next((r, c) for r in range(rows) for c in range(cols) if grid[r][c] == low)
     high_at = next((r, c) for r in range(rows) for c in range(cols) if grid[r][c] == high)
-    out = {"rows": rows, "cols": cols, "points": n, "lowest": round(low, 4), "highest": round(high, 4),
-           "range": round(high - low, 4), "mean": round(mean, 4), "std": round(std, 4),
-           "low_at": _spot(low_at[0], low_at[1], rows, cols, area, low),
-           "high_at": _spot(high_at[0], high_at[1], rows, cols, area, high),
-           "area": [round(v, 2) for v in area] if area else None}
+    out = {
+        "rows": rows,
+        "cols": cols,
+        "points": n,
+        "lowest": round(low, 4),
+        "highest": round(high, 4),
+        "range": round(high - low, 4),
+        "mean": round(mean, 4),
+        "std": round(std, 4),
+        "low_at": _spot(low_at[0], low_at[1], rows, cols, area, low),
+        "high_at": _spot(high_at[0], high_at[1], rows, cols, area, high),
+        "area": [round(v, 2) for v in area] if area else None,
+    }
     dec = decompose(grid)
     parts, total = dec["parts"], dec["total"]
     shares = {
@@ -215,7 +229,8 @@ def analyse(mesh):
         "curve": _share(parts, ("uu", "vv"), total),
         "twist": _share(parts, ("uv",), total),
     }
-    shares["rest"] = max(0.0, 1.0 - shares["tilt"] - shares["curve"] - shares["twist"]) if total > 1e-12 else 0.0
+    shares["rest"] = (max(0.0, 1.0 - shares["tilt"] - shares["curve"]
+                          - shares["twist"]) if total > 1e-12 else 0.0)
     out["shares"] = {k: round(v, 4) for k, v in shares.items()}
     shape = {}
     if "u" in parts or "v" in parts:
@@ -224,12 +239,14 @@ def analyse(mesh):
     if "uu" in parts or "vv" in parts:
         sides = {k: _r(parts[k]["coef"]) for k in ("uu", "vv") if k in parts}
         signs = {1 if v > 0 else -1 for v in sides.values() if v != 0}
-        kind = "bowl" if signs == {1} else "dome" if signs == {-1} else "saddle" if len(signs) == 2 else "flat"
+        kind = ("bowl" if signs == {1} else
+                "dome" if signs == {-1} else "saddle" if len(signs) == 2 else "flat")
         shape["curve"] = {"x_edges": sides.get("uu"), "y_edges": sides.get("vv"), "kind": kind}
     if "uv" in parts:
         shape["twist"] = {"corners": _r(2 * parts["uv"]["coef"])}
     left = dec["left"]
-    big = max(((abs(left[r][c]), r, c) for r in range(rows) for c in range(cols)), default=(0.0, 0, 0))
+    big = max(((abs(left[r][c]), r, c) for r in range(rows) for c in range(cols)),
+              default=(0.0, 0, 0))
     if big[0] > 0:
         shape["rest"] = {"biggest": _spot(big[1], big[2], rows, cols, area, left[big[1]][big[2]])}
     out["shape"] = shape
@@ -243,11 +260,15 @@ _LEAD = {
     ("most", "tilt"): "Most of the variation ({0} per cent) is a tilt.",
     ("most", "curve"): "Most of the variation ({0} per cent) is a curve across the bed.",
     ("most", "twist"): "Most of the variation ({0} per cent) is a twist between opposite corners.",
-    ("most", "rest"): "Most of the variation ({0} per cent) is small bumps and dips that no simple shape explains.",
+    ("most", "rest"): "Most of the variation ({0} per cent) is small bumps and dips that no simple "
+                      "shape explains.",
     ("largest", "tilt"): "The largest part of the variation ({0} per cent) is a tilt.",
-    ("largest", "curve"): "The largest part of the variation ({0} per cent) is a curve across the bed.",
-    ("largest", "twist"): "The largest part of the variation ({0} per cent) is a twist between opposite corners.",
-    ("largest", "rest"): "The largest part of the variation ({0} per cent) is small bumps and dips that no simple shape explains.",
+    ("largest", "curve"): "The largest part of the variation ({0} per cent) is a curve across the "
+                          "bed.",
+    ("largest", "twist"): "The largest part of the variation ({0} per cent) is a twist between "
+                          "opposite corners.",
+    ("largest", "rest"): "The largest part of the variation ({0} per cent) is small bumps and dips "
+                         "that no simple shape explains.",
 }
 _SMALL = {
     "tilt": "Too small to name: tilt, {0} per cent.",
@@ -262,7 +283,10 @@ def _shape_words(a, flat):
     if flat:
         return ["Every point measured the same height."]
     shares, shape = a["shares"], a["shape"]
-    order = [k for k in sorted(shares, key=lambda k: -shares[k]) if shares[k] >= PART_SHARE and k in shape]
+    order = [
+        k for k in sorted(shares, key=lambda k: -shares[k])
+        if shares[k] >= PART_SHARE and k in shape
+    ]
     words = []
     if order:
         first = order[0]
@@ -282,22 +306,36 @@ def _part_words(key, part, a):
         rise_x, rise_y = part["x_rise"], part["y_rise"]
         out = []
         if a["rows"] > 1:
-            out.append("Tilt: the back is {0} higher than the front.".format(_mm(rise_y)) if rise_y >= 0
-                       else "Tilt: the back is {0} lower than the front.".format(_mm(rise_y)))
+            out.append("Tilt: the back is {0} higher than the front.".format(_mm(rise_y)) if rise_y
+                       >= 0 else "Tilt: the back is {0} lower than the front.".format(_mm(rise_y)))
         if a["cols"] > 1:
-            out.append("Tilt: the right is {0} higher than the left.".format(_mm(rise_x)) if rise_x >= 0
-                       else "Tilt: the right is {0} lower than the left.".format(_mm(rise_x)))
+            out.append("Tilt: the right is {0} higher than the left.".format(_mm(rise_x)) if rise_x
+                       >= 0 else "Tilt: the right is {0} lower than the left.".format(_mm(rise_x)))
         return out
     if key == "curve":
         x_edges, y_edges, kind = part["x_edges"], part["y_edges"], part["kind"]
         label = _CURVE_NAMES[kind]
         out = []
         if x_edges is not None:
-            out.append("{0}: the left and right edges sit {1} above the middle.".format(label, _mm(x_edges)) if x_edges >= 0
-                       else "{0}: the left and right edges sit {1} below the middle.".format(label, _mm(x_edges)))
+            out.append(
+                "{0}: the left and right edges sit {1} above the middle.".format(
+                    label, _mm(x_edges)
+                )
+                if x_edges >= 0
+                else "{0}: the left and right edges sit {1} below the middle.".format(
+                    label, _mm(x_edges)
+                )
+            )
         if y_edges is not None:
-            out.append("{0}: the front and back edges sit {1} above the middle.".format(label, _mm(y_edges)) if y_edges >= 0
-                       else "{0}: the front and back edges sit {1} below the middle.".format(label, _mm(y_edges)))
+            out.append(
+                "{0}: the front and back edges sit {1} above the middle.".format(
+                    label, _mm(y_edges)
+                )
+                if y_edges >= 0
+                else "{0}: the front and back edges sit {1} below the middle.".format(
+                    label, _mm(y_edges)
+                )
+            )
         return out
     if key == "twist":
         c = part["corners"]
@@ -305,9 +343,11 @@ def _part_words(key, part, a):
         return ["Twist: the {0} corners sit {1} higher than the other two.".format(pair, _mm(c))]
     spot = part["biggest"]
     if spot["z"] >= 0:
-        line = "Bumps and dips: the biggest is {0}, {1} above the smooth shape.".format(spot["where"], _mm(spot["z"]))
+        line = "Bumps and dips: the biggest is {0}, {1} above the smooth shape.".format(
+            spot["where"], _mm(spot["z"]))
     else:
-        line = "Bumps and dips: the biggest is {0}, {1} below the smooth shape.".format(spot["where"], _mm(spot["z"]))
+        line = "Bumps and dips: the biggest is {0}, {1} below the smooth shape.".format(
+            spot["where"], _mm(spot["z"]))
     return [line] + _coords(spot)
 
 
@@ -333,8 +373,11 @@ def compare(older, newer):
     a_out, b_out = analyse(older), analyse(newer)
     out = {"range_before": a_out["range"], "range_after": b_out["range"], "comparable": False}
     if not same_shape(older, newer):
-        out["words"] = ["These two cover a different area or have a different number of points, so they can't be "
-                        f"compared point by point. The spread went from {a_out['range']:.3f} mm to {b_out['range']:.3f} mm."]
+        out["words"] = [
+            "These two cover a different area or have a different number of points, so they can't "
+            f"be compared point by point. The spread went from {a_out['range']:.3f} mm to "
+            f"{b_out['range']:.3f} mm."
+        ]
         return out
     rows, cols = len(a), len(a[0])
     area = _area(newer)
@@ -344,11 +387,15 @@ def compare(older, newer):
     mean = sum(flat) / n
     var = sum((v - mean) ** 2 for v in flat) / n
     big = max(((abs(delta[r][c]), r, c) for r in range(rows) for c in range(cols)))
-    out.update({"comparable": True, "smallest": round(min(flat), 4), "largest": round(max(flat), 4), "mean": round(mean, 4),
-                "std": round(math.sqrt(var), 4), "abs_max": round(big[0], 4),
-                "abs_mean": round(sum(abs(v) for v in flat) / n, 4),
-                "biggest": _spot(big[1], big[2], rows, cols, area, delta[big[1]][big[2]])})
-    out["shift_share"] = round(mean * mean / (mean * mean + var), 4) if (mean * mean + var) > 1e-12 else 0.0
+    out.update({
+        "comparable": True, "smallest": round(min(flat), 4), "largest": round(max(flat), 4),
+        "mean": round(mean, 4), "std": round(math.sqrt(var), 4), "abs_max": round(big[0], 4),
+        "abs_mean": round(sum(abs(v) for v in flat) / n,
+                          4), "biggest": _spot(big[1], big[2], rows, cols, area,
+                                               delta[big[1]][big[2]])
+    })
+    out["shift_share"] = (round(mean * mean / (mean * mean + var), 4) if
+                          (mean * mean + var) > 1e-12 else 0.0)
     out["words"] = _compare_words(out)
     return out
 
@@ -359,18 +406,22 @@ def _compare_words(c):
     spot = c["biggest"]
     # The unit stays outside the slot: a slot that holds a space ("0.073 mm") is split at that space when a translation is matched.
     where = ("The biggest change is {0} mm {1}, where the bed now reads higher." if spot["z"] >= 0
-             else "The biggest change is {0} mm {1}, where the bed now reads lower.").format(f"{abs(spot['z']):.3f}", spot["where"])
+             else "The biggest change is {0} mm {1}, where the bed now reads lower.").format(
+                 f"{abs(spot['z']):.3f}", spot["where"])
     words = [where] + _coords(spot)
-    words.append(f"On average a point moved {c['mean']:+.3f} mm, and the points differ from that average by "
-                 f"{c['std']:.3f} mm (standard deviation).")
+    words.append(
+        f"On average a point moved {c['mean']:+.3f} mm, and the points differ from that average by "
+        f"{c['std']:.3f} mm (standard deviation).")
     if c["shift_share"] >= 0.5:
         share = f"{c['shift_share'] * 100:.0f}"
         if c["mean"] >= 0:
-            words.append(f"Most of the difference ({share} per cent) is the whole mesh sitting higher, "
-                         "not a change of shape.")
+            words.append(
+                f"Most of the difference ({share} per cent) is the whole mesh sitting higher, "
+                "not a change of shape.")
         else:
-            words.append(f"Most of the difference ({share} per cent) is the whole mesh sitting lower, "
-                         "not a change of shape.")
+            words.append(
+                f"Most of the difference ({share} per cent) is the whole mesh sitting lower, "
+                "not a change of shape.")
     words.append(f"The spread went from {c['range_before']:.3f} mm to {c['range_after']:.3f} mm.")
     return words
 
@@ -391,32 +442,50 @@ def advice(analysis, change=None, layer=DEFAULT_LAYER, kept=0):
     """One next step with where it comes from. `change` is the comparison with the mesh before it, if any."""
     layer = layer_value(layer)
     if analysis is None:
-        return {"do": "Measure the bed once.",
-                "why": "Deja Vu1 keeps each mesh with its date, so the next one has something to be compared with.",
-                "kind": "measure"}
+        return {
+            "do": "Measure the bed once.",
+            "why": "Deja Vu1 keeps each mesh with its date, so the next one has something to be "
+                   "compared with.",
+            "kind": "measure"
+        }
     spread = analysis["range"]
     if spread <= layer:
-        return {"do": "Nothing to adjust.",
-                "why": f"The spread from the lowest to the highest point is {spread:.3f} mm, inside one layer of "
-                       f"{layer:g} mm. Klipper's Bed Mesh guide gives a maximum variance of one layer height or less as "
-                       "the normal result for a printer that can probe its whole bed.",
-                "kind": "fine", "source": SOURCES["layer"]}
+        return {
+            "do": "Nothing to adjust.",
+            "why": f"The spread from the lowest to the highest point is {spread:.3f} mm, inside one "
+                   f"layer of {layer:g} mm. Klipper's Bed Mesh guide gives a maximum variance of "
+                   "one layer height or less as the normal result for a printer that can probe its "
+                   "whole bed.",
+            "kind": "fine",
+            "source": SOURCES["layer"],
+        }
     if change and change.get("comparable") and change["abs_max"] > layer:
-        return {"do": "Measure once more, with the plate clean and seated, to see which of the two is right.",
-                "why": f"A point moved {change['abs_max']:.3f} mm since the last mesh, more than one {layer:g} mm layer, "
-                       "and the spread is over one layer too.",
-                "kind": "again", "source": SOURCES["layer"]}
+        return {
+            "do": "Measure once more, with the plate clean and seated, to see which of the two is "
+                  "right.",
+            "why": f"A point moved {change['abs_max']:.3f} mm since the last mesh, more than one "
+                   f"{layer:g} mm layer, and the spread is over one layer too.",
+            "kind": "again",
+            "source": SOURCES["layer"],
+        }
     tilt = analysis["shares"].get("tilt", 0.0)
     if tilt >= 0.5:
-        return {"do": "Measure once more to confirm the tilt, then look at Snapmaker's guide.",
-                "why": f"The spread is {spread:.3f} mm, over one {layer:g} mm layer, and most of it ({tilt * 100:.0f} per cent) "
-                       "is a tilt. Snapmaker's wiki traces an uneven heated bed to height differences between the three guide "
-                       "blocks it hangs from and shows the repair, which takes the bed apart, so make sure of the result first.",
-                "kind": "tilt", "source": SOURCES["tilt"]}
-    return {"do": "Measure once more with the plate clean and seated.",
-            "why": f"The spread is {spread:.3f} mm, over one {layer:g} mm layer. If the next mesh agrees, the shape is "
-                   "the bed's own.",
-            "kind": "again", "source": SOURCES["layer"]}
+        return {
+            "do": "Measure once more to confirm the tilt, then look at Snapmaker's guide.",
+            "why": f"The spread is {spread:.3f} mm, over one {layer:g} mm layer, and most of it "
+                   f"({tilt * 100:.0f} per cent) is a tilt. Snapmaker's wiki traces an uneven "
+                   "heated bed to height differences between the three guide blocks it hangs from "
+                   "and shows the repair, which takes the bed apart, so make sure of the result "
+                   "first.",
+            "kind": "tilt", "source": SOURCES["tilt"]
+        }
+    return {
+        "do": "Measure once more with the plate clean and seated.",
+        "why": f"The spread is {spread:.3f} mm, over one {layer:g} mm layer. If the next mesh "
+               "agrees, the shape is the bed's own.",
+        "kind": "again",
+        "source": SOURCES["layer"],
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -458,12 +527,14 @@ def keep(printer_id, mesh, source="kept", demo=False, bed_c=None, settle_min=Non
                 entry["seen_at"] = now
                 storage.save_json(_path(printer_id), rows)
                 return {"entry": entry, "new": False}
-        entry = {"id": uuid.uuid4().hex[:10], "at": now, "seen_at": now, "source": source, "demo": bool(demo),
-                 "profile": str(mesh.get("profile") or "")[:40] or None,
-                 "probed": [[round(v, 4) for v in row] for row in grid],
-                 "mesh_min": mesh.get("mesh_min"), "mesh_max": mesh.get("mesh_max"),
-                 "bed_c": round(float(bed_c), 1) if isinstance(bed_c, (int, float)) and bed_c == bed_c else None,
-                 "settle_min": settle_min if isinstance(settle_min, (int, float)) else None}
+        entry = {
+            "id": uuid.uuid4().hex[:10], "at": now, "seen_at": now, "source": source,
+            "demo": bool(demo), "profile": str(mesh.get("profile") or "")[:40] or None, "probed": [
+                [round(v, 4) for v in row] for row in grid
+            ], "mesh_min": mesh.get("mesh_min"), "mesh_max": mesh.get("mesh_max"), "bed_c": round(
+                float(bed_c), 1) if isinstance(bed_c, (int, float)) and bed_c == bed_c else None,
+            "settle_min": settle_min if isinstance(settle_min, (int, float)) else None
+        }
         rows.append(entry)
         mine = [e for e in rows if bool(e.get("demo")) == bool(demo)]
         drop = {e["id"] for e in sorted(mine, key=lambda e: e.get("at", 0))[:-MAX_KEPT]}
@@ -484,7 +555,10 @@ def forget(printer_id, entry_id, demo=False):
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     with _lock:
         rows = _load(printer_id)
-        kept = [e for e in rows if not (e.get("id") == str(entry_id) and bool(e.get("demo")) == bool(demo))]
+        kept = [
+            e for e in rows
+            if not (e.get("id") == str(entry_id) and bool(e.get("demo")) == bool(demo))
+        ]
         if len(kept) == len(rows):
             raise ValueError("That mesh is not in the list")
         storage.save_json(_path(printer_id), kept)
@@ -492,7 +566,8 @@ def forget(printer_id, entry_id, demo=False):
 
 
 def _view(entry):
-    keys = ("id", "at", "seen_at", "source", "profile", "probed", "mesh_min", "mesh_max", "bed_c", "settle_min")
+    keys = ("id", "at", "seen_at", "source", "profile", "probed", "mesh_min", "mesh_max", "bed_c",
+            "settle_min")
     out = {k: entry.get(k) for k in keys}
     out["source_words"] = SOURCE_WORDS.get(entry.get("source"), "Kept")
     return out
@@ -505,7 +580,8 @@ def listing(printer_id=None, demo=False, layer=DEFAULT_LAYER, current=None):
     """
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     layer = layer_value(layer)
-    rows = sorted((e for e in _load(printer_id) if bool(e.get("demo")) == bool(demo)), key=lambda e: e.get("at", 0))
+    rows = sorted((e for e in _load(printer_id) if bool(e.get("demo")) == bool(demo)),
+                  key=lambda e: e.get("at", 0))
     entries = []
     for i, entry in enumerate(rows):
         view = _view(entry)
@@ -525,11 +601,15 @@ def listing(printer_id=None, demo=False, layer=DEFAULT_LAYER, current=None):
         basis, change = (latest["analysis"], latest["change"]) if latest else (None, None)
     now = None
     if have_current:
-        now = {"profile": str(current.get("profile") or "") or None, "analysis": analyse(current), "kept_id": held,
-               "change": change}
-    return {"printer": printer_id, "entries": entries, "kept": len(entries), "max": MAX_KEPT, "layer": layer,
-            "current": now, "current_kept": held, "advice": advice(basis, change, layer, len(entries)),
-            "demo": bool(demo)}
+        now = {
+            "profile": str(current.get("profile") or "") or None, "analysis": analyse(current),
+            "kept_id": held, "change": change
+        }
+    return {
+        "printer": printer_id, "entries": entries, "kept": len(entries), "max": MAX_KEPT,
+        "layer": layer, "current": now, "current_kept": held,
+        "advice": advice(basis, change, layer, len(entries)), "demo": bool(demo)
+    }
 
 
 def latest_for(entries, entry_id):

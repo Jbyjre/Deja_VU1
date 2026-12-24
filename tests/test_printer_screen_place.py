@@ -38,18 +38,23 @@ class PlaceCase(unittest.TestCase):
     def test_four_steps_each_with_a_mark_and_one_main_button(self):
         panel = PAGE[PAGE.index('<section id="tab-screen"'):PAGE.index('<section id="tab-studio"')]
         steps = re.findall(r'<li class="ps-step card liquid-glass" id="(ps-step-[a-z]+)"', panel)
-        self.assertEqual(steps, ["ps-step-printer", "ps-step-root", "ps-step-files", "ps-step-password"])
+        self.assertEqual(steps,
+                         ["ps-step-printer", "ps-step-root", "ps-step-files", "ps-step-password"])
         self.assertEqual(panel.count('class="ps-mark"'), 4)
         self.assertEqual(panel.count("btn primary"), 1)
         self.assertIn(">Put it on my printer<", panel)
         self.assertIn("How to get Snapmaker's screen back", panel)
-        self.assertNotRegex(panel, r"\son[a-z]+=")                     # no inline handlers (tests/test_security.py)
-        self.assertNotIn("terminal", panel.lower())                     # no terminal commands on the main path
+        # no inline handlers (tests/test_security.py)
+        self.assertNotRegex(panel, r"\son[a-z]+=")
+        # no terminal commands on the main path
+        self.assertNotIn("terminal", panel.lower())
 
     def test_the_password_is_never_kept_in_the_browser(self):
         self.assertNotRegex(SCRIPT, r"store\.set\([^)]*password", "the password is never saved")
         self.assertNotIn("localStorage", SCRIPT)
-        self.assertIn('autocomplete="off"', PAGE[PAGE.index('id="ps-password"') - 200:PAGE.index('id="ps-password"') + 200])
+        self.assertIn(
+            'autocomplete="off"',
+            PAGE[PAGE.index('id="ps-password"') - 200:PAGE.index('id="ps-password"') + 200])
 
     def test_the_settings_card_links_here_instead_of_doing_its_own_install(self):
         self.assertIn('href="#/screen" id="slk-setup"', PAGE)
@@ -108,8 +113,12 @@ setImmediate(() => {
 """
 
     def test_nothing_is_asked_at_start_up_and_opening_reads_the_steps(self):
-        got = subprocess.run(["node", "-e", self.RUNNER, "--", str(FRONTEND / "screen-setup.js")],
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+        got = subprocess.run(["node", "-e", self.RUNNER, "--",
+                              str(FRONTEND / "screen-setup.js")],
+                             stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE,
+                             universal_newlines=True,
+                             timeout=60)
         self.assertEqual(got.returncode, 0, got.stderr)
         out = json.loads(got.stdout.strip().splitlines()[-1])
         self.assertEqual(out["atStart"], 0)
@@ -185,16 +194,25 @@ class PlacesCase(unittest.TestCase):
     """The page in the three places it can run: on the computer, on the printer itself, on another device."""
 
     def run_page(self, answers):
-        got = subprocess.run(["node", "-e", MODES, "--", json.dumps(answers), str(FRONTEND / "screen-setup.js")],
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+        got = subprocess.run(
+            ["node", "-e", MODES, "--", json.dumps(answers), str(FRONTEND / "screen-setup.js")],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            universal_newlines=True,
+            timeout=60,
+        )
         self.assertEqual(got.returncode, 0, got.stderr)
         return json.loads(got.stdout.strip().splitlines()[-1])
 
-    ON_PRINTER = {"on_printer": True, "screen_installed": True, "screen": "snapmaker", "files": True, "stays": False,
-                  "boot_file": False, "printer_keeps": False, "why": "asked for from Deja Vu1's phone page",
-                  "last_problem": "2026-12-21 10:05:00  poller: OSError: newer"}
+    ON_PRINTER = {
+        "on_printer": True, "screen_installed": True, "screen": "snapmaker", "files": True,
+        "stays": False, "boot_file": False, "printer_keeps": False,
+        "why": "asked for from Deja Vu1's phone page",
+        "last_problem": "2026-12-21 10:05:00  poller: OSError: newer"
+    }
 
-    def test_on_the_printer_itself_the_page_has_real_controls_and_never_says_it_needs_a_computer(self):
+    def test_on_the_printer_itself_the_page_has_real_controls_and_never_says_it_needs_a_computer(
+            self):
         out = self.run_page({"/api/printer-screen": {"this_computer": False, "on_printer": True},
                              "/api/on-printer": self.ON_PRINTER})
         start = out["start"]
@@ -202,15 +220,18 @@ class PlacesCase(unittest.TestCase):
         self.assertTrue(start["banner"]["hidden"], "no dead-end banner on the printer's own copy")
         self.assertFalse(start["here"]["hidden"])
         self.assertIn("Snapmaker", start["now"]["text"])
-        self.assertIn("asked for from Deja Vu1's phone page", start["now"]["text"], "the reason is shown")
+        self.assertIn("asked for from Deja Vu1's phone page", start["now"]["text"],
+                      "the reason is shown")
         self.assertIn("does not start by itself", start["after"]["text"])
-        self.assertEqual(start["sw"]["text"], "Show Deja Vu1\u2019s screen".replace("\\u2019", "\u2019"))
+        self.assertEqual(start["sw"]["text"],
+                         "Show Deja Vu1\u2019s screen".replace("\\u2019", "\u2019"))
         self.assertEqual(start["stay"]["text"], "Keep Deja Vu1\u2019s screen after restarts")
         self.assertFalse(start["sw"]["disabled"])
         self.assertFalse(start["stay"]["disabled"])
         self.assertFalse(start["problem"]["hidden"])
         self.assertIn("poller", start["problemText"])
-        for words in (start["banner"]["text"], start["say"]["text"], start["now"]["text"], start["after"]["text"]):
+        for words in (start["banner"]["text"], start["say"]["text"], start["now"]["text"],
+                      start["after"]["text"]):
             self.assertNotIn("computer", words.lower().replace("computer deja vu1 runs on", ""))
 
     def test_the_buttons_on_the_printer_do_what_they_say_and_the_box_follows(self):
@@ -222,7 +243,8 @@ class PlacesCase(unittest.TestCase):
         self.assertEqual(out["switch"]["sw"]["text"], "Show Snapmaker\u2019s screen")
         self.assertIn("starts again by itself", out["stay"]["after"]["text"])
         self.assertEqual(out["stay"]["stay"]["text"], "Stop starting after restarts")
-        self.assertEqual(out["stay"]["note"]["text"], "said it", "the printer's own sentence is shown")
+        self.assertEqual(out["stay"]["note"]["text"], "said it",
+                         "the printer's own sentence is shown")
         # "for good" stops it starting after a restart, then shows Snapmaker's screen
         self.assertIn('POST /api/on-printer/stay {"stay":false}', out["calls"])
         self.assertEqual(out["good"]["mode"], "printer")
@@ -230,8 +252,10 @@ class PlacesCase(unittest.TestCase):
         self.assertIn("does not start by itself", out["good"]["after"]["text"])
 
     def test_a_start_up_file_the_printer_may_not_keep_is_not_called_a_promise(self):
-        out = self.run_page({"/api/printer-screen": {"this_computer": False, "on_printer": True},
-                             "/api/on-printer": dict(self.ON_PRINTER, boot_file=True, printer_keeps=False)})
+        out = self.run_page({
+            "/api/printer-screen": {"this_computer": False, "on_printer": True},
+            "/api/on-printer": dict(self.ON_PRINTER, boot_file=True, printer_keeps=False)
+        })
         self.assertIn("may not keep it", out["start"]["after"]["text"])
 
     def test_a_printer_copy_without_the_screen_files_cannot_start_a_screen_it_does_not_have(self):
@@ -252,12 +276,15 @@ class PlacesCase(unittest.TestCase):
         self.assertTrue(start["here"]["hidden"])
 
     def test_on_the_computer_the_main_button_keeps_it_and_a_lost_install_is_named(self):
-        base = {"this_computer": True, "on_printer": False, "files": True, "ssh": True, "address": "192.168.1.60",
-                "printer": True, "root_access": True, "known": True}
+        base = {
+            "this_computer": True, "on_printer": False, "files": True, "ssh": True,
+            "address": "192.168.1.60", "printer": True, "root_access": True, "known": True
+        }
         out = self.run_page({"/api/printer-screen": dict(base, phone_page=True, last={
             "now": "Deja Vu1's screen.", "after": "Deja Vu1's screen.", "phone": True})})
         self.assertEqual(out["start"]["mode"], "computer")
-        self.assertIn("running on the printer right now, and starts again after restarts", out["start"]["last"]["text"])
+        self.assertIn("running on the printer right now, and starts again after restarts",
+                      out["start"]["last"]["text"])
         self.assertTrue(out["start"]["banner"]["hidden"])
         self.assertEqual(out["start"]["try"]["text"], "Put it on my printer")
         lost = self.run_page({"/api/printer-screen": dict(base, phone_page=False, last={
@@ -272,8 +299,10 @@ class PlacesCase(unittest.TestCase):
 
     def test_the_main_button_runs_keep_and_the_small_one_runs_try(self):
         source = SCRIPT
-        self.assertRegex(source, r"el\('ps-try'\)\.addEventListener\('click', \(\) => run\('keep'\)\)")
-        self.assertRegex(source, r"el\('ps-try-once'\)\.addEventListener\('click', \(\) => run\('try'\)\)")
+        self.assertRegex(source,
+                         r"el\('ps-try'\)\.addEventListener\('click', \(\) => run\('keep'\)\)")
+        self.assertRegex(source,
+                         r"el\('ps-try-once'\)\.addEventListener\('click', \(\) => run\('try'\)\)")
 
 
 if __name__ == "__main__":

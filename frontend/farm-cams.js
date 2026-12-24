@@ -37,6 +37,7 @@ const FarmCams = (() => {
         most = late;
       }
     });
+
     return best;
   }
 
@@ -50,13 +51,29 @@ const FarmCams = (() => {
   function say(cam, now) {
     if (!cam) return { text: '', note: '', stale: false };
     const age = cam.okAt ? Math.max(0, (now - cam.okAt) / 1000) : null;
-    const ago = age === null ? '' : typeof TwinSure !== 'undefined' ? TwinSure.ago(age) : `${Math.round(age)} s ago`;
+    const ago =
+      age === null
+        ? ''
+        : typeof TwinSure !== 'undefined'
+          ? TwinSure.ago(age)
+          : `${Math.round(age)} s ago`;
+
     if (cam.url) {
       if (cam.error) return { text: '', note: `${cam.error} Last picture ${ago}.`, stale: true };
-      return { text: '', note: cam.kind === 'demo' ? 'Demo picture, not a photo' : ago ? `Picture ${ago}` : '', stale: false };
+      return {
+        text: '',
+        note: cam.kind === 'demo' ? 'Demo picture, not a photo' : ago ? `Picture ${ago}` : '',
+        stale: false
+      };
     }
+
     if (cam.error) return { text: cam.error, note: '', stale: false };
-    return { text: cam.asked ? 'Waiting for the camera' : 'No picture yet', note: '', stale: false };
+
+    return {
+      text: cam.asked ? 'Waiting for the camera' : 'No picture yet',
+      note: '',
+      stale: false
+    };
   }
 
   /* The words for a refused or failed picture, from what the server answered. */
@@ -64,7 +81,9 @@ const FarmCams = (() => {
     const said = body && typeof body.error === 'string' ? body.error.trim() : '';
     if (said) return said;
     if (body && body.connected === false) return 'This printer is not connected.';
-    return status === 403 ? 'The camera is switched off in Settings.' : 'The camera did not answer.';
+    return status === 403
+      ? 'The camera is switched off in Settings.'
+      : 'The camera did not answer.';
   }
 
   /* ---- the page ---- */
@@ -76,10 +95,12 @@ const FarmCams = (() => {
   let asked = 0;
 
   const grid = () => document.getElementById('fleet-grid');
+
   const gridShown = () => {
     const g = grid();
     return !!g && g.offsetParent !== null && g.querySelector('.fc-cam') !== null;
   };
+
   const keep = (k, v) => {
     try {
       if (typeof store !== 'undefined') store.set(k, v);
@@ -87,6 +108,7 @@ const FarmCams = (() => {
       /* the page keeps working without a saved choice */
     }
   };
+
   const recall = k => {
     try {
       return typeof store !== 'undefined' ? store.get(k) : null;
@@ -120,30 +142,49 @@ const FarmCams = (() => {
     count = list.length;
     const g = grid();
     const here = new Set();
+
     list.forEach(row => {
       const card = g && g.querySelector(`.fleet-card[data-printer="${CSS.escape(row.id)}"]`);
       const el = card && card.querySelector('.fc-cam');
       if (!el) return;
       here.add(row.id);
       let c = cams.get(row.id);
+
       if (c && c.el !== el) {
         forget(c);
         c = null;
       }
       if (!c) {
-        c = { id: row.id, el, img: el.querySelector('.fc-cam-img'), say: el.querySelector('.fc-cam-say'),
-          note: el.querySelector('.fc-cam-note'), at: 0, okAt: 0, kind: '', error: '', asked: false, url: '',
-          visible: !watcher, busy: false, every: 8 };
+        c = {
+          id: row.id,
+          el,
+          img: el.querySelector('.fc-cam-img'),
+          say: el.querySelector('.fc-cam-say'),
+          note: el.querySelector('.fc-cam-note'),
+          at: 0,
+          okAt: 0,
+          kind: '',
+          error: '',
+          asked: false,
+          url: '',
+          visible: !watcher,
+          busy: false,
+          every: 8
+        };
         cams.set(row.id, c);
         if (watcher) watcher.observe(el);
       }
+
       c.every = every(row);
       paint(c);
     });
-    [...cams.keys()].filter(id => !here.has(id)).forEach(id => {
-      forget(cams.get(id));
-      cams.delete(id);
-    });
+
+    [...cams.keys()]
+      .filter(id => !here.has(id))
+      .forEach(id => {
+        forget(cams.get(id));
+        cams.delete(id);
+      });
   }
 
   async function ask(c) {
@@ -153,10 +194,12 @@ const FarmCams = (() => {
     asked += 1;
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), ASK_TIMEOUT_MS);
+
     try {
       const url = `/api/camera/snapshot?printer=${encodeURIComponent(c.id)}${typeof demoOn !== 'undefined' && demoOn ? '&demo=1' : ''}&t=${Date.now()}`;
       const r = await fetch(url, { signal: stop.signal });
       const type = r.headers.get('Content-Type') || '';
+
       if (!r.ok || type.includes('json')) {
         const body = await r.json().catch(() => ({}));
         throw new Error(failure(r.status, body));
@@ -164,6 +207,7 @@ const FarmCams = (() => {
       const blob = await r.blob();
       const next = URL.createObjectURL(blob);
       const old = c.url;
+
       c.url = next;
       c.kind = blob.type.includes('svg') ? 'demo' : 'photo';
       c.okAt = Date.now();
@@ -171,7 +215,10 @@ const FarmCams = (() => {
       if (c.img) c.img.src = next;
       if (old) URL.revokeObjectURL(old);
     } catch (e) {
-      c.error = e && e.name === 'AbortError' ? 'The camera did not answer in time.' : (e && e.message) || 'The camera did not answer.';
+      c.error =
+        e && e.name === 'AbortError'
+          ? 'The camera did not answer in time.'
+          : (e && e.message) || 'The camera did not answer.';
     } finally {
       clearTimeout(timer);
       c.busy = false;
@@ -191,6 +238,7 @@ const FarmCams = (() => {
     const g = grid();
     if (!g) return;
     const wall = layoutFor(choice, count) === 'wall';
+
     g.classList.toggle('is-wall', wall);
     g.classList.toggle('no-pictures', !pictures);
     document.querySelectorAll('#fc-layout button').forEach(b => {
@@ -225,6 +273,7 @@ const FarmCams = (() => {
         });
       });
     }
+
     document.querySelectorAll('#fc-layout button').forEach(b =>
       b.addEventListener('click', () => {
         choice = b.dataset.layout === 'wall' ? 'wall' : 'cards';
@@ -233,6 +282,7 @@ const FarmCams = (() => {
       })
     );
     const box = document.getElementById('fc-pictures');
+
     if (box) {
       box.addEventListener('change', () => {
         pictures = box.checked;
@@ -241,6 +291,7 @@ const FarmCams = (() => {
         tick();
       });
     }
+
     window.addEventListener('dv-fleet', e => {
       bind(e.detail);
       apply();
@@ -254,4 +305,5 @@ const FarmCams = (() => {
 
   return { every, pick, say, failure, layoutFor, bind, apply, asked: () => asked };
 })();
+
 window.FarmCams = FarmCams;

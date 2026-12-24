@@ -40,10 +40,12 @@ class TestColoursByHeightInTheBrowser(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_it_walked_the_whole_journey(self):
-        for line in ("a typed height and \"Switch to T2\" make a head change at 4 mm", "Slice plate waits and says why",
-                     "the server finds the pause and the head change in the file", "the blend shows the colour it should read as",
-                     "the blend travels with the plate", "a typed X moves the tower on the plate", "the head that bonds with both others is named",
-                     "at 390 px the card fits"):
+        for line in ("a typed height and \"Switch to T2\" make a head change at 4 mm",
+                     "Slice plate waits and says why",
+                     "the server finds the pause and the head change in the file",
+                     "the blend shows the colour it should read as",
+                     "the blend travels with the plate", "a typed X moves the tower on the plate",
+                     "the head that bonds with both others is named", "at 390 px the card fits"):
             self.assertIn(line, self.out)
 
 

@@ -28,7 +28,8 @@ SKIP_FILES = {"CHANGELOG.md", "demo-address.py", "test_demo_address.py"}
 
 def files(root=ROOT):
     for path in sorted(Path(root).rglob("*")):
-        if not path.is_file() or path.name in SKIP_FILES or (path.suffix.lower() not in SUFFIXES and path.name not in NAMES):
+        if (not path.is_file() or path.name in SKIP_FILES
+                or (path.suffix.lower() not in SUFFIXES and path.name not in NAMES)):
             continue
         if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
             continue

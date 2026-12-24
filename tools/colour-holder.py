@@ -36,24 +36,30 @@ import sys
 
 PARAMS = {
     # the sensor board (Waveshare AS7341, lying component side down)
-    "board_w": 30.5, "board_h": 23.0,   # Waveshare wiki
-    "board_t": 1.6,                     # typical board thickness: measure
-    "fit": 0.25,                        # clearance on each side of the board
-    "chip_x": 3.2,                      # from the hole edge (left, socket on the right) to the sensor's window: Waveshare drawing
-    "chip_body_dx": 0.4,                # the chip body's middle sits this much further from the hole edge than its window
-    "chip_w": 3.1, "chip_l": 2.0,       # chip body across and along the strand: ams AS7341 datasheet
-    "chip_h": 1.0,                      # how far the chip stands below the board: ams package, rounded up
-    "gap": 1.0,                         # window to the nearest side of the strand, mm (the 1 to 2 mm of the setup guide)
-    "socket_h": 7.0, "socket_len": 8.0, "socket_w": 18.0,   # room for the socket (about 17 mm with its tabs) and plug: ESTIMATE
+    "board_w": 30.5, "board_h": 23.0,  # Waveshare wiki
+    "board_t": 1.6,  # typical board thickness: measure
+    "fit": 0.25,  # clearance on each side of the board
+    # from the hole edge (left, socket on the right) to the sensor's window: Waveshare drawing
+    "chip_x": 3.2,
+    # the chip body's middle sits this much further from the hole edge than its window
+    "chip_body_dx": 0.4,
+    # chip body across and along the strand: ams AS7341 datasheet
+    "chip_w": 3.1, "chip_l": 2.0,
+    # how far the chip stands below the board: ams package, rounded up
+    "chip_h": 1.0,
+    # window to the nearest side of the strand, mm (the 1 to 2 mm of the setup guide)
+    "gap": 1.0,
+    # room for the socket (about 17 mm with its tabs) and plug: ESTIMATE
+    "socket_h": 7.0, "socket_len": 8.0, "socket_w": 18.0,
     # the strand and its tube
-    "chan_w": 2.3, "chan_h": 2.0,       # a 1.75 mm strand with a little play
-    "tube_od": 4.0, "tube_fit": 0.15, "tube_depth": 8.0,    # PTFE tube pushed into a square socket: measure yours
-    "wall": 2.4, "end": 3.0, "lid_t": 1.0,
-    "cable_w": 10.0, "cable_h": 3.0,    # the sensor cable's way out through the right wall
-    "slit_x": 2.3, "slit_y": 2.0,       # what the sensor sees, across and along the strand (across: as wide as the groove)
+    "chan_w": 2.3, "chan_h": 2.0,  # a 1.75 mm strand with a little play
+    # PTFE tube pushed into a square socket: measure yours
+    "tube_od": 4.0, "tube_fit": 0.15, "tube_depth": 8.0, "wall": 2.4, "end": 3.0, "lid_t": 1.0,
+    "cable_w": 10.0, "cable_h": 3.0,  # the sensor cable's way out through the right wall
+    # what the sensor sees, across and along the strand (across: as wide as the groove)
+    "slit_x": 2.3, "slit_y": 2.0,
     # the chimney round the chip: an opening with clearance, walls that fit the 1.8 mm between chip and LEDs
-    "chim_x": 4.0, "chim_y": 2.6, "chim_wall": 1.0,
-    "mask_t": 0.8,
+    "chim_x": 4.0, "chim_y": 2.6, "chim_wall": 1.0, "mask_t": 0.8,
 }
 
 
@@ -79,14 +85,20 @@ class Solid:
         return state
 
     def lines(self):
-        return [sorted({round(box[axis], 4) for _, box in self.ops} | {round(box[axis + 3], 4) for _, box in self.ops})
-                for axis in range(3)]
+        return [
+            sorted({round(box[axis], 4)
+                    for _, box in self.ops} | {round(box[axis + 3], 4)
+                                               for _, box in self.ops})
+            for axis in range(3)
+        ]
 
     def cells(self):
         xs, ys, zs = self.lines()
         solid = {}
-        for i, j, k in itertools.product(range(len(xs) - 1), range(len(ys) - 1), range(len(zs) - 1)):
-            if self.inside((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2, (zs[k] + zs[k + 1]) / 2):
+        for i, j, k in itertools.product(range(len(xs) - 1), range(len(ys) - 1),
+                                         range(len(zs) - 1)):
+            if self.inside((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2,
+                           (zs[k] + zs[k + 1]) / 2):
                 solid[(i, j, k)] = True
         return xs, ys, zs, solid
 
@@ -136,7 +148,8 @@ def write_stl(path, triangles, name):
             vx, vy, vz = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
             n = (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)
             length = (n[0] ** 2 + n[1] ** 2 + n[2] ** 2) ** 0.5 or 1.0
-            handle.write(struct.pack("<12fH", n[0] / length, n[1] / length, n[2] / length, *a, *b, *c, 0))
+            handle.write(
+                struct.pack("<12fH", n[0] / length, n[1] / length, n[2] / length, *a, *b, *c, 0))
 
 
 # -- the sensor block -----------------------------------------------------------------------------------------------
@@ -152,7 +165,8 @@ def layout(p):
     lay["y1"] = lay["y0"] + pocket_y
     lay["LX"] = lay["x1"] + p["wall"]
     lay["LY"] = lay["y1"] + p["end"] + p["tube_depth"]
-    lay["chip_cx"] = lay["x0"] + p["fit"] + p["chip_x"]                          # the strand runs along y through here
+    # the strand runs along y through here
+    lay["chip_cx"] = lay["x0"] + p["fit"] + p["chip_x"]
     lay["chip_cy"] = (lay["y0"] + lay["y1"]) / 2
     lay["strand_top"] = -(p["chip_h"] + p["gap"])
     lay["strand_bottom"] = lay["strand_top"] - p["chan_h"]
@@ -165,7 +179,9 @@ def block(p, coupon=False):
     s = Solid()
     y0_total = 0.0
     LY = L["LY"]
-    if coupon:  # just the part around the chip: a short test piece that checks the board's fit and where the chip sits
+    # just the part around the chip: a short test piece that checks the board's fit and where the
+    # chip sits
+    if coupon:
         y0_total = L["y0"] - p["end"]
         LY = L["y1"] + p["end"]
     s.add(0, y0_total, L["bottom"], L["LX"], LY, L["top"])
@@ -174,10 +190,11 @@ def block(p, coupon=False):
     ledge = 1.2
     s.cut(L["x0"] + ledge, L["y0"] + ledge, L["strand_top"], L["x1"] - ledge, L["y1"] - ledge, 0.0)
     # the socket and plug at the right edge need more room below the board
-    s.cut(L["x1"] - p["socket_len"], L["chip_cy"] - p["socket_w"] / 2, -p["socket_h"], L["x1"] + p["wall"] + 0.1,
-          L["chip_cy"] + p["socket_w"] / 2, 0.0)
+    s.cut(L["x1"] - p["socket_len"], L["chip_cy"] - p["socket_w"] / 2, -p["socket_h"],
+          L["x1"] + p["wall"] + 0.1, L["chip_cy"] + p["socket_w"] / 2, 0.0)
     # the sensor cable leaves through the right wall
-    s.cut(L["x1"] - 1.0, L["chip_cy"] - p["cable_w"] / 2, -p["cable_h"], L["LX"] + 0.1, L["chip_cy"] + p["cable_w"] / 2, 0.0)
+    s.cut(L["x1"] - 1.0, L["chip_cy"] - p["cable_w"] / 2, -p["cable_h"], L["LX"] + 0.1,
+          L["chip_cy"] + p["cable_w"] / 2, 0.0)
     # the strand's groove, open at the top under the board, and its tube sockets at both ends
     cx = L["chip_cx"]
     half = p["chan_w"] / 2
@@ -196,12 +213,13 @@ def block(p, coupon=False):
     s.add(bx - chim_x / 2 - wall, L["chip_cy"] - chim_y / 2 - wall, L["strand_top"],
           bx + chim_x / 2 + wall, L["chip_cy"] + chim_y / 2 + wall, 0.0)
     # the opening around the chip, down to a thin mask plate just under it; the slit through the plate limits what it sees
-    s.cut(bx - chim_x / 2, L["chip_cy"] - chim_y / 2, L["strand_top"] + p["mask_t"], bx + chim_x / 2, L["chip_cy"] + chim_y / 2, 0.0)
+    s.cut(bx - chim_x / 2, L["chip_cy"] - chim_y / 2, L["strand_top"] + p["mask_t"],
+          bx + chim_x / 2, L["chip_cy"] + chim_y / 2, 0.0)
     s.cut(cx - p["slit_x"] / 2, L["chip_cy"] - p["slit_y"] / 2, L["strand_top"],
           cx + p["slit_x"] / 2, L["chip_cy"] + p["slit_y"] / 2, 0.0)
     # keep the groove open through the chimney's footing
-    s.cut(cx - half, L["chip_cy"] - chim_y / 2 - wall - 0.1, L["strand_bottom"], cx + half, L["chip_cy"] + chim_y / 2 + wall + 0.1,
-          L["strand_top"])
+    s.cut(cx - half, L["chip_cy"] - chim_y / 2 - wall - 0.1, L["strand_bottom"], cx + half,
+          L["chip_cy"] + chim_y / 2 + wall + 0.1, L["strand_top"])
     return s
 
 
@@ -231,9 +249,11 @@ def cradle(p):
     cx = base_w / 2
     s.add(0, 0, 0, base_w, seat, height)
     for sign in (-1, 1):      # the header strips and the pins, which point down, go into these
-        s.cut(cx + sign * rows / 2 - 1.6, -0.1, 2.0, cx + sign * rows / 2 + 1.6, seat + 0.1, height + 0.1)
+        s.cut(cx + sign * rows / 2 - 1.6, -0.1, 2.0, cx + sign * rows / 2 + 1.6, seat + 0.1,
+              height + 0.1)
     # the board lies on the platform; low walls keep it from sliding sideways
-    s.cut(cx - pico_w / 2 - 0.3, -0.1, height - 1.6, cx + pico_w / 2 + 0.3, seat + 0.1, height + 0.1)
+    s.cut(cx - pico_w / 2 - 0.3, -0.1, height - 1.6, cx + pico_w / 2 + 0.3, seat + 0.1,
+          height + 0.1)
     # a cable tie goes up one slot, over the board and down the other
     for sign in (-1, 1):
         edge = cx + sign * (pico_w / 2 + 3.0)
@@ -258,9 +278,11 @@ def preview_svg(path, p):
             n = tuple(t / length for t in n)
             if n[0] * -0.5 + n[1] * -0.5 + n[2] * 0.7 <= 0:  # facing away from the viewer
                 continue
-            points = [((x + shift - y) * cos, -((x + shift + y) * sin) + z * -1.0) for x, y, z in (a, b, c)]
+            points = [((x + shift - y) * cos, -((x + shift + y) * sin) + z * -1.0)
+                      for x, y, z in (a, b, c)]
             depth = sum(x + y + shift - 0.3 * z for x, y, z in (a, b, c))
-            shade = max(0.0, min(1.0, 0.4 + 0.6 * (n[0] * light[0] + n[1] * light[1] + n[2] * light[2])))
+            shade = max(0.0,
+                        min(1.0, 0.4 + 0.6 * (n[0] * light[0] + n[1] * light[1] + n[2] * light[2])))
             polygons.append((depth, points, int(40 + 150 * shade)))
         labels.append(name)
     polygons.sort(key=lambda item: item[0])
@@ -269,12 +291,16 @@ def preview_svg(path, p):
     scale = 10.0
     left, top = min(xs) - 3, min(ys) - 3
     width, height = (max(xs) - min(xs) + 6) * scale, (max(ys) - min(ys) + 6) * scale
-    rows = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %.0f %.0f" role="img" aria-label="The sensor block, its lid and the '
-            'Pico cradle">' % (width, height), '<rect width="100%" height="100%" fill="#f4f5f7"/>']
+    rows = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %.0f %.0f" role="img" aria-label="The '
+        'sensor block, its lid and the Pico cradle">' % (width, height),
+        '<rect width="100%" height="100%" fill="#f4f5f7"/>',
+    ]
     for _, pts, grey in polygons:
         coords = " ".join("%.1f,%.1f" % ((x - left) * scale, (y - top) * scale) for x, y in pts)
-        rows.append('<polygon points="%s" fill="rgb(%d,%d,%d)" stroke="rgb(%d,%d,%d)" stroke-width="0.6"/>' % (
-            (coords,) + (grey,) * 3 + (grey,) * 3))
+        rows.append(
+            '<polygon points="%s" fill="rgb(%d,%d,%d)" stroke="rgb(%d,%d,%d)" stroke-width="0.6"/>'
+            % ((coords, ) + (grey, ) * 3 + (grey, ) * 3))
     rows.append("</svg>")
     with open(path, "w") as handle:
         handle.write("\n".join(rows))
@@ -300,12 +326,15 @@ def build(p, out):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", default="colour-holder", help="folder for the STL files")
     parser.add_argument("--part", choices=sorted(PARTS), help="make only this part")
     parser.add_argument("--preview", help="also draw the parts to this SVG file")
     for key, value in PARAMS.items():
-        parser.add_argument("--" + key.replace("_", "-"), type=float, default=value, help="default %s" % value)
+        parser.add_argument(
+            "--" + key.replace("_", "-"), type=float, default=value, help="default %s" % value
+        )
     args = parser.parse_args(argv)
     p = {key: getattr(args, key) for key in PARAMS}
     if args.preview:
@@ -313,7 +342,8 @@ def main(argv=None):
     if args.part:
         os.makedirs(args.out, exist_ok=True)
         solid = PARTS[args.part](p)
-        write_stl(os.path.join(args.out, args.part + ".stl"), solid.triangles(), "Deja Vu1 colour checker " + args.part)
+        write_stl(os.path.join(args.out, args.part + ".stl"), solid.triangles(),
+                  "Deja Vu1 colour checker " + args.part)
         print(args.part, solid.bounds())
         return 0
     for name, (count, bounds) in build(p, args.out).items():

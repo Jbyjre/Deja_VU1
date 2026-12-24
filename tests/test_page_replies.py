@@ -53,7 +53,8 @@ class ListsAreCheckedBeforeTheyAreRead(unittest.TestCase):
         queue = _read("workshop-part4.js")
         self.assertRegex(queue, r"Array\.isArray\(q\.items\)[\s\S]{0,200}q\.items\.filter")
         lapse = _read("workshop-part5.js")
-        self.assertRegex(lapse, r"Array\.isArray\(data\.sessions\)[\s\S]{0,300}data\.sessions\.length")
+        self.assertRegex(lapse,
+                         r"Array\.isArray\(data\.sessions\)[\s\S]{0,300}data\.sessions\.length")
         auto = _read("farm-part2.js")
         self.assertRegex(auto, r"Array\.isArray\(data\.profiles\)[\s\S]{0,200}renderSlicer\(\)")
         self.assertTrue(re.search(r"const ERROR_ONLY_KEYS", _read("app-shell.js")))

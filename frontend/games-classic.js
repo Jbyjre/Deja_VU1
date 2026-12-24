@@ -28,12 +28,14 @@ function newPacmanLegacy() {
     cell = 27,
     W = 567,
     H = 459;
+
   plusStats([
     ['Score', 'pp-score'],
     ['Lives', 'pp-lives'],
     ['Level', 'pp-level'],
     ['Best', 'pp-best', true, gameBestV2(key) || '—']
   ]);
+
   plusFrame(
     'Pac-Man',
     'WASD / arrows · use the arrow pad · eat dots, then hunt frightened ghosts',
@@ -54,7 +56,9 @@ function newPacmanLegacy() {
     timer,
     wanted = 'left';
   const walk = (r, col) => r >= 0 && r < rows && col >= 0 && col < cols && map[r][col] !== '#';
-  const neigh = (r, col) => ['up', 'left', 'down', 'right'].filter(d => walk(r + dirs[d][0], col + dirs[d][1]));
+  const neigh = (r, col) =>
+    ['up', 'left', 'down', 'right'].filter(d => walk(r + dirs[d][0], col + dirs[d][1]));
+
   const reset = () => {
     grid = map.map(row => row.split('').map(ch => (ch === '.' || ch === 'o' ? ch : null)));
     player = { r: 10, c: 1, dir: 'left' };
@@ -74,6 +78,7 @@ function newPacmanLegacy() {
     timer = t.every(tick, 135);
     draw();
   };
+
   const targetFor = g =>
     g.mode === 'blinky'
       ? player
@@ -81,7 +86,10 @@ function newPacmanLegacy() {
         ? { r: player.r + dirs[player.dir][0] * 4, c: player.c + dirs[player.dir][1] * 4 }
         : g.mode === 'inky'
           ? { r: player.r + dirs[player.dir][0] * 2, c: player.c + dirs[player.dir][1] * 2 }
-          : { r: Math.abs(g.r - player.r) + Math.abs(g.c - player.c) > 7 ? player : { r: 0, c: 0 } };
+          : {
+              r: Math.abs(g.r - player.r) + Math.abs(g.c - player.c) > 7 ? player : { r: 0, c: 0 }
+            };
+
   const nextStep = (g, target) => {
     const q = [{ r: g.r, c: g.c }],
       seen = new Set([`${g.r},${g.c}`]),
@@ -99,14 +107,21 @@ function newPacmanLegacy() {
         }
       });
     }
-    let cur = { r: Math.max(0, Math.min(rows - 1, target.r)), c: Math.max(0, Math.min(cols - 1, target.c)) };
+
+    let cur = {
+      r: Math.max(0, Math.min(rows - 1, target.r)),
+      c: Math.max(0, Math.min(cols - 1, target.c))
+    };
+
     while (prev.has(`${cur.r},${cur.c}`)) {
       const z = prev.get(`${cur.r},${cur.c}`);
       if (z.p.r === g.r && z.p.c === g.c) return z.d;
       cur = z.p;
     }
+
     return g.dir;
   };
+
   function tick() {
     if (!run) return;
     const pd = wanted;
@@ -116,11 +131,13 @@ function newPacmanLegacy() {
       player.c += dirs[player.dir][1];
     }
     const dot = grid[player.r][player.c];
+
     if (dot) {
       grid[player.r][player.c] = null;
       score += dot === 'o' ? 50 : 10;
       if (dot === 'o') power = 55;
     }
+
     ghosts.forEach(g => {
       if (power) {
         const choices = neigh(g.r, g.c);
@@ -155,6 +172,7 @@ function newPacmanLegacy() {
         }
       }
     });
+
     if (power) power--;
     if (!grid.flat().some(Boolean)) {
       level++;
@@ -165,8 +183,10 @@ function newPacmanLegacy() {
         g.c = 1 + i;
       });
     }
+
     draw();
   }
+
   function draw() {
     x.fillStyle = '#070d1a';
     x.fillRect(0, 0, W, H);
@@ -184,7 +204,9 @@ function newPacmanLegacy() {
           x.fill();
         }
       }
+
     const p = player || { r: 14, c: 9 };
+
     x.fillStyle = '#ffd447';
     x.beginPath();
     x.arc(p.c * cell + 15, p.r * cell + 15, 11, 0, 7);
@@ -201,10 +223,12 @@ function newPacmanLegacy() {
       x.closePath();
       x.fill();
     });
+
     $('pp-score').textContent = score;
     $('pp-lives').textContent = lives;
     $('pp-level').textContent = level;
   }
+
   t.on(document, 'keydown', e => {
     const d = {
       ArrowUp: 'up',
@@ -221,6 +245,7 @@ function newPacmanLegacy() {
       wanted = d;
     }
   });
+
   document.querySelectorAll('[data-pac]').forEach(b =>
     t.on(b, 'pointerdown', () => {
       wanted = b.dataset.pac;
@@ -232,6 +257,7 @@ function newPacmanLegacy() {
   t.on($('pp-overlay button'), 'click', reset);
   reset();
 }
+
 function newBlackjack() {
   const t = plusTools(),
     key = 'dejavu1.blackjack.best',
@@ -243,6 +269,7 @@ function newBlackjack() {
     ['Wins', 'bj-wins'],
     ['Best', 'bj-best', true, gameBestV2(key) || '—']
   ]);
+
   plusFrame(
     'Blackjack',
     'H hit · S stand · D double · P basic-strategy hint · dealer stands on soft 17',
@@ -257,11 +284,15 @@ function newBlackjack() {
     wager = 10,
     active = false,
     doubled = false;
+
   const card = () => {
     if (shoe.length < 24) shoe = freshShoe();
     return shoe.pop();
   };
-  const newShoe = () => suits.flatMap(s => ranks.map((r, i) => ({ s, r, n: Math.min(i + 1, 10), ace: i === 0 })));
+
+  const newShoe = () =>
+    suits.flatMap(s => ranks.map((r, i) => ({ s, r, n: Math.min(i + 1, 10), ace: i === 0 })));
+
   const shuffle = a => {
     for (let i = a.length - 1; i; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -269,7 +300,9 @@ function newBlackjack() {
     }
     return a;
   };
+
   const freshShoe = () => shuffle(Array.from({ length: 6 }, () => newShoe()).flat());
+
   const value = h => {
     let total = h.reduce((n, c) => n + c.n, 0),
       aces = h.filter(c => c.ace).length;
@@ -279,14 +312,19 @@ function newBlackjack() {
     }
     return { total, soft: aces > 0 };
   };
+
   const face = c => c.r + c.s;
+
   const message = (m, good) => {
     $('bj-message').textContent = m;
     $('bj-message').classList.toggle('good', !!good);
   };
+
   function draw(hole = true) {
     $('bj-player').innerHTML = hand
-      .map(c => `<span class="bj-card ${c.s === '♥' || c.s === '♦' ? 'red' : ''}">${face(c)}</span>`)
+      .map(
+        c => `<span class="bj-card ${c.s === '♥' || c.s === '♦' ? 'red' : ''}">${face(c)}</span>`
+      )
       .join('');
     $('bj-dealer').innerHTML = dealer
       .map(
@@ -298,12 +336,14 @@ function newBlackjack() {
     $('bj-wins').textContent = wins;
     $('bj-shoe').textContent = shoe.length;
   }
+
   function finish() {
     active = false;
     const p = value(hand).total,
       d = value(dealer).total,
       pbj = p === 21 && hand.length === 2,
       dbj = d === 21 && dealer.length === 2;
+
     if (p > 21) {
       bank -= wager;
       message('Bust. Dealer wins.');
@@ -324,15 +364,19 @@ function newBlackjack() {
       bank -= wager;
       message('Dealer wins.');
     }
+
     draw(false);
     const best = Math.max(gameBestV2(key), bank);
+
     saveBest(key, best);
     $('bj-best').textContent = best;
   }
+
   function dealerTurn() {
     while (value(dealer).total < 17) dealer.push(card());
     finish();
   }
+
   function deal() {
     if (bank <= 0) {
       bank = 100;
@@ -350,8 +394,10 @@ function newBlackjack() {
     } else {
       message('Your move: hit, stand, or double.');
     }
+
     draw();
   }
+
   function hit() {
     if (!active) return;
     hand.push(card());
@@ -359,24 +405,29 @@ function newBlackjack() {
     else if (value(hand).total === 21) dealerTurn();
     else draw();
   }
+
   function stand() {
     if (active) dealerTurn();
   }
+
   function dbl() {
     if (!active || hand.length !== 2 || bank < wager) return;
     wager *= 2;
     doubled = true;
     hit();
   }
+
   function hint() {
     if (!active) return;
     const v = value(hand).total,
       up = dealer[0].n;
     if (v <= 11) message('Basic strategy: hit.');
     else if (v >= 17) message('Basic strategy: stand.');
-    else if (v === 12 && up >= 4 && up <= 6) message('Basic strategy: stand against a weak up-card.');
+    else if (v === 12 && up >= 4 && up <= 6)
+      message('Basic strategy: stand against a weak up-card.');
     else message(up >= 7 ? 'Basic strategy: hit.' : 'Basic strategy: stand.');
   }
+
   t.on($('bj-deal'), 'click', deal);
   t.on($('bj-hit'), 'click', hit);
   t.on($('bj-stand'), 'click', stand);
@@ -388,9 +439,11 @@ function newBlackjack() {
     if (e.key.toLowerCase() === 'd') dbl();
     if (e.key.toLowerCase() === 'p') hint();
   });
+
   shoe = freshShoe();
   draw();
 }
+
 function newBreakoutLegacy() {
   const t = plusTools(),
     key = 'dejavu1.breakout.doodle.best',
@@ -402,6 +455,7 @@ function newBreakoutLegacy() {
     ['Lives', 'db-lives'],
     ['Best', 'db-best', true, gameBestV2(key) || '—']
   ]);
+
   plusFrame(
     'Brick Break',
     'Mouse, touch, or ←→ paddle · angle the rebound · catch powerups and build a combo',
@@ -423,9 +477,11 @@ function newBreakoutLegacy() {
     keys = {},
     pointer = 320;
   const colors = ['#ff7a2f', '#ffcc66', '#65c9ff', '#77d68a', '#e36bff'];
+
   function setup() {
     bricks = [];
     const rows = Math.min(4 + level, 8);
+
     for (let r = 0; r < rows; r++)
       for (let col = 0; col < 10; col++)
         bricks.push({
@@ -436,10 +492,12 @@ function newBreakoutLegacy() {
           hp: r + level > 7 && col % 3 === 0 ? 2 : 1,
           max: 1
         });
+
     balls = [{ x: W / 2, y: H - 62, vx: 3.2 + level * 0.2, vy: -4.6 - level * 0.18, r: 7 }];
     powers = [];
     combo = 0;
   }
+
   function start() {
     score = 0;
     level = 1;
@@ -451,6 +509,7 @@ function newBreakoutLegacy() {
     timer = t.every(tick, 16);
     draw();
   }
+
   function hit() {
     lives--;
     combo = 0;
@@ -467,6 +526,7 @@ function newBreakoutLegacy() {
       $('db-overlay').style.display = 'flex';
     }
   }
+
   function tick() {
     if (!run) return;
     const pw = level > 3 ? 76 : 94;
@@ -487,17 +547,31 @@ function newBreakoutLegacy() {
         b.vy = -Math.max(4, Math.hypot(b.vx, b.vy));
         combo++;
       }
+
       for (const br of bricks) {
-        if (!br.hp || b.x + b.r < br.x || b.x - b.r > br.x + br.w || b.y + b.r < br.y || b.y - b.r > br.y + br.h)
+        if (
+          !br.hp ||
+          b.x + b.r < br.x ||
+          b.x - b.r > br.x + br.w ||
+          b.y + b.r < br.y ||
+          b.y - b.r > br.y + br.h
+        )
           continue;
+
         br.hp--;
         b.vy *= -1;
         score += br.hp ? 5 : 10 + combo * 2;
         if (!br.hp && Math.random() < 0.18)
-          powers.push({ x: br.x + br.w / 2, y: br.y, kind: Math.random() < 0.5 ? 'wide' : 'multi' });
+          powers.push({
+            x: br.x + br.w / 2,
+            y: br.y,
+            kind: Math.random() < 0.5 ? 'wide' : 'multi'
+          });
+
         break;
       }
     });
+
     powers.forEach(p => (p.y += 2));
     powers = powers.filter(p => {
       if (p.y > H - 42 && p.x > paddle - 8 && p.x < paddle + pw + 8) {
@@ -505,8 +579,10 @@ function newBreakoutLegacy() {
         else if (balls.length < 3) balls.push({ ...balls[0], vx: -balls[0].vx });
         return false;
       }
+
       return p.y < H + 20;
     });
+
     if (balls.some(b => b.y > H + 20)) {
       balls = balls.filter(b => b.y <= H + 20);
       if (!balls.length) hit();
@@ -518,8 +594,10 @@ function newBreakoutLegacy() {
       $('db-best').textContent = best;
       setup();
     }
+
     draw();
   }
+
   function draw() {
     x.fillStyle = '#101c35';
     x.fillRect(0, 0, W, H);
@@ -534,6 +612,7 @@ function newBreakoutLegacy() {
         x.strokeRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6);
       }
     });
+
     powers?.forEach(p => {
       x.fillStyle = p.kind === 'wide' ? '#5cc16f' : '#65c9ff';
       x.beginPath();
@@ -542,6 +621,7 @@ function newBreakoutLegacy() {
       x.fillStyle = '#102';
       x.fillText(p.kind === 'wide' ? 'W' : 'M', p.x - 4, p.y + 4);
     });
+
     x.fillStyle = '#fff';
     x.fillRect(paddle, H - 25, level > 3 ? 76 : 94, 12);
     balls?.forEach(b => {
@@ -550,10 +630,12 @@ function newBreakoutLegacy() {
       x.arc(b.x, b.y, b.r, 0, 7);
       x.fill();
     });
+
     $('db-score').textContent = score;
     $('db-level').textContent = level;
     $('db-lives').textContent = lives;
   }
+
   t.on(c, 'pointermove', e => {
     const r = c.getBoundingClientRect();
     pointer = ((e.clientX - r.left) / r.width) * W;

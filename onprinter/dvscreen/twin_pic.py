@@ -17,7 +17,8 @@ import zlib
 
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "twin_frames.bin")
 PERIOD = 10.0            # seconds for one swing from the left end to the right end and back
-PHASE = -0.9             # where in the swing the start-up begins: side-on, turning through the three-quarter view
+# where in the swing the start-up begins: side-on, turning through the three-quarter view
+PHASE = -0.9
 KEEP = 6                 # pictures kept open at once (the swing moves one step at a time)
 _INFO = {}
 _KEPT = {}
@@ -36,7 +37,9 @@ def _read(path=None):
                 w, h, n = struct.unpack("<3H", head[4:10])
                 sizes = struct.unpack("<%dI" % n, fh.read(4 * n))
                 if n >= 2 and w and h and len(sizes) == n:
-                    info = {"path": path, "w": w, "h": h, "n": n, "sizes": sizes, "start": 10 + 4 * n}
+                    info = {
+                        "path": path, "w": w, "h": h, "n": n, "sizes": sizes, "start": 10 + 4 * n
+                    }
     except (OSError, struct.error):
         info = None
     _INFO[path] = info
@@ -110,7 +113,8 @@ def draw(cv, t, moving=True, path=None):
         return None
     w, h, _raw = pic
     ox, oy = (cv.w - w) // 2, (cv.h - h) // 2
-    if ox > 0 or oy > 0:                           # a screen larger than the picture: the rest takes its edge colour
+    # a screen larger than the picture: the rest takes its edge colour
+    if ox > 0 or oy > 0:
         cv.fill(0, 0, cv.w, cv.h, pixel(i, 0, h - 1, path))
     cv.blit(pic, ox, oy)
     return i

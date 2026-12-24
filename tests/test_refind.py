@@ -12,7 +12,8 @@ import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import discovery      # noqa: E402
@@ -25,13 +26,30 @@ from test_moonraker_client import fast, wait_for      # noqa: E402
 
 # The shape of `tailscale status --json` (ipn/ipnstate/ipnstate.go: Peer map, TailscaleIPs,
 # PrimaryRoutes, Online, HostName).
-STATUS = {"BackendState": "Running", "Self": {"DNSName": "desk.tail1.ts.net.", "TailscaleIPs": ["100.64.0.1"]},
-          "Peer": {"nodekey:a": {"HostName": "home-pi", "Online": True, "TailscaleIPs": ["100.64.0.7", "fd7a::7"],
-                                 "PrimaryRoutes": ["192.168.77.0/24", "::/0"]},
-                   "nodekey:b": {"HostName": "old-laptop", "Online": False, "TailscaleIPs": ["100.64.0.9"],
-                                 "PrimaryRoutes": ["192.168.99.0/24"]},
-                   "nodekey:c": {"HostName": "exit", "Online": True, "TailscaleIPs": ["100.64.0.3"],
-                                 "PrimaryRoutes": ["0.0.0.0/0", "10.0.0.0/8"]}}}
+STATUS = {
+    "BackendState": "Running",
+    "Self": {"DNSName": "desk.tail1.ts.net.", "TailscaleIPs": ["100.64.0.1"]},
+    "Peer": {
+        "nodekey:a": {
+            "HostName": "home-pi",
+            "Online": True,
+            "TailscaleIPs": ["100.64.0.7", "fd7a::7"],
+            "PrimaryRoutes": ["192.168.77.0/24", "::/0"],
+        },
+        "nodekey:b": {
+            "HostName": "old-laptop",
+            "Online": False,
+            "TailscaleIPs": ["100.64.0.9"],
+            "PrimaryRoutes": ["192.168.99.0/24"],
+        },
+        "nodekey:c": {
+            "HostName": "exit",
+            "Online": True,
+            "TailscaleIPs": ["100.64.0.3"],
+            "PrimaryRoutes": ["0.0.0.0/0", "10.0.0.0/8"],
+        },
+    },
+}
 
 
 class TestWhereToLook(unittest.TestCase):
@@ -40,7 +58,8 @@ class TestWhereToLook(unittest.TestCase):
                 mock.patch.object(remote, "_json", return_value=json.loads(json.dumps(STATUS))):
             places = remote.tailnet_places()
         self.assertTrue(places["running"])
-        self.assertEqual(places["routes"], ["192.168.77.0/24", "10.0.0.0/8"])      # offline device and 0/0 left out
+        # offline device and 0/0 left out
+        self.assertEqual(places["routes"], ["192.168.77.0/24", "10.0.0.0/8"])
         self.assertEqual([p["name"] for p in places["peers"]], ["home-pi", "exit"])
         self.assertEqual(places["peers"][0]["ips"], ["100.64.0.7"])
 
@@ -49,12 +68,18 @@ class TestWhereToLook(unittest.TestCase):
             self.assertEqual(remote.tailnet_places(), {"running": False, "peers": [], "routes": []})
 
     def test_wider_places(self):
-        with mock.patch.object(discovery, "home_networks", return_value=[ipaddress.ip_network("192.168.1.0/24")]):
-            nets, hosts = discovery.wider_places({"routes": ["192.168.77.0/24", "10.0.0.0/8", "192.168.40.0/23"],
-                                                  "peers": [{"name": "home-pi", "ips": ["100.64.0.7"]}]})
+        with mock.patch.object(discovery,
+                               "home_networks",
+                               return_value=[ipaddress.ip_network("192.168.1.0/24")]):
+            nets, hosts = discovery.wider_places({
+                "routes": ["192.168.77.0/24", "10.0.0.0/8", "192.168.40.0/23"],
+                "peers": [{"name": "home-pi", "ips": ["100.64.0.7"]}]
+            })
         names = [str(n) for n, _ in nets]
-        self.assertEqual(names[:3], ["192.168.41.0/24", "192.168.40.0/24", "192.168.77.0/24"])  # tailnet routes first
-        self.assertNotIn("192.168.1.0/24", names)                 # this computer's own network is already swept
+        # tailnet routes first
+        self.assertEqual(names[:3], ["192.168.41.0/24", "192.168.40.0/24", "192.168.77.0/24"])
+        # this computer's own network is already swept
+        self.assertNotIn("192.168.1.0/24", names)
         self.assertNotIn("10.0.0.0/8", names)                     # far too large to try
         self.assertIn("192.168.68.0/24", names)
         self.assertEqual(hosts, [("100.64.0.7", "home-pi on your Tailscale network")])
@@ -86,7 +111,8 @@ class TestFollowingAMovedPrinter(unittest.TestCase):
         self.old.serial = "U1SN0001"
         self.entry = fleet.add("Bench U1", self.old.url)
         self.printer = mock_moonraker.real_printer(self.entry["id"])
-        self.assertTrue(wait_for(self.printer.is_connected), self.printer.diagnostics()["last_error"])
+        self.assertTrue(wait_for(self.printer.is_connected),
+                        self.printer.diagnostics()["last_error"])
 
     def test_the_serial_is_kept_and_a_moved_printer_is_followed(self):
         self.assertTrue(wait_for(lambda: self.printer.serial is not None))
@@ -96,27 +122,34 @@ class TestFollowingAMovedPrinter(unittest.TestCase):
 
         new = FakeMoonraker()
         self.addCleanup(new.close)
-        self.old.close()                                           # the router gave it another address
-        self.assertTrue(wait_for(lambda: not mock_moonraker.real_printer(self.entry["id"]).is_connected(), 8))
+        # the router gave it another address
+        self.old.close()
+        self.assertTrue(
+            wait_for(lambda: not mock_moonraker.real_printer(self.entry["id"]).is_connected(), 8))
         events = []
         found = {"printers": [{"ok": True, "url": new.url, "serial": saved["serial"]}]}
         searches = []
         search = lambda urls: searches.append(urls) or found
-        self.assertEqual(refind.check(now=10, search=search, publish=events.append), [])       # not down long enough
+        # not down long enough
+        self.assertEqual(refind.check(now=10, search=search, publish=events.append), [])
         moves = refind.check(now=10 + refind.DOWN_FOR, search=search, publish=events.append)
         self.assertEqual(len(searches), 1)
         self.assertEqual(moves[0]["to"], new.url)
         self.assertEqual(events[0]["type"], "printer_moved")
         saved = next(p for p in fleet.registered() if p["id"] == self.entry["id"])
         self.assertEqual((saved["moonraker_url"], saved["moved_from"]), (new.url, self.old.url))
-        self.assertTrue(wait_for(lambda: mock_moonraker.real_printer(self.entry["id"]).is_connected(), 8))
+        self.assertTrue(
+            wait_for(lambda: mock_moonraker.real_printer(self.entry["id"]).is_connected(), 8))
 
     def test_another_printer_is_never_taken_for_it(self):
         self.assertTrue(wait_for(lambda: self.printer.serial is not None))
         refind.check(now=0)
         self.old.close()
-        self.assertTrue(wait_for(lambda: not mock_moonraker.real_printer(self.entry["id"]).is_connected(), 8))
-        other = {"printers": [{"ok": True, "url": "http://192.168.1.80:7125", "serial": "SOMEONE-ELSE"}]}
+        self.assertTrue(
+            wait_for(lambda: not mock_moonraker.real_printer(self.entry["id"]).is_connected(), 8))
+        other = {
+            "printers": [{"ok": True, "url": "http://192.168.1.80:7125", "serial": "SOMEONE-ELSE"}]
+        }
         refind.check(now=1)
         self.assertEqual(refind.check(now=1 + refind.DOWN_FOR, search=lambda urls: other), [])
         saved = next(p for p in fleet.registered() if p["id"] == self.entry["id"])

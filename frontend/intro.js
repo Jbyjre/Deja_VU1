@@ -15,18 +15,26 @@
   const $ = id => document.getElementById(id);
   const root = document.documentElement;
   const KEY = 'dejavu1.pref.intro';
-  const HOLD_MS = 3000, GIVE_UP_MS = 3400, PULL_MS = 760;
+  const HOLD_MS = 3000,
+    GIVE_UP_MS = 3400,
+    PULL_MS = 760;
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let playing = false;
 
   const lift = () => root.classList.remove('intro-pending', 'demo-boot');
+
   // The online demo (html.demo-boot, set in theme-boot.js) first downloads its recording behind a loading screen, so its
   // countdown starts when the recording is in (app.js adds html.is-tour), with a hard stop so the page is never left covered.
-  const DEMO_CAP_MS = 11500, DEMO_SETTLE_MS = 600;
+  const DEMO_CAP_MS = 11500,
+    DEMO_SETTLE_MS = 600;
   const demoBoot = () => root.classList.contains('demo-boot');
   const touring = () => root.classList.contains('is-tour');
   const noServer = () => typeof serverMissing === 'function' && serverMissing();
-  const click = sel => { const b = document.querySelector(sel); if (b) b.click(); };
+
+  const click = sel => {
+    const b = document.querySelector(sel);
+    if (b) b.click();
+  };
 
   /* A computer that draws 3D in software (no graphics acceleration) would stall for the whole scene, as drawing the printer full screen costs
    * it hundreds of milliseconds a frame: there the scene does not play. ?intro=force plays it anyway (for checking it in such a browser). */
@@ -41,15 +49,23 @@
   }
 
   function play(opts) {
-    if (playing || reduced()) { lift(); return; }
+    if (playing || reduced()) {
+      lift();
+      return;
+    }
     const card = $('twin-card');
-    if (!card || !twinReady() || drawsInSoftware()) { lift(); return; }
+
+    if (!card || !twinReady() || drawsInSoftware()) {
+      lift();
+      return;
+    }
     playing = true;
     const home = { parent: card.parentElement, next: card.nextSibling };
     const spinBtn = $('twin-spin');
     const spinWas = !!spinBtn && spinBtn.getAttribute('aria-pressed') === 'true';
 
     const layer = document.createElement('div');
+
     layer.id = 'intro';
     layer.setAttribute('role', 'dialog');
     layer.setAttribute('aria-label', 'Opening scene');
@@ -58,18 +74,23 @@
         <button type="button" class="intro-skip" id="intro-skip">Skip</button></div>`;
     document.body.append(layer);
     const stage = $('intro-stage');
+
     stage.append(card);
     card.dataset.stage = 'intro';
     const nameEl = $('intro-name');
     const who = $('pp-name');
-    if (nameEl && who && who.textContent && !I18n.same(who.textContent, 'Printer')) nameEl.textContent = who.textContent;
-    lift();                                                    // the layer covers the page now: the plain cover can go
+
+    if (nameEl && who && who.textContent && !I18n.same(who.textContent, 'Printer'))
+      nameEl.textContent = who.textContent;
+    lift(); // the layer covers the page now: the plain cover can go
     window.dispatchEvent(new Event('resize'));
-    if (spinBtn && !spinWas) spinBtn.click();                  // turn slowly
-    for (let i = 0; i < 3; i++) click('[data-twin="zoom-in"]');   // close up: the pull-back is the camera moving away
+    if (spinBtn && !spinWas) spinBtn.click(); // turn slowly
+    for (let i = 0; i < 3; i++) click('[data-twin="zoom-in"]'); // close up: the pull-back is the camera moving away
     requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('is-in')));
 
-    let finished = false, timer = 0;
+    let finished = false,
+      timer = 0;
+
     const end = () => {
       if (finished) return;
       finished = true;
@@ -85,62 +106,118 @@
       window.dispatchEvent(new Event('resize'));
       playing = false;
     };
+
     const pull = fast => {
       if (finished || layer.classList.contains('is-leaving')) return;
       clearTimeout(timer);
       layer.classList.add('is-leaving');
       root.classList.add('intro-reveal');
       if (spinBtn && !spinWas && spinBtn.getAttribute('aria-pressed') === 'true') spinBtn.click();
-      click('[data-twin="reset"]');                           // the camera sets back (the twin's own 0.5 s move)
+      click('[data-twin="reset"]'); // the camera sets back (the twin's own 0.5 s move)
       const target = $('p-stage');
-      const onPrinter = document.body.dataset.tab === 'control' && target && target.getClientRects().length > 0;   // (a fixed element has no offsetParent)
+      const onPrinter =
+        document.body.dataset.tab === 'control' && target && target.getClientRects().length > 0; // (a fixed element has no offsetParent)
       const ms = fast ? 380 : PULL_MS;
-      if (!card.animate) { end(); return; }
+
+      if (!card.animate) {
+        end();
+        return;
+      }
       const f = card.getBoundingClientRect();
       let anim;
       const r = onPrinter ? target.getBoundingClientRect() : null;
-      const full = !!r && r.width > innerWidth * 0.94 && r.height > innerHeight * 0.94;   // the room fills the window: nothing to shrink onto
+      const full = !!r && r.width > innerWidth * 0.94 && r.height > innerHeight * 0.94; // the room fills the window: nothing to shrink onto
+
       if (full) {
         // The printer already fills the window on this screen, so only the camera moves (the twin's own pull-back to the room's framing) while the
         // scene's colour settles and the glass rises in around it.
-        anim = $('intro-bg').animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
+        anim = $('intro-bg').animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: ms,
+          easing: 'ease-out',
+          fill: 'forwards'
+        });
       } else if (onPrinter) {
         // The card is the whole screen; it shrinks, in one uniform scale, onto the stage while the layer's window closes down to the stage's
         // box, so the printer never squashes and lands where the stage will draw it.
         const s = Math.max(r.height / f.height, r.width / f.width);
-        const dx = r.left + r.width / 2 - (f.left + f.width / 2), dy = r.top + r.height / 2 - (f.top + f.height / 2);
-        stage.animate([{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }, { clipPath: `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 18px)` }],
-          { duration: ms, easing: 'cubic-bezier(.65,0,.2,1)', fill: 'forwards' });
-        anim = card.animate([{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${s})` }], { duration: ms, easing: 'cubic-bezier(.65,0,.2,1)', fill: 'forwards' });
+        const dx = r.left + r.width / 2 - (f.left + f.width / 2),
+          dy = r.top + r.height / 2 - (f.top + f.height / 2);
+
+        stage.animate(
+          [
+            { clipPath: 'inset(0px 0px 0px 0px round 0px)' },
+            {
+              clipPath: `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 18px)`
+            }
+          ],
+          { duration: ms, easing: 'cubic-bezier(.65,0,.2,1)', fill: 'forwards' }
+        );
+        anim = card.animate(
+          [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${s})` }],
+          { duration: ms, easing: 'cubic-bezier(.65,0,.2,1)', fill: 'forwards' }
+        );
       } else {
-        stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
-        anim = card.animate([{ transform: 'none' }, { transform: 'scale(0.92)' }], { duration: ms, easing: 'cubic-bezier(.65,0,.2,1)', fill: 'forwards' });
+        stage.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: ms,
+          easing: 'ease-in',
+          fill: 'forwards'
+        });
+        anim = card.animate([{ transform: 'none' }, { transform: 'scale(0.92)' }], {
+          duration: ms,
+          easing: 'cubic-bezier(.65,0,.2,1)',
+          fill: 'forwards'
+        });
       }
-      if (!full) $('intro-bg').animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, delay: onPrinter ? ms * 0.15 : 0, easing: 'ease-out', fill: 'forwards' });
-      layer.querySelector('.intro-foot').animate([{ opacity: 1 }, { opacity: 0 }], { duration: Math.min(260, ms), fill: 'forwards' });
+
+      if (!full)
+        $('intro-bg').animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: ms,
+          delay: onPrinter ? ms * 0.15 : 0,
+          easing: 'ease-out',
+          fill: 'forwards'
+        });
+
+      layer.querySelector('.intro-foot').animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: Math.min(260, ms),
+        fill: 'forwards'
+      });
+
       anim.onfinish = () => setTimeout(end, 40);
-      setTimeout(end, ms + 400);                              // never left on screen if an animation does not report
+      setTimeout(end, ms + 400); // never left on screen if an animation does not report
     };
+
     const skip = e => {
       if (e && e.type === 'keydown') e.preventDefault();
       pull(true);
     };
+
     layer.addEventListener('pointerdown', () => skip());
-    $('intro-skip').addEventListener('click', e => { e.stopPropagation(); skip(); });
+    $('intro-skip').addEventListener('click', e => {
+      e.stopPropagation();
+      skip();
+    });
     document.addEventListener('keydown', skip, true);
     timer = setTimeout(() => pull(false), (opts && opts.hold) || HOLD_MS);
   }
 
   function start() {
-    if (!root.classList.contains('intro-pending')) { bootWatch(); return; }
+    if (!root.classList.contains('intro-pending')) {
+      bootWatch();
+      return;
+    }
     const t0 = performance.now();
     const boot = demoBoot();
     let since = boot ? 0 : t0;
     const poll = setInterval(() => {
       const now = performance.now();
       if (!since && touring()) since = now;
-      if (twinReady() && since && (!boot || now - since > DEMO_SETTLE_MS)) { clearInterval(poll); setTimeout(() => play(), 120); }
-      else if ((since && now - since > GIVE_UP_MS) || now - t0 > DEMO_CAP_MS || noServer()) { clearInterval(poll); lift(); }
+      if (twinReady() && since && (!boot || now - since > DEMO_SETTLE_MS)) {
+        clearInterval(poll);
+        setTimeout(() => play(), 120);
+      } else if ((since && now - since > GIVE_UP_MS) || now - t0 > DEMO_CAP_MS || noServer()) {
+        clearInterval(poll);
+        lift();
+      }
     }, 80);
   }
 
@@ -154,14 +231,17 @@
       const now = performance.now();
       if (!since && touring()) since = now;
       const drawn = since && now - since > DEMO_SETTLE_MS && (twinReady() || now - since > 2500);
-      if (drawn || noServer() || now - t0 > DEMO_CAP_MS) { clearInterval(poll); root.classList.remove('demo-boot'); }
+      if (drawn || noServer() || now - t0 > DEMO_CAP_MS) {
+        clearInterval(poll);
+        root.classList.remove('demo-boot');
+      }
     }, 100);
   }
 
   window.DVIntro = {
     replay: opts => play(Object.assign({ hold: HOLD_MS }, opts || {})),
-    on: () => store.get(KEY) !== 'off',                       // `store` falls back to the tab's memory where saved settings are blocked
-    set: on => store.set(KEY, on ? 'on' : 'off'),
+    on: () => store.get(KEY) !== 'off', // `store` falls back to the tab's memory where saved settings are blocked
+    set: on => store.set(KEY, on ? 'on' : 'off')
   };
   start();
 })();

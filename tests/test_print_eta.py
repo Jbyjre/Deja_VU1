@@ -80,9 +80,11 @@ class TestEstimate(unittest.TestCase):
         self.assertEqual(eta["pace"], print_eta.PACE_HIGH)
 
     def test_the_words_say_where_the_figure_comes_from(self):
-        self.assertIn("file's own estimate", print_eta.words(print_eta.estimate(0.0, 0.0, slicer_hours=7.0)))
+        self.assertIn("file's own estimate",
+                      print_eta.words(print_eta.estimate(0.0, 0.0, slicer_hours=7.0)))
         self.assertIn("file carries no estimate", print_eta.words(print_eta.estimate(0.25, 1.0)))
-        self.assertIn("% of the file's pace", print_eta.words(print_eta.estimate(0.3, 4.2, slicer_hours=7.0)))
+        self.assertIn("% of the file's pace",
+                      print_eta.words(print_eta.estimate(0.3, 4.2, slicer_hours=7.0)))
         self.assertEqual(print_eta.words(None), "")
 
 
@@ -103,7 +105,9 @@ class TestTrack(unittest.TestCase):
     def test_a_byte_is_placed_on_the_files_own_time(self):
         share = print_eta.file_time_share("p1", "a.gcode", 4000, 8000)
         self.assertAlmostEqual(share, 0.2, places=3)
-        self.assertAlmostEqual(print_eta.file_time_share("p1", "a.gcode", 2000, 8000), 0.1, places=3)
+        self.assertAlmostEqual(print_eta.file_time_share("p1", "a.gcode", 2000, 8000),
+                               0.1,
+                               places=3)
         self.assertEqual(print_eta.file_time_share("p1", "a.gcode", 99999, 8000), 1.0)
 
     def test_another_file_or_another_size_has_no_track(self):
@@ -112,8 +116,10 @@ class TestTrack(unittest.TestCase):
         self.assertIsNone(print_eta.file_time_share("p2", "a.gcode", 4000, 8000))
 
     def test_attach_uses_the_track_the_printers_own_progress_and_the_file(self):
-        state = {"state": "printing", "progress": 0.5, "print_duration_hours": 1.0, "current_file": "a.gcode",
-                 "sync": {"file_position": 4000, "file_size": 8000}}
+        state = {
+            "state": "printing", "progress": 0.5, "print_duration_hours": 1.0,
+            "current_file": "a.gcode", "sync": {"file_position": 4000, "file_size": 8000}
+        }
         print_eta.attach(state, "p1", 5.0)
         self.assertEqual(state["eta"]["weighted_by"], "file")
         # 20% of the print's time is done after 1 hour on a 5 hour file: exactly on pace, 4 hours left.
@@ -121,19 +127,27 @@ class TestTrack(unittest.TestCase):
         self.assertIn("file's estimate", state["eta"]["words"])
 
     def test_the_slicers_own_progress_wins_where_it_differs_from_bytes(self):
-        state = {"state": "printing", "progress": 0.5, "display_progress": 0.2, "print_duration_hours": 1.0,
-                 "current_file": "a.gcode", "sync": {"file_position": 4000, "file_size": 8000}}
+        state = {
+            "state": "printing", "progress": 0.5, "display_progress": 0.2,
+            "print_duration_hours": 1.0, "current_file": "a.gcode",
+            "sync": {"file_position": 4000, "file_size": 8000}
+        }
         print_eta.attach(state, "p1", 5.0)
         self.assertEqual(state["eta"]["weighted_by"], "slicer")
         # The same value as the bytes (no M73 yet) adds nothing: the track is used instead.
-        state = {"state": "printing", "progress": 0.5, "display_progress": 0.5, "print_duration_hours": 1.0,
-                 "current_file": "a.gcode", "sync": {"file_position": 4000, "file_size": 8000}}
+        state = {
+            "state": "printing", "progress": 0.5, "display_progress": 0.5,
+            "print_duration_hours": 1.0, "current_file": "a.gcode",
+            "sync": {"file_position": 4000, "file_size": 8000}
+        }
         print_eta.attach(state, "p1", 5.0)
         self.assertEqual(state["eta"]["weighted_by"], "file")
 
     def test_idle_and_finished_printers_get_no_estimate(self):
         for name in ("ready", "complete", "error"):
-            state = {"state": name, "progress": 0.5, "print_duration_hours": 1.0, "eta": {"stale": True}}
+            state = {
+                "state": name, "progress": 0.5, "print_duration_hours": 1.0, "eta": {"stale": True}
+            }
             print_eta.attach(state, "p1", 5.0)
             self.assertNotIn("eta", state)
 

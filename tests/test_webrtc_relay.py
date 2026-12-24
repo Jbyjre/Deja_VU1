@@ -9,7 +9,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import mock_moonraker      # noqa: E402
@@ -27,19 +28,27 @@ class TestRelay(unittest.TestCase):
         self.addCleanup(self.fake.close)
         # Shaped like the Extended Firmware's moonraker/02_internal_camera.cfg (a full address here,
         # because the stand-in serves the camera on its own port, not port 80).
-        self.fake.webcams = [{"name": "case", "enabled": True, "service": "webrtc-camerastreamer",
-                              "stream_url": f"{self.fake.url}/webcam/webrtc", "snapshot_url": "/webcam/snapshot.jpg"}]
+        self.fake.webcams = [{
+            "name": "case", "enabled": True, "service": "webrtc-camerastreamer",
+            "stream_url": f"{self.fake.url}/webcam/webrtc", "snapshot_url": "/webcam/snapshot.jpg"
+        }]
         self.printer = mock_moonraker.attach_real_printer("real-w", "Camera U1", self.fake.url)
         self.addCleanup(mock_moonraker.detach_real_printer, "real-w")
-        self.assertTrue(wait_for(self.printer.is_connected), self.printer.diagnostics()["last_error"])
+        self.assertTrue(wait_for(self.printer.is_connected),
+                        self.printer.diagnostics()["last_error"])
 
     def test_the_handshake_passes_through(self):
         self.assertTrue(webrtc_relay.info(self.printer)["available"])
-        offer = webrtc_relay.signal(self.printer, {"type": "request", "iceServers": [], "keepAlive": True})
+        offer = webrtc_relay.signal(self.printer,
+                                    {"type": "request", "iceServers": [], "keepAlive": True})
         self.assertEqual((offer["type"], offer["id"]), ("offer", "pc-1"))
-        self.assertEqual(webrtc_relay.signal(self.printer, {"type": "answer", "id": "pc-1", "sdp": "v=0"}), {})
-        webrtc_relay.signal(self.printer, {"type": "remote_candidate", "id": "pc-1", "candidates": [{"candidate": "x"}]})
-        self.assertEqual([m["type"] for m in self.fake.webrtc_messages], ["request", "answer", "remote_candidate"])
+        self.assertEqual(
+            webrtc_relay.signal(self.printer, {"type": "answer", "id": "pc-1", "sdp": "v=0"}), {})
+        webrtc_relay.signal(
+            self.printer,
+            {"type": "remote_candidate", "id": "pc-1", "candidates": [{"candidate": "x"}]})
+        self.assertEqual([m["type"] for m in self.fake.webrtc_messages],
+                         ["request", "answer", "remote_candidate"])
 
     def test_only_signalling_messages_and_only_to_the_printer(self):
         with self.assertRaisesRegex(ValueError, "Only the camera"):
@@ -48,14 +57,18 @@ class TestRelay(unittest.TestCase):
             webrtc_relay.signal(self.printer, {"type": "answer", "sdp": "x" * 70000})
         webrtc_relay.forget()
         self.fake.webcams = [{"name": "case", "service": "webrtc-camerastreamer",
-                              "stream_url": "http://192.0.2.10/webcam/webrtc"}]     # another machine
+                              # another machine
+                              "stream_url": "http://192.0.2.10/webcam/webrtc"}]
         self.assertFalse(webrtc_relay.info(self.printer)["available"])
         with self.assertRaisesRegex(ValueError, "doesn't offer WebRTC"):
             webrtc_relay.signal(self.printer, {"type": "request"})
 
     def test_a_stock_camera_offers_no_webrtc(self):
         webrtc_relay.forget()
-        self.fake.webcams = [{"name": "case", "service": "mjpegstreamer-adaptive", "snapshot_url": "/webcam/snapshot.jpg"}]
+        self.fake.webcams = [{
+            "name": "case", "service": "mjpegstreamer-adaptive",
+            "snapshot_url": "/webcam/snapshot.jpg"
+        }]
         self.assertFalse(webrtc_relay.info(self.printer)["available"])
 
 

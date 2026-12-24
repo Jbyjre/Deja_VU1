@@ -18,9 +18,13 @@ import plugins  # noqa: E402
 from ai_assistant_part1 import Refused  # noqa: E402
 from frontend_parts import read_frontend  # noqa: E402
 
-DRAFT = {"id": "petg-smooth", "name": "PETG plate check", "version": "1.0", "description": "Warns about PETG on a smooth plate",
-         "checks": [{"when": {"material": "PETG", "bed_type_contains": "smooth"}, "level": "warn",
-                     "say": "PETG can stick too hard to a smooth PEI plate: use glue as a release layer."}]}
+DRAFT = {
+    "id": "petg-smooth", "name": "PETG plate check", "version": "1.0",
+    "description": "Warns about PETG on a smooth plate", "checks": [{
+        "when": {"material": "PETG", "bed_type_contains": "smooth"}, "level": "warn",
+        "say": "PETG can stick too hard to a smooth PEI plate: use glue as a release layer."
+    }]
+}
 
 
 class PluginDrafts(unittest.TestCase):
@@ -39,7 +43,8 @@ class PluginDrafts(unittest.TestCase):
     def test_a_draft_is_checked_by_the_plugin_rules_and_installs_nothing(self):
         got = assistant_create.plugin_draft(dict(DRAFT), "You asked for a PETG reminder.")
         self.assertEqual(got["proposal"], "plugin")
-        self.assertEqual(got["plugin"]["checks"][0]["when"], {"material": ["PETG"], "bed_type_contains": "smooth"})
+        self.assertEqual(got["plugin"]["checks"][0]["when"],
+                         {"material": ["PETG"], "bed_type_contains": "smooth"})
         self.assertEqual(got["plugin"]["permissions"], [])
         self.assertNotIn("petg-smooth", [p["id"] for p in plugins.listing()["plugins"]])
 
@@ -55,7 +60,8 @@ class PluginDrafts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "built-in plugin"):
             assistant_create.plugin_draft(dict(DRAFT, id="cost-calculator"))
         with self.assertRaisesRegex(ValueError, "using only"):
-            assistant_create.plugin_draft(dict(DRAFT, checks=[{"when": {"nozzle_over": 1}, "say": "no"}]))
+            assistant_create.plugin_draft(
+                dict(DRAFT, checks=[{"when": {"nozzle_over": 1}, "say": "no"}]))
 
     def test_the_owners_press_installs_it_off_on_the_practice_printer(self):
         draft = assistant_create.plugin_draft(dict(DRAFT))["plugin"]
@@ -72,11 +78,16 @@ class PluginDrafts(unittest.TestCase):
 
 class ThePage(unittest.TestCase):
     def test_the_card_has_one_button_that_installs_through_the_plugins_route(self):
-        part1, part2, main = read_frontend("assistant-part1.js"), read_frontend("assistant-part2.js"), read_frontend("assistant.js")
+        part1, part2, main = (
+            read_frontend("assistant-part1.js"),
+            read_frontend("assistant-part2.js"),
+            read_frontend("assistant.js"),
+        )
         self.assertIn("if (p.kind === 'plugin') return pluginHTML(m);", part1)
         self.assertIn("data-plugin-add=", part1)
         self.assertIn("Nothing is installed until you press this", part1)
-        self.assertIn("postJSON('/api/plugins', { action: 'install', files: { 'plugin.json':", part2)
+        self.assertIn("postJSON('/api/plugins', { action: 'install', files: { 'plugin.json':",
+                      part2)
         self.assertIn("[data-plugin-add]", main)
         self.assertIn("addPlugin(+t.dataset.pluginAdd)", main)
 

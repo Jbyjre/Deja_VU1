@@ -41,5 +41,7 @@ class TestWhatThePrinterSaidLately(unittest.TestCase):
     def test_both_computer_looks_and_the_phone_were_walked(self):
         for label in ("desktop", "dark desktop", "phone"):
             self.assertIn(f"PASS  {label}: only the https link is offered", self.out)
-            self.assertIn(f"PASS  {label}: a hostile line is shown as text, never as markup", self.out)
-            self.assertIn(f"PASS  {label}: a printer_notice event makes the list ask again", self.out)
+            self.assertIn(f"PASS  {label}: a hostile line is shown as text, never as markup",
+                          self.out)
+            self.assertIn(f"PASS  {label}: a printer_notice event makes the list ask again",
+                          self.out)

@@ -62,7 +62,9 @@ def remember(printer_id, name, preview):
     if total <= 0:
         return
     with _lock:
-        _tracks[printer_id] = {"name": name, "size": size, "bytes": bytes_, "ms": ms, "total_ms": total}
+        _tracks[printer_id] = {
+            "name": name, "size": size, "bytes": bytes_, "ms": ms, "total_ms": total
+        }
 
 
 def forget(printer_id):
@@ -74,7 +76,8 @@ def file_time_share(printer_id, name, position, size):
     """The share of the file's own print time that comes before this byte, or None where there is no track for it."""
     with _lock:
         tr = _tracks.get(printer_id)
-    if not tr or tr["name"] != name or not isinstance(position, (int, float)) or not isinstance(size, (int, float)) or size <= 0:
+    if (not tr or tr["name"] != name or not isinstance(position, (int, float))
+            or not isinstance(size, (int, float)) or size <= 0):
         return None
     if abs(tr["size"] - size) > SIZE_TOLERANCE * size:
         return None
@@ -124,7 +127,8 @@ def estimate(progress, elapsed_hours, slicer_hours=None, shaped=None, shaped_by=
         "basis": basis,                              # file | file_and_pace | pace
         "weighted_by": by,                           # bytes | slicer | file
         "slicer_hours": round(s, 3) if s is not None else None,
-        "pace": round(pace, 2) if pace is not None else None,     # this print against the file's estimate; 1.0 is on time
+        # this print against the file's estimate; 1.0 is on time
+        "pace": round(pace, 2) if pace is not None else None,
         "settled": q >= 0.1 and basis != "file",     # False while it is mostly the file's figure
     }
 
@@ -167,13 +171,17 @@ def attach(state, printer_id, slicer_hours):
     sync = state.get("sync") if isinstance(state.get("sync"), dict) else {}
     shaped, by = None, None
     dp, p = state.get("display_progress"), state.get("progress")
-    if isinstance(dp, (int, float)) and isinstance(p, (int, float)) and abs(dp - p) > M73_DIFFERENCE:
+    if (isinstance(dp, (int, float)) and isinstance(p, (int, float))
+            and abs(dp - p) > M73_DIFFERENCE):
         shaped, by = dp, "slicer"
     if shaped is None:
-        share = file_time_share(printer_id, state.get("current_file"), sync.get("file_position"), sync.get("file_size"))
+        share = file_time_share(printer_id, state.get("current_file"), sync.get("file_position"),
+                                sync.get("file_size"))
         if share is not None:
             shaped, by = share, "file"
-    eta = estimate(state.get("progress"), state.get("print_duration_hours"), slicer_hours, shaped, by)
+    eta = estimate(
+        state.get("progress"), state.get("print_duration_hours"), slicer_hours, shaped, by
+    )
     if eta is None:
         state.pop("eta", None)
     else:

@@ -43,8 +43,10 @@ class TempFolder(unittest.TestCase):
 
 class CheckingCase(unittest.TestCase):
     def test_a_bad_value_falls_back_to_the_base_look(self):
-        lk = dv_looks.clean({"base": "workshop", "accent": "red", "text": "#00ff00", "layout": "huge",
-                             "panel_alpha": "lots", "radius": 99, "label": "  My   shop  ", "evil": "<script>"})
+        lk = dv_looks.clean({
+            "base": "workshop", "accent": "red", "text": "#00ff00", "layout": "huge",
+            "panel_alpha": "lots", "radius": 99, "label": "  My   shop  ", "evil": "<script>"
+        })
         self.assertEqual(lk["accent"], dv_looks.BUILTIN["workshop"]["accent"])
         self.assertEqual(lk["text"], "#00FF00")
         self.assertEqual(lk["layout"], "dense")
@@ -83,7 +85,9 @@ class CheckingCase(unittest.TestCase):
 
 class KeepingCase(TempFolder):
     def test_a_look_is_kept_under_a_name_from_its_label_and_can_be_replaced(self):
-        first = screen_looks.save({"base": "big", "label": "Night shift", "accent": "#FF00AA", "muted": "#222222"})
+        first = screen_looks.save({
+            "base": "big", "label": "Night shift", "accent": "#FF00AA", "muted": "#222222"
+        })
         self.assertEqual(first["id"], "night-shift")
         self.assertTrue(first["advice"])                # hard-to-read text still saves
         second = screen_looks.save({"base": "big", "label": "Night shift"})
@@ -134,19 +138,24 @@ class SendingCase(RealPrinterAPI):
         self.addCleanup(watch_only.reset)
 
     def test_send_keeps_the_look_in_the_printers_database_and_lists_it(self):
-        status, kept = self.request("/api/screen-looks/save", {"look": {"base": "big", "label": "Garage"}})
+        status, kept = self.request("/api/screen-looks/save",
+                                    {"look": {"base": "big", "label": "Garage"}})
         self.assertEqual(status, 200, kept)
-        status, sent = self.request("/api/screen-looks/send?printer=" + self.pid, {"id": kept["id"]})
+        status, sent = self.request("/api/screen-looks/send?printer=" + self.pid,
+                                    {"id": kept["id"]})
         self.assertEqual((status, sent), (200, {"sent": "garage.json"}))
-        self.assertEqual(self.fake.config_files, {})        # a stock U1 refuses uploads to its settings folder
+        # a stock U1 refuses uploads to its settings folder
+        self.assertEqual(self.fake.config_files, {})
         data = json.loads(self.fake.database["dejavu1"]["looks"]["garage.json"])
         self.assertEqual(data["label"], "Garage")
         self.assertEqual(dv_looks.clean(data)["layout"], "big")
         status, listed = self.request("/api/screen-looks/printer?printer=" + self.pid)
         self.assertEqual(listed["files"], ["garage.json"])
-        status, gone = self.request("/api/screen-looks/printer-delete?printer=" + self.pid, {"name": "garage.json"})
+        status, gone = self.request("/api/screen-looks/printer-delete?printer=" + self.pid,
+                                    {"name": "garage.json"})
         self.assertEqual(gone, {"removed": "garage.json"})
-        self.assertEqual(self.request("/api/screen-looks/printer?printer=" + self.pid)[1]["files"], [])
+        self.assertEqual(
+            self.request("/api/screen-looks/printer?printer=" + self.pid)[1]["files"], [])
 
     def test_a_look_on_an_unlocked_printer_from_an_older_copy_is_listed_and_removed(self):
         # Extended firmware or Fluidd's flag unlocks the settings folder; an older Deja Vu1 put looks there as files.
@@ -182,7 +191,10 @@ class NoPrinterCase(TempFolder):
         self.assertEqual(mock_moonraker.screen_looks_on_printer(), {"files": [], "demo": True})
 
     def test_the_screen_settings_page_shows_a_new_look_without_a_restart(self):
-        app = dv_ui.App(dv_sim.FakeClient(), dv_sim.settings.Settings(None), custom_looks=self.dir, run_async=False)
+        app = dv_ui.App(dv_sim.FakeClient(),
+                        dv_sim.settings.Settings(None),
+                        custom_looks=self.dir,
+                        run_async=False)
         self.assertNotIn("custom-garage", app.looks)
         screen_looks.save({"label": "Garage"})
         app.act("nav", "settings")
@@ -198,7 +210,9 @@ class InstallCase(unittest.TestCase):
 
     def run_for(self, platform, terminals=("ssh", "xterm"), mode="try", phone=True):
         which = lambda name: "/usr/bin/" + name if name in terminals else None
-        return on_printer.open_installer("192.168.1.60", mode, phone, platform=platform, popen=self.popen, which=which)
+        return on_printer.open_installer(
+            "192.168.1.60", mode, phone, platform=platform, popen=self.popen, which=which
+        )
 
     def test_windows_opens_a_console_window_with_the_address_and_waits_at_the_end(self):
         got = self.run_for("win32")
@@ -230,7 +244,8 @@ class InstallCase(unittest.TestCase):
         self.assertEqual((got["opened"], got["reason"]), (False, "no_window"))
         got = self.run_for("linux", terminals=())
         self.assertEqual((got["opened"], got["reason"]), (False, "no_ssh"))
-        self.assertEqual(got["command"], "python3 onprinter/install-from-computer.py 192.168.1.60 try")
+        self.assertEqual(got["command"],
+                         "python3 onprinter/install-from-computer.py 192.168.1.60 try")
         self.assertEqual(self.calls, [])
 
     def test_a_bad_address_or_mode_opens_nothing(self):
@@ -243,14 +258,17 @@ class InstallCase(unittest.TestCase):
     def test_on_the_printer_itself_there_is_nothing_to_install(self):
         with mock.patch.object(on_printer, "active", return_value=True):
             with self.assertRaises(ValueError):
-                on_printer.open_installer("192.168.1.60", "try", popen=self.popen, which=lambda n: "/x")
+                on_printer.open_installer(
+                    "192.168.1.60", "try", popen=self.popen, which=lambda n: "/x"
+                )
 
 
 class InstallRouteCase(APITestCase):
     def test_another_device_cannot_open_the_window(self):
         with mock.patch.object(dv_app.DejaVuHandler, "_this_computer", return_value=False), \
                 mock.patch.object(on_printer, "open_installer") as opened:
-            status, body = self.post("/api/on-printer/install", {"address": "192.168.1.60", "mode": "try"})
+            status, body = self.post("/api/on-printer/install",
+                                     {"address": "192.168.1.60", "mode": "try"})
             self.assertEqual(status, 403)
             self.assertTrue(body["this_computer_only"])
             opened.assert_not_called()
@@ -259,9 +277,11 @@ class InstallRouteCase(APITestCase):
             self.assertFalse(body["here"])
 
     def test_this_computer_gets_the_answer_and_a_bad_address_is_refused_in_words(self):
-        with mock.patch.object(on_printer, "open_installer", return_value={"opened": True, "command": "x"}) as opened:
-            status, body = self.post("/api/on-printer/install", {"address": "192.168.1.60", "mode": "keep",
-                                                                 "phone": False})
+        with mock.patch.object(on_printer,
+                               "open_installer",
+                               return_value={"opened": True, "command": "x"}) as opened:
+            status, body = self.post("/api/on-printer/install",
+                                     {"address": "192.168.1.60", "mode": "keep", "phone": False})
             self.assertEqual((status, body["opened"]), (200, True))
             opened.assert_called_once_with("192.168.1.60", "keep", False)
         status, body = self.post("/api/on-printer/install", {"address": "a;b", "mode": "try"})

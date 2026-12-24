@@ -124,7 +124,9 @@ def _source_for(grams, weight_source):
     return weight_source
 
 
-def add_spool(material, color_name, color_hex, grams_remaining=None, weight_source=None, brand=None):
+def add_spool(
+    material, color_name, color_hex, grams_remaining=None, weight_source=None, brand=None
+):
     """
     A spool you own. Leave the grams out when you don't know them: the spool
     is then "unknown", and nothing treats it as empty. A typed figure counts
@@ -191,7 +193,9 @@ def merge_external(source, rows):
                     existing.pop("weight_legacy", None)
                 elif (existing.get("weight_legacy") and existing.get("grams_remaining") == 0
                       and not existing.get("last_weighed_at")):
-                    existing.update(grams_remaining=None, weight_source="unknown", weight_from=source)
+                    existing.update(grams_remaining=None,
+                                    weight_source="unknown",
+                                    weight_from=source)
                     existing.pop("weight_legacy", None)
                     repaired += 1
                 updated += 1
@@ -250,11 +254,13 @@ def get_low_grams():
     """Your low-stock line in grams (0 = off)."""
     stored = storage.load_json(_SETTINGS_PATH, {})
     value = stored.get("low_grams") if isinstance(stored, dict) else None
-    return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= MAX_LOW_GRAMS else LOW_GRAMS_DEFAULT
+    return (value if isinstance(value, int) and not isinstance(value, bool)
+            and 0 <= value <= MAX_LOW_GRAMS else LOW_GRAMS_DEFAULT)
 
 
 def set_low_grams(grams):
-    if isinstance(grams, bool) or not isinstance(grams, (int, float)) or grams != grams or not 0 <= grams <= MAX_LOW_GRAMS:
+    if (isinstance(grams, bool) or not isinstance(grams, (int, float)) or grams != grams
+            or not 0 <= grams <= MAX_LOW_GRAMS):
         raise ValueError(f"The low-stock line is a weight from 0 (off) to {MAX_LOW_GRAMS} g")
     storage.save_json(_SETTINGS_PATH, {"low_grams": int(round(grams))})
     return get_low_grams()
@@ -265,17 +271,24 @@ def low_spools(line=None):
     line = get_low_grams() if line is None else line
     if not line:
         return []
-    low = [s for s in _load() if isinstance(s.get("grams_remaining"), (int, float)) and s["grams_remaining"] < line]
+    low = [
+        s for s in _load()
+        if isinstance(s.get("grams_remaining"), (int, float)) and s["grams_remaining"] < line
+    ]
     return sorted(low, key=lambda s: s["grams_remaining"])
 
 
 def _low_words(spool, before, line):
     """A sentence when this print took a spool under the line (it was at or above it before), else None."""
     after = spool.get("grams_remaining")
-    if not line or not isinstance(after, (int, float)) or not isinstance(before, (int, float)) or not after < line <= before:
+    if (not line or not isinstance(after, (int, float)) or not isinstance(before, (int, float))
+            or not after < line <= before):
         return None
-    name = " ".join(p for p in (spool.get("brand"), spool.get("material"), spool.get("color_name")) if p)
-    return f"{name} is down to about {after:g} g, under your {line} g line. Have the next roll ready."
+    name = " ".join(p for p in (spool.get("brand"), spool.get("material"), spool.get("color_name"))
+                    if p)
+    return (
+        f"{name} is down to about {after:g} g, under your {line} g line. Have the next roll ready."
+    )
 
 
 def check_job_requirements(required_filament=None):
@@ -346,14 +359,19 @@ def estimate_for_job(required, state=None):
     """
     inventory = _load()
     import tool_setup
-    assignments={h['toolhead']:h.get('spool_id') for h in tool_setup.get((state or {}).get('printer_id'))['heads']}
+    assignments = {
+        h['toolhead']: h.get('spool_id')
+        for h in tool_setup.get((state or {}).get('printer_id'))['heads']
+    }
     mapping=(state or {}).get('extruder_map') or {}
     reserved={}
     out = []
     for req in required:
         grams = float(req.get("grams") or 0.0)
         assigned=assignments.get(mapping.get(req['toolhead'],req['toolhead']))
-        spool = next((s for s in inventory if s['id']==assigned),None) if assigned else _match_spool(inventory, req.get("expected_material"), req.get("expected_color_hex"))
+        spool = (next(
+            (s for s in inventory if s['id'] == assigned), None) if assigned else _match_spool(
+                inventory, req.get("expected_material"), req.get("expected_color_hex")))
         if spool is None:
             out.append({"toolhead": req["toolhead"], "status": "no_spool", "grams_needed": grams})
             continue
@@ -370,7 +388,8 @@ def estimate_for_job(required, state=None):
             row.update(grams_remaining=None, grams_after=None, status="unknown_weight")
         else:
             left = spool["grams_remaining"] - reserved[spool['id']]
-            row.update(grams_remaining=round(spool["grams_remaining"], 1), grams_after=round(left, 1),
+            row.update(grams_remaining=round(spool["grams_remaining"], 1),
+                       grams_after=round(left, 1),
                        status="short" if left < 0 else ("low" if left < 50 else "ok"))
         out.append(row)
     return out
@@ -400,7 +419,9 @@ def record_print_start(printer_id, state):
     assigns another roll to a head before it ends.
     """
     import tool_setup
-    heads = {h["toolhead"]: (h.get("spool_id") or None) for h in tool_setup.get(printer_id)["heads"]}
+    heads = {
+        h["toolhead"]: (h.get("spool_id") or None) for h in tool_setup.get(printer_id)["heads"]
+    }
     record = {"file": state.get("current_file"), "started_at": _now(), "heads": heads,
               "extruder_map": dict(state.get("extruder_map") or {}), "changes": []}
     with _lock:
@@ -473,7 +494,8 @@ def deduct_after_print(job, printer_id=None):
         inventory = _load()
         used = job.get('toolheads_used') or []
         if len(used) > 1:
-            return None                  # no measured per-tool consumption: do not charge it all to one spool
+            # no measured per-tool consumption: do not charge it all to one spool
+            return None
         logical = used[0] if used else None
         changes = []
         if start is not None:
@@ -487,16 +509,22 @@ def deduct_after_print(job, printer_id=None):
             now_assigned = next((h.get('spool_id') for h in tool_setup.get(printer_id)['heads']
                                  if logical and h['toolhead'] == logical), None)
             if now_assigned:
-                return {"spool_id": None, "deducted": 0.0, "charged": False,
-                        "reason": f"Not charged: Deja Vu1 didn't see this print start, so it can't tell which roll "
-                                  f"{logical} had then. Weigh the spool to bring its weight up to date"}
+                return {
+                    "spool_id": None, "deducted": 0.0, "charged": False,
+                    "reason": "Not charged: Deja Vu1 didn't see this print start, so it can't tell "
+                              f"which roll {logical} had then. Weigh the spool to bring its weight "
+                              "up to date"
+                }
             assigned = None
             basis = "nearest matching spool"
         if assigned:
             spool = next((s for s in inventory if s['id'] == assigned), None)
             if spool is None:
-                return {"spool_id": assigned, "deducted": 0.0, "charged": False,
-                        "reason": "Not charged: the roll assigned when this print started has been removed"}
+                return {
+                    "spool_id": assigned, "deducted": 0.0, "charged": False,
+                    "reason": "Not charged: the roll assigned when this print started has been "
+                              "removed"
+                }
         else:
             spool = _match_spool(inventory, job.get("filament_type"), job.get("filament_color_hex"))
         if spool is None:
@@ -506,27 +534,33 @@ def deduct_after_print(job, printer_id=None):
         if spool.get("grams_remaining") is not None:
             spool["grams_remaining"] = round(max(0.0, spool["grams_remaining"] - grams), 1)
             if grams > 0:
-                spool["weight_source"] = "estimated"     # a weighed figure, less the slicer's estimate
+                # a weighed figure, less the slicer's estimate
+                spool["weight_source"] = "estimated"
         # An unknown weight stays unknown; the use is still counted for the next weighing.
         spool["used_since_weighed"] = round(spool.get("used_since_weighed", 0.0) + grams, 1)
         _save(inventory)
         data = _starts()
-        charge = {"id": f"c{int(datetime.now().timestamp() * 1000)}-{len(data['charges'])}", "at": _now(), "printer": printer_id,
-                  "file": job.get("filename"), "toolhead": head, "spool_id": spool["id"],
-                  "spool": f"{spool['material']} {spool['color_name']}", "grams": round(grams, 1),
-                  "basis": basis, "assignment_changed": changes}
+        charge = {
+            "id": f"c{int(datetime.now().timestamp() * 1000)}-{len(data['charges'])}", "at": _now(),
+            "printer": printer_id, "file": job.get("filename"), "toolhead": head,
+            "spool_id": spool["id"], "spool": f"{spool['material']} {spool['color_name']}",
+            "grams": round(grams, 1), "basis": basis, "assignment_changed": changes
+        }
         data["charges"] = (data["charges"] + [charge])[-MAX_CHARGES:]
         storage.save_json(_STARTS_PATH, data)
-    result = {"spool_id": spool["id"], "deducted": grams, "grams_remaining": spool["grams_remaining"],
-              "weight_source": spool.get("weight_source"), "charged": True, "basis": basis,
-              "charge_id": charge["id"]}
+    result = {
+        "spool_id": spool["id"], "deducted": grams, "grams_remaining": spool["grams_remaining"],
+        "weight_source": spool.get("weight_source"), "charged": True, "basis": basis,
+        "charge_id": charge["id"]
+    }
     low = _low_words(spool, before, get_low_grams())
     if low:
         result["low"] = low
     if changes:
         result["assignment_changed"] = changes
-        result["reason"] = (f"Charged to {charge['spool']}, the roll {head} had when the print started. "
-                            f"{head}'s roll was changed during the print: if that was a real swap, move the charge")
+        result["reason"] = (
+            f"Charged to {charge['spool']}, the roll {head} had when the print started. "
+            f"{head}'s roll was changed during the print: if that was a real swap, move the charge")
     return result
 
 
@@ -553,15 +587,20 @@ def move_charge(charge_id, to_spool_id):
         source = by_id.get(charge["spool_id"])
         if source is not None:
             if source.get("grams_remaining") is not None:
-                source["grams_remaining"] = round(min(MAX_GRAMS, source["grams_remaining"] + grams), 1)
-            source["used_since_weighed"] = round(max(0.0, source.get("used_since_weighed", 0.0) - grams), 1)
+                source["grams_remaining"] = round(
+                    min(MAX_GRAMS, source["grams_remaining"] + grams), 1
+                )
+            source["used_since_weighed"] = round(
+                max(0.0, source.get("used_since_weighed", 0.0) - grams), 1
+            )
         if target.get("grams_remaining") is not None:
             target["grams_remaining"] = round(max(0.0, target["grams_remaining"] - grams), 1)
             if grams > 0:
                 target["weight_source"] = "estimated"
         target["used_since_weighed"] = round(target.get("used_since_weighed", 0.0) + grams, 1)
         _save(inventory)
-        charge.update(moved_to=to_spool_id, moved_to_name=f"{target['material']} {target['color_name']}",
+        charge.update(moved_to=to_spool_id,
+                      moved_to_name=f"{target['material']} {target['color_name']}",
                       moved_at=_now())
         storage.save_json(_STARTS_PATH, data)
         return dict(charge)

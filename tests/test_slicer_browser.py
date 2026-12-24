@@ -42,8 +42,10 @@ class TestTheSlicer(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_it_walked_the_whole_journey(self):
-        for line in ("the Slicer opens", "Slice plate runs the engine and finishes", "the Preview opens with the line types",
-                     "a model opened in Files offers Open in Slicer", "the plate comes back after a reload", "390-dark: nothing scrolls sideways"):
+        for line in ("the Slicer opens", "Slice plate runs the engine and finishes",
+                     "the Preview opens with the line types",
+                     "a model opened in Files offers Open in Slicer",
+                     "the plate comes back after a reload", "390-dark: nothing scrolls sideways"):
             self.assertIn(line, self.out)
 
 

@@ -58,14 +58,18 @@ def _meta_path(printer_id, session):
 
 def begin(printer_id, filename, source):
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    session = f"{stamp}-{re.sub(r'[^A-Za-z0-9_-]', '_', filename or 'print')[:32]}-{uuid.uuid4().hex[:6]}"
+    session = (
+        f"{stamp}-{re.sub(r'[^A-Za-z0-9_-]', '_', filename or 'print')[:32]}-{uuid.uuid4().hex[:6]}"
+    )
     with _lock:
         os.makedirs(_dir(printer_id, session), exist_ok=True)
         storage.save_json(_meta_path(printer_id, session),
                           {"session": session, "filename": filename, "source": source,
                            "started_at": datetime.now().isoformat(timespec="seconds"),
                            "frames": 0, "finished": False}, indent=None)
-        _active[printer_id] = {"session": session, "last_layer": -99, "last_at": time.monotonic(), "frames": 0}
+        _active[printer_id] = {
+            "session": session, "last_layer": -99, "last_at": time.monotonic(), "frames": 0
+        }
         _prune(printer_id)
     return session
 
@@ -89,17 +93,20 @@ def resume(printer_id, filename):
                 age = (datetime.now() - datetime.fromisoformat(meta["started_at"])).total_seconds()
             except (OSError, ValueError, KeyError, TypeError):
                 continue
-            if (isinstance(meta, dict) and not meta.get("finished") and meta.get("filename") == filename
-                    and 0 <= age < RESUME_HOURS * 3600):
+            if (isinstance(meta, dict) and not meta.get("finished")
+                    and meta.get("filename") == filename and 0 <= age < RESUME_HOURS * 3600):
                 last = meta.get("last_layer")
-                _active[printer_id] = {"session": session, "last_layer": last if isinstance(last, int) else -99,
-                                       "last_at": time.monotonic(), "frames": meta.get("frames") or 0}
+                _active[printer_id] = {
+                    "session": session, "last_layer": last if isinstance(last, int) else -99,
+                    "last_at": time.monotonic(), "frames": meta.get("frames") or 0
+                }
                 return True
         return False
 
 
 def _prune(printer_id):
-    sessions = sorted(n for n in os.listdir(_dir(printer_id)) if n[:1].isdigit()) if os.path.isdir(_dir(printer_id)) else []
+    sessions = (sorted(n for n in os.listdir(_dir(printer_id))
+                       if n[:1].isdigit()) if os.path.isdir(_dir(printer_id)) else [])
     for old in sessions[:-KEEP_SESSIONS]:
         shutil.rmtree(_dir(printer_id, old), ignore_errors=True)
 
@@ -121,7 +128,8 @@ def maybe_capture(printer_id, layer, frame_bytes, extension, force=False):
         with open(os.path.join(_dir(printer_id, info["session"]), name), "wb") as fh:
             fh.write(frame_bytes)
         if isinstance(layer, int):
-            meta["last_layer"] = layer          # kept, so a restart in the middle of a print can carry on
+            # kept, so a restart in the middle of a print can carry on
+            meta["last_layer"] = layer
             info["last_layer"] = layer
         storage.save_json(meta_path, meta, indent=None)
         info["last_at"] = time.monotonic()
@@ -203,7 +211,9 @@ def _capture_camera(printer_id, layer, session, by_time=False):
                 if info["same"] == SAME_PICTURE_WARNING:
                     path = _meta_path(printer_id, session)
                     meta = storage.load_json(path, {})
-                    meta["last_error"] = "The camera keeps sending the same picture, so frames are not being kept"
+                    meta["last_error"] = (
+                        "The camera keeps sending the same picture, so frames are not being kept"
+                    )
                     storage.save_json(path, meta)
                 return
             if maybe_capture(printer_id, layer, data, "jpg", force=by_time):
@@ -284,22 +294,22 @@ def simulated_frame(state, job):
         f'<rect x="{x0:.1f}" y="{262 - (i + 1) * part_h / 6:.1f}" width="{part_w:.1f}" '
         f'height="{part_h / 12:.1f}" fill="#000" opacity="0.06"/>' for i in range(6))
     return (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">'
-        '<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">'
-        '<stop offset="0" stop-color="#1b2230"/><stop offset="1" stop-color="#0c1018"/></linearGradient></defs>'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient '
+        'id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2230"/>'
+        '<stop offset="1" stop-color="#0c1018"/></linearGradient></defs>'
         '<rect width="400" height="300" fill="url(#bg)"/>'
         '<rect x="40" y="262" width="320" height="10" rx="2" fill="#3a4454"/>'
         # The outline keeps a black part visible on the dark background.
-        f'<rect x="{x0:.1f}" y="{262 - part_h:.1f}" width="{part_w:.1f}" height="{part_h:.1f}" rx="3" fill="{colour}" stroke="#aab4c8" stroke-width="1.5"/>'
-        f'{stripes}'
-        f'<rect x="20" y="{head_y - 18:.1f}" width="360" height="6" rx="3" fill="#56627a"/>'
-        f'<rect x="{head_x - 16:.1f}" y="{head_y - 26:.1f}" width="32" height="30" rx="5" fill="#d9dee8"/>'
-        f'<polygon points="{head_x - 5:.1f},{head_y + 4:.1f} {head_x + 5:.1f},{head_y + 4:.1f} {head_x:.1f},{head_y + 12:.1f}" fill="#d9dee8"/>'
+        f'<rect x="{x0:.1f}" y="{262 - part_h:.1f}" width="{part_w:.1f}" height="{part_h:.1f}" '
+        f'rx="3" fill="{colour}" stroke="#aab4c8" stroke-width="1.5"/>{stripes}<rect x="20" '
+        f'y="{head_y - 18:.1f}" width="360" height="6" rx="3" fill="#56627a"/><rect '
+        f'x="{head_x - 16:.1f}" y="{head_y - 26:.1f}" width="32" height="30" rx="5" '
+        f'fill="#d9dee8"/><polygon points="{head_x - 5:.1f},{head_y + 4:.1f} '
+        f'{head_x + 5:.1f},{head_y + 4:.1f} {head_x:.1f},{head_y + 12:.1f}" fill="#d9dee8"/>'
         # A line down from the top edge: the page lays its own labels (the picture's kind, a button) along the top corners.
-        '<text x="14" y="46" font-family="monospace" font-size="13" fill="#ffb37a">SIMULATED FRAME</text>'
-        f'<text x="386" y="46" font-family="monospace" font-size="13" fill="#9aa6bb" text-anchor="end">layer {layer}/{total}</text>'
-        '</svg>'
-    ).encode("utf-8")
+        '<text x="14" y="46" font-family="monospace" font-size="13" fill="#ffb37a">SIMULATED '
+        'FRAME</text><text x="386" y="46" font-family="monospace" font-size="13" fill="#9aa6bb" '
+        f'text-anchor="end">layer {layer}/{total}</text></svg>').encode("utf-8")
 
 
 # -- the printer's own recordings ------------------------------------------------------------
@@ -308,8 +318,10 @@ def simulated_frame(state, job):
 
 MAX_VIDEO_BYTES = 400 * 1024 * 1024
 _VIDEO = re.compile(r"^[A-Za-z0-9 _().,+-]{1,140}\.(mp4|mkv|webm|mov|avi)$", re.I)
-VIDEO_TYPES = {"mp4": "video/mp4", "mkv": "video/x-matroska", "webm": "video/webm", "mov": "video/quicktime",
-               "avi": "video/x-msvideo"}
+VIDEO_TYPES = {
+    "mp4": "video/mp4", "mkv": "video/x-matroska", "webm": "video/webm", "mov": "video/quicktime",
+    "avi": "video/x-msvideo"
+}
 
 
 def _saved_dir(printer_id):
@@ -322,9 +334,11 @@ def saved_videos(printer_id):
         names = [n for n in os.listdir(folder) if _VIDEO.fullmatch(n) and not n.startswith(".")]
     except OSError:
         return []
-    rows = [{"name": n, "size": os.path.getsize(os.path.join(folder, n)),
-             "saved_at": datetime.fromtimestamp(os.path.getmtime(os.path.join(folder, n))).isoformat(timespec="seconds")}
-            for n in names]
+    rows = [{
+        "name": n,
+        "size": os.path.getsize(os.path.join(folder, n)), "saved_at": datetime.fromtimestamp(
+            os.path.getmtime(os.path.join(folder, n))).isoformat(timespec="seconds")
+    } for n in names]
     return sorted(rows, key=lambda r: r["saved_at"], reverse=True)
 
 
@@ -356,15 +370,19 @@ def start_keep(printer_id, root, path, copy):
         job = _keeps.get(key)
         if job and job["state"] == "running":
             return dict(job)
-        job = {"id": uuid.uuid4().hex[:8], "printer": printer_id, "root": key[1], "path": key[2], "name": name, "state": "running",
-               "bytes": 0, "total": None, "error": None, "started_at": datetime.now().isoformat(timespec="seconds"), "finished_at": None}
+        job = {
+            "id": uuid.uuid4().hex[:8], "printer": printer_id, "root": key[1], "path": key[2],
+            "name": name, "state": "running", "bytes": 0, "total": None, "error": None,
+            "started_at": datetime.now().isoformat(timespec="seconds"), "finished_at": None
+        }
         _keeps[key] = job
         if key in _keep_order:
             _keep_order.remove(key)
         _keep_order.append(key)
         while len(_keep_order) > MAX_KEEP_JOBS:
             _keeps.pop(_keep_order.pop(0), None)
-    threading.Thread(target=_run_keep, args=(key, job, copy), name="timelapse-keep", daemon=True).start()
+    threading.Thread(target=_run_keep, args=(key, job, copy), name="timelapse-keep",
+                     daemon=True).start()
     return dict(job)
 
 
@@ -404,7 +422,9 @@ def _run_keep(key, job, copy):
 def keep_jobs(printer_id):
     """The copies for one printer, newest first: running ones with their progress, and how the finished ones ended."""
     with _lock:
-        rows = [dict(_keeps[k]) for k in reversed(_keep_order) if k in _keeps and k[0] == printer_id]
+        rows = [
+            dict(_keeps[k]) for k in reversed(_keep_order) if k in _keeps and k[0] == printer_id
+        ]
     return {"jobs": rows, "saved": saved_videos(printer_id)}
 
 

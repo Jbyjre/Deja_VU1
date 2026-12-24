@@ -50,7 +50,8 @@ class TheSource(unittest.TestCase):
         main = _read("workshop.js")
         part2 = _read("workshop-part2.js")
         self.assertIn("addEventListener('dv-slicer-plate'", main)
-        self.assertIn("$('twin-plate-off').addEventListener('click', () => showSlicerPlate(null))", main)
+        self.assertIn("$('twin-plate-off').addEventListener('click', () => showSlicerPlate(null))",
+                      main)
         show = _function(part2, "showSlicerPlate")
         self.assertIn("twin.model.setSlicerPlate(twin.slicerPlate)", show)
         self.assertNotRegex(show, r"postJSON|fetch\(|runCommand")
@@ -85,7 +86,10 @@ class TheSource(unittest.TestCase):
 
     def test_the_button_to_take_it_off_is_in_the_page(self):
         page = _read("index.html")
-        self.assertTrue(re.search(r'<button type="button" class="btn small twin-plate-off" id="twin-plate-off" hidden>', page))
+        self.assertTrue(
+            re.search(
+                r'<button type="button" class="btn small twin-plate-off" id="twin-plate-off" hidden>',
+                page))
 
 
 def _browser_ready():
@@ -114,7 +118,9 @@ class TestShowOnThePrinter(unittest.TestCase):
     def test_it_ran_at_both_widths(self):
         passed = [line for line in self.out.splitlines() if line.startswith("ok")]
         self.assertGreaterEqual(len(passed), 20, self.out[-1500:])
-        self.assertTrue(any(line.startswith("ok   390:") and "draws the model" in line for line in passed), self.out[-1500:])
+        self.assertTrue(
+            any(line.startswith("ok   390:") and "draws the model" in line for line in passed),
+            self.out[-1500:])
 
 
 if __name__ == "__main__":

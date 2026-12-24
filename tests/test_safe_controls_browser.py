@@ -40,12 +40,17 @@ class TestTheSafeControls(unittest.TestCase):
 
     def test_both_computer_looks_and_the_phone_were_walked(self):
         for label in ("desktop", "dark desktop", "phone"):
-            self.assertIn(f"PASS  {label}: pressing Set bed sends exactly the suggested 63", self.out)
-            self.assertIn(f"PASS  {label}: a running print says which controls are locked", self.out)
-            self.assertIn(f"PASS  {label}: nothing was sent to the printer by showing the suggestion", self.out)
+            self.assertIn(f"PASS  {label}: pressing Set bed sends exactly the suggested 63",
+                          self.out)
+            self.assertIn(f"PASS  {label}: a running print says which controls are locked",
+                          self.out)
+            self.assertIn(
+                f"PASS  {label}: nothing was sent to the printer by showing the suggestion",
+                self.out)
 
     def test_a_print_locks_the_printers_own_buttons(self):
         self.assertIn("PASS  desktop: Motors off waits while a print runs", self.out)
 
     def test_a_paused_print_keeps_extruding_open(self):
-        self.assertIn("PASS  desktop: a paused print keeps extruding open and moving shut", self.out)
+        self.assertIn("PASS  desktop: a paused print keeps extruding open and moving shut",
+                      self.out)

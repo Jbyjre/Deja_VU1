@@ -20,10 +20,18 @@ JPEG = b"\xff\xd8 a picture \xff\xd9"
 
 
 def state(word="printing", head="T1", **more):
-    heads = {f"T{n}": {"temperature": 220.0, "target_temperature": 220.0, "swaps": 5, "swap_retries": 0, "swap_errors": 0} for n in range(4)}
-    out = {"state": word, "state_message": "", "current_file": "cup.gcode", "progress": 0.4, "active_toolhead": head,
-           "toolheads": heads, "bed_temperature": 60.0, "bed_target": 60.0, "chamber_temperature": 30.0,
-           "toolhead_position": [1.0, 2.0, 20.0], "layer": {"current": 100, "total": 250}, "problems": [], "link_lost": False}
+    heads = {
+        f"T{n}": {
+            "temperature": 220.0, "target_temperature": 220.0, "swaps": 5, "swap_retries": 0,
+            "swap_errors": 0
+        } for n in range(4)
+    }
+    out = {
+        "state": word, "state_message": "", "current_file": "cup.gcode", "progress": 0.4,
+        "active_toolhead": head, "toolheads": heads, "bed_temperature": 60.0, "bed_target": 60.0,
+        "chamber_temperature": 30.0, "toolhead_position": [1.0, 2.0, 20.0],
+        "layer": {"current": 100, "total": 250}, "problems": [], "link_lost": False
+    }
     out.update(more)
     return out
 
@@ -45,7 +53,9 @@ class Watching(unittest.TestCase):
         self.now = time.time() - 1000
         for patch in (mock.patch.object(black_box.threading, "Thread", _Now),
                       mock.patch.object(black_box.time, "time", lambda: self.now),
-                      mock.patch.object(mock_moonraker, "camera_snapshot", return_value=(JPEG, "image/jpeg"))):
+                      mock.patch.object(mock_moonraker,
+                                        "camera_snapshot",
+                                        return_value=(JPEG, "image/jpeg"))):
             patch.start()
             self.addCleanup(patch.stop)
         self.addCleanup(black_box.forget_printer, PID)
@@ -68,7 +78,8 @@ class Watching(unittest.TestCase):
         self.run_for(200)
         self.run_for(25, "error")
         rec = black_box.record(PID, self.records()[0]["id"])
-        self.assertEqual((rec["kind"], rec["head"], rec["layer"], rec["z"], rec["file"]), ("failed", "T1", 100, 20.0, "cup.gcode"))
+        self.assertEqual((rec["kind"], rec["head"], rec["layer"], rec["z"], rec["file"]),
+                         ("failed", "T1", 100, 20.0, "cup.gcode"))
         times = [f["t"] for f in rec["frames"]]
         self.assertLess(times[0], -40)
         self.assertGreater(times[-1], 15)
@@ -81,7 +92,9 @@ class Watching(unittest.TestCase):
     def test_a_pause_with_a_code_is_one_recording(self):
         self.run_for(60)
         self.run_for(2, "paused")
-        self.run_for(30, "paused", problems=[{"code": "0003-0523-0000-0004", "title": "Filament ran out"}])
+        self.run_for(30,
+                     "paused",
+                     problems=[{"code": "0003-0523-0000-0004", "title": "Filament ran out"}])
         rows = self.records()
         self.assertEqual(len(rows), 1)
         self.assertEqual((rows[0]["kind"], rows[0]["words"]), ("problem", "Filament ran out"))
@@ -101,7 +114,9 @@ class Watching(unittest.TestCase):
     def test_a_long_pause_stops_the_pictures(self):
         self.run_for(60)
         self.run_for(25, "paused")
-        with mock.patch.object(mock_moonraker, "camera_snapshot", side_effect=AssertionError("no picture is needed")) as eye:
+        with mock.patch.object(mock_moonraker,
+                               "camera_snapshot",
+                               side_effect=AssertionError("no picture is needed")) as eye:
             self.run_for(120, "paused")
             self.assertFalse(eye.called)
 
@@ -121,14 +136,16 @@ class Watching(unittest.TestCase):
 
     def test_the_module_switch_stops_it_too(self):
         real = modules.is_enabled
-        with mock.patch.object(modules, "is_enabled", lambda m: False if m == "black_box" else real(m)):
+        with mock.patch.object(modules, "is_enabled", lambda m: False
+                               if m == "black_box" else real(m)):
             self.run_for(60)
             self.run_for(25, "error")
         self.assertEqual(self.records(), [])
 
     def test_no_pictures_when_the_camera_is_switched_off(self):
         real = modules.is_enabled
-        with mock.patch.object(modules, "is_enabled", lambda m: False if m == "camera" else real(m)):
+        with mock.patch.object(modules, "is_enabled", lambda m: False
+                               if m == "camera" else real(m)):
             self.run_for(60)
             self.run_for(25, "error")
         self.assertEqual(self.records()[0]["pictures"], 0)
@@ -181,8 +198,10 @@ class TheWords(unittest.TestCase):
         self.assertIn("The bed was 12 °C below its target.", said)
 
     def test_a_head_change_just_before(self):
-        self.assertIn("changed from T0 to T1 4 s before", self.signs((-30, state(head="T0")), (-4, state()), (-1, state())))
-        self.assertNotIn("changed", self.signs((-40, state(head="T0")), (-30, state()), (-1, state())))
+        self.assertIn("changed from T0 to T1 4 s before",
+                      self.signs((-30, state(head="T0")), (-4, state()), (-1, state())))
+        self.assertNotIn("changed",
+                         self.signs((-40, state(head="T0")), (-30, state()), (-1, state())))
         self.assertIn("during a head change", self.signs((-30, state()), (-1, state(head=None))))
 
     def test_repeated_and_failed_head_changes(self):
@@ -191,7 +210,8 @@ class TheWords(unittest.TestCase):
         self.assertIn("2 repeated head changes on T3", self.signs((-30, state()), (2, after)))
 
     def test_the_link_and_the_first_layers(self):
-        said = self.signs((-30, state(link_lost=True)), (-1, state(layer={"current": 1, "total": 250})))
+        said = self.signs((-30, state(link_lost=True)),
+                          (-1, state(layer={"current": 1, "total": 250})))
         self.assertIn("connection to the printer dropped", said)
         self.assertIn("first layers", said)
 
@@ -211,7 +231,8 @@ class Example(unittest.TestCase):
         json.dumps(full)
 
     def test_never_on_a_real_printer(self):
-        with mock.patch.object(mock_moonraker, "is_real", return_value=True), self.assertRaises(ValueError):
+        with mock.patch.object(mock_moonraker, "is_real",
+                               return_value=True), self.assertRaises(ValueError):
             black_box.example(PID)
 
     def test_the_page_to_share_needs_nothing_else_and_escapes(self):

@@ -56,9 +56,14 @@ process.stdout.write(JSON.stringify(out));
 class WhenAndWhatToShow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        run = subprocess.run(
-            ["node", "-e", RUNNER, str(ROOT / "frontend" / "twin-sure.js"), str(ROOT / "frontend" / "farm-cams.js")],
-            capture_output=True, text=True, timeout=60)
+        run = subprocess.run([
+            "node", "-e", RUNNER,
+            str(ROOT / "frontend" / "twin-sure.js"),
+            str(ROOT / "frontend" / "farm-cams.js")
+        ],
+                             capture_output=True,
+                             text=True,
+                             timeout=60)
         if run.returncode != 0:
             raise AssertionError(run.stderr)
         cls.out = json.loads(run.stdout)
@@ -105,7 +110,9 @@ class WhenAndWhatToShow(unittest.TestCase):
     def test_a_failure_uses_the_servers_words_and_never_invents_a_cause(self):
         self.assertEqual(self.out["failure"], [
             "Live pictures come from a real printer.", "This printer is not connected.",
-            "The camera is switched off in Settings.", "The camera did not answer.", "The camera did not answer."])
+            "The camera is switched off in Settings.", "The camera did not answer.",
+            "The camera did not answer."
+        ])
 
 
 class TheCardsAndTheirFiles(unittest.TestCase):
@@ -115,8 +122,10 @@ class TheCardsAndTheirFiles(unittest.TestCase):
     def test_the_script_and_style_load_after_the_ones_they_use(self):
         page = self.text("frontend", "index.html")
         scripts = re.findall(r'<script src="([^"]+)"', page)
-        for before, after in (("twin-sure.js", "farm-cams.js"), ("farm.js", "farm-cams.js"), ("farm-cams.js", "guide.js")):
-            self.assertLess(scripts.index(before), scripts.index(after), f"{before} must load before {after}")
+        for before, after in (("twin-sure.js", "farm-cams.js"), ("farm.js", "farm-cams.js"),
+                              ("farm-cams.js", "guide.js")):
+            self.assertLess(scripts.index(before), scripts.index(after),
+                            f"{before} must load before {after}")
         styles = re.findall(r'<link rel="stylesheet" href="([^"]+)"', page)
         self.assertEqual(styles.index("farm-cams.css"), styles.index("farm.css") + 1)
 
@@ -137,7 +146,8 @@ class TheCardsAndTheirFiles(unittest.TestCase):
 
     def test_the_layout_choice_is_a_labelled_group_of_buttons_with_a_remembered_state(self):
         page = self.text("frontend", "index.html")
-        self.assertIn('id="fc-layout" role="group" aria-label="How the printers are laid out"', page)
+        self.assertIn('id="fc-layout" role="group" aria-label="How the printers are laid out"',
+                      page)
         script = self.text("frontend", "farm-cams.js")
         self.assertIn("dejavu1.fleet.layout", script)
         self.assertIn("dejavu1.fleet.pictures", script)

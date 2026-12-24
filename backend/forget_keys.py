@@ -41,7 +41,8 @@ import storage
 
 MAX_FILE_BYTES = 2 * 1024 * 1024          # settings files are small; big ones are caches and models
 MAX_FILES = 5000
-SKIP_DIRS = set(backup._EXCLUDED) | {"engine", "slicer-presets", "library", "timelapse", "thumbnails"}
+SKIP_DIRS = set(
+    backup._EXCLUDED) | {"engine", "slicer-presets", "library", "timelapse", "thumbnails"}
 # Files whose whole content is a secret or a hash of one: their earlier copy is deleted, not cleaned.
 VAULT_FILES = ("ai_keys.json", "paired_devices.json")
 
@@ -50,10 +51,14 @@ def _files(root):
     """Every settings file and every earlier copy of one in the data folder (hidden copies included)."""
     found = []
     for folder, dirs, names in os.walk(root, followlinks=False):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".") and not (Path(folder) / d).is_symlink()]
+        dirs[:] = [
+            d for d in dirs
+            if d not in SKIP_DIRS and not d.startswith(".") and not (Path(folder) / d).is_symlink()
+        ]
         for name in sorted(names):
             path = Path(folder) / name
-            if path.is_symlink() or not (name.endswith(".json") or (name.startswith(".") and name.endswith(".json.prev"))):
+            if (path.is_symlink() or not (name.endswith(".json") or
+                                          (name.startswith(".") and name.endswith(".json.prev")))):
                 continue
             found.append(path)
             if len(found) >= MAX_FILES:
@@ -72,7 +77,8 @@ def _wipe_file(path, root):
     removed = []
     cleaned = backup._clean(data, path.relative_to(root).as_posix(), removed, paths=False)
     if removed:
-        storage._write_atomic(str(path), json.dumps(cleaned, indent=2))      # not save_json: it would copy the old file aside
+        # not save_json: it would copy the old file aside
+        storage._write_atomic(str(path), json.dumps(cleaned, indent=2))
     return removed
 
 
@@ -81,13 +87,17 @@ def forget_all():
     root = Path(storage.DATA_DIR)
     ai = []
     with ai_providers._lock:
-        stored = [pid for pid, entry in ai_providers._load().items() if isinstance(entry, dict) and entry]
-    from ai_assistant import forget as forget_ai                         # also forgets its tested models and picks another AI
+        stored = [
+            pid for pid, entry in ai_providers._load().items() if isinstance(entry, dict) and entry
+        ]
+    # also forgets its tested models and picks another AI
+    from ai_assistant import forget as forget_ai
     for pid in stored:
         try:
             forget_ai(pid)
             ai.append(ai_providers.provider(pid)["name"])
-        except Exception:                                                # an unknown name in an old file: the sweep below blanks it
+        # an unknown name in an old file: the sweep below blanks it
+        except Exception:
             continue
     try:
         if ai_signin.status_chatgpt().get("signed_in"):
@@ -108,14 +118,16 @@ def forget_all():
                 files.append(label)
             if not path.name.startswith(".") and label == "fleet.json":
                 printers += sum(1 for r in removed if r.endswith("api_key"))
-    for name in VAULT_FILES:                                             # nothing in their earlier copy is worth keeping
+    # nothing in their earlier copy is worth keeping
+    for name in VAULT_FILES:
         try:
             os.remove(storage.prev_path(str(root / name)))
         except OSError:
             pass
     ai_vault.forget_cache()
     try:
-        fleet.sync_real_printers()                                       # links that held a key are rebuilt without it
+        # links that held a key are rebuilt without it
+        fleet.sync_real_printers()
     except Exception:
         pass
     return {"ai": ai, "devices": devices, "fields": fields, "files": files, "printers": printers,

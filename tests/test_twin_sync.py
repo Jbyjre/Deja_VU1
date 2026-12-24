@@ -97,8 +97,16 @@ class TwinFollowsTheGcode(unittest.TestCase):
     def setUpClass(cls):
         text = sample_files.build("two_benchies_two_colours.gcode").decode("utf-8")
         cls.preview = print_preview.build(text)
-        result = subprocess.run(["node", "-e", RUNNER, str(ROOT / "frontend/twin3d-part1.js"), str(ROOT / "frontend/twin3d.js")], input=json.dumps(cls.preview),
-                                capture_output=True, text=True, timeout=60, check=True)
+        result = subprocess.run([
+            "node", "-e", RUNNER,
+            str(ROOT / "frontend/twin3d-part1.js"),
+            str(ROOT / "frontend/twin3d.js")
+        ],
+                                input=json.dumps(cls.preview),
+                                capture_output=True,
+                                text=True,
+                                timeout=60,
+                                check=True)
         cls.out = json.loads(result.stdout)
 
     def test_the_timeline_covers_the_whole_file(self):
@@ -126,7 +134,8 @@ class TwinFollowsTheGcode(unittest.TestCase):
 
     def test_progress_alone_places_it_on_the_simulated_printer(self):
         self.assertAlmostEqual(self.out["fromProgress"], self.out["atHalf"], delta=0.01)
-        for said, drawn in self.out["layers"]:          # within one layer: the file lifts the nozzle as it travels
+        # within one layer: the file lifts the nozzle as it travels
+        for said, drawn in self.out["layers"]:
             self.assertLessEqual(abs(said - drawn), 2, self.out["layers"])
 
     def test_another_file_is_not_followed(self):
@@ -141,9 +150,11 @@ class TwinFollowsTheGcode(unittest.TestCase):
 
 class TimelineFromOtherSlicers(unittest.TestCase):
     def test_cura_walls_and_skin_are_drawn(self):
-        text = "\n".join([";FLAVOR:Marlin", "G90", "M82", "G1 Z0.2 F600", ";TYPE:WALL-OUTER",
-                          "G1 X10 Y10 F3000", "G1 X20 Y10 E1", "G1 X20 Y20 E2", ";TYPE:SKIN", "G1 X10 Y20 E3",
-                          ";TYPE:FILL", "G1 X15 Y15 E4"])
+        text = "\n".join([
+            ";FLAVOR:Marlin", "G90", "M82", "G1 Z0.2 F600", ";TYPE:WALL-OUTER", "G1 X10 Y10 F3000",
+            "G1 X20 Y10 E1", "G1 X20 Y20 E2", ";TYPE:SKIN", "G1 X10 Y20 E3", ";TYPE:FILL",
+            "G1 X15 Y15 E4"
+        ])
         out = print_preview.build(text)
         self.assertEqual(len(out["tools"]["T0"]["walls"]), 1)
         self.assertEqual(len(out["tools"]["T0"]["fill"]), 1)

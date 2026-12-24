@@ -47,28 +47,37 @@ def slab_box(x, y, w, slabs):
             a, b = base + i, base + (i + 1) % 4
             tris += [(a, b, b + 4, code(state)), (a, b + 4, a + 4, code(state))]
     first, last = 0, len(verts) - 4
-    tris += [(first, first + 2, first + 1, code(slabs[0][2])), (first, first + 3, first + 2, code(slabs[0][2]))]
-    tris += [(last, last + 1, last + 2, code(slabs[-1][2])), (last, last + 2, last + 3, code(slabs[-1][2]))]
+    tris += [(first, first + 2, first + 1, code(slabs[0][2])),
+             (first, first + 3, first + 2, code(slabs[0][2]))]
+    tris += [(last, last + 1, last + 2, code(slabs[-1][2])),
+             (last, last + 2, last + 3, code(slabs[-1][2]))]
     return verts, tris
 
 
 def mesh_xml(verts, tris):
     v = "".join(f'<vertex x="{a}" y="{b}" z="{c}"/>' for a, b, c in verts)
-    t = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"' + (f' paint_color="{p}"' if p else "") + "/>" for a, b, c, p in tris)
+    t = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"' + (f' paint_color="{p}"' if p else "")
+                + "/>" for a, b, c, p in tris)
     return f"<mesh><vertices>{v}</vertices><triangles>{t}</triangles></mesh>"
 
 
-def project(objects, n_colours, types=None, plates=1, config_extra=None, ranges=None, components=False):
+def project(
+    objects, n_colours, types=None, plates=1, config_extra=None, ranges=None, components=False
+):
     """
     An Orca-family project. objects: [{"id", "name", "extruder", "slabs", "x", "z_lift", "printable", "parts"}].
     With components=True each object is a component file with its parts (a part: {"id", "extruder", "slabs", "subtype"}).
     """
-    config = {"printer_model": "Bambu Lab X1 Carbon", "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",
-              "print_settings_id": "0.20mm Standard @BBL X1C", "layer_height": "0.2", "top_shell_layers": "4",
-              "bottom_shell_layers": "3", "nozzle_diameter": ["0.4"], "filament_colour": COLOURS[:n_colours],
-              "filament_type": types or ["PLA"] * n_colours,
-              "filament_settings_id": [f"Generic PLA {i}" for i in range(n_colours)],
-              "support_filament": "0", "wipe_tower_filament": "0", "printable_area": ["0x0", "256x0", "256x256", "0x256"]}
+    config = {
+        "printer_model": "Bambu Lab X1 Carbon",
+        "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",
+        "print_settings_id": "0.20mm Standard @BBL X1C", "layer_height": "0.2",
+        "top_shell_layers": "4", "bottom_shell_layers": "3", "nozzle_diameter": ["0.4"],
+        "filament_colour": COLOURS[:n_colours], "filament_type": types or ["PLA"] * n_colours,
+        "filament_settings_id": [f"Generic PLA {i}" for i in range(n_colours)
+                                 ], "support_filament": "0", "wipe_tower_filament": "0",
+        "printable_area": ["0x0", "256x0", "256x256", "0x256"]
+    }
     config.update(config_extra or {})
     resources, items, settings, parts_files = [], [], [], {}
     for o in objects:
@@ -79,24 +88,36 @@ def project(objects, n_colours, types=None, plates=1, config_extra=None, ranges=
             for p in o["parts"]:
                 verts, tris = slab_box(0, 0, 10, p["slabs"])
                 body.append(f'<object id="{p["id"]}" type="model">{mesh_xml(verts, tris)}</object>')
-                comps.append(f'<component p:path="/3D/Objects/object_{o["id"]}.model" objectid="{p["id"]}"/>')
+                comps.append(
+                    f'<component p:path="/3D/Objects/object_{o["id"]}.model" objectid="{p["id"]}"/>'
+                )
             parts_files[f'3D/Objects/object_{o["id"]}.model'] = (
-                f'<?xml version="1.0"?><model unit="millimeter" xmlns="{NS}"><resources>{"".join(body)}</resources>'
-                '<build/></model>')
-            resources.append(f'<object id="{o["id"]}" type="model"><components>{"".join(comps)}</components></object>')
+                '<?xml version="1.0"?><model unit="millimeter" '
+                f'xmlns="{NS}"><resources>{"".join(body)}</resources><build/></model>')
+            resources.append(
+                f'<object id="{o["id"]}" '
+                f'type="model"><components>{"".join(comps)}</components></object>'
+            )
             part_cfg = "".join(f'<part id="{p["id"]}" subtype="{p.get("subtype", "normal_part")}">'
-                               f'<metadata key="extruder" value="{p.get("extruder", 0)}"/></part>' for p in o["parts"])
+                               f'<metadata key="extruder" value="{p.get("extruder", 0)}"/></part>'
+                               for p in o["parts"])
         else:
             verts, tris = slab_box(0, 0, 10, o["slabs"])
-            resources.append(f'<object id="{o["id"]}" type="model">{mesh_xml(verts, tris)}</object>')
+            resources.append(
+                f'<object id="{o["id"]}" type="model">{mesh_xml(verts, tris)}</object>')
             part_cfg = f'<part id="{o["id"]}" subtype="normal_part"><metadata key="extruder" value="0"/></part>'
         printable = "" if o.get("printable", True) else ' printable="0"'
-        items.append(f'<item objectid="{o["id"]}" transform="1 0 0 0 1 0 0 0 1 {o.get("x", 0)} 50 {lift}"{printable}/>')
-        settings.append(f'<object id="{o["id"]}"><metadata key="name" value="{o["name"]}"/>'
-                        f'<metadata key="extruder" value="{o.get("extruder", 1)}"/>{part_cfg}</object>')
-    model = (f'<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xmlns="{NS}" xmlns:p="{PROD}">'
-             '<metadata name="Application">BambuStudio-02.03.00.70</metadata>'
-             f'<resources>{"".join(resources)}</resources><build>{"".join(items)}</build></model>')
+        items.append(
+            f'<item objectid="{o["id"]}" transform="1 0 0 0 1 0 0 0 1 {o.get("x", 0)} 50 '
+            f'{lift}"{printable}/>'
+        )
+        settings.append(
+            f'<object id="{o["id"]}"><metadata key="name" value="{o["name"]}"/>'
+            f'<metadata key="extruder" value="{o.get("extruder", 1)}"/>{part_cfg}</object>')
+    model = (
+        f'<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xmlns="{NS}" '
+        f'xmlns:p="{PROD}"><metadata name="Application">BambuStudio-02.03.00.70</metadata>'
+        f'<resources>{"".join(resources)}</resources><build>{"".join(items)}</build></model>')
     plate = '<plate><metadata key="plater_id" value="1"/></plate>' * plates
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
@@ -104,7 +125,8 @@ def project(objects, n_colours, types=None, plates=1, config_extra=None, ranges=
         for name, body in parts_files.items():
             z.writestr(name, body)
         z.writestr("Metadata/project_settings.config", json.dumps(config))
-        z.writestr("Metadata/model_settings.config", f'<?xml version="1.0"?><config>{"".join(settings)}{plate}</config>')
+        z.writestr("Metadata/model_settings.config",
+                   f'<?xml version="1.0"?><config>{"".join(settings)}{plate}</config>')
         if ranges:
             z.writestr("Metadata/layer_config_ranges.xml", ranges)
     return buf.getvalue()
@@ -134,8 +156,11 @@ class TestWhereColoursAre(unittest.TestCase):
         self.assertEqual(margin, {"below": 1.2, "above": round(3 * 0.2 + 0.2, 3), "layer": 0.2})
         colours = layout["objects"][0]["colours"]
         self.assertEqual(colours[1], [0.0, round(10 + margin["above"], 3)])
-        self.assertEqual(colours[3], [round(20 - margin["below"], 3), round(30 + margin["above"], 3)])
-        self.assertEqual(colours[5], [round(40 - margin["below"], 3), 50.0])           # kept inside the object
+        self.assertEqual(colours[3],
+                         [round(20 - margin["below"], 3),
+                          round(30 + margin["above"], 3)])
+        # kept inside the object
+        self.assertEqual(colours[5], [round(40 - margin["below"], 3), 50.0])
         self.assertEqual(layout["top"], 50.0)
         self.assertEqual(layout["everywhere"], [])
 
@@ -147,8 +172,10 @@ class TestWhereColoursAre(unittest.TestCase):
         self.assertEqual(sunk["colours"][1][0], 0.0)
 
     def test_support_and_tower_filaments_count_at_every_height(self):
-        layout = colour_split.read_layout(project([banded(states=(0, 2, 3))], 5,
-                                                  config_extra={"support_filament": "4", "wipe_tower_filament": "5"}))
+        layout = colour_split.read_layout(
+            project([banded(states=(0, 2, 3))],
+                    5,
+                    config_extra={"support_filament": "4", "wipe_tower_filament": "5"}))
         self.assertEqual(layout["everywhere"], [4, 5])
         heights = colour_split.colour_heights(layout)
         self.assertEqual(heights[4], [0.0, 30.0])
@@ -159,18 +186,22 @@ class TestWhereColoursAre(unittest.TestCase):
             {"id": "3", "extruder": 0, "slabs": [(20, 40, 0)]},
             {"id": "4", "extruder": 6, "slabs": [(30, 60, 0)], "subtype": "modifier_part"},
             {"id": "5", "extruder": 7, "slabs": [(0, 80, 0)], "subtype": "negative_volume"}])
-        ranges = ('<objects><object id="2"><range min_z="5" max_z="8"><option opt_key="extruder">3</option>'
-                  '</range></object></objects>')
+        ranges = (
+            '<objects><object id="2"><range min_z="5" max_z="8"><option '
+            'opt_key="extruder">3</option></range></object></objects>')
         layout = colour_split.read_layout(project([obj], 7, components=True, ranges=ranges))
         row = layout["objects"][0]
-        self.assertEqual(row["z"], [0.0, 40.0])                                         # the modifier and the negative part don't count
+        # the modifier and the negative part don't count
+        self.assertEqual(row["z"], [0.0, 40.0])
         self.assertEqual(sorted(row["colours"]), [1, 2, 3, 6])
-        self.assertEqual(row["colours"][6][1], 40.0)                                    # a modifier is cut at the object
+        # a modifier is cut at the object
+        self.assertEqual(row["colours"][6][1], 40.0)
         self.assertNotIn(7, row["colours"])
         self.assertEqual(row["colours"][3], [round(5 - 1.2, 3), round(8 + 0.8, 3)])
 
     def test_switched_off_items_are_left_out(self):
-        layout = colour_split.read_layout(project([banded(), banded("Spare", "2", x=60, printable=False)], 5))
+        layout = colour_split.read_layout(
+            project([banded(), banded("Spare", "2", x=60, printable=False)], 5))
         self.assertEqual([o["id"] for o in layout["objects"]], ["1"])
 
     def test_refusals_say_why(self):
@@ -189,11 +220,14 @@ class TestHandSwaps(unittest.TestCase):
         self.assertEqual(len(plan["heads"]), 4)
         self.assertEqual(plan["heads"][0]["filaments"], [1, 5])
         self.assertEqual(plan["heads"][1]["filaments"], [2, 6])
-        self.assertEqual([p["z"] for p in plan["pauses"]], [20.8])                      # both swaps wait for one stop
-        self.assertEqual([s["in_name"] for s in plan["pauses"][0]["swaps"]], ["green PLA", "yellow PLA"])
+        # both swaps wait for one stop
+        self.assertEqual([p["z"] for p in plan["pauses"]], [20.8])
+        self.assertEqual([s["in_name"] for s in plan["pauses"][0]["swaps"]],
+                         ["green PLA", "yellow PLA"])
         self.assertEqual(plan["leads"], {0: 1, 1: 2, 2: 3, 3: 4})
         self.assertEqual(plan["handled"], [5, 6])
-        self.assertEqual(plan["sentences"][0], "Pause 1 at 20.8 mm: take white PLA out of head 1 and load green PLA.")
+        self.assertEqual(plan["sentences"][0],
+                         "Pause 1 at 20.8 mm: take white PLA out of head 1 and load green PLA.")
 
     def test_two_swaps_that_can_wait_for_each_other_share_one_pause(self):
         two = [banded(states=(0, 2, 2, 5, 5)), banded("B", "2", x=60, states=(3, 4, 4, 6, 6), **{})]
@@ -210,32 +244,40 @@ class TestHandSwaps(unittest.TestCase):
             o["extruder"] = i + 1
         plan = colour_split.plan_swaps(colour_split.read_layout(project(objs, 5)))
         self.assertFalse(plan["possible"])
-        self.assertEqual(plan["reason"], "From 0 to 10 mm the model uses 5 colours at the same height, more than the 4 "
-                                         "heads, so a pause can't help there.")
+        self.assertEqual(
+            plan["reason"],
+            "From 0 to 10 mm the model uses 5 colours at the same height, more than the 4 "
+            "heads, so a pause can't help there.")
 
     def test_a_different_material_never_follows_on_the_same_head(self):
-        layout = colour_split.read_layout(project([banded()], 5, types=["PLA", "PLA", "PLA", "PLA", "PETG"]))
+        layout = colour_split.read_layout(
+            project([banded()], 5, types=["PLA", "PLA", "PLA", "PLA", "PETG"]))
         plan = colour_split.plan_swaps(layout)
         self.assertFalse(plan["possible"])
         self.assertIn("different materials", plan["reason"])
 
     def test_four_colours_need_no_swap(self):
-        plan = colour_split.plan_swaps(colour_split.read_layout(project([banded(states=(0, 2, 3, 4))], 4)))
+        plan = colour_split.plan_swaps(
+            colour_split.read_layout(project([banded(states=(0, 2, 3, 4))], 4)))
         self.assertFalse(plan["possible"])
 
     def test_the_copy_takes_the_first_colour_on_each_head_and_carries_its_plan(self):
         data, report = colour_split.make_swaps(project([banded(states=(0, 2, 3, 4, 5, 6))], 6))
         self.assertEqual([h["colour"] for h in report["heads"]], COLOURS[:4])
-        self.assertEqual(report["warnings"], [])                                        # no "prints as" for colours swapped in
+        # no "prints as" for colours swapped in
+        self.assertEqual(report["warnings"], [])
         self.assertTrue(report["converted"])
         stored = colour_split.stored_plan(data)
         self.assertEqual([p["z"] for p in stored["pauses"]], [20.8])
-        self.assertEqual(stored["pauses"][0]["swaps"][1], {"head": 1, "out_name": "red PLA", "in_name": "yellow PLA"})
-        config = json.loads(zipfile.ZipFile(io.BytesIO(data)).read("Metadata/project_settings.config"))
+        self.assertEqual(stored["pauses"][0]["swaps"][1],
+                         {"head": 1, "out_name": "red PLA", "in_name": "yellow PLA"})
+        config = json.loads(
+            zipfile.ZipFile(io.BytesIO(data)).read("Metadata/project_settings.config"))
         self.assertEqual(config["filament_colour"], COLOURS[:4])
         self.assertIn("Snapmaker U1", config["printer_settings_id"])
         # The heights are the same in the copy (the plate layout moves things sideways only).
-        before = colour_split.read_layout(project([banded(states=(0, 2, 3, 4, 5, 6))], 6))["objects"][0]["z"]
+        before = colour_split.read_layout(project([banded(states=(0, 2, 3, 4, 5, 6))],
+                                                  6))["objects"][0]["z"]
         self.assertEqual(colour_split.read_layout(data)["objects"][0]["z"], before)
 
     def test_the_sample_benchy_has_a_plan(self):
@@ -246,12 +288,17 @@ class TestHandSwaps(unittest.TestCase):
 
 
 class TestPausesInTheGcode(unittest.TestCase):
-    PLAN = {"pauses": [{"z": 10.8, "swaps": [{"head": 0, "out_name": "white PLA", "in_name": "green PLA"}]},
-                       {"z": 20.8, "swaps": [{"head": 1, "out_name": "red PLA", "in_name": "yellow PLA"}]}]}
+    PLAN = {
+        "pauses": [
+            {"z": 10.8, "swaps": [{"head": 0, "out_name": "white PLA", "in_name": "green PLA"}]},
+            {"z": 20.8, "swaps": [{"head": 1, "out_name": "red PLA", "in_name": "yellow PLA"}]},
+        ]
+    }
 
     def test_each_pause_goes_before_the_first_layer_cut_above_its_height(self):
         text, added = colour_split.add_pauses(layered_gcode(), self.PLAN)
-        self.assertEqual([a["layer"] for a in added], [55, 105])          # layer 54 (10.6 to 10.8) is cut at 10.7, 55 at 10.9
+        # layer 54 (10.6 to 10.8) is cut at 10.7, 55 at 10.9
+        self.assertEqual([a["layer"] for a in added], [55, 105])
         lines = text.split("\n")
         i = lines.index("PAUSE")
         self.assertTrue(lines[i - 1].startswith(colour_split.SWAP_MARK))
@@ -275,9 +322,13 @@ class TestPausesInTheGcode(unittest.TestCase):
         text, _ = colour_split.add_pauses(layered_gcode(), self.PLAN)
         summary = print_preview.build(text)["colour"]
         self.assertEqual(summary["pauses"][0]["swap"], "head 1: green PLA in place of white PLA")
-        self.assertEqual(colour_runs.words(summary)[0], "The file contains PAUSE after layer 54, put there by Deja Vu1 "
-                                                        "for a hand swap (head 1: green PLA in place of white PLA).")
-        plain = print_preview.build(layered_gcode().replace(";LAYER_CHANGE\n;Z:11\n", "PAUSE\n;LAYER_CHANGE\n;Z:11\n", 1))
+        self.assertEqual(
+            colour_runs.words(summary)[0],
+            "The file contains PAUSE after layer 54, put there by Deja Vu1 "
+            "for a hand swap (head 1: green PLA in place of white PLA).")
+        plain = print_preview.build(
+            layered_gcode().replace(";LAYER_CHANGE\n;Z:11\n", "PAUSE\n;LAYER_CHANGE\n;Z:11\n", 1)
+        )
         self.assertNotIn("swap", plain["colour"]["pauses"][0])
 
     def test_a_damaged_plan_is_refused_and_none_is_none(self):
@@ -287,7 +338,8 @@ class TestPausesInTheGcode(unittest.TestCase):
             z.writestr(colour_split.PLAN_PART, "{not json")
         with self.assertRaises(colour_split.SplitError):
             colour_split.stored_plan(buf.getvalue())
-        for bad in ({"pauses": []}, {"pauses": [{"z": -1, "swaps": [{"head": 0}]}]}, {"pauses": [{"z": 5, "swaps": [{"head": 9}]}]}):
+        for bad in ({"pauses": []}, {"pauses": [{"z": -1, "swaps": [{"head": 0}]}]},
+                    {"pauses": [{"z": 5, "swaps": [{"head": 9}]}]}):
             buf = io.BytesIO()
             with zipfile.ZipFile(buf, "w") as z:
                 z.writestr(colour_split.PLAN_PART, json.dumps(bad))
@@ -319,9 +371,15 @@ class TestJobs(unittest.TestCase):
         seen = set()
         for data, report in made:
             model = zipfile.ZipFile(io.BytesIO(data)).read("3D/3dmodel.model").decode()
-            on = [m.group(1) for m in re.finditer(r'<item objectid="(\d+)"(?![^>]*printable="0")[^>]*>', model)]
-            self.assertEqual(sorted(on), sorted(o for o in ("1", "2", "3") if any(
-                n in report["job"]["objects"] for n in {"1": ["Cat"], "2": ["Dog"], "3": ["Owl"]}[o])))
+            on = [
+                m.group(1)
+                for m in re.finditer(r'<item objectid="(\d+)"(?![^>]*printable="0")[^>]*>', model)
+            ]
+            self.assertEqual(
+                sorted(on),
+                sorted(o for o in ("1", "2", "3")
+                       if any(n in report["job"]["objects"]
+                              for n in {"1": ["Cat"], "2": ["Dog"], "3": ["Owl"]}[o])))
             seen |= set(on)
             self.assertEqual(report["warnings"], [])
             self.assertEqual([h["colour"] for h in report["heads"]][:len(report["job"]["colours"])],
@@ -333,8 +391,11 @@ class TestJobs(unittest.TestCase):
         many = colour_split.plan_jobs(colour_split.read_layout(project([banded()], 5)))
         self.assertFalse(many["possible"])
         self.assertIn("Tower uses more than 4 colours by itself", many["reason"])
-        one = colour_split.plan_jobs(colour_split.read_layout(project([banded(states=(0, 2))], 5, config_extra={
-            "support_filament": "3", "wipe_tower_filament": "4"})))
+        one = colour_split.plan_jobs(
+            colour_split.read_layout(
+                project([banded(states=(0, 2))],
+                        5,
+                        config_extra={"support_filament": "3", "wipe_tower_filament": "4"})))
         self.assertIn("one object", one["reason"])
 
     def test_the_search_finds_the_minimum_and_many_objects_are_grouped_greedily(self):
@@ -386,7 +447,8 @@ class TestRoutes(FeatureAPI):
 
 class TestASliceAddsThePauses(SlicerBridgeTest):
     def four_heads(self):
-        return slicer_bridge.add_profile("U1 four heads", self.machine, self.process, [self.filament] * 4)["id"]
+        return slicer_bridge.add_profile("U1 four heads", self.machine, self.process,
+                                         [self.filament] * 4)["id"]
 
     def test_the_saved_gcode_has_the_pauses_and_the_note_says_so(self):
         self.configure()

@@ -160,13 +160,17 @@ class SlicerBridgeTest(unittest.TestCase):
             fh.write(FAKE_ORCA.format(python=sys.executable))
         os.chmod(self.orca, os.stat(self.orca).st_mode | stat.S_IEXEC)
         self.args_file = os.path.join(self.tmp, "args.json")
-        os.environ.update(FAKE_ORCA_MODE="ok", FAKE_ORCA_ARGS=self.args_file,
-                          FAKE_ORCA_GCODE=sample_files.build("calibration_cube_20mm.gcode").decode())
+        os.environ.update(
+            FAKE_ORCA_MODE="ok",
+            FAKE_ORCA_ARGS=self.args_file,
+            FAKE_ORCA_GCODE=sample_files.build("calibration_cube_20mm.gcode").decode())
         os.environ.pop(slicer_bridge.ENV_PATH, None)
         self.machine = _preset(self.tmp, "Snapmaker U1 (0.4 nozzle)", "machine")
         self.process = _preset(self.tmp, "0.20mm Standard", "process")
         self.filament = _preset(self.tmp, "Generic PLA", "filament")
-        file_library.save("spur_gear_24t.stl", sample_files.build("spur_gear_24t.stl"), origin="sample")
+        file_library.save("spur_gear_24t.stl",
+                          sample_files.build("spur_gear_24t.stl"),
+                          origin="sample")
 
     def tearDown(self):
         for key in ("FAKE_ORCA_MODE", "FAKE_ORCA_ARGS", "FAKE_ORCA_GCODE", slicer_bridge.ENV_PATH):
@@ -176,7 +180,9 @@ class SlicerBridgeTest(unittest.TestCase):
         print_queue.reset()
 
     def configure(self, timeout=None):
-        slicer_bridge.save_settings({"slicer_path": self.orca, **({"timeout_s": timeout} if timeout else {})})
+        slicer_bridge.save_settings({
+            "slicer_path": self.orca, **({"timeout_s": timeout} if timeout else {})
+        })
         return slicer_bridge.add_profile("U1 standard", self.machine, self.process, [self.filament])
 
     def library_names(self):
@@ -209,7 +215,8 @@ class TestSettings(SlicerBridgeTest):
     def test_environment_variable_wins_and_skips_the_name_rule(self):
         os.environ[slicer_bridge.ENV_PATH] = self.orca
         s = slicer_bridge.public_settings()
-        self.assertEqual((s["slicer_path"], s["path_source"], s["problem"]), (self.orca, "environment", None))
+        self.assertEqual((s["slicer_path"], s["path_source"], s["problem"]),
+                         (self.orca, "environment", None))
 
     def test_check_reads_the_version(self):
         self.configure()
@@ -229,14 +236,18 @@ class TestSettings(SlicerBridgeTest):
 class TestTheEngineRunsBelowNormalPriority(unittest.TestCase):
     """The engine takes every core while it slices; at normal priority the dashboard stopped answering (22 November 2026)."""
 
-    @unittest.skipUnless(os.name == "posix" and hasattr(os, "setpriority"), "nice values exist on Linux and macOS")
+    @unittest.skipUnless(os.name == "posix" and hasattr(os, "setpriority"), "nice values exist on "
+                                                                            "Linux and macOS")
     def test_the_program_it_starts_is_niced(self):
-        code, out, _err = slicer_bridge._run(
-            [sys.executable, "-c", "import os, time; time.sleep(0.6); print(os.getpriority(os.PRIO_PROCESS, 0))"], 20)
+        code, out, _err = slicer_bridge._run([
+            sys.executable, "-c",
+            "import os, time; time.sleep(0.6); print(os.getpriority(os.PRIO_PROCESS, 0))"
+        ], 20)
         self.assertEqual(code, 0)
         self.assertGreaterEqual(int(out.decode().strip()), slicer_bridge._NICE)
 
-    @unittest.skipUnless(os.name == "posix" and hasattr(os, "setpriority"), "nice values exist on Linux and macOS")
+    @unittest.skipUnless(os.name == "posix" and hasattr(os, "setpriority"), "nice values exist on "
+                                                                            "Linux and macOS")
     def test_a_priority_that_cannot_be_changed_never_stops_a_slice(self):
         with unittest.mock.patch.object(os, "setpriority", side_effect=PermissionError("no")):
             code, out, _err = slicer_bridge._run([sys.executable, "-c", "print('ok')"], 20)
@@ -258,7 +269,8 @@ class TestTheEngineRunsBelowNormalPriority(unittest.TestCase):
         with unittest.mock.patch.object(slicer_bridge.os, "name", "nt"), \
                 unittest.mock.patch.object(slicer_bridge.subprocess, "Popen", popen):
             slicer_bridge._run(["engine.exe", "--help"], 5)
-        self.assertTrue(seen["creationflags"] & 0x00004000)               # BELOW_NORMAL_PRIORITY_CLASS
+        # BELOW_NORMAL_PRIORITY_CLASS
+        self.assertTrue(seen["creationflags"] & 0x00004000)
 
 
 class TestWindowsConsoleBuild(SlicerBridgeTest):
@@ -274,7 +286,8 @@ class TestWindowsConsoleBuild(SlicerBridgeTest):
         with unittest.mock.patch.object(slicer_bridge.platform, "system", return_value="Windows"):
             result = slicer_bridge.check()
         self.assertTrue(result["ok"], result)
-        self.assertEqual((result["app"], result["version"], result["checked_by"]), ("OrcaSlicer", "2.4.2", "settings file"))
+        self.assertEqual((result["app"], result["version"], result["checked_by"]),
+                         ("OrcaSlicer", "2.4.2", "settings file"))
         self.assertIn("console window", result["detail"])
         self.assertEqual(result["support"]["level"], "untested")
         self.assertFalse(result["capabilities"]["per_tool_heights"])
@@ -286,7 +299,8 @@ class TestWindowsConsoleBuild(SlicerBridgeTest):
         slicer_bridge.save_settings({"slicer_path": named})
         os.environ["FAKE_ORCA_MODE"] = "windows_console"
         result = slicer_bridge.check()
-        self.assertEqual((result["ok"], result["app"], result["version"]), (True, "Snapmaker_Orca", "2.4.2"))
+        self.assertEqual((result["ok"], result["app"], result["version"]),
+                         (True, "Snapmaker_Orca", "2.4.2"))
         self.assertIn("Snapmaker_Orca", result["support"]["title"])
 
     def test_the_engine_is_then_used_to_slice_like_any_other(self):
@@ -327,7 +341,8 @@ class TestReceiptsSurviveARestart(SlicerBridgeTest):
         before = slicer_bridge.export(failed["id"])
         self.restart()
         again = slicer_bridge.get_job(failed["id"])
-        self.assertEqual((again["status"], again["cause"]["code"]), ("failed", failed["cause"]["code"]))
+        self.assertEqual((again["status"], again["cause"]["code"]),
+                         ("failed", failed["cause"]["code"]))
         after = slicer_bridge.export(failed["id"])
         self.assertEqual(after["outcome"]["cause"], before["outcome"]["cause"])
         self.assertEqual(after["run"], before["run"])
@@ -339,13 +354,17 @@ class TestReceiptsSurviveARestart(SlicerBridgeTest):
         self.restart()
         again = slicer_bridge.get_job(done["id"])
         self.assertEqual(again["status"], "done")
-        self.assertEqual([f["name"] for f in again["report"]["files"]], [f["name"] for f in done["report"]["files"]])
+        self.assertEqual([f["name"] for f in again["report"]["files"]],
+                         [f["name"] for f in done["report"]["files"]])
 
     def test_a_slice_that_was_running_when_the_program_stopped_is_marked_interrupted(self):
         self.configure()
-        job = {"id": "interrupt", "model": "spur_gear_24t.stl", "profile": "U1 standard", "profile_id": "p1",
-               "printer_id": mock_moonraker.selected_printer_id(), "status": "running", "step": "Slicing",
-               "created_at": "2026-11-07T10:00:00", "error": None, "report": None, "queued": None, "stage": None}
+        job = {
+            "id": "interrupt", "model": "spur_gear_24t.stl", "profile": "U1 standard",
+            "profile_id": "p1", "printer_id": mock_moonraker.selected_printer_id(),
+            "status": "running", "step": "Slicing", "created_at": "2026-11-07T10:00:00",
+            "error": None, "report": None, "queued": None, "stage": None
+        }
         with slicer_bridge._lock:
             slicer_bridge._jobs[job["id"]] = job
             slicer_bridge._traces[job["id"]] = {"stage": "slice"}
@@ -353,7 +372,8 @@ class TestReceiptsSurviveARestart(SlicerBridgeTest):
             slicer_bridge._persist_locked()
         self.restart()
         again = slicer_bridge.get_job("interrupt")
-        self.assertEqual((again["status"], again["interrupted"], again["cause"]["code"]), ("failed", True, "interrupted"))
+        self.assertEqual((again["status"], again["interrupted"], again["cause"]["code"]),
+                         ("failed", True, "interrupted"))
         self.assertIn("did not finish", again["error"])
         self.assertEqual(again["stage"], "slice")
         self.assertFalse(slicer_bridge.any_active())
@@ -381,7 +401,9 @@ class TestReceiptsSurviveARestart(SlicerBridgeTest):
         with slicer_bridge._lock:
             for n in range(25):
                 jid = f"job{n:02d}"
-                slicer_bridge._jobs[jid] = {"id": jid, "model": "m.stl", "status": "done", "printer_id": "p"}
+                slicer_bridge._jobs[jid] = {
+                    "id": jid, "model": "m.stl", "status": "done", "printer_id": "p"
+                }
                 slicer_bridge._order.append(jid)
             slicer_bridge._persist_locked()
         self.restart()
@@ -403,14 +425,16 @@ class TestFindSlicers(SlicerBridgeTest):
     def test_finds_programs_and_skips_installers_projects_and_archives(self):
         appimage = self.place("Downloads", "OrcaSlicer_Linux_V2.3.0.AppImage", executable=False)
         opt = self.place("opt", "Snapmaker_Orca", "bin", "snapmaker-orca")
-        for skipped in ("OrcaSlicer_Linux_V2.3.0.zip", "OrcaSlicer_Installer", "orca_benchy.stl", ".orca-hidden"):
+        for skipped in ("OrcaSlicer_Linux_V2.3.0.zip", "OrcaSlicer_Installer", "orca_benchy.stl",
+                        ".orca-hidden"):
             self.place("Downloads", skipped)
         self.place("Downloads", "orca-notes", executable=False)          # not a program
         places = [(os.path.join(self.tmp, "places", "Downloads"), "Downloads"),
                   (os.path.join(self.tmp, "places", "opt"), "/opt"),
                   (os.path.join(self.tmp, "places", "missing"), "nowhere")]
         found = slicer_bridge.find_slicers(places)["found"]
-        self.assertEqual([f["path"] for f in found], [opt, appimage])   # runnable Snapmaker Orca first
+        # runnable Snapmaker Orca first
+        self.assertEqual([f["path"] for f in found], [opt, appimage])
         self.assertEqual(found[0]["name"], "Snapmaker Orca")
         self.assertTrue(found[0]["runnable"])
         self.assertFalse(found[1]["runnable"])
@@ -420,14 +444,16 @@ class TestFindSlicers(SlicerBridgeTest):
         orca = self.place("Applications", "OrcaSlicer", "orca-slicer")
         os.symlink(orca, os.path.join(self.tmp, "places", "Applications", "orca-link"))
         slicer_bridge.save_settings({"slicer_path": orca})
-        found = slicer_bridge.find_slicers([(os.path.join(self.tmp, "places", "Applications"), "Applications")])["found"]
+        found = slicer_bridge.find_slicers([(os.path.join(self.tmp, "places", "Applications"),
+                                             "Applications")])["found"]
         self.assertEqual(len(found), 1)
         self.assertTrue(found[0]["in_use"])
 
     def test_the_answer_is_capped(self):
         for i in range(slicer_bridge.MAX_FOUND + 5):
             self.place("Downloads", f"orca-slicer-{i}")
-        found = slicer_bridge.find_slicers([(os.path.join(self.tmp, "places", "Downloads"), "Downloads")])["found"]
+        found = slicer_bridge.find_slicers([(os.path.join(self.tmp, "places",
+                                                          "Downloads"), "Downloads")])["found"]
         self.assertEqual(len(found), slicer_bridge.MAX_FOUND)
 
 
@@ -435,11 +461,13 @@ class TestFindSlicers(SlicerBridgeTest):
         # 24 November 2026: an owner with Snapmaker Orca in Windows' per-person programs folder was still asked to install it
         mine = self.place("Programs", "Snapmaker Orca", "snapmaker-orca")
         self.place("Downloads", "OrcaSlicer_Linux_V2.3.0.AppImage")
-        places = [(os.path.join(self.tmp, "places", "Downloads"), "Downloads"), (os.path.join(self.tmp, "places", "Programs"), "your programs")]
+        places = [(os.path.join(self.tmp, "places", "Downloads"), "Downloads"),
+                  (os.path.join(self.tmp, "places", "Programs"), "your programs")]
         with patch("slicer_bridge_part1._search_places", return_value=places), \
                 patch.object(slicer_bridge.engine_installer, "managed_program", return_value=None), patch("shutil.which", return_value=None):
             self.assertEqual(slicer_bridge.slicer_path(), (mine, "detected"))
-            self.assertEqual(slicer_bridge.own_engine(), {"path": mine, "source": "detected", "name": "Snapmaker Orca"})
+            self.assertEqual(slicer_bridge.own_engine(),
+                             {"path": mine, "source": "detected", "name": "Snapmaker Orca"})
 
     def test_the_look_through_folders_is_kept_for_a_while(self):
         places = [(os.path.join(self.tmp, "places", "Downloads"), "Downloads")]
@@ -465,7 +493,8 @@ class TestFindSlicers(SlicerBridgeTest):
                 return real()
             with patch.object(slicer_bridge_part1, "_found", dict(slicer_bridge_part1._found, at=-1e9)), \
                     patch.object(slicer_bridge_part1, "_look_again", slow_look):
-                self.assertEqual(slicer_bridge.found_elsewhere(), "")        # the old answer, without waiting
+                # the old answer, without waiting
+                self.assertEqual(slicer_bridge.found_elsewhere(), "")
                 gate.set()
                 for _ in range(100):
                     if slicer_bridge_part1._found["path"] == later:
@@ -474,7 +503,8 @@ class TestFindSlicers(SlicerBridgeTest):
                 self.assertEqual(slicer_bridge.found_elsewhere(), later)
 
     def test_the_engine_deja_vu1_installed_is_not_called_your_own(self):
-        with patch.object(slicer_bridge.engine_installer, "managed_program", return_value=self.orca):
+        with patch.object(slicer_bridge.engine_installer, "managed_program",
+                          return_value=self.orca):
             self.assertEqual(slicer_bridge.slicer_path(), (self.orca, "managed"))
             self.assertIsNone(slicer_bridge.own_engine())
 
@@ -506,7 +536,8 @@ class TestProfiles(SlicerBridgeTest):
 
     def test_first_profile_becomes_default_and_removal_moves_it(self):
         a = self.configure()
-        b = slicer_bridge.add_profile("Fine", self.machine, self.process, [self.filament, self.filament])
+        b = slicer_bridge.add_profile("Fine", self.machine, self.process,
+                                      [self.filament, self.filament])
         self.assertEqual(slicer_bridge.get_settings()["default_profile"], a["id"])
         slicer_bridge.remove_profile(a["id"])
         self.assertEqual(slicer_bridge.get_settings()["default_profile"], b["id"])
@@ -549,7 +580,8 @@ class TestSlicing(SlicerBridgeTest):
         return ctx.exception.report
 
     def test_orca_error_code_is_put_into_words(self):
-        report = self.assertFailsWithoutAFile("config_error", "couldn't load one of the preset files")
+        report = self.assertFailsWithoutAFile("config_error",
+                                              "couldn't load one of the preset files")
         self.assertEqual(report["orca_result"]["return_code"], -5)
         self.assertIn("can not resolve preset", report["error_tail"])
 
@@ -567,10 +599,12 @@ class TestSlicing(SlicerBridgeTest):
     def test_a_crash_without_result_json_still_explains(self):
         self.assertFailsWithoutAFile("crash_no_result", "exited with code 3: Segmentation fault")
 
-    def test_a_slicing_error_without_result_json_is_still_orcas_minus_100_with_the_reason_not_the_exit_line(self):
+    def test_a_slicing_error_without_result_json_is_still_orcas_minus_100_with_the_reason_not_the_exit_line(
+            self):
         report = self.assertFailsWithoutAFile(
             "slicing_error_no_result",
-            r"Orca hit an error while slicing \(Orca's code -100\)\. It printed: .*Empty layers detected between 4\.2 and 4\.4")
+            r"Orca hit an error while slicing \(Orca's code -100\)\. It printed: .*Empty layers detected between 4\.2 and 4\.4"
+        )
         self.assertIsNone(report["orca_result"])
         self.assertEqual(report["exit_code"], 156)
         job = slicer_bridge.wait(slicer_bridge.start_job("spur_gear_24t.stl")["id"])
@@ -579,7 +613,8 @@ class TestSlicing(SlicerBridgeTest):
         self.assertNotIn("found error", job["cause"]["evidence"])
         self.assertTrue(any("slices on screen" in f for f in job["cause"]["fixes"]))
 
-    def test_a_failed_slice_hands_the_engines_whole_output_to_tester_mode_and_does_not_keep_it(self):
+    def test_a_failed_slice_hands_the_engines_whole_output_to_tester_mode_and_does_not_keep_it(
+            self):
         import modules
         import tester
         import tester_report
@@ -594,7 +629,9 @@ class TestSlicing(SlicerBridgeTest):
         # The job reads "failed" a moment before the slicing thread hands the engine's output to Tester mode, so wait for the event.
         event = None
         for _ in range(200):
-            event = next((e for e in tester_report.iter_events(tester.event_files()) if e["k"] == "slice"), None)
+            event = next(
+                (e for e in tester_report.iter_events(tester.event_files()) if e["k"] == "slice"),
+                None)
             if event:
                 break
             time.sleep(0.05)
@@ -603,11 +640,13 @@ class TestSlicing(SlicerBridgeTest):
         self.assertEqual(event["exit"], 156)
         self.assertIn("Empty layers detected between 4.2 and 4.4", event["stdout"])
         self.assertIn("Slic3r::CLI::run found error, exit", event["stdout"])
-        self.assertNotIn("192.168.1.50", event["stdout"])                      # masked like every other string
+        # masked like every other string
+        self.assertNotIn("192.168.1.50", event["stdout"])
         self.assertIn("<ip>", event["stdout"])
         self.assertIn("(Orca's code -100)", event["why"])
         self.assertTrue(event["report"].startswith('{"outcome"'), event["report"][:80])
-        self.assertNotIn("engine_output", slicer_bridge._traces.get(job["id"], {}))      # not held in memory afterwards
+        # not held in memory afterwards
+        self.assertNotIn("engine_output", slicer_bridge._traces.get(job["id"], {}))
 
     def test_success_but_no_gcode(self):
         self.assertFailsWithoutAFile("no_output", "wrote no G-code")
@@ -666,12 +705,15 @@ class TestJobs(SlicerBridgeTest):
     def test_slice_and_queue(self):
         self.configure()
         done = []
-        job = slicer_bridge.start_job("spur_gear_24t.stl", queue_to="u1-garage", on_done=done.append)
+        job = slicer_bridge.start_job("spur_gear_24t.stl",
+                                      queue_to="u1-garage",
+                                      on_done=done.append)
         job = slicer_bridge.wait(job["id"])
         self.assertEqual(job["status"], "queued", job)
         queued = print_queue.get("u1-garage")["items"]
         self.assertEqual([i["filename"] for i in queued], ["spur_gear_24t.gcode"])
-        self.assertEqual(queued[0]["status"], "queued")     # queued, not started: the gate comes later
+        # queued, not started: the gate comes later
+        self.assertEqual(queued[0]["status"], "queued")
         self.assertEqual(mock_moonraker.printer_ids()[2], "u1-garage")
         time.sleep(0.1)
         self.assertEqual(done[0]["status"], "queued")
@@ -688,7 +730,8 @@ class TestJobs(SlicerBridgeTest):
         self.configure()
         os.environ['FAKE_ORCA_GCODE']+='\nG90\nM83\nG1 X290 Y0 Z0.2 E5\n'
         with unittest.mock.patch.object(print_queue,'add',wraps=print_queue.add) as add:
-            job=slicer_bridge.wait(slicer_bridge.start_job('spur_gear_24t.stl',queue_to='u1-garage')['id'])
+            job = slicer_bridge.wait(
+                slicer_bridge.start_job('spur_gear_24t.stl', queue_to='u1-garage')['id'])
         self.assertEqual(job['status'], 'failed')
         self.assertIn('Pre-flight blocked', job['error'])
         self.assertEqual(job['report']['files'][0]['preflight'], 'blocked')
@@ -696,7 +739,9 @@ class TestJobs(SlicerBridgeTest):
 
     def test_missing_engine_estimates_remain_unknown(self):
         profile=self.configure()
-        os.environ['FAKE_ORCA_GCODE']='\n'.join(line for line in os.environ['FAKE_ORCA_GCODE'].splitlines() if not line.lstrip().startswith(';'))
+        os.environ['FAKE_ORCA_GCODE'] = '\n'.join(
+            line for line in os.environ['FAKE_ORCA_GCODE'].splitlines()
+            if not line.lstrip().startswith(';'))
         report=slicer_bridge.slice_model('spur_gear_24t.stl',profile['id'])
         self.assertIsNone(report['files'][0]['filament_grams'])
         self.assertIsNone(report['files'][0]['estimated_hours'])
@@ -723,14 +768,16 @@ class TestAutoDetect(unittest.TestCase):
              patch.object(slicer_bridge.shutil, 'which', return_value='/opt/orca-slicer'), \
              patch.object(slicer_bridge.os.path, 'isfile', return_value=True), \
              patch.object(slicer_bridge.os, 'access', return_value=True):
-            self.assertEqual(slicer_bridge.slicer_path({'slicer_path': ''}), ('/opt/orca-slicer', 'detected'))
+            self.assertEqual(slicer_bridge.slicer_path({'slicer_path': ''}),
+                             ('/opt/orca-slicer', 'detected'))
 
 
 class TestSliceCancellation(SlicerBridgeTest):
     def test_running_engine_is_stopped_and_never_queued(self):
         self.configure()
         os.environ['FAKE_ORCA_MODE'] = 'hang'
-        job=slicer_bridge.start_job('spur_gear_24t.stl',queue_to=mock_moonraker.selected_printer_id())
+        job = slicer_bridge.start_job('spur_gear_24t.stl',
+                                      queue_to=mock_moonraker.selected_printer_id())
         end=time.time()+5
         while not os.path.exists(self.args_file) and time.time() < end:
             time.sleep(0.02)
@@ -786,7 +833,8 @@ class TestWhyItFailed(SlicerBridgeTest):
         self.assertNotIn("no output", result["error"])
         self.assertEqual((result["exit_code"], result["cause"]["code"]), (127, "missing_library"))
         self.assertEqual(result["cause"]["command"], "sudo apt-get install libwebkit2gtk-4.1-0")
-        self.assertEqual(slicer_bridge.public_settings()["last_check"]["cause"]["code"], "missing_library")
+        self.assertEqual(slicer_bridge.public_settings()["last_check"]["cause"]["code"],
+                         "missing_library")
 
     def test_a_check_of_a_program_that_is_not_orca_still_says_so_and_gives_a_way_on(self):
         self.configure()
@@ -872,15 +920,18 @@ class TestWhyItFailed(SlicerBridgeTest):
         self.assertEqual(report["host"]["os"], platform.system())
         self.assertEqual(report["mode"]["where"], "local Deja Vu1 server")
         self.assertFalse(report["mode"]["printer_is_real"])
-        self.assertEqual((report["engine"]["app"], report["engine"]["version"]), ("OrcaSlicer", "2.3.2"))
+        self.assertEqual((report["engine"]["app"], report["engine"]["version"]),
+                         ("OrcaSlicer", "2.3.2"))
         self.assertTrue(report["engine"]["last_check"]["ok"])
         self.assertEqual(report["profile"]["name"], "U1 standard")
         self.assertEqual(report["profile"]["machine_preset"], "Snapmaker U1 (0.4 nozzle).json")
         self.assertEqual(report["profile"]["filament_presets"], ["Generic PLA.json"])
-        self.assertEqual((report["input"]["name"], report["input"]["kind"]), ("spur_gear_24t.stl", "stl"))
+        self.assertEqual((report["input"]["name"], report["input"]["kind"]),
+                         ("spur_gear_24t.stl", "stl"))
         self.assertGreater(report["input"]["bytes"], 0)
         self.assertEqual(len(report["input"]["sha256"]), 16)
-        self.assertEqual(report["stage"], {"reached": "slice", "label": "Slicing", "failed_here": True})
+        self.assertEqual(report["stage"],
+                         {"reached": "slice", "label": "Slicing", "failed_here": True})
         self.assertEqual(report["run"]["exit_code"], 127)
         self.assertIn("cannot open shared object file", report["run"]["stderr"]["text"])
         self.assertEqual(report["run"]["command"][0], "orca-slicer")
@@ -904,12 +955,14 @@ class TestWhyItFailed(SlicerBridgeTest):
         self.assertIn("Open the Slicer", job["cause"]["fixes"][0])
 
     def test_the_report_names_what_came_out_when_the_engine_wrote_nothing_useful(self):
-        for mode, status in (("no_output", "no_plate_files"), ("empty", "empty"), ("nothing_printable", "no_layers")):
+        for mode, status in (("no_output", "no_plate_files"), ("empty", "empty"),
+                             ("nothing_printable", "no_layers")):
             with self.subTest(mode=mode):
                 slicer_bridge.reset()
                 job = self.fail_a_job(mode)
                 report = slicer_bridge.export(job["id"])
-                self.assertEqual((report["output"]["status"], report["stage"]["reached"]), (status, "output"))
+                self.assertEqual((report["output"]["status"], report["stage"]["reached"]),
+                                 (status, "output"))
                 self.assertEqual(report["run"]["exit_code"], 0)
                 self.assertTrue(report["outcome"]["cause"]["fixes"])
 
@@ -917,7 +970,8 @@ class TestWhyItFailed(SlicerBridgeTest):
         job = self.fail_a_job("ok")
         report = slicer_bridge.export(job["id"])
         self.assertEqual(job["status"], "done")
-        self.assertEqual((report["stage"]["reached"], report["stage"]["failed_here"]), ("done", False))
+        self.assertEqual((report["stage"]["reached"], report["stage"]["failed_here"]),
+                         ("done", False))
         self.assertEqual(report["output"]["status"], "ok")
         self.assertEqual(report["output"]["saved"], [f["name"] for f in job["report"]["files"]])
         self.assertEqual(report["output"]["plates"][0]["file"], "plate_1.gcode")
@@ -930,7 +984,8 @@ class TestWhyItFailed(SlicerBridgeTest):
 
         def watched(job_id, **fields):
             if fields.get("status") in ("done", "queued", "failed", "cancelled"):
-                seen.append((fields["status"], fields.get("stage"), bool(fields.get("finished_at"))))
+                seen.append(
+                    (fields["status"], fields.get("stage"), bool(fields.get("finished_at"))))
             update(job_id, **fields)
         with unittest.mock.patch.object(slicer_bridge, "_job_update", watched):
             self.fail_a_job("missing_library")
@@ -983,7 +1038,12 @@ class TestWhyItFailed(SlicerBridgeTest):
 class TestProjectsFromOtherSlicers(SlicerBridgeTest):
     def setUp(self):
         super().setUp()
-        self.project = plate_project.save({"objects": [{"name": "spur_gear_24t.stl", "tool": 0, "transform": [1, 0, 0, 0, 1, 0, 0, 0, 1, 135, 135, 0]}]})["name"]
+        self.project = plate_project.save({
+            "objects": [{
+                "name": "spur_gear_24t.stl", "tool": 0,
+                "transform": [1, 0, 0, 0, 1, 0, 0, 0, 1, 135, 135, 0]
+            }]
+        })["name"]
 
     def test_a_project_the_engine_calls_too_new_is_tried_once_more_with_its_own_switch(self):
         # Read from the engine's source and reproduced on a real slice: the engine's command line refuses a 3MF its own window saved
@@ -995,7 +1055,8 @@ class TestProjectsFromOtherSlicers(SlicerBridgeTest):
         with open(self.args_file) as fh:
             self.assertIn("--allow-newer-file", json.load(fh))
         self.assertIn("--allow-newer-file", job["report"]["command"])
-        self.assertTrue(any("--allow-newer-file" in note for note in job["report"]["input_notes"]), job["report"]["input_notes"])
+        self.assertTrue(any("--allow-newer-file" in note for note in job["report"]["input_notes"]),
+                        job["report"]["input_notes"])
 
     def test_an_engine_that_does_not_know_the_switch_keeps_the_first_refusal(self):
         self.configure()
@@ -1015,22 +1076,31 @@ class TestProjectsFromOtherSlicers(SlicerBridgeTest):
             self.assertNotIn("--allow-newer-file", json.load(fh))
 
     def test_nothing_inside_the_plate_says_which_object_reaches_out_and_by_how_much(self):
-        self.machine = _preset(self.tmp, "Snapmaker U1 (0.4 nozzle)", "machine", printable_height="270.05",
+        self.machine = _preset(self.tmp,
+                               "Snapmaker U1 (0.4 nozzle)",
+                               "machine",
+                               printable_height="270.05",
                                printable_area=["0.5x1", "270.5x1", "270.5x271", "0.5x271"])
         self.configure()
         file_library.save("far.stl", sample_files.dock_bracket_stl(), origin="sample")
-        plate = plate_project.save({"objects": [{"name": "far.stl", "tool": 0, "transform": [1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 20, 0]}]})
+        plate = plate_project.save({
+            "objects": [{
+                "name": "far.stl", "tool": 0, "transform": [1, 0, 0, 0, 1, 0, 0, 0, 1, 400, 20, 0]
+            }]
+        })
         os.environ["FAKE_ORCA_MODE"] = "nothing_inside"
         job = slicer_bridge.wait(slicer_bridge.start_job(plate["name"])["id"])
         self.assertEqual(job["status"], "failed")
-        self.assertRegex(job["error"], r"far\.stl reaches [\d.]+ mm past the right edge of the plate")
+        self.assertRegex(job["error"],
+                         r"far\.stl reaches [\d.]+ mm past the right edge of the plate")
         self.assertIn("past the right edge", job["cause"]["detail"])
         self.assertNotIn("add a model", job["error"].lower())
         self.assertNotIn("exclude triangles", job["error"])
         self.assertEqual(job["cause"]["code"], "orca_-50")
 
     def test_nothing_inside_without_a_measurement_is_still_not_blamed_on_an_empty_plate(self):
-        self.configure()                                              # this preset lists no plate size, so there is nothing to measure
+        # this preset lists no plate size, so there is nothing to measure
+        self.configure()
         os.environ["FAKE_ORCA_MODE"] = "nothing_inside"
         job = slicer_bridge.wait(slicer_bridge.start_job(self.project)["id"])
         self.assertEqual(job["status"], "failed")
@@ -1052,8 +1122,10 @@ class TestEngineSupportAndChanges(SlicerBridgeTest):
         self.configure()
         result = slicer_bridge.check()
         self.assertEqual(result["support"]["level"], "untested")
-        self.assertIn("OrcaSlicer 2.3.2. Its recorded runs are at 2.4.2", result["support"]["title"])
-        self.assertEqual(slicer_bridge.public_settings()["last_check"]["support"]["level"], "untested")
+        self.assertIn("OrcaSlicer 2.3.2. Its recorded runs are at 2.4.2",
+                      result["support"]["title"])
+        self.assertEqual(slicer_bridge.public_settings()["last_check"]["support"]["level"],
+                         "untested")
 
     def test_a_failed_check_carries_no_support_claim(self):
         self.configure()

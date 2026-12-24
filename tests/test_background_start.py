@@ -29,20 +29,27 @@ class BackgroundStart(unittest.TestCase):
         self.start.DATA_DIR = tempfile.mkdtemp()
         self.start.START_WAIT = 2
         self.answers = iter([None, None, "0.14.0", "0.14.0", "0.14.0"])
-        self.patches = [mock.patch.object(self.start, "already_running", side_effect=lambda: next(self.answers, "0.14.0")),
-                        mock.patch.object(self.start, "show_ready"), mock.patch.object(self.start, "open_when_ready"),
-                        mock.patch.object(self.start.time, "sleep"),
-                        # The real one makes this test process's own output go through a thread.
-                        mock.patch.object(self.start, "quiet_console"),
-                        mock.patch.dict(os.environ, {"DEJAVU_NO_REGISTER": "1"})]
+        self.patches = [
+            mock.patch.object(self.start,
+                              "already_running",
+                              side_effect=lambda: next(self.answers, "0.14.0")),
+            mock.patch.object(self.start, "show_ready"),
+            mock.patch.object(self.start, "open_when_ready"),
+            mock.patch.object(self.start.time, "sleep"),
+            # The real one makes this test process's own output go through a thread.
+            mock.patch.object(self.start, "quiet_console"),
+            mock.patch.dict(os.environ, {"DEJAVU_NO_REGISTER": "1"})
+        ]
         for p in self.patches:
             p.start()
             self.addCleanup(p.stop)
 
     def run_it(self, os_name):
-        with mock.patch.object(self.start.subprocess, "Popen") as popen, mock.patch.object(self.start.os, "name", os_name), \
-                mock.patch.object(self.start.sys, "argv", ["start.py", "--background"]), \
-                mock.patch.dict(os.environ, {"DEJAVU_NO_BROWSER": "1", "DEJAVU_NO_REGISTER": "1"}):
+        with mock.patch.object(self.start.subprocess, "Popen") as popen, mock.patch.object(
+            self.start.os, "name", os_name
+        ), mock.patch.object(self.start.sys, "argv", ["start.py", "--background"]), mock.patch.dict(
+            os.environ, {"DEJAVU_NO_BROWSER": "1", "DEJAVU_NO_REGISTER": "1"}
+        ):
             code = self.start.start_in_background()
         return code, popen
 
@@ -51,8 +58,10 @@ class BackgroundStart(unittest.TestCase):
         self.assertEqual(code, 0)
         args, kwargs = popen.call_args
         self.assertTrue(args[0][-2].endswith("start.py"))
-        self.assertEqual(args[0][-1], "--foreground")          # the launcher itself, in its own session
-        self.assertTrue(kwargs["start_new_session"])         # closing Terminal sends no hang-up to it
+        # the launcher itself, in its own session
+        self.assertEqual(args[0][-1], "--foreground")
+        # closing Terminal sends no hang-up to it
+        self.assertTrue(kwargs["start_new_session"])
         self.assertEqual(kwargs["env"]["DEJAVU_NO_BROWSER"], "1")
         self.assertEqual(kwargs["stdin"], self.start.subprocess.DEVNULL)
 
@@ -113,24 +122,28 @@ class BackgroundStart(unittest.TestCase):
         said = []
 
         def popen(command, **kwargs):
-            kwargs["stdout"].write("  Deja Vu1 couldn't start: port 8000 is already in use by another program.\n".encode())
+            kwargs["stdout"].write(
+                "  Deja Vu1 couldn't start: port 8000 is already in use by another program.\n".
+                encode())
             kwargs["stdout"].flush()
             return mock.Mock(poll=mock.Mock(return_value=helper_exit))
 
         self.answers = iter([])
         self.start.START_WAIT = 30
         self.start.HELPER_QUIT_GRACE = 0
-        with mock.patch.object(self.start, "already_running", return_value=None), \
-                mock.patch.object(self.start, "say", side_effect=said.append), \
-                mock.patch.object(self.start.subprocess, "Popen", side_effect=popen), \
-                mock.patch.object(self.start.time, "monotonic", side_effect=iter([i * 0.5 for i in range(400)])):
+        with mock.patch.object(self.start, "already_running", return_value=None), mock.patch.object(
+            self.start, "say", side_effect=said.append
+        ), mock.patch.object(self.start.subprocess, "Popen", side_effect=popen), mock.patch.object(
+            self.start.time, "monotonic", side_effect=iter([i * 0.5 for i in range(400)])
+        ):
             code = self.start.start_in_background()
         return code, " ".join(said)
 
     def test_a_server_that_cannot_start_says_why_at_once_instead_of_after_90_seconds(self):
         code, said = self.run_failing_start(helper_exit=0)
         self.assertEqual(code, 1)
-        self.assertIn("port 8000 is already in use", said)          # the reason the server wrote, shown in the window
+        # the reason the server wrote, shown in the window
+        self.assertIn("port 8000 is already in use", said)
         self.assertNotIn("didn't answer within", said)
 
     def test_a_helper_that_is_still_running_keeps_the_old_wait_and_message(self):

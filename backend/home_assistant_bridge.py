@@ -95,8 +95,9 @@ def _put_state(base_url, token, entity_id, state, attributes):
                            headers={"Authorization": f"Bearer {token}"})
     if result.get("status") == 401:
         # homeassistant/components/api: only an administrator's token may set states.
-        result["error"] = ("Home Assistant refused the token (401) - it must be a long-lived access token "
-                           "made by an administrator (Profile > Security)")
+        result["error"] = (
+            "Home Assistant refused the token (401) - it must be a long-lived access token "
+            "made by an administrator (Profile > Security)")
     result.pop("body", None)
     return result
 
@@ -124,21 +125,34 @@ def _sensors_from_state(state, prefix, extras=None):
     elapsed = state.get("print_duration_hours") or 0.0
     eta = state.get("eta") if isinstance(state.get("eta"), dict) else {}
     if isinstance(eta.get("remaining_hours"), (int, float)):
-        remaining = eta["remaining_hours"]                       # print_eta.py: the one estimate every screen shares
+        # print_eta.py: the one estimate every screen shares
+        remaining = eta["remaining_hours"]
     else:
         remaining = (elapsed / progress - elapsed) if 0 < progress < 1 else 0.0
     layer = state.get("layer") or {}
     sensors = {
         f"{prefix}_state": s(state["state"], "printer state", icon="mdi:printer-3d"),
         f"{prefix}_state_message": s(state.get("state_message") or "", "status message"),
-        f"{prefix}_progress": s(round(progress * 100, 1), "print progress", "%", icon="mdi:progress-clock"),
-        f"{prefix}_current_file": s(state["current_file"] or "none", "current file", icon="mdi:file"),
+        f"{prefix}_progress": s(
+            round(progress * 100, 1), "print progress", "%", icon="mdi:progress-clock"
+        ),
+        f"{prefix}_current_file": s(
+            state["current_file"] or "none", "current file", icon="mdi:file"
+        ),
         f"{prefix}_active_toolhead": s(state["active_toolhead"] or "none", "active toolhead"),
-        f"{prefix}_print_duration": s(round(elapsed * 60, 1), "print time so far", "min", "duration"),
-        f"{prefix}_time_remaining": s(round(remaining * 60, 1), "time remaining (estimate)", "min", "duration"),
+        f"{prefix}_print_duration": s(
+            round(elapsed * 60, 1), "print time so far", "min", "duration"
+        ),
+        f"{prefix}_time_remaining": s(
+            round(remaining * 60, 1), "time remaining (estimate)", "min", "duration"
+        ),
         f"{prefix}_current_layer": s(layer.get("current") or 0, "current layer", icon="mdi:layers"),
-        f"{prefix}_total_layers": s(layer.get("total") or 0, "total layers", icon="mdi:layers-triple"),
-        f"{prefix}_bed_target": s(round(state.get("bed_target") or 0.0, 1), "bed target", "°C", "temperature"),
+        f"{prefix}_total_layers": s(
+            layer.get("total") or 0, "total layers", icon="mdi:layers-triple"
+        ),
+        f"{prefix}_bed_target": s(
+            round(state.get("bed_target") or 0.0, 1), "bed target", "°C", "temperature"
+        ),
     }
     # A reading the printer doesn't give (no heated bed, no chamber sensor)
     # is left out rather than published as 0 °C.
@@ -151,25 +165,36 @@ def _sensors_from_state(state, prefix, extras=None):
     for th, data in sorted(state.get("toolheads", {}).items()):
         key = f"{prefix}_{th.lower()}"
         if data.get("temperature") is not None:
-            sensors[f"{key}_temperature"] = s(round(data["temperature"], 1), f"{th} temperature", "°C", "temperature")
-        sensors[f"{key}_target"] = s(round(data.get("target_temperature") or 0.0, 1), f"{th} target", "°C",
-                                     "temperature")
-        sensors[f"{key}_status"] = s(data["status"], f"{th} dock status", icon="mdi:printer-3d-nozzle")
+            sensors[f"{key}_temperature"] = s(round(data["temperature"], 1), f"{th} temperature",
+                                              "°C", "temperature")
+        sensors[f"{key}_target"] = s(round(data.get("target_temperature") or 0.0, 1),
+                                     f"{th} target", "°C", "temperature")
+        sensors[f"{key}_status"] = s(data["status"],
+                                     f"{th} dock status",
+                                     icon="mdi:printer-3d-nozzle")
         loaded = data.get("filament_loaded")
-        filament = ("unknown" if loaded is None else
-                    (data.get("filament_color_name") or "loaded, colour unknown") if loaded else "empty")
+        filament = ("unknown" if loaded is None else (
+            data.get("filament_color_name") or "loaded, colour unknown") if loaded else "empty")
         sensors[f"{key}_filament"] = (filament,
                                       {"friendly_name": f"{name} {th} filament",
                                        "color_hex": data.get("filament_color_hex"),
                                        "icon": "mdi:printer-3d-nozzle"})
     if "maintenance_overdue" in extras:
-        sensors[f"{prefix}_maintenance_overdue"] = s(extras["maintenance_overdue"], "maintenance tasks overdue", icon="mdi:wrench-clock")
+        sensors[f"{prefix}_maintenance_overdue"] = s(
+            extras["maintenance_overdue"], "maintenance tasks overdue", icon="mdi:wrench-clock"
+        )
     if "health_score" in extras:
-        sensors[f"{prefix}_print_health"] = s(extras["health_score"], "print health", "%", icon="mdi:heart-pulse")
+        sensors[f"{prefix}_print_health"] = s(
+            extras["health_score"], "print health", "%", icon="mdi:heart-pulse"
+        )
     if "queue_length" in extras:
-        sensors[f"{prefix}_queue_length"] = s(extras["queue_length"], "print queue length", icon="mdi:tray-full")
+        sensors[f"{prefix}_queue_length"] = s(
+            extras["queue_length"], "print queue length", icon="mdi:tray-full"
+        )
     if "last_automation" in extras:
-        sensors[f"{prefix}_last_automation"] = s(extras["last_automation"], "last automation fired", icon="mdi:robot")
+        sensors[f"{prefix}_last_automation"] = s(
+            extras["last_automation"], "last automation fired", icon="mdi:robot"
+        )
     return sensors
 
 
@@ -213,7 +238,9 @@ def push_sensors(settings=None, extras=None, only=None):
         # sensors are refused.
         failed = [r for r in results.values() if not r["ok"]]
         out["error"] = unreachable or (
-            f"{len(failed)} of {len(results)} sensors were refused - the first said: {failed[0]['error']}")
+            f"{len(failed)} of {len(results)} sensors were refused - the first said: "
+            f"{failed[0]['error']}"
+        )
     return out
 
 

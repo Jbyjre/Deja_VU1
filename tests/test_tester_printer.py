@@ -52,7 +52,8 @@ class TestTesterWithAPrinter(RealPrinterAPI):
         self.request("/api/app/watch-only", {"on": True})
         before = len(self.writes())
         facts = mock_moonraker.real_printer(self.pid).version_facts()
-        self.assertEqual(facts.get("moonraker_version"), "fake")           # what the stand-in reports in server.info
+        # what the stand-in reports in server.info
+        self.assertEqual(facts.get("moonraker_version"), "fake")
         self.assertEqual(self.writes()[before:], [])
 
     def test_refused_commands_are_recorded_in_the_apps_words_and_nothing_reaches_the_printer(self):
@@ -74,14 +75,20 @@ class TestTesterWithAPrinter(RealPrinterAPI):
     def test_a_print_is_recorded_without_the_file_name_or_the_printers_name_or_address(self):
         file_library.add_samples()
         name = None
-        for sample in (f["name"] for f in file_library.list_files()["files"] if f["name"].endswith(".gcode")):
+        for sample in (f["name"]
+                       for f in file_library.list_files()["files"]
+                       if f["name"].endswith(".gcode")):
             self.fake.files[sample] = b"G28\n"
-            status, body = self.request("/api/printer/control/start?printer=" + self.pid, {"filename": sample, "confirmed": True})
-            if status == 200:                    # one sample is made unsafe on purpose: Confirm Print refuses it
+            status, body = self.request("/api/printer/control/start?printer=" + self.pid,
+                                        {"filename": sample, "confirmed": True})
+            # one sample is made unsafe on purpose: Confirm Print refuses it
+            if status == 200:
                 name = sample
                 break
         self.assertIsNotNone(name, "no sample G-code file could be started on the stand-in printer")
-        self.assertTrue(wait_for(lambda: mock_moonraker.real_printer(self.pid).snapshot()["state"] == "printing"))
+        self.assertTrue(
+            wait_for(
+                lambda: mock_moonraker.real_printer(self.pid).snapshot()["state"] == "printing"))
         live_feed.refresh(self.pid)
         text = json.dumps(self.events())
         self.assertTrue([e for e in self.events("printer") if e["ev"] == "start_requested"])

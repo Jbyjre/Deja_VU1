@@ -22,7 +22,8 @@ import uuid
 
 import screen_looks
 
-WATCH_S = 180          # one press of Watch keeps the picture coming this long; the page asks again while it is open
+# one press of Watch keeps the picture coming this long; the page asks again while it is open
+WATCH_S = 180
 MAX_WATCH_S = 600
 BEAT_STALE_S = 12.0    # the screen rewrites its note every 3 s while watched
 _lock = threading.Lock()
@@ -49,9 +50,11 @@ def check_look(key, choices=None):
     """A look key the screen could know: a built-in one, or one of the person's own (custom-<name>)."""
     if not isinstance(key, str) or not key or len(key) > 80:
         raise ValueError("Pick a look first")
-    builtin = list(getattr(screen_looks.screen_looks, "ORDER", []) or []) if screen_looks.screen_looks else []
+    builtin = (list(getattr(screen_looks.screen_looks, "ORDER", []) or [])
+               if screen_looks.screen_looks else [])
     allowed = set(builtin) | {c.get("key") for c in (choices or []) if isinstance(c, dict)}
-    if key in allowed or (key.startswith("custom-") and screen_looks._ID.match(key[len("custom-"):])):
+    if (key in allowed
+            or (key.startswith("custom-") and screen_looks._ID.match(key[len("custom-"):]))):
         return key
     raise ValueError("That isn't a look the printer's screen knows")
 
@@ -61,7 +64,8 @@ def builtin_looks():
     if not screen_looks.screen_looks:
         return []
     labels = getattr(screen_looks.screen_looks, "BUILTIN", {})
-    return [{"key": k, "label": str(labels.get(k, {}).get("label") or k)} for k in getattr(screen_looks.screen_looks, "ORDER", [])]
+    return [{"key": k, "label": str(labels.get(k, {}).get("label") or k)}
+            for k in getattr(screen_looks.screen_looks, "ORDER", [])]
 
 
 def read_note(printer_id, raw):
@@ -90,10 +94,13 @@ def read_note(printer_id, raw):
     checking = not moved and quiet < BEAT_STALE_S
     looks = [{"key": str(c.get("key"))[:80], "label": str(c.get("label") or c.get("key"))[:40]}
              for c in note.get("looks") or [] if isinstance(c, dict) and c.get("key")][:40]
-    return {"seen": True, "live": live, "checking": checking, "quiet_s": round(quiet, 1), "look": note.get("look"),
-            "showing": note.get("showing"), "page": note.get("page"), "asleep": bool(note.get("asleep")),
-            "looks": looks, "live_left_s": note.get("live_left_s"), "picture_age_s": note.get("picture_age_s"),
-            "frames": note.get("frames"), "version": note.get("version")}
+    return {
+        "seen": True, "live": live, "checking": checking, "quiet_s": round(quiet, 1),
+        "look": note.get("look"), "showing": note.get("showing"), "page": note.get("page"),
+        "asleep": bool(note.get("asleep")), "looks": looks, "live_left_s": note.get("live_left_s"),
+        "picture_age_s": note.get("picture_age_s"), "frames": note.get("frames"),
+        "version": note.get("version")
+    }
 
 
 # -- the connection log ---------------------------------------------------------------------------------------------------
@@ -124,13 +131,16 @@ def read_network_log(raw):
 
 def demo_network_log():
     """A made-up log for the practice printers, labelled demo, in the words the printer's helper writes."""
-    rows = ["2026-12-19 09:02:11 Deja Vu1's screen is on, so Deja Vu1 now looks after the printer's Wi-Fi and SSH.",
-            "2026-12-19 09:02:12 Wi-Fi power saving was on and is now off, so the printer answers the computer without "
-            "delay.",
-            "2026-12-19 09:02:12 On Wi-Fi at 192.168.1.50.",
-            "2026-12-19 11:40:03 Wi-Fi dropped (the service says DISCONNECTED).",
-            "2026-12-19 11:40:41 Wi-Fi has been down for 38 s, so it was asked to reconnect.",
-            "2026-12-19 11:40:52 Wi-Fi is back after 49 s."]
+    rows = [
+        "2026-12-19 09:02:11 Deja Vu1's screen is on, so Deja Vu1 now looks after the printer's "
+        "Wi-Fi and SSH.",
+        "2026-12-19 09:02:12 Wi-Fi power saving was on and is now off, so the printer answers the "
+        "computer without delay.",
+        "2026-12-19 09:02:12 On Wi-Fi at 192.168.1.50.",
+        "2026-12-19 11:40:03 Wi-Fi dropped (the service says DISCONNECTED).",
+        "2026-12-19 11:40:41 Wi-Fi has been down for 38 s, so it was asked to reconnect.",
+        "2026-12-19 11:40:52 Wi-Fi is back after 49 s.",
+    ]
     return dict(read_network_log("\n".join(rows).encode()), demo=True)
 
 
@@ -140,9 +150,11 @@ def demo_state():
     with _lock:
         look, until = _demo["look"], _demo["until"]
     left = max(0, int(until - time.monotonic()))
-    return {"seen": True, "live": left > 0, "checking": False, "quiet_s": 0.0, "look": look, "showing": look, "page": "home",
-            "asleep": False, "looks": builtin_looks(),
-            "live_left_s": left, "picture_age_s": 0.0, "frames": None, "version": None, "demo": True}
+    return {
+        "seen": True, "live": left > 0, "checking": False, "quiet_s": 0.0, "look": look,
+        "showing": look, "page": "home", "asleep": False, "looks": builtin_looks(),
+        "live_left_s": left, "picture_age_s": 0.0, "frames": None, "version": None, "demo": True
+    }
 
 
 def demo_ask(look=None, seconds=WATCH_S):
@@ -157,5 +169,6 @@ def demo_ask(look=None, seconds=WATCH_S):
 
 def demo_picture():
     look = _demo["look"]
-    base = getattr(screen_looks.screen_looks, "BUILTIN", {}).get(look) if screen_looks.screen_looks else None
+    base = (getattr(screen_looks.screen_looks, "BUILTIN", {}).get(look)
+            if screen_looks.screen_looks else None)
     return screen_looks.preview(dict(base or {}, base=look), "home-printing")

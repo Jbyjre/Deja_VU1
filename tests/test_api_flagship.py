@@ -91,11 +91,21 @@ class TestGating(FlagshipAPI):
 
     def test_each_module_switch_closes_its_routes(self):
         cases = {
-            "fleet_command": [("/api/fleet/history?demo=1", None), ("/api/fleet/broadcast?demo=1", {"action": "home"})],
+            "fleet_command": [
+                ("/api/fleet/history?demo=1", None),
+                ("/api/fleet/broadcast?demo=1", {"action": "home"}),
+            ],
             "photo_studio": [("/api/studio/palette", None)],
-            "auto_print": [("/api/slicer/settings", None), ("/api/slicer/check", {}), ("/api/slicer/find", {}),
-                           ("/api/slicer/report", {})],
-            "sandbox": [("/api/sandbox?demo=1", None), ("/api/sandbox/step?demo=1", {"seconds": 5})],
+            "auto_print": [
+                ("/api/slicer/settings", None),
+                ("/api/slicer/check", {}),
+                ("/api/slicer/find", {}),
+                ("/api/slicer/report", {}),
+            ],
+            "sandbox": [
+                ("/api/sandbox?demo=1", None),
+                ("/api/sandbox/step?demo=1", {"seconds": 5}),
+            ],
         }
         modules.set_enabled("auto_print", True)
         for module_id, routes in cases.items():
@@ -121,7 +131,8 @@ class TestGating(FlagshipAPI):
 
 class TestFleetCommandRoutes(FlagshipAPI):
     def test_broadcast_reports_each_printer(self):
-        status, body = self.request("/api/fleet/broadcast?demo=1", {"action": "pause", "printers": []})
+        status, body = self.request("/api/fleet/broadcast?demo=1",
+                                    {"action": "pause", "printers": []})
         self.assertEqual(status, 200)
         self.assertTrue(body["demo"])
         self.assertFalse(body["all_ok"])
@@ -132,7 +143,8 @@ class TestFleetCommandRoutes(FlagshipAPI):
         self.assertEqual(live_feed.snapshot("u1-workshop")["state"]["state"], "paused")
 
     def test_bad_request_is_a_400_in_words(self):
-        status, body = self.request("/api/fleet/broadcast?demo=1", {"action": "preheat", "params": {"nozzle": 999}})
+        status, body = self.request("/api/fleet/broadcast?demo=1",
+                                    {"action": "preheat", "params": {"nozzle": 999}})
         self.assertEqual(status, 400)
         self.assertIn("between", body["error"])
 
@@ -157,7 +169,8 @@ class TestStudioRoutes(FlagshipAPI):
         status, body = self.request("/api/studio/palette")
         self.assertEqual(status, 200)
         self.assertIn("suggestions", body)
-        status, body = self.request("/api/studio/save?name=relief.stl&note=3%20colours", raw=box_stl())
+        status, body = self.request("/api/studio/save?name=relief.stl&note=3%20colours",
+                                    raw=box_stl())
         self.assertEqual(status, 200, body)
         self.assertEqual(body["file"]["origin"], "studio")
         status, body = self.request("/api/studio/save?name=relief.stl", raw=b"nonsense" * 20)
@@ -183,7 +196,8 @@ class TestSlicerRoutes(FlagshipAPI):
 
     def test_the_slicing_report_answers_with_no_slicer_set_and_refuses_an_unknown_slice(self):
         status, body = self.request("/api/slicer/report", {})
-        self.assertEqual((status, body["kind"], body["schema"]), (200, "engine", "dejavu1.slice-report/1"))
+        self.assertEqual((status, body["kind"], body["schema"]),
+                         (200, "engine", "dejavu1.slice-report/1"))
         self.assertIn("No slicer set up", body["problem"])
         self.assertEqual(body["host"]["os"], platform.system())
         status, body = self.request("/api/slicer/report", {"job": "nope"})
@@ -196,7 +210,8 @@ class TestSlicerRoutes(FlagshipAPI):
         self.assertEqual(status, 200)
         self.assertIsInstance(body["found"], list)
         self.assertTrue(body["searched"])
-        self.assertEqual(self.request("/api/slicer/settings")[1]["slicer_path"], before["slicer_path"])
+        self.assertEqual(
+            self.request("/api/slicer/settings")[1]["slicer_path"], before["slicer_path"])
 
     def test_queueing_a_slice_is_a_printer_action(self):
         self.request("/api/files/upload?name=part.stl", raw=box_stl())
@@ -207,7 +222,8 @@ class TestSlicerRoutes(FlagshipAPI):
 
 class TestSandboxRoutes(FlagshipAPI):
     def test_a_scenario_end_to_end(self):
-        status, body = self.request("/api/sandbox/farm?demo=1", {"count": 3, "busy_fraction": 1, "seed": 2})
+        status, body = self.request("/api/sandbox/farm?demo=1",
+                                    {"count": 3, "busy_fraction": 1, "seed": 2})
         self.assertEqual((status, body["sandbox_count"]), (200, 3))
         status, fleet_rows = self.request("/api/fleet?demo=1")
         self.assertEqual(len(fleet_rows["printers"]), 6)
@@ -221,7 +237,8 @@ class TestSandboxRoutes(FlagshipAPI):
         status, events = self.request("/api/live/events?demo=1&since=0")
         self.assertIn(("print_event", "failed", jammed["id"]),
                       [(e["type"], e.get("event"), e.get("printer")) for e in events["events"]])
-        status, body = self.request("/api/sandbox/fire?demo=1", {"event": "clear_error", "printer": jammed["id"]})
+        status, body = self.request("/api/sandbox/fire?demo=1",
+                                    {"event": "clear_error", "printer": jammed["id"]})
         self.assertTrue(body["outcomes"][0]["ok"])
         status, body = self.request("/api/sandbox/teardown?demo=1", {})
         self.assertEqual(body["sandbox_count"], 0)

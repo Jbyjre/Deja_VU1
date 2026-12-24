@@ -30,14 +30,16 @@ class DamagedArchive(ValueError):
 def open_archive(data, what="3MF file"):
     """data is the file's bytes, or a path to read it from (only the parts asked for are unpacked)."""
     try:
-        archive = zipfile.ZipFile(io.BytesIO(data) if isinstance(data, (bytes, bytearray, memoryview)) else data)
+        archive = zipfile.ZipFile(
+            io.BytesIO(data) if isinstance(data, (bytes, bytearray, memoryview)) else data)
         infos = archive.infolist()
     except (zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError, ValueError, OSError, EOFError) as exc:
         raise DamagedArchive(f"Not a readable {what} (it isn't a valid zip archive: {exc})")
     total = sum(i.file_size for i in infos)
     if total > MAX_TOTAL_BYTES:
-        raise DamagedArchive(f"The {what} would unpack to {total // (1024 * 1024)} MB - far more than a real one "
-                             "holds, so it wasn't opened")
+        raise DamagedArchive(
+            f"The {what} would unpack to {total // (1024 * 1024)} MB - far more than a real one "
+            "holds, so it wasn't opened")
     return archive
 
 
@@ -49,8 +51,9 @@ def _check(archive, name, limit, what):
     if info.flag_bits & 0x1:
         raise DamagedArchive(f"The {what}'s part {name} is encrypted - it can't be read")
     if info.file_size > limit:
-        raise DamagedArchive(f"The {what}'s part {name} would unpack to {info.file_size // (1024 * 1024)} MB - "
-                             "more than a real one holds, so it wasn't opened")
+        raise DamagedArchive(
+            f"The {what}'s part {name} would unpack to {info.file_size // (1024 * 1024)} MB - "
+            "more than a real one holds, so it wasn't opened")
     return info
 
 
@@ -80,7 +83,8 @@ class _Guarded(io.RawIOBase):
         try:
             return self._fh.read(n)
         except (zipfile.BadZipFile, zlib.error, NotImplementedError, EOFError, OSError, RuntimeError) as exc:
-            raise DamagedArchive(f"The {self._what} is damaged - its part {self._name} can't be unpacked ({exc})")
+            raise DamagedArchive(
+                f"The {self._what} is damaged - its part {self._name} can't be unpacked ({exc})")
 
     def close(self):
         self._fh.close()

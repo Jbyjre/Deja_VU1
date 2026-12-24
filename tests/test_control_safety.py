@@ -22,18 +22,31 @@ from test_calibrate_jobs import SETTINGS  # noqa: E402
 from test_real_printer import RealPrinterAPI  # noqa: E402
 
 # The guide's table, row by row (wiki.snapmaker.com, multi-colour printing guide, Bed Temp for Textured PEI Plate).
-GUIDE = {"PLA": (55, 65), "PETG": (60, 80), "TPU": (30, 35), "PVA": (55, 65), "PCTG": (65, 85), "PET": (80, 100), "ABS": (90, 100),
-         "ASA": (90, 100), "PA": (60, 100), "PC": (80, 100), "PLA CF": (55, 65), "PETG CF": (60, 80), "PET CF": (70, 100),
-         "ABS GF": (90, 100), "ASA CF": (90, 100), "PA6 CF": (60, 100)}
+GUIDE = {
+    "PLA": (55, 65), "PETG": (60, 80), "TPU": (30, 35), "PVA": (55, 65), "PCTG": (65, 85),
+    "PET": (80, 100), "ABS": (90, 100), "ASA": (90, 100), "PA": (60, 100), "PC": (80, 100),
+    "PLA CF": (55, 65), "PETG CF": (60, 80), "PET CF": (70, 100), "ABS GF": (90, 100),
+    "ASA CF": (90, 100), "PA6 CF": (60, 100)
+}
 
 
 def heads(**materials):
-    return {name: {"filament_material": material, "filament_loaded": True} for name, material in materials.items()}
+    return {
+        name: {"filament_material": material, "filament_loaded": True}
+        for name, material in materials.items()
+    }
 
 
 def idle(**extra):
-    state = {"state": "ready", "homed_axes": "xyz", "toolhead_position": [135.0, 135.0, 10.0], "active_toolhead": "T0",
-             "machine": {"min_mm": [0.0, 0.0, 0.0]}, "tuning": {"z_offset": 0.0}, "toolheads": {}}
+    state = {
+        "state": "ready",
+        "homed_axes": "xyz",
+        "toolhead_position": [135.0, 135.0, 10.0],
+        "active_toolhead": "T0",
+        "machine": {"min_mm": [0.0, 0.0, 0.0]},
+        "tuning": {"z_offset": 0.0},
+        "toolheads": {},
+    }
     state.update(extra)
     return state
 
@@ -47,8 +60,9 @@ class TestTheTable(unittest.TestCase):
         self.assertRegex(control_safety.SOURCE["read"], r"^\d{4}-\d{2}-\d{2}$")
 
     def test_a_material_word_finds_its_row_and_an_unknown_one_finds_none(self):
-        for word, row in (("PLA", "PLA"), ("pla", "PLA"), ("PETG-CF", "PETG CF"), ("PLA_CF", "PLA CF"), ("PA", "PA"), ("Nylon", "PA"),
-                          ("PA6-CF", "PA6 CF"), ("ABS GF", "ABS GF")):
+        for word, row in (("PLA", "PLA"), ("pla", "PLA"), ("PETG-CF", "PETG CF"),
+                          ("PLA_CF", "PLA CF"), ("PA", "PA"), ("Nylon", "PA"), ("PA6-CF", "PA6 CF"),
+                          ("ABS GF", "ABS GF")):
             self.assertEqual(control_safety.material_row(word), row, word)
         for word in ("Silk PLA", "", None, "wood", 5):
             self.assertIsNone(control_safety.material_row(word), word)
@@ -56,7 +70,8 @@ class TestTheTable(unittest.TestCase):
 
 class TestBedAdvice(unittest.TestCase):
     def advice(self, state=None, **kw):
-        return control_safety.bed_advice(state or idle(toolheads=heads(T0="PLA")), control_safety.TEXTURED, **kw)
+        return control_safety.bed_advice(state or idle(toolheads=heads(T0="PLA")),
+                                         control_safety.TEXTURED, **kw)
 
     def test_one_material_suggests_the_middle_of_snapmakers_range_and_says_so(self):
         for material, middle in (("PLA", 60), ("PETG", 70), ("ABS", 95), ("TPU", 33)):
@@ -85,8 +100,13 @@ class TestBedAdvice(unittest.TestCase):
         self.assertIn("No row for Silk PLA", mixed["why"])
 
     def test_no_loaded_material_and_an_empty_head_give_nothing(self):
-        self.assertIsNone(self.advice(idle(toolheads={"T0": {"filament_material": None, "filament_loaded": None}}))["suggested_c"])
-        self.assertIsNone(self.advice(idle(toolheads={"T0": {"filament_material": "PLA", "filament_loaded": False}}))["suggested_c"])
+        self.assertIsNone(
+            self.advice(idle(toolheads={"T0": {"filament_material": None, "filament_loaded": None}
+                                        }))["suggested_c"])
+        self.assertIsNone(
+            self.advice(
+                idle(toolheads={"T0": {"filament_material": "PLA", "filament_loaded": False}}))
+            ["suggested_c"])
 
     def test_another_plate_has_no_table_so_no_figure(self):
         got = control_safety.bed_advice(idle(toolheads=heads(T0="PLA")), control_safety.OTHER)
@@ -114,7 +134,8 @@ class TestBedAdvice(unittest.TestCase):
 
 
 class TestTheNozzleAndTheBed(unittest.TestCase):
-    def test_a_move_down_that_stays_above_the_floor_passes_and_one_through_it_is_refused_with_the_room_left(self):
+    def test_a_move_down_that_stays_above_the_floor_passes_and_one_through_it_is_refused_with_the_room_left(
+            self):
         self.assertIsNone(control_safety.z_refusal(idle(), delta=-5))
         why = control_safety.z_refusal(idle(), delta=-10)
         self.assertIn("9.90 mm of room", why)
@@ -135,12 +156,15 @@ class TestTheNozzleAndTheBed(unittest.TestCase):
         self.assertEqual(control_safety.z_floor(idle(tuning={})), 0.1)
 
     def test_a_nudge_down_needs_the_offset_and_the_position_and_keeps_the_margin(self):
-        mid_print = idle(state="printing", toolhead_position=[100, 100, 0.2], tuning={"z_offset": 0.0})
+        mid_print = idle(state="printing",
+                         toolhead_position=[100, 100, 0.2],
+                         tuning={"z_offset": 0.0})
         self.assertIsNone(control_safety.nudge_refusal(mid_print, -0.05))
         self.assertIn("under the 0.1 mm", control_safety.nudge_refusal(mid_print, -0.15))
         self.assertIsNone(control_safety.nudge_refusal(mid_print, 0.1))
         self.assertIn("has not said", control_safety.nudge_refusal(idle(tuning={}), -0.05))
-        self.assertIn("has not said", control_safety.nudge_refusal(idle(toolhead_position=None), -0.05))
+        self.assertIn("has not said",
+                      control_safety.nudge_refusal(idle(toolhead_position=None), -0.05))
 
     def test_heaters_never_go_above_what_the_printer_says_or_the_apps_own_ceiling(self):
         self.assertEqual(control_safety.heater_ceiling({"extruder": 250.0}, "extruder", 300), 250.0)
@@ -168,11 +192,14 @@ class TestWhatIsLocked(unittest.TestCase):
         self.assertTrue(all(row["ok"] for row in got.values()), got)
 
     def test_moves_wait_for_the_printer_to_say_it_is_homed(self):
-        self.assertIn("not said whether it is homed", control_safety.locks(idle(homed_axes=None))["jog"]["why"])
-        self.assertIn("Home the printer first", control_safety.locks(idle(homed_axes=""))["move"]["why"])
+        self.assertIn("not said whether it is homed",
+                      control_safety.locks(idle(homed_axes=None))["jog"]["why"])
+        self.assertIn("Home the printer first",
+                      control_safety.locks(idle(homed_axes=""))["move"]["why"])
 
     def test_no_head_on_the_toolhead_locks_extruding(self):
-        self.assertIn("Pick one up", control_safety.locks(idle(active_toolhead=None))["extrude"]["why"])
+        self.assertIn("Pick one up",
+                      control_safety.locks(idle(active_toolhead=None))["extrude"]["why"])
 
     def test_a_lost_link_and_a_waiting_printer_lock_everything_in_words(self):
         for state in (idle(link_lost=True), None, {}):
@@ -182,13 +209,19 @@ class TestWhatIsLocked(unittest.TestCase):
 
     def test_a_calibration_in_progress_locks_everything_with_its_own_sentence(self):
         got = control_safety.locks(idle(), "The printer is tuning a heater for you")
-        self.assertTrue(all(not row["ok"] and "tuning a heater" in row["why"] for name, row in got.items() if name != "z_nudge"))
+        self.assertTrue(
+            all(not row["ok"] and "tuning a heater" in row["why"]
+                for name, row in got.items()
+                if name != "z_nudge"))
 
     def test_every_control_route_is_classified_so_a_new_one_cannot_slip_in_unchecked(self):
         classified = set(control_safety.ROUTE_TO_ACTION) | set(control_safety.NEVER_HELD)
-        settings = {"filament", "head-map", "temperature", "bed-temperature", "fan", "speed", "flow", "pressure-advance", "limits", "z-nudge", "led",
-                    "runout", "fan-generic", "gcode", "exclude", "start", "resume", "discard-saved-print", "mesh-profile", "mesh-measure",
-                    "mesh-measure-stop", "pid-tune", "shaper-tune", "shaper-read"}
+        settings = {
+            "filament", "head-map", "temperature", "bed-temperature", "fan", "speed", "flow",
+            "pressure-advance", "limits", "z-nudge", "led", "runout", "fan-generic", "gcode",
+            "exclude", "start", "resume", "discard-saved-print", "mesh-profile", "mesh-measure",
+            "mesh-measure-stop", "pid-tune", "shaper-tune", "shaper-read"
+        }
         known = classified | {"/api/printer/control/" + name for name in settings}
         self.assertEqual({r for r in _CONTROL_ACTIONS} - known, set())
 
@@ -211,10 +244,15 @@ class TestOneMotionAtATime(unittest.TestCase):
 
     def test_another_printer_a_setting_and_every_stop_pass_while_a_motion_runs(self):
         with control_safety.one_motion_at_a_time("p1", "/api/printer/control/move"):
-            for printer, route in (("p2", "/api/printer/control/jog"), ("p1", "/api/printer/control/speed"),
-                                   ("p1", "/api/printer/control/temperature"), ("p1", "/api/printer/control/estop"),
-                                   ("p1", "/api/printer/control/pause"), ("p1", "/api/printer/control/cancel"),
-                                   ("p1", "/api/printer/control/restart")):
+            for printer, route in (
+                ("p2", "/api/printer/control/jog"),
+                ("p1", "/api/printer/control/speed"),
+                ("p1", "/api/printer/control/temperature"),
+                ("p1", "/api/printer/control/estop"),
+                ("p1", "/api/printer/control/pause"),
+                ("p1", "/api/printer/control/cancel"),
+                ("p1", "/api/printer/control/restart"),
+            ):
                 with control_safety.one_motion_at_a_time(printer, route):
                     pass
 
@@ -251,7 +289,8 @@ class TestOnPracticePrinters(unittest.TestCase):
         mock_moonraker.reset_all()
         self.addCleanup(mock_moonraker.reset_all)
 
-    def test_the_view_for_a_printing_practice_printer_locks_the_motion_controls_and_names_the_limits(self):
+    def test_the_view_for_a_printing_practice_printer_locks_the_motion_controls_and_names_the_limits(
+            self):
         with mock_moonraker.selection_only("u1-workshop"):
             got = control_view.view()
         self.assertFalse(got["locks"]["jog"]["ok"])
@@ -280,21 +319,30 @@ class TestOnPracticePrinters(unittest.TestCase):
                 printer_control.run_macro(macros[0])
             self.assertIn("Not while a print is running or paused", str(caught.exception))
 
-    def test_during_a_print_every_motion_route_refuses_in_words_and_every_setting_goes_through(self):
-        bodies = {"/api/printer/control/home": {"axes": ["X"]}, "/api/printer/control/jog": {"axis": "X", "distance": 1},
-                  "/api/printer/control/move": {"x": 10}, "/api/printer/control/extrude": {"length": 5},
-                  "/api/printer/control/tool": {"toolhead": "T1"}, "/api/printer/control/feed": {"toolhead": "T1"},
-                  "/api/printer/control/motors-off": {}, "/api/printer/control/bed-mesh": {},
-                  "/api/printer/control/macro": {"name": "ANYTHING"}}
-        calls = {"/api/printer/control/home": lambda b: printer_control.home(b["axes"]),
-                 "/api/printer/control/jog": lambda b: printer_control.jog(b["axis"], b["distance"]),
-                 "/api/printer/control/move": lambda b: printer_control.move_to(b["x"]),
-                 "/api/printer/control/extrude": lambda b: printer_control.extrude(b["length"]),
-                 "/api/printer/control/tool": lambda b: printer_control.pick_up(b["toolhead"]),
-                 "/api/printer/control/feed": lambda b: printer_control.feed(b["toolhead"]),
-                 "/api/printer/control/motors-off": lambda b: printer_control.motors_off(),
-                 "/api/printer/control/bed-mesh": lambda b: printer_control.bed_mesh(),
-                 "/api/printer/control/macro": lambda b: printer_control.run_macro(b["name"])}
+    def test_during_a_print_every_motion_route_refuses_in_words_and_every_setting_goes_through(
+            self):
+        bodies = {
+            "/api/printer/control/home": {"axes": ["X"]},
+            "/api/printer/control/jog": {"axis": "X", "distance": 1},
+            "/api/printer/control/move": {"x": 10},
+            "/api/printer/control/extrude": {"length": 5},
+            "/api/printer/control/tool": {"toolhead": "T1"},
+            "/api/printer/control/feed": {"toolhead": "T1"},
+            "/api/printer/control/motors-off": {},
+            "/api/printer/control/bed-mesh": {},
+            "/api/printer/control/macro": {"name": "ANYTHING"},
+        }
+        calls = {
+            "/api/printer/control/home": lambda b: printer_control.home(b["axes"]),
+            "/api/printer/control/jog": lambda b: printer_control.jog(b["axis"], b["distance"]),
+            "/api/printer/control/move": lambda b: printer_control.move_to(b["x"]),
+            "/api/printer/control/extrude": lambda b: printer_control.extrude(b["length"]),
+            "/api/printer/control/tool": lambda b: printer_control.pick_up(b["toolhead"]),
+            "/api/printer/control/feed": lambda b: printer_control.feed(b["toolhead"]),
+            "/api/printer/control/motors-off": lambda b: printer_control.motors_off(),
+            "/api/printer/control/bed-mesh": lambda b: printer_control.bed_mesh(),
+            "/api/printer/control/macro": lambda b: printer_control.run_macro(b["name"])
+        }
         self.assertEqual(set(calls), set(control_safety.ROUTE_TO_ACTION))
         with mock_moonraker.selection_only("u1-workshop"):
             self.assertEqual(mock_moonraker.get_printer_state()["state"], "printing")
@@ -316,7 +364,9 @@ class OnARealPrinter(RealPrinterAPI):
         settings = {name: dict(row) for name, row in SETTINGS.items()}
         settings["heater_bed"]["max_temp"] = 100.0
         fake.objects = sorted(set(fake.objects) | {"configfile"})
-        fake.status["configfile"] = {"settings": settings, "save_config_pending": False, "save_config_pending_items": {}}
+        fake.status["configfile"] = {
+            "settings": settings, "save_config_pending": False, "save_config_pending_items": {}
+        }
 
     def setUp(self):
         super().setUp()
@@ -325,13 +375,16 @@ class OnARealPrinter(RealPrinterAPI):
         self.q = "?printer=" + self.pid
 
     def test_a_target_above_the_printers_own_limit_is_refused_naming_the_limit(self):
-        status, body = self.request("/api/printer/control/temperature" + self.q, {"toolhead": "T2", "target": 280})
+        status, body = self.request("/api/printer/control/temperature" + self.q,
+                                    {"toolhead": "T2", "target": 280})
         self.assertEqual(status, 400, body)
         self.assertIn("T2's limit on this printer is 250 °C", body["error"])
-        status, body = self.request("/api/printer/control/bed-temperature" + self.q, {"target": 110})
+        status, body = self.request("/api/printer/control/bed-temperature" + self.q,
+                                    {"target": 110})
         self.assertEqual(status, 400, body)
         self.assertIn("bed's limit on this printer is 100 °C", body["error"])
-        status, _ = self.request("/api/printer/control/temperature" + self.q, {"toolhead": "T2", "target": 240})
+        status, _ = self.request("/api/printer/control/temperature" + self.q,
+                                 {"toolhead": "T2", "target": 240})
         self.assertEqual(status, 200)
         status, _ = self.request("/api/printer/control/bed-temperature" + self.q, {"target": 100})
         self.assertEqual(status, 200)
@@ -344,14 +397,17 @@ class OnARealPrinter(RealPrinterAPI):
         self.assertEqual(body["limits"]["heads"]["T0"], 300.0)
         self.assertTrue(body["locks"]["jog"]["ok"], body["locks"]["jog"])
 
-    def test_a_real_printers_nozzle_is_kept_off_the_bed_and_a_busy_printer_refuses_a_second_motion(self):
-        status, body = self.request("/api/printer/control/jog" + self.q, {"axis": "Z", "distance": -10})
+    def test_a_real_printers_nozzle_is_kept_off_the_bed_and_a_busy_printer_refuses_a_second_motion(
+            self):
+        status, body = self.request("/api/printer/control/jog" + self.q,
+                                    {"axis": "Z", "distance": -10})
         self.assertEqual(status, 400, body)
         self.assertIn("closer than 0.1 mm", body["error"])
         status, _ = self.request("/api/printer/control/jog" + self.q, {"axis": "Z", "distance": -5})
         self.assertEqual(status, 200)
         with control_safety.one_motion_at_a_time(self.pid, "/api/printer/control/tool"):
-            status, body = self.request("/api/printer/control/jog" + self.q, {"axis": "X", "distance": 1})
+            status, body = self.request("/api/printer/control/jog" + self.q,
+                                        {"axis": "X", "distance": 1})
             self.assertEqual(status, 409, body)
             self.assertTrue(body["busy"])
             self.assertIn("Changing the head is still running", body["error"])

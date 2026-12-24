@@ -32,7 +32,9 @@ def _lab(rgb):
     xyz = ((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
            0.2126729 * r + 0.7151522 * g + 0.0721750 * b,
            (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883)
-    fx, fy, fz = [t ** (1.0 / 3) if t > (6.0 / 29) ** 3 else t / (3 * (6.0 / 29) ** 2) + 4.0 / 29 for t in xyz]
+    fx, fy, fz = [
+        t**(1.0 / 3) if t > (6.0 / 29)**3 else t / (3 * (6.0 / 29)**2) + 4.0 / 29 for t in xyz
+    ]
     return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
 
 
@@ -73,7 +75,8 @@ def _follow(prefs):
     """Use the sensitivity chosen in Deja Vu1 (its limits for a reading), when it sends sensible ones."""
     global MATCH, WARN
     match, close = prefs.get("reading_match"), prefs.get("reading_close")
-    if isinstance(match, (int, float)) and isinstance(close, (int, float)) and 0 < match <= close <= 100:
+    if (isinstance(match, (int, float)) and isinstance(close, (int, float))
+            and 0 < match <= close <= 100):
         MATCH, WARN = match, close
 
 
@@ -92,7 +95,8 @@ def read(port=8000, timeout=1.5):
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             got = json.loads(resp.read().decode("utf-8") or "{}")
-    except (OSError, ValueError, http.client.HTTPException):    # a half answer is "nothing", never an error on the screen
+    # a half answer is "nothing", never an error on the screen
+    except (OSError, ValueError, http.client.HTTPException):
         return None
     prefs = got.get("prefs") if isinstance(got, dict) and isinstance(got.get("prefs"), dict) else {}
     if prefs.get("on_screen") is False:
@@ -104,6 +108,7 @@ def read(port=8000, timeout=1.5):
         if not isinstance(row, dict):
             continue
         head = str(row.get("toolhead") or "")
-        if row.get("status") == "reading" and head[:1] == "T" and head[1:].isdigit() and _rgb(row.get("detected_hex")):
+        if (row.get("status") == "reading" and head[:1] == "T" and head[1:].isdigit()
+                and _rgb(row.get("detected_hex"))):
             out[int(head[1:])] = "#" + str(row["detected_hex"]).lstrip("#").upper()[:6]
     return out

@@ -1,0 +1,6 @@
+# The oldest Python the tests run on.
+target-version = "py38"
+line-length = 100
+
+[lint]
+select = ["E701", "E702"]

@@ -14,20 +14,22 @@ def read(*parts):
 
 class TestPublishedFirmware(unittest.TestCase):
     def test_the_copy_the_setup_window_offers_is_the_firmware(self):
-        self.assertEqual(read("hardware", "colour-checker", "code.py"), read("frontend", "colour-checker", "code.py"),
+        self.assertEqual(read("hardware", "colour-checker", "code.py"),
+                         read("frontend", "colour-checker", "code.py"),
                          "Copy hardware/colour-checker/code.py to frontend/colour-checker/code.py")
 
     def test_the_page_loads_the_setup_files_in_order(self):
         page = read("frontend", "index.html")
         self.assertIn('href="colour-setup.css"', page)
-        names = ("app-modules.js", "printer-extras.js", "colour-bridge.js", "colour-guide.js", "colour-look.js",
-                 "colour-report.js", "colour-setup.js", "rail.js")
+        names = ("app-modules.js", "printer-extras.js", "colour-bridge.js", "colour-guide.js",
+                 "colour-look.js", "colour-report.js", "colour-setup.js", "rail.js")
         order = [page.index(name) for name in names]
         self.assertEqual(order, sorted(order))
 
     def test_the_firmware_never_holds_a_unix_time_as_a_float(self):
         code = read("hardware", "colour-checker", "code.py")
-        self.assertNotIn("time.time()", code)  # CircuitPython floats are single precision: a Unix time would be off by minutes
+        # CircuitPython floats are single precision: a Unix time would be off by minutes
+        self.assertNotIn("time.time()", code)
         self.assertIn("monotonic_ns", code)
 
     def test_the_led_table_in_the_firmware_and_in_the_window_say_the_same_things(self):

@@ -59,8 +59,12 @@ def _split_auth(url):
     if ":" in host:
         host = f"[{host}]"
     netloc = host + (f":{parsed.port}" if parsed.port else "")
-    clean = urllib.parse.urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment))
-    return clean, (urllib.parse.unquote(parsed.username), urllib.parse.unquote(parsed.password or ""))
+    clean = urllib.parse.urlunsplit(
+        (parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment))
+    return clean, (
+        urllib.parse.unquote(parsed.username),
+        urllib.parse.unquote(parsed.password or ""),
+    )
 
 
 def public_settings(settings=None):
@@ -69,7 +73,9 @@ def public_settings(settings=None):
     clean, auth = _split_auth(s["go2rtc_url"]) if s["go2rtc_url"] else (s["go2rtc_url"], None)
     if auth and auth[1]:
         scheme, rest = clean.split("://", 1)
-        s["go2rtc_url"] = f"{scheme}://{urllib.parse.quote(auth[0], safe='')}:{storage.SECRET_MASK}@{rest}"
+        s["go2rtc_url"] = (
+            f"{scheme}://{urllib.parse.quote(auth[0], safe='')}:{storage.SECRET_MASK}@{rest}"
+        )
     return s
 
 
@@ -79,7 +85,8 @@ def save_settings(updates):
     if storage.SECRET_MASK in url:
         # The masked address shown back unchanged: keep the saved password.
         _, old_auth = _split_auth(get_settings()["go2rtc_url"] or "http://x")
-        url = url.replace(storage.SECRET_MASK, urllib.parse.quote(old_auth[1], safe="") if old_auth else "")
+        url = url.replace(storage.SECRET_MASK,
+                          urllib.parse.quote(old_auth[1], safe="") if old_auth else "")
     if url and not _URL.match(url):
         raise ValueError("Enter go2rtc's address, like http://192.168.1.50:1984")
     if url:
@@ -130,30 +137,36 @@ def exchange(offer, timeout=8):
     """
     settings = get_settings()
     if not is_configured(settings):
-        raise ValueError("The low-latency camera isn't set up. Add go2rtc's address in Modules & devices")
+        raise ValueError(
+            "The low-latency camera isn't set up. Add go2rtc's address in Modules & devices")
     sdp = _check_sdp(offer, "offer")
     headers = {"Content-Type": "application/json"}
     _, auth = _split_auth(settings["go2rtc_url"])
     if auth:
-        headers["Authorization"] = "Basic " + base64.b64encode(f"{auth[0]}:{auth[1]}".encode()).decode()
+        headers["Authorization"] = "Basic " + base64.b64encode(
+            f"{auth[0]}:{auth[1]}".encode()).decode()
     req = urllib.request.Request(
         signalling_url(settings),
         data=json.dumps({"type": "offer", "sdp": sdp}).encode(),
         headers=headers, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310: the address is checked to be http or https when it is saved
+        with urllib.request.urlopen(
+                req, timeout=timeout
+        ) as resp:  # nosec B310: the address is checked to be http or https when it is saved
             body = resp.read(MAX_SDP + 1024)
     except urllib.error.HTTPError as exc:
         detail = exc.read(300).decode("utf-8", "replace").strip()
         if exc.code == 404:
             raise ValueError(f"go2rtc has no stream called \"{settings['stream']}\"")
         if exc.code == 401:
-            raise ValueError("go2rtc asks for a username and password - put them in its address, like "
-                             "http://user:password@192.168.1.50:1984")
+            raise ValueError(
+                "go2rtc asks for a username and password - put them in its address, like "
+                "http://user:password@192.168.1.50:1984")
         if exc.code == 500:
             # internal/webrtc/server.go: ExchangeSDP failed - the camera, or a codec the browser can't take.
             raise ValueError(f"go2rtc couldn't start the stream{': ' + detail if detail else ''}")
-        raise ValueError(f"go2rtc refused the connection ({exc.code}{': ' + detail if detail else ''})")
+        raise ValueError(
+            f"go2rtc refused the connection ({exc.code}{': ' + detail if detail else ''})")
     except (urllib.error.URLError, OSError) as exc:
         where = _split_auth(settings["go2rtc_url"])[0]
         raise ValueError(f"Couldn't reach go2rtc at {where}: {getattr(exc, 'reason', exc)}")

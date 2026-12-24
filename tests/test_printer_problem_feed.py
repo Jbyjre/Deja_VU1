@@ -9,7 +9,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import automations   # noqa: E402
 import live_feed   # noqa: E402
@@ -18,7 +19,8 @@ import mock_moonraker   # noqa: E402
 import modules   # noqa: E402
 import tester   # noqa: E402
 
-STUDIO = "u1-studio"        # Big Bertha: paused on 0002-0523-0000-0038 (Printing Anomaly, toolhead 1)
+# Big Bertha: paused on 0002-0523-0000-0038 (Printing Anomaly, toolhead 1)
+STUDIO = "u1-studio"
 WORKSHOP = "u1-workshop"    # Lenny: printing
 
 
@@ -55,7 +57,8 @@ class TestAProblemAppears(FeedCase):
         events = [e for e in problem_events() if e["printer"] == STUDIO]
         self.assertEqual(len(events), 1)
         shown = events[0]["problem"]
-        self.assertEqual((shown["code"], shown["title"], shown["effect"]), ("0002-0523-0000-0038", "Printing Anomaly", "paused"))
+        self.assertEqual((shown["code"], shown["title"], shown["effect"]),
+                         ("0002-0523-0000-0038", "Printing Anomaly", "paused"))
         self.assertEqual(shown["guide"]["slug"], "troubleshooting/printing_anomaly")
         rows = self.entries()
         self.assertEqual(len(rows), 1)
@@ -111,7 +114,8 @@ class TestAProblemAppears(FeedCase):
         number = int(head[1:])
         self.assertEqual(state["problem"]["code"], "0002-0523-%04d-0000" % number)
         self.assertEqual(state["problem"]["title"], "Filament Anomaly")
-        self.assertIn("Filament runout detected in Toolhead %d" % (number + 1), state["problem"]["details"])
+        self.assertIn("Filament runout detected in Toolhead %d" % (number + 1),
+                      state["problem"]["details"])
         live_feed.refresh(WORKSHOP)
         self.assertEqual(len(self.entries(WORKSHOP)), 1)
 
@@ -133,15 +137,24 @@ class TestAProblemAppears(FeedCase):
         self.assertEqual(self.entries(), [])
 
     def test_a_problem_is_not_logged_for_a_printer_that_has_lost_its_link(self):
-        state = {"state": "paused", "link_lost": True, "problems": [{"code": "0002-0523-0000-0000", "level": 2}]}
+        state = {
+            "state": "paused", "link_lost": True,
+            "problems": [{"code": "0002-0523-0000-0000", "level": 2}]
+        }
         live_feed._note_problems("u1-garage", state, True)
         self.assertEqual(problem_events(), [])
 
 
 class TestRulesAndTesters(FeedCase):
     def test_the_error_rule_fires_for_a_pause_the_printer_raised_but_not_for_a_pause_by_hand(self):
-        automations.add_rule({"trigger": {"type": "error"}, "action": {"type": "notify", "message": "The printer reported a problem"},
-                              "cooldown_s": 0}, demo=True)
+        automations.add_rule(
+            {
+                "trigger": {"type": "error"},
+                "action": {"type": "notify", "message": "The printer reported a problem"},
+                "cooldown_s": 0,
+            },
+            demo=True,
+        )
         with mock_moonraker.use_printer(STUDIO):
             raised = mock_moonraker.get_printer_state()
         self.assertEqual(len(automations.evaluate(STUDIO, raised, set(), True)), 1)
@@ -151,7 +164,8 @@ class TestRulesAndTesters(FeedCase):
         self.assertEqual(automations.evaluate(WORKSHOP, by_hand, set(), True), [])
         notice = dict(raised, problem=dict(raised["problem"], level=1))
         automations._edge.clear()
-        self.assertEqual(automations.evaluate(STUDIO, notice, set(), True), [])      # a notice is not an error
+        # a notice is not an error
+        self.assertEqual(automations.evaluate(STUDIO, notice, set(), True), [])
 
     def test_tester_mode_keeps_the_code_and_the_wikis_title_only(self):
         sent = []

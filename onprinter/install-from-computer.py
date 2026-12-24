@@ -31,11 +31,15 @@ LEAVE_OUT = {"__pycache__", "data", ".git", "node_modules", os.path.join("fronte
              os.path.join("frontend", "media")}
 MODES = ("check", "try", "keep", "off", "remove")
 INSTALL_SCRIPT = os.path.join(ROOT, "onprinter", "scripts", "install.sh")
-RECOVERY = ("If the printer's screen looks wrong, hold any corner of it for 8 seconds or restart the printer: either brings "
-            "Snapmaker's screen back. Running this again with 'off' keeps it that way.")
-PASSWORD_HINT = ("ssh asks for the printer's root password next. Type snapmaker (Snapmaker's standard password, "
-                 "unless you changed it) and press Enter. Nothing shows while you type, which is normal.")
-ADDRESS = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$|^\[?[0-9A-Fa-f:]{2,39}\]?$")
+RECOVERY = (
+    "If the printer's screen looks wrong, hold any corner of it for 8 seconds or restart the "
+    "printer: either brings Snapmaker's screen back. Running this again with 'off' keeps it that "
+    "way.")
+PASSWORD_HINT = (
+    "ssh asks for the printer's root password next. Type snapmaker (Snapmaker's standard password, "
+    "unless you changed it) and press Enter. Nothing shows while you type, which is normal.")
+ADDRESS = re.compile(
+    r"^[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$|^\[?[0-9A-Fa-f:]{2,39}\]?$")
 
 
 def valid_address(address):
@@ -101,7 +105,8 @@ def remote_command(mode, phone=True):
     unpack = 'python3 -c "%s" %s' % (UNPACK, TARGET)
     run = "sh %s/onprinter/scripts/install.sh %s%s" % (TARGET, mode, "" if phone else " nophone")
     if mode == "check":
-        return "DEJAVU_DIR=%s sh -s check" % TARGET     # install.sh arrives on stdin, so nothing is written
+        # install.sh arrives on stdin, so nothing is written
+        return "DEJAVU_DIR=%s sh -s check" % TARGET
     if mode in ("off", "remove"):
         return "[ -f %s/onprinter/scripts/install.sh ] && %s || echo 'Deja Vu1 is not on this printer.'" % (
             TARGET, run)
@@ -136,11 +141,13 @@ def run(argv):
         print("The second word is check, try, keep, off or remove.")
         return 2
     if not valid_address(address):
-        print("%r isn't a printer address. Use the printer's IP address, such as 192.168.1.60." % address)
+        print("%r isn't a printer address. Use the printer's IP address, such as 192.168.1.60."
+              % address)
         return 2
     if not shutil.which("ssh"):
-        print("This computer has no ssh program. On Windows, add it in Settings > System > Optional features "
-              "> OpenSSH Client; macOS and Linux have it already.")
+        print(
+            "This computer has no ssh program. On Windows, add it in Settings > System > "
+            "Optional features > OpenSSH Client; macOS and Linux have it already.")
         return 1
     payload = b""
     if mode == "check":
@@ -156,12 +163,16 @@ def run(argv):
     else:
         print("Removing Deja Vu1 from %s." % address + " " + PASSWORD_HINT)
     try:
-        done = subprocess.run(ssh_args(address) + [remote_command(mode, phone)], input=payload, timeout=600)
+        done = subprocess.run(ssh_args(address) + [remote_command(mode, phone)],
+                              input=payload,
+                              timeout=600)
     except subprocess.TimeoutExpired:
         print("The printer didn't answer within ten minutes. Nothing more was sent.")
         return 1
     if done.returncode == 255:
-        print("Couldn't reach the printer over ssh. Check Root Access is on and the address is right.")
+        print(
+            "Couldn't reach the printer over ssh. Check Root Access is on and the address is right."
+        )
         return done.returncode
     if done.returncode != 0:
         if mode in ("try", "keep"):
@@ -170,11 +181,18 @@ def run(argv):
             print("That didn't finish (the printer said %d)." % done.returncode)
         return done.returncode
     if mode == "try":
-        print("Done. The printer shows Deja Vu1's screen now; a restart brings Snapmaker's screen back.")
-        print("Like it? Run this again with 'keep' on the end (or press Keep it after restarts in Deja Vu1) and it "
-              "starts after every restart.")
+        print(
+            "Done. The printer shows Deja Vu1's screen now; a restart brings Snapmaker's screen "
+            "back."
+        )
+        print(
+            "Like it? Run this again with 'keep' on the end (or press Keep it after restarts in "
+            "Deja Vu1) and it starts after every restart.")
     elif mode == "keep":
-        print("Done. Deja Vu1's screen starts after every restart, until a firmware update, 'off' or 'remove'.")
+        print(
+            "Done. Deja Vu1's screen starts after every restart, until a firmware update, 'off' or "
+            "'remove'."
+        )
     if mode in ("try", "keep"):
         print(RECOVERY)
     return 0

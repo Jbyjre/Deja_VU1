@@ -37,11 +37,14 @@ class TestPlayer(unittest.TestCase):
 
     def test_the_old_endless_flipbook_is_gone(self):
         self.assertNotIn("% flip.frames.length", WORKSHOP)
-        self.assertRegex(WORKSHOP, r"function playFlipbook\(session, printer, title\) \{\s+if \(window\.Player\)")
+        self.assertRegex(
+            WORKSHOP,
+            r"function playFlipbook\(session, printer, title\) \{\s+if \(window\.Player\)")
 
     def test_videos_play_inside_and_still_download(self):
         self.assertNotIn('target="_blank" rel="noopener">Play</a>', WORKSHOP)
-        self.assertEqual(WORKSHOP.count("data-play-video="), 2)                # the printer's and the kept ones
+        # the printer's and the kept ones
+        self.assertEqual(WORKSHOP.count("data-play-video="), 2)
         self.assertEqual(WORKSHOP.count("data-play-download="), 2)
         self.assertIn("/api/timelapse/printer-video?download=1", WORKSHOP)
         self.assertIn("Player.video(b.dataset.playVideo", WORKSHOP)

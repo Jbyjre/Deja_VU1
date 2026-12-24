@@ -20,26 +20,36 @@ GUIDE_NAME = "Snapmaker's official U1 video guides (September 2025)"
 GUIDANCE = {
     "offsets": {
         "title": "Head offsets",
-        "when": ["Setting up the machine for the first time", "The hot end has been replaced",
-                 "The nozzle scrapes or collides with components such as the heated bed",
-                 "Layer shifting occurs during multi-toolhead printing"],
-        "how_long": "The process takes around 15 to 20 minutes. Once done, you won't need to repeat it for every print.",
-        "where": "It is run on the printer's own touchscreen, and Snapmaker's video guide shows each step. Deja Vu1 reads the offsets "
-                 "it ends with and keeps a copy to compare with.",
+        "when": [
+            "Setting up the machine for the first time",
+            "The hot end has been replaced",
+            "The nozzle scrapes or collides with components such as the heated bed",
+            "Layer shifting occurs during multi-toolhead printing",
+        ],
+        "how_long": "The process takes around 15 to 20 minutes. Once done, you won't need to repeat "
+                    "it for every print.",
+        "where": "It is run on the printer's own touchscreen, and Snapmaker's video guide shows "
+        "each step. Deja Vu1 reads the offsets it ends with and keeps a copy to compare "
+        "with.",
     },
     "shaper": {
         "title": "Vibration compensation",
-        "what": "When the print head moves suddenly, inertia can cause vibrations that leave wave-like patterns (ringing or ghosting). "
-                "The printer's input shaping reduces them.",
-        "how_long": "The whole process takes about 5 minutes, and you don't need to repeat it for every print.",
-        "where": "On the touchscreen: Settings, Maintenance, Device Calibration, Vibration Compensation, Start.",
+        "what": "When the print head moves suddenly, inertia can cause vibrations that leave "
+        "wave-like patterns (ringing or ghosting). The printer's input shaping reduces "
+        "them.",
+        "how_long": "The whole process takes about 5 minutes, and you don't need to repeat it for "
+        "every print.",
+        "where": "On the touchscreen: Settings, Maintenance, Device Calibration, Vibration "
+        "Compensation, Start.",
     },
     "flow": {
         "title": "Flow and pressure advance",
-        "what": "The U1 uses pressure advance to fine-tune extrusion as print speed changes, which reduces over- and under-extrusion.",
-        "how_long": "Snapmaker says the dynamic flow calibration takes about 15 minutes and you don't need to repeat it before every print.",
-        "where": "On the touchscreen: tap Start, then Next, tick Dynamic Flow Calibration under Print Preferences and tap Print. "
-                 "The printer starts the print when it is done.",
+        "what": "The U1 uses pressure advance to fine-tune extrusion as print speed changes, which "
+        "reduces over- and under-extrusion.",
+        "how_long": "Snapmaker says the dynamic flow calibration takes about 15 minutes and you "
+        "don't need to repeat it before every print.",
+        "where": "On the touchscreen: tap Start, then Next, tick Dynamic Flow Calibration under "
+        "Print Preferences and tap Print. The printer starts the print when it is done.",
     },
 }
 
@@ -68,7 +78,8 @@ def view(printer_id=None, demo=None):
     records = calibrate_records.listing(printer_id, demo)
     newest = records["offsets"][0] if records["offsets"] else None
     current = _current_offsets(reading)
-    since = calibrate_read.compare_offsets(newest.get("heads"), current) if newest and current else None
+    since = (calibrate_read.compare_offsets(newest.get("heads"), current)
+             if newest and current else None)
     return {"reading": reading, "problem": problem, "records": records, "offsets_since_kept": since,
             "job": calibrate_jobs.status(printer_id)["job"], "guide": _guide(), "demo": bool(demo)}
 
@@ -89,4 +100,5 @@ def keep_offsets():
 
 def forget(kind, entry_id):
     printer_id = mock_moonraker.selected_printer_id()
-    return calibrate_records.forget(printer_id, kind, entry_id, not mock_moonraker.is_real(printer_id))
+    return calibrate_records.forget(printer_id, kind, entry_id,
+                                    not mock_moonraker.is_real(printer_id))

@@ -26,11 +26,13 @@ class TestActivityTray(unittest.TestCase):
         for name in ("workshop.js", "slicer-preview.js", "slicer-settings.js", "farm-part2.js"):
             text = read_frontend(name)
             calls = len(re.findall(r"Activity\.(?:add|refresh)\(", text))
-            guarded = len(re.findall(r"window\.Activity(?:\)| &&) Activity\.(?:add|refresh)\(", text))
+            guarded = len(
+                re.findall(r"window\.Activity(?:\)| &&) Activity\.(?:add|refresh)\(", text))
             self.assertEqual(calls, guarded, name)
 
     def test_it_only_reads(self):
-        self.assertNotIn("postJSON", ACTIVITY)                    # the tray never starts, stops or changes a job
+        # the tray never starts, stops or changes a job
+        self.assertNotIn("postJSON", ACTIVITY)
         for route in ("/api/slicer/jobs", "/api/slicer/engine", "/api/timelapse/jobs"):
             self.assertIn(route, ACTIVITY)
 
@@ -47,7 +49,8 @@ class TestActivityTray(unittest.TestCase):
 
 class TestNextSteps(unittest.TestCase):
     def test_the_summary_has_its_next_steps(self):
-        for i in ("celebrate-record", "celebrate-again", "celebrate-next", "celebrate-next-go", "celebrate-timelapse"):
+        for i in ("celebrate-record", "celebrate-again", "celebrate-next", "celebrate-next-go",
+                  "celebrate-timelapse"):
             self.assertIn(f'id="{i}"', INDEX, i)
             self.assertIn(f"$('{i}')", WORKSHOP, i)
         self.assertIn("It starts only when you start it.", WORKSHOP)

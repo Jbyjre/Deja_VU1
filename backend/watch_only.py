@@ -41,9 +41,8 @@ READ_POSTS = {
 }
 # WebSocket methods that only read (or stop).
 READ_CALLS = {
-    "server.connection.identify", "server.info", "machine.system_info",
-    "printer.objects.list", "printer.objects.query", "printer.objects.subscribe",
-    "printer.emergency_stop",
+    "server.connection.identify", "server.info", "machine.system_info", "printer.objects.list",
+    "printer.objects.query", "printer.objects.subscribe", "printer.emergency_stop",
     # Moonraker's list of the problems the U1 is holding: a query that changes nothing, although Moonraker files it as a POST.
     "server.exception.query",
 }
@@ -70,18 +69,24 @@ def is_on():
 
 def status():
     saved = _saved()
-    return {"on": is_on(), "forced": _forced(), "since": saved.get("since") if saved.get("on") else None,
-            "allowed": ["reading", "camera", "emergency stop"]}
+    return {
+        "on": is_on(), "forced": _forced(),
+        "since": saved.get("since") if saved.get("on") else None,
+        "allowed": ["reading", "camera", "emergency stop"]
+    }
 
 
 def set_on(on):
     """Switch it. Refused while DEJAVU_WATCH_ONLY keeps it on for this start."""
     on = bool(on)
     if not on and _forced():
-        raise ValueError("Watch-only mode was switched on when Deja Vu1 started (DEJAVU_WATCH_ONLY), "
-                         "so it stays on until Deja Vu1 starts without it")
+        raise ValueError(
+            "Watch-only mode was switched on when Deja Vu1 started (DEJAVU_WATCH_ONLY), "
+            "so it stays on until Deja Vu1 starts without it")
     with _lock:
-        storage.save_json(_PATH, {"on": on, "since": datetime.now().isoformat(timespec="seconds") if on else None})
+        storage.save_json(
+            _PATH,
+            {"on": on, "since": datetime.now().isoformat(timespec="seconds") if on else None})
     return status()
 
 

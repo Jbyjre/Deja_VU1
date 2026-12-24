@@ -16,7 +16,9 @@ def box(w, d, h, at=(0, 0, 0)):
 
 
 def cylinder(diameter, height, at=(0, 0, 0), rotate=None):
-    return ai_assistant._placed(ai_assistant._shape("cylinder", diameter=diameter, height=height, segments=96), list(at), rotate)
+    return ai_assistant._placed(
+        ai_assistant._shape("cylinder", diameter=diameter, height=height, segments=96), list(at),
+        rotate)
 
 
 class TestCarve(unittest.TestCase):
@@ -33,7 +35,8 @@ class TestCarve(unittest.TestCase):
         self.check(tris, 20 * 10 * 5, delta=0.02)          # the edges are rounded by about a cell
 
     def test_a_hole_through_the_side(self):
-        tris, _ = carve.carve([("add", box(30, 20, 20)), ("cut", cylinder(6, 40, at=(-5, 10, 10), rotate=[0, 90, 0]))])
+        tris, _ = carve.carve([("add", box(30, 20, 20)),
+                               ("cut", cylinder(6, 40, at=(-5, 10, 10), rotate=[0, 90, 0]))])
         self.check(tris, 30 * 20 * 20 - math.pi * 9 * 30)
 
     def test_two_overlapping_parts_count_their_overlap_once(self):
@@ -61,7 +64,8 @@ class TestCarve(unittest.TestCase):
         self.assertGreater(report["cell_mm"], 0.4)
         self.assertIn("grid instead of 0.4 mm", report["note"])
         self.assertEqual(carve.open_edges(tris), 0)
-        self.assertEqual(carve.carve([("add", box(200, 20, 20))])[1]["cell_mm"], 0.8)   # 250 cells on the longest side
+        # 250 cells on the longest side
+        self.assertEqual(carve.carve([("add", box(200, 20, 20))])[1]["cell_mm"], 0.8)
 
     def test_nothing_left_or_nothing_to_cut_from_is_said_in_words(self):
         with self.assertRaises(carve.CarveError):
@@ -79,7 +83,8 @@ class TestCarve(unittest.TestCase):
 
     def test_a_mesh_in_whole_millimetres_on_a_diagonal_still_comes_out_right(self):
         # Box faces are split along their diagonals; the grid's offsets keep rays off those shared edges.
-        tris, _ = carve.carve([("add", box(10, 10, 10)), ("add", box(10, 10, 10, at=(10, 10, 0)))], cell=1.0)
+        tris, _ = carve.carve([("add", box(10, 10, 10)), ("add", box(10, 10, 10, at=(10, 10, 0)))],
+                              cell=1.0)
         self.assertEqual(carve.open_edges(tris), 0)
         self.assertAlmostEqual(carve.volume(tris) / 2000, 1, delta=0.1)
 

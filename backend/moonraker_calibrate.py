@@ -22,10 +22,13 @@ import firmware_commands
 import printer_extras
 from moonraker_client_part1 import _obj
 
-SETTINGS_MAX_BYTES = 8 * 1024 * 1024      # the whole parsed configuration, asked for once per connection
+# the whole parsed configuration, asked for once per connection
+SETTINGS_MAX_BYTES = 8 * 1024 * 1024
 STORE_COUNT = 400
-COMMANDS_MAX_BYTES = 2 * 1024 * 1024       # the table of every command the printer has a handler for, with its help text
-COMMANDS_KEEP_S = 20                        # Confirm Print can open several times a minute: one read serves them
+# the table of every command the printer has a handler for, with its help text
+COMMANDS_MAX_BYTES = 2 * 1024 * 1024
+# Confirm Print can open several times a minute: one read serves them
+COMMANDS_KEEP_S = 20
 
 
 class ResponseListener:
@@ -105,20 +108,30 @@ class PrinterCalibrate:
         rows = [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
         start = None
         for i, row in enumerate(rows):
-            if row.get("type") == "command" and str(row.get("message") or "").strip().upper().startswith(want):
+            if (row.get("type") == "command"
+                    and str(row.get("message") or "").strip().upper().startswith(want)):
                 start = i
         if start is None:
             return []
-        return [str(r.get("message") or "") for r in rows[start + 1:] if r.get("type") == "response"]
+        return [
+            str(r.get("message") or "") for r in rows[start + 1:] if r.get("type") == "response"
+        ]
 
     def _calibration_facts(self):
         """The few facts about the printer's configuration the helpers use, read once per connection."""
         with self.lock:
-            facts, has_config = getattr(self, "_calib_facts", None), "configfile" in (self._objects or [])
+            facts, has_config = (
+                getattr(self, "_calib_facts", None),
+                "configfile" in (self._objects or []),
+            )
         if facts is not None or not has_config:
             return facts
-        reply = self.http.request("GET", "/printer/objects/query", query={"configfile": "settings"}, max_bytes=SETTINGS_MAX_BYTES)
-        facts = calibrate_read.settings_facts(_obj(_obj(reply, "status"), "configfile").get("settings"))
+        reply = self.http.request("GET",
+                                  "/printer/objects/query",
+                                  query={"configfile": "settings"},
+                                  max_bytes=SETTINGS_MAX_BYTES)
+        facts = calibrate_read.settings_facts(
+            _obj(_obj(reply, "status"), "configfile").get("settings"))
         with self.lock:
             self._calib_facts = facts
         return facts
@@ -142,7 +155,10 @@ class PrinterCalibrate:
             return set(kept)
         try:
             self._require_link()
-            reply = self.http.request("GET", "/printer/objects/query", query={"gcode": "commands"}, max_bytes=COMMANDS_MAX_BYTES)
+            reply = self.http.request("GET",
+                                      "/printer/objects/query",
+                                      query={"gcode": "commands"},
+                                      max_bytes=COMMANDS_MAX_BYTES)
             names = firmware_commands.listed_names(_obj(_obj(reply, "status"), "gcode"))
         except Exception:                      # noqa: BLE001 - no list means "cannot tell", never a guess
             return None
@@ -154,8 +170,15 @@ class PrinterCalibrate:
         """The calibration card's reading: the heaters, each head's offset and pressure advance, the printer's own calibration state."""
         self._require_link()
         with self.lock:
-            extruders, objects, is_u1 = dict(self._extruders), list(self._objects or []), bool(self._is_u1)
-        query = {name: "temperature,target,extruder_offset,pressure_advance,smooth_time" for name in extruders.values()}
+            extruders, objects, is_u1 = (
+                dict(self._extruders),
+                list(self._objects or []),
+                bool(self._is_u1),
+            )
+        query = {
+            name: "temperature,target,extruder_offset,pressure_advance,smooth_time"
+            for name in extruders.values()
+        }
         if calibrate_read.BED_HEATER in objects:
             query[calibrate_read.BED_HEATER] = "temperature,target"
         if "extruder_offset_calibration" in objects:
@@ -164,11 +187,15 @@ class PrinterCalibrate:
             query["machine_state_manager"] = "main_state"
         if "configfile" in objects:
             query["configfile"] = "save_config_pending,save_config_pending_items"
-        status = _obj(self.http.request("GET", "/printer/objects/query", query=query), "status") if query else {}
+        status = (_obj(self.http.request("GET", "/printer/objects/query", query=query), "status")
+                  if query else {})
         facts = self._calibration_facts()
         commands = None
         try:
-            commands = {n.upper() for n in printer_extras.help_names(self.http.request("GET", "/printer/gcode/help"))}
+            commands = {
+                n.upper()
+                for n in printer_extras.help_names(self.http.request("GET", "/printer/gcode/help"))
+            }
         except Exception:                      # noqa: BLE001 - the list is a convenience: without it nothing is claimed about commands
             commands = None
         return calibrate_read.build_reading(extruders, status, facts, commands, is_u1)

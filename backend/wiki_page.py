@@ -35,13 +35,21 @@ CODE_RE = re.compile(r"(?<![\d-])\d{4}-\d{4}-\d{4}-\d{4}(?![\d-])")
 
 MAX_BLOCKS = 700
 MAX_TEXT = 3000                  # characters in one block of text
-MEDIA_EXTENSIONS = {"image": (".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"), "video": (".mp4", ".webm")}
+MEDIA_EXTENSIONS = {
+    "image": (".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"), "video": (".mp4", ".webm")
+}
 
-_YT = re.compile(r"(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^\s\"'<>#]*?&)?v=|embed/|shorts/)|youtu\.be/)"
-                 r"([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])([^\s\"'<>#]*)", re.I)
+_YT = re.compile(
+    r"(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^\s\"'<>#]*?&)?v=|embed/|shorts/)|youtu\.be/)"
+    r"([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])([^\s\"'<>#]*)",
+    re.I,
+)
 _NOTE = {"is-info": "info", "is-warning": "warning", "is-danger": "danger", "is-success": "success"}
 _BLOCK_TEXT = {"p", "div", "section", "article", "center"}
-_SKIP = {"script", "style", "noscript", "svg", "iframe", "head", "nav", "button", "form", "select", "textarea"}
+_SKIP = {
+    "script", "style", "noscript", "svg", "iframe", "head", "nav", "button", "form", "select",
+    "textarea"
+}
 _INVISIBLE = dict.fromkeys(map(ord, "⁠​‌‍﻿­"), None)
 
 
@@ -51,7 +59,8 @@ def youtube_in(url):
     if not found:
         return None
     start = 0
-    stamp = re.search(r"[?&](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(\d+)?s?(?:&|$)", "?" + found.group(2).lstrip("?&"))
+    stamp = re.search(r"[?&](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(\d+)?s?(?:&|$)",
+                      "?" + found.group(2).lstrip("?&"))
     if stamp and any(stamp.groups()):
         h, m, s = (int(x) if x else 0 for x in stamp.groups())
         start = h * 3600 + m * 60 + s
@@ -77,7 +86,8 @@ def media_source(url, kind):
         return None
     full = urljoin(WIKI_ORIGIN + "/", url)
     parts = urlsplit(full)
-    if parts.scheme != "https" or (parts.hostname or "").lower() != WIKI_HOST or parts.port not in (None, 443):
+    if (parts.scheme != "https" or (parts.hostname or "").lower() != WIKI_HOST
+            or parts.port not in (None, 443)):
         return None
     if not parts.path.lower().endswith(MEDIA_EXTENSIONS[kind]):
         return None
@@ -173,7 +183,8 @@ class _Reader(HTMLParser):
             return
         if self._item is not None:
             self._item.setdefault("r", [])
-            self._item["r"] = _tidy(self._item["r"] + ([{"x": "\n"}] if self._item["r"] else []) + runs)
+            self._item["r"] = _tidy(self._item["r"] + ([{"x": "\n"}] if self._item["r"] else [])
+                                    + runs)
         elif self._note is not None:
             self._note["p"].append(runs)
         else:
@@ -241,7 +252,8 @@ class _Reader(HTMLParser):
         elif tag in _BLOCK_TEXT or tag in ("blockquote", "tr"):
             self._flush_text()
             if tag == "blockquote":
-                kind = next((v for k, v in _NOTE.items() if k in a.get("class", "").split()), "info")
+                kind = next((v for k, v in _NOTE.items() if k in a.get("class", "").split()),
+                            "info")
                 if self._note is None:
                     self._note = {"k": kind, "p": []}
             if tag == "tr" and self._table is not None:
@@ -307,7 +319,9 @@ class _Reader(HTMLParser):
             text = plain(_tidy(self._runs)).replace("\n", " ").replace("¶", "").strip()
             self._runs = []
             if text:
-                self._push({"t": "h", "l": self._heading["l"], "x": text[:200], "id": self._heading["id"]})
+                self._push({
+                    "t": "h", "l": self._heading["l"], "x": text[:200], "id": self._heading["id"]
+                })
             self._heading = None
         elif tag in _BLOCK_TEXT:
             self._flush_text()

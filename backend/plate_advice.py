@@ -23,30 +23,60 @@ PLATES = {
 }
 
 SOURCES = {
-    TEXTURED: {"title": "Snapmaker shop, PEI Steel Plate Textured for U1: Filament Compatibility & Recommended Settings",
-               "url": "https://shop.snapmaker.com/products/pei-steel-plate-textured-for-u1", "read": "2026-12-14"},
-    SMOOTH: {"title": "Snapmaker shop, PEI Steel Plate Smooth for U1: Filament Compatibility & Recommended Settings",
-             "url": "https://shop.snapmaker.com/products/pei-steel-plate-smooth-for-u1", "read": "2026-12-14"},
-    "guide": {"title": "Snapmaker Wiki, U1 Build Plate Guide",
-              "url": "https://wiki.snapmaker.com/en/snapmaker_u1/plates", "read": "2026-12-14"},
+    TEXTURED: {
+        "title": "Snapmaker shop, PEI Steel Plate Textured for U1: Filament Compatibility & "
+                 "Recommended Settings",
+        "url": "https://shop.snapmaker.com/products/pei-steel-plate-textured-for-u1",
+        "read": "2026-12-14",
+    },
+    SMOOTH: {
+        "title": "Snapmaker shop, PEI Steel Plate Smooth for U1: Filament Compatibility & "
+                 "Recommended Settings",
+        "url": "https://shop.snapmaker.com/products/pei-steel-plate-smooth-for-u1",
+        "read": "2026-12-14",
+    },
+    "guide": {
+        "title": "Snapmaker Wiki, U1 Build Plate Guide",
+        "url": "https://wiki.snapmaker.com/en/snapmaker_u1/plates",
+        "read": "2026-12-14",
+    },
 }
 
 # (lowest bed °C, highest bed °C, glue): the shop tables' rows, word for word in their numbers.
 TABLES = {
-    TEXTURED: {"PLA": (25, 70, False), "PETG": (60, 85, True), "ABS": (90, 100, True), "ASA": (90, 100, True),
-               "TPU": (25, 60, False), "PEBA": (90, 100, False), "PVA": (45, 65, False), "PC": (90, 100, True),
-               "PA": (90, 100, True), "PET-CF": (80, 100, False)},
-    SMOOTH: {"PLA": (25, 70, False), "PETG": (60, 85, True), "ABS": (90, 100, True), "ASA": (90, 100, True),
-             "TPU": (25, 60, False), "PEBA": (90, 100, False), "PVA": (45, 65, True), "PC": (90, 100, True),
-             "PA": (90, 100, True), "PET-CF": (80, 100, True)},
+    TEXTURED: {
+        "PLA": (25, 70, False),
+        "PETG": (60, 85, True),
+        "ABS": (90, 100, True),
+        "ASA": (90, 100, True),
+        "TPU": (25, 60, False),
+        "PEBA": (90, 100, False),
+        "PVA": (45, 65, False),
+        "PC": (90, 100, True),
+        "PA": (90, 100, True),
+        "PET-CF": (80, 100, False),
+    },
+    SMOOTH: {
+        "PLA": (25, 70, False),
+        "PETG": (60, 85, True),
+        "ABS": (90, 100, True),
+        "ASA": (90, 100, True),
+        "TPU": (25, 60, False),
+        "PEBA": (90, 100, False),
+        "PVA": (45, 65, True),
+        "PC": (90, 100, True),
+        "PA": (90, 100, True),
+        "PET-CF": (80, 100, True),
+    },
 }
 # The tables' rows group these names (for example "PA / PA-CF / PAHT-CF / PA-GF / Support for PA").
 _ROWS = {
-    "PLA": "PLA", "PLA-CF": "PLA", "PLA-GF": "PLA", "PLA+": "PLA", "PLA SILK": "PLA", "PLA MATTE": "PLA",
-    "PETG": "PETG", "PETG-CF": "PETG", "PETG+": "PETG",
-    "ABS": "ABS", "ABS-GF": "ABS", "ASA": "ASA", "ASA-CF": "ASA", "TPU": "TPU", "PEBA": "PEBA", "PVA": "PVA",
-    "PC": "PC", "PC-CF": "PC", "PA": "PA", "PA-CF": "PA", "PAHT-CF": "PA", "PA-GF": "PA", "PA6": "PA", "PA6-CF": "PA",
-    "PA12": "PA", "PA12-CF": "PA", "NYLON": "PA", "PA (NYLON)": "PA", "PET-CF": "PET-CF",
+    "PLA": "PLA", "PLA-CF": "PLA", "PLA-GF": "PLA", "PLA+": "PLA", "PLA SILK": "PLA",
+    "PLA MATTE": "PLA", "PETG": "PETG", "PETG-CF": "PETG", "PETG+": "PETG", "ABS": "ABS",
+    "ABS-GF": "ABS", "ASA": "ASA", "ASA-CF": "ASA", "TPU": "TPU", "PEBA": "PEBA", "PVA": "PVA",
+    "PC": "PC", "PC-CF": "PC", "PA": "PA", "PA-CF": "PA", "PAHT-CF": "PA", "PA-GF": "PA",
+    "PA6": "PA", "PA6-CF": "PA", "PA12": "PA", "PA12-CF": "PA", "NYLON": "PA", "PA (NYLON)": "PA",
+    "PET-CF": "PET-CF",
 }
 MAX_BED = {SMOOTH: 105, GRAPHIC: 80}
 
@@ -83,8 +113,10 @@ def advice(plate, materials):
         if plate == SMOOTH and row != "PLA" and not glue:
             # The shop's table says no glue here, the Build Plate Guide asks for it on every material but PLA: the guide wins.
             glue, source = True, SOURCES["guide"]
-            say = (f"Snapmaker's Build Plate Guide strongly recommends glue stick or liquid glue on the smooth PEI plate for every "
-                   f"material but PLA, {row} included, so a print does not tear the PEI film coming off ({low} to {high} °C).")
+            say = (
+                "Snapmaker's Build Plate Guide strongly recommends glue stick or liquid glue on the "
+                f"smooth PEI plate for every material but PLA, {row} included, so a print does not "
+                f"tear the PEI film coming off ({low} to {high} °C).")
         elif glue:
             say = f"Snapmaker advises glue stick or liquid glue for {row} on {name} ({low} to {high} °C)."
         else:
@@ -98,11 +130,19 @@ def _graphic(material, row):
     """The graphic effect plate: never glue (the guide); a material both PEI tables put above its 80 °C limit is a warning."""
     low = min(TABLES[TEXTURED][row][0], TABLES[SMOOTH][row][0])
     if low > MAX_BED[GRAPHIC]:
-        return {"material": material, "row": row, "glue": False, "bed": None, "level": "warn", "source": SOURCES["guide"],
-                "say": (f"Snapmaker's PEI plate tables give {row} a bed of at least {low} °C, and the graphic effect plate must stay "
-                        f"under {MAX_BED[GRAPHIC]} °C. Use a PEI plate for {row}.")}
-    return {"material": material, "row": row, "glue": False, "bed": None, "level": "info", "source": SOURCES["guide"],
-            "say": f"No glue on the graphic effect plate: it fills the texture. Keep the bed under {MAX_BED[GRAPHIC]} °C for {row}."}
+        return {
+            "material": material, "row": row, "glue": False, "bed": None, "level": "warn",
+            "source": SOURCES["guide"], "say": (
+                f"Snapmaker's PEI plate tables give {row} a bed of at least {low} °C, and the "
+                f"graphic effect plate must stay under {MAX_BED[GRAPHIC]} °C. Use a PEI plate for "
+                f"{row}.")
+        }
+    return {
+        "material": material, "row": row, "glue": False, "bed": None, "level": "info",
+        "source": SOURCES["guide"],
+        "say": "No glue on the graphic effect plate: it fills the texture. Keep the bed under "
+               f"{MAX_BED[GRAPHIC]} °C for {row}."
+    }
 
 
 def plate_of_file(bed_type):
@@ -124,6 +164,9 @@ def gate_lines(plate, materials, bed_type=None):
         (warnings if item["level"] == "warn" else info).append(item["say"])
     sliced_for = plate_of_file(bed_type)
     if plate in PLATES and plate != OTHER and sliced_for and sliced_for != plate:
-        warnings.append(f"This file was sliced for the {PLATES[sliced_for].split(' (')[0].lower()}, and this printer is set to the "
-                        f"{PLATES[plate].split(' (')[0].lower()}. The printer sets its nozzle height from the file's plate.")
+        warnings.append(
+            f"This file was sliced for the {PLATES[sliced_for].split(' (')[0].lower()}, and this "
+            f"printer is set to the {PLATES[plate].split(' (')[0].lower()}. The printer sets its "
+            "nozzle height from the file's plate."
+        )
     return info, warnings

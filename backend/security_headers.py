@@ -35,8 +35,8 @@ import re
 import threading
 
 PERMISSIONS_POLICY = ", ".join([
-    "geolocation=()", "microphone=()", "payment=()", "usb=()", "hid=()", "midi=()",
-    "camera=(self)", "serial=(self)", "fullscreen=(self)", "clipboard-write=(self)", "xr-spatial-tracking=(self)",
+    "geolocation=()", "microphone=()", "payment=()", "usb=()", "hid=()", "midi=()", "camera=(self)",
+    "serial=(self)", "fullscreen=(self)", "clipboard-write=(self)", "xr-spatial-tracking=(self)",
 ])
 
 # What every reply carries besides the two policies above (app.DejaVuHandler.end_headers).
@@ -104,7 +104,8 @@ def inline_hashes(path):
         kind = re.search(r"\btype\s*=\s*[\"']?([^\"'\s>]+)", attrs, re.I)
         if kind and kind.group(1).lower() not in _RUNS:
             continue                      # a data block (such as application/ld+json) never runs
-        found.append(base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode("ascii"))
+        found.append(
+            base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode("ascii"))
     result = tuple(found)
     with _lock:
         if len(_cache) > 64:
@@ -115,5 +116,7 @@ def inline_hashes(path):
 
 def describe():
     """What the server sends, for Settings and the tests. The live-connection host is shown as the page's own."""
-    return {"content_security_policy": page_policy("localhost:8000"), "permissions_policy": PERMISSIONS_POLICY,
-            "other": dict(OTHER_HEADERS)}
+    return {
+        "content_security_policy": page_policy("localhost:8000"),
+        "permissions_policy": PERMISSIONS_POLICY, "other": dict(OTHER_HEADERS)
+    }

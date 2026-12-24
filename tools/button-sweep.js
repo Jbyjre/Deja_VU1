@@ -17,18 +17,28 @@
  * wait, or change something only a later screen shows. Exit code 1 when any dead button is found.
  * Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file if it is somewhere unusual). */
 const fs = require('fs');
-const { readPlaces, startServer, loadPlaywright, openBrowser, openDashboard } = require('./sweep-kit');
+const {
+  readPlaces,
+  startServer,
+  loadPlaywright,
+  openBrowser,
+  openDashboard
+} = require('./sweep-kit');
 
 const args = process.argv.slice(2);
+
 const option = name => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : null;
 };
+
 const WIDTH = Number(option('--width') || 1366);
 const ONLY = option('--place');
 const JSON_OUT = option('--json');
+
 /* Words of a button that ends, deletes or restarts something: not pressed, so later presses meet the same screen. */
-const RISKY = /\b(delete|remove|forget|reset|erase|halt|emergency|stop|cancel print|abort|sign out|log out|restart|shut ?down|update now|install|uninstall|clear (all|everything|history)|wipe|unpair|revoke)\b/i;
+const RISKY =
+  /\b(delete|remove|forget|reset|erase|halt|emergency|stop|cancel print|abort|sign out|log out|restart|shut ?down|update now|install|uninstall|clear (all|everything|history)|wipe|unpair|revoke)\b/i;
 
 /* In the page: mark every pressable thing outside the sidebar with a number, and describe it. */
 function markButtons(risky) {
@@ -36,20 +46,49 @@ function markButtons(risky) {
   const seen = [];
   const all = document.querySelectorAll('button, [role="button"], a[href^="#"]');
   let n = 0;
+
   for (const el of all) {
     if (el.closest('#rail, .rail, nav[aria-label="Places"], #pagebar-tabs')) continue;
     if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
     if (el.closest('[hidden], [inert]')) continue;
     const r = el.getBoundingClientRect();
     const style = getComputedStyle(el);
-    if (r.width < 2 || r.height < 2 || style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) continue;
+
+    if (
+      r.width < 2 ||
+      r.height < 2 ||
+      style.visibility === 'hidden' ||
+      style.display === 'none' ||
+      Number(style.opacity) === 0
+    )
+      continue;
+
     // A parent that is see-through, hidden or not drawn hides the button from a person too.
-    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true })) continue;
-    const words = (el.getAttribute('aria-label') || el.innerText || el.getAttribute('title') || el.getAttribute('data-tip') || '')
-      .replace(/\s+/g, ' ').trim().slice(0, 70);
+    if (
+      el.checkVisibility &&
+      !el.checkVisibility({
+        opacityProperty: true,
+        visibilityProperty: true,
+        contentVisibilityAuto: true
+      })
+    )
+      continue;
+
+    const words = (
+      el.getAttribute('aria-label') ||
+      el.innerText ||
+      el.getAttribute('title') ||
+      el.getAttribute('data-tip') ||
+      ''
+    )
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 70);
     const id = 'b' + n++;
+
     el.setAttribute('data-sweep', id);
     const where = [];
+
     for (let p = el; p && p !== document.body && where.length < 3; p = p.parentElement) {
       if (p.id) {
         where.unshift('#' + p.id);
@@ -57,10 +96,20 @@ function markButtons(risky) {
       }
       if (p.classList && p.classList.length) where.unshift('.' + p.classList[0]);
     }
+
     const base = words + ' | ' + where.join(' ');
     const ordinal = seen.filter(x => x.base === base).length;
-    seen.push({ id, words, where: where.join(' '), base, key: base + ' | ' + ordinal, risky: re.test(words) });
+
+    seen.push({
+      id,
+      words,
+      where: where.join(' '),
+      base,
+      key: base + ' | ' + ordinal,
+      risky: re.test(words)
+    });
   }
+
   return seen;
 }
 
@@ -69,12 +118,21 @@ function startWatching() {
   const keyOf = node => {
     const el = node.nodeType === 1 ? node : node.parentElement;
     const parts = [];
+
     for (let p = el; p && p !== document.documentElement && parts.length < 6; p = p.parentElement) {
-      parts.unshift(p.id ? '#' + p.id : p.tagName + ':' + Array.prototype.indexOf.call(p.parentElement ? p.parentElement.children : [], p));
+      parts.unshift(
+        p.id
+          ? '#' + p.id
+          : p.tagName +
+              ':' +
+              Array.prototype.indexOf.call(p.parentElement ? p.parentElement.children : [], p)
+      );
       if (p.id) break;
     }
+
     return parts.join('>');
   };
+
   window.__sweep = { keys: new Set() };
   if (window.__sweepObs) window.__sweepObs.disconnect();
   window.__sweepObs = new MutationObserver(list => {
@@ -83,7 +141,13 @@ function startWatching() {
       window.__sweep.keys.add(keyOf(m.target));
     }
   });
-  window.__sweepObs.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+
+  window.__sweepObs.observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    characterData: true
+  });
 }
 
 async function main() {
@@ -93,6 +157,7 @@ async function main() {
   const page = await context.newPage();
   const errors = [];
   let events = [];
+
   page.on('pageerror', e => errors.push(e.message));
   page.on('dialog', d => {
     events.push('dialog');
@@ -105,23 +170,39 @@ async function main() {
     p.close().catch(() => {});
   });
   let requests = [];
-  page.on('request', r => requests.push(r.method() + ' ' + r.url().replace(server.base, '').replace(/[?&]_=\d+/, '')));
+
+  page.on('request', r =>
+    requests.push(
+      r.method() +
+        ' ' +
+        r
+          .url()
+          .replace(server.base, '')
+          .replace(/[?&]_=\d+/, '')
+    )
+  );
 
   await openDashboard(page, server.base);
 
   const places = readPlaces().filter(p => !ONLY || p.id.includes(ONLY));
   const report = { width: WIDTH, places: [] };
+
   const goPlace = async place => {
     await page.evaluate(id => {
       if (location.hash !== '#/' + id) location.hash = '#/' + id;
     }, place.id);
-    await page.waitForFunction(tab => document.body.dataset.tab === tab, place.tab, { timeout: 8000 }).catch(() => {});
+    await page
+      .waitForFunction(tab => document.body.dataset.tab === tab, place.tab, { timeout: 8000 })
+      .catch(() => {});
   };
+
   const tidy = async place => {
     await page.keyboard.press('Escape').catch(() => {});
-    await page.evaluate(() => {
-      for (const d of document.querySelectorAll('dialog[open]')) d.close();
-    }).catch(() => {});
+    await page
+      .evaluate(() => {
+        for (const d of document.querySelectorAll('dialog[open]')) d.close();
+      })
+      .catch(() => {});
     await goPlace(place);
   };
 
@@ -133,6 +214,7 @@ async function main() {
     const done = new Set();
     const skipped = new Set();
     const tries = new Map();
+
     // Mark the screen again before every press: a press or the tidy-up after it can redraw the screen, and the next
     // button is the first one whose words and place have not been pressed yet.
     for (let round = 0; round < 160; round++) {
@@ -140,15 +222,18 @@ async function main() {
       for (const x of buttons) if (x.risky) skipped.add(x.key);
       const b = buttons.find(x => !x.risky && !done.has(x.key));
       if (!b) break;
+
       // A screen that redraws on every reading replaces its buttons: one that vanished is tried again, three times at most.
       tries.set(b.key, (tries.get(b.key) || 0) + 1);
       if (tries.get(b.key) >= 3) done.add(b.key);
+
       // Pressed with the element's own click(): no wait for animations or for a cover to move, so a slow screen does not
       // stall the sweep (a button under a cover is pressed too, which a person could not do).
       await page.evaluate(id => {
         const el = document.querySelector(`[data-sweep="${id}"]`);
         if (el) el.scrollIntoView({ block: 'center' });
       }, b.id);
+
       // What changes by itself: watch for a moment without pressing anything.
       await page.evaluate(startWatching);
       requests = [];
@@ -157,20 +242,36 @@ async function main() {
       const repeating = new Set(requests);
       const fresh = await page.evaluate(markButtons, RISKY.source);
       const target = fresh.find(x => x.key === b.key);
+
       if (!target) {
         if (done.has(b.key)) found.gone++;
         continue;
       }
-      const before = await page.evaluate(id => ({ url: location.href, focus: document.activeElement && document.activeElement.getAttribute('data-sweep') !== id ? document.activeElement.outerHTML.replace(/ data-sweep="[^"]*"/, "").slice(0, 80) : 'self' }), target.id);
+      const before = await page.evaluate(
+        id => ({
+          url: location.href,
+          focus:
+            document.activeElement && document.activeElement.getAttribute('data-sweep') !== id
+              ? document.activeElement.outerHTML.replace(/ data-sweep="[^"]*"/, '').slice(0, 80)
+              : 'self'
+        }),
+        target.id
+      );
+
       await page.evaluate(startWatching);
       requests = [];
       events = [];
-      const clicked = target && await page.evaluate(id => {
-        const el = document.querySelector(`[data-sweep="${id}"]`);
-        if (!el) return false;
-        el.click();
-        return true;
-      }, target.id).catch(() => false);
+      const clicked =
+        target &&
+        (await page
+          .evaluate(id => {
+            const el = document.querySelector(`[data-sweep="${id}"]`);
+            if (!el) return false;
+            el.click();
+            return true;
+          }, target.id)
+          .catch(() => false));
+
       if (!clicked) {
         if (done.has(b.key)) found.gone++;
         continue;
@@ -178,27 +279,39 @@ async function main() {
       done.add(b.key);
       found.pressed++;
       await page.waitForTimeout(500);
-      const after = await page.evaluate(
-        args => {
-          const changed = [...window.__sweep.keys].filter(k => !args.quiet.includes(k));
-          const f = document.activeElement;
-          const focus = f && f.getAttribute('data-sweep') !== args.id ? f.outerHTML.replace(/ data-sweep="[^"]*"/, "").slice(0, 80) : 'self';
-          return { url: location.href, changed: changed.length, focus };
-        },
-        { quiet, id: target.id }
-      ).catch(() => ({ url: 'navigated', changed: 1, focus: '' }));
+      const after = await page
+        .evaluate(
+          args => {
+            const changed = [...window.__sweep.keys].filter(k => !args.quiet.includes(k));
+            const f = document.activeElement;
+            const focus =
+              f && f.getAttribute('data-sweep') !== args.id
+                ? f.outerHTML.replace(/ data-sweep="[^"]*"/, '').slice(0, 80)
+                : 'self';
+            return { url: location.href, changed: changed.length, focus };
+          },
+          { quiet, id: target.id }
+        )
+        .catch(() => ({ url: 'navigated', changed: 1, focus: '' }));
       const newRequests = requests.filter(r => !repeating.has(r));
-      const alive = after.changed > 0 || after.url !== before.url || newRequests.length > 0 || events.length > 0
-        || (after.focus !== before.focus && after.focus !== 'self' && !/^<body/.test(after.focus));
+      const alive =
+        after.changed > 0 ||
+        after.url !== before.url ||
+        newRequests.length > 0 ||
+        events.length > 0 ||
+        (after.focus !== before.focus && after.focus !== 'self' && !/^<body/.test(after.focus));
       if (!alive) found.dead.push({ words: b.words || '(no words)', where: b.where });
       if (after.url !== before.url || events.length || after.changed) await tidy(place);
     }
+
     found.skipped = skipped.size;
     report.places.push(found);
     const line = `${place.id.padEnd(12)} pressed ${String(found.pressed).padStart(3)}, not pressed ${found.skipped}, gone ${found.gone}, dead ${found.dead.length}`;
+
     console.log(line);
     for (const d of found.dead) console.log(`    dead: "${d.words}" at ${d.where}`);
   }
+
   if (errors.length) {
     console.log('\nScript errors while pressing:');
     for (const e of [...new Set(errors)].slice(0, 20)) console.log('  ' + e);
@@ -208,6 +321,7 @@ async function main() {
   await browser.close();
   server.child.kill();
   const dead = report.places.reduce((n, p) => n + p.dead.length, 0);
+
   console.log(`\n${dead} dead button(s), ${report.errors.length} script error(s).`);
   process.exit(dead || report.errors.length ? 1 : 0);
 }

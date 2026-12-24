@@ -28,6 +28,7 @@
   const STORE = 'dejavu1.lang';
   const ATTRS = ['title', 'placeholder', 'aria-label', 'alt', 'data-tip', 'data-title', 'label'];
   const SKIP = 'script, style, pre, code, kbd, samp, textarea, [translate="no"], [data-no-i18n]';
+
   // A slot in a translation may choose words by the English piece it gets: {1|=Spule|s=Spulen} or {2|is=ist|are=sind}.
   // Each choice is "piece=words"; one without "=" is used for any other piece. English never uses this form.
   const TOKEN = /\{([A-Za-z0-9_]+)(?:\|([^{}\n]*))?\}/g;
@@ -37,8 +38,20 @@
   const SHOW_ENGLISH_AFTER_MS = 2500;
 
   const store = {
-    get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } },
-    set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* private window: the choice lasts for this visit only */ } },
+    get: k => {
+      try {
+        return localStorage.getItem(k);
+      } catch (_) {
+        return null;
+      }
+    },
+    set: (k, v) => {
+      try {
+        localStorage.setItem(k, v);
+      } catch (_) {
+        /* private window: the choice lasts for this visit only */
+      }
+    }
   };
   const collapse = s => s.replace(/\s+/g, ' ').trim();
   const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -47,33 +60,82 @@
   let lang = 'en';
   let pseudo = false;
   const asked = query.get('lang');
-  if (asked === 'pseudo') { pseudo = true; lang = 'pseudo'; }
-  else if (asked && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(asked)) { lang = asked; store.set(STORE, asked); }
-  else if (store.get(STORE) === 'pseudo') { pseudo = true; lang = 'pseudo'; }      // set by hand or by tools/text-audit.js --lang pseudo
-  else if (store.get(STORE) && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(store.get(STORE))) lang = store.get(STORE);
+
+  if (asked === 'pseudo') {
+    pseudo = true;
+    lang = 'pseudo';
+  } else if (asked && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(asked)) {
+    lang = asked;
+    store.set(STORE, asked);
+  } else if (store.get(STORE) === 'pseudo') {
+    pseudo = true;
+    lang = 'pseudo';
+  } // set by hand or by tools/text-audit.js --lang pseudo
+  else if (store.get(STORE) && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(store.get(STORE)))
+    lang = store.get(STORE);
+
   if (asked === 'en') store.set(STORE, 'en');
   const debug = query.get('i18n') === 'debug';
 
   // ---- the catalogue, once loaded ------------------------------------------------------------------
   let ready = lang === 'en';
-  const exact = new Map();                 // English text -> translation (plain texts and templates alike)
-  const reverse = new Map();               // translation -> English text, for plain texts
-  const byHead = new Map();                // first 3 letters of a pattern's opening words -> [pattern]
-  const loose = [];                        // patterns that open with a piece: tested by their longest fixed part
-  const backwards = [];                    // the translated sentences with pieces, to turn a translated text with figures in it back into English
-  const cache = new Map();                 // text -> translation or null
-  const missed = new Map();                // text -> { count, where } (debug only)
+  const exact = new Map(); // English text -> translation (plain texts and templates alike)
+  const reverse = new Map(); // translation -> English text, for plain texts
+  const byHead = new Map(); // first 3 letters of a pattern's opening words -> [pattern]
+  const loose = []; // patterns that open with a piece: tested by their longest fixed part
+  const backwards = []; // the translated sentences with pieces, to turn a translated text with figures in it back into English
+  const cache = new Map(); // text -> translation or null
+  const missed = new Map(); // text -> { count, where } (debug only)
   let observer = null;
 
-  const PSEUDO_MAP = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú', y: 'ý', c: 'ç', n: 'ñ', s: 'š', z: 'ž', A: 'Á', E: 'É', I: 'Í', O: 'Ó', U: 'Ú', C: 'Ç', N: 'Ñ', S: 'Š' };
-  const PSEUDO_KEEP = /\{[A-Za-z0-9_]*\}|%[sdif]|<[^<>\n]{1,200}>|`[^`\n]+`|\[\[[^\]\n]+\]\]|https?:\/\/[^\s)<>"]+/g;
+  const PSEUDO_MAP = {
+    a: 'á',
+    e: 'é',
+    i: 'í',
+    o: 'ó',
+    u: 'ú',
+    y: 'ý',
+    c: 'ç',
+    n: 'ñ',
+    s: 'š',
+    z: 'ž',
+    A: 'Á',
+    E: 'É',
+    I: 'Í',
+    O: 'Ó',
+    U: 'Ú',
+    C: 'Ç',
+    N: 'Ñ',
+    S: 'Š'
+  };
+  const PSEUDO_KEEP =
+    /\{[A-Za-z0-9_]*\}|%[sdif]|<[^<>\n]{1,200}>|`[^`\n]+`|\[\[[^\]\n]+\]\]|https?:\/\/[^\s)<>"]+/g;
+
   function pseudoize(text) {
     const parts = [];
     let last = 0;
-    text.replace(PSEUDO_KEEP, (m, at) => { parts.push(text.slice(last, at).replace(/[a-zA-Z]/g, ch => PSEUDO_MAP[ch] || ch).replace(/[aeiouáéíóúý]/g, v => v + v), m); last = at + m.length; return m; });
-    parts.push(text.slice(last).replace(/[a-zA-Z]/g, ch => PSEUDO_MAP[ch] || ch).replace(/[aeiouáéíóúý]/g, v => v + v));
+
+    text.replace(PSEUDO_KEEP, (m, at) => {
+      parts.push(
+        text
+          .slice(last, at)
+          .replace(/[a-zA-Z]/g, ch => PSEUDO_MAP[ch] || ch)
+          .replace(/[aeiouáéíóúý]/g, v => v + v),
+        m
+      );
+      last = at + m.length;
+      return m;
+    });
+
+    parts.push(
+      text
+        .slice(last)
+        .replace(/[a-zA-Z]/g, ch => PSEUDO_MAP[ch] || ch)
+        .replace(/[aeiouáéíóúý]/g, v => v + v)
+    );
     const out = parts.join('');
-    return /[áéíóúýçñšž]/.test(out) ? out : out + 'ž';                 // a word with nothing to accent still shows that it went through
+
+    return /[áéíóúýçñšž]/.test(out) ? out : out + 'ž'; // a word with nothing to accent still shows that it went through
   }
 
   function choices(spec) {
@@ -84,6 +146,7 @@
       if (at < 0) other = part;
       else map.set(part.slice(0, at).trim(), part.slice(at + 1));
     }
+
     return { map, other };
   }
 
@@ -91,13 +154,17 @@
   // the code fills it with "" or "s"; any other slot holds at least one character. A choice slot (only in a translation,
   // read backwards) matches one of its words and gives back the English piece that chose it.
   function compile(english, translation) {
-    const names = [], parts = [], groups = [];
+    const names = [],
+      parts = [],
+      groups = [];
     const theirs = new Map();
+
     translation.replace(TOKEN, (m, name, spec) => {
       if (spec !== undefined && !theirs.has(name)) theirs.set(name, choices(spec));
       return m;
     });
     let last = 0;
+
     english.replace(TOKEN, (m, name, spec, at) => {
       const before = english.slice(last, at);
       parts.push(before);
@@ -115,6 +182,7 @@
         // ("{0} gate{1}{2}", where {2} is " · best run of 5") cannot take the ending away from it.
         const ending = before && /[^\W\d_]$/.test(before);
         const afterSlot = !before && names.length > 0;
+
         // Two slots side by side ("Move {3} {4}{5}", "paired: {2}{3}.") have no word between them to tell where one
         // ends. When the translation chooses words for one of them ({4|plus=plus|minus=moins}) and has no default, that
         // slot is read as one of its English pieces, so the other slot keeps the rest.
@@ -122,26 +190,59 @@
         // (" and more" after a name), and the space after it only when another slot does not follow ("{1}{2}" with {2} = " · best run").
         const choice = theirs.get(name);
         const nextIsSlot = /^\{/.test(english.slice(at + m.length));
-        const listed = choice && choice.other === undefined && choice.map.size && (afterSlot || nextIsSlot);
+        const listed =
+          choice && choice.other === undefined && choice.map.size && (afterSlot || nextIsSlot);
+
         names.push({ name });
-        groups.push(listed ? '(' + (afterSlot ? '\\s*' : '') + '(?:' + [...choice.map.keys()].sort((a, b) => b.length - a.length).map(escapeRe).join('|') + ')' + (nextIsSlot ? '' : '\\s*') + ')'
-          : ending ? '([^\\W\\d_]*|[\\s\\S]+?)' : afterSlot ? '([\\s\\S]*?)' : '([\\s\\S]+?)');
+        groups.push(
+          listed
+            ? '(' +
+                (afterSlot ? '\\s*' : '') +
+                '(?:' +
+                [...choice.map.keys()]
+                  .sort((a, b) => b.length - a.length)
+                  .map(escapeRe)
+                  .join('|') +
+                ')' +
+                (nextIsSlot ? '' : '\\s*') +
+                ')'
+            : ending
+              ? '([^\\W\\d_]*|[\\s\\S]+?)'
+              : afterSlot
+                ? '([\\s\\S]*?)'
+                : '([\\s\\S]+?)'
+        );
       }
+
       last = at + m.length;
+
       return m;
     });
+
     if (!names.length) return null;
     parts.push(english.slice(last));
     const fixed = parts.join('');
     if (!WORDS.test(fixed)) return null;
+
     return {
-      re: new RegExp('^' + parts.map((p, i) => escapeRe(p) + (i < groups.length ? groups[i] : '')).join('') + '$'),
-      names, translation, size: fixed.length, head: parts[0], must: parts.reduce((a, b) => (b.length > a.length ? b : a), ''),
+      re: new RegExp(
+        '^' + parts.map((p, i) => escapeRe(p) + (i < groups.length ? groups[i] : '')).join('') + '$'
+      ),
+      names,
+      translation,
+      size: fixed.length,
+      head: parts[0],
+      must: parts.reduce((a, b) => (b.length > a.length ? b : a), '')
     };
   }
 
   function install(en, tr) {
-    exact.clear(); reverse.clear(); byHead.clear(); loose.length = 0; backwards.length = 0; cache.clear();
+    exact.clear();
+    reverse.clear();
+    byHead.clear();
+    loose.length = 0;
+    backwards.length = 0;
+    cache.clear();
     for (const key of Object.keys(en)) {
       const english = en[key];
       let translation = pseudo ? pseudoize(english) : tr[key];
@@ -163,6 +264,7 @@
         reverse.set(translation, english);
       }
     }
+
     for (const list of byHead.values()) list.sort((a, b) => b.size - a.size);
     loose.sort((a, b) => b.size - a.size);
   }
@@ -172,7 +274,8 @@
     return template.replace(TOKEN, (m, name, spec) => {
       const have = v => v !== undefined && v !== null;
       if (spec !== undefined) {
-        const piece = raw && have(raw[name]) ? raw[name] : values && have(values[name]) ? values[name] : null;
+        const piece =
+          raw && have(raw[name]) ? raw[name] : values && have(values[name]) ? values[name] : null;
         if (piece === null) return m;
         const { map, other } = choices(spec);
         const key = String(piece).trim();
@@ -180,24 +283,37 @@
         if (map.has(key.toLowerCase())) return map.get(key.toLowerCase());
         return other !== undefined ? other : String(piece);
       }
+
       return values && have(values[name]) ? String(values[name]) : m;
     });
   }
 
   function matchPattern(core) {
     const lists = [];
-    if (core.length >= 3) { const h = byHead.get(core.slice(0, 3).toLowerCase()); if (h) lists.push(h); }
+    if (core.length >= 3) {
+      const h = byHead.get(core.slice(0, 3).toLowerCase());
+      if (h) lists.push(h);
+    }
     lists.push(loose);
     for (const list of lists) {
       for (const p of list) {
         if (p.must.length > 2 && core.indexOf(p.must) < 0) continue;
         const m = p.re.exec(core);
         if (!m) continue;
-        const values = {}, raw = {};
-        p.names.forEach(({ name }, i) => { if (!(name in values)) { raw[name] = m[i + 1]; values[name] = pieceOf(m[i + 1]); } });
+        const values = {},
+          raw = {};
+
+        p.names.forEach(({ name }, i) => {
+          if (!(name in values)) {
+            raw[name] = m[i + 1];
+            values[name] = pieceOf(m[i + 1]);
+          }
+        });
+
         return fill(p.translation, values, raw);
       }
     }
+
     return null;
   }
 
@@ -221,12 +337,18 @@
   }
 
   // ---- the page ------------------------------------------------------------------------------------
-  const doneText = new WeakMap();          // a text node -> the text this file wrote into it
-  const doneAttr = new WeakMap();          // an element -> { attribute: the value this file wrote }
+  const doneText = new WeakMap(); // a text node -> the text this file wrote into it
+  const doneAttr = new WeakMap(); // an element -> { attribute: the value this file wrote }
 
   const nameOf = el => {
     if (!el || !el.tagName) return '';
-    return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '');
+    return (
+      el.tagName.toLowerCase() +
+      (el.id ? '#' + el.id : '') +
+      (typeof el.className === 'string' && el.className
+        ? '.' + el.className.trim().split(/\s+/)[0]
+        : '')
+    );
   };
 
   function note(text, where) {
@@ -246,9 +368,15 @@
     if (!value || doneText.get(node) === value) return;
     if (skipped(node.parentElement)) return;
     const hit = lookup(value);
-    if (hit === null) { if (debug) note(value, node.parentElement); return; }
-    const lead = value.match(/^\s*/)[0], trail = value.match(/\s*$/)[0];
+
+    if (hit === null) {
+      if (debug) note(value, node.parentElement);
+      return;
+    }
+    const lead = value.match(/^\s*/)[0],
+      trail = value.match(/\s*$/)[0];
     const out = lead + hit + trail;
+
     doneText.set(node, out);
     node.nodeValue = out;
   }
@@ -260,8 +388,13 @@
     if (mine && mine[name] === value) return;
     if (skipped(el)) return;
     const hit = lookup(value);
-    if (hit === null) { if (debug) note(value, el); return; }
+
+    if (hit === null) {
+      if (debug) note(value, el);
+      return;
+    }
     const record = mine || {};
+
     record[name] = hit;
     doneAttr.set(el, record);
     el.setAttribute(name, hit);
@@ -274,11 +407,15 @@
   function walk(root) {
     if (root.nodeType === 3) return text(root);
     if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
-    if (root.nodeType === 1) { if (skipped(root)) return; attrs(root); }
+    if (root.nodeType === 1) {
+      if (skipped(root)) return;
+      attrs(root);
+    }
     const walker = document.createTreeWalker(root, 1 | 4, {
-      acceptNode: n => (n.nodeType === 1 && n.matches(SKIP) ? 2 : 1),
+      acceptNode: n => (n.nodeType === 1 && n.matches(SKIP) ? 2 : 1)
     });
     let n = walker.nextNode();
+
     while (n) {
       if (n.nodeType === 3) text(n);
       else attrs(n);
@@ -294,10 +431,19 @@
           if (m.type === 'characterData') text(m.target);
           else if (m.type === 'attributes') attr(m.target, m.attributeName);
           else m.addedNodes.forEach(n => walk(n));
-        } catch (_) { /* a page must never break because a text could not be translated */ }
+        } catch (_) {
+          /* a page must never break because a text could not be translated */
+        }
       }
     });
-    observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+
+    observer.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ATTRS
+    });
   }
 
   function start() {
@@ -311,7 +457,9 @@
     ['alert', 'confirm', 'prompt'].forEach(name => {
       const original = window[name];
       if (typeof original !== 'function') return;
-      window[name] = function (message, ...rest) { return original.call(this, translate(message), ...rest); };
+      window[name] = function (message, ...rest) {
+        return original.call(this, translate(message), ...rest);
+      };
     });
   }
 
@@ -322,12 +470,17 @@
     ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString'].forEach(name => {
       const original = Date.prototype[name];
       if (typeof original !== 'function') return;
+
       Date.prototype[name] = function (locales, ...rest) {
         // [] means "the browser's own language" to the page's callers (most write toLocaleTimeString([], {...})), so it takes the page's
         // language too; before this, every such time stayed in the browser's form ("4:34 PM") in a translated page.
         const own = locales === undefined || (Array.isArray(locales) && locales.length === 0);
         if (!own) return original.call(this, locales, ...rest);
-        try { return original.call(this, tag, ...rest); } catch (_) { return original.call(this, locales, ...rest); }
+        try {
+          return original.call(this, tag, ...rest);
+        } catch (_) {
+          return original.call(this, locales, ...rest);
+        }
       };
     });
   }
@@ -352,9 +505,13 @@
       const m = p.re.exec(core);
       if (!m) continue;
       const values = {};
-      p.names.forEach(({ name, back }, i) => { if (!(name in values)) values[name] = back && back.has(m[i + 1]) ? back.get(m[i + 1]) : m[i + 1]; });
+      p.names.forEach(({ name, back }, i) => {
+        if (!(name in values))
+          values[name] = back && back.has(m[i + 1]) ? back.get(m[i + 1]) : m[i + 1];
+      });
       return fill(p.translation, values);
     }
+
     return core;
   }
 
@@ -370,34 +527,66 @@
       out += collapse(v) ? v.match(/^\s*/)[0] + source(v) + v.match(/\s*$/)[0] : v;
       n = walker.nextNode();
     }
+
     return out;
   }
 
-  const same = (text, english) => { const core = collapse(String(text == null ? '' : text)); return core === collapse(english) || core === collapse(translate(english)); };
+  const same = (text, english) => {
+    const core = collapse(String(text == null ? '' : text));
+    return core === collapse(english) || core === collapse(translate(english));
+  };
 
   let languageList = null;
+
   /* [{ code, name, native, translated, total }] for English and every language with a file. */
   function available() {
     if (languageList) return languageList;
-    const get = name => fetch('strings/' + name, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+
+    const get = name =>
+      fetch('strings/' + name, { cache: 'no-cache' })
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null);
+
     languageList = Promise.all([get('languages.json'), get('meta.json')]).then(([all, meta]) => {
       const have = (meta && meta.languages) || {};
       const list = [{ code: 'en', name: 'English', native: 'English', translated: 0, total: 0 }];
+
       for (const item of (all && all.languages) || []) {
-        if (have[item.code]) list.push({ code: item.code, name: item.name, native: item.native, translated: have[item.code].translated || 0, total: meta.strings || 0 });
+        if (have[item.code])
+          list.push({
+            code: item.code,
+            name: item.name,
+            native: item.native,
+            translated: have[item.code].translated || 0,
+            total: meta.strings || 0
+          });
       }
+
       return list;
     });
+
     return languageList;
   }
 
   /* Saves a choice without reloading (the first-run setup does this when the language on screen is the one that was picked). */
-  function choose(code) { store.set(STORE, code); }
+  function choose(code) {
+    store.set(STORE, code);
+  }
+
   /* True once a language, English included, has been chosen on this browser. */
-  function chosen() { return !!store.get(STORE); }
+  function chosen() {
+    return !!store.get(STORE);
+  }
+
   /* False in a browser that blocks saved settings: a choice would be lost at the reload, so none is offered. */
   function canSave() {
-    try { localStorage.setItem(STORE + '.probe', '1'); localStorage.removeItem(STORE + '.probe'); return true; } catch (_) { return false; }
+    try {
+      localStorage.setItem(STORE + '.probe', '1');
+      localStorage.removeItem(STORE + '.probe');
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function setLanguage(code) {
@@ -418,19 +607,27 @@
       for (const item of list) {
         const option = document.createElement('option');
         option.value = item.code;
-        option.textContent = item.code === 'en' || item.native === item.name ? item.name : `${item.native} (${item.name})`;
+        option.textContent =
+          item.code === 'en' || item.native === item.name
+            ? item.name
+            : `${item.native} (${item.name})`;
         option.setAttribute('translate', 'no');
         select.append(option);
       }
+
       select.value = list.some(i => i.code === lang) ? lang : 'en';
       select.addEventListener('change', () => setLanguage(select.value));
       const noteEl = document.getElementById('language-note');
+
       if (noteEl) {
         const done = list.length > 1;
         noteEl.hidden = false;
         const item = list.find(i => i.code === lang);
-        noteEl.textContent = !done ? 'No translations are installed yet. English is the original.'
-          : item && item.code !== 'en' ? `${item.translated} of ${item.total} texts are translated. A text without a translation shows in English.` : '';
+        noteEl.textContent = !done
+          ? 'No translations are installed yet. English is the original.'
+          : item && item.code !== 'en'
+            ? `${item.translated} of ${item.total} texts are translated. A text without a translation shows in English.`
+            : '';
       }
     });
   }
@@ -446,30 +643,53 @@
     chosen,
     canSave,
     lang: () => lang,
-    misses: () => [...missed].map(([textValue, v]) => ({ text: textValue, count: v.count, where: v.where })).sort((a, b) => b.count - a.count),
-    translateNow: root => { if (lang !== 'en' && ready) walk(root || document.documentElement); },
-    ready: null,
+    misses: () =>
+      [...missed]
+        .map(([textValue, v]) => ({ text: textValue, count: v.count, where: v.where }))
+        .sort((a, b) => b.count - a.count),
+    translateNow: root => {
+      if (lang !== 'en' && ready) walk(root || document.documentElement);
+    },
+    ready: null
   };
 
   document.addEventListener('DOMContentLoaded', picker);
-  if (lang === 'en') { window.I18n.ready = Promise.resolve(); return; }
+  if (lang === 'en') {
+    window.I18n.ready = Promise.resolve();
+    return;
+  }
 
   // ---- a language other than English: fetch the catalogue, then translate what is on the page --------
   const css = document.createElement('style');
+
   css.textContent = 'html.i18n-wait body{visibility:hidden}';
   document.head.append(css);
   document.documentElement.classList.add('i18n-wait');
   const reveal = () => document.documentElement.classList.remove('i18n-wait');
   const timer = setTimeout(reveal, SHOW_ENGLISH_AFTER_MS);
 
-  const fetchJSON = name => fetch('strings/' + name, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
-  window.I18n.ready = Promise.all([fetchJSON('en.json'), pseudo ? {} : fetchJSON(lang + '.json')]).then(([en, tr]) => {
+  const fetchJSON = name =>
+    fetch('strings/' + name, { cache: 'no-cache' })
+      .then(r => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
+
+  window.I18n.ready = Promise.all([
+    fetchJSON('en.json'),
+    pseudo ? {} : fetchJSON(lang + '.json')
+  ]).then(([en, tr]) => {
     install(en, tr);
     ready = true;
     nativeDialogs();
     dateLanguage();
-    const go = () => { start(); clearTimeout(timer); reveal(); };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
+
+    const go = () => {
+      start();
+      clearTimeout(timer);
+      reveal();
+    };
+
+    if (document.readyState === 'loading')
+      document.addEventListener('DOMContentLoaded', go, { once: true });
     else go();
   });
 })();

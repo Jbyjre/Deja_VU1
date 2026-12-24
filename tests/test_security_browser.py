@@ -43,4 +43,5 @@ class TestThePagePolicyInABrowser(unittest.TestCase):
         # 21 since the Printer screen place joined the sidebar (18 December 2026)
         self.assertIn("1366px: 21 places", self.out)
         self.assertIn("390px: 21 places", self.out)
-        self.assertEqual(self.out.count("probe: 2 refused, 0 ran, 0 problem(s)"), 2, self.out[-1500:])
+        self.assertEqual(self.out.count("probe: 2 refused, 0 ran, 0 problem(s)"), 2,
+                         self.out[-1500:])

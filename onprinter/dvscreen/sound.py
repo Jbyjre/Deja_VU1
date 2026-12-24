@@ -31,7 +31,8 @@ TUNES = {
     "problem": [(440, 200), (0, 60), (349, 320)],             # falling: something stopped
     "file": [(988, 70), (1319, 120)],                          # a new file arrived
     "soon": [(659, 120), (0, 60), (659, 120), (0, 60), (659, 120)],  # a stop is coming up
-    "warm": [(784, 90), (1175, 90), (1568, 240)],             # ding-ding: warmed up, ready when you are
+    # ding-ding: warmed up, ready when you are
+    "warm": [(784, 90), (1175, 90), (1568, 240)],
     "tap": [(1568, 18)],
     "test": [(523, 120), (659, 120), (784, 120), (1047, 220)],
 }
@@ -85,16 +86,20 @@ def samples(notes, style="soft", volume=0.6):
                     v = 0.55 if ph < 0.5 else -0.55
                 elif style == "chime":
                     # a small bell: the note, an off-key partial a bell has, and a long fade
-                    v = (math.sin(2 * math.pi * ph) * 0.6 + math.sin(2 * math.pi * ((t * hz * 2.76) % 1.0)) * 0.25 +
-                         math.sin(2 * math.pi * ((t * hz * 5.4) % 1.0)) * 0.08) * math.exp(-2.2 * i / max(n, 1))
+                    v = (
+                        math.sin(2 * math.pi * ph) * 0.6
+                        + math.sin(2 * math.pi * ((t * hz * 2.76) % 1.0)) * 0.25
+                        + math.sin(2 * math.pi * ((t * hz * 5.4) % 1.0)) * 0.08
+                    ) * math.exp(-2.2 * i / max(n, 1))
                 elif style == "wood":
                     # a struck wooden bar: the note and its fourth harmonic, both gone quickly
                     v = (math.sin(2 * math.pi * ph) * 0.8 + math.sin(8 * math.pi * ph) * 0.2 *
                          math.exp(-30.0 * t)) * math.exp(-9.0 * t)
                 elif style == "toy":
                     # a music box: a plucked comb tooth, its octave above, a quick fade and a little shimmer
-                    v = (math.sin(2 * math.pi * ph) * 0.65 + math.sin(4 * math.pi * ph) * 0.22 *
-                         math.exp(-12.0 * t)) * math.exp(-5.0 * t) * (1.0 + 0.06 * math.sin(2 * math.pi * 7.0 * t))
+                    v = (math.sin(2 * math.pi * ph) * 0.65
+                         + math.sin(4 * math.pi * ph) * 0.22 * math.exp(-12.0 * t)) * math.exp(
+                             -5.0 * t) * (1.0 + 0.06 * math.sin(2 * math.pi * 7.0 * t))
                 elif style == "bright":
                     v = math.sin(2 * math.pi * ph) * 0.7 + math.sin(4 * math.pi * ph) * 0.2
                 else:
@@ -145,8 +150,10 @@ class Sounds:
         self.settings = settings
         self.folder = folder or os.path.join(tempfile.gettempdir(), "dvscreen-sounds")
         self.speaker = find_speaker() if speaker is None else speaker
-        self.runner = runner or (lambda path: subprocess.Popen((player() or ["aplay", "-q"]) + [path],
-                                                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        self.runner = (runner or (lambda path: subprocess.Popen(
+            (player() or ["aplay", "-q"]) + [path],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL)))
         self.last = None
 
     def allowed(self, event, night=False):
@@ -160,7 +167,8 @@ class Sounds:
 
     def file_for(self, event, look=None):
         chosen = self.settings.get("sound")
-        style = chosen if chosen in STYLES else ((look or {}).get("sound_style") if isinstance(look, dict) else None)
+        style = (chosen if chosen in STYLES else
+                 ((look or {}).get("sound_style") if isinstance(look, dict) else None))
         style = style if style in STYLES else "soft"
         vol = self.settings.get("volume")
         vol = 0.6 if vol is None else vol

@@ -12,7 +12,8 @@ import sys
 import time
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import fleet  # noqa: E402
 import moonraker_client as mc  # noqa: E402
@@ -20,9 +21,11 @@ import moonraker_client as mc  # noqa: E402
 
 class Doors(unittest.TestCase):
     def test_each_door_names_the_other(self):
-        self.assertEqual(mc.Endpoint("http://192.168.1.50:7125").other_door().label, "192.168.1.50:80")
+        self.assertEqual(
+            mc.Endpoint("http://192.168.1.50:7125").other_door().label, "192.168.1.50:80")
         self.assertEqual(mc.Endpoint("http://192.168.1.50").other_door().label, "192.168.1.50:7125")
-        self.assertEqual(mc.Endpoint("http://[fe80::1]:7125").other_door().host_header(), "[fe80::1]")
+        self.assertEqual(
+            mc.Endpoint("http://[fe80::1]:7125").other_door().host_header(), "[fe80::1]")
         # Any other port, or https, was chosen on purpose: left alone.
         self.assertIsNone(mc.Endpoint("http://192.168.1.50:8080").other_door())
         self.assertIsNone(mc.Endpoint("https://u1.example:7125").other_door())
@@ -45,7 +48,8 @@ class Doors(unittest.TestCase):
         self.assertEqual(printer.endpoint.port, 80)
         self.assertIs(printer.http.endpoint, printer.endpoint)
         self.assertEqual(printer.diagnostics()["door"], printer.endpoint.label)
-        self.assertEqual(printer.url, "http://127.0.0.1:7125")       # the saved address never changes
+        # the saved address never changes
+        self.assertEqual(printer.url, "http://127.0.0.1:7125")
 
 
 if __name__ == "__main__":

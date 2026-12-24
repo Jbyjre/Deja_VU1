@@ -28,32 +28,46 @@ SLOW = ("browser", "walk", "colour_checker_files", "part_check", "sanity_check")
 
 
 def modules():
-    names = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(ROOT, "tests", "test_*.py")))
-    return [n for n in names if any(k in n for k in SLOW)], [n for n in names if not any(k in n for k in SLOW)]
+    names = sorted(
+        os.path.basename(p)[:-3] for p in glob.glob(os.path.join(ROOT, "tests", "test_*.py")))
+    return [n for n in names if any(k in n for k in SLOW)], [
+        n for n in names if not any(k in n for k in SLOW)
+    ]
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--commit", default="HEAD", help="the commit to test (default HEAD; uncommitted changes are not included)")
-    ap.add_argument("--only", nargs="+", metavar="NAME", help="just these test files, such as test_api")
+    ap.add_argument("--commit",
+                    default="HEAD",
+                    help="the commit to test (default HEAD; uncommitted changes are not included)")
+    ap.add_argument(
+        "--only", nargs="+", metavar="NAME", help="just these test files, such as test_api"
+    )
     ap.add_argument("--out", default=os.path.join(tempfile.gettempdir(), "dejavu1-test-chunks"))
-    ap.add_argument("--part", default="1/1", metavar="N/OF", help="only this share of the files, such as 1/4")
+    ap.add_argument(
+        "--part", default="1/1", metavar="N/OF", help="only this share of the files, such as 1/4"
+    )
     args = ap.parse_args()
     part, of = (int(n) for n in args.part.split("/"))
     if not 1 <= part <= of:
         ap.error("--part is a share such as 1/4")
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
-    sha = subprocess.run(["git", "-C", ROOT, "rev-parse", args.commit], check=True, capture_output=True, text=True).stdout.strip()
+    sha = subprocess.run(
+        ["git", "-C", ROOT, "rev-parse", args.commit], check=True, capture_output=True, text=True
+    ).stdout.strip()
     slow, fast = (args.only, []) if args.only else modules()
     waiting = queue.Queue()
     for name in (slow + fast)[part - 1::of]:
         waiting.put(name)
     print("%d test files in three chunks, output in %s" % (waiting.qsize(), out), flush=True)
-    dirty = subprocess.run(["git", "-C", ROOT, "status", "--porcelain"], capture_output=True, text=True).stdout.splitlines()
+    dirty = subprocess.run(["git", "-C", ROOT, "status", "--porcelain"],
+                           capture_output=True,
+                           text=True).stdout.splitlines()
     untested = ""
     if args.commit == "HEAD" and dirty:
-        untested = "WARNING: %d files have changes that are not committed. They are NOT tested here; commit first." % len(dirty)
+        untested = "WARNING: %d files have changes that are not committed. They are NOT tested here; commit first." % len(
+            dirty)
         print(untested, flush=True)
     results = []
 
@@ -67,27 +81,38 @@ def main():
                 except queue.Empty:
                     break
                 started = time.time()
-                done = subprocess.run([sys.executable, "-m", "unittest", "tests." + name], cwd=tree, stdout=subprocess.PIPE,
+                done = subprocess.run([sys.executable, "-m", "unittest", "tests." + name],
+                                      cwd=tree,
+                                      stdout=subprocess.PIPE,
                                       stderr=subprocess.STDOUT)
                 said = done.stdout.decode("utf-8", "replace")
                 log.write("== %s\n%s\n" % (name, said))
                 log.flush()
                 counts = re.findall(r"^Ran (\d+) tests?", said, re.M)
-                skipped = re.findall(r"skipped=(\d+)", said.strip().splitlines()[-1] if said.strip() else "")
-                results.append((time.time() - started, name, int(counts[-1]) if counts else 0, int(skipped[-1]) if skipped else 0,
-                                done.returncode))
+                skipped = re.findall(r"skipped=(\d+)",
+                                     said.strip().splitlines()[-1] if said.strip() else "")
+                results.append((time.time() - started, name, int(counts[-1]) if counts else 0,
+                                int(skipped[-1]) if skipped else 0, done.returncode))
                 if done.returncode:
                     bad = 1
-                    print("FAILED %s: %s" % (name, ", ".join(re.findall(r"^(?:FAIL|ERROR): (\S+)", said, re.M)) or "no test ran"), flush=True)
-                    print("\n".join(said.strip().splitlines()[-80:]), flush=True)       # why, also where nobody keeps the files
+                    print("FAILED %s: %s" %
+                          (name, ", ".join(re.findall(r"^(?:FAIL|ERROR): (\S+)", said, re.M))
+                           or "no test ran"),
+                          flush=True)
+                    # why, also where nobody keeps the files
+                    print("\n".join(said.strip().splitlines()[-80:]), flush=True)
             log.write("exit=%d\n" % bad)
 
     for key in "abc":
         tree = os.path.join(out, "tree-" + key)
         if os.path.isdir(tree):
-            subprocess.run(["git", "-C", tree, "checkout", "--detach", "-f", sha], check=True, capture_output=True)
+            subprocess.run(["git", "-C", tree, "checkout", "--detach", "-f", sha],
+                           check=True,
+                           capture_output=True)
         else:
-            subprocess.run(["git", "-C", ROOT, "worktree", "add", "--detach", tree, sha], check=True, capture_output=True)
+            subprocess.run(["git", "-C", ROOT, "worktree", "add", "--detach", tree, sha],
+                           check=True,
+                           capture_output=True)
     workers = [threading.Thread(target=work, args=(key,)) for key in "abc"]
     for w in workers:
         w.start()
@@ -96,10 +121,12 @@ def main():
     results.sort(reverse=True)
     with open(os.path.join(out, "times.txt"), "w", encoding="utf-8") as fh:
         for seconds, name, count, skips, code in results:
-            fh.write("%7.1f s  %4d tests  %2d skipped  %s%s\n" % (seconds, count, skips, name, "  FAILED" if code else ""))
+            fh.write("%7.1f s  %4d tests  %2d skipped  %s%s\n" %
+                     (seconds, count, skips, name, "  FAILED" if code else ""))
     bad = sorted(r[1] for r in results if r[4])
-    print("%d tests in %d files, %d skipped, %d files failed%s" % (sum(r[2] for r in results), len(results), sum(r[3] for r in results),
-                                                                  len(bad), ": " + ", ".join(bad) if bad else ""))
+    print("%d tests in %d files, %d skipped, %d files failed%s" %
+          (sum(r[2] for r in results), len(results), sum(
+              r[3] for r in results), len(bad), ": " + ", ".join(bad) if bad else ""))
     print("The trees are left in %s; remove one with `git worktree remove --force <tree>`." % out)
     if untested:
         print(untested)

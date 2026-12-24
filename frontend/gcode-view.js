@@ -14,16 +14,20 @@ window.DVGcode = {
     if (!zs.length) return;
     viewer.setToolpath(segments, a.meta?.filament_colours || a.colours, path);
     const tools = document.getElementById('fd-view-tools');
+
     tools.innerHTML = `<div class="gcode-toolbar"><label class="vt-layer">Layer <output id="gv-layer">${zs.length}</output> / ${zs.length}<input id="gv-range" type="range" min="0" max="${zs.length - 1}" value="${zs.length - 1}" step="1" aria-label="Preview layer"></label>
     <div class="gv-steps"><button class="btn" id="gv-prev" aria-label="Previous layer">‹</button><label>Layer number<input id="gv-jump" type="number" min="1" max="${zs.length}" value="${zs.length}" step="1" aria-label="Go to layer number"></label><button class="btn" id="gv-next" aria-label="Next layer">›</button><span id="gv-height" class="plate-dimensions"></span></div>
     <div class="gv-switches"><label><input type="checkbox" id="gv-single"> This layer only</label><label><input type="checkbox" id="gv-travel"> Travel moves</label></div>
     <details class="gv-display" ${matchMedia('(min-width:761px)').matches ? 'open' : ''}><summary>Colour, tools & events</summary><div class="gv-display-controls"><label>Colour by<select id="gv-style"><option value="tool">Toolhead</option>${segments.some(s => s.length > 8) ? '<option value="speed">Requested speed</option><option value="feature">Feature type</option>' : ''}</select></label><label>Show tool<select id="gv-tool"><option value="-1">All tools</option>${[0, 1, 2, 3].map(i => `<option value="${i}">T${i}</option>`).join('')}</select></label><label><input type="checkbox" id="gv-markers"> Retractions & tool changes</label><button class="btn" id="gv-fit">Frame visible extrusion</button><p id="gv-legend" class="field-hint"></p></div></details></div>`;
     const $g = id => document.getElementById(id);
+
     const layer = () => {
       const n = Number($g('gv-range').value);
       $g('gv-layer').value = String(n + 1);
       $g('gv-jump').value = String(n + 1);
-      $g('gv-height').textContent = Number.isFinite(zs[n]) ? `Z ${zs[n].toFixed(3)} mm` : 'Height not recorded';
+      $g('gv-height').textContent = Number.isFinite(zs[n])
+        ? `Z ${zs[n].toFixed(3)} mm`
+        : 'Height not recorded';
       if (recorded) {
         viewer.layerRange = { min: $g('gv-single').checked ? n : -1, max: n };
         viewer.lowerLimit = -Infinity;
@@ -34,6 +38,7 @@ window.DVGcode = {
         viewer.setLayerLimit(zs[n]);
       }
     };
+
     $g('gv-jump').onchange = () => {
       const n = Number($g('gv-jump').value);
       if (!Number.isInteger(n) || n < 1 || n > zs.length) {
@@ -43,6 +48,7 @@ window.DVGcode = {
       $g('gv-range').value = n - 1;
       layer();
     };
+
     $g('gv-range').oninput = layer;
     $g('gv-single').onchange = layer;
     $g('gv-travel').onchange = e => {
@@ -53,6 +59,7 @@ window.DVGcode = {
       viewer.showMarkers = e.target.checked;
       viewer.draw();
     };
+
     const style = () => {
       viewer.setPathStyle($g('gv-style').value, Number($g('gv-tool').value));
       $g('gv-legend').textContent =
@@ -64,6 +71,7 @@ window.DVGcode = {
             ? (path.feature_names || []).map((x, i) => `${i + 1}: ${x}`).join(' · ')
             : 'Tool colours come from the file. Yellow dots mark tool changes; pink dots mark retractions.';
     };
+
     $g('gv-style').onchange = style;
     $g('gv-tool').onchange = style;
     $g('gv-prev').onclick = () => {
@@ -74,6 +82,7 @@ window.DVGcode = {
       $g('gv-range').value = Math.min(zs.length - 1, Number($g('gv-range').value) + 1);
       layer();
     };
+
     $g('gv-fit').onclick = () => {
       const n = Number($g('gv-range').value),
         single = $g('gv-single').checked,
@@ -83,12 +92,14 @@ window.DVGcode = {
       for (const s of segments) {
         if (!s[7] || (tool >= 0 && s[6] !== tool)) continue;
         if (recorded && (s[11] < 0 || s[11] > n || (single && s[11] !== n))) continue;
-        if (!recorded && (s[5] > zs[n] + 0.001 || (single && Math.abs(s[5] - zs[n]) > 0.001))) continue;
+        if (!recorded && (s[5] > zs[n] + 0.001 || (single && Math.abs(s[5] - zs[n]) > 0.001)))
+          continue;
         for (let k = 0; k < 3; k++) {
           min[k] = Math.min(min[k], s[k], s[k + 3]);
           max[k] = Math.max(max[k], s[k], s[k + 3]);
         }
       }
+
       if (Number.isFinite(min[0])) {
         viewer.frame(
           min.map((v, i) => (v + max[i]) / 2),
@@ -97,7 +108,9 @@ window.DVGcode = {
         viewer.draw();
       }
     };
+
     const detail = document.createElement('details');
+
     detail.className = 'log';
     detail.innerHTML = `<summary>Movement evidence & events</summary><p>${esc(a.nominal_motion_note || 'This browser preview does not compute print time or filament weight.')}${Number.isFinite(a.nominal_motion_seconds) ? ' · ' + esc(a.nominal_motion_seconds) + ' seconds of nominal motion.' : ''}</p><p>${path.downsampled ? 'The drawing is sampled; the server checks every instruction.' : 'The drawing includes every movement segment.'} ${path.markers_capped ? 'Event markers are capped at 10,000.' : ''}</p><ol>${(
       path.markers || []

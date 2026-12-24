@@ -42,8 +42,10 @@ class TestCalibrationInTheBrowser(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_it_walked_the_whole_journey(self):
-        for line in ("the card lists five tests", "the tower is the one object on the plate", "the stand-in engine slices the tower",
-                     "the tuning command is in the file before the first layer", "Keep it writes pressure advance", "at 390 px the card fits"):
+        for line in ("the card lists five tests", "the tower is the one object on the plate",
+                     "the stand-in engine slices the tower",
+                     "the tuning command is in the file before the first layer",
+                     "Keep it writes pressure advance", "at 390 px the card fits"):
             self.assertIn(line, self.out)
 
 

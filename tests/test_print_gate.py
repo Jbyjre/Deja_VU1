@@ -35,7 +35,8 @@ class TestGate(GateCase):
     def test_colour_changes_come_with_a_cost(self):
         gate = print_gate.summary("two_benchies_two_colours.gcode")
         self.assertEqual(gate["colour_changes"]["head_changes"], 240)
-        self.assertIsNone(gate["colour_changes"]["tower_cost"])            # no prime tower in this file
+        # no prime tower in this file
+        self.assertIsNone(gate["colour_changes"]["tower_cost"])
         self.assertIsNone(print_gate.summary("3dbenchy_pla.gcode")["colour_changes"])
 
     def test_busy_printer_blocks(self):
@@ -61,13 +62,17 @@ class TestGate(GateCase):
         # so "Files -> Add sample files -> Print..." ends in a started print.
         with mock_moonraker.use_printer("u1-garage"):
             gate = print_gate.summary("3dbenchy_pla.gcode")
-            self.assertEqual(gate["verdict"], "clear", gate["blocking"])      # nothing is wrong with a practice printer at the start
-            self.assertEqual(print_gate.summary("hex_coaster_three_colour.gcode")["verdict"], "clear")
+            # nothing is wrong with a practice printer at the start
+            self.assertEqual(gate["verdict"], "clear", gate["blocking"])
+            self.assertEqual(
+                print_gate.summary("hex_coaster_three_colour.gcode")["verdict"], "clear")
             # The green sample does not fit the orange on T0: it is refused, the head with green is offered, and Print anyway starts it.
             green = print_gate.summary("benchy_gear_vase_skip_one.gcode")
             self.assertEqual(green["verdict"], "blocked")
             self.assertIn("T2", green["fixes"][0]["label"])
-            state = printer_control.start_print("benchy_gear_vase_skip_one.gcode", confirmed=True, override=True)
+            state = printer_control.start_print("benchy_gear_vase_skip_one.gcode",
+                                                confirmed=True,
+                                                override=True)
             self.assertEqual(state["state"], "printing")
             # The file's own object labels arrive as the printer's plate, ready to skip one.
             self.assertEqual(len(state["objects"]["list"]), 3)
@@ -103,7 +108,9 @@ class TestGate(GateCase):
             # The printer's own gauge checks the job it has loaded: give it this one.
             loaded = {"filename": "3dbenchy_pla.gcode", "required_filament": [
                 {"toolhead": "T0", "expected_color_hex": wanted, "expected_material": "PLA"}]}
-            with mock.patch.object(mock_moonraker, "get_current_job_requirements", return_value=loaded):
+            with mock.patch.object(mock_moonraker,
+                                   "get_current_job_requirements",
+                                   return_value=loaded):
                 gauge = print_gate.printer_health()
         self.assertEqual(gate["verdict"], "blocked")
         self.assertTrue(gate["filament"][0]["material_mismatch"])
@@ -112,7 +119,8 @@ class TestGate(GateCase):
         self.assertTrue(gate["health"]["blocked"])
         self.assertLessEqual(gate["health"]["score"], print_gate.BLOCKED_CEILING)
         self.assertTrue(any("Wrong material" in d["reason"] for d in gate["health"]["deductions"]))
-        self.assertEqual(sum(d["points"] for d in gate["health"]["deductions"]), gate["health"]["score"] - 100)
+        self.assertEqual(sum(d["points"] for d in gate["health"]["deductions"]),
+                         gate["health"]["score"] - 100)
         self.assertEqual(gauge["band"], "blocked")
         self.assertLessEqual(gauge["score"], print_gate.BLOCKED_CEILING)
         self.assertEqual(gauge["scope"], "printer")
@@ -123,7 +131,8 @@ class TestGate(GateCase):
         self.assertEqual(gate["verdict"], "blocked")
         self.assertEqual(gate["health"]["band"], "blocked")
         self.assertEqual(gate["health"]["blocking"], gate["blocking"])
-        mock_moonraker.reset_all()                            # the default demo printer prints again
+        # the default demo printer prints again
+        mock_moonraker.reset_all()
         busy = print_gate.summary("3dbenchy_pla.gcode")
         self.assertEqual(busy["verdict"], "blocked")
         self.assertEqual(busy["health"]["band"], "blocked")
@@ -159,14 +168,19 @@ class TestFixes(GateCase):
         self.assertEqual(gate["fixes"][0]["label"], "Add it to the queue")
 
     def test_no_queue_offer_when_the_queue_is_switched_off(self):
-        with mock.patch.object(print_gate.modules, "is_enabled", side_effect=lambda m: m != "print_queue"):
+        with mock.patch.object(print_gate.modules,
+                               "is_enabled",
+                               side_effect=lambda m: m != "print_queue"):
             gate = print_gate.summary("3dbenchy_pla.gcode")
         self.assertNotIn("queue", self.kinds(gate))
 
     def test_wrong_colour_offers_what_is_loaded_and_the_slicer_when_the_model_is_here(self):
         with open(os.path.join(file_library.FILES_DIR, "3dbenchy_pla.gcode"), "rb") as fh:
             data = fh.read()
-        file_library.save("from_model.gcode", data, origin="slicer", note='Sliced from 3dbenchy.stl with "Standard"')
+        file_library.save("from_model.gcode",
+                          data,
+                          origin="slicer",
+                          note='Sliced from 3dbenchy.stl with "Standard"')
         with mock_moonraker.use_printer("u1-garage"):
             mock_moonraker.load_filament("T0", 1)
             gate = print_gate.summary("from_model.gcode")
@@ -174,8 +188,11 @@ class TestFixes(GateCase):
         self.assertEqual(gate["verdict"], "blocked")
         self.assertIn("loaded", self.kinds(gate))
         slicer = [f for f in gate["fixes"] if f["kind"] == "slicer"]
-        self.assertEqual(slicer, [{"kind": "slicer", "label": "Open 3dbenchy.stl in the Slicer", "model": "3dbenchy.stl"}])
-        self.assertNotIn("slicer", self.kinds(plain))          # a file not sliced here names no model
+        self.assertEqual(slicer, [{
+            "kind": "slicer", "label": "Open 3dbenchy.stl in the Slicer", "model": "3dbenchy.stl"
+        }])
+        # a file not sliced here names no model
+        self.assertNotIn("slicer", self.kinds(plain))
 
     def test_a_clear_print_has_nothing_to_fix(self):
         mock_moonraker.cancel_print()
@@ -201,7 +218,8 @@ class TestHealth(unittest.TestCase):
 
     def test_a_blocked_start_caps_the_score_and_names_the_band(self):
         rows = [{"toolhead": "T0", "status": "match", "material_mismatch": True}]
-        h = print_gate.health(None, rows, {"tasks": []}, ["T0 has PETG loaded, but the file needs PLA"])
+        h = print_gate.health(None, rows, {"tasks": []},
+                              ["T0 has PETG loaded, but the file needs PLA"])
         self.assertEqual(h["band"], "blocked")
         self.assertEqual(h["score"], print_gate.BLOCKED_CEILING)
         self.assertEqual([d["points"] for d in h["deductions"]], [-35, -11])
@@ -212,7 +230,8 @@ class TestHealth(unittest.TestCase):
         self.assertEqual((h["score"], h["band"], h["blocked"]), (100, "good", False))
 
     def test_a_low_blocked_score_is_not_raised(self):
-        h = print_gate.health({"errors": [1], "warnings": []}, [{"toolhead": "T0", "status": "mismatch"}],
+        h = print_gate.health({"errors": [1], "warnings": []},
+                              [{"toolhead": "T0", "status": "mismatch"}],
                               {"tasks": [{"status": "overdue"}]}, ["Pre-flight: out of bounds"])
         self.assertEqual(h["score"], 100 - 15 - 35 - 40)
         self.assertEqual(h["band"], "blocked")

@@ -60,7 +60,9 @@ class TestLongJobs(RealPrinterAPI):
         self.assertLess(time.time() - started, 0.6, "the press must not wait for the copy")
         self.assertEqual(body["job"]["state"], "running")
         self.assertEqual(body["job"]["name"], "run.mp4")
-        self.assertTrue(wait_for(lambda: self.jobs()["jobs"] and self.jobs()["jobs"][0]["state"] == "done", seconds=15))
+        self.assertTrue(
+            wait_for(lambda: self.jobs()["jobs"] and self.jobs()["jobs"][0]["state"] == "done",
+                     seconds=15))
         job = self.jobs()["jobs"][0]
         self.assertEqual(job["bytes"], len(VIDEO))
         self.assertEqual([v["name"] for v in self.jobs()["saved"]], ["run.mp4"])
@@ -101,10 +103,14 @@ class TestLongJobs(RealPrinterAPI):
         self.assertIn("no /server/files/camera/missing.mp4", job["error"])
         self.assertEqual(self.jobs()["saved"], [])
         folder = timelapse._saved_dir(self.pid)
-        self.assertEqual([n for n in os.listdir(folder) if n.endswith(".part")] if os.path.isdir(folder) else [], [])
+        self.assertEqual(
+            [n for n in os.listdir(folder) if n.endswith(".part")] if os.path.isdir(folder) else [],
+            [],
+        )
 
     def test_a_wrong_press_is_refused_at_once(self):
-        for root, path in (("config", "printer.cfg"), ("camera", "../x.mp4"), ("camera", "notes.txt")):
+        for root, path in (("config", "printer.cfg"), ("camera", "../x.mp4"), ("camera",
+                                                                               "notes.txt")):
             status, body = self.keep(path, root)
             self.assertEqual(status, 400, (root, path, body))
         self.assertEqual(self.jobs()["jobs"], [])
@@ -131,11 +137,14 @@ class TestLongJobs(RealPrinterAPI):
             total_after = time.time() - began
         self.assertEqual(resp.status, 200)
         self.assertEqual(first + rest, VIDEO)
-        self.assertLess(first_byte_after, 1.5, "playback must start before the whole file has crossed the printer's Wi-Fi")
+        self.assertLess(
+            first_byte_after, 1.5,
+            "playback must start before the whole file has crossed the printer's Wi-Fi")
         self.assertGreater(total_after, 2.5)
 
     def test_a_scrub_is_a_range_request_the_printer_answers(self):
-        req = Request(self.base + "/api/timelapse/printer-video?root=camera&path=run.mp4", headers={"Range": "bytes=100-199"})
+        req = Request(self.base + "/api/timelapse/printer-video?root=camera&path=run.mp4",
+                      headers={"Range": "bytes=100-199"})
         try:
             with urlopen(req, timeout=20) as resp:
                 status, body, got = resp.status, resp.read(), resp.headers
@@ -147,11 +156,14 @@ class TestLongJobs(RealPrinterAPI):
 
     def test_a_kept_copy_is_sent_from_disk_with_range_support(self):
         self.keep()
-        self.assertTrue(wait_for(lambda: self.jobs()["jobs"] and self.jobs()["jobs"][0]["state"] == "done", seconds=15))
+        self.assertTrue(
+            wait_for(lambda: self.jobs()["jobs"] and self.jobs()["jobs"][0]["state"] == "done",
+                     seconds=15))
         with urlopen(self.base + "/api/timelapse/video?name=run.mp4", timeout=10) as resp:
             self.assertEqual(resp.read(), VIDEO)
             self.assertEqual(resp.headers["Accept-Ranges"], "bytes")
-        req = Request(self.base + "/api/timelapse/video?name=run.mp4", headers={"Range": "bytes=-16"})
+        req = Request(self.base + "/api/timelapse/video?name=run.mp4",
+                      headers={"Range": "bytes=-16"})
         with urlopen(req, timeout=10) as resp:
             self.assertEqual(resp.status, 206)
             self.assertEqual(resp.read(), VIDEO[-16:])

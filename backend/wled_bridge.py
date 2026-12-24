@@ -89,9 +89,13 @@ def _confirmed(result):
     or the whole new state when asked to. Anything else wasn't WLED saying yes.
     """
     body = result.get("body") if result.get("ok") else None
-    if result.get("ok") and not (isinstance(body, dict) and (body.get("success") is True or "on" in body)):
-        return {"ok": False, "status": result.get("status"),
-                "error": "The device answered, but not the way WLED confirms a change - is that address a WLED device?"}
+    if (result.get("ok")
+            and not (isinstance(body, dict) and (body.get("success") is True or "on" in body))):
+        return {
+            "ok": False, "status": result.get("status"),
+            "error": "The device answered, but not the way WLED confirms a change - is that address "
+                     "a WLED device?"
+        }
     return result
 
 
@@ -106,16 +110,22 @@ def test_connection(settings=None):
         return result
     info = result.get("body")
     if not isinstance(info, dict) or "ver" not in info:
-        return {"ok": False, "status": result.get("status"),
-                "error": "The device answered, but it doesn't look like WLED (no version in /json/info)"}
+        return {
+            "ok": False, "status": result.get("status"),
+            "error": "The device answered, but it doesn't look like WLED (no version in /json/info)"
+        }
     leds = (info.get("leds") or {}).get("count")
     needed = RINGS * int(settings.get("leds_per_segment") or 12)
-    result.update(version=info.get("ver"), name=info.get("name"), leds=leds,
-                  message=f"Found WLED {info.get('ver')}" + (f" \"{info['name']}\"" if info.get("name") else "")
-                  + (f" driving {leds} LEDs" if leds else ""))
+    result.update(version=info.get("ver"),
+                  name=info.get("name"),
+                  leds=leds,
+                  message=f"Found WLED {info.get('ver')}" +
+                  (f" \"{info['name']}\"" if info.get("name") else "") +
+                  (f" driving {leds} LEDs" if leds else ""))
     if isinstance(leds, int) and leds < needed:
-        result["warning"] = (f"The strip has {leds} LEDs, but {RINGS} rings of "
-                             f"{settings.get('leds_per_segment')} need {needed} - the last rings won't all light")
+        result["warning"] = (
+            f"The strip has {leds} LEDs, but {RINGS} rings of "
+            f"{settings.get('leds_per_segment')} need {needed} - the last rings won't all light")
     return result
 
 
@@ -174,9 +184,13 @@ def push_color(color_hex, settings=None):
     if len(value) != 6 or any(c not in "0123456789abcdefABCDEF" for c in value):
         raise ValueError("Colour must be a hex value like #ffaa00")
     rgb = [int(value[i:i + 2], 16) for i in (0, 2, 4)]
-    return _confirmed(_request(f"http://{host}/json/state", method="POST",
-                               payload={"on": True, "seg": [{"id": i, "on": True, "col": [rgb], "fx": 0}
-                                                            for i in range(RINGS)]}))
+    return _confirmed(
+        _request(f"http://{host}/json/state",
+                 method="POST",
+                 payload={
+                     "on": True,
+                     "seg": [{"id": i, "on": True, "col": [rgb], "fx": 0} for i in range(RINGS)]
+                 }))
 
 
 def reset():

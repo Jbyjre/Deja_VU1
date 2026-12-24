@@ -78,7 +78,8 @@ class Clip:
                 sizes = struct.unpack("<%dI" % self.count, fh.read(4 * self.count))
         except (OSError, struct.error):
             return
-        if not (self.w and self.h and 1 <= self.fps <= 60 and self.count >= 1 and len(sizes) == self.count):
+        if not (self.w and self.h and 1 <= self.fps <= 60 and self.count >= 1
+                and len(sizes) == self.count):
             return
         start, self._offsets = 14 + 4 * self.count, []
         for n in sizes:
@@ -105,7 +106,8 @@ class Clip:
                 return self.w, self.h, self._last[1]
             first = i - i % KEY
             if self._last and first <= self._last[0] < i:
-                first, cur = self._last[0] + 1, self._last[1]       # carry on from the picture before
+                # carry on from the picture before
+                first, cur = self._last[0] + 1, self._last[1]
             else:
                 cur = None
             for k in range(first, i + 1):

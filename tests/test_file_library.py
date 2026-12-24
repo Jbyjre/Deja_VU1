@@ -26,7 +26,8 @@ class TestLibrary(unittest.TestCase):
         cube = by_name["3dbenchy_pla.gcode"]["summary"]
         self.assertEqual(cube["preflight"], "clear")
         self.assertEqual(cube["layers"], 240)
-        self.assertEqual(by_name["unsafe_example_purge_past_bed.gcode"]["summary"]["preflight"], "blocked")
+        self.assertEqual(by_name["unsafe_example_purge_past_bed.gcode"]["summary"]["preflight"],
+                         "blocked")
         self.assertEqual(by_name["spur_gear_24t.stl"]["summary"]["size_mm"], [52.0, 52.0, 8.0])
 
     def test_thumbnails_for_gcode_and_models(self):
@@ -43,19 +44,27 @@ class TestLibrary(unittest.TestCase):
 
     def test_names_in_other_alphabets_never_become_the_same_file(self):
         # Every letter outside A-Z used to become "_", so кубик.stl and шарик.stl were both _____.stl and the second replaced the first.
-        names = ["кубик.stl", "шарик.stl", "模型一.stl", "模型二.stl", "Würfel 模型.stl", "Würfel 立方.stl", "ΚΥΒΟΣ.3MF"]
+        names = [
+            "кубик.stl", "шарик.stl", "模型一.stl", "模型二.stl", "Würfel 模型.stl", "Würfel 立方.stl",
+            "ΚΥΒΟΣ.3MF"
+        ]
         cleaned = [file_library.clean_name(n) for n in names]
         self.assertEqual(len(set(cleaned)), len(names))
         for original, name in zip(names, cleaned):
-            self.assertEqual(file_library.clean_name(name), name, original)            # a cleaned name cleans to itself
+            # a cleaned name cleans to itself
+            self.assertEqual(file_library.clean_name(name), name, original)
             self.assertRegex(name, r"^[A-Za-z0-9._ ()+-]+$")
-            self.assertEqual(file_library.clean_name(original), name)                  # the same name always gives the same file
-            file_library.save(original, b"solid x\nendsolid x\n" if original.lower().endswith("stl") else b"PK")
+            # the same name always gives the same file
+            self.assertEqual(file_library.clean_name(original), name)
+            file_library.save(
+                original, b"solid x\nendsolid x\n" if original.lower().endswith("stl") else b"PK")
         listed = {f["name"] for f in file_library.list_files()["files"]}
         self.assertTrue(set(cleaned) <= listed, listed)
         self.assertTrue(cleaned[0].startswith("model-") and cleaned[0].endswith(".stl"))
-        self.assertTrue(cleaned[4].startswith("Wurfel-"))                              # the plain part stays
-        self.assertTrue(cleaned[6].endswith(".3MF"))                                   # and the extension keeps its case
+        # the plain part stays
+        self.assertTrue(cleaned[4].startswith("Wurfel-"))
+        # and the extension keeps its case
+        self.assertTrue(cleaned[6].endswith(".3MF"))
 
     def test_accents_are_taken_off_not_turned_into_underscores(self):
         self.assertEqual(file_library.clean_name("Käse Würfel (v2).stl"), "Kase Wurfel (v2).stl")

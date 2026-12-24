@@ -75,7 +75,8 @@ def contours(tris, zs):
     always computed from its edge in the same direction, so neighbouring
     triangles produce exactly the same point and the loops join up.
     """
-    spans = sorted(((min(p[2] for p in t), max(p[2] for p in t), t) for t in tris), key=lambda s: s[0])
+    spans = sorted(((min(p[2] for p in t), max(p[2] for p in t), t) for t in tris),
+                   key=lambda s: s[0])
     out, active, nxt = [], [], 0
     for z in zs:
         cut = z - LAYER / 2
@@ -258,7 +259,9 @@ def infill_paths(layers, index, angle):
         wanted = mine if index < SOLID_SHELLS else _subtract(mine, covered)
         keep = [(lo + trim, hi - trim) for lo, hi in wanted if hi - lo > 2 * trim + 0.3]
         if k % SPARSE_EVERY == 0:
-            rest = [(lo + trim, hi - trim) for lo, hi in _subtract(mine, wanted) if hi - lo > 2 * trim + 0.3]
+            rest = [(lo + trim, hi - trim)
+                    for lo, hi in _subtract(mine, wanted)
+                    if hi - lo > 2 * trim + 0.3]
         else:
             rest = []
         y = k * spacing

@@ -32,7 +32,8 @@ TOLERANCES = {"relaxed": (60, 120), "strict": (25, 60)}   # normal: the colour c
 READING_TOLERANCES = {"relaxed": (12, 20), "normal": (9, 14), "strict": (6, 10)}
 SMOOTHING = {"off": 1, "steady": 5, "very_steady": 9}
 HISTORY = max(SMOOTHING.values())
-CHANGE = 45          # RGB distance past which a reading counts as a different colour, not a wobble of the same one
+# RGB distance past which a reading counts as a different colour, not a wobble of the same one
+CHANGE = 45
 HEADS = ("T0", "T1", "T2", "T3")
 MAX_NAME = 24
 DEFAULTS = {"sensitivity": "normal", "smoothing": "steady", "on_screen": True, "names": {}}
@@ -78,7 +79,8 @@ def update(body):
             now["on_screen"] = body["on_screen"]
         if "names" in body:
             names = body["names"]
-            if not isinstance(names, dict) or any(h not in HEADS or not isinstance(v, str) for h, v in names.items()):
+            if (not isinstance(names, dict)
+                    or any(h not in HEADS or not isinstance(v, str) for h, v in names.items())):
                 raise ValueError("Names are given per head, T0 to T3, as text")
             merged = dict(now["names"])
             merged.update(names)

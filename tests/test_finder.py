@@ -32,20 +32,28 @@ class SearchPlaces(unittest.TestCase):
             if target.startswith("tab:"):
                 self.assertIn(f'data-tab="{target[4:]}"', self.pages, title)
             elif target.startswith("#"):
-                self.assertRegex(self.pages, rf'id="{re.escape(target[1:])}"|\.id = \'{re.escape(target[1:])}\'', title)
+                self.assertRegex(
+                    self.pages, rf'id="{re.escape(target[1:])}"|\.id = \'{re.escape(target[1:])}\'',
+                    title)
             else:
-                self.assertIn(target, self.titles, f"search place “{title}” points at a title no card has")
+                self.assertIn(target, self.titles,
+                              f"search place “{title}” points at a title no card has")
 
     def test_no_place_lands_in_the_hidden_old_slicing_screens(self):
         """Five places pointed at cards in #legacy-slicing, which is never shown, so choosing them showed nothing (15 December 2026)."""
         html = (FRONTEND / "index.html").read_text(encoding="utf-8")
         start = html.index('<div id="legacy-slicing" hidden>')
         end = html.index("\n  </div>", start)
-        shown = html[:start] + html[end:] + "".join(p.read_text(encoding="utf-8") for p in FRONTEND.glob("*.js"))
+        shown = html[:start] + html[end:] + "".join(
+            p.read_text(encoding="utf-8") for p in FRONTEND.glob("*.js"))
         visible = {_plain(t) for t in re.findall(r"<h[23][^>]*>(.*?)</h[23]>", shown, re.S)}
         for title, _, target in self.places:
             if not target.startswith(("tab:", "#")):
-                self.assertIn(target, visible, f"search place “{title}” points at a card only the hidden old slicing screens have")
+                self.assertIn(
+                    target, visible,
+                    f"search place “{title}” points at a card only the hidden old slicing screens "
+                    "have"
+                )
 
     def test_the_slicer_entries_name_blocks_the_slicer_builds(self):
         spots = set(re.findall(r"Slicer\.show\('([a-z]+)'\)", SOURCE))

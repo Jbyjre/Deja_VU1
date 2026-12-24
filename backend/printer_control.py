@@ -40,10 +40,12 @@ MAX_GCODE_LENGTH = 200
 def get_capabilities():
     """What this dashboard is currently allowed to do to the printer."""
     return {
-        "actions": ["start", "pause", "resume", "cancel", "exclude_object", "set_temperature", "home", "gcode",
-                    "jog", "move", "z_nudge", "extrude", "speed", "flow", "fan", "pressure_advance", "limits",
-                    "motors_off", "bed_mesh", "macro", "tool", "estop", "discard_saved_print"],
-        "toolheads": list(mock_moonraker.TOOLHEADS),
+        "actions": [
+            "start", "pause", "resume", "cancel", "exclude_object", "set_temperature", "home",
+            "gcode", "jog", "move", "z_nudge", "extrude", "speed", "flow", "fan",
+            "pressure_advance", "limits", "motors_off", "bed_mesh", "macro", "tool", "estop",
+            "discard_saved_print"
+        ], "toolheads": list(mock_moonraker.TOOLHEADS),
         "temperature_range": {"min": MIN_TEMP, "max": MAX_TEMP},
     }
 
@@ -79,7 +81,8 @@ def start_print(filename, confirmed=False, bed_clear=False, override=False):
     # one print and one clear refusal - not two uploads racing.
     lock = _start_lock(mock_moonraker.selected_printer_id())
     if not lock.acquire(blocking=False):
-        raise ValueError("A print is being started on this printer right now - wait for it to finish starting")
+        raise ValueError(
+            "A print is being started on this printer right now - wait for it to finish starting")
     try:
         return _start_locked(filename, confirmed, bed_clear, override)
     finally:
@@ -95,11 +98,14 @@ def _start_locked(filename, confirmed, bed_clear=False, override=False):
     if gate.get("hard"):
         raise PrintBlocked(gate)
     overriding = bool(override and confirmed and gate.get("can_override"))
-    if (gate["verdict"] == "blocked" and not overriding) or (gate["verdict"] == "confirm" and not confirmed):
+    if ((gate["verdict"] == "blocked" and not overriding)
+            or (gate["verdict"] == "confirm" and not confirmed)):
         raise PrintBlocked(gate)
     if gate.get("bed_check") and not bed_clear and not (override and confirmed):
-        raise PrintBlocked({**gate, "blocking": [], "verdict": "confirm",
-                            "warnings": gate["warnings"] + ["Tick that you looked at the bed and it is clear, then start"]})
+        raise PrintBlocked({
+            **gate, "blocking": [], "verdict": "confirm", "warnings": gate["warnings"]
+            + ["Tick that you looked at the bed and it is clear, then start"]
+        })
     if not confirmed:
         raise PrintBlocked({**gate, "blocking": [], "verdict": "confirm",
                             "warnings": gate["warnings"] or ["Confirm the print summary to start"]})
@@ -113,9 +119,11 @@ def _start_locked(filename, confirmed, bed_clear=False, override=False):
     file_library.touch(filename, "last_printed")
     if gate["verdict"] in ("confirm", "blocked"):
         try:
-            color_check.record_override(filename, gate)      # went ahead against the colour sensor, if it said so
+            # went ahead against the colour sensor, if it said so
+            color_check.record_override(filename, gate)
         except (OSError, ValueError, KeyError, TypeError):
-            pass                                              # a note that cannot be saved never stops a print
+            # a note that cannot be saved never stops a print
+            pass
     return state
 
 
@@ -156,11 +164,13 @@ def exclude_object(name):
     listing it as skipped is reported as a failure, never as done.
     """
     name = str(name or "").strip().upper()
-    if not name or len(name) > 128 or any(c.isspace() or c in ';"\'\\' or ord(c) < 32 for c in name):
+    if (not name or len(name) > 128
+            or any(c.isspace() or c in ';"\'\\' or ord(c) < 32 for c in name)):
         raise ValueError("Choose an object from the plate to skip")
     state = mock_moonraker.exclude_object(name)
     if name not in ((state.get("objects") or {}).get("excluded") or []):
-        raise mock_moonraker.PrinterCommandError(f"The printer didn't confirm it is skipping {name}")
+        raise mock_moonraker.PrinterCommandError(
+            f"The printer didn't confirm it is skipping {name}")
     return state
 
 
@@ -176,7 +186,10 @@ def set_temperature(toolhead, target):
     heater = "extruder" if toolhead == "T0" else f"extruder{toolhead[1:]}"
     ceiling = control_safety.heater_ceiling(mock_moonraker.heater_limits(), heater, MAX_TEMP)
     if target > ceiling:
-        raise ValueError(f"{toolhead}'s limit on this printer is {ceiling:g} °C (its own configuration), so {target:g} °C is refused")
+        raise ValueError(
+            f"{toolhead}'s limit on this printer is {ceiling:g} °C (its own configuration), so "
+            f"{target:g} °C is refused"
+        )
     return mock_moonraker.set_target_temperature(toolhead, target)
 
 
@@ -187,9 +200,13 @@ def set_bed_temperature(target):
         raise ValueError("Bed temperature must be a number")
     if not (MIN_TEMP <= target <= MAX_BED_TEMP):
         raise ValueError(f"Bed temperature must be between {MIN_TEMP} and {MAX_BED_TEMP}")
-    ceiling = control_safety.heater_ceiling(mock_moonraker.heater_limits(), "heater_bed", MAX_BED_TEMP)
+    ceiling = control_safety.heater_ceiling(mock_moonraker.heater_limits(), "heater_bed",
+                                            MAX_BED_TEMP)
     if target > ceiling:
-        raise ValueError(f"The bed's limit on this printer is {ceiling:g} °C (its own configuration), so {target:g} °C is refused")
+        raise ValueError(
+            f"The bed's limit on this printer is {ceiling:g} °C (its own configuration), so "
+            f"{target:g} °C is refused"
+        )
     return mock_moonraker.set_bed_temperature(target)
 
 
@@ -210,8 +227,8 @@ def home(axes):
 # pressure advance stay open: tuning is what a running print is for. M112 (emergency stop) is never held back.
 MOTION_COMMANDS = {
     "G0", "G1", "G2", "G3", "G28", "G29", "G30", "G90", "G91", "G92", "M82", "M83", "M84", "M18",
-    "BED_MESH_CALIBRATE", "QUAD_GANTRY_LEVEL", "Z_TILT_ADJUST", "SCREWS_TILT_CALCULATE", "PROBE", "PROBE_ACCURACY", "PROBE_CALIBRATE",
-    "T0", "T1", "T2", "T3",
+    "BED_MESH_CALIBRATE", "QUAD_GANTRY_LEVEL", "Z_TILT_ADJUST", "SCREWS_TILT_CALCULATE", "PROBE",
+    "PROBE_ACCURACY", "PROBE_CALIBRATE", "T0", "T1", "T2", "T3",
 }
 
 
@@ -221,8 +238,10 @@ def motion_refusal(command, state):
         return None
     head = gcode_tools.klipper_command(command)[0]
     if head in MOTION_COMMANDS:
-        return (f"Not while a print is running or paused: {head} would move the head through the print or change how its moves "
-                "are read. Pause or cancel the print first, or use Halt to stop everything")
+        return (
+            f"Not while a print is running or paused: {head} would move the head through the print "
+            "or change how its moves are read. Pause or cancel the print first, or use Halt to stop "
+            "everything")
     return None
 
 
@@ -274,8 +293,9 @@ def _number(value, what, low, high):
 def _idle_for(what):
     state = mock_moonraker.get_printer_state() or {}
     if state.get("state") in ("printing", "paused"):
-        raise ValueError(f"{what} waits until the print finishes or is cancelled: it would move the head "
-                         "through the print")
+        raise ValueError(
+            f"{what} waits until the print finishes or is cancelled: it would move the head "
+            "through the print")
     return state
 
 
@@ -283,7 +303,8 @@ def _homed_or_refuse(state, axis):
     """A move needs the axis homed: the printer must say so. A printer that does not report it gets no moves, never a guess."""
     homed = state.get("homed_axes")
     if homed is None:
-        raise ValueError("The printer has not said whether it is homed, so Deja Vu1 will not move it")
+        raise ValueError(
+            "The printer has not said whether it is homed, so Deja Vu1 will not move it")
     if axis.lower() not in homed:
         raise ValueError(f"Home {axis} first: the printer doesn't know where {axis} is yet")
 
@@ -295,8 +316,10 @@ def jog(axis, distance, speed=None):
         raise ValueError(f"Unknown axis: {axis or 'none'}")
     distance = _number(distance, "Distance", -100, 100)
     if abs(distance) not in JOG_STEPS:
-        raise ValueError("Pick one of the step sizes: " + ", ".join(f"{s:g}" for s in JOG_STEPS) + " mm")
-    speed = _number(DEFAULT_JOG_SPEED[axis] if speed in (None, "") else speed, "Speed", 1, MAX_JOG_SPEED[axis])
+        raise ValueError("Pick one of the step sizes: " + ", ".join(f"{s:g}" for s in JOG_STEPS)
+                         + " mm")
+    speed = _number(DEFAULT_JOG_SPEED[axis] if speed in (None, "") else speed, "Speed", 1,
+                    MAX_JOG_SPEED[axis])
     state = _idle_for("Moving the head")
     _homed_or_refuse(state, axis)
     if axis == "Z":
@@ -312,8 +335,10 @@ def move_to(x=None, y=None, z=None, speed=None):
     state = _idle_for("Moving the head")
     machine = state.get("machine") or {}
     lows, highs = machine.get("min_mm"), machine.get("max_mm")
-    if not (isinstance(lows, list) and isinstance(highs, list) and len(lows) == 3 and len(highs) == 3):
-        raise ValueError("This printer hasn't reported its size, so Deja Vu1 won't guess where its edges are")
+    if not (isinstance(lows, list) and isinstance(highs, list) and len(lows) == 3
+            and len(highs) == 3):
+        raise ValueError(
+            "This printer hasn't reported its size, so Deja Vu1 won't guess where its edges are")
     parts, target = [], {}
     for i, (axis, value) in enumerate((("X", x), ("Y", y), ("Z", z))):
         if value in (None, ""):
@@ -341,7 +366,8 @@ def z_nudge(delta):
     why = control_safety.nudge_refusal(mock_moonraker.get_printer_state() or {}, delta)
     if why:
         raise ValueError(why)
-    return mock_moonraker.tune("z_nudge", f"SET_GCODE_OFFSET Z_ADJUST={delta:+.3f} MOVE=1", {"delta": delta})
+    return mock_moonraker.tune("z_nudge", f"SET_GCODE_OFFSET Z_ADJUST={delta:+.3f} MOVE=1",
+                               {"delta": delta})
 
 
 def extrude(length, speed=5):
@@ -359,7 +385,8 @@ def extrude(length, speed=5):
     head = (state.get("toolheads") or {}).get(active) or {}
     if head.get("can_extrude") is False or (head.get("can_extrude") is None
                                             and (head.get("temperature") or 0) < 170):
-        raise ValueError(f"Heat {active} first: Klipper refuses to extrude below its minimum temperature")
+        raise ValueError(
+            f"Heat {active} first: Klipper refuses to extrude below its minimum temperature")
     script = f"M83\nG1 E{length:g} F{speed * 60:.0f}"
     return mock_moonraker.tune("extrude", script, {"length": length, "head": active})
 
@@ -455,7 +482,8 @@ def run_macro(name, params=None):
             if not printer_extras.PARAM_NAME.match(key) or key not in known:
                 raise ValueError(f"{name} doesn't read a setting called {key}")
             if not printer_extras.PARAM_VALUE.match(value):
-                raise ValueError(f"{key}: use one word of letters, numbers and . _ - : # + (no spaces)")
+                raise ValueError(
+                    f"{key}: use one word of letters, numbers and . _ - : # + (no spaces)")
             parts.append(f"{key}={value}")
     script = " ".join([name, *parts])
     return mock_moonraker.tune("macro", script, {"name": name, "params": parts})
@@ -474,10 +502,14 @@ def _calibration_reading(what, busy_check=True):
     """The printer's calibration reading, refused in words when it is not a U1 or is busy with a calibration of its own."""
     reading = mock_moonraker.printer_reading("calibration")
     if not reading.get("u1"):
-        raise ValueError(f"{what} is written for the Snapmaker U1, whose own software was read to build it. This printer is not a U1")
+        raise ValueError(
+            f"{what} is written for the Snapmaker U1, whose own software was read to build it. This "
+            "printer is not a U1")
     if busy_check and reading.get("busy"):
-        raise ValueError(f"The printer is {reading.get('main_state_words') or 'busy with a calibration'} (started on its own screen). "
-                         f"Wait for it to finish before {what[0].lower() + what[1:]}")
+        raise ValueError(
+            f"The printer is {reading.get('main_state_words') or 'busy with a calibration'} "
+            "(started on its own screen). Wait for it to finish before "
+            f"{what[0].lower() + what[1:]}")
     return reading
 
 
@@ -498,7 +530,10 @@ def pid_plan(heater, target):
     mesh_measure.refuse_if_running(what="tuning a heater")
     reading = _calibration_reading("Tuning a heater")
     _listed_command(reading, "PID_CALIBRATE")
-    rows = {h["heater"]: h for h in (reading.get("heads") or []) + ([reading["bed"]] if reading.get("bed") else [])}
+    rows = {
+        h["heater"]: h
+        for h in (reading.get("heads") or []) + ([reading["bed"]] if reading.get("bed") else [])
+    }
     name = str(heater or "").strip().lower()
     if name not in rows:
         raise ValueError("The printer does not report a heater with that name")
@@ -510,26 +545,35 @@ def pid_plan(heater, target):
         limit = min(limit, row["max_temp"])
     target = _number(target, "Target temperature", MIN_PID_TARGET, limit)
     label = "Bed" if name == "heater_bed" else f"Head {row['head'][1:]}"
-    return {"heater": name, "label": label, "target": target, "script": f"PID_CALIBRATE HEATER={name} TARGET={target:g}",
-            "kept": row.get("pid_kept")}
+    return {
+        "heater": name, "label": label, "target": target,
+        "script": f"PID_CALIBRATE HEATER={name} TARGET={target:g}", "kept": row.get("pid_kept")
+    }
 
 
 def run_pid(plan):
     """Send a checked heater tuning. The printer answers when it has finished, which takes minutes."""
-    return mock_moonraker.tune("pid_calibrate", plan["script"], {"heater": plan["heater"], "target": plan["target"]})
+    return mock_moonraker.tune("pid_calibrate", plan["script"],
+                               {"heater": plan["heater"], "target": plan["target"]})
 
 
 def shaper_plan(clear):
     """Check the vibration compensation run: the plate must be confirmed clear, the printer must list SHAPER_CALIBRATE and say it has an accelerometer set up."""
     if clear is not True:
-        raise ValueError("Confirm the plate is clear first: the printer homes, picks up its first head (T0) and shakes it hard along X, then Y")
+        raise ValueError(
+            "Confirm the plate is clear first: the printer homes, picks up its first head (T0) and "
+            "shakes it hard along X, then Y"
+        )
     _idle_for("Calibrating the vibration compensation")
     import mesh_measure
     mesh_measure.refuse_if_running(what="calibrating the vibration compensation")
     reading = _calibration_reading("Calibrating the vibration compensation")
     _listed_command(reading, "SHAPER_CALIBRATE")
     if (reading.get("shaper") or {}).get("has_tester") is False:
-        raise ValueError("This printer's configuration has no vibration tester (an accelerometer), so it cannot calibrate this")
+        raise ValueError(
+            "This printer's configuration has no vibration tester (an accelerometer), so it cannot "
+            "calibrate this"
+        )
     return {"script": "SHAPER_CALIBRATE"}
 
 
@@ -558,9 +602,13 @@ def set_fan_generic(name, percent):
     """SET_FAN_SPEED for one of the printer's own fans (fan_generic only: the others follow a heater)."""
     fan, _ = _listed("fans", name, "fan")
     if not fan.get("settable"):
-        raise ValueError(f"{fan['name']} runs by itself (it follows its heater or board), so it can't be set by hand")
+        raise ValueError(
+            f"{fan['name']} runs by itself (it follows its heater or board), so it can't be set by "
+            "hand"
+        )
     percent = _number(percent, "Fan speed", 0, 100)
-    return mock_moonraker.tune("fan_generic", f"SET_FAN_SPEED FAN={fan['id']} SPEED={percent / 100:.2f}",
+    return mock_moonraker.tune("fan_generic",
+                               f"SET_FAN_SPEED FAN={fan['id']} SPEED={percent / 100:.2f}",
                                {"name": fan["id"], "percent": percent})
 
 
@@ -569,8 +617,9 @@ def set_led(name, red=0, green=0, blue=0, white=0):
     led, _ = _listed("leds", name, "light")
     color = [_number(v if v not in (None, "") else 0, label, 0, 1)
              for v, label in ((red, "Red"), (green, "Green"), (blue, "Blue"), (white, "White"))]
-    script = (f"SET_LED LED={led['id']} RED={color[0]:.2f} GREEN={color[1]:.2f} BLUE={color[2]:.2f} "
-              f"WHITE={color[3]:.2f}")
+    script = (
+        f"SET_LED LED={led['id']} RED={color[0]:.2f} GREEN={color[1]:.2f} BLUE={color[2]:.2f} "
+        f"WHITE={color[3]:.2f}")
     return mock_moonraker.tune("led", script, {"name": led["id"], "color": color})
 
 
@@ -579,7 +628,8 @@ def set_runout(name, enabled):
     sensor, _ = _listed("runout", name, "filament sensor")
     if not isinstance(enabled, bool):
         raise ValueError("Say whether the sensor should be on or off")
-    return mock_moonraker.tune("runout", f"SET_FILAMENT_SENSOR SENSOR={sensor['id']} ENABLE={int(enabled)}",
+    return mock_moonraker.tune("runout",
+                               f"SET_FILAMENT_SENSOR SENSOR={sensor['id']} ENABLE={int(enabled)}",
                                {"name": sensor["id"], "enabled": enabled})
 
 
@@ -595,8 +645,12 @@ def mesh_profile(action, profile=None):
     if profile not in saved:
         raise ValueError(f"The printer has no saved bed mesh called {profile or 'that'}")
     if not _MACRO_NAME.match(profile):
-        raise ValueError("That mesh name has characters Deja Vu1 won't put in a command; load it from the console")
-    return mock_moonraker.tune("mesh_profile", f"BED_MESH_PROFILE LOAD={profile}", {"profile": profile})
+        raise ValueError(
+            "That mesh name has characters Deja Vu1 won't put in a command; load it from the "
+            "console"
+        )
+    return mock_moonraker.tune("mesh_profile", f"BED_MESH_PROFILE LOAD={profile}",
+                               {"profile": profile})
 
 
 def feed(toolhead):
@@ -610,9 +664,11 @@ def feed(toolhead):
     info = mock_moonraker.printer_reading("feeding")
     head = next((h for h in info.get("heads") or [] if h.get("head") == toolhead), None)
     if not head:
-        raise ValueError(info.get("none") or f"The printer doesn't say which feeder serves {toolhead}")
-    return mock_moonraker.tune("feed", f"AUTO_FEEDING EXTRUDER={head['index']}",
-                               {"head": toolhead, "module": head["module"], "channel": head["channel"]})
+        raise ValueError(
+            info.get("none") or f"The printer doesn't say which feeder serves {toolhead}")
+    return mock_moonraker.tune(
+        "feed", f"AUTO_FEEDING EXTRUDER={head['index']}",
+        {"head": toolhead, "module": head["module"], "channel": head["channel"]})
 
 
 def pick_up(toolhead):

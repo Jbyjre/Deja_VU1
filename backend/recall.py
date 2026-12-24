@@ -88,7 +88,9 @@ def describe_start(entry_id, filename):
 
 
 def start_in_background(entry_id, filename):
-    threading.Thread(target=describe_start, args=(entry_id, filename), name="recall-fingerprint", daemon=True).start()
+    threading.Thread(
+        target=describe_start, args=(entry_id, filename), name="recall-fingerprint", daemon=True
+    ).start()
 
 
 # ---- what the record knows about a file ----------------------------------------------------------------------------
@@ -103,7 +105,8 @@ def _matches(name, entries):
         if e.get("status") == "running":
             continue
         path = str(e.get("file") or "").lower()
-        if path in (low, "/" + low) or path.rsplit("/", 1)[-1] == low or (fp and e.get("fingerprint") == fp):
+        if (path in (low, "/" + low) or path.rsplit("/", 1)[-1] == low
+                or (fp and e.get("fingerprint") == fp)):
             out.append(e)
         elif kind in ("stl", "obj", "3mf") and (name in (e.get("sliced_from"), e.get("model"))
                                                 or (fp and e.get("model_fingerprint") == fp)):
@@ -114,15 +117,17 @@ def _matches(name, entries):
 def _short(e):
     if not e:
         return None
-    keep = ("id", "file", "printer", "printer_name", "status", "started_at", "ended_at", "real_hours", "estimated_hours",
-            "grams", "heads", "layer", "ended_because", "watch", "timelapse", "picture", "note", "in_library", "model",
-            "sliced_from")
+    keep = ("id", "file", "printer", "printer_name", "status", "started_at", "ended_at",
+            "real_hours", "estimated_hours", "grams", "heads", "layer", "ended_because", "watch",
+            "timelapse", "picture", "note", "in_library", "model", "sliced_from")
     return {k: e.get(k) for k in keep if k in e}
 
 
 def _rows(demo, history=None, printer_id=None, printer_name=None):
     """The record as Printer › Prints shows it: our own entries and the printer's own history, with Files' links."""
-    return print_record.listing(demo, printer_history=history, printer_id=printer_id, printer_name=printer_name)["prints"]
+    return print_record.listing(
+        demo, printer_history=history, printer_id=printer_id, printer_name=printer_name
+    )["prints"]
 
 
 def about(name, demo=False, history=None, printer_id=None, printer_name=None):
@@ -132,15 +137,19 @@ def about(name, demo=False, history=None, printer_id=None, printer_name=None):
     found = _matches(name, _rows(demo, history, printer_id, printer_name))
     # Two that ended in the same second: the later start is the later print. The same start too: the record's own order.
     stamp, order = print_record._stamp, {id(e): i for i, e in enumerate(found)}
-    found.sort(key=lambda e: (stamp(e.get("ended_at") or e.get("started_at")) or 0, stamp(e.get("started_at")) or 0, order[id(e)]),
+    found.sort(key=lambda e: (stamp(e.get("ended_at") or e.get("started_at")) or 0,
+                              stamp(e.get("started_at")) or 0, order[id(e)]),
                reverse=True)
     counts = {}
     for e in found:
         counts[e.get("status")] = counts.get(e.get("status"), 0) + 1
     worked = next((e for e in found if e.get("status") == "finished"), None)
     bad = next((e for e in found if e.get("status") in ("failed", "cancelled")), None)
-    return {"file": name, "count": len(found), "counts": counts, "last": _short(found[0] if found else None),
-            "worked": _short(worked), "last_bad": _short(bad), "prints": [e.get("id") for e in found[:50]]}
+    return {
+        "file": name, "count": len(found), "counts": counts,
+        "last": _short(found[0] if found else None), "worked": _short(worked),
+        "last_bad": _short(bad), "prints": [e.get("id") for e in found[:50]]
+    }
 
 
 def _head(h):
@@ -159,12 +168,16 @@ def differences(then_heads, now_heads):
         changed = []
         for key, label in (("material", "material"), ("colour_name", "colour"), ("spool", "roll")):
             a, b = (old.get(key) or "").strip().lower(), (cur.get(key) or "").strip().lower()
-            if a and b and a != b:                  # only what both sides report: an unknown is never a difference
+            # only what both sides report: an unknown is never a difference
+            if a and b and a != b:
                 changed.append(label)
-        if not changed and old.get("colour") and cur.get("colour") and str(old["colour"]).lower() != str(cur["colour"]).lower():
+        if (not changed and old.get("colour") and cur.get("colour")
+                and str(old["colour"]).lower() != str(cur["colour"]).lower()):
             changed.append("colour")
         if changed:
-            out.append({"toolhead": head, "changed": changed, "then": _head(old), "now": _head(cur)})
+            out.append({
+                "toolhead": head, "changed": changed, "then": _head(old), "now": _head(cur)
+            })
     return out
 
 
@@ -182,7 +195,10 @@ def like_last_time(name, demo=False, history=None, printer_id=None, printer_name
     try:
         with mock_moonraker.use_printer(pid):
             state = mock_moonraker.get_printer_state()
-            job = {"required_filament": [{"toolhead": h.get("toolhead")} for h in worked.get("heads") or []]}
+            job = {
+                "required_filament": [{"toolhead": h.get("toolhead")}
+                                      for h in worked.get("heads") or []]
+            }
             now = print_record._heads(state, job, pid)
     except Exception:
         now = []
@@ -197,19 +213,26 @@ def facts(demo=False, history=None, printer_id=None, printer_name=None):
     Plain facts from your own ended prints, as figures (the page writes the sentence). Each one lists the prints behind it.
     A fact needs at least MIN_PRINTS_FOR_A_FACT prints with the figures it uses; nothing is estimated to fill a gap.
     """
-    entries = [e for e in _rows(demo, history, printer_id, printer_name) if e.get("status") in print_record.ENDED]
+    entries = [
+        e for e in _rows(demo, history, printer_id, printer_name)
+        if e.get("status") in print_record.ENDED
+    ]
     out = []
     by_printer = {}
     for e in entries:
-        if e.get("status") == "finished" and (e.get("real_hours") or 0) > 0 and (e.get("estimated_hours") or 0) > 0:
+        if (e.get("status") == "finished" and (e.get("real_hours") or 0) > 0
+                and (e.get("estimated_hours") or 0) > 0):
             by_printer.setdefault(e.get("printer") or "", []).append(e)
     for pid, rows in sorted(by_printer.items()):
         if len(rows) < MIN_PRINTS_FOR_A_FACT:
             continue
         real = sum(r["real_hours"] for r in rows)
         planned = sum(r["estimated_hours"] for r in rows)
-        out.append({"kind": "time", "printer": pid, "printer_name": rows[-1].get("printer_name") or pid,
-                    "percent": round((real / planned - 1) * 100), "count": len(rows), "prints": [r["id"] for r in rows]})
+        out.append({
+            "kind": "time", "printer": pid, "printer_name": rows[-1].get("printer_name") or pid,
+            "percent": round(
+                (real / planned - 1) * 100), "count": len(rows), "prints": [r["id"] for r in rows]
+        })
     by_material = {}
     for e in entries:
         mat = str(e.get("material") or "").strip().upper()
@@ -219,19 +242,29 @@ def facts(demo=False, history=None, printer_id=None, printer_name=None):
         if len(rows) < MIN_PRINTS_FOR_A_FACT:
             continue
         done = sum(1 for r in rows if r.get("status") == "finished")
-        out.append({"kind": "material", "material": mat, "finished": done, "count": len(rows), "prints": [r["id"] for r in rows]})
+        out.append({
+            "kind": "material", "material": mat, "finished": done, "count": len(rows),
+            "prints": [r["id"] for r in rows]
+        })
     weighed = [e for e in entries if e.get("status") == "finished" and (e.get("grams") or 0) > 0
                and (e.get("grams_in_file") or 0) > 0 and not e.get("grams_estimated")]
     if len(weighed) >= MIN_PRINTS_FOR_A_FACT:
         used = sum(e["grams"] for e in weighed)
         planned = sum(e["grams_in_file"] for e in weighed)
-        out.append({"kind": "filament", "percent": round((used / planned - 1) * 100), "count": len(weighed),
-                    "prints": [e["id"] for e in weighed]})
-    failed = [e for e in entries if e.get("status") == "failed" and (e.get("layer") or {}).get("current")]
+        out.append({
+            "kind": "filament", "percent": round((used / planned - 1) * 100), "count": len(weighed),
+            "prints": [e["id"] for e in weighed]
+        })
+    failed = [
+        e for e in entries if e.get("status") == "failed" and (e.get("layer") or {}).get("current")
+    ]
     if len(failed) >= MIN_PRINTS_FOR_A_FACT:
         early = [e for e in failed if e["layer"]["current"] <= 3]
         if early:
-            out.append({"kind": "first_layers", "early": len(early), "count": len(failed), "prints": [e["id"] for e in early]})
+            out.append({
+                "kind": "first_layers", "early": len(early), "count": len(failed),
+                "prints": [e["id"] for e in early]
+            })
     return {"facts": out, "needs": MIN_PRINTS_FOR_A_FACT, "ended": len(entries)}
 
 
@@ -270,7 +303,9 @@ def replay(entry_id, demo=False, history=None, printer_id=None, printer_name=Non
         raise ValueError("This print is still running: watch it live on the Printer screen")
     track = print_track.load(entry_id) if not e.get("from_printer") else None
     layer = e.get("layer") or {}
-    traced = [p[1] for p in (track or {}).get("points") or [] if len(p) > 1 and isinstance(p[1], int)]
+    traced = [
+        p[1] for p in (track or {}).get("points") or [] if len(p) > 1 and isinstance(p[1], int)
+    ]
     total = layer.get("total") or None
     stop = layer.get("current") or (max(traced) if traced else None)
     if e.get("status") == "finished" and total:
@@ -278,11 +313,17 @@ def replay(entry_id, demo=False, history=None, printer_id=None, printer_name=Non
     events = []
     for n in e.get("watch") or []:
         at = (n.get("layer") or {}).get("current") if isinstance(n.get("layer"), dict) else None
-        events.append({"kind": "watch", "layer": at, "at": n.get("at"), "verdict": n.get("verdict"), "text": n.get("why")})
+        events.append({
+            "kind": "watch", "layer": at, "at": n.get("at"), "verdict": n.get("verdict"),
+            "text": n.get("why")
+        })
     for t, at in _pauses(track):
         events.append({"kind": "pause", "layer": at, "seconds": t})
     if e.get("status") in ("failed", "cancelled"):
-        events.append({"kind": "end", "layer": layer.get("current"), "status": e.get("status"), "text": e.get("ended_because")})
+        events.append({
+            "kind": "end", "layer": layer.get("current"), "status": e.get("status"),
+            "text": e.get("ended_because")
+        })
     tl = None
     if e.get("timelapse"):
         import modules
@@ -294,8 +335,10 @@ def replay(entry_id, demo=False, history=None, printer_id=None, printer_name=Non
                     tl = {"session": e["timelapse"], "printer": e.get("printer"), "frames": frames}
             except (ValueError, OSError):
                 tl = None
-    return {"print": _short(e), "file": e.get("file"), "layers": _layers_from(e, demo), "track": track,
-            "events": events, "total_layers": total, "stop_layer": stop, "timelapse": tl}
+    return {
+        "print": _short(e), "file": e.get("file"), "layers": _layers_from(e, demo), "track": track,
+        "events": events, "total_layers": total, "stop_layer": stop, "timelapse": tl
+    }
 
 
 def replay_layers(entry_id, demo=False, history=None, printer_id=None, printer_name=None):
@@ -304,7 +347,11 @@ def replay_layers(entry_id, demo=False, history=None, printer_id=None, printer_n
     e = print_record.get(entry_id, demo, history, printer_id, printer_name)
     where = _layers_from(e, demo)
     if where is None:
-        return {"file": e.get("file"), "reason": f"{e.get('file') or 'This file'} isn't in Files any more, so its layers can't be drawn"}
+        return {
+            "file": e.get("file"),
+            "reason": f"{e.get('file') or 'This file'} isn't in Files any more, so its layers can't "
+                      "be drawn"
+        }
     return print_preview.for_library(e["file"], allow_sample=(where == "sample"))
 
 

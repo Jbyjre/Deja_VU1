@@ -34,8 +34,11 @@ def run_wpa_cli(args, timeout=8.0, tool=None):
     if not tool:
         return None
     try:
-        done = subprocess.run([tool, "-i", IFACE] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              timeout=timeout, check=False)
+        done = subprocess.run([tool, "-i", IFACE] + list(args),
+                              stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE,
+                              timeout=timeout,
+                              check=False)
     except (OSError, subprocess.SubprocessError):
         return None
     return done.stdout.decode("utf-8", "replace")
@@ -95,9 +98,15 @@ class Wifi:
             if "=" in line:
                 k, _, v = line.partition("=")
                 kv[k.strip()] = v.strip()
-        st = {"available": True, "state": kv.get("wpa_state") or "UNKNOWN", "ssid": decode_ssid(kv.get("ssid", "")),
-              "ip": kv.get("ip_address") or "", "mac": kv.get("address") or "", "signal": None,
-              "connected": kv.get("wpa_state") == "COMPLETED"}
+        st = {
+            "available": True,
+            "state": kv.get("wpa_state") or "UNKNOWN",
+            "ssid": decode_ssid(kv.get("ssid", "")),
+            "ip": kv.get("ip_address") or "",
+            "mac": kv.get("address") or "",
+            "signal": None,
+            "connected": kv.get("wpa_state") == "COMPLETED",
+        }
         if st["connected"]:
             poll = self.run(["signal_poll"]) or ""
             m = re.search(r"^RSSI=(-?\d+)", poll, re.MULTILINE)
@@ -134,9 +143,12 @@ class Wifi:
             except ValueError:
                 continue
             flags = parts[3]
-            row = {"ssid": ssid, "signal": level, "secure": any(k in flags for k in ("WPA", "WEP", "SAE", "RSN")),
-                   "sae_only": "SAE" in flags and "PSK" not in flags,
-                   "saved": ssid in saved, "current": bool(saved.get(ssid, {}).get("current"))}
+            row = {
+                "ssid": ssid, "signal": level, "secure": any(k in flags
+                                                             for k in ("WPA", "WEP", "SAE", "RSN")),
+                "sae_only": "SAE" in flags and "PSK" not in flags, "saved": ssid in saved,
+                "current": bool(saved.get(ssid, {}).get("current"))
+            }
             if ssid not in best or level > best[ssid]["signal"]:
                 best[ssid] = row
         return sorted(best.values(), key=lambda r: (not r["current"], -r["signal"]))
@@ -166,11 +178,15 @@ class Wifi:
                 steps.append(["set_network", nid, "ieee80211w", "2"])
         elif made:
             steps.append(["set_network", nid, "key_mgmt", "NONE"])
-        steps += [["set_network", nid, "scan_ssid", "1"], ["enable_network", nid], ["select_network", nid]]
+        steps += [["set_network", nid, "scan_ssid", "1"], ["enable_network", nid],
+                  ["select_network", nid]]
         for step in steps:
             if not self.ok(self.run(step)):
                 self._undo(nid, made, old)
-                return False, "The printer's Wi-Fi refused that. Check the name and password and try again."
+                return (
+                    False,
+                    "The printer's Wi-Fi refused that. Check the name and password and try again.",
+                )
         end = self.clock() + JOIN_WAIT_S
         joined = False
         while self.clock() < end:

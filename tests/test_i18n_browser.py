@@ -39,7 +39,9 @@ def _browser_ready():
 class TestTranslationsInABrowser(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        done = subprocess.run(["node", TOOL, "--widths", "1366"], capture_output=True, timeout=900, cwd=ROOT)
+        done = subprocess.run(
+            ["node", TOOL, "--widths", "1366"], capture_output=True, timeout=900, cwd=ROOT
+        )
         cls.out = done.stdout.decode("utf-8", "replace") + done.stderr.decode("utf-8", "replace")
         cls.code = done.returncode
 
@@ -50,8 +52,9 @@ class TestTranslationsInABrowser(unittest.TestCase):
         self.assertRegex(self.out, r"Loader scenarios: \d+ ok, 0 failed")
         count = int(re.search(r"Loader scenarios: (\d+) ok", self.out).group(1))
         self.assertGreaterEqual(count, 20)
-        for name in ("english-is-free", "pseudo-text", "pseudo-pattern", "pseudo-attributes", "pseudo-leaves-code", "pseudo-dialog",
-                     "german-text", "german-pattern", "german-missing-stays-english", "german-picker", "german-back-to-english",
+        for name in ("english-is-free", "pseudo-text", "pseudo-pattern", "pseudo-attributes",
+                     "pseudo-leaves-code", "pseudo-dialog", "german-text", "german-pattern",
+                     "german-missing-stays-english", "german-picker", "german-back-to-english",
                      "missing-file"):
             self.assertRegex(self.out, r"ok   %s: " % name)
         self.assertNotIn("FAIL ", self.out)
@@ -61,7 +64,8 @@ class TestTranslationsInABrowser(unittest.TestCase):
         self.assertIn("screens built differently in pseudo: 0", self.out)
 
     def test_most_of_the_visible_words_are_reached_by_the_catalogue(self):
-        reached = float(re.search(r"reached by the catalogue: \d+ \(([\d.]+)%\)", self.out).group(1))
+        reached = float(
+            re.search(r"reached by the catalogue: \d+ \(([\d.]+)%\)", self.out).group(1))
         self.assertGreater(reached, 55.0, self.out[-2500:])
 
 

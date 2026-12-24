@@ -15,8 +15,10 @@ import math
 
 DEFAULT_CELL = 0.4          # mm
 FINEST_CELL = 0.1
-MAX_POINTS = 4_000_000      # grid points; a larger model gets a coarser grid, and the result says so
-_PAD = 2                    # empty cells around everything, so the surface never touches the grid's edge
+# grid points; a larger model gets a coarser grid, and the result says so
+MAX_POINTS = 4_000_000
+# empty cells around everything, so the surface never touches the grid's edge
+_PAD = 2
 _FAR = 1.5                  # values are distances in cells, clipped to this
 # The grid sits a little off round numbers so rays don't run exactly along the edges of a mesh made in
 # whole millimetres. Different on each axis so a diagonal x = y doesn't line up either.
@@ -69,7 +71,8 @@ def _crossings(grid_tris, axis, lo, hi):
         wa, wb, wc = t[0][axis], t[1][axis], t[2][axis]
         area = _edge(a, b, c)
         if area == 0:
-            continue                                   # edge-on to the rays: they run along it, never through
+            # edge-on to the rays: they run along it, never through
+            continue
         if area < 0:
             b, c, wb, wc, area = c, b, wc, wb, -area
         iu0, iu1 = max(u_lo, ceil(min(a[0], b[0], c[0]))), min(u_hi, floor(max(a[0], b[0], c[0])))
@@ -110,7 +113,10 @@ class _Grid:
 
     def to_grid(self, triangles):
         o, h = self.origin, self.cell
-        return [tuple(((p[0] - o[0]) / h, (p[1] - o[1]) / h, (p[2] - o[2]) / h) for p in t) for t in triangles]
+        return [
+            tuple(((p[0] - o[0]) / h, (p[1] - o[1]) / h, (p[2] - o[2]) / h) for p in t)
+            for t in triangles
+        ]
 
     def index(self, i, j, k):
         return (i * (self.n[1] + 1) + j) * (self.n[2] + 1) + k
@@ -135,7 +141,10 @@ def _field(grid, grid_tris):
             ws.pop()
         row = [_FAR] * nk
         for s in range(0, len(ws), 2):
-            start, end = max(k0, int(math.floor(ws[s])) + 1), min(hi[2], int(math.ceil(ws[s + 1])) - 1)
+            start, end = (
+                max(k0, int(math.floor(ws[s])) + 1),
+                min(hi[2], int(math.ceil(ws[s + 1])) - 1),
+            )
             if end >= start:
                 row[start - k0:end - k0 + 1] = [-_FAR] * (end - start + 1)
         for w in ws:
@@ -157,7 +166,8 @@ def _field(grid, grid_tris):
                     else:                               # u = k, v = i
                         i, j, k = v, m, u
                     row = rows.get((i, j))
-                    if row is None:                      # no Z crossings here: the whole row is outside
+                    # no Z crossings here: the whole row is outside
+                    if row is None:
                         row = rows[(i, j)] = [_FAR] * nk
                     d, old = abs(m - w), row[k - k0]
                     if d < abs(old):
@@ -181,19 +191,23 @@ def _combine(grid, op, solid):
                 values[start:start + k0] = far_row[:k0]
                 values[start + k1 + 1:start + n[2] + 1] = far_row[k1 + 1:]
                 s = start + k0
-                values[s:s + len(row)] = [a if a > b else b for a, b in zip(values[s:s + len(row)], row)]
+                values[s:s + len(row)] = [
+                    a if a > b else b for a, b in zip(values[s:s + len(row)], row)
+                ]
         return
     for (i, j), row in rows.items():
         s = grid.index(i, j, k0)
         here = values[s:s + len(row)]
         if op == "add":
             values[s:s + len(row)] = [a if a < b else b for a, b in zip(here, row)]
-        else:                                           # cut: outside the cutter stays, inside it goes
+        # cut: outside the cutter stays, inside it goes
+        else:
             values[s:s + len(row)] = [a if a > -b else -b for a, b in zip(here, row)]
 
 
 _CORNERS = [(0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 0), (0, 0, 1), (1, 0, 1), (0, 1, 1), (1, 1, 1)]
-_CELL_EDGES = [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)]
+_CELL_EDGES = [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5),
+               (2, 6), (3, 7)]
 
 
 def _surface(grid):
@@ -309,11 +323,13 @@ def carve(solids, cell=None, max_points=MAX_POINTS):
         raise CarveError("Nothing is left: the cuts removed the whole part")
     report = {"cell_mm": round(grid.cell, 3)}
     if grid.cell > cell * 1.01:
-        report["note"] = (f"The model is large, so it was made on a {grid.cell:.2f} mm grid instead of {cell:g} mm: "
-                          "edges are softer and details smaller than about twice that may not show.")
+        report["note"] = (
+            f"The model is large, so it was made on a {grid.cell:.2f} mm grid instead of {cell:g} "
+            "mm: edges are softer and details smaller than about twice that may not show.")
     if leaks:
-        report["warning"] = ("One of the models isn't fully closed (its surface has gaps), so parts of it may be "
-                             "missing or filled in. Check the result in the 3D view.")
+        report["warning"] = (
+            "One of the models isn't fully closed (its surface has gaps), so parts of it may be "
+            "missing or filled in. Check the result in the 3D view.")
     return triangles, report
 
 

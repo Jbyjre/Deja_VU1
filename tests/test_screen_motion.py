@@ -52,7 +52,9 @@ class WaitingPartCase(unittest.TestCase):
         self.assertNotEqual(frames[0], frames[1])
         self.assertNotEqual(frames[1], frames[2])
         cv = canvas.Canvas(480, 320)
-        self.assertEqual(icons.build(cv, 240, 200, 1.0, icons.build_seconds() + 0.1, COLOURS[1:4]), 1.0)
+        self.assertEqual(
+            icons.build(cv, 240, 200, 1.0, icons.build_seconds() + 0.1, COLOURS[1:4]), 1.0
+        )
         self.assertLess(icons.build(cv, 240, 200, 1.0, 0.8, COLOURS[1:4]), 1.0)
 
     def test_the_looping_part_starts_again(self):
@@ -87,7 +89,8 @@ class TransitionCase(unittest.TestCase):
         still.render(cv2)
         still.anim_clock.t = app.anim_clock.t
         still.render(cv2)
-        self.assertEqual(settled, bytes(cv2.buf))      # once settled, the page is exactly as it is without a slide
+        # once settled, the page is exactly as it is without a slide
+        self.assertEqual(settled, bytes(cv2.buf))
 
     def test_a_sheet_rises_in_then_settles(self):
         app = moving_app()

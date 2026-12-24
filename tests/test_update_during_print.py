@@ -52,7 +52,8 @@ class TheHold(unittest.TestCase):
         self.assertEqual(update_hold.status()["reason"], "update")
         real = time.monotonic()
         with mock.patch.object(update_hold.time, "monotonic", return_value=real + 3600):
-            self.assertFalse(update_hold.active())          # a restart that never came can't refuse commands forever
+            # a restart that never came can't refuse commands forever
+            self.assertFalse(update_hold.active())
 
     def test_writes_are_refused_but_reading_and_the_emergency_stop_still_pass(self):
         update_hold.begin("update")
@@ -60,7 +61,8 @@ class TheHold(unittest.TestCase):
             with self.assertRaises(update_hold.UpdateHold):
                 with update_hold.writing_call(method):
                     self.fail(f"{method} must not start")
-        for method in ("printer.objects.query", "printer.objects.subscribe", "server.info", "printer.emergency_stop"):
+        for method in ("printer.objects.query", "printer.objects.subscribe", "server.info",
+                       "printer.emergency_stop"):
             with update_hold.writing_call(method):
                 pass
         with update_hold.writing_request("GET", "/printer/info"):
@@ -171,8 +173,13 @@ class ARuleThatWasTrueDoesNotFireAgainAfterARestart(unittest.TestCase):
         automations.reset()
         self.addCleanup(automations.reset)
         automations._edge_loaded = False
-        self.rule = {"name": "Half way", "trigger": {"type": "progress", "value": 50},
-                     "action": {"type": "notify", "message": "Half way there"}, "cooldown_s": 0, "printer": "any"}
+        self.rule = {
+            "name": "Half way",
+            "trigger": {"type": "progress", "value": 50},
+            "action": {"type": "notify", "message": "Half way there"},
+            "cooldown_s": 0,
+            "printer": "any",
+        }
 
     def state(self, progress):
         return {"state": "printing", "progress": progress, "current_file": "x.gcode",
@@ -215,10 +222,12 @@ class APrintThatFinishesDuringARestartIsStillNoticed(unittest.TestCase):
     def setUp(self):
         live_feed.reset()
         self.addCleanup(live_feed.reset)
-        patches = [mock.patch.object(live_feed.mock_moonraker, "is_connected", return_value=True),
-                   mock.patch.object(live_feed.mock_moonraker, "printer_name", return_value="Bench"),
-                   # Only the detection itself is under test, none of its side effects.
-                   mock.patch.object(live_feed.modules, "is_enabled", return_value=False)]
+        patches = [
+            mock.patch.object(live_feed.mock_moonraker, "is_connected", return_value=True),
+            mock.patch.object(live_feed.mock_moonraker, "printer_name", return_value="Bench"),
+            # Only the detection itself is under test, none of its side effects.
+            mock.patch.object(live_feed.modules, "is_enabled", return_value=False)
+        ]
         for p in patches:
             p.start()
             self.addCleanup(p.stop)
@@ -287,7 +296,8 @@ class TheTimelapseCarriesOn(unittest.TestCase):
         timelapse._active.clear()                      # the new process knows nothing yet
         self.assertTrue(timelapse.resume("p1", "a.gcode"))
         self.assertEqual(timelapse._active["p1"]["session"], session)
-        self.assertEqual(timelapse._active["p1"]["last_layer"], 10)    # not a frame again for the same layer
+        # not a frame again for the same layer
+        self.assertEqual(timelapse._active["p1"]["last_layer"], 10)
 
     def test_a_different_file_a_finished_print_or_no_session_is_not_resumed(self):
         timelapse.begin("p1", "a.gcode", "camera")
@@ -315,7 +325,8 @@ class ALinkOpenWhenTheComputerSleptIsOpenedAgain(unittest.TestCase):
     def test_an_ordinary_pause_is_not_sleep(self):
         _, slept = mc._slept_between((100.0, 50.0), wall=lambda: 102.0, mono=lambda: 52.0)
         self.assertEqual(slept, 0)
-        _, slept = mc._slept_between((100.0, 50.0), wall=lambda: 95.0, mono=lambda: 52.0)    # the clock set back
+        # the clock set back
+        _, slept = mc._slept_between((100.0, 50.0), wall=lambda: 95.0, mono=lambda: 52.0)
         self.assertEqual(slept, 0)
 
     def test_it_is_a_dropped_link_not_a_printer_failure(self):
@@ -331,7 +342,8 @@ class ThePrinterOnAnotherNetworkIsSaidInWords(unittest.TestCase):
 
     def test_same_network_a_name_and_a_public_address_say_nothing(self):
         self.assertIsNone(discovery.network_hint("192.168.1.50", own=["192.168.1.20"]))
-        self.assertIsNone(discovery.network_hint("http://snapmaker.local:7125", own=["192.168.1.20"]))
+        self.assertIsNone(
+            discovery.network_hint("http://snapmaker.local:7125", own=["192.168.1.20"]))
         self.assertIsNone(discovery.network_hint("http://203.0.113.9:7125", own=["192.168.1.20"]))
 
     def test_a_computer_with_no_home_address_says_that_instead(self):
@@ -343,15 +355,21 @@ class ThePrinterOnAnotherNetworkIsSaidInWords(unittest.TestCase):
         self.assertIsNone(discovery.network_hint("192.168.1.50", own=["10.8.0.2", "192.168.1.20"]))
 
     def test_the_ready_check_carries_the_hint_for_a_printer_that_does_not_answer(self):
-        row = {"name": "Bench U1", "connected": False, "link": "Not connected: no answer",
-               "network_hint": {"words": "The printer is at 10.0.0.5 and this computer is on 192.168.1.x."}}
+        row = {
+            "name": "Bench U1", "connected": False, "link": "Not connected: no answer",
+            "network_hint": {
+                "words": "The printer is at 10.0.0.5 and this computer is on 192.168.1.x."
+            }
+        }
         with mock.patch("fleet.registry", return_value={"printers": [row]}), \
                 mock.patch("modules.is_enabled", return_value=True):
             checks = readiness._printers()
         self.assertIn("10.0.0.5", checks[0]["fix"])
 
     def test_the_ready_check_names_the_address_a_phone_opens(self):
-        with mock.patch.object(discovery, "home_addresses", return_value=["192.168.1.20", "10.8.0.2"]):
+        with mock.patch.object(discovery,
+                               "home_addresses",
+                               return_value=["192.168.1.20", "10.8.0.2"]):
             check = readiness._phone(8000)
         self.assertEqual(check["state"], "ok")
         self.assertIn("http://192.168.1.20:8000", check["detail"])
@@ -374,7 +392,8 @@ class AStopOnPurposeEnds(unittest.TestCase):
             with mock.patch.object(autostart, "_boot_time", return_value=0.0):
                 self.assertFalse(autostart.stopped_on_purpose(self.dir.name))
         with mock.patch.object(autostart, "_boot_time", return_value=time.time() + 5):
-            self.assertFalse(autostart.stopped_on_purpose(self.dir.name))     # the computer restarted since
+            # the computer restarted since
+            self.assertFalse(autostart.stopped_on_purpose(self.dir.name))
 
     def test_the_status_read_for_a_page_never_waits_for_the_task_scheduler(self):
         autostart._cache.clear()
@@ -387,7 +406,8 @@ class AStopOnPurposeEnds(unittest.TestCase):
         started = time.monotonic()
         first = autostart.status("win32", env, slow, wait=False)
         self.assertLess(time.monotonic() - started, 1.0)
-        self.assertFalse(first["on"])                  # not known yet; the file is the only thing seen so far
+        # not known yet; the file is the only thing seen so far
+        self.assertFalse(first["on"])
         release.set()
         deadline = time.monotonic() + 3
         while "task" not in autostart._cache and time.monotonic() < deadline:
@@ -411,7 +431,11 @@ class TheLauncherChecksTheLightRouteFirst(unittest.TestCase):
 
         def local(path, body=None, timeout=2.0):
             asked.append(path)
-            return 200, json.dumps({"version": "9.9.9", "server_pid": 1, "launch_id": "x"}).encode(), 3
+            return (
+                200,
+                json.dumps({"version": "9.9.9", "server_pid": 1, "launch_id": "x"}).encode(),
+                3,
+            )
         with mock.patch.object(self.start, "local", side_effect=local):
             found = self.start.info()
         self.assertEqual((asked, found["version"]), (["/api/app/alive"], "9.9.9"))
@@ -438,8 +462,9 @@ class TheLauncherChecksTheLightRouteFirst(unittest.TestCase):
             json.dump({"pid": os.getpid() + 1, "port": self.start.PORT, "at": time.time()}, f)
         self.assertTrue(self.start.other_launcher_alive())
         answers = iter([None, None, "0.21.0"])
-        with mock.patch.object(self.start, "already_running", side_effect=lambda *a, **k: next(answers)), \
-                mock.patch.object(self.start.time, "sleep"):
+        with mock.patch.object(
+            self.start, "already_running", side_effect=lambda *a, **k: next(answers)
+        ), mock.patch.object(self.start.time, "sleep"):
             self.assertEqual(self.start.wait_for_other_launcher(), "0.21.0")
 
     def test_an_old_note_a_note_for_another_port_and_our_own_note_do_not_count(self):

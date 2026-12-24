@@ -34,7 +34,8 @@ class TheMiddleOfRecentTimes(unittest.TestCase):
         for ms in (30, 10, 20):
             p._note_rtt(ms)
         got = p.latency()
-        self.assertEqual((got["ms"], got["best_ms"], got["worst_ms"], got["samples"]), (20, 10, 30, 3))
+        self.assertEqual((got["ms"], got["best_ms"], got["worst_ms"], got["samples"]),
+                         (20, 10, 30, 3))
         p._note_rtt(100)
         self.assertEqual(p.latency()["ms"], 25)                     # 20 and 30
 
@@ -59,7 +60,8 @@ class TheMiddleOfRecentTimes(unittest.TestCase):
 
     def test_only_quick_questions_are_counted(self):
         self.assertIn("printer.objects.query", mc.MoonrakerPrinter.RTT_METHODS)
-        for slow in ("printer.gcode.script", "server.files.list", "server.history.list", "server.files.metadata"):
+        for slow in ("printer.gcode.script", "server.files.list", "server.history.list",
+                     "server.files.metadata"):
             self.assertNotIn(slow, mc.MoonrakerPrinter.RTT_METHODS)
 
     def test_the_wait_before_the_next_try_ends_at_once_for_try_again_now(self):
@@ -68,7 +70,8 @@ class TheMiddleOfRecentTimes(unittest.TestCase):
         threading.Timer(0.3, p.retry_now).start()
         self.assertFalse(p._pause(10.0))
         self.assertLess(time.monotonic() - began, 3.0)
-        self.assertFalse(p._retry_now.is_set())                      # one press is used up by one wait
+        # one press is used up by one wait
+        self.assertFalse(p._retry_now.is_set())
 
     def test_stopping_ends_the_wait_too(self):
         p = self.client()
@@ -131,7 +134,8 @@ class PongsAreTimedOnlyWhenAsked(unittest.TestCase):
 class LatencyOverTheWire(WireTest):
     def test_a_real_connection_has_a_measured_delay_in_its_state_and_report(self):
         self.wait_connected()
-        self.assertTrue(wait_for(lambda: self.printer.latency() is not None), "the printer was never timed")
+        self.assertTrue(wait_for(lambda: self.printer.latency() is not None),
+                        "the printer was never timed")
         state = self.printer.snapshot()
         self.assertGreaterEqual(state["latency"]["ms"], 0)
         self.assertLess(state["latency"]["ms"], 5000)
@@ -148,7 +152,8 @@ class LatencyOverTheWire(WireTest):
         for _ in range(3):
             self.printer._ws.ping()
             time.sleep(0.15)
-        self.assertTrue(wait_for(lambda: (self.printer.latency() or {}).get("samples", 0) >= before + 1))
+        self.assertTrue(
+            wait_for(lambda: (self.printer.latency() or {}).get("samples", 0) >= before + 1))
 
     def test_a_broken_listener_never_ends_the_link(self):
         self.wait_connected()
@@ -184,9 +189,11 @@ class RetryRoute(Served):
         with mock.patch.object(mock_moonraker, "retry_link", return_value=False) as retry:
             status, body, _ = self.call("/api/printers/retry", {"printer": "p1"})
         retry.assert_called_once_with("p1")
-        self.assertEqual((status, body), (200, {"printer": "p1", "connected": False, "retrying": True}))
+        self.assertEqual((status, body),
+                         (200, {"printer": "p1", "connected": False, "retrying": True}))
         with mock.patch.object(mock_moonraker, "retry_link", return_value=True):
-            self.assertEqual(self.call("/api/printers/retry", {"printer": "p1"})[1]["retrying"], False)
+            self.assertEqual(
+                self.call("/api/printers/retry", {"printer": "p1"})[1]["retrying"], False)
 
 
 class TheInterface(unittest.TestCase):

@@ -105,10 +105,13 @@ def _arrivals(settings):
             continue
         if _key(name, info.st_mtime) in settings["handled"]:
             continue
-        found.append({"name": name, "size": info.st_size, "too_big": info.st_size > MAX_BYTES,
-                      "kind": "zip" if name.lower().endswith(ARCHIVE_EXTENSIONS) else name.rsplit(".", 1)[-1].lower(),
-                      "arrived": datetime.fromtimestamp(info.st_mtime, timezone.utc).isoformat(timespec="seconds"),
-                      "_mtime": info.st_mtime})
+        found.append({
+            "name": name, "size": info.st_size, "too_big": info.st_size > MAX_BYTES, "kind": "zip"
+            if name.lower().endswith(ARCHIVE_EXTENSIONS) else name.rsplit(".", 1)[-1].lower(),
+            "arrived": datetime.fromtimestamp(info.st_mtime,
+                                              timezone.utc).isoformat(timespec="seconds"),
+            "_mtime": info.st_mtime
+        })
     found.sort(key=lambda f: f["_mtime"], reverse=True)
     for f in found:
         f.pop("_mtime")
@@ -121,9 +124,12 @@ def status(here=True):
     with _lock:
         settings = _settings()
         folder = _folder(settings)
-        out = {"watch": settings["watch"], "here": bool(here), "folder": folder, "default_folder": default_folder(),
-               "folder_found": bool(folder and os.path.isdir(folder)), "offers": _arrivals(settings),
-               "extensions": list(TAKEN_EXTENSIONS), "max_mb": MAX_BYTES // (1024 * 1024)}
+        out = {
+            "watch": settings["watch"], "here": bool(here), "folder": folder,
+            "default_folder": default_folder(),
+            "folder_found": bool(folder and os.path.isdir(folder)), "offers": _arrivals(settings),
+            "extensions": list(TAKEN_EXTENSIONS), "max_mb": MAX_BYTES // (1024 * 1024)
+        }
         if not here:
             out.update(folder=None, default_folder=None, offers=[])
         return out
@@ -138,10 +144,14 @@ def set_watch(on, folder=None):
             if folder:
                 folder = os.path.abspath(os.path.expanduser(folder))
                 if not os.path.isdir(folder):
-                    raise ValueError(f"There is no folder at {folder}. Choose a folder that exists on this computer")
+                    raise ValueError(
+                        f"There is no folder at {folder}. Choose a folder that exists on this "
+                        "computer"
+                    )
             settings["folder"] = folder or None
         if on and not _folder(settings):
-            raise ValueError("No Downloads folder was found on this computer. Type the folder to watch first")
+            raise ValueError(
+                "No Downloads folder was found on this computer. Type the folder to watch first")
         if on and not settings["watch"]:
             settings["since"] = time.time() - 1
             settings["handled"] = {}
@@ -238,8 +248,10 @@ def _site(url):
     return host[4:] if host.startswith("www.") else host
 
 
-_CREDIT_NAMES = {"Designer": "designer", "Title": "title", "License": "licence", "LicenseTerms": "licence",
-                 "Copyright": "copyright"}
+_CREDIT_NAMES = {
+    "Designer": "designer", "Title": "title", "License": "licence", "LicenseTerms": "licence",
+    "Copyright": "copyright"
+}
 
 
 def read_3mf_credits(data):
@@ -332,8 +344,9 @@ def _resolve(host, port):
         raise ValueError(f"{host} couldn't be found. Check the link and your internet connection")
     addresses = [info[4][0] for info in infos]
     if not addresses or not all(_public(a) for a in addresses):
-        raise ValueError(f"{host} is on this computer or your own network, and links are only taken from public "
-                         "sites")
+        raise ValueError(
+            f"{host} is on this computer or your own network, and links are only taken from public "
+            "sites")
     return addresses[0]
 
 
@@ -391,11 +404,13 @@ def fetch_link(url):
                 url = urllib.parse.urljoin(url, target)
                 continue
             if response.status != 200:
-                raise ValueError(f"The site answered {response.status} {response.reason}. Try its own download "
-                                 "button instead")
+                raise ValueError(
+                    f"The site answered {response.status} {response.reason}. Try its own download "
+                    "button instead")
             length = response.getheader("Content-Length")
             if length and length.isdigit() and int(length) > MAX_BYTES:
-                raise ValueError(f"That file is over {MAX_BYTES // (1024 * 1024)} MB, more than Files takes")
+                raise ValueError(
+                    f"That file is over {MAX_BYTES // (1024 * 1024)} MB, more than Files takes")
             data = response.read(MAX_BYTES + 1)
             name = _filename(response, url)
         finally:
@@ -404,9 +419,13 @@ def fetch_link(url):
     else:
         raise ValueError("The link redirected more than five times, so it was stopped")
     if len(data) > MAX_BYTES:
-        raise ValueError(f"That file is over {MAX_BYTES // (1024 * 1024)} MB, more than Files takes")
+        raise ValueError(
+            f"That file is over {MAX_BYTES // (1024 * 1024)} MB, more than Files takes")
     head = data[:200].lstrip().lower()
     if head.startswith((b"<!doctype", b"<html")) or not name.lower().endswith(TAKEN_EXTENSIONS):
-        raise ValueError("That link opens a web page, not a model file. Open the page and use its download button: "
-                         "with Watch my Downloads on, the file comes here by itself")
-    return {"added": _add(name, data, {"site": _site(page), "page": page, "how": "Link"}, "download")}
+        raise ValueError(
+            "That link opens a web page, not a model file. Open the page and use its download "
+            "button: with Watch my Downloads on, the file comes here by itself")
+    return {
+        "added": _add(name, data, {"site": _site(page), "page": page, "how": "Link"}, "download")
+    }

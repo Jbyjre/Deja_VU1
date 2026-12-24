@@ -75,7 +75,8 @@ def send(address, path):
 def main(argv=None):
     address, open_after, path = parse(sys.argv[1:] if argv is None else argv)
     ok, words = send(address, path)
-    print(("Deja Vu1: " if ok else "Deja Vu1 hand-off: ") + words, file=sys.stdout if ok else sys.stderr)
+    print(("Deja Vu1: " if ok else "Deja Vu1 hand-off: ") + words,
+          file=sys.stdout if ok else sys.stderr)
     if ok and open_after:
         webbrowser.open(f"{address}/#/files")
     return 0          # never fail the slicer's export

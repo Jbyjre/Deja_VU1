@@ -30,8 +30,10 @@ W, H = 480, 320
 sys.path.insert(0, os.path.join(HERE, "..", "onprinter"))
 from dvscreen import canvas, looks   # noqa: E402
 
-FLAT = canvas.rgb(looks.BUILTIN["enhanced"]["wall_top"])      # the screen's own wall colour: flat, no gradient
-EDGE_LOW, EDGE_HIGH = 3, 25          # how far a pixel must differ from the studio backdrop to count as printer
+# the screen's own wall colour: flat, no gradient
+FLAT = canvas.rgb(looks.BUILTIN["enhanced"]["wall_top"])
+# how far a pixel must differ from the studio backdrop to count as printer
+EDGE_LOW, EDGE_HIGH = 3, 25
 
 
 def flatten(im):

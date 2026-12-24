@@ -59,12 +59,14 @@ class PrinterSideCase(unittest.TestCase):
         _ask(self.config, 1000.0, id="old", look="dots", live_for=0)
         asks = remote.Remote(self.config, self.logs)
         self.assertIsNone(asks.poll(1001.0))
-        self.assertIsNone(asks.poll(1010.0))                     # the same file read again is still not news
+        # the same file read again is still not news
+        self.assertIsNone(asks.poll(1010.0))
         _ask(self.config, 1020.0, id="new", look="timer", live_for=60)
         self.assertEqual(asks.poll(1021.0), "timer")
         self.assertIsNone(asks.poll(1030.0))                     # acted on once
         _ask(self.config, 1040.0, id="new", look="dots", live_for=60)
-        self.assertIsNone(asks.poll(1041.0))                     # the same id twice is not a second ask
+        # the same id twice is not a second ask
+        self.assertIsNone(asks.poll(1041.0))
 
     def test_watching_runs_on_the_printers_clock_and_is_capped(self):
         asks = remote.Remote(self.config, self.logs)
@@ -121,7 +123,8 @@ class PrinterSideCase(unittest.TestCase):
         self.assertEqual(note["beat"], 2)
         self.assertEqual(note["look"], "enhanced")
         self.assertIn({"key": "dots", "label": app.looks["dots"]["label"]}, note["looks"])
-        self.assertFalse(asks.write_note(200.0, remote.info(app, False)))   # no one watching: nothing is written
+        # no one watching: nothing is written
+        self.assertFalse(asks.write_note(200.0, remote.info(app, False)))
 
     def test_the_picture_copy_matches_the_old_slow_way_pixel_for_pixel(self):
         cv = canvas.Canvas(7, 3, "bgrx")
@@ -153,9 +156,12 @@ class PrinterSideCase(unittest.TestCase):
         self.assertTrue(app.toast[2])
 
     def test_the_logs_folder_comes_from_moonraker_when_it_says(self):
-        self.assertEqual(remote.logs_folder("/x/printer_data/config/dejavu1",
-                                            [{"name": "gcodes", "path": "/g"}, {"name": "logs", "path": "/l"}]), "/l")
-        self.assertEqual(remote.logs_folder("/x/printer_data/config/dejavu1", []), "/x/printer_data/config/logs")
+        self.assertEqual(
+            remote.logs_folder("/x/printer_data/config/dejavu1",
+                               [{"name": "gcodes", "path": "/g"}, {"name": "logs", "path": "/l"}]),
+            "/l")
+        self.assertEqual(remote.logs_folder("/x/printer_data/config/dejavu1", []),
+                         "/x/printer_data/config/logs")
 
 
 class DatabaseCase(unittest.TestCase):
@@ -195,10 +201,12 @@ class DatabaseCase(unittest.TestCase):
         self.ask(id="new", look="timer", live_for=60)
         self.asks.db_step(110.0)
         self.assertEqual(self.asks.poll(110.0), "timer")
-        self.assertTrue(self.asks.live(169.0))                   # counted on the printer's clock from when it was seen
+        # counted on the printer's clock from when it was seen
+        self.assertTrue(self.asks.live(169.0))
         self.assertFalse(self.asks.live(171.0))
         self.asks.db_step(120.0)
-        self.assertIsNone(self.asks.poll(120.0))                 # the same id read again is not a second ask
+        # the same id read again is not a second ask
+        self.assertIsNone(self.asks.poll(120.0))
 
     def test_nothing_kept_yet_then_a_first_ask_counts(self):
         self.asks.db_step(10.0)
@@ -225,7 +233,8 @@ class DatabaseCase(unittest.TestCase):
         self.assertIsNone(self.asks.poll(30.0))
         self.ask(id="z", look="x" * 81, live_for="soon")
         self.asks.db_step(40.0)
-        self.assertIsNone(self.asks.poll(40.0))                  # a look name too long to be one switches nothing
+        # a look name too long to be one switches nothing
+        self.assertIsNone(self.asks.poll(40.0))
         self.assertFalse(self.asks.live(40.0))
 
     def test_a_client_without_a_database_changes_nothing(self):
@@ -245,7 +254,8 @@ class DatabaseCase(unittest.TestCase):
             "notes.txt": good,
         }}
         self.asks.db_step(100.0)
-        self.assertEqual(sorted(n for n in os.listdir(self.looks) if not n.startswith(".")), ["garage.json"])
+        self.assertEqual(sorted(n for n in os.listdir(self.looks) if not n.startswith(".")),
+                         ["garage.json"])
         with open(os.path.join(self.looks, "garage.json"), encoding="utf-8") as fh:
             self.assertEqual(fh.read(), good)
         self.assertFalse(os.path.exists(os.path.join(self.config, "escape.json")))
@@ -253,9 +263,11 @@ class DatabaseCase(unittest.TestCase):
             fh.write(good)                              # a look put there by hand is never removed
         self.client.kept["dejavu1"]["looks"] = {}
         self.asks.db_step(105.0)
-        self.assertTrue(os.path.exists(os.path.join(self.looks, "garage.json")))   # looks are read every 10 s
+        # looks are read every 10 s
+        self.assertTrue(os.path.exists(os.path.join(self.looks, "garage.json")))
         self.asks.db_step(111.0)
-        self.assertEqual(sorted(n for n in os.listdir(self.looks) if not n.startswith(".")), ["mine.json"])
+        self.assertEqual(sorted(n for n in os.listdir(self.looks) if not n.startswith(".")),
+                         ["mine.json"])
 
     def test_the_screens_own_client_reads_moonrakers_database_over_the_wire(self):
         import fake_moonraker
@@ -264,14 +276,19 @@ class DatabaseCase(unittest.TestCase):
         self.addCleanup(fake.close)
         client = moon.Moonraker(fake.url)
         self.assertEqual(client.db_get("dejavu1", "remote"), (False, None))
-        fake.database.setdefault("dejavu1", {})["remote"] = {"id": "x", "look": "dots", "live_for": 30}
-        self.assertEqual(client.db_get("dejavu1", "remote"), (True, {"id": "x", "look": "dots", "live_for": 30}))
-        self.assertEqual(moon.Moonraker("http://127.0.0.1:9").db_get("dejavu1", "remote"), (None, None))
+        fake.database.setdefault("dejavu1",
+                                 {})["remote"] = {"id": "x", "look": "dots", "live_for": 30}
+        self.assertEqual(client.db_get("dejavu1", "remote"),
+                         (True, {"id": "x", "look": "dots", "live_for": 30}))
+        self.assertEqual(
+            moon.Moonraker("http://127.0.0.1:9").db_get("dejavu1", "remote"), (None, None))
 
     def test_the_screen_starts_reading_the_database(self):
-        with open(os.path.join(os.path.dirname(HERE), "onprinter", "dvscreen", "__main__.py"), encoding="utf-8") as fh:
+        with open(os.path.join(os.path.dirname(HERE), "onprinter", "dvscreen", "__main__.py"),
+                  encoding="utf-8") as fh:
             self.assertIn("asks.attach(client", fh.read())
-        self.assertTrue(hasattr(__import__("dvscreen.moon", fromlist=["Moonraker"]).Moonraker, "db_get"))
+        self.assertTrue(
+            hasattr(__import__("dvscreen.moon", fromlist=["Moonraker"]).Moonraker, "db_get"))
 
 
 class NoteCase(unittest.TestCase):
@@ -281,16 +298,21 @@ class NoteCase(unittest.TestCase):
     def test_a_note_seen_once_is_checking_and_a_moving_beat_is_live_and_a_stopped_one_is_not(self):
         clock = {"t": 100.0}
         with mock.patch.object(screen_remote.time, "monotonic", lambda: clock["t"]):
-            first = screen_remote.read_note("p", json.dumps({"beat": 4, "live_left_s": 100}).encode())
+            first = screen_remote.read_note("p",
+                                            json.dumps({"beat": 4, "live_left_s": 100}).encode())
             self.assertEqual((first["live"], first["checking"]), (False, True))
             clock["t"] = 103.0
-            moved = screen_remote.read_note("p", json.dumps({"beat": 5, "live_left_s": 97}).encode())
+            moved = screen_remote.read_note("p",
+                                            json.dumps({"beat": 5, "live_left_s": 97}).encode())
             self.assertEqual((moved["live"], moved["checking"]), (True, False))
             clock["t"] = 103.0 + screen_remote.BEAT_STALE_S + 1
-            stopped = screen_remote.read_note("p", json.dumps({"beat": 5, "live_left_s": 97}).encode())
+            stopped = screen_remote.read_note("p",
+                                              json.dumps({"beat": 5, "live_left_s": 97}).encode())
             self.assertFalse(stopped["live"])
             self.assertFalse(stopped["checking"])
-        self.assertEqual(screen_remote.read_note("p", b"not json"), {"seen": False, "live": False, "checking": False, "looks": screen_remote.builtin_looks()})
+        self.assertEqual(screen_remote.read_note("p", b"not json"), {
+            "seen": False, "live": False, "checking": False, "looks": screen_remote.builtin_looks()
+        })
 
     def test_the_ask_has_a_new_id_each_time_and_a_capped_time(self):
         a, b = (json.loads(screen_remote.ask_body("dots", 99999)) for _ in range(2))
@@ -313,8 +335,10 @@ class RoutesCase(RealPrinterAPI):
         watch_only.reset()
         self.addCleanup(watch_only.reset)
 
-    def test_watch_and_use_go_through_moonrakers_database_and_answers_come_from_the_logs_folder(self):
-        status, body = self.request("/api/screen-remote/ask?printer=" + self.pid, {"look": "dots", "seconds": 180})
+    def test_watch_and_use_go_through_moonrakers_database_and_answers_come_from_the_logs_folder(
+            self):
+        status, body = self.request("/api/screen-remote/ask?printer=" + self.pid,
+                                    {"look": "dots", "seconds": 180})
         self.assertEqual(status, 200, body)
         self.assertEqual((body["look"], body["watch_s"]), ("dots", 180))
         ask = self.fake.database["dejavu1"]["remote"]
@@ -325,11 +349,15 @@ class RoutesCase(RealPrinterAPI):
         self.assertEqual((status, state["seen"], state["live"]), (200, False, False))
         status, _ = self.request("/api/screen-remote/picture?printer=" + self.pid)
         self.assertEqual(status, 404)
-        self.fake.logs_files["dejavu1-screen.json"] = json.dumps({"beat": 1, "live_left_s": 170, "look": "dots",
-                                                                  "looks": [{"key": "dots", "label": "Dots"}]}).encode()
+        self.fake.logs_files["dejavu1-screen.json"] = json.dumps({
+            "beat": 1, "live_left_s": 170, "look": "dots",
+            "looks": [{"key": "dots", "label": "Dots"}]
+        }).encode()
         self.fake.logs_files["dejavu1-screen.png"] = PNG_START + b"rest"
         self.assertTrue(self.request("/api/screen-remote?printer=" + self.pid)[1]["checking"])
-        self.fake.logs_files["dejavu1-screen.json"] = json.dumps({"beat": 2, "live_left_s": 167, "look": "dots"}).encode()
+        self.fake.logs_files["dejavu1-screen.json"] = json.dumps({
+            "beat": 2, "live_left_s": 167, "look": "dots"
+        }).encode()
         state = self.request("/api/screen-remote?printer=" + self.pid)[1]
         self.assertEqual((state["live"], state["look"]), (True, "dots"))
         status, picture = self.request("/api/screen-remote/picture?printer=" + self.pid)
@@ -344,15 +372,17 @@ class RoutesCase(RealPrinterAPI):
         self.assertEqual(self.fake.config_files, {})
 
     def test_a_made_up_look_name_is_refused_before_anything_is_sent(self):
-        status, body = self.request("/api/screen-remote/ask?printer=" + self.pid, {"look": "../../etc"})
+        status, body = self.request("/api/screen-remote/ask?printer=" + self.pid,
+                                    {"look": "../../etc"})
         self.assertEqual(status, 400, body)
         self.assertNotIn("dejavu1", self.fake.database)
 
     def test_the_connection_log_comes_from_the_logs_folder_newest_first(self):
         status, body = self.request("/api/screen-remote/network-log?printer=" + self.pid)
         self.assertEqual((status, body["found"], body["lines"]), (200, False, []))
-        self.fake.logs_files["dejavu1-network.log"] = (b"2026-12-19 09:00:00 On Wi-Fi at 192.168.1.5.\n\n"
-                                                       b"2026-12-19 09:05:00 Wi-Fi dropped (the service says SCANNING).\n")
+        self.fake.logs_files["dejavu1-network.log"] = (
+            b"2026-12-19 09:00:00 On Wi-Fi at 192.168.1.5.\n\n"
+            b"2026-12-19 09:05:00 Wi-Fi dropped (the service says SCANNING).\n")
         status, body = self.request("/api/screen-remote/network-log?printer=" + self.pid)
         self.assertEqual(status, 200, body)
         self.assertEqual([r["words"] for r in body["lines"]],
@@ -420,7 +450,12 @@ class WholeLoopCase(unittest.TestCase):
         class Poller:
             def __init__(self, *_a, **_k):
                 import threading
-                self.stop_flag, self.kick, self.fast, self.asleep = threading.Event(), threading.Event(), False, False
+                self.stop_flag, self.kick, self.fast, self.asleep = (
+                    threading.Event(),
+                    threading.Event(),
+                    False,
+                    False,
+                )
 
             def start(self):
                 pass
@@ -441,14 +476,21 @@ class WholeLoopCase(unittest.TestCase):
             raise OSError("no touch screen here")
 
         _ask(config, __import__("time").time(), id="one", live_for=60)
-        with mock.patch.object(main, "STOCK_FLAG", flag), mock.patch.object(main, "HEARTBEAT", ""), \
-                mock.patch.object(main, "claim_screen", lambda: open(os.devnull)), \
-                mock.patch.object(main, "stop_with_parent", lambda: False), \
-                mock.patch.object(main.device, "Framebuffer", FB), mock.patch.object(main.device, "Touch", no_touch), \
-                mock.patch.object(main.device, "Backlight", Light), mock.patch.object(main.moon, "Moonraker", Client), \
-                mock.patch.object(main.moon, "Poller", Poller), mock.patch.object(main.time, "sleep", step), \
-                mock.patch.object(remote, "POLL_S", 0.0), mock.patch.object(remote, "FRAME_GAP_S", 0.0), \
-                mock.patch.object(remote, "BEAT_S", 0.0), mock.patch.dict(os.environ, {"DEJAVU_PARENT": ""}):
+        with mock.patch.object(main, "STOCK_FLAG", flag), mock.patch.object(
+            main, "HEARTBEAT", ""
+        ), mock.patch.object(main, "claim_screen", lambda: open(os.devnull)), mock.patch.object(
+            main, "stop_with_parent", lambda: False
+        ), mock.patch.object(main.device, "Framebuffer", FB), mock.patch.object(
+            main.device, "Touch", no_touch
+        ), mock.patch.object(main.device, "Backlight", Light), mock.patch.object(
+            main.moon, "Moonraker", Client
+        ), mock.patch.object(main.moon, "Poller", Poller), mock.patch.object(
+            main.time, "sleep", step
+        ), mock.patch.object(remote, "POLL_S", 0.0), mock.patch.object(
+            remote, "FRAME_GAP_S", 0.0
+        ), mock.patch.object(remote, "BEAT_S", 0.0), mock.patch.dict(
+            os.environ, {"DEJAVU_PARENT": ""}
+        ):
             code = main.run(config)
         self.assertEqual(code, 3)
         with open(os.path.join(logs, remote.PICTURE), "rb") as fh:
@@ -465,14 +507,16 @@ class WholeLoopCase(unittest.TestCase):
 @unittest.skipUnless(shutil.which("node"), "Node is not installed")
 class NetworkLogCase(unittest.TestCase):
     def test_lines_are_read_newest_first_capped_and_cut(self):
-        raw = "".join("2026-12-19 10:%02d:00 line %d\n" % (i % 60, i) for i in range(300)) + "no stamp here\n" + "x" * 900
+        raw = "".join("2026-12-19 10:%02d:00 line %d\n" % (i % 60, i)
+                      for i in range(300)) + "no stamp here\n" + "x" * 900
         got = screen_remote.read_network_log(raw.encode())
         self.assertEqual(len(got["lines"]), screen_remote.MAX_LOG_LINES)
         self.assertEqual(got["lines"][0], {"at": None, "words": "x" * screen_remote.MAX_LOG_WORDS})
         self.assertEqual(got["lines"][1], {"at": None, "words": "no stamp here"})
         self.assertEqual(got["lines"][2]["words"], "line 299")
         self.assertEqual(screen_remote.read_network_log(None), {"found": False, "lines": []})
-        self.assertEqual(screen_remote.read_network_log(b"\xff\xfe bad bytes")["lines"][0]["at"], None)
+        self.assertEqual(
+            screen_remote.read_network_log(b"\xff\xfe bad bytes")["lines"][0]["at"], None)
 
     def test_a_demo_printer_gets_a_labelled_log(self):
         mock_moonraker.reset_all()
@@ -542,15 +586,24 @@ const tick = () => new Promise(r => setImmediate(r));
         script = os.path.join(os.path.dirname(HERE), "frontend", "screen-remote.js")
         with open(script, encoding="utf-8") as fh:
             source = fh.read()
-        got = subprocess.run(["node", "-e", self.RUNNER.replace("ctx.ScreenRemote.wire()", "Promise.resolve()"), "--",
-                              script], stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+        got = subprocess.run([
+            "node", "-e",
+            self.RUNNER.replace("ctx.ScreenRemote.wire()", "Promise.resolve()"), "--", script
+        ],
+                             stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE,
+                             universal_newlines=True,
+                             timeout=60)
         self.assertEqual(got.returncode, 0, got.stderr)
         out = json.loads(got.stdout.strip().splitlines()[-1])
         # Opening the place reads the connection log once (a file read, nothing asked of the screen) and whether this
         # computer can play videos on the printer (its own tools, nothing asked of the printer), and lists the looks (a read of
         # the screen's last note); the screen is asked for nothing until Watch
-        self.assertEqual(out["atStart"], ["GET /api/screen-remote/network-log", "GET /api/screen-video", "GET /api/screen-remote"])
-        self.assertEqual(out["afterWatch"][3:5], ['POST /api/screen-remote/ask {"seconds":180}', "GET /api/screen-remote"])
+        self.assertEqual(out["atStart"], [
+            "GET /api/screen-remote/network-log", "GET /api/screen-video", "GET /api/screen-remote"
+        ])
+        self.assertEqual(out["afterWatch"][3:5],
+                         ['POST /api/screen-remote/ask {"seconds":180}', "GET /api/screen-remote"])
         self.assertEqual(out["sayChecking"], "Asking the printer\u2019s screen\u2026")
         self.assertEqual(out["pressed"], "true")
         self.assertEqual(out["picture"], "/api/screen-remote/picture?n=1")
@@ -558,18 +611,23 @@ const tick = () => new Promise(r => setImmediate(r));
         self.assertIn('aria-pressed="true"', out["list"])
         self.assertIn('POST /api/screen-remote/ask {"look":"dots","seconds":180}', out["afterPick"])
         # The printer keeps only the newest ask, so one sent right after a pick still names the look
-        self.assertEqual(out["afterStop"], ['POST /api/screen-remote/ask {"look":"dots","seconds":0}'])
+        self.assertEqual(out["afterStop"],
+                         ['POST /api/screen-remote/ask {"look":"dots","seconds":0}'])
         self.assertIn("Not watching", out["sayStopped"])
-        self.assertNotRegex(source, r"\son[a-z]+=")                # no inline handlers in markup the script builds
+        # no inline handlers in markup the script builds
+        self.assertNotRegex(source, r"\son[a-z]+=")
         self.assertNotIn("innerHTML = `${", source.replace(" ", ""))
 
     def test_the_card_sits_in_the_printer_screen_place_with_no_inline_handlers(self):
-        with open(os.path.join(os.path.dirname(HERE), "frontend", "index.html"), encoding="utf-8") as fh:
+        with open(os.path.join(os.path.dirname(HERE), "frontend", "index.html"),
+                  encoding="utf-8") as fh:
             page = fh.read()
         panel = page[page.index('<section id="tab-screen"'):page.index('<section id="tab-studio"')]
-        for needed in ('id="ps-live"', 'id="ps-live-watch"', 'id="ps-live-img"', 'id="ps-look-list"', 'id="ps-live-say"'):
+        for needed in ('id="ps-live"', 'id="ps-live-watch"', 'id="ps-live-img"',
+                       'id="ps-look-list"', 'id="ps-live-say"'):
             self.assertIn(needed, panel)
-        self.assertLess(panel.index('id="ps-live"'), panel.index("How to get Snapmaker's screen back"))
+        self.assertLess(panel.index('id="ps-live"'),
+                        panel.index("How to get Snapmaker's screen back"))
         self.assertLess(page.index('src="screen-setup.js"'), page.index('src="screen-remote.js"'))
         self.assertNotRegex(panel, r"\son[a-z]+=")
 

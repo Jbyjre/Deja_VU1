@@ -55,8 +55,10 @@ _RULES_PATH = os.path.join(_DATA_DIR, "automations.json")
 _LOG_PATH = os.path.join(_DATA_DIR, "automation_log.json")
 _EDGE_PATH = os.path.join(_DATA_DIR, "automation_edges.json")
 
-TRIGGERS = {"temperature", "state", "filament_mismatch", "maintenance_overdue", "progress", "time_left", "layer",
-            "error", "link_lost"}
+TRIGGERS = {
+    "temperature", "state", "filament_mismatch", "maintenance_overdue", "progress", "time_left",
+    "layer", "error", "link_lost"
+}
 SENSORS = {"chamber", "bed", "active_nozzle", "T0", "T1", "T2", "T3"}
 STATE_EVENTS = {"started", "finished", "failed", "paused", "resumed", "cancelled"}
 CONDITIONS = {"always", "while_printing", "outside_quiet_hours"}
@@ -65,7 +67,8 @@ MAX_RULES = 50
 
 _lock = threading.RLock()
 _edge = {}              # (rule_id, printer_id) -> was the trigger true last tick?
-_edge_loaded = False    # the true ones are kept on disk, so a restart doesn't make a rule fire again
+# the true ones are kept on disk, so a restart doesn't make a rule fire again
+_edge_loaded = False
 _listeners = []         # callables told about every firing (the live feed)
 _work = queue.Queue()
 _worker = None
@@ -109,7 +112,8 @@ def _load_edges():
 def _save_edges(rules):
     """The rules of real printers that are true right now (a demo rule starts fresh with its simulation)."""
     demo = {r["id"] for r in rules if r.get("demo")}
-    _save(_EDGE_PATH, {"true": sorted([k[0], k[1]] for k, v in _edge.items() if v and k[0] not in demo)})
+    _save(_EDGE_PATH,
+          {"true": sorted([k[0], k[1]] for k, v in _edge.items() if v and k[0] not in demo)})
 
 
 def get_log(limit=40):
@@ -217,7 +221,9 @@ def validate(rule):
         named = next((a for a in found[pid]["actions"] if a["id"] == aid), None)
         if named is None:
             raise ValueError("Pick one of that plugin's actions")
-        clean_action.update(plugin=pid, action=aid, label=f"{found[pid]['name']}: {named['name']}"[:120])
+        clean_action.update(plugin=pid,
+                            action=aid,
+                            label=f"{found[pid]['name']}: {named['name']}"[:120])
 
     printer = rule.get("printer") or "any"
     if printer != "any" and not mock_moonraker.has_printer(printer):
@@ -256,9 +262,13 @@ def _describe(trigger, action):
         what = "the printer stops answering"
     else:
         what = "maintenance overdue"
-    doing = {"cool_down": "cool down", "macro": f"run {action.get('name', 'macro')}",
-             "ai_look": "AI checks the camera" + (" (pauses a failed print)" if action.get("pause") else ""),
-             "plugin": action.get("label")}.get(action["type"])
+    doing = {
+        "cool_down": "cool down",
+        "macro": f"run {action.get('name', 'macro')}",
+        "ai_look": "AI checks the camera"
+        + (" (pauses a failed print)" if action.get("pause") else ""),
+        "plugin": action.get("label"),
+    }.get(action["type"])
     return f"When {what} → {doing or action['type'].replace('_', ' ')}"
 
 
@@ -331,8 +341,8 @@ def _mismatch(printer_id, state):
         dock = state["toolheads"].get(head)
         # Only a colour the printer actually reports can be a mismatch; an
         # unknown one is never guessed at.
-        if dock and req.get("expected_color_hex") and dock.get("filament_color_hex") and \
-                color_check.compare(req["expected_color_hex"], dock["filament_color_hex"])["verdict"] == "mismatch":
+        if (dock and req.get("expected_color_hex") and dock.get("filament_color_hex") and \
+                color_check.compare(req["expected_color_hex"], dock["filament_color_hex"])["verdict"] == "mismatch"):
             return True, f"{head} has {dock.get('filament_color_name') or dock['filament_color_hex']} loaded"
     return False, None
 
@@ -340,7 +350,11 @@ def _mismatch(printer_id, state):
 def _overdue(printer_id, task):
     with mock_moonraker.use_printer(printer_id):
         tasks = maintenance.get_status()["tasks"]
-    hits = [t["name"] for t in tasks if t["status"] == "overdue" and not t.get("snoozed_until") and task in ("any", t["id"])]
+    hits = [
+        t["name"]
+        for t in tasks
+        if t["status"] == "overdue" and not t.get("snoozed_until") and task in ("any", t["id"])
+    ]
     return bool(hits), ", ".join(hits)
 
 
@@ -360,11 +374,16 @@ def _trigger_now(rule, printer_id, state, events, cache):
     printing = state.get("state") in ("printing", "paused")
     if t == "progress":
         pct = (state.get("progress") or 0) * 100
-        return printing and pct >= trigger["value"], f"{pct:.0f}% done: {state.get('current_file') or ''}".strip()
+        return printing and pct >= trigger[
+            "value"], f"{pct:.0f}% done: {state.get('current_file') or ''}".strip()
     if t == "time_left":
         left = _hours_left(state)
         hit = printing and left is not None and 0 < left * 60 <= trigger["value"]
-        return hit, f"about {round(left * 60) if left is not None else '?'} min left: {state.get('current_file') or ''}".strip()
+        return (
+            hit,
+            f"about {round(left * 60) if left is not None else '?'} min left: "
+            f"{state.get('current_file') or ''}".strip(),
+        )
     if t == "layer":
         layer = (state.get("layer") or {}).get("current")
         return printing and isinstance(layer, int) and layer >= trigger["value"], f"layer {layer}"
@@ -372,7 +391,8 @@ def _trigger_now(rule, printer_id, state, events, cache):
         problem = state.get("problem") or {}
         # A stopped print, or a problem the printer itself rates a warning or an error (a pause it raised, which
         # the state alone shows only as "paused"): the detail names the printer's own words and code.
-        hit = (state.get("state") == "error" or (problem.get("level") or 0) >= 2) and not state.get("link_lost")
+        hit = ((state.get("state") == "error" or (problem.get("level") or 0) >= 2)
+               and not state.get("link_lost"))
         return hit, state.get("state_message") or "error"
     if t == "link_lost":
         return bool(state.get("link_lost")), "no answer from the printer"
@@ -430,7 +450,8 @@ def evaluate(printer_id, state, events, demo_printer, slow_checks=True):
                 continue
             if rule["printer"] not in ("any", printer_id):
                 continue
-            if rule["trigger"]["type"] in ("filament_mismatch", "maintenance_overdue") and not slow_checks:
+            if (rule["trigger"]["type"] in ("filament_mismatch", "maintenance_overdue")
+                    and not slow_checks):
                 continue
             hit, detail = _trigger_now(rule, printer_id, state, events, cache)
             key = (rule["id"], printer_id)
@@ -495,44 +516,65 @@ def run_action(rule, printer_id, detail, manual=False):
     """Carry out one rule's action and log exactly what happened."""
     import modules
     action = rule["action"]
-    owner = {"notify": "notifications", "light": "wled_bridge",
-             "home_assistant": "home_assistant_bridge", "pause": "printer_control",
-             "cool_down": "printer_control", "macro": "printer_control", "ai_look": "ai_assistant"}.get(action["type"])
+    owner = {
+        "notify": "notifications", "light": "wled_bridge",
+        "home_assistant": "home_assistant_bridge", "pause": "printer_control",
+        "cool_down": "printer_control", "macro": "printer_control", "ai_look": "ai_assistant"
+    }.get(action["type"])
     if not modules.is_enabled("automations") or (owner and not modules.is_enabled(owner)):
-        return _record(rule, printer_id, detail, {"ok": False,
-                       "error": "Action stopped: its feature is switched off in Settings"}, manual=manual)
+        return _record(
+            rule,
+            printer_id,
+            detail,
+            {"ok": False, "error": "Action stopped: its feature is switched off in Settings"},
+            manual=manual)
     demo = rule.get("demo", False)
-    printer_name = mock_moonraker.printer_name(printer_id) if mock_moonraker.has_printer(printer_id) else printer_id
+    printer_name = (mock_moonraker.printer_name(printer_id)
+                    if mock_moonraker.has_printer(printer_id) else printer_id)
     prefix = "[Demo data] " if demo else ""
     kind = action["type"]
     if kind == "notify":
-        message = f"{prefix}{action['message']} - {printer_name}" + (f" ({detail})" if detail else "")
+        message = f"{prefix}{action['message']} - {printer_name}" + (
+            f" ({detail})" if detail else ""
+        )
         settings = notifications.get_settings()
         has_channel = settings.get("ntfy_topic") or settings.get("discord_webhook_url") or (
             settings.get("telegram_bot_token") and settings.get("telegram_chat_id"))
         if not has_channel:
             # Checked first: a message "queued for later" with nowhere to go
             # would never arrive, so it must not be reported as queued.
-            return _record(rule, printer_id, detail, {
-                "ok": False, "error": "Not sent: no notification channel is set up (ntfy, Discord or Telegram)"},
+            return _record(
+                rule,
+                printer_id,
+                detail, {
+                    "ok": False,
+                    "error": "Not sent: no notification channel is set up (ntfy, Discord or "
+                             "Telegram)"
+                },
                 manual=manual)
-        sent = notifications.notify(message, priority=action.get("priority", "normal"), settings=settings)
+        sent = notifications.notify(message,
+                                    priority=action.get("priority", "normal"),
+                                    settings=settings)
         if sent["queued"]:
             result = {"ok": True, "detail": "Queued until quiet hours end"}
         elif not sent["results"]:
-            result = {"ok": False, "error": "Not sent: no notification channel is set up (ntfy, Discord or Telegram)"}
+            result = {
+                "ok": False,
+                "error": "Not sent: no notification channel is set up (ntfy, Discord or Telegram)"
+            }
         else:
             failures = {k: v.get("error") for k, v in sent["results"].items() if not v.get("ok")}
-            result = ({"ok": True, "detail": "Sent via " + ", ".join(sent["results"])} if not failures
-                      else {"ok": False, "error": "; ".join(f"{k}: {v}" for k, v in failures.items())})
+            result = ({"ok": True, "detail": "Sent via "
+                       + ", ".join(sent["results"])} if not failures else
+                      {"ok": False, "error": "; ".join(f"{k}: {v}" for k, v in failures.items())})
     elif kind == "light":
         r = wled_bridge.push_color(action["color"])
         result = {"ok": True, "detail": f"Light set to {action['color']}"} if r.get("ok") \
             else {"ok": False, "error": r.get("error", "WLED didn't accept the colour")}
     elif kind == "home_assistant":
         state = f"{prefix}{action['state']}".strip()
-        r = home_assistant_bridge.publish_entity(action["entity_id"], state,
-                                                 {"friendly_name": rule["name"], "printer": printer_name})
+        r = home_assistant_bridge.publish_entity(
+            action["entity_id"], state, {"friendly_name": rule["name"], "printer": printer_name})
         result = {"ok": True, "detail": f"{action['entity_id']} set to {state}"} if r.get("ok") \
             else {"ok": False, "error": r.get("error", "Home Assistant didn't accept it")}
     elif kind == "pause":
@@ -566,7 +608,8 @@ def run_action(rule, printer_id, detail, manual=False):
         try:
             if demo or not mock_moonraker.is_real(printer_id):
                 raise ValueError("demo printers have no camera for the AI to look through")
-            seen = ai_assistant.watch_once_for_rule(printer_id, rule["name"], bool(action.get("pause")))
+            seen = ai_assistant.watch_once_for_rule(printer_id, rule["name"],
+                                                    bool(action.get("pause")))
             if seen["verdict"] == "skipped":
                 result = {"ok": False, "error": f"The AI didn't look: {seen.get('why')}"}
             else:
@@ -580,8 +623,12 @@ def run_action(rule, printer_id, detail, manual=False):
             if demo and mock_moonraker.is_real(printer_id):
                 raise ValueError("a demo rule never acts on a real printer")
             done = plugins.run_action(action["plugin"], action["action"], printer_id)
-            result = {"ok": True, "detail": f"{action.get('label') or done['action']}: sent to {done['printer']}"
-                      + (" (practice printer: the plugin isn't allowed the real one yet)" if done["practice"] else "")}
+            result = {
+                "ok": True,
+                "detail": f"{action.get('label') or done['action']}: sent to {done['printer']}" +
+                (" (practice printer: the plugin isn't allowed the real one yet)"
+                 if done["practice"] else "")
+            }
         except (ValueError, PermissionError, mock_moonraker.PrinterCommandError) as exc:
             result = {"ok": False, "error": f"Plugin action failed: {exc}"}
     else:

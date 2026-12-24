@@ -48,63 +48,75 @@ TROUBLE = ("jam", "runout", "network_drop")
 # The real spools a visitor can load: bench ids from frontend/benchmark/data.js, with the colour the sensor read from each.
 SPOOLS = ("R4", "R5", "R7", "R8", "M5", "M7", "M8", "R1", "M4", "M2", "L1")
 TROUBLE_ANSWERS = ("/api/printer/problems", "/api/colorcheck", "/api/health")
-CARD_AGE = 2.5         # seconds; the server keeps the farm's cards a little while, so ask after they are fresh
+# seconds; the server keeps the farm's cards a little while, so ask after they are fresh
+CARD_AGE = 2.5
 LARGE = 150_000        # answers bigger than this (bytes of JSON) get their own file
 
 # Routes the recording doesn't hold as fixed answers: the live feed is
 # recorded as a timeline, files and thumbnails as files, and the rest are
 # streams, downloads or images the demo can't use.
 TIMELINE = {"/api/live/snapshot", "/api/live/events", "/api/fleet"}
-NOT_RECORDED = {"/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/api/printer/files/thumb", "/api/printer/files/download", "/api/files/lines", "/api/camera/stream", "/api/camera/live",
-                "/api/backup", "/api/timelapse/frame", "/api/live", "/api/share",
-                "/api/camera/snapshot", "/api/app/info", "/api/remote", "/api/timelapse/video",
-                "/api/timelapse/printer-video", "/api/assistant/watch/picture",
-                # A recording needs its id (recorded below); its pictures travel inside a drawn one, and the shared page is a download.
-                # Names this computer's folders; the demo shows the card switched off (ai-apps.js).
-                "/api/ai-bridge", "/api/ai-bridge/tools",
-                # The bench test needs a real sensor on this computer; its page says so on a static host (bench.js).
-                "/api/benchtest", "/api/benchtest/results",
-                "/api/blackbox/record", "/api/blackbox/frame", "/api/blackbox/share",
-                # Progress of a copy of a real printer's video; demo printers record no videos, so there is never one to report.
-                "/api/timelapse/jobs",
-                # Snapmaker's guides are their text, read from their wiki when asked; the demo points to the wiki instead (app.js tourGet).
-                "/api/errors/guide",
-                # Tester mode is off in the demo: its card shows labelled sample figures and a sample report page instead.
-                "/api/tester/status", "/api/tester/report.html", "/api/tester/report.zip", "/api/tester/study",
-                # A plugin's pane: the demo holds only the built-in Print cost plugin, which has no pane.
-                "/api/plugins/pane",
-                # This computer's network addresses, for setting up a Wi-Fi colour checker: never published.
-                "/api/colorcheck/connection",
-                # Who can reach this computer, its network addresses and what other devices did: never published. The card says the demo has no computer behind it.
-                "/api/security",
-                # A plugin pane's own page: the demo holds only the built-in Print cost plugin, which has no pane.
-                "/api/plugins/pane-frame",
-                # The picture Deja Vu1's screen on a printer copied: the demo keeps one, frontend/demo/screen-now.png.
-                "/api/screen-remote/picture",
-                # Bench readings of a real sensor's spools: the demo has no sensor.
-                "/api/colorcheck/bench",
-                # Your changes live in a folder on the computer that runs Deja Vu1; the card says the demo has none.
-                "/api/your-changes",
-                # A day plan is clock times from the moment it is asked, in the visitor's time zone: a recording would be stale.
-                "/api/day-plan",
-                # The first layer check's pictures are written to demo/ as two files (record_layer_check).
-                "/api/layercheck/picture"}
+NOT_RECORDED = {
+    "/api/files/raw", "/api/files/thumb", "/api/projects/thumb", "/api/printer/files/thumb",
+    "/api/printer/files/download", "/api/files/lines", "/api/camera/stream", "/api/camera/live",
+    "/api/backup", "/api/timelapse/frame", "/api/live", "/api/share", "/api/camera/snapshot",
+    "/api/app/info", "/api/remote", "/api/timelapse/video", "/api/timelapse/printer-video",
+    "/api/assistant/watch/picture",
+    # A recording needs its id (recorded below); its pictures travel inside a drawn one, and the shared page is a download.
+    # Names this computer's folders; the demo shows the card switched off (ai-apps.js).
+    "/api/ai-bridge", "/api/ai-bridge/tools",
+    # The bench test needs a real sensor on this computer; its page says so on a static host (bench.js).
+    "/api/benchtest", "/api/benchtest/results", "/api/blackbox/record", "/api/blackbox/frame",
+    "/api/blackbox/share",
+    # Progress of a copy of a real printer's video; demo printers record no videos, so there is never one to report.
+    "/api/timelapse/jobs",
+    # Snapmaker's guides are their text, read from their wiki when asked; the demo points to the wiki instead (app.js tourGet).
+    "/api/errors/guide",
+    # Tester mode is off in the demo: its card shows labelled sample figures and a sample report page instead.
+    "/api/tester/status", "/api/tester/report.html", "/api/tester/report.zip", "/api/tester/study",
+    # A plugin's pane: the demo holds only the built-in Print cost plugin, which has no pane.
+    "/api/plugins/pane",
+    # This computer's network addresses, for setting up a Wi-Fi colour checker: never published.
+    "/api/colorcheck/connection",
+    # Who can reach this computer, its network addresses and what other devices did: never published. The card says the demo has no computer behind it.
+    "/api/security",
+    # A plugin pane's own page: the demo holds only the built-in Print cost plugin, which has no pane.
+    "/api/plugins/pane-frame",
+    # The picture Deja Vu1's screen on a printer copied: the demo keeps one, frontend/demo/screen-now.png.
+    "/api/screen-remote/picture",
+    # Bench readings of a real sensor's spools: the demo has no sensor.
+    "/api/colorcheck/bench",
+    # Your changes live in a folder on the computer that runs Deja Vu1; the card says the demo has none.
+    "/api/your-changes",
+    # A day plan is clock times from the moment it is asked, in the visitor's time zone: a recording would be stale.
+    "/api/day-plan",
+    # The first layer check's pictures are written to demo/ as two files (record_layer_check).
+    "/api/layercheck/picture"
+}
 # Routes that need a file name, and the parameter it goes in.
-PER_FILE = {"/api/files/analysis": "name", "/api/files/plates": "name", "/api/print/confirm": "file",
-            "/api/colours/plan": "name", "/api/colours/split": "name", "/api/print/preview": "file", "/api/print/colours": "file", "/api/prints/recall": "file",
-            "/api/prints/repeat": "file", "/api/files/finish": "name"}
-EVERY_FILE = ("/api/files/plates", "/api/colours/plan", "/api/colours/split", "/api/prints/recall", "/api/prints/repeat")   # models and G-code alike
+PER_FILE = {
+    "/api/files/analysis": "name", "/api/files/plates": "name", "/api/print/confirm": "file",
+    "/api/colours/plan": "name", "/api/colours/split": "name", "/api/print/preview": "file",
+    "/api/print/colours": "file", "/api/prints/recall": "file", "/api/prints/repeat": "file",
+    "/api/files/finish": "name"
+}
+# models and G-code alike
+EVERY_FILE = ("/api/files/plates", "/api/colours/plan", "/api/colours/split", "/api/prints/recall",
+              "/api/prints/repeat")
 # Routes that need a print from the record: one answer for each ended G-code print in the demo history.
 PER_PRINT = ("/api/prints/replay", "/api/prints/replay/layers")
 # Parameters that don't change the answer, so they aren't part of the key.
 IGNORED = {"demo", "since", "v", "t", "_", "device"}
 # Routes the dashboard asks with set parameters, and each set it uses.
-VARIANTS = {"/api/fleet/history": [{"days": 7, "bucket": "day"}, {"days": 30, "bucket": "day"},
-                                   {"days": 90, "bucket": "week"}],
-            # Files > On the printer asks for the whole list; the Printer page asks without a limit.
-            "/api/printer/files": [{}, {"limit": 500}],
-            # The Bed mesh card asks for its advice for the layer height chosen on it.
-            "/api/printer/mesh/history": [{"layer": layer} for layer in ("0.08", "0.12", "0.16", "0.2", "0.24", "0.28")]}
+VARIANTS = {
+    "/api/fleet/history": [{"days": 7, "bucket": "day"}, {"days": 30, "bucket": "day"},
+                           {"days": 90, "bucket": "week"}],
+    # Files > On the printer asks for the whole list; the Printer page asks without a limit.
+    "/api/printer/files": [{}, {"limit": 500}],
+    # The Bed mesh card asks for its advice for the layer height chosen on it.
+    "/api/printer/mesh/history": [{"layer": layer}
+                                  for layer in ("0.08", "0.12", "0.16", "0.2", "0.24", "0.28")]
+}
 
 
 # The error code lookups the public demo can answer: a few searches and each code they list. The guides themselves are not
@@ -135,7 +147,8 @@ def get_routes():
     sys.path.insert(0, os.path.join(ROOT, "backend"))
     import app                                     # noqa: E402  (data dir is already temporary)
     source = ""
-    for name in ("app.py", "app_get.py"):                # the GET routes live in app_get.py since 19 November 2026
+    # the GET routes live in app_get.py since 19 November 2026
+    for name in ("app.py", "app_get.py"):
         with open(os.path.join(ROOT, "backend", name), encoding="utf-8") as f:
             source += f.read() + "\n"
     start = source.index("def _handle_api_get")
@@ -158,8 +171,11 @@ class Server:
         # real project name of the person recording ever reaches the public demo.
         env = dict(os.environ, PORT=str(self.port), DEJAVU_DATA_DIR=data_dir,
                    DEJAVU_ORCA_DIR=os.path.join(data_dir, "no-slicers-here"))
-        self.proc = subprocess.Popen([sys.executable, os.path.join(ROOT, "backend", "app.py")], env=env,
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.proc = subprocess.Popen([sys.executable,
+                                      os.path.join(ROOT, "backend", "app.py")],
+                                     env=env,
+                                     stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL)
         for _ in range(100):
             try:
                 self.get("/api/modules")
@@ -170,7 +186,9 @@ class Server:
 
     def _open(self, path, data=None):
         url = f"http://127.0.0.1:{self.port}{path}"
-        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"} if data else {})
+        req = urllib.request.Request(url,
+                                     data=data,
+                                     headers={"Content-Type": "application/json"} if data else {})
         try:
             # Adding the twelve sample files builds and summarises each one: well over 20 s on a slow machine.
             with urllib.request.urlopen(req, timeout=180) as r:
@@ -200,12 +218,14 @@ def record_layer_check(srv, printers, posts, pictures):
         if (now or {}).get("state") != "printing":
             continue
         where = f"?demo=1&printer={pid}"
-        for kind, body in (("swap", {"fault": "swap"}), ("ok", {})):    # the last one is what the recorded status shows
+        # the last one is what the recorded status shows
+        for kind, body in (("swap", {"fault": "swap"}), ("ok", {})):
             status, answer = srv.post("/api/layercheck/run" + where, body)
             if status != 200:
                 raise RuntimeError(f"The layer check did not run on {pid}: {answer}")
             if kind == "swap":
-                posts["/api/layercheck/run?fault=swap&printer=" + pid] = {"status": status, "body": answer}
+                posts["/api/layercheck/run?fault=swap&printer="
+                      + pid] = {"status": status, "body": answer}
             else:
                 posts["/api/layercheck/run?printer=" + pid] = {"status": status, "body": answer}
             status, _, raw = srv._open(f"/api/layercheck/picture{where}&kind=last")
@@ -229,14 +249,22 @@ def _action(tool, **args):
 
 
 SAMPLE_TURNS = [
-    ("I need a wall hook for my headphones, with two screw holes.",
-     ["Building it now.\n" + _action("build_model", detail="draft", parts=_hook(46), name="Headphone hook"),
-      "Here is your headphone hook: a 30 by 80 mm back plate with two 4.5 mm screw holes, an arm, and a lip so the band can't slide off. "
-      "The 3D view and its measurements are on this screen. Tell me what to change."]),
-    ("Make the arm longer, I want room for two headsets.",
-     [_action("build_model", detail="draft", parts=_hook(72), name="Headphone hook", part="Headphone hook"),
-      "Done. The arm is 26 mm longer, so two headsets hang side by side. The first one is kept as version 1. "
-      "Press Open in Slicer when it looks right."]),
+    ("I need a wall hook for my headphones, with two screw holes.", [
+        "Building it now.\n"
+        + _action("build_model", detail="draft", parts=_hook(46), name="Headphone hook"),
+        "Here is your headphone hook: a 30 by 80 mm back plate with two 4.5 mm screw holes, an arm, "
+        "and a lip so the band can't slide off. The 3D view and its measurements are on this "
+        "screen. Tell me what to change."
+    ]),
+    ("Make the arm longer, I want room for two headsets.", [
+        _action("build_model",
+                detail="draft",
+                parts=_hook(72),
+                name="Headphone hook",
+                part="Headphone hook"),
+        "Done. The arm is 26 mm longer, so two headsets hang side by side. The first one is kept as "
+        "version 1. Press Open in Slicer when it looks right."
+    ]),
 ]
 
 
@@ -248,7 +276,8 @@ def record_ai_sample(srv):
         def do_POST(self):
             self.rfile.read(int(self.headers.get("Content-Length") or 0))
             text = replies.pop(0) if replies else "That is everything in this sample."
-            body = json.dumps({"model": "sample", "choices": [{"message": {"content": text}}]}).encode("utf-8")
+            body = json.dumps({"model": "sample",
+                               "choices": [{"message": {"content": text}}]}).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -264,14 +293,17 @@ def record_ai_sample(srv):
         address = f"http://127.0.0.1:{stand_in.server_address[1]}/v1"
         srv.post("/api/assistant/key", {"provider": "ollama", "base_url": address})
         srv.post("/api/assistant/select", {"provider": "ollama", "model": "sample"})
-        replies.append("OK")    # the connection test asks once; without a passed test the chat answers "Connect an AI first"
+        # the connection test asks once; without a passed test the chat answers "Connect an AI
+        # first"
+        replies.append("OK")
         status, said = srv.post("/api/assistant/test", {"provider": "ollama", "model": "sample"})
         if status != 200 or not said.get("ok", True):
             raise RuntimeError(f"The stand-in AI did not pass the connection test: {said}")
         replies.clear()
         for text, answers in SAMPLE_TURNS:
             replies.extend(answers)
-            status, said = srv.post("/api/assistant/chat?demo=1", {"thread": "online-demo", "text": text})
+            status, said = srv.post("/api/assistant/chat?demo=1",
+                                    {"thread": "online-demo", "text": text})
             if status != 200:
                 raise RuntimeError(f"The sample chat was refused: {said}")
             for _ in range(200):
@@ -286,14 +318,15 @@ def record_ai_sample(srv):
         if len(versions) != len(SAMPLE_TURNS):
             raise RuntimeError(f"The sample chat did not make its part: {json.dumps(made)[:800]}")
     finally:
-        srv.post("/api/assistant/forget", {"provider": "ollama"})    # the demo shows no connected AI of anyone's
+        # the demo shows no connected AI of anyone's
+        srv.post("/api/assistant/forget", {"provider": "ollama"})
         stand_in.shutdown()
         stand_in.server_close()
 
 
 def bench_spools():
     """Real spools from the bench test, and what the app says when each one stands where the file asks for one of the demo's colours."""
-    import bench_colour                             # noqa: E402  (backend/ is on the path since error_variants)
+    import bench_colour  # noqa: E402  (backend/ is on the path since error_variants)
     import color_check                              # noqa: E402
     import mock_moonraker                           # noqa: E402
     with open(os.path.join(ROOT, "frontend", "benchmark", "data.js"), encoding="utf-8") as f:
@@ -303,11 +336,17 @@ def bench_spools():
     for ident in SPOOLS:
         spool = bench[ident]
         read = spool["reads"][-1]["after"]
-        out.append({"id": ident, "name": spool["name"].split(" (")[0].replace("Hyper PLA ", "").replace("Prusa ", ""), "brand": spool["brand"],
-                    "material": spool["material"], "hex": spool["hex"], "read": read,
-                    "against": {c["hex"]: [round(bench_colour.strand_difference(read, c["hex"]), 1),
-                                           color_check.compare_reading(c["hex"], read)["verdict"]]
-                                for c in mock_moonraker.FILAMENT_COLORS}})
+        out.append({
+            "id": ident, "name": spool["name"].split(" (")[0].replace("Hyper PLA ",
+                                                                      "").replace("Prusa ", ""),
+            "brand": spool["brand"], "material": spool["material"], "hex": spool["hex"],
+            "read": read, "against": {
+                c["hex"]: [
+                    round(bench_colour.strand_difference(read, c["hex"]), 1),
+                    color_check.compare_reading(c["hex"], read)["verdict"]
+                ] for c in mock_moonraker.FILAMENT_COLORS
+            }
+        })
     return out
 
 
@@ -329,12 +368,15 @@ def record_trouble(srv, printers, seen, keep):
         for pid in printers:
             srv.post("/api/demo/reset?demo=1", {})
             time.sleep(CARD_AGE)
-            if event != "network_drop" and srv.get("/api/printer", demo=1, printer=pid)[1].get("state") != "printing":
-                continue                            # a printer with nothing on the plate has nothing to tangle
+            if (event != "network_drop"
+                    and srv.get("/api/printer", demo=1, printer=pid)[1].get("state") != "printing"):
+                # a printer with nothing on the plate has nothing to tangle
+                continue
             status, fired = srv.post("/api/sandbox/fire?demo=1", {"event": event, "printer": pid})
             if status != 200 or not all(o.get("ok") for o in fired.get("outcomes", [])):
                 raise RuntimeError(f"{event} didn't fire on {pid}: {fired}")
-            time.sleep(CARD_AGE)                    # long enough for the change to become an event and reach the farm's cards
+            # long enough for the change to become an event and reach the farm's cards
+            time.sleep(CARD_AGE)
             made = [e for e in srv.get("/api/live/events", demo=1, since=seen)[1].get("events", [])]
             seen = max([seen] + [e["id"] for e in made])
             answers = {}
@@ -344,9 +386,16 @@ def record_trouble(srv, printers, seen, keep):
                 answers[key] = f"trouble/{event}/{key}"
             out[event][pid] = {
                 "state": srv.get("/api/live/snapshot", demo=1, printer=pid)[1]["state"],
-                "card": next(p for p in srv.get("/api/fleet", demo=1)[1]["printers"] if p["id"] == pid),
-                "events": [e for e in made if e.get("printer") == pid and e.get("type") not in ("sandbox", "layer_check")],
-                "answers": answers}
+                "card": next(
+                    p for p in srv.get("/api/fleet", demo=1)[1]["printers"] if p["id"] == pid
+                ),
+                "events": [
+                    e
+                    for e in made
+                    if e.get("printer") == pid and e.get("type") not in ("sandbox", "layer_check")
+                ],
+                "answers": answers,
+            }
     srv.post("/api/demo/reset?demo=1", {})
     return out
 
@@ -365,7 +414,8 @@ def record():
                 srv.post(f"/api/modules/{m['id']}/toggle", {"enabled": True})
         _, fleet = srv.get("/api/fleet", demo=1)
         printers = [p["id"] for p in fleet["printers"]]
-        record_ai_sample(srv)    # before the list of files is read, so the part it makes is one of the demo's files
+        # before the list of files is read, so the part it makes is one of the demo's files
+        record_ai_sample(srv)
         _, files = srv.get("/api/files")
         names = [f["name"] for f in files["files"]]
         gcode = [n for n in names if n.endswith(".gcode")]
@@ -377,7 +427,8 @@ def record():
             if (now or {}).get("state") in ("printing", "paused"):
                 continue
             where = f"?demo=1&printer={pid}"
-            srv.post("/api/printer/control/mesh-profile" + where, {"action": "load", "profile": "default"})
+            srv.post("/api/printer/control/mesh-profile" + where,
+                     {"action": "load", "profile": "default"})
             srv.post("/api/printer/mesh/keep" + where, {})
             for _ in range(2):
                 srv.post("/api/printer/control/bed-mesh" + where, {})
@@ -388,15 +439,19 @@ def record():
         # Head care: done lately on two printers, nothing recorded on the third, so the Head care sheet and the Farm desk's heads card have
         # something to read. The dates are the recording day's, and the demo replays them as recorded.
         today = datetime.date.today()
-        plans = {"u1-workshop": [("T0", "pogo", 12), ("T0", "steel", 12), ("T1", "pogo", 12), ("T1", "steel", 12), ("T2", "pogo", 5),
-                                 ("T2", "steel", 5), ("T3", "pogo", 5), ("T3", "steel", 5)],
-                 "u1-studio": [("T0", "pogo", 20), ("T0", "steel", 40), ("T1", "pogo", 31)]}
+        plans = {
+            "u1-workshop": [("T0", "pogo", 12), ("T0", "steel", 12), ("T1", "pogo", 12),
+                            ("T1", "steel", 12), ("T2", "pogo", 5), ("T2", "steel", 5),
+                            ("T3", "pogo", 5), ("T3", "steel", 5)],
+            "u1-studio": [("T0", "pogo", 20), ("T0", "steel", 40), ("T1", "pogo", 31)]
+        }
         for pid, plan in plans.items():
             if pid not in printers:
                 continue
             for head, task, days in plan:
                 day = (today - datetime.timedelta(days=days)).isoformat()
-                srv.post(f"/api/printer/heads/done?demo=1&printer={pid}", {"head": head, "task": task, "on": day})
+                srv.post(f"/api/printer/heads/done?demo=1&printer={pid}",
+                         {"head": head, "task": task, "on": day})
 
         # Calibrate: every idle practice printer keeps a copy of its head offsets and reads its vibration compensation; the first one also runs a
         # heater tuning and a vibration calibration (the practice printer answers in a second or two with made-up numbers), so the card has records
@@ -409,11 +464,14 @@ def record():
             where = f"?demo=1&printer={pid}"
             srv.post("/api/printer/calibrate/keep-offsets" + where, {})
             if first:
-                for path, body in (("/api/printer/control/pid-tune", {"heater": "extruder", "target": 200}),
+                for path, body in (("/api/printer/control/pid-tune",
+                                    {"heater": "extruder", "target": 200}),
                                    ("/api/printer/control/shaper-tune", {"clear": True})):
                     status, _ = srv.post(path + where, body)
                     for _ in range(120):
-                        if status != 200 or ((srv.get("/api/printer/calibrate/job", demo=1, printer=pid)[1] or {}).get("job") or {}).get("state") != "running":
+                        if (status != 200
+                                or ((srv.get("/api/printer/calibrate/job", demo=1, printer=pid)[1]
+                                     or {}).get("job") or {}).get("state") != "running"):
                             break
                         time.sleep(0.5)
                 first = False
@@ -423,7 +481,8 @@ def record():
         # Safe controls: the idle practice printer holds a PLA and a PETG spool, so the bed advice has two materials to read. Without a
         # material on any head the card says it has nothing to suggest, which is true and shows nothing of the feature.
         if "u1-garage" in printers:
-            for head, colour, material in (("T0", "#f26a1b", "PLA"), ("T1", "#1c1c1e", "PETG")):   # the colours the sample files ask for
+            # the colours the sample files ask for
+            for head, colour, material in (("T0", "#f26a1b", "PLA"), ("T1", "#1c1c1e", "PETG")):
                 srv.post("/api/printer/control/filament?demo=1&printer=u1-garage",
                          {"toolhead": head, "color_hex": colour, "material": material})
 
@@ -435,7 +494,9 @@ def record():
         VARIANTS.update(error_variants())
 
         def keep(key, status, body):
-            text = json.dumps({"status": status, "body": body}, sort_keys=True, separators=(",", ":"))
+            text = json.dumps({"status": status, "body": body},
+                              sort_keys=True,
+                              separators=(",", ":"))
             if text not in index:
                 index[text] = len(bodies)
                 bodies.append(json.loads(text))
@@ -447,7 +508,9 @@ def record():
             if status != 200:
                 raise RuntimeError(f"The black box made no example on {pid}: {answer}")
             params = {"demo": 1, "printer": pid, "id": answer["made"]}
-            keep(key_for("/api/blackbox/record", params), *srv.get("/api/blackbox/record", **params))
+            keep(
+                key_for("/api/blackbox/record", params), *srv.get("/api/blackbox/record", **params)
+            )
 
         for pid in printers:
             for path in routes:
@@ -463,7 +526,8 @@ def record():
                 if path in PER_PRINT:
                     _, listing = srv.get("/api/prints", demo=1, printer=pid)
                     for row in listing.get("prints", []) if isinstance(listing, dict) else []:
-                        if row.get("status") != "running" and str(row.get("file") or "").endswith(".gcode"):
+                        if (row.get("status") != "running"
+                                and str(row.get("file") or "").endswith(".gcode")):
                             params = {"demo": 1, "printer": pid, "id": row["id"]}
                             keep(key_for(path, params), *srv.get(path, **params))
                     continue
@@ -530,7 +594,8 @@ def record():
                 frame["state"][pid] = snap["state"]
             for e in srv.get("/api/live/events", demo=1, since=seen)[1].get("events", []):
                 seen = max(seen, e["id"])
-                if e.get("type") != "layer_check":    # the swap was run to record its answer: no visitor should be met by its warning
+                # the swap was run to record its answer: no visitor should be met by its warning
+                if e.get("type") != "layer_check":
                     events.append({"frame": i, "event": e})
             frames.append(frame)
             time.sleep(max(0.0, start + i + 1 - time.monotonic()))
@@ -539,9 +604,16 @@ def record():
         srv.stop()
         shutil.rmtree(data_dir, ignore_errors=True)
 
-    wrong = [e["event"].get("type") for e in events if e["event"].get("type") in ("printer_problem", "sandbox")]
-    if wrong or any(f["state"][p]["state"] in ("paused", "error") for f in frames for p in printers):
-        raise RuntimeError(f"Something went wrong on a practice printer during the calm stretch: {wrong}")
+    wrong = [
+        e["event"].get("type")
+        for e in events
+        if e["event"].get("type") in ("printer_problem", "sandbox")
+    ]
+    if (wrong or any(f["state"][p]["state"] in ("paused", "error")
+                     for f in frames
+                     for p in printers)):
+        raise RuntimeError(
+            f"Something went wrong on a practice printer during the calm stretch: {wrong}")
     # Large answers (the analyses of the big sample G-code files) live in
     # their own files, fetched only when that file is opened, so the demo's
     # first download stays small. The page reads {"__file__": ...} bodies.
@@ -611,7 +683,8 @@ def refresh_trouble():
     recording["spools"] = bench_spools()
     with open(path, "w", encoding="utf-8") as f:
         json.dump(recording, f, separators=(",", ":"))
-    print("Recorded again: " + ", ".join(f"{event} on {len(where)}" for event, where in recording["trouble"].items()))
+    print("Recorded again: "
+          + ", ".join(f"{event} on {len(where)}" for event, where in recording["trouble"].items()))
 
 
 if __name__ == "__main__":

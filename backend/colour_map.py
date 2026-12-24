@@ -67,28 +67,33 @@ _PART_LIMIT = 256 * 1024 * 1024
 # Settings that name a filament by number. 0 means "the object's own".
 # (OrcaSlicer PrintConfig.cpp; the legacy names are renamed on load there.)
 FEATURE_KEYS = ("extruder", "support_filament", "support_interface_filament", "wipe_tower_filament",
-                "sparse_infill_filament_id", "internal_solid_filament_id", "top_surface_filament_id",
-                "bottom_surface_filament_id", "outer_wall_filament_id", "inner_wall_filament_id")
+                "sparse_infill_filament_id", "internal_solid_filament_id",
+                "top_surface_filament_id", "bottom_surface_filament_id", "outer_wall_filament_id",
+                "inner_wall_filament_id")
 # Older names whose "1" meant "default" (Orca turns that "1" into 0 on load,
 # so a "1" is left alone and only other numbers are moved).
 LEGACY_KEYS = ("sparse_infill_filament", "solid_infill_filament", "top_solid_infill_filament",
-               "bottom_solid_infill_filament", "wall_filament", "inner_wall_filament", "outer_wall_filament",
-               "infill_extruder", "solid_infill_extruder", "perimeter_extruder")
+               "bottom_solid_infill_filament", "wall_filament", "inner_wall_filament",
+               "outer_wall_filament", "infill_extruder", "solid_infill_extruder",
+               "perimeter_extruder")
 
 # Per-filament settings whose names don't start with "filament_".
 _FILAMENT_KEYS = {
     "default_filament_colour", "nozzle_temperature", "nozzle_temperature_initial_layer",
     "nozzle_temperature_range_low", "nozzle_temperature_range_high", "hot_plate_temp",
-    "hot_plate_temp_initial_layer", "cool_plate_temp", "cool_plate_temp_initial_layer", "eng_plate_temp",
-    "eng_plate_temp_initial_layer", "textured_plate_temp", "textured_plate_temp_initial_layer",
-    "supertack_plate_temp", "supertack_plate_temp_initial_layer", "textured_cool_plate_temp",
-    "textured_cool_plate_temp_initial_layer", "temperature_vitrification", "fan_min_speed", "fan_max_speed",
-    "fan_cooling_layer_time", "slow_down_layer_time", "slow_down_min_speed", "slow_down_for_layer_cooling",
-    "close_fan_the_first_x_layers", "full_fan_speed_layer", "overhang_fan_speed", "overhang_fan_threshold",
-    "additional_cooling_fan_speed", "reduce_fan_stop_start_freq", "required_nozzle_HRC",
-    "chamber_temperature", "chamber_temperatures", "activate_chamber_temp_control", "activate_air_filtration",
-    "during_print_exhaust_fan_speed", "complete_print_exhaust_fan_speed", "enable_overhang_bridge_fan",
-    "dont_slow_down_outer_wall", "compatible_prints", "compatible_prints_condition", "inherits",
+    "hot_plate_temp_initial_layer", "cool_plate_temp", "cool_plate_temp_initial_layer",
+    "eng_plate_temp", "eng_plate_temp_initial_layer", "textured_plate_temp",
+    "textured_plate_temp_initial_layer", "supertack_plate_temp",
+    "supertack_plate_temp_initial_layer", "textured_cool_plate_temp",
+    "textured_cool_plate_temp_initial_layer", "temperature_vitrification", "fan_min_speed",
+    "fan_max_speed", "fan_cooling_layer_time", "slow_down_layer_time", "slow_down_min_speed",
+    "slow_down_for_layer_cooling", "close_fan_the_first_x_layers", "full_fan_speed_layer",
+    "overhang_fan_speed", "overhang_fan_threshold", "additional_cooling_fan_speed",
+    "reduce_fan_stop_start_freq", "required_nozzle_HRC", "chamber_temperature",
+    "chamber_temperatures", "activate_chamber_temp_control", "activate_air_filtration",
+    "during_print_exhaust_fan_speed", "complete_print_exhaust_fan_speed",
+    "enable_overhang_bridge_fan", "dont_slow_down_outer_wall", "compatible_prints",
+    "compatible_prints_condition", "inherits",
 }
 
 
@@ -250,11 +255,18 @@ def _paint_re(fmt):
 # ---------------------------------------------------------------------------
 
 _SOURCES = (
-    ("bambustudio", "MakerWorld / Bambu Studio"), ("orcaslicer", "OrcaSlicer"),
-    ("elegooslicer", "NexPrint / Elegoo Slicer"), ("crealityprint", "Creality Print"),
-    ("creality", "Creality Print"), ("anycubic", "Anycubic Slicer Next"), ("qidi", "QIDI Studio"),
-    ("flashforge", "Flashforge Orca"), ("orca-flashforge", "Flashforge Orca"), ("snapmaker", "Snapmaker Orca"),
-    ("prusaslicer", "Printables / PrusaSlicer"), ("superslicer", "SuperSlicer"),
+    ("bambustudio", "MakerWorld / Bambu Studio"),
+    ("orcaslicer", "OrcaSlicer"),
+    ("elegooslicer", "NexPrint / Elegoo Slicer"),
+    ("crealityprint", "Creality Print"),
+    ("creality", "Creality Print"),
+    ("anycubic", "Anycubic Slicer Next"),
+    ("qidi", "QIDI Studio"),
+    ("flashforge", "Flashforge Orca"),
+    ("orca-flashforge", "Flashforge Orca"),
+    ("snapmaker", "Snapmaker Orca"),
+    ("prusaslicer", "Printables / PrusaSlicer"),
+    ("superslicer", "SuperSlicer"),
 )
 
 
@@ -265,7 +277,8 @@ def source_label(application, fmt):
             return label
     if fmt == "prusa":
         return "a PrusaSlicer-style project"
-    return f"an OrcaSlicer-family slicer ({application})" if application else "an OrcaSlicer-family slicer"
+    return (f"an OrcaSlicer-family slicer ({application})"
+            if application else "an OrcaSlicer-family slicer")
 
 
 _APP_RE = re.compile(rb'<metadata\s+name="Application"\s*>([^<]{0,200})</metadata>')
@@ -341,8 +354,9 @@ def read(data):
         elif PRUSA_MODEL in names or PRUSA_CONFIG in names:
             fmt = "prusa"
         else:
-            raise ColourMapError("This 3MF holds a model with no slicer project in it, so it names no filaments. "
-                                 "Open it in Snapmaker Orca and pick the colours there")
+            raise ColourMapError(
+                "This 3MF holds a model with no slicer project in it, so it names no filaments. "
+                "Open it in Snapmaker Orca and pick the colours there")
         colours, types, names_ = [], [], []
         if fmt == "orca":
             config = _load_json(archive)
@@ -355,11 +369,13 @@ def read(data):
             if PRUSA_CONFIG in names:
                 raw = safe_zip.read(archive, PRUSA_CONFIG, limit=16 * 1024 * 1024)
                 ini = _prusa_ini(raw.decode("utf-8", "replace"))
-            ext = [clean_hex(c) for c in ini["extruder_colour"].split(";")] if ini.get("extruder_colour") else []
-            fil = [clean_hex(c) for c in ini["filament_colour"].split(";")] if ini.get("filament_colour") else []
+            ext = ([clean_hex(c) for c in ini["extruder_colour"].split(";")]
+                   if ini.get("extruder_colour") else [])
+            fil = ([clean_hex(c) for c in ini["filament_colour"].split(";")]
+                   if ini.get("filament_colour") else [])
             count = max(len(ext), len(fil), 1)
-            colours = [(ext[i] if i < len(ext) and ext[i] else None) or (fil[i] if i < len(fil) else None)
-                       for i in range(count)]
+            colours = [(ext[i] if i < len(ext) and ext[i] else None)
+                       or (fil[i] if i < len(fil) else None) for i in range(count)]
             types = ini.get("filament_type", "").split(";") if ini.get("filament_type") else []
             names_ = [s.strip('"') for s in ini.get("filament_settings_id", "").split(";")] \
                 if ini.get("filament_settings_id") else []
@@ -371,23 +387,31 @@ def read(data):
         for i in range(count):
             n = i + 1
             colour = colours[i] if i < len(colours) else None
-            filaments.append({"n": n, "colour": colour, "name": colour_name(colour),
-                              "type": (types[i] if i < len(types) else (types[0] if types else "")).strip().upper(),
-                              "preset": names_[i] if i < len(names_) else "",
-                              "used": n in usage["used"], "painted": usage["painted"].get(n, 0)})
-        return {"format": fmt, "application": application, "source_label": source_label(application, fmt),
-                "filaments": filaments, "objects": usage["objects"], "unreadable_paint": usage["bad"]}
+            filaments.append({
+                "n": n, "colour": colour, "name": colour_name(colour),
+                "type": (types[i] if i < len(types) else
+                         (types[0] if types else "")).strip().upper(),
+                "preset": names_[i] if i < len(names_) else "", "used": n in usage["used"],
+                "painted": usage["painted"].get(n, 0)
+            })
+        return {
+            "format": fmt, "application": application,
+            "source_label": source_label(application, fmt), "filaments": filaments,
+            "objects": usage["objects"], "unreadable_paint": usage["bad"]
+        }
 
 
 def _load_json(archive):
     try:
-        config = json.loads(safe_zip.read(archive, PROJECT_CONFIG, limit=64 * 1024 * 1024, what="3MF project"))
+        config = json.loads(
+            safe_zip.read(archive, PROJECT_CONFIG, limit=64 * 1024 * 1024, what="3MF project"))
     except safe_zip.DamagedArchive as exc:
         raise ColourMapError(str(exc))
     except (ValueError, UnicodeDecodeError):
         raise ColourMapError("The project's settings file is damaged and can't be read")
     if not isinstance(config, dict):
-        raise ColourMapError("The project's settings must be an object, not a list or a single value")
+        raise ColourMapError(
+            "The project's settings must be an object, not a list or a single value")
     return config
 
 
@@ -420,7 +444,8 @@ def _usage(archive, fmt, names):
                 used.add(n)
         # An object with no filament of its own prints with filament 1.
         for block in re.findall(rb"<object\b.*?</object>", xml, re.S):
-            if not any(k == "extruder" and n > 0 for k, n in _metadata_numbers(block, {"extruder"})):
+            if not any(k == "extruder" and n > 0
+                       for k, n in _metadata_numbers(block, {"extruder"})):
                 used.add(1)
     else:
         used.add(1)
@@ -456,7 +481,8 @@ def _material(f):
     return re.split(r"[\s+-]", t)[0] or "PLA"
 
 
-MATCH_ALL = 6           # up to this many colours every combination of heads is scored (4 heads: 4096 at most)
+# up to this many colours every combination of heads is scored (4 heads: 4096 at most)
+MATCH_ALL = 6
 OTHER_MATERIAL = 1.0    # what a head with another material costs: as much as black for white
 
 
@@ -476,12 +502,14 @@ def match_heads(wanted, loaded):
         row = {}
         for h in known:
             same = not loaded[h].get("type") or _material(loaded[h]) == _material(f)
-            row[h] = distance(f.get("colour"), loaded[h]["colour"]) + (0 if same else OTHER_MATERIAL)
+            row[h] = distance(f.get("colour"),
+                              loaded[h]["colour"]) + (0 if same else OTHER_MATERIAL)
         cost.append(row)
     apart = [[distance(a.get("colour"), b.get("colour")) for b in wanted] for a in wanted]
 
     def added(n, h, plan):
-        return cost[n][h] + sum(apart[n][m] for m, other in enumerate(plan) if m != n and other == h)
+        return cost[n][h] + sum(
+            apart[n][m] for m, other in enumerate(plan) if m != n and other == h)
 
     nearest = [min(known, key=lambda h: row[h]) for row in cost]
     if len(wanted) > MATCH_ALL:
@@ -564,25 +592,33 @@ def head_fit(filaments, loaded, heads=HEADS):
         for h, head in enumerate(loaded[:heads]):
             c = clean_hex(head.get("colour"))
             if not c:
-                row.append({"head": h, "level": "unknown", "distance": None, "source": None, "other_material": False})
+                row.append({
+                    "head": h, "level": "unknown", "distance": None, "source": None,
+                    "other_material": False
+                })
                 continue
             d = distance(f.get("colour"), c)
             level = "close" if d <= CLOSE else "near" if d <= FAR else "far"
-            other = bool(head.get("type")) and bool(f.get("type")) and _material(head) != _material(f)
-            row.append({"head": h, "level": level, "distance": round(d, 3), "source": head.get("source") or "printer",
-                        "other_material": other})
+            other = (bool(head.get("type")) and bool(f.get("type"))
+                     and _material(head) != _material(f))
+            row.append({
+                "head": h, "level": level, "distance": round(d, 3), "source": head.get("source")
+                or "printer", "other_material": other
+            })
         out[str(f["n"])] = row
     return out
 
 
 def check_plan(filaments, plan, heads=HEADS):
     if not isinstance(plan, list) or len(plan) != len(filaments):
-        raise ColourMapError(f"Give a head for each of the {len(filaments)} filaments (or leave unused ones empty)")
+        raise ColourMapError(
+            f"Give a head for each of the {len(filaments)} filaments (or leave unused ones empty)")
     out = []
     for f, h in zip(filaments, plan):
         if h is None or h == "":
             if f.get("used"):
-                raise ColourMapError(f"Filament {f['n']} ({f['name']}) is used by the model, so it needs a head")
+                raise ColourMapError(
+                    f"Filament {f['n']} ({f['name']}) is used by the model, so it needs a head")
             out.append(None)
             continue
         h = _int(h)
@@ -601,7 +637,8 @@ def merge_level(gap):
 
 # One whole sentence per level, so a translation never has to join pieces.
 _MERGE_SAYS = {
-    "close": "Filament {n} ({name}) will print as filament {lead_n} ({lead}): a barely visible difference.",
+    "close": "Filament {n} ({name}) will print as filament {lead_n} ({lead}): a barely visible "
+             "difference.",
     "near": "Filament {n} ({name}) will print as filament {lead_n} ({lead}): a visible difference.",
     "far": "Filament {n} ({name}) will print as filament {lead_n} ({lead}): a big difference.",
 }
@@ -654,18 +691,24 @@ def describe(filaments, plan, leads=None, handled=()):
             if f is lead or not f.get("used") or f["n"] in handled:
                 continue
             gap = distance(f.get("colour"), lead.get("colour"))
-            merged.append({"n": f["n"], "name": f.get("name"), "colour": f.get("colour"), "distance": round(gap, 3),
-                           "level": merge_level(gap)})
-        out.append({"head": h, "toolhead": f"T{h}", "colour": lead.get("colour"), "name": lead.get("name"),
-                    "type": lead.get("type"), "from": [f["n"] for f in group], "merged": merged})
+            merged.append({
+                "n": f["n"], "name": f.get("name"), "colour": f.get("colour"),
+                "distance": round(gap, 3), "level": merge_level(gap)
+            })
+        out.append({
+            "head": h, "toolhead": f"T{h}", "colour": lead.get("colour"), "name": lead.get("name"),
+            "type": lead.get("type"), "from": [f["n"] for f in group], "merged": merged
+        })
         mats = sorted({_material(f) for f in group})
         if len(mats) > 1:
-            warnings.append(f"Head {h + 1} gets different materials ({', '.join(mats)}). They need different "
-                            "temperatures, so choose another head for one of them")
+            warnings.append(
+                f"Head {h + 1} gets different materials ({', '.join(mats)}). They need different "
+                "temperatures, so choose another head for one of them")
         if sum(1 for f in group if f["n"] not in handled) > 1:
             names = ", ".join(f"{f['n']} ({f['name']})" for f in group)
-            warnings.append(f"Head {h + 1} prints filaments {names} in one colour: {lead.get('name')}, "
-                            "the one painted most")
+            warnings.append(
+                f"Head {h + 1} prints filaments {names} in one colour: {lead.get('name')}, "
+                "the one painted most")
         for m in merged:
             warnings.append(merge_says(m["level"], m["n"], m["name"], lead["n"], lead.get("name")))
     return out, warnings
@@ -696,8 +739,9 @@ def apply(data, plan=None, loaded=None, leads=None, handled=()):
     unused = [f["n"] for f, h in zip(filaments, plan) if h is None]
     filler = [h for h in range(count) if h not in rep]
     if filler:
-        warnings.append("Nothing goes to head " + ", ".join(str(h + 1) for h in filler)
-                        + "; its slot keeps filament 1's settings so the heads after it stay in place")
+        warnings.append(
+            "Nothing goes to head " + ", ".join(str(h + 1) for h in filler)
+            + "; its slot keeps filament 1's settings so the heads after it stay in place")
 
     archive = safe_zip.open_archive(data, "3MF project")
     replaced = {}
@@ -706,17 +750,21 @@ def apply(data, plan=None, loaded=None, leads=None, handled=()):
         if info["format"] == "orca":
             config = _load_json(archive)
             replaced[PROJECT_CONFIG] = json.dumps(
-                _map_config(config, len(filaments), count, rep, remap, heads), indent=4, ensure_ascii=False).encode()
+                _map_config(config, len(filaments), count, rep, remap, heads),
+                indent=4,
+                ensure_ascii=False,
+            ).encode()
             if MODEL_SETTINGS in names:
-                replaced[MODEL_SETTINGS] = _map_settings(safe_zip.read(archive, MODEL_SETTINGS, limit=64 * 1024 * 1024),
-                                                         set(FEATURE_KEYS) | set(LEGACY_KEYS), remap, len(filaments),
-                                                         count, rep)
+                replaced[MODEL_SETTINGS] = _map_settings(
+                    safe_zip.read(archive, MODEL_SETTINGS, limit=64 * 1024 * 1024),
+                    set(FEATURE_KEYS) | set(LEGACY_KEYS), remap, len(filaments), count, rep)
             if LAYER_RANGES in names:
-                replaced[LAYER_RANGES] = _map_ranges(safe_zip.read(archive, LAYER_RANGES, limit=16 * 1024 * 1024),
-                                                     remap)
+                replaced[LAYER_RANGES] = _map_ranges(
+                    safe_zip.read(archive, LAYER_RANGES, limit=16 * 1024 * 1024), remap)
         elif PRUSA_MODEL in names:
-            replaced[PRUSA_MODEL] = _map_settings(safe_zip.read(archive, PRUSA_MODEL, limit=64 * 1024 * 1024),
-                                                  {"extruder"}, remap, len(filaments), count, rep)
+            replaced[PRUSA_MODEL] = _map_settings(
+                safe_zip.read(archive, PRUSA_MODEL, limit=64 * 1024 * 1024), {"extruder"}, remap,
+                len(filaments), count, rep)
         pattern = _paint_re(info["format"])
         for part in _model_parts(names):
             body = safe_zip.read(archive, part, limit=_PART_LIMIT)
@@ -726,7 +774,8 @@ def apply(data, plan=None, loaded=None, leads=None, handled=()):
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
             for item in archive.infolist():
                 name = item.filename
-                if re.match(r"Metadata/plate_\d+\.gcode(\.md5)?$", name) or name == "Metadata/slice_info.config":
+                if (re.match(r"Metadata/plate_\d+\.gcode(\.md5)?$", name)
+                        or name == "Metadata/slice_info.config"):
                     continue
                 if name in replaced:
                     target.writestr(item, replaced[name])
@@ -735,23 +784,36 @@ def apply(data, plan=None, loaded=None, leads=None, handled=()):
                 else:
                     entry = zipfile.ZipInfo(name, item.date_time)
                     entry.compress_type = zipfile.ZIP_DEFLATED
-                    with safe_zip.open_part(archive, name, limit=_PART_LIMIT) as src, target.open(entry, "w") as dst:
+                    with safe_zip.open_part(archive, name, limit=_PART_LIMIT) as src, target.open(
+                        entry, "w"
+                    ) as dst:
                         shutil.copyfileobj(src, dst, 1024 * 1024)
     if info["unreadable_paint"]:
-        warnings.append(f"{info['unreadable_paint']} painted triangles couldn't be read and were left as they were")
+        warnings.append(
+            f"{info['unreadable_paint']} painted triangles couldn't be read and were left as they "
+            "were"
+        )
     if info["format"] == "prusa":
-        warnings.append("Snapmaker Orca opens PrusaSlicer projects with its own filament colours. Set each head's "
-                        "colour to the one listed here (or load those colours in the printer and slice in Deja Vu1)")
-    report = {"format": info["format"], "source_label": info["source_label"], "application": info["application"],
-              "filaments": filaments, "plan": plan, "heads": heads, "dropped": unused, "warnings": warnings,
-              "count_before": len(filaments), "count_after": count,
-              "summary": _summary(filaments, heads, unused)}
+        warnings.append(
+            "Snapmaker Orca opens PrusaSlicer projects with its own filament colours. Set each "
+            "head's colour to the one listed here (or load those colours in the printer and slice "
+            "in Deja Vu1)"
+        )
+    report = {
+        "format": info["format"], "source_label": info["source_label"],
+        "application": info["application"], "filaments": filaments, "plan": plan, "heads": heads,
+        "dropped": unused, "warnings": warnings, "count_before": len(filaments),
+        "count_after": count, "summary": _summary(filaments, heads, unused)
+    }
     return out.getvalue(), report
 
 
 def _summary(filaments, heads, unused):
     used = sum(1 for f in filaments if f.get("used"))
-    parts = [f"{used} colour{'s' if used != 1 else ''} used on {len(heads)} head{'s' if len(heads) != 1 else ''}"]
+    parts = [
+        f"{used} colour{'s' if used != 1 else ''} used on {len(heads)} "
+        f"head{'s' if len(heads) != 1 else ''}"
+    ]
     if unused:
         parts.append(f"{len(unused)} unused filament{'s' if len(unused) != 1 else ''} removed")
     return "; ".join(parts)
@@ -793,10 +855,16 @@ def _map_config(config, n, count, rep, remap, heads):
                     except (TypeError, ValueError):
                         pass
             return max(vals) if vals else 0.0
-        new["flush_volumes_matrix"] = [_fmt(0 if a == b else flush(a, b)) for a in range(count) for b in range(count)]
+        new["flush_volumes_matrix"] = [
+            _fmt(0 if a == b else flush(a, b)) for a in range(count) for b in range(count)
+        ]
     elif isinstance(mat, list) and len(mat) != count * count:
         new.pop("flush_volumes_matrix", None)
-    colours = _pick([c or "#FFFFFF" for c in _as_list(config.get("filament_colour"))] or ["#FFFFFF"] * n, count, rep)
+    colours = _pick(
+        [c or "#FFFFFF" for c in _as_list(config.get("filament_colour"))] or ["#FFFFFF"] * n,
+        count,
+        rep,
+    )
     for h in heads:
         if h["colour"]:
             colours[h["head"]] = h["colour"]

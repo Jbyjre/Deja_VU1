@@ -79,7 +79,9 @@ def _iso(ms):
 
 
 def _is_answered(answer):
-    return bool(isinstance(answer, dict) and (answer.get("c") in tester_questions.CHOICES or (answer.get("t") or "").strip()))
+    return bool(
+        isinstance(answer, dict)
+        and (answer.get("c") in tester_questions.CHOICES or (answer.get("t") or "").strip()))
 
 
 def describe(now=None, create=True):
@@ -89,11 +91,16 @@ def describe(now=None, create=True):
     now = int(now if now is not None else _now_ms())
     answers = data["answers"]
     answered = [q for q, a in answers.items() if q in tester_questions.BY_ID and _is_answered(a)]
-    optional_left = [q["id"] for q in tester_questions.QUESTIONS if q["optional"] and q["id"] not in answered]
+    optional_left = [
+        q["id"] for q in tester_questions.QUESTIONS if q["optional"] and q["id"] not in answered
+    ]
     exports = data.get("exports") or []
-    return {"started": _iso(data["started"]), "started_ms": data["started"], "now_ms": now,
-            "answered": len(answered), "total": tester_questions.COUNT, "optional_unanswered": len(optional_left),
-            "last_export": _iso(exports[-1]["at"]) if exports else None, "exports": len(exports)}
+    return {
+        "started": _iso(data["started"]), "started_ms": data["started"], "now_ms": now,
+        "answered": len(answered), "total": tester_questions.COUNT,
+        "optional_unanswered": len(optional_left),
+        "last_export": _iso(exports[-1]["at"]) if exports else None, "exports": len(exports)
+    }
 
 
 def save_answers(batch):
@@ -110,7 +117,8 @@ def save_answers(batch):
             if qid not in tester_questions.BY_ID or not isinstance(value, dict):
                 continue
             choice = value.get("c") if value.get("c") in tester_questions.CHOICES else None
-            text = tester.mask(value.get("t") or "", MAX_ANSWER) if isinstance(value.get("t"), str) else ""
+            text = (tester.mask(value.get("t") or "", MAX_ANSWER) if isinstance(
+                value.get("t"), str) else "")
             if not choice and not text.strip():
                 data["answers"].pop(qid, None)
             else:
@@ -123,7 +131,8 @@ def note_export(size):
     """The tester saved a report (the zip route calls this once it has built the file)."""
     with _lock:
         data = _load()
-        data["exports"] = (data.get("exports") or [])[-19:] + [{"at": _now_ms(), "bytes": int(size)}]
+        data["exports"] = (data.get("exports")
+                           or [])[-19:] + [{"at": _now_ms(), "bytes": int(size)}]
         _save(data)
 
 
@@ -144,19 +153,30 @@ def view(progress, answers):
     for section in tester_questions.SECTIONS:
         for q in section["questions"]:
             a = answers.get(q["id"])
-            rows.append({"id": q["id"], "n": q["n"], "section": section["id"], "section_name": section["name"],
-                         "question": q["text"], "optional": q["optional"], "answered": bool(a),
-                         "choice": a["c"] if a else None, "choice_label": tester_questions.CHOICES.get(a["c"]) if a and a["c"] else None,
-                         "answer": a["t"] if a else ""})
+            rows.append({
+                "id": q["id"], "n": q["n"], "section": section["id"],
+                "section_name": section["name"], "question": q["text"], "optional": q["optional"],
+                "answered": bool(a), "choice": a["c"] if a else None,
+                "choice_label": tester_questions.CHOICES.get(a["c"]) if a and a["c"] else None,
+                "answer": a["t"] if a else ""
+            })
     by_section = []
     for section in tester_questions.SECTIONS:
         mine = [r for r in rows if r["section"] == section["id"]]
-        by_section.append({"section": section["id"], "name": section["name"], "optional": section["optional"],
-                           "answered": sum(1 for r in mine if r["answered"]), "of": len(mine),
-                           "didnt_try": sum(1 for r in mine if r["choice"] == "didnt_try")})
-    return {"progress": progress, "answered": sum(1 for r in rows if r["answered"]), "total": tester_questions.COUNT, "sections": by_section,
-            "didnt_try": sum(1 for r in rows if r["choice"] == "didnt_try"),
-            "with_words": sum(1 for r in rows if r["answer"].strip()), "answers": rows}
+        by_section.append({
+            "section": section["id"], "name": section["name"], "optional": section["optional"],
+            "answered": sum(1 for r in mine if r["answered"]), "of": len(mine),
+            "didnt_try": sum(1 for r in mine if r["choice"] == "didnt_try")
+        })
+    return {
+        "progress": progress,
+        "answered": sum(1 for r in rows if r["answered"]),
+        "total": tester_questions.COUNT,
+        "sections": by_section,
+        "didnt_try": sum(1 for r in rows if r["choice"] == "didnt_try"),
+        "with_words": sum(1 for r in rows if r["answer"].strip()),
+        "answers": rows,
+    }
 
 
 def for_report(now=None):
@@ -177,13 +197,18 @@ def _auto_values(report):
     browser = None
     if browsers:
         b = browsers[-1]
-        browser = ("%s %s" % (b.get("browser"), b.get("bver") or "")).strip() if b.get("browser") else None
+        browser = (("%s %s" %
+                    (b.get("browser"), b.get("bver") or "")).strip() if b.get("browser") else None)
     if firmware:
         first = next(iter(firmware.values())) or {}
         out["firmware"] = ", ".join("%s %s" % (k, v) for k, v in sorted(first.items())) or None
-    bits = [server.get("os"), ("Python %s" % server["python"]) if server.get("python") else None, browser]
+    bits = [
+        server.get("os"), ("Python %s" % server["python"]) if server.get("python") else None,
+        browser
+    ]
     out["computer"] = ", ".join(str(b) for b in bits if b) or None
-    out["engine"] = ("%s %s" % (engine.get("app"), engine.get("version") or "")).strip() if engine.get("app") else "none set up"
+    out["engine"] = (("%s %s" % (engine.get("app"), engine.get("version") or "")).strip()
+                     if engine.get("app") else "none set up")
     return out
 
 
@@ -210,19 +235,26 @@ def hints(report):
 
     def fact(name):
         if name == "connects":
-            return "the printer connected %s and dropped %s" % (_count_word(link.get("connect", 0), "time"), _count_word(link.get("drop", 0), "time"))
+            return "the printer connected %s and dropped %s" % (
+                _count_word(link.get("connect", 0), "time"),
+                _count_word(link.get("drop", 0), "time"),
+            )
         if name == "watch_only":
             return "watch-only is %s" % ("on" if server.get("watch_only") else "off")
         if name == "slow":
             return "%s recorded" % _count_word(slow, "slow spot")
         if name == "gate":
             by = gate.get("by_verdict") or {}
-            return "Confirm Print refused %s and asked you to confirm %s" % (_count_word(by.get("blocked", 0), "start"), _count_word(by.get("confirm", 0), "time"))
+            return "Confirm Print refused %s and asked you to confirm %s" % (
+                _count_word(by.get("blocked", 0), "start"),
+                _count_word(by.get("confirm", 0), "time"),
+            )
         if name == "confirmed":
             n = sum(c.get("count", 0) for c in printer.get("confirmed_by_printer") or [])
             return "the printer confirmed %s" % _count_word(n, "command")
         if name == "prints":
-            return "%s started and %s finished on a printer" % (prints.get("print_started", 0), prints.get("print_finished", 0))
+            return "%s started and %s finished on a printer" % (prints.get("print_started", 0),
+                                                                prints.get("print_finished", 0))
         if name == "slices":
             worked = sum(1 for s in slices if s.get("ok"))
             return "%s worked, %s failed" % (_count_word(worked, "slice"), len(slices) - worked)
@@ -235,10 +267,14 @@ def hints(report):
         for token in q["saw"]:
             kind, _, name = token.partition(":")
             if kind == "feature" and name in features:
-                bits.append("%s was %s" % (features[name]["name"], "used" if features[name]["used"] else "not used"))
+                bits.append(
+                    "%s was %s" %
+                    (features[name]["name"], "used" if features[name]["used"] else "not used"))
             elif kind == "screen":
                 s = screens.get(name)
-                bits.append("the %s screen was %s" % (name.capitalize(), "opened %s" % _count_word(s["opens"], "time") if s else "not opened"))
+                bits.append("the %s screen was %s" %
+                            (name.capitalize(),
+                             "opened %s" % _count_word(s["opens"], "time") if s else "not opened"))
             elif kind == "fact":
                 text = fact(name)
                 if text:
@@ -246,4 +282,9 @@ def hints(report):
         if bits:
             saw[q["id"]] = "The app saw: " + "; ".join(bits) + "."
     values = _auto_values(report)
-    return {"auto": {q["id"]: values[q["auto"]] for q in QUESTIONS if q["auto"] and values.get(q["auto"])}, "saw": saw}
+    return {
+        "auto": {
+            q["id"]: values[q["auto"]] for q in QUESTIONS if q["auto"] and values.get(q["auto"])
+        },
+        "saw": saw,
+    }

@@ -23,18 +23,21 @@ _DATA_DIR = storage.DATA_DIR
 _PATH = os.path.join(_DATA_DIR, "colour_sensors.json")
 _lock = threading.RLock()
 _readings = {}
-_unassigned = {}   # {printer_id: {identity tuple: what a sensor that is not assigned yet last sent}}
+# {printer_id: {identity tuple: what a sensor that is not assigned yet last sent}}
+_unassigned = {}
 _commands = {}     # {printer_id: {toolhead: the latest command for that head's sensor}}
 _command_ids = [0]
 VERSION = 1
 MAX_AGE_S = 30
 MAX_FUTURE_S = 2
 MIN_CONFIDENCE = 0.8
-UNASSIGNED_TTL_S = 600     # a sensor that is not assigned is listed this long after its last message
+# a sensor that is not assigned is listed this long after its last message
+UNASSIGNED_TTL_S = 600
 MAX_UNASSIGNED = 8
 COMMAND_TTL_S = 120        # a command nobody picked up in this long is dropped
 GAINS = (0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512)
-MAX_LED_MA = 20            # the same conservative limit as the firmware: the board's LED limit is not published
+# the same conservative limit as the firmware: the board's LED limit is not published
+MAX_LED_MA = 20
 COMMANDS = ("set", "autogain", "new_sensor")
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}\Z")
 _HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
@@ -42,7 +45,8 @@ _HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 
 def _identifier(value, field):
     if not isinstance(value, str) or not _ID.fullmatch(value):
-        raise ValueError(f"{field} must be 1 to 64 letters, digits, dots, colons, hyphens or underscores")
+        raise ValueError(
+            f"{field} must be 1 to 64 letters, digits, dots, colons, hyphens or underscores")
     return value
 
 
@@ -63,7 +67,8 @@ def _settings(value):
     clean = {}
     for key, item in value.items():
         key = _identifier(key, "settings name")
-        clean[key] = item if isinstance(item, bool) else _number(item, "settings value", -10 ** 9, 10 ** 9)
+        clean[key] = (item
+                      if isinstance(item, bool) else _number(item, "settings value", -10**9, 10**9))
     return clean
 
 
@@ -88,7 +93,8 @@ def _small(value, name, text=False):
 
 
 def _version(body):
-    if not isinstance(body, dict) or type(body.get("version")) is not int or body["version"] != VERSION:
+    if (not isinstance(body, dict) or type(body.get("version")) is not int
+            or body["version"] != VERSION):
         raise ValueError("This colour checker needs message version 1")
     if body.get("simulated") is not False:
         raise ValueError("A physical colour-checker message must declare simulated: false")
@@ -97,7 +103,8 @@ def _version(body):
 def _printer():
     pid = mock_moonraker.selected_printer_id()
     if not mock_moonraker.is_real(pid):
-        raise ValueError("Select an added printer; physical sensors cannot be assigned to demo printers")
+        raise ValueError(
+            "Select an added printer; physical sensors cannot be assigned to demo printers")
     return pid
 
 
@@ -132,8 +139,10 @@ def configure(body):
         saved = {other: assigned for other, assigned in _bindings().items()
                  if other == pid or other in registered or mock_moonraker.is_real(other)}
         for other, assigned in saved.items():
-            if other != pid and any((b["device_id"], b["channel_id"]) in channels for b in assigned):
-                raise ValueError("That sensor channel is assigned to another printer; disconnect it there first")
+            if (other != pid and any(
+                (b["device_id"], b["channel_id"]) in channels for b in assigned)):
+                raise ValueError(
+                    "That sensor channel is assigned to another printer; disconnect it there first")
         saved[pid] = bindings
         storage.save_json(_PATH, saved)
         # A replaced chip, a moved channel or a removed assignment must not keep an old white reference.
@@ -157,7 +166,10 @@ def parse(body):
     captured = _number(body.get("captured_at"), "captured_at", 0, 10 ** 12)
     received = time.time()
     if captured > received + MAX_FUTURE_S:
-        raise ValueError("The sensor's clock is ahead of this computer; synchronise its clock and send a new reading")
+        raise ValueError(
+            "The sensor's clock is ahead of this computer; synchronise its clock and send a new "
+            "reading"
+        )
     raw = body.get("raw")
     if not isinstance(raw, dict) or not 1 <= len(raw) <= 16:
         raise ValueError("A reading needs 1 to 16 named raw sensor values")
@@ -165,7 +177,8 @@ def parse(body):
            for key, value in raw.items()}
     flags = body.get("quality_flags")
     if not isinstance(flags, list) or len(flags) > 16:
-        raise ValueError("quality_flags must be a list of up to 16 flags, empty for a clear reading")
+        raise ValueError(
+            "quality_flags must be a list of up to 16 flags, empty for a clear reading")
     flags = list(dict.fromkeys(_identifier(flag, "quality flag") for flag in flags))
     calibrated = body.get("calibrated")
     if calibrated is not None:
@@ -180,8 +193,10 @@ def parse(body):
     settings = _settings(body.get("settings"))
     info = _small(body.get("info"), "info", text=True)
     result = _small(body.get("command_result"), "command_result", text=True)
-    reading = {**identity, "captured_at": captured, "received_at": received,
-               "raw": raw, "calibrated": calibrated, "quality_flags": flags, "settings": settings, "info": info}
+    reading = {
+        **identity, "captured_at": captured, "received_at": received, "raw": raw,
+        "calibrated": calibrated, "quality_flags": flags, "settings": settings, "info": info
+    }
     return identity, reading, result
 
 
@@ -208,23 +223,31 @@ def ingest(body):
                         all(b[key] == value for key, value in identity.items())), None)
         if not binding:
             _note_unassigned(pid, identity, reading)
-            raise ValueError("This sensor is not assigned to this printer; check its hub, channel and sensor IDs")
+            raise ValueError(
+                "This sensor is not assigned to this printer; check its hub, channel and sensor IDs"
+            )
         head = binding["toolhead"]
         if reading["calibrated"] is None:
             # No colour from the companion: use this sensor's own white reference, if it has one.
-            reading["calibrated"] = sensor_calibration.apply(pid, head, identity, raw, settings, steady=not flags)
+            reading["calibrated"] = sensor_calibration.apply(
+                pid, head, identity, raw, settings, steady=not flags
+            )
         previous = _readings.get(pid, {}).get(head)
         if previous and captured <= previous["reading"]["captured_at"]:
-            raise ValueError("This reading is repeated or older than the last one; send a new measurement")
+            raise ValueError(
+                "This reading is repeated or older than the last one; send a new measurement")
         # after a gap the old readings say nothing about what is loaded now
         history = list(previous.get("history", [])) if previous and \
             captured - previous["reading"]["captured_at"] <= MAX_AGE_S else []
         good = reading["calibrated"]
         if not flags and good and good["confidence"] >= MIN_CONFIDENCE:
             history = (history + [good["hex"]])[-colour_prefs.HISTORY:]
-        _readings.setdefault(pid, {})[head] = {"reading": reading, "monotonic": time.monotonic(), "history": history}
-        _unassigned.get(pid, {}).pop(tuple(identity[k] for k in ("device_id", "channel_id", "sensor_id",
-                                                                   "sensor_model")), None)
+        _readings.setdefault(pid, {})[head] = {
+            "reading": reading, "monotonic": time.monotonic(), "history": history
+        }
+        _unassigned.get(pid, {}).pop(
+            tuple(identity[k] for k in ("device_id", "channel_id", "sensor_id", "sensor_model")),
+            None)
         pending = _deliver(pid, head, result)
         return {"accepted": True, "version": VERSION, "printer_id": pid, "toolhead": head,
                 "server_time": int(time.time()), "commands": pending,
@@ -266,7 +289,8 @@ def _command_args(name, body):
             args["gain"] = body["gain"]
         if "led_ma" in body:
             value = body["led_ma"]
-            if isinstance(value, bool) or not isinstance(value, int) or not 4 <= value <= MAX_LED_MA:
+            if (isinstance(value, bool) or not isinstance(value, int)
+                    or not 4 <= value <= MAX_LED_MA):
                 raise ValueError(f"led_ma must be a whole number from 4 to {MAX_LED_MA}")
             args["led_ma"] = value
         if "led" in body:
@@ -295,8 +319,11 @@ def queue_command(body):
         if not any(b["toolhead"] == head for b in _bindings().get(pid, [])):
             raise ValueError(f"No colour sensor is assigned to head {head}")
         _command_ids[0] += 1
-        entry = {"id": _command_ids[0], "cmd": name, "args": args, "state": "waiting",
-                 "message": "Waiting for the sensor's next reading to carry it.", "monotonic": time.monotonic()}
+        entry = {
+            "id": _command_ids[0], "cmd": name, "args": args, "state": "waiting",
+            "message": "Waiting for the sensor's next reading to carry it.",
+            "monotonic": time.monotonic()
+        }
         _commands.setdefault(pid, {})[head] = entry
         return _command_view(entry)
 
@@ -306,7 +333,10 @@ def _command_view(entry):
         return None
     state, message = entry["state"], entry["message"]
     if state in ("waiting", "sent") and time.monotonic() - entry["monotonic"] > COMMAND_TTL_S:
-        state, message = "expired", "The sensor did not answer in time. Check that it is powered and on Wi-Fi."
+        state, message = (
+            "expired",
+            "The sensor did not answer in time. Check that it is powered and on Wi-Fi.",
+        )
     return {"id": entry["id"], "cmd": entry["cmd"], "state": state, "message": message,
             "result": entry.get("result")}
 
@@ -318,7 +348,8 @@ def _deliver(pid, head, result):
         return []
     if result and result.get("id") == entry["id"]:
         entry["state"] = "done" if result.get("ok") else "failed"
-        entry["message"] = str(result.get("message") or ("Done." if result.get("ok") else "The sensor refused it."))
+        entry["message"] = str(
+            result.get("message") or ("Done." if result.get("ok") else "The sensor refused it."))
         entry["result"] = result
         return []
     if entry["state"] == "waiting" and time.monotonic() - entry["monotonic"] <= COMMAND_TTL_S:
@@ -329,34 +360,51 @@ def _deliver(pid, head, result):
 
 
 def _view(binding, entry):
-    result = {**binding, "status": "no_reading", "age_s": None, "detected_hex": None, "detected_name": None,
-              "simulated": False, "message": "No reading received. Check the colour checker's power and connection."}
+    result = {
+        **binding, "status": "no_reading", "age_s": None, "detected_hex": None,
+        "detected_name": None, "simulated": False,
+        "message": "No reading received. Check the colour checker's power and connection."
+    }
     if not entry or any(entry["reading"][key] != binding[key] for key in
                         ("device_id", "channel_id", "sensor_id", "sensor_model")):
         return result
     reading = entry["reading"]
     # The capture clock prevents delayed/replayed samples becoming new. The monotonic
     # clock also expires a sample if the computer's wall clock is put back.
-    age = max(0, time.time() - reading["captured_at"],
-              time.monotonic() - entry["monotonic"] + max(0, reading["received_at"] - reading["captured_at"]))
+    age = max(
+        0,
+        time.time() - reading["captured_at"],
+        time.monotonic() - entry["monotonic"]
+        + max(0, reading["received_at"] - reading["captured_at"]))
     result.update({"reading": copy.deepcopy(reading), "age_s": round(age, 1)})
     calibrated = reading["calibrated"]
     if age >= MAX_AGE_S:
-        result.update(status="stale", message="This reading is old. Check the colour checker's power and connection.")
+        result.update(
+            status="stale",
+            message="This reading is old. Check the colour checker's power and connection.")
     elif reading["quality_flags"]:
-        result.update(status="unreadable", message="Couldn't read this sample. Check the light and filament position.")
+        result.update(status="unreadable",
+                      message="Couldn't read this sample. Check the light and filament position.")
     elif calibrated is None:
-        result.update(status="uncalibrated", message="Raw readings received. A calibrated colour is not available.")
+        result.update(status="uncalibrated",
+                      message="Raw readings received. A calibrated colour is not available.")
     elif calibrated["confidence"] < MIN_CONFIDENCE:
-        result.update(status="low_confidence", message="Couldn't read this colour with enough confidence. Try another sample.")
+        result.update(
+            status="low_confidence",
+            message="Couldn't read this colour with enough confidence. Try another sample.")
     else:
         # The colour shown rests on the newest readings that agree, so one odd reading never makes it jump.
         shown, steady, changing = colour_prefs.smooth(entry.get("history") or [calibrated["hex"]])
         shown = shown or calibrated["hex"]
-        result.update(status="reading", detected_hex=shown, detected_name=colour_map.colour_name(shown),
-                      latest_hex=calibrated["hex"], steady_readings=steady, changing=changing,
-                      message="The colour just changed; the next reading confirms it." if changing else
-                      "Colour reported by the sensor. It does not confirm the material or approve a print.")
+        result.update(
+            status="reading",
+            detected_hex=shown,
+            detected_name=colour_map.colour_name(shown),
+            latest_hex=calibrated["hex"],
+            steady_readings=steady,
+            changing=changing,
+            message="The colour just changed; the next reading confirms it." if changing else
+            "Colour reported by the sensor. It does not confirm the material or approve a print.")
     return result
 
 
@@ -369,22 +417,28 @@ def status():
             view = _view(b, _readings.get(pid, {}).get(b["toolhead"]))
             latest = view["reading"].get("settings") if view.get("reading") else False
             view["calibration"] = sensor_calibration.head_status(pid, b, latest)
-            if view["status"] == "uncalibrated" and view["calibration"]["state"] == "settings_changed":
+            if (view["status"] == "uncalibrated"
+                    and view["calibration"]["state"] == "settings_changed"):
                 view["message"] = view["calibration"]["message"]
             view["command"] = _command_view(_commands.get(pid, {}).get(b["toolhead"]))
             sensors.append(view)
         # server_time lets a sensor that has no clock of its own line up with this computer's. A whole number of
         # seconds: a CircuitPython float cannot hold a Unix time to better than minutes.
         prefs = colour_prefs.get()
-        match, warn = colour_prefs.tolerances(*colour_prefs.NORMAL, sensitivity=prefs["sensitivity"])
+        match, warn = colour_prefs.tolerances(*colour_prefs.NORMAL,
+                                              sensitivity=prefs["sensitivity"])
         seen_match, seen_close = colour_prefs.reading_tolerances(prefs["sensitivity"])
-        return {"version": VERSION, "printer_id": pid, "simulated": not mock_moonraker.is_real(pid),
-                "prefs": {"on_screen": prefs["on_screen"], "names": prefs["names"], "sensitivity": prefs["sensitivity"],
-                          "smoothing": prefs["smoothing"], "match": match, "close": warn,
-                          # for a colour the sensor read: bench_colour.strand_difference, not an RGB distance
-                          "reading_match": seen_match, "reading_close": seen_close},
-                "max_age_s": MAX_AGE_S, "server_time": int(time.time()), "sensors": sensors,
-                "unassigned": _unassigned_view(pid) if mock_moonraker.is_real(pid) else []}
+        return {
+            "version": VERSION, "printer_id": pid, "simulated": not mock_moonraker.is_real(pid),
+            "prefs": {
+                "on_screen": prefs["on_screen"], "names": prefs["names"],
+                "sensitivity": prefs["sensitivity"], "smoothing": prefs["smoothing"],
+                "match": match, "close": warn,
+                # for a colour the sensor read: bench_colour.strand_difference, not an RGB distance
+                "reading_match": seen_match, "reading_close": seen_close
+            }, "max_age_s": MAX_AGE_S, "server_time": int(time.time()), "sensors": sensors,
+            "unassigned": _unassigned_view(pid) if mock_moonraker.is_real(pid) else []
+        }
 
 
 def read(toolhead):

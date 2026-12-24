@@ -41,18 +41,25 @@ class TestThePrintersFilesInABrowser(unittest.TestCase):
         self.assertIn("All printer files checks passed", self.out)
 
     def test_it_was_walked_in_light_dark_and_on_a_phone(self):
-        for text in ("PASS  desktop: the list shows the five files", "PASS  dark desktop: the list shows the five files", "PASS  phone: the list shows"):
+        for text in ("PASS  desktop: the list shows the five files",
+                     "PASS  dark desktop: the list shows the five files",
+                     "PASS  phone: the list shows"):
             self.assertIn(text, self.out)
 
     def test_the_parts_that_could_lose_a_file_were_checked(self):
-        for text in ("PASS  a name the printer already holds is refused in words", "PASS  nothing was replaced on the printer",
-                     "PASS  Keep them leaves every file", "PASS  the file being printed shows \"Printing now\"",
-                     "PASS  the server will not delete it either", "PASS  the file is still on the printer"):
+        for text in ("PASS  a name the printer already holds is refused in words",
+                     "PASS  nothing was replaced on the printer",
+                     "PASS  Keep them leaves every file",
+                     "PASS  the file being printed shows \"Printing now\"",
+                     "PASS  the server will not delete it either",
+                     "PASS  the file is still on the printer"):
             self.assertIn(text, self.out)
 
     def test_print_download_and_the_empty_states_were_checked(self):
-        for text in ("PASS  Print copies the file and opens Confirm Print", "PASS  Download saves the file itself",
-                     "PASS  no printer: the part says so and invents no files", "PASS  practice printer: the part says it holds no files, in words"):
+        for text in ("PASS  Print copies the file and opens Confirm Print",
+                     "PASS  Download saves the file itself",
+                     "PASS  no printer: the part says so and invents no files",
+                     "PASS  practice printer: the part says it holds no files, in words"):
             self.assertIn(text, self.out)
 
 

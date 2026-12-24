@@ -36,7 +36,8 @@ QUIET_S = 8.0        # touches in the first seconds after the hand-over are not 
 class Watcher:
     def __init__(self, client, touch=None, height=320, flag=FLAG, clock=time.monotonic):
         self.client, self.touch, self.height, self.flag, self.clock = client, touch, height, flag, clock
-        self.first_id = None        # the id waiting when the watcher started; None until Moonraker has answered once
+        # the id waiting when the watcher started; None until Moonraker has answered once
+        self.first_id = None
         self.seen_db = False
         self.asked_at = -1e9
         self.held_since = None
@@ -63,7 +64,8 @@ class Watcher:
             if kind == "up" or not inside:
                 self.held_since = None
             elif kind == "down" and now - self.started >= QUIET_S:
-                self.held_since = now       # only a fresh press counts: a finger still down from the corner hold
+                # only a fresh press counts: a finger still down from the corner hold
+                self.held_since = now
                 #                             that opened Snapmaker's screen must not bring Deja Vu1's straight back
         return self.held_since is not None and now - self.held_since >= HOLD_S
 
@@ -100,17 +102,21 @@ def run(config_dir, start_script, log=None):
     try:
         from dvscreen import device
         height = int(st.get("height") or 320)
-        touch = device.Touch(st.get("touch"), 480, height, bool(st.get("swap_xy")), bool(st.get("invert_x")),
-                             bool(st.get("invert_y")))
+        touch = device.Touch(st.get("touch"), 480, height, bool(st.get("swap_xy")),
+                             bool(st.get("invert_x")), bool(st.get("invert_y")))
     except (OSError, ValueError, TypeError):
         touch = None
     w = Watcher(client, touch, height)
-    print(time.strftime("%c"), "waiting to bring Deja Vu1's screen back (the app, or a 5 second hold in the bottom left "
-          "corner%s)" % ("" if touch else "; the touch panel couldn't be read, so only the app") , flush=True)
+    print(time.strftime("%c"),
+          "waiting to bring Deja Vu1's screen back (the app, or a 5 second hold in the bottom left "
+          "corner%s)" % ("" if touch else "; the touch panel couldn't be read, so only the app"),
+          flush=True)
     while True:
         what = w.step(time.monotonic())
         if what == "gone":
-            print(time.strftime("%c"), "a screen was brought back another way; the watcher stops", flush=True)
+            print(time.strftime("%c"),
+                  "a screen was brought back another way; the watcher stops",
+                  flush=True)
             return 0
         if what == "back":
             print(time.strftime("%c"), "bringing Deja Vu1's screen back", flush=True)

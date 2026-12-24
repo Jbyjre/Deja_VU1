@@ -36,14 +36,17 @@ class PrinterTimelapse(unittest.TestCase):
 
     def test_refusal_is_visible_and_retry_is_delayed(self):
         session=timelapse.begin('u1-workshop','one.gcode','camera')
-        with patch.object(mock_moonraker,'camera_snapshot',side_effect=ValueError('Camera refused')):
+        with patch.object(mock_moonraker,
+                          'camera_snapshot',
+                          side_effect=ValueError('Camera refused')):
             timelapse._capture_camera('u1-workshop',4,session)
         self.assertIn('Camera refused',timelapse.sessions('u1-workshop')[0]['last_error'])
         self.assertFalse(timelapse.request_camera('u1-workshop',4))
 
     def test_disabled_module_never_captures(self):
         session=timelapse.begin('u1-workshop','one.gcode','camera')
-        with patch('modules.is_enabled',return_value=False),patch.object(mock_moonraker,'camera_snapshot') as camera:
+        with patch('modules.is_enabled',
+                   return_value=False), patch.object(mock_moonraker, 'camera_snapshot') as camera:
             timelapse._capture_camera('u1-workshop',4,session)
             camera.assert_not_called()
 

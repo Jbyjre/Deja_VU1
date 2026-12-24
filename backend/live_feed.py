@@ -50,7 +50,8 @@ import recall
 import timelapse
 
 TICK_SECONDS = 0.25
-QUIET_TICK_SECONDS = 2.0        # with no Deja Vu1 page open anywhere: one look every two seconds, not four a second
+# with no Deja Vu1 page open anywhere: one look every two seconds, not four a second
+QUIET_TICK_SECONDS = 2.0
 DEMO_ACTIVE_SECONDS = 120
 CHAMBER_SAMPLE_SECONDS = 5
 CHAMBER_SAMPLES = 360          # 30 minutes at one sample per 5 s
@@ -63,7 +64,8 @@ _seq = 0
 _fleet = {"seq": 0, "t": 0.0, "printers": []}
 _climate = {}                  # printer_id -> deque of samples
 _prev_state = {}
-_problems_seen = {}            # printer_id -> the codes being shown now, so each is announced and recorded once
+# printer_id -> the codes being shown now, so each is announced and recorded once
+_problems_seen = {}
 _detect_lock = threading.RLock()   # the feed thread and request threads both detect changes
 _demo_seen_at = 0.0
 _DATA_DIR = storage.DATA_DIR
@@ -254,7 +256,8 @@ def _detect_locked(printer_id, state, finish_event):
     # never_connected) with nothing behind it. Its first real report becomes
     # the baseline, so a print already running when the dashboard connects
     # (or restarts) isn't announced as "started".
-    if before is None and not state.get("never_connected") and not simulated and printer_id not in _checked_restart:
+    if (before is None and not state.get("never_connected") and not simulated
+            and printer_id not in _checked_restart):
         _checked_restart.add(printer_id)
         # ...unless the last run saw it printing: then that is where this run carries on from.
         before = _state_before_this_start(printer_id)
@@ -278,15 +281,21 @@ def _detect_locked(printer_id, state, finish_event):
             finish_event = {"type": "print_finished", "job": state["finished_job"]}
         if name == "finished" and finish_event:
             job = finish_event["job"]
-            cost = cost_calculator.compute_job_cost(job["filament_type"], job["filament_used_grams"],
-                                                    job["print_duration_hours"])
-            payload["summary"] = {"file": job["filename"], "hours": job["print_duration_hours"],
-                                  "grams": job["filament_used_grams"], "material": job["filament_type"],
-                                  "color": job["filament_color_hex"], "cost": cost}
+            cost = cost_calculator.compute_job_cost(
+                job["filament_type"], job["filament_used_grams"], job["print_duration_hours"]
+            )
+            payload["summary"] = {
+                "file": job["filename"], "hours": job["print_duration_hours"],
+                "grams": job["filament_used_grams"], "material": job["filament_type"],
+                "color": job["filament_color_hex"], "cost": cost
+            }
             if not simulated and modules.is_enabled("filament_inventory"):
-                payload["filament"] = filament_inventory.deduct_after_print(job,printer_id=printer_id)
+                payload["filament"] = filament_inventory.deduct_after_print(
+                    job, printer_id=printer_id
+                )
         if side_effects and name in ("started",) + print_record.ENDED:
-            payload["record"] = _record_print(printer_id, name, state, finish_event, payload, simulated)
+            payload["record"] = _record_print(printer_id, name, state, finish_event, payload,
+                                              simulated)
         if not simulated and modules.is_enabled("filament_inventory"):
             # Fix which roll each head has now, so the end of the print charges these rolls.
             if name == "started":
@@ -296,28 +305,37 @@ def _detect_locked(printer_id, state, finish_event):
         publish_event(payload)
         if side_effects:
             if name == "started" and modules.is_enabled("timelapse"):
-                timelapse.begin(printer_id, state.get("current_file"), "simulated" if simulated else "camera")
+                timelapse.begin(printer_id, state.get("current_file"),
+                                "simulated" if simulated else "camera")
             elif name in ("finished", "failed", "cancelled"):
                 timelapse.finish(printer_id)
             if name in ("paused", "failed") and modules.is_enabled("maintenance"):
                 logbook.record_event(printer_id, name, state, simulated)
             if modules.is_enabled("print_queue"):
                 # The bed: in use once a print starts, waiting to be cleared once one ends.
-                ended_file = (finish_event or {}).get("job", {}).get("filename") or state.get("current_file")
+                ended_file = ((finish_event or {}).get("job", {}).get("filename")
+                              or state.get("current_file"))
                 if name == "started":
                     print_queue.print_started(printer_id, state.get("current_file"))
                 elif name in ("failed", "cancelled"):
                     print_queue.print_ended(printer_id, ended_file, name)
-                    publish_event({"type": "queue", "printer": printer_id, "bed": print_queue.bed_state(printer_id)})
+                    publish_event({
+                        "type": "queue", "printer": printer_id,
+                        "bed": print_queue.bed_state(printer_id)
+                    })
                 elif name == "finished":
-                    threading.Thread(target=_advance_queue, args=(printer_id, ended_file), daemon=True).start()
+                    threading.Thread(target=_advance_queue,
+                                     args=(printer_id, ended_file),
+                                     daemon=True).start()
     if side_effects:
         _note_problems(printer_id, state, simulated)
     if events and side_effects and modules.is_enabled("automations"):
         # Print events are checked against the rules here, where they are
         # detected - whether that is the 250 ms loop or straight after a
         # button press - so an event can never slip past the rules.
-        automations.evaluate(printer_id, state, set(events), demo_printer=simulated, slow_checks=False)
+        automations.evaluate(
+            printer_id, state, set(events), demo_printer=simulated, slow_checks=False
+        )
     return events, side_effects, simulated
 
 
@@ -331,20 +349,27 @@ def _record_print(printer_id, name, state, finish_event, payload, simulated):
         if name == "started":
             with mock_moonraker.use_printer(printer_id):
                 job = mock_moonraker.get_current_job() or {}
-            entry = print_record.started(printer_id, mock_moonraker.printer_name(printer_id), state, job, simulated)
+            entry = print_record.started(printer_id, mock_moonraker.printer_name(printer_id), state,
+                                         job, simulated)
             if entry.get("file"):
-                recall.start_in_background(entry["id"], entry["file"])   # the file's fingerprint, off the 250 ms tick
-            print_track.begin(printer_id, entry["id"], time.time())       # the trace a replay plays back
+                # the file's fingerprint, off the 250 ms tick
+                recall.start_in_background(entry["id"], entry["file"])
+            # the trace a replay plays back
+            print_track.begin(printer_id, entry["id"], time.time())
             return entry["id"]
         print_track.end(printer_id, state, time.time(), timelapse.frames_taken(printer_id))
         job = (finish_event or {}).get("job") if name == "finished" else None
         cost = (payload.get("summary") or {}).get("cost")
-        entry = print_record.ended(printer_id, name, {**state, "printer_name": mock_moonraker.printer_name(printer_id)},
-                                   job, cost, timelapse.current_session(printer_id), simulated)
+        entry = print_record.ended(
+            printer_id, name, {**state, "printer_name": mock_moonraker.printer_name(printer_id)},
+            job, cost, timelapse.current_session(printer_id), simulated)
     except Exception:
         return None
     if modules.is_enabled("camera"):
-        threading.Thread(target=_record_picture, args=(printer_id, entry["id"]), name="print-record-picture", daemon=True).start()
+        threading.Thread(target=_record_picture,
+                         args=(printer_id, entry["id"]),
+                         name="print-record-picture",
+                         daemon=True).start()
     return entry["id"]
 
 
@@ -355,7 +380,8 @@ def _record_picture(printer_id, entry_id):
             data, kind = mock_moonraker.camera_snapshot()
         print_record.keep_picture(entry_id, data, kind)
     except Exception:
-        pass                           # no camera, or it did not answer: the entry says it has no picture
+        # no camera, or it did not answer: the entry says it has no picture
+        pass
 
 
 def _note_problems(printer_id, state, simulated):
@@ -367,7 +393,9 @@ def _note_problems(printer_id, state, simulated):
     logbook.remember_readings(printer_id, state)
     if state.get("never_connected") or state.get("link_lost"):
         return
-    now = {p["code"]: p for p in (state.get("problems") or []) if isinstance(p, dict) and p.get("code")}
+    now = {
+        p["code"]: p for p in (state.get("problems") or []) if isinstance(p, dict) and p.get("code")
+    }
     seen = _problems_seen.setdefault(printer_id, set())
     for code, problem in now.items():
         if code in seen:
@@ -378,11 +406,16 @@ def _note_problems(printer_id, state, simulated):
             entry, new = logbook.record_problem(printer_id, state, problem, simulated)
         if not new:
             continue
-        keep = {k: problem.get(k) for k in ("code", "level", "level_name", "effect", "title", "details", "module_name",
-                                            "known", "guide", "video", "raised_at")}
-        publish_event({"type": "printer_problem", "printer": printer_id,
-                       "printer_name": mock_moonraker.printer_name(printer_id), "file": state.get("current_file"),
-                       "demo": simulated, "problem": keep, "logbook": (entry or {}).get("id")})
+        keep = {
+            k: problem.get(k) for k in ("code", "level", "level_name", "effect", "title", "details",
+                                        "module_name", "known", "guide", "video", "raised_at")
+        }
+        publish_event({
+            "type": "printer_problem", "printer": printer_id,
+            "printer_name": mock_moonraker.printer_name(printer_id),
+            "file": state.get("current_file"), "demo": simulated, "problem": keep,
+            "logbook": (entry or {}).get("id")
+        })
         tester.note_problem(printer_id, problem, simulated)
     for code in sorted(seen - set(now)):
         seen.discard(code)
@@ -396,8 +429,11 @@ def _note_notices(printer_id):
     if not notices or not modules.is_enabled("error_help"):
         return
     for notice in notices:
-        publish_event({"type": "printer_notice", "printer": printer_id, "printer_name": mock_moonraker.printer_name(printer_id),
-                       "kind": notice["kind"], "text": notice["text"]})
+        publish_event({
+            "type": "printer_notice", "printer": printer_id,
+            "printer_name": mock_moonraker.printer_name(printer_id), "kind": notice["kind"],
+            "text": notice["text"]
+        })
 
 
 def _advance_queue(printer_id, filename=None):
@@ -459,7 +495,8 @@ def _side_failure(printer_id, what, exc):
     if now - _side_failed.get((printer_id, what), 0) >= 60:
         _side_failed[(printer_id, what)] = now
         import console
-        console.write(f"  live feed: {printer_id}: {what} failed, the live readings carry on: {exc!r}\n")
+        console.write(
+            f"  live feed: {printer_id}: {what} failed, the live readings carry on: {exc!r}\n")
 
 
 def _tick_one(printer_id, seconds, count, scaled, now):
@@ -495,13 +532,15 @@ def _side_effects(printer_id, state, count, simulated, side_effects, now):
                                  slow_checks=(count % 4 == 0))
         if not modules.is_enabled("timelapse") and timelapse.is_recording(printer_id):
             timelapse.finish(printer_id)
-        if modules.is_enabled("timelapse") and timelapse.is_recording(printer_id) and state["state"] == "printing":
+        if (modules.is_enabled("timelapse") and timelapse.is_recording(printer_id)
+                and state["state"] == "printing"):
             with mock_moonraker.use_printer(printer_id):
                 job = mock_moonraker.get_current_job()
             layer = (state.get("layer") or {}).get("current")
             if simulated:
                 if isinstance(layer, int):
-                    timelapse.maybe_capture(printer_id, layer, timelapse.simulated_frame(state, job), "svg")
+                    timelapse.maybe_capture(printer_id, layer,
+                                            timelapse.simulated_frame(state, job), "svg")
             elif modules.is_enabled("camera"):
                 # A printer that does not say its layer still gets frames, by time (timelapse.GAP_SECONDS).
                 timelapse.request_camera(printer_id, layer if isinstance(layer, int) else None)

@@ -32,10 +32,12 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 import app as dv  # noqa: E402
 
 # Direct routes in app_get.py that are not in the two tables.
-DIRECT = ["/api/connection", "/api/modules", "/api/pairing/devices", "/api/pairing/status", "/api/security",
-          "/api/files/thumb?name=none.stl", "/api/camera/snapshot", "/api/models/inbox", "/api/sandbox", "/api/demo/status",
-          "/api/app/alive", "/api/backup", "/api/health", "/api/files/raw?name=none.gcode", "/api/share",
-          "/s/" + "a" * 32]
+DIRECT = [
+    "/api/connection", "/api/modules", "/api/pairing/devices", "/api/pairing/status",
+    "/api/security", "/api/files/thumb?name=none.stl", "/api/camera/snapshot", "/api/models/inbox",
+    "/api/sandbox", "/api/demo/status", "/api/app/alive", "/api/backup", "/api/health",
+    "/api/files/raw?name=none.gcode", "/api/share", "/s/" + "a" * 32
+]
 
 
 def snapshot():
@@ -45,7 +47,8 @@ def snapshot():
             path = os.path.join(folder, name)
             try:
                 info = os.stat(path)
-                out[os.path.relpath(path, DATA).replace(os.sep, "/")] = (info.st_size, info.st_mtime_ns)
+                out[os.path.relpath(path, DATA).replace(os.sep,
+                                                        "/")] = (info.st_size, info.st_mtime_ns)
             except OSError:
                 pass
     return out
@@ -63,7 +66,8 @@ def sweep(port, paths, pause):
             pass
         time.sleep(pause)
         after = snapshot()
-        names = sorted(k for k in after if before.get(k) != after[k] and not k.startswith("tester/"))
+        names = sorted(k for k in after
+                       if before.get(k) != after[k] and not k.startswith("tester/"))
         if names:
             changed[path] = names
     return changed
@@ -74,7 +78,8 @@ def main():
     server = dv.DejaVuServer(("127.0.0.1", 0), dv.DejaVuHandler)
     port = server.server_port
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    paths = [r + "?demo=1" for r in sorted(set(list(dv._APP_ROUTES) + list(dv._DATA_ROUTES)))] + DIRECT
+    paths = [r + "?demo=1"
+             for r in sorted(set(list(dv._APP_ROUTES) + list(dv._DATA_ROUTES)))] + DIRECT
     time.sleep(1.5)                        # let start-up writes settle
     first = sweep(port, paths, 0.1)
     second = sweep(port, paths, 0.1)
@@ -84,13 +89,19 @@ def main():
         print(json.dumps(result))
     else:
         print(f"{len(paths)} GET routes asked twice, in a clean data folder")
-        print(f"First round created or changed files on {len(first)} routes (defaults written on first read):")
+        print(
+            f"First round created or changed files on {len(first)} routes (defaults written on "
+            "first read):"
+        )
         for path, names in first.items():
             print(f"  {path}: {', '.join(names)}")
-        print(f"Second round changed files on {len(second)} routes" + (":" if second else ". Reading changes nothing."))
+        print(f"Second round changed files on {len(second)} routes"
+              + (":" if second else ". Reading changes nothing."))
         for path, names in second.items():
             print(f"  {path}: {', '.join(names)}")
-    sys.stdout.flush()                    # os._exit skips the flush a normal exit does: the result line was lost when output went to a pipe
+    # os._exit skips the flush a normal exit does: the result line was lost when output went to a
+    # pipe
+    sys.stdout.flush()
     sys.stderr.flush()
     os._exit(1 if second else 0)
 

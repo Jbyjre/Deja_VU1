@@ -1,13 +1,36 @@
 /* Native preparation tools. Stored choices and physical readings are shown separately. */
 'use strict';
 window.PrintRoom = (() => {
-  const getJSON = path => (window.getJSON ? window.getJSON(api(path)) : fetch(api(path)).then(r => r.json()));
+  const getJSON = path =>
+    window.getJSON ? window.getJSON(api(path)) : fetch(api(path)).then(r => r.json());
   const post = (path, body) => postJSON(api(path), body);
   let loadedFor = null,
     busy = false;
+
   // The same list as tool_setup.MATERIALS on the server (tests/test_materials.py keeps them equal).
-  const materials = ['PLA', 'PETG', 'ABS', 'ASA', 'TPU', 'PVA', 'PA', 'PC',
-    'PLA-CF', 'PETG-CF', 'PETG-GF', 'PCTG', 'PA-CF', 'PA-GF', 'PA6-CF', 'PA6-GF', 'PAHT-CF', 'PC-ABS', 'PEBA', 'BVOH'];
+  const materials = [
+    'PLA',
+    'PETG',
+    'ABS',
+    'ASA',
+    'TPU',
+    'PVA',
+    'PA',
+    'PC',
+    'PLA-CF',
+    'PETG-CF',
+    'PETG-GF',
+    'PCTG',
+    'PA-CF',
+    'PA-GF',
+    'PA6-CF',
+    'PA6-GF',
+    'PAHT-CF',
+    'PC-ABS',
+    'PEBA',
+    'BVOH'
+  ];
+
   function mount() {
     const host = document.createElement('section');
     host.id = 'tool-setup';
@@ -17,6 +40,7 @@ window.PrintRoom = (() => {
       <form id="ts-form" hidden><div id="ts-heads" class="tool-setup-grid"></div><section class="ts-stack-wrap" aria-labelledby="ts-stack-title"><h3 id="ts-stack-title" class="ts-stack-title">Layer heights per head</h3><p class="field-hint">Every head prints a whole number of base layers per pass. Leave all on ×1 for an ordinary single-height print; a process profile set to “Mixed” uses these heights.</p><div id="ts-stack"></div></section><div class="fd-actions"><button class="btn primary">Save preparation choices</button><button type="button" class="btn" id="ts-guard">Check feeder compatibility</button></div></form><p id="ts-result" role="status" aria-live="polite"></p>`;
     $('tab-autoprint').insertBefore(host, $('ap-off'));
     $('ts-load').onclick = load;
+
     $('ts-form').onsubmit = async e => {
       e.preventDefault();
       try {
@@ -30,25 +54,34 @@ window.PrintRoom = (() => {
         $('ts-result').textContent = e.message;
       }
     };
+
     $('ts-guard').onclick = async () => {
       const d = await getJSON('/api/tools/compatibility');
       $('ts-result').textContent = d?.note
         ? d.note +
           ' ' +
           d.addons
-            .map(a => a.name + ': ' + (a.detected ? 'detected; verify its own configuration' : 'not detected'))
+            .map(
+              a =>
+                a.name +
+                ': ' +
+                (a.detected ? 'detected; verify its own configuration' : 'not detected')
+            )
             .join(' · ')
         : 'Connect a printer or enable Demo data to inspect capabilities.';
     };
+
     window.addEventListener('dv-refresh', () => {
       if (loadedFor !== null && loadedFor !== currentPrinter) invalidate();
     });
   }
+
   function invalidate() {
     loadedFor = null;
     $('ts-form').hidden = true;
     $('ts-note').textContent = 'Printer changed. Load its saved setup before editing.';
   }
+
   function rows() {
     if (loadedFor === null || loadedFor !== currentPrinter) {
       invalidate();
@@ -63,10 +96,12 @@ window.PrintRoom = (() => {
       spool_id: f.querySelector('[name=spool]').value
     }));
   }
+
   async function load() {
     if (busy) return;
     busy = true;
     const forPrinter = currentPrinter;
+
     loadedFor = null;
     $('ts-form').hidden = true;
     try {
@@ -75,10 +110,15 @@ window.PrintRoom = (() => {
         getJSON('/api/printer'),
         getJSON('/api/filament')
       ]);
-      if (!saved?.heads) throw new Error('The saved tool choices aren’t available right now. Reload the page and try again.');
-      if (forPrinter !== currentPrinter) throw new Error('Printer changed while loading. Load its saved setup again.');
+      if (!saved?.heads)
+        throw new Error(
+          'The saved tool choices aren’t available right now. Reload the page and try again.'
+        );
+      if (forPrinter !== currentPrinter)
+        throw new Error('Printer changed while loading. Load its saved setup again.');
       loadedFor = currentPrinter;
       const spools = inventory?.spools || [];
+
       paint(
         $('ts-heads'),
         [0, 1, 2, 3]
@@ -99,7 +139,8 @@ window.PrintRoom = (() => {
           .join('')
       );
       $('ts-form').hidden = false;
-      $('ts-note').textContent = saved.note + ' Grey is an editable starting choice when colour is unknown.';
+      $('ts-note').textContent =
+        saved.note + ' Grey is an editable starting choice when colour is unknown.';
       mountStack();
       document.querySelectorAll('#ts-heads [name=spool]').forEach(
         el =>
@@ -108,7 +149,8 @@ window.PrintRoom = (() => {
               f = el.closest('fieldset');
             if (s) {
               f.querySelector('[name=color]').value = s.color_hex;
-              if (materials.includes(s.material)) f.querySelector('[name=material]').value = s.material;
+              if (materials.includes(s.material))
+                f.querySelector('[name=material]').value = s.material;
             }
           })
       );
@@ -139,7 +181,9 @@ window.PrintRoom = (() => {
       busy = false;
     }
   }
+
   let stack = null;
+
   function stackHeads() {
     return [...document.querySelectorAll('#ts-heads fieldset')].map(f => ({
       toolhead: f.dataset.tool,
@@ -148,10 +192,16 @@ window.PrintRoom = (() => {
       height: Number(f.querySelector('[name=height]').value) || 0.2
     }));
   }
+
   function mountStack() {
     if (!window.LayerStack) return;
     const start = LayerStack.fromHeights(stackHeads());
-    stack = LayerStack.mount($('ts-stack'), { heads: start.heads, base: start.base, onChange: write });
+
+    stack = LayerStack.mount($('ts-stack'), {
+      heads: start.heads,
+      base: start.base,
+      onChange: write
+    });
     write(stack.get());
     document
       .querySelectorAll('#ts-heads [name=nozzle],#ts-heads [name=color],#ts-heads [name=spool]')
@@ -161,9 +211,12 @@ window.PrintRoom = (() => {
         )
       );
   }
+
   function write(st) {
     st.heads.forEach(h => {
-      const f = document.querySelector(`#ts-heads fieldset[data-tool="${h.toolhead}"] [name=height]`);
+      const f = document.querySelector(
+        `#ts-heads fieldset[data-tool="${h.toolhead}"] [name=height]`
+      );
       if (f) f.value = h.height;
     });
   }
@@ -222,11 +275,13 @@ window.PrintRoom = (() => {
         host.innerHTML = '<p class="field-hint">The settings list could not be loaded.</p>';
       });
     const shown = v => (Array.isArray(v) ? v[0] : v);
+
     function control(o) {
       const id = o.key === 'layer_height' ? 'np-layer' : 'pe-' + o.key,
         inh = preset[o.key],
         hint = inh == null ? 'Inherit' : String(shown(inh));
       const common = `id="${id}" data-option="${esc(o.key)}" data-type="${esc(o.type)}"`;
+
       if (o.type === 'bool') {
         const on = String(shown(inh)) === '1' || shown(inh) === true;
         return `<select ${common}><option value="">${inh == null ? 'Inherit' : 'Inherit · ' + (on ? 'on' : 'off')}</option><option value="1">On</option><option value="0">Off</option></select>`;
@@ -237,24 +292,33 @@ window.PrintRoom = (() => {
         return `<input ${common} type="text" inputmode="decimal" placeholder="${esc(hint)}" pattern="\\s*\\d+(\\.\\d+)?\\s*%?\\s*" autocomplete="off">`;
       return `<input ${common} type="number" step="${o.type === 'int' ? 1 : 'any'}" min="${o.min}" max="${o.max}" placeholder="${esc(hint)}" inputmode="decimal">`;
     }
+
     function render() {
       if (!schema) return;
       const saved = values(true);
       const opts = schema.options.filter(o => !simple || o.simple);
       const q = query.trim().toLowerCase(),
         hits = q
-          ? opts.filter(o => (o.label + ' ' + o.key + ' ' + o.section + ' ' + o.tab).toLowerCase().includes(q))
+          ? opts.filter(o =>
+              (o.label + ' ' + o.key + ' ' + o.section + ' ' + o.tab).toLowerCase().includes(q)
+            )
           : opts.filter(o => o.tab === tab);
       const sections = [];
+
       hits.forEach(o => {
         const name = q ? `${o.tab} › ${o.section}` : o.section;
         let s = sections.find(x => x.name === name);
         if (!s) sections.push((s = { name, opts: [] }));
         s.opts.push(o);
       });
+
       const counts = Object.fromEntries(
-        schema.tabs.map(t => [t, schema.options.filter(o => o.tab === t && saved[o.key] !== undefined).length])
+        schema.tabs.map(t => [
+          t,
+          schema.options.filter(o => o.tab === t && saved[o.key] !== undefined).length
+        ])
       );
+
       host.innerHTML = `<div class="pe-bar">
         <div class="pe-tabs" role="tablist" aria-label="Setting groups">${schema.tabs.map(t => `<button type="button" role="tab" id="pe-tab-${t}" aria-selected="${!q && t === tab}" aria-controls="pe-panel" data-tab="${t}">${t}${counts[t] ? `<b class="pe-count" aria-label="${counts[t]} changed">${counts[t]}</b>` : ''}</button>`).join('')}</div>
         <div class="pe-tools"><label class="pe-find"><span class="sr-only">Find a setting</span><input type="search" id="pe-find" placeholder="Find a setting: seam, ironing, jerk…" value="${esc(query)}" autocomplete="off"></label>
@@ -266,6 +330,7 @@ window.PrintRoom = (() => {
       bind();
       if ($('np-mode')?.value === 'per_tool' && $('np-layer')) $('np-layer').readOnly = true;
     }
+
     function mark(el) {
       const row = el.closest('.pe-row');
       if (row) row.classList.toggle('is-set', el.value !== '');
@@ -275,6 +340,7 @@ window.PrintRoom = (() => {
       const r = $('pe-reset-all');
       if (r) r.disabled = !n;
     }
+
     function bind() {
       host.querySelectorAll('[data-tab]').forEach(
         b =>
@@ -285,15 +351,21 @@ window.PrintRoom = (() => {
             host.querySelector(`[data-tab="${tab}"]`)?.focus();
           })
       );
+
       host.querySelector('.pe-tabs').onkeydown = e => {
         if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
         const i = schema.tabs.indexOf(tab);
-        tab = schema.tabs[(i + (e.key === 'ArrowRight' ? 1 : schema.tabs.length - 1)) % schema.tabs.length];
+        tab =
+          schema.tabs[
+            (i + (e.key === 'ArrowRight' ? 1 : schema.tabs.length - 1)) % schema.tabs.length
+          ];
         query = '';
         render();
         host.querySelector(`[data-tab="${tab}"]`)?.focus();
       };
+
       const find = $('pe-find');
+
       find.oninput = () => {
         query = find.value;
         const at = find.selectionStart;
@@ -302,6 +374,7 @@ window.PrintRoom = (() => {
         again.focus();
         again.setSelectionRange(at, at);
       };
+
       host.querySelectorAll('[data-simple]').forEach(
         b =>
           (b.onclick = () => {
@@ -323,6 +396,7 @@ window.PrintRoom = (() => {
             }
           })
       );
+
       $('pe-reset-all').onclick = () => {
         kept = {};
         host.querySelectorAll('[data-option]').forEach(el => {
@@ -333,7 +407,9 @@ window.PrintRoom = (() => {
         });
       };
     }
+
     let kept = {};
+
     /* Values typed so far. Settings hidden by the current tab or filter are kept too. */
     function values(raw) {
       const out = { ...kept };
@@ -346,9 +422,11 @@ window.PrintRoom = (() => {
         if (el.readOnly && !raw) return;
         out[k] = el.value;
       });
+
       kept = { ...out };
       if (raw) return out;
       const typed = {};
+
       for (const [k, v] of Object.entries(out)) {
         const o = schema && schema.options.find(x => x.key === k);
         if (!o) continue;
@@ -360,8 +438,10 @@ window.PrintRoom = (() => {
               ? String(v).trim()
               : Number(v);
       }
+
       return typed;
     }
+
     function setValues(map, quiet) {
       if (!quiet) kept = {};
       Object.entries(map || {}).forEach(([k, v]) => {
@@ -374,6 +454,7 @@ window.PrintRoom = (() => {
         mark(el);
       });
     }
+
     return {
       ready,
       values: () => values(false),
@@ -387,17 +468,22 @@ window.PrintRoom = (() => {
       }
     };
   }
+
   let editProfile = async () => {};
+
   // The assistant's suggested settings land in the same fields the owner types in.
   let applySuggested = () => false;
+
   function profiles() {
     const advanced = document.createElement('details');
     advanced.className = 'log';
     advanced.innerHTML = '<summary>Exported preset files · advanced recovery</summary>';
     const old = $('ap-profile-form');
+
     old.before(advanced);
     advanced.append(old);
     const host = document.createElement('section');
+
     host.className = 'native-profile';
     const materialFields = [
       ['nozzle_temperature', 'Nozzle, °C', 170, 320],
@@ -409,6 +495,7 @@ window.PrintRoom = (() => {
       ['fan_min_speed', 'Minimum fan, %', 0, 100],
       ['fan_max_speed', 'Maximum fan, %', 0, 100]
     ];
+
     host.innerHTML = `<span class="eyebrow">INSTALLED PRESETS · PRIVATE WORKING COPIES</span><h3>Process profile</h3><p class="field-hint">Choose a starting preset. Blank values inherit that preset; numbers below are sent to the engine. Save your fitted tools first.</p><button class="btn" id="np-scan">Find installed U1 profiles</button><p id="np-status" role="status" aria-live="polite"></p>
     <form id="np-form" class="ap-form" hidden><label>Profile name<input id="np-name" required maxlength="60" placeholder="Everyday PLA · my U1"></label><label>Printer preset<select id="np-machine"></select></label><label>Starting process<select id="np-process"></select></label>
     <label>Layer heights<select id="np-mode"><option value="shared">Same height on every head</option><option value="per_tool">Mixed: each head’s height from Tools &amp; filaments</option></select></label><p id="np-coordination" class="field-hint" role="status"></p><div id="np-stack" hidden></div>
@@ -422,15 +509,19 @@ window.PrintRoom = (() => {
       preparedHeads = [],
       loadedPrinter = null;
     const editor = SettingsEditor($('np-settings'));
+
     applySuggested = map => {
       editor.setValues({ ...editor.values(), ...map });
       return !$('np-form').hidden;
     };
+
     const fill = (el, list) => {
       el.innerHTML = list.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
     };
+
     let profileStack = null,
       thick = { mode: 'fixed', tolerance: 80 };
+
     function coordination() {
       const separate = $('np-mode').value === 'per_tool';
       if ($('np-layer')) $('np-layer').readOnly = separate;
@@ -440,14 +531,22 @@ window.PrintRoom = (() => {
           'Every head prints the layer height under Quality & shells. The per-head heights in Tools & filaments are not used.';
         return;
       }
+
       if (!preparedHeads.length || !window.LayerStack) {
         $('np-coordination').textContent =
           'Save the four heads in Tools & filaments first; their layer heights are used here.';
         return;
       }
+
       const start = LayerStack.fromHeights(
-        preparedHeads.map(h => ({ toolhead: h.toolhead, nozzle: h.nozzle, color: h.color_hex, height: h.height }))
+        preparedHeads.map(h => ({
+          toolhead: h.toolhead,
+          nozzle: h.nozzle,
+          color: h.color_hex,
+          height: h.height
+        }))
       );
+
       profileStack = LayerStack.mount($('np-stack'), {
         heads: start.heads,
         base: start.base,
@@ -459,6 +558,7 @@ window.PrintRoom = (() => {
           thick = { mode: st.mode, tolerance: st.tolerance };
         }
       });
+
       editor.ready.then(() => {
         const l = $('np-layer');
         if (l) {
@@ -466,14 +566,17 @@ window.PrintRoom = (() => {
           l.closest('.pe-row')?.classList.add('is-set');
         }
       });
+
       $('np-coordination').textContent =
         'The base layer becomes the process layer height. Change a head’s multiple in Tools & filaments. The server checks the same rules again on save; inspect the sliced preview before printing.';
     }
+
     function processValues() {
       const p = entries.find(x => x.id === $('np-process').value);
       editor.setPreset(p?.options || {}, p?.name || '');
       coordination();
     }
+
     function materialValues(i) {
       const f = entries.find(x => x.id === $('np-filament-' + i).value);
       for (const el of document.querySelectorAll(`[data-material-head="${i}"]`)) {
@@ -481,10 +584,12 @@ window.PrintRoom = (() => {
         el.value = v == null ? '' : Number(Array.isArray(v) ? v[0] : v);
       }
     }
+
     const filter = () => {
       const m = entries.find(x => x.id === $('np-machine').value),
         allowed = x => !x.compatible_printers.length || x.compatible_printers.includes(m?.name),
         processes = entries.filter(x => x.type === 'process' && allowed(x));
+
       fill($('np-process'), processes);
       const standard = processes.find(p => p.name.includes('0.20') && p.name.includes('Standard'));
       if (standard) $('np-process').value = standard.id;
@@ -492,16 +597,22 @@ window.PrintRoom = (() => {
       const fs = entries.filter(
         x =>
           x.type === 'filament' &&
-          (allowed(x) || ($('np-variant').checked && x.compatible_printers.every(n => n.startsWith('Snapmaker U1 ('))))
+          (allowed(x) ||
+            ($('np-variant').checked &&
+              x.compatible_printers.every(n => n.startsWith('Snapmaker U1 ('))))
       );
+
       for (let i = 0; i < 4; i++) {
         fill(
           $('np-filament-' + i),
-          fs.filter(f => !preparedHeads[i] || String(f.material).toUpperCase() === preparedHeads[i].material)
+          fs.filter(
+            f => !preparedHeads[i] || String(f.material).toUpperCase() === preparedHeads[i].material
+          )
         );
         materialValues(i);
       }
     };
+
     $('np-filaments').innerHTML = [0, 1, 2, 3]
       .map(
         i =>
@@ -513,14 +624,21 @@ window.PrintRoom = (() => {
     $('np-variant').onchange = filter;
     $('np-process').onchange = processValues;
     $('np-mode').onchange = coordination;
+
     async function scan() {
       const printer = currentPrinter;
-      const [d, tools] = await Promise.all([getJSON('/api/slicer/catalog'), getJSON('/api/tools/assignments')]);
+      const [d, tools] = await Promise.all([
+        getJSON('/api/slicer/catalog'),
+        getJSON('/api/tools/assignments')
+      ]);
       if (printer !== currentPrinter) return false;
       const save = $('np-form').querySelector('.btn.primary');
+
       if (!d?.available) {
         $('np-status').textContent =
-          (d?.problem || d?.error || 'Turn on slicing, install a slicer and check it in Get ready to slice.') +
+          (d?.problem ||
+            d?.error ||
+            'Turn on slicing, install a slicer and check it in Get ready to slice.') +
           ' The settings below are shown for reference; saving a profile needs the engine’s presets.';
         $('np-form').hidden = false;
         $('np-form').classList.add('is-preview');
@@ -531,15 +649,19 @@ window.PrintRoom = (() => {
         editor.setPreset({}, '');
         return false;
       }
+
       $('np-form').classList.remove('is-preview');
       if (save) {
         save.disabled = false;
         save.textContent = 'Save a new profile';
       }
       loadedPrinter = printer;
-      preparedHeads = (tools?.heads || []).slice().sort((a, b) => a.toolhead.localeCompare(b.toolhead));
+      preparedHeads = (tools?.heads || [])
+        .slice()
+        .sort((a, b) => a.toolhead.localeCompare(b.toolhead));
       entries = d.presets;
       const machines = entries.filter(x => x.type === 'machine');
+
       fill($('np-machine'), machines);
       const nozzles = preparedHeads
           .map(h => h.nozzle)
@@ -549,10 +671,14 @@ window.PrintRoom = (() => {
       if (match) $('np-machine').value = match.id;
       filter();
       $('np-form').hidden = false;
-      $('np-status').textContent = 'Installed presets loaded. Review the effective values, then save as new.';
+      $('np-status').textContent =
+        'Installed presets loaded. Review the effective values, then save as new.';
+
       return true;
     }
+
     $('np-scan').onclick = scan;
+
     editProfile = async id => {
       const data = await getJSON('/api/slicer/settings'),
         profile = data?.profiles?.find(p => p.id === id);
@@ -565,6 +691,7 @@ window.PrintRoom = (() => {
           'This profile uses exported files. Recreate it from installed presets, or edit those exported files in the engine.';
         return;
       }
+
       if (!(await scan())) return;
       $('np-name').value = (profile.name + ' copy').slice(0, 60);
       $('np-machine').value = profile.preset_selection.machine;
@@ -579,14 +706,20 @@ window.PrintRoom = (() => {
       }
       editor.setValues(profile.options || {});
       for (const el of document.querySelectorAll('[data-material-head]')) {
-        const override = profile.material_options?.[Number(el.dataset.materialHead)]?.[el.dataset.materialOption];
+        const override =
+          profile.material_options?.[Number(el.dataset.materialHead)]?.[el.dataset.materialOption];
         if (override != null) el.value = override;
       }
+
       $('np-mode').value = profile.layer_mode || 'shared';
-      thick = { mode: profile.layer_plan?.thick_mode || 'fixed', tolerance: profile.layer_plan?.thick_tolerance ?? 80 };
+      thick = {
+        mode: profile.layer_plan?.thick_mode || 'fixed',
+        tolerance: profile.layer_plan?.thick_tolerance ?? 80
+      };
       coordination();
       $('np-status').textContent = 'Editing a copy. The previous profile stays available.';
     };
+
     $('np-form').onsubmit = async e => {
       e.preventDefault();
       if (loadedPrinter !== currentPrinter) {
@@ -618,6 +751,7 @@ window.PrintRoom = (() => {
       });
       if (printer !== currentPrinter) return;
       const saved = r.body?.profiles?.find(p => p.id === r.body.default_profile);
+
       $('np-status').textContent = r.ok
         ? 'Profile saved. ' +
           (saved?.layer_mode === 'per_tool'
@@ -633,8 +767,10 @@ window.PrintRoom = (() => {
       if (r.ok) window.dispatchEvent(new CustomEvent('dv-refresh'));
     };
   }
+
   mount();
   profiles();
+
   // The tools and their per-head layer heights show by themselves when Slicing is
   // open, instead of waiting behind a Load button. Load stays for reloading.
   function autoLoad() {
@@ -642,9 +778,18 @@ window.PrintRoom = (() => {
     const open = !$('tab-files').hidden && (part === 'slicing' || part === 'all');
     if (open && !busy && loadedFor !== currentPrinter && (demoOn || realOn)) load();
   }
+
   window.addEventListener('dv-tab', () => setTimeout(autoLoad, 0));
   window.addEventListener('dv-section', () => setTimeout(autoLoad, 0));
-  window.addEventListener('dv-state', () => { if (loadedFor && loadedFor !== currentPrinter) setTimeout(autoLoad, 0); });
+  window.addEventListener('dv-state', () => {
+    if (loadedFor && loadedFor !== currentPrinter) setTimeout(autoLoad, 0);
+  });
   setTimeout(autoLoad, 0);
-  return { load, rows, editProfile: (...args) => editProfile(...args), applySuggested: map => applySuggested(map) };
+
+  return {
+    load,
+    rows,
+    editProfile: (...args) => editProfile(...args),
+    applySuggested: map => applySuggested(map)
+  };
 })();

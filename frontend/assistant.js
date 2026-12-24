@@ -20,70 +20,180 @@
  */
 (function () {
   /* The rest of this closure lives in assistant-part1.js, assistant-part2.js (loaded before this file). */
-  const { aiState, deleteChat, demo, el, glow, pickPhoto, ready, shrink, threadId } = AssistantPart1;
-  const { addPlugin, applyProposal, build, decorate, demoPaint, demoSay, drawIdeas, goTo, openChat, openFile, openInSlicer, poll, refresh,
-    runPlan, send, showPart, stopPlan, toggle, wirePage } = AssistantPart2;
+  const { aiState, deleteChat, demo, el, glow, pickPhoto, ready, shrink, threadId } =
+    AssistantPart1;
+  const {
+    addPlugin,
+    applyProposal,
+    build,
+    decorate,
+    demoPaint,
+    demoSay,
+    drawIdeas,
+    goTo,
+    openChat,
+    openFile,
+    openInSlicer,
+    poll,
+    refresh,
+    runPlan,
+    send,
+    showPart,
+    stopPlan,
+    toggle,
+    wirePage
+  } = AssistantPart2;
 
-function wire() {
+  function wire() {
     el.body.addEventListener('click', e => {
-      const t = e.target.closest('[data-yes],[data-no],[data-always],[data-print],[data-file],[data-place],[data-apply],[data-say],[data-chat],[data-del],[data-retry],[data-parts],[data-slicer],[data-plan-run],[data-plan-stop],[data-plugin-add]');
+      const t = e.target.closest(
+        '[data-yes],[data-no],[data-always],[data-print],[data-file],[data-place],[data-apply],[data-say],[data-chat],[data-del],[data-retry],[data-parts],[data-slicer],[data-plan-run],[data-plan-stop],[data-plugin-add]'
+      );
       if (!t || !el.body.contains(t)) return;
       if (t.dataset.retry) {
-        t.parentElement.querySelectorAll('button').forEach(b => { b.disabled = true; });
+        t.parentElement.querySelectorAll('button').forEach(b => {
+          b.disabled = true;
+        });
         aiState.autoFrom = Math.min(aiState.autoFrom, aiState.seen);
-        postJSON(api('/api/assistant/retry'), { thread: threadId(), provider: t.dataset.retry }).then(res => {
-          if (!res.ok) { toast(res.body.error || 'That AI could not be asked', 'bad'); t.parentElement.querySelectorAll('button').forEach(b => { b.disabled = false; }); return; }
+        postJSON(api('/api/assistant/retry'), {
+          thread: threadId(),
+          provider: t.dataset.retry
+        }).then(res => {
+          if (!res.ok) {
+            toast(res.body.error || 'That AI could not be asked', 'bad');
+            t.parentElement.querySelectorAll('button').forEach(b => {
+              b.disabled = false;
+            });
+            return;
+          }
+
           refresh();
           poll();
         });
+
         return;
       }
-      if (t.dataset.chat) { openChat(t.dataset.chat); return; }
-      if (t.dataset.del) { deleteChat(t.dataset.del, t); return; }
-      if (t.dataset.print) { if (window.Workshop) Workshop.openConfirm(t.dataset.print, t); return; }
-      if (t.dataset.file) { openFile(t.dataset.file); return; }
-      if (t.dataset.slicer) { openInSlicer(t.dataset.slicer); return; }
-      if (t.dataset.parts) { showPart(t.dataset.parts); return; }
-      if (t.dataset.say) { send(t.dataset.say); return; }
-      if (t.dataset.place) { goTo(t.dataset.place, t.dataset.part); return; }
-      if (t.dataset.apply) { applyProposal(+t.dataset.apply); return; }
-      if (t.dataset.pluginAdd) { addPlugin(+t.dataset.pluginAdd); return; }
-      if (t.dataset.planRun) { runPlan(+t.dataset.planRun); return; }
-      if (t.dataset.planStop) { stopPlan(+t.dataset.planStop); return; }
-      const always = 'always' in t.dataset, yes = always || 'yes' in t.dataset, n = +(t.dataset.yes || t.dataset.no || t.dataset.always);
-      t.parentElement.querySelectorAll('button').forEach(b => { b.disabled = true; });
+
+      if (t.dataset.chat) {
+        openChat(t.dataset.chat);
+        return;
+      }
+      if (t.dataset.del) {
+        deleteChat(t.dataset.del, t);
+        return;
+      }
+      if (t.dataset.print) {
+        if (window.Workshop) Workshop.openConfirm(t.dataset.print, t);
+        return;
+      }
+      if (t.dataset.file) {
+        openFile(t.dataset.file);
+        return;
+      }
+      if (t.dataset.slicer) {
+        openInSlicer(t.dataset.slicer);
+        return;
+      }
+      if (t.dataset.parts) {
+        showPart(t.dataset.parts);
+        return;
+      }
+      if (t.dataset.say) {
+        send(t.dataset.say);
+        return;
+      }
+      if (t.dataset.place) {
+        goTo(t.dataset.place, t.dataset.part);
+        return;
+      }
+      if (t.dataset.apply) {
+        applyProposal(+t.dataset.apply);
+        return;
+      }
+      if (t.dataset.pluginAdd) {
+        addPlugin(+t.dataset.pluginAdd);
+        return;
+      }
+      if (t.dataset.planRun) {
+        runPlan(+t.dataset.planRun);
+        return;
+      }
+      if (t.dataset.planStop) {
+        stopPlan(+t.dataset.planStop);
+        return;
+      }
+      const always = 'always' in t.dataset,
+        yes = always || 'yes' in t.dataset,
+        n = +(t.dataset.yes || t.dataset.no || t.dataset.always);
+
+      t.parentElement.querySelectorAll('button').forEach(b => {
+        b.disabled = true;
+      });
       if (aiState.st.demo) return demoDecide(n, yes);
       aiState.autoFrom = Math.min(aiState.autoFrom, aiState.seen);
-      postJSON(api('/api/assistant/decide'), { thread: threadId(), n, approve: yes, always }).then(res => {
-        if (!res.ok) toast(res.body.error || 'That step could not be decided', 'bad');
-        if (always) refresh();
-        poll();
-      });
+      postJSON(api('/api/assistant/decide'), { thread: threadId(), n, approve: yes, always }).then(
+        res => {
+          if (!res.ok) toast(res.body.error || 'That step could not be decided', 'bad');
+          if (always) refresh();
+          poll();
+        }
+      );
     });
   }
-async function demoDecide(n, yes) {
+
+  async function demoDecide(n, yes) {
     const w = demo.wait;
     demo.wait = null;
     if (!w || w.m.n !== n) return;
-    if (yes) await w.run(); else { w.m.status = 'declined'; demoSay('Left as it is.'); }
+    if (yes) await w.run();
+    else {
+      w.m.status = 'declined';
+      demoSay('Left as it is.');
+    }
+
     demoPaint(false);
   }
 
   /* ---- start ------------------------------------------------------------ */
 
-document.addEventListener('DOMContentLoaded', () => {
-    build(); wire(); wirePage();
-    window.addEventListener('dv-tab', e => { if (e.detail && e.detail.tab === 'ai') refresh(); });
-    window.addEventListener('dv-state', e => { aiState.live = e.detail || {}; });
-    ['dv-tab', 'dv-section'].forEach(name => window.addEventListener(name, () => setTimeout(decorate, 0)));
+  document.addEventListener('DOMContentLoaded', () => {
+    build();
+    wire();
+    wirePage();
+    window.addEventListener('dv-tab', e => {
+      if (e.detail && e.detail.tab === 'ai') refresh();
+    });
+    window.addEventListener('dv-state', e => {
+      aiState.live = e.detail || {};
+    });
+    ['dv-tab', 'dv-section'].forEach(name =>
+      window.addEventListener(name, () => setTimeout(decorate, 0))
+    );
+
     // Warnings and refusals anywhere in the app become something the assistant can explain, while one is connected.
     const plain = window.toast;
-    if (typeof plain === 'function') window.toast = function (message, kind) {
-      if (ready() && (kind === 'bad' || kind === 'warn') && typeof message === 'string') { aiState.lastTrouble = message.slice(0, 400); if (aiState.open && el.body.dataset.view === 'chat') drawIdeas(); }
-      return plain.apply(this, arguments);
-    };
+
+    if (typeof plain === 'function')
+      window.toast = function (message, kind) {
+        if (ready() && (kind === 'bad' || kind === 'warn') && typeof message === 'string') {
+          aiState.lastTrouble = message.slice(0, 400);
+          if (aiState.open && el.body.dataset.view === 'chat') drawIdeas();
+        }
+        return plain.apply(this, arguments);
+      };
+
     setTimeout(refresh, 1200);
   });
 
-window.Assistant = { open: () => toggle(true), close: () => toggle(false), ask: send, refresh, glow, goTo, openFile, pickPhoto, shrink };
+  window.Assistant = {
+    open: () => toggle(true),
+    close: () => toggle(false),
+    ask: send,
+    refresh,
+    glow,
+    goTo,
+    openFile,
+    pickPhoto,
+    shrink
+  };
 })();

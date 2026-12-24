@@ -69,7 +69,8 @@ class PairingCodeAndTheDeviceLimit(unittest.TestCase):
 
     def test_a_refused_correct_code_still_works_after_unpairing(self):
         code = pairing.generate_code()["code"]
-        full = [{"id": f"device-{i}", "name": "x", "paired_at": ""} for i in range(pairing.MAX_DEVICES)]
+        full = [{"id": f"device-{i}", "name": "x", "paired_at": ""}
+                for i in range(pairing.MAX_DEVICES)]
         with mock.patch.object(pairing, "_load_devices", return_value=full):
             with self.assertRaises(ValueError):
                 pairing.redeem_code(code, "Phone")
@@ -127,12 +128,14 @@ class NoFalseStartWhenAPrinterFirstAnswers(unittest.TestCase):
 
     def test_a_print_already_running_when_the_printer_answers_is_not_started(self):
         live_feed._detect("u1-garage", {"state": "error", "never_connected": True})
-        events, _, _ = live_feed._detect("u1-garage", {"state": "printing", "current_file": "a.gcode"})
+        events, _, _ = live_feed._detect("u1-garage",
+                                         {"state": "printing", "current_file": "a.gcode"})
         self.assertEqual(events, [])
 
     def test_a_real_start_is_still_announced(self):
         live_feed._detect("u1-garage", {"state": "ready"})
-        events, _, _ = live_feed._detect("u1-garage", {"state": "printing", "current_file": "a.gcode"})
+        events, _, _ = live_feed._detect("u1-garage",
+                                         {"state": "printing", "current_file": "a.gcode"})
         self.assertEqual(events, ["started"])
 
 

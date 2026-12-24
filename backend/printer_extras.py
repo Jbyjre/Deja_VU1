@@ -53,7 +53,8 @@ def macros_from_config(config, listed):
     config = config if isinstance(config, dict) else {}
     sections = {}
     for key, body in config.items():
-        if isinstance(key, str) and key.lower().startswith("gcode_macro ") and isinstance(body, dict):
+        if (isinstance(key, str) and key.lower().startswith("gcode_macro ")
+                and isinstance(body, dict)):
             sections[key.split(" ", 1)[1].strip().upper()] = body
     out = []
     for name in listed:
@@ -95,8 +96,10 @@ def mesh_from_status(bed_mesh):
     probed = _matrix(bed_mesh.get("probed_matrix"))
     profiles = bed_mesh.get("profiles")
     names = sorted(str(n)[:40] for n in profiles) if isinstance(profiles, dict) else []
-    out = {"profile": bed_mesh.get("profile_name") or None, "profiles": names[:20],
-           "probed": probed, "mesh_min": _pair(bed_mesh.get("mesh_min")), "mesh_max": _pair(bed_mesh.get("mesh_max"))}
+    out = {
+        "profile": bed_mesh.get("profile_name") or None, "profiles": names[:20], "probed": probed,
+        "mesh_min": _pair(bed_mesh.get("mesh_min")), "mesh_max": _pair(bed_mesh.get("mesh_max"))
+    }
     if probed:
         flat = [v for row in probed for v in row]
         out["lowest"], out["highest"] = min(flat), max(flat)
@@ -137,7 +140,8 @@ def temperatures_from_store(store, keep=1200):
 def endstops_from(reply):
     """query_endstops/status -> [{name, triggered}] in a steady order."""
     reply = reply if isinstance(reply, dict) else {}
-    return [{"name": str(k)[:40], "triggered": str(v).upper() == "TRIGGERED"} for k, v in sorted(reply.items())][:16]
+    return [{"name": str(k)[:40], "triggered": str(v).upper() == "TRIGGERED"}
+            for k, v in sorted(reply.items())][:16]
 
 
 def help_from(reply, limit=400):
@@ -162,7 +166,9 @@ def feeding_from(variables, heads):
     out = []
     for i, head in enumerate(heads):
         if i < len(modules) and i < len(channels):
-            out.append({"head": head, "index": i, "module": str(modules[i])[:20], "channel": channels[i]})
+            out.append({
+                "head": head, "index": i, "module": str(modules[i])[:20], "channel": channels[i]
+            })
     return out
 
 
@@ -170,7 +176,9 @@ def help_names(reply, limit=3000):
     """gcode/help -> every listed command name, upper case and sorted: the Printer page shows a capped list, but a check for one
     command (the Slicer's calibration tests look for TUNING_TOWER) must see them all."""
     reply = reply if isinstance(reply, dict) else {}
-    return sorted({k.upper() for k in reply if isinstance(k, str) and re.match(r"^[A-Za-z0-9_]{1,64}$", k)})[:limit]
+    return sorted({
+        k.upper() for k in reply if isinstance(k, str) and re.match(r"^[A-Za-z0-9_]{1,64}$", k)
+    })[:limit]
 
 
 def files_from(listed, limit=40):
@@ -180,7 +188,8 @@ def files_from(listed, limit=40):
         if not isinstance(item, dict):
             continue
         path = str(item.get("path") or "")
-        if not path or not path.lower().endswith((".gcode", ".gco", ".g")) or ".." in path.split("/"):
+        if (not path or not path.lower().endswith((".gcode", ".gco", ".g"))
+                or ".." in path.split("/")):
             continue
         try:
             size, modified = int(item.get("size") or 0), float(item.get("modified") or 0)
@@ -203,8 +212,8 @@ def clean_path(path, kinds=GCODE_KINDS):
     characters, one of `kinds`. Returns it, or raises ValueError in words."""
     text = str(path or "").replace("\\", "/").strip().lstrip("/")
     parts = text.split("/")
-    if not text or any(not part or part == ".." or part == "." for part in parts) or len(text) > 250 \
-            or any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+    if (not text or any(not part or part == ".." or part == "." for part in parts) or len(text) > 250 \
+            or any(ord(ch) < 32 or ord(ch) == 127 for ch in text)):
         raise ValueError("Choose a file on the printer")
     if not text.lower().endswith(kinds):
         raise ValueError("Deja Vu1 handles G-code files on the printer (.gcode, .gco or .g)")
@@ -217,7 +226,10 @@ def file_rows(listed, printing=None, limit=MAX_FILE_ROWS):
     rows = []
     for row in files_from(listed, limit):
         folder, _, name = row["path"].rpartition("/")
-        rows.append({**row, "name": name, "folder": folder, "printing": bool(printing) and row["path"] == printing})
+        rows.append({
+            **row, "name": name, "folder": folder, "printing": bool(printing)
+            and row["path"] == printing
+        })
     return rows
 
 
@@ -225,7 +237,8 @@ def download_name(path):
     """The name a downloaded file is saved under: the file's own name with anything a header or a file system could trip on (quotes, accents, other
     alphabets) turned into an underscore."""
     name = str(path or "").replace("\\", "/").rpartition("/")[2]
-    safe = "".join(ch if (ch.isascii() and (ch.isalnum() or ch in "._-() ")) else "_" for ch in name).strip(". ")
+    safe = "".join(ch if (ch.isascii() and (ch.isalnum() or ch in "._-() ")) else "_"
+                   for ch in name).strip(". ")
     return safe[:120] or "file.gcode"
 
 
@@ -261,7 +274,8 @@ def thumbnail_path(path, metadata):
             continue
         rel = item["relative_path"].replace("\\", "/").strip()
         parts = rel.split("/")
-        if not rel or rel.startswith("/") or any(p in ("", ".", "..") for p in parts) or not rel.lower().endswith(PICTURE_KINDS):
+        if (not rel or rel.startswith("/") or any(p in ("", ".", "..") for p in parts)
+                or not rel.lower().endswith(PICTURE_KINDS)):
             continue
         try:
             width = int(item.get("width") or 0)
@@ -281,9 +295,11 @@ def job_queue_from(reply):
     jobs = []
     for job in reply.get("queued_jobs") or []:
         if isinstance(job, dict) and job.get("filename"):
-            jobs.append({"filename": str(job["filename"])[:200], "job_id": str(job.get("job_id") or "")[:40],
-                         "time_in_queue": job.get("time_in_queue") if isinstance(job.get("time_in_queue"), (int, float))
-                         else None})
+            jobs.append({
+                "filename": str(job["filename"])[:200], "job_id": str(job.get("job_id") or "")[:40],
+                "time_in_queue": job.get("time_in_queue") if isinstance(
+                    job.get("time_in_queue"), (int, float)) else None
+            })
     state = reply.get("queue_state")
     return {"queue_state": str(state)[:20] if state else None, "queued_jobs": jobs[:50]}
 
@@ -293,9 +309,11 @@ def job_queue_from(reply):
 # ---------------------------------------------------------------------------
 
 DEMO_MACRO_TEXT = {
-    "PREHEAT_PLA": {"description": "Warm the active head and the bed for PLA",
-                    "gcode": "{% set t = params.TOOL|default(0)|int %}\nM104 T{t} S{params.NOZZLE|default(210)}\n"
-                             "M140 S{params.BED|default(60)}"},
+    "PREHEAT_PLA": {
+        "description": "Warm the active head and the bed for PLA",
+        "gcode": "{% set t = params.TOOL|default(0)|int %}\nM104 T{t} "
+                 "S{params.NOZZLE|default(210)}\nM140 S{params.BED|default(60)}",
+    },
     "CLEAN_NOZZLE": {"gcode": "{% set n = params.WIPES|default(3)|int %}\nG28"},
     "LIGHT_ON": {"gcode": "SET_LED LED=cavity_led WHITE={params.LEVEL|default(1)}"},
     "LIGHT_OFF": {"gcode": "SET_LED LED=cavity_led WHITE=0"},
@@ -316,12 +334,19 @@ def demo_mesh(profile, run=0):
     run = max(0, int(run or 0))
     lean = 1 + 0.18 * run
     bump_x, bump_y = (2 * run) % size, (3 * run + 1) % size
-    probed = [[round(0.06 * math.cos(math.pi * (x - 3) / 6) * math.cos(math.pi * (y - 3) / 6) - 0.03
-                     + 0.012 * (x - 3) * lean - 0.008 * (y - 3) * lean
-                     + (0.025 * math.exp(-((x - bump_x) ** 2 + (y - bump_y) ** 2) / 2.0) if run else 0.0), 4)
-               for x in range(size)] for y in range(size)]
-    out = mesh_from_status({"profile_name": profile or "", "probed_matrix": probed if profile else None,
-                            "mesh_min": [3, 3], "mesh_max": [267, 267], "profiles": {"default": {}}})
+    probed = [[
+        round(
+            0.06 * math.cos(math.pi * (x - 3) / 6) * math.cos(math.pi *
+                                                              (y - 3) / 6) - 0.03 + 0.012 *
+            (x - 3) * lean - 0.008 * (y - 3) * lean +
+            (0.025 * math.exp(-((x - bump_x)**2 + (y - bump_y)**2) / 2.0) if run else 0.0), 4)
+        for x in range(size)
+    ]
+              for y in range(size)]
+    out = mesh_from_status({
+        "profile_name": profile or "", "probed_matrix": probed if profile else None,
+        "mesh_min": [3, 3], "mesh_max": [267, 267], "profiles": {"default": {}}
+    })
     out["demo"] = True
     return out
 

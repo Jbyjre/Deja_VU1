@@ -13,13 +13,18 @@ import finish_print
 import mock_moonraker
 import sample_files
 
-MAX_TEXT = 256 * 1024 * 1024        # read from a printer into memory; the library itself takes 64 MB a file
+# read from a printer into memory; the library itself takes 64 MB a file
+MAX_TEXT = 256 * 1024 * 1024
 _lock = threading.Lock()
 _last = {}                          # {"key": ..., "info": scan}: the file someone is looking at
 
 
 def _from_printer(printer_id, name):
-    with mock_moonraker.use_printer(printer_id), mock_moonraker.stream_gcode(name) as (status, headers, chunks):
+    with mock_moonraker.use_printer(printer_id), mock_moonraker.stream_gcode(name) as (
+        status,
+        headers,
+        chunks,
+    ):
         if status >= 400:
             raise ValueError(f"The printer does not have {name} any more")
         parts, size = [], 0
@@ -39,7 +44,10 @@ def text_of(name, printer_id, prefer_printer=False):
     if not isinstance(name, str) or not name:
         raise ValueError("Pick a sliced file")
     if name.lower().endswith(".3mf"):
-        raise ValueError("This is a project file. Slice it first: only a sliced file (.gcode) can be cut at a layer")
+        raise ValueError(
+            "This is a project file. Slice it first: only a sliced file (.gcode) can be cut at a "
+            "layer"
+        )
     in_library = file_library.kind_of(name) == "gcode" and file_library.exists(name)
     if mock_moonraker.is_real(printer_id) and (prefer_printer or not in_library):
         try:
@@ -49,7 +57,8 @@ def text_of(name, printer_id, prefer_printer=False):
                 raise ValueError(f"The file could not be read: {exc}") from exc
     if in_library:
         return file_library.read_text(name), "library"
-    if name.lower().endswith(".gcode") and (name in sample_files.SAMPLES or name in sample_files.LEGACY):
+    if (name.lower().endswith(".gcode")
+            and (name in sample_files.SAMPLES or name in sample_files.LEGACY)):
         return sample_files.build(name).decode("utf-8"), "sample"
     raise ValueError(f"{name} is not in Files or on this printer any more")
 
@@ -67,7 +76,8 @@ def offer(name, printer_id, prefer_printer=False):
             _last.update(key=key, info=info)
     heads = sorted(info["used"])
     can_from = None
-    for n in range(2, len(info["layers"]) + 1):         # a layer that cannot be moved rules out itself and the ones below
+    # a layer that cannot be moved rules out itself and the ones below
+    for n in range(2, len(info["layers"]) + 1):
         try:
             finish_print.plan(info, n)
         except ValueError:
@@ -80,11 +90,15 @@ def offer(name, printer_id, prefer_printer=False):
             finish_print.plan(info, max(2, len(info["layers"])))
         except ValueError as exc:
             reason = str(exc)
-    rows = [[row["z"], row["height"], row["minutes"], [round(row["before"].get(h, 0.0) / 1000, 2) for h in heads], row["area"]]
-            for row in info["layers"]]
-    return {"name": name, "source": source, "reason": reason, "heads": [f"T{h}" for h in heads], "layers": rows,
-            "metres": [round(max(0.0, info["used"][h]) / 1000, 2) for h in heads], "from": can_from,
-            "small_cm2": finish_print.MIN_FOOTPRINT_CM2}
+    rows = [[
+        row["z"], row["height"], row["minutes"],
+        [round(row["before"].get(h, 0.0) / 1000, 2) for h in heads], row["area"]
+    ] for row in info["layers"]]
+    return {
+        "name": name, "source": source, "reason": reason, "heads": [f"T{h}" for h in heads],
+        "layers": rows, "metres": [round(max(0.0, info["used"][h]) / 1000, 2) for h in heads
+                                   ], "from": can_from, "small_cm2": finish_print.MIN_FOOTPRINT_CM2
+    }
 
 
 def make(name, printer_id, layer=None, height=None, prefer_printer=False):
@@ -100,8 +114,13 @@ def make(name, printer_id, layer=None, height=None, prefer_printer=False):
     out, plan, found = finish_print.make(text, layer, name)
     base = name.rsplit("/", 1)[-1]
     new = file_library.free_name(finish_print.new_name(base, layer))
-    file_library.save(new, out.encode("utf-8"), origin="finish",
-                      note=f"The rest of {base[:80]}, from layer {layer}. Glue it to the part you have.")
-    return {"name": new, "layer": layer, "layers": plan["layers"], "good_height": plan["good_height"], "height": plan["height"],
-            "minutes": plan["minutes"], "minutes_all": plan["minutes_all"], "small": plan["small"],
-            "check": found["preflight"]["verdict"]}
+    file_library.save(
+        new,
+        out.encode("utf-8"),
+        origin="finish",
+        note=f"The rest of {base[:80]}, from layer {layer}. Glue it to the part you have.")
+    return {
+        "name": new, "layer": layer, "layers": plan["layers"], "good_height": plan["good_height"],
+        "height": plan["height"], "minutes": plan["minutes"], "minutes_all": plan["minutes_all"],
+        "small": plan["small"], "check": found["preflight"]["verdict"]
+    }

@@ -88,7 +88,8 @@ def _heads(state, job, printer_id):
         for head in tool_setup.get(printer_id).get("heads") or []:
             spool = by_id.get(head.get("spool_id"))
             if spool:
-                spools[head["toolhead"]] = " ".join(str(spool.get(k) or "") for k in ("brand", "material", "color_name")).strip()
+                spools[head["toolhead"]] = " ".join(
+                    str(spool.get(k) or "") for k in ("brand", "material", "color_name")).strip()
     except Exception:
         pass
     toolheads = state.get("toolheads") or {}
@@ -98,17 +99,25 @@ def _heads(state, job, printer_id):
         if not head:
             continue
         loaded = toolheads.get(head) or {}
-        out.append({"toolhead": head,
-                    "colour": loaded.get("filament_color_hex") or req.get("expected_color_hex"),
-                    "colour_name": loaded.get("filament_color_name") or req.get("expected_color_name"),
-                    "material": loaded.get("filament_material") or req.get("expected_material"),
-                    "grams_in_file": _num(req.get("grams")),
-                    "spool": spools.get(head)})
+        out.append(
+            {
+                "toolhead": head,
+                "colour": loaded.get("filament_color_hex") or req.get("expected_color_hex"),
+                "colour_name": loaded.get("filament_color_name") or req.get("expected_color_name"),
+                "material": loaded.get("filament_material") or req.get("expected_material"),
+                "grams_in_file": _num(req.get("grams")),
+                "spool": spools.get(head),
+            }
+        )
     if not out and not used and state.get("active_toolhead"):
         head = state["active_toolhead"]
         loaded = toolheads.get(head) or {}
-        out.append({"toolhead": head, "colour": loaded.get("filament_color_hex"), "colour_name": loaded.get("filament_color_name"),
-                    "material": loaded.get("filament_material"), "grams_in_file": None, "spool": spools.get(head)})
+        out.append({
+            "toolhead": head, "colour": loaded.get("filament_color_hex"),
+            "colour_name": loaded.get("filament_color_name"),
+            "material": loaded.get("filament_material"), "grams_in_file": None,
+            "spool": spools.get(head)
+        })
     return out
 
 
@@ -116,12 +125,24 @@ def started(printer_id, printer_name, state, job, demo):
     """A print began: open its entry. Returns the entry. A print already open on this printer is closed as ended unknown."""
     filename = state.get("current_file") or (job or {}).get("filename") or "(unknown file)"
     entry = {
-        "id": uuid.uuid4().hex[:12], "printer": printer_id, "printer_name": printer_name, "file": filename,
-        "status": "running", "demo": bool(demo), "started_at": _now(), "ended_at": None,
+        "id": uuid.uuid4().hex[:12],
+        "printer": printer_id,
+        "printer_name": printer_name,
+        "file": filename,
+        "status": "running",
+        "demo": bool(demo),
+        "started_at": _now(),
+        "ended_at": None,
         "estimated_hours": _num((job or {}).get("total_hours")),
-        "real_hours": None, "grams": None, "grams_in_file": _num((job or {}).get("filament_grams")),
-        "material": (job or {}).get("material"), "heads": _heads(state, job, printer_id),
-        "cost": None, "timelapse": None, "picture": None, "note": "",
+        "real_hours": None,
+        "grams": None,
+        "grams_in_file": _num((job or {}).get("filament_grams")),
+        "material": (job or {}).get("material"),
+        "heads": _heads(state, job, printer_id),
+        "cost": None,
+        "timelapse": None,
+        "picture": None,
+        "note": "",
     }
     with _lock:
         data = _load()
@@ -144,20 +165,28 @@ def ended(printer_id, how, state, job=None, cost=None, timelapse_session=None, d
     job = job or {}
     with _lock:
         data = _load()
-        entry = next((e for e in reversed(data["prints"]) if e.get("printer") == printer_id and e.get("status") == "running"), None)
+        entry = next((e for e in reversed(data["prints"])
+                      if e.get("printer") == printer_id and e.get("status") == "running"), None)
         if entry is None:
-            entry = {"id": uuid.uuid4().hex[:12], "printer": printer_id, "printer_name": state.get("printer_name"),
-                     "file": job.get("filename") or state.get("current_file") or "(unknown file)", "demo": bool(demo),
-                     "started_at": job.get("start_time"), "estimated_hours": None, "grams_in_file": None,
-                     "material": job.get("filament_type"), "heads": [], "picture": None, "note": "",
-                     "joined_late": True}
+            entry = {
+                "id": uuid.uuid4().hex[:12], "printer": printer_id,
+                "printer_name": state.get("printer_name"), "file": job.get("filename")
+                or state.get("current_file") or "(unknown file)", "demo": bool(demo),
+                "started_at": job.get("start_time"), "estimated_hours": None, "grams_in_file": None,
+                "material": job.get("filament_type"), "heads": [], "picture": None, "note": "",
+                "joined_late": True
+            }
             data["prints"].append(entry)
         real = _num(job.get("print_duration_hours"))
         if real is None and _num(state.get("print_duration_hours")) is not None:
             real = _num(state.get("print_duration_hours"))
         if real is None and entry.get("started_at"):
             try:
-                real = round((datetime.now() - datetime.fromisoformat(entry["started_at"])).total_seconds() / 3600.0, 4)
+                real = round(
+                    (datetime.now() - datetime.fromisoformat(entry["started_at"])).total_seconds()
+                    / 3600.0,
+                    4,
+                )
             except ValueError:
                 real = None
         grams = _num(job.get("filament_used_grams"))
@@ -213,7 +242,8 @@ def add_watch_note(printer_id, why, verdict, layer=None):
         return
     with _lock:
         data = _load()
-        entry = next((e for e in reversed(data["prints"]) if e.get("printer") == printer_id and e.get("status") == "running"), None)
+        entry = next((e for e in reversed(data["prints"])
+                      if e.get("printer") == printer_id and e.get("status") == "running"), None)
         if entry is None:
             return
         notes = entry.setdefault("watch", [])
@@ -235,12 +265,15 @@ def set_timelapse(entry_id, session):
 
 def running_entry(printer_id):
     with _lock:
-        return next((dict(e) for e in reversed(_load()["prints"]) if e.get("printer") == printer_id and e.get("status") == "running"), None)
+        return next((dict(e)
+                     for e in reversed(_load()["prints"])
+                     if e.get("printer") == printer_id and e.get("status") == "running"), None)
 
 
 def keep_picture(entry_id, data, content_type):
     """The camera picture from the end of a print. A JPEG from a real camera, or the demo's drawn SVG."""
-    kind = "svg" if "svg" in (content_type or "") else "jpg" if "jpeg" in (content_type or "") else None
+    kind = ("svg"
+            if "svg" in (content_type or "") else "jpg" if "jpeg" in (content_type or "") else None)
     if not kind or not data:
         return False
     os.makedirs(_PICTURES, exist_ok=True)
@@ -323,7 +356,10 @@ def _prune(data):
     before = list(data["prints"])
     if keep_days:
         cut = (datetime.now() - timedelta(days=keep_days)).isoformat(timespec="seconds")
-        data["prints"] = [e for e in data["prints"] if e.get("status") == "running" or (e.get("ended_at") or e.get("started_at") or "") >= cut]
+        data["prints"] = [
+            e for e in data["prints"] if e.get("status") == "running" or (
+                e.get("ended_at") or e.get("started_at") or "") >= cut
+        ]
     data["prints"] = data["prints"][-MAX_ENTRIES:]
     kept = {e.get("id") for e in data["prints"]}
     gone = [e for e in before if e.get("id") not in kept]
@@ -339,27 +375,38 @@ def _prune(data):
 
 def _from_printer(job, printer_id, printer_name, demo):
     """One of the printer's own history entries, in the record's shape."""
-    status = {"completed": "finished", "cancelled": "cancelled", "error": "failed", "klippy_shutdown": "failed",
-              "klippy_disconnect": "failed", "server_exit": "failed", "interrupted": "failed"}.get(job.get("status"), "unknown")
-    return {"id": "printer-" + re.sub(r"[^A-Za-z0-9_-]", "", str(job.get("job_id") or ""))[:40], "printer": printer_id,
-            "printer_name": printer_name, "file": job.get("filename") or "(unknown file)", "status": status, "demo": bool(demo),
-            "started_at": job.get("start_time"), "ended_at": job.get("end_time"), "estimated_hours": None,
-            "real_hours": _num(job.get("print_duration_hours")), "grams": _num(job.get("filament_used_grams")),
-            "grams_estimated": bool(job.get("filament_grams_estimated")), "material": job.get("filament_type"),
-            "heads": [{"toolhead": t, "colour": job.get("filament_color_hex") if len(job.get("toolheads_used") or []) == 1 else None,
-                       "colour_name": None, "material": job.get("filament_type"), "grams_in_file": None, "spool": None}
-                      for t in job.get("toolheads_used") or []],
-            "cost": None, "timelapse": None, "picture": None, "note": "", "from_printer": True}
+    status = {
+        "completed": "finished", "cancelled": "cancelled", "error": "failed",
+        "klippy_shutdown": "failed", "klippy_disconnect": "failed", "server_exit": "failed",
+        "interrupted": "failed"
+    }.get(job.get("status"), "unknown")
+    return {
+        "id": "printer-" + re.sub(r"[^A-Za-z0-9_-]", "", str(job.get("job_id") or ""))[:40],
+        "printer": printer_id, "printer_name": printer_name, "file": job.get("filename")
+        or "(unknown file)", "status": status, "demo": bool(demo),
+        "started_at": job.get("start_time"), "ended_at": job.get("end_time"),
+        "estimated_hours": None, "real_hours": _num(job.get("print_duration_hours")),
+        "grams": _num(job.get("filament_used_grams")), "grams_estimated": bool(
+            job.get("filament_grams_estimated")), "material": job.get("filament_type"), "heads": [{
+                "toolhead": t, "colour": job.get("filament_color_hex") if len(
+                    job.get("toolheads_used") or []) == 1 else None, "colour_name": None,
+                "material": job.get("filament_type"), "grams_in_file": None, "spool": None
+            } for t in job.get("toolheads_used") or []], "cost": None, "timelapse": None,
+        "picture": None, "note": "", "from_printer": True
+    }
 
 
 def _stamp(text):
     try:
-        return datetime.fromisoformat(str(text).replace("Z", "+00:00")).replace(tzinfo=None).timestamp()
+        return datetime.fromisoformat(str(text).replace("Z",
+                                                        "+00:00")).replace(tzinfo=None).timestamp()
     except (TypeError, ValueError):
         return None
 
 
-def listing(demo=False, query=None, printer_history=None, printer_id=None, printer_name=None, status=None):
+def listing(
+    demo=False, query=None, printer_history=None, printer_id=None, printer_name=None, status=None
+):
     """
     Newest first. Our own entries (real ones outside demo mode, demo ones in it), and the printer's own history entries that are
     not already one of ours. `query` matches words in the file, printer, material, status and note.
@@ -376,8 +423,9 @@ def listing(demo=False, query=None, printer_history=None, printer_id=None, print
         end = _stamp(job.get("end_time"))
         if cut and end and end < cut:
             continue
-        same = any(e.get("file") == job.get("filename") and end and _stamp(e.get("ended_at")) is not None
-                   and abs(_stamp(e.get("ended_at")) - end) < SAME_PRINT_SECONDS for e in own)
+        same = any(
+            e.get("file") == job.get("filename") and end and _stamp(e.get("ended_at")) is not None
+            and abs(_stamp(e.get("ended_at")) - end) < SAME_PRINT_SECONDS for e in own)
         if not same:
             rows.append(_from_printer(job, printer_id, printer_name, demo))
     if status:
@@ -386,10 +434,15 @@ def listing(demo=False, query=None, printer_history=None, printer_id=None, print
         words = str(query).lower().split()
 
         def text(e):
-            return " ".join(str(e.get(k) or "") for k in ("file", "printer_name", "material", "status", "note")).lower()
+            return " ".join(
+                str(e.get(k) or "")
+                for k in ("file", "printer_name", "material", "status", "note")).lower()
         rows = [e for e in rows if all(w in text(e) for w in words)]
     rows.sort(key=lambda e: _stamp(e.get("started_at") or e.get("ended_at")) or 0, reverse=True)
-    return {"prints": _with_files(rows), "settings": {"keep_days": keep_days}, "keep_choices": list(KEEP_CHOICES)}
+    return {
+        "prints": _with_files(rows), "settings": {"keep_days": keep_days},
+        "keep_choices": list(KEEP_CHOICES)
+    }
 
 
 def seen_printing(printer_id, printer_name, state, job, demo):
@@ -399,12 +452,17 @@ def seen_printing(printer_id, printer_name, state, job, demo):
     """
     if (state or {}).get("state") not in ("printing", "paused"):
         return None
-    row = {"id": "now-" + str(printer_id), "printer": printer_id, "printer_name": printer_name,
-           "file": state.get("current_file") or (job or {}).get("filename") or "(unknown file)", "status": "running",
-           "demo": bool(demo), "started_at": None, "ended_at": None, "estimated_hours": _num((job or {}).get("total_hours")),
-           "real_hours": None, "grams": None, "grams_in_file": _num((job or {}).get("filament_grams")),
-           "material": (job or {}).get("material"), "heads": _heads(state, job, printer_id), "cost": None,
-           "timelapse": None, "picture": None, "note": "", "joined_late": True, "from_printer": True}
+    row = {
+        "id": "now-" + str(printer_id), "printer": printer_id, "printer_name": printer_name,
+        "file": state.get("current_file") or (job or {}).get("filename") or "(unknown file)",
+        "status": "running", "demo": bool(demo), "started_at": None, "ended_at": None,
+        "estimated_hours": _num(
+            (job
+             or {}).get("total_hours")), "real_hours": None, "grams": None, "grams_in_file": _num(
+                 (job or {}).get("filament_grams")), "material": (job or {}).get("material"),
+        "heads": _heads(state, job, printer_id), "cost": None, "timelapse": None, "picture": None,
+        "note": "", "joined_late": True, "from_printer": True
+    }
     return _with_files([row])[0]
 
 
@@ -429,7 +487,9 @@ def _with_files(rows):
 
 
 def get(entry_id, demo=False, printer_history=None, printer_id=None, printer_name=None):
-    for e in listing(demo, printer_history=printer_history, printer_id=printer_id, printer_name=printer_name)["prints"]:
+    for e in listing(
+        demo, printer_history=printer_history, printer_id=printer_id, printer_name=printer_name
+    )["prints"]:
         if e.get("id") == entry_id:
             return e
     raise ValueError("No such print in the record")

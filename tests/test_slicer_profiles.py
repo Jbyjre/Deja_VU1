@@ -22,13 +22,15 @@ class SystemPresetFolders(unittest.TestCase):
         self.data = self.root / 'AppData/Snapmaker_Orca'
 
     def fake_folders(self):
-        return patch('orca_import.data_folders', return_value=[('Snapmaker Orca', self.data, 'Snapmaker_Orca')])
+        return patch('orca_import.data_folders',
+                     return_value=[('Snapmaker Orca', self.data, 'Snapmaker_Orca')])
 
     def test_the_program_folder_wins_when_it_has_presets(self):
         (self.program.parent / 'resources/profiles/Snapmaker').mkdir(parents=True)
         (self.data / 'system/Snapmaker').mkdir(parents=True)
         with self.fake_folders():
-            self.assertEqual(profiles.roots(self.program), self.program.parent / 'resources/profiles')
+            self.assertEqual(profiles.roots(self.program),
+                             self.program.parent / 'resources/profiles')
 
     def test_the_data_folder_is_used_when_the_program_folder_has_none(self):
         (self.data / 'system/Snapmaker').mkdir(parents=True)
@@ -84,9 +86,9 @@ class InstalledProfiles(unittest.TestCase):
                 'compatible_printers': ['Snapmaker U1 (0.4 nozzle)'],
             },
         )
-        self.filament = self.write(
-            'filament', {'type': 'filament', 'name': 'PLA U1', 'instantiation': 'true', 'filament_type': ['PLA']}
-        )
+        self.filament = self.write('filament', {
+            'type': 'filament', 'name': 'PLA U1', 'instantiation': 'true', 'filament_type': ['PLA']
+        })
         p = patch.object(profiles, '_DATA_DIR', str(self.root / 'data'))
         p.start()
         self.addCleanup(p.stop)
@@ -110,10 +112,10 @@ class InstalledProfiles(unittest.TestCase):
         }
 
     def heads(self):
-        return [
-            {'toolhead': 'T' + str(i), 'nozzle': 0.4, 'height': 0.2, 'material': 'PLA', 'color_hex': '#123456'}
-            for i in range(4)
-        ]
+        return [{
+            'toolhead': 'T' + str(i), 'nozzle': 0.4, 'height': 0.2, 'material': 'PLA',
+            'color_hex': '#123456'
+        } for i in range(4)]
 
     def test_catalog_has_names_not_filesystem_paths(self):
         result = profiles.catalog(str(self.program))
@@ -134,11 +136,14 @@ class InstalledProfiles(unittest.TestCase):
             first = profiles.catalog(str(self.program))
             after_first = len(reads)
             self.assertGreater(after_first, 0)
-            first['presets'].clear()                       # a caller changing its copy changes nothing kept
+            # a caller changing its copy changes nothing kept
+            first['presets'].clear()
             again = profiles.catalog(str(self.program))
             self.assertEqual(len(reads), after_first)
             self.assertEqual(len(again['presets']), 3)
-            self.write('extra', {'type': 'filament', 'name': 'Extra', 'from': 'system', 'instantiation': 'false'})
+            self.write(
+                'extra',
+                {'type': 'filament', 'name': 'Extra', 'from': 'system', 'instantiation': 'false'})
             profiles.catalog(str(self.program))
             self.assertGreater(len(reads), after_first)
 
@@ -163,12 +168,14 @@ class InstalledProfiles(unittest.TestCase):
             profiles.prepare(str(self.program), self.body(), self.heads())
 
     def test_missing_parent_is_refused(self):
-        self.write('printer', {'type': 'machine', 'name': 'Snapmaker U1 (0.4 nozzle)', 'inherits': 'missing'})
+        self.write('printer',
+                   {'type': 'machine', 'name': 'Snapmaker U1 (0.4 nozzle)', 'inherits': 'missing'})
         with self.assertRaisesRegex(ValueError, 'parent'):
             profiles.prepare(str(self.program), self.body(), self.heads())
 
     def test_cycle_is_refused(self):
-        self.write('base', {'type': 'machine', 'name': 'base', 'inherits': 'Snapmaker U1 (0.4 nozzle)'})
+        self.write('base',
+                   {'type': 'machine', 'name': 'base', 'inherits': 'Snapmaker U1 (0.4 nozzle)'})
         with self.assertRaisesRegex(ValueError, 'circular'):
             profiles.prepare(str(self.program), self.body(), self.heads())
 
@@ -261,7 +268,8 @@ class InstalledProfiles(unittest.TestCase):
         for h in heads:
             h['height'] = 0.14
         heads[1]['height'] = 0.28
-        result = profiles.prepare(str(self.program), body, heads, {'per_tool_heights': True, 'thick_layer_modes': True})
+        result = profiles.prepare(str(self.program), body, heads,
+                                  {'per_tool_heights': True, 'thick_layer_modes': True})
         process = json.loads(Path(result['process']).read_text())
         self.assertEqual(process['extruder_layer_height_mode'], 'consistent')
         self.assertEqual(process['extruder_layer_height_tolerance'], '50%')
@@ -272,7 +280,8 @@ class InstalledProfiles(unittest.TestCase):
 
     def test_material_override_limits_and_originals(self):
         body = self.body()
-        body['material_options'] = [{'nozzle_temperature': 220, 'filament_flow_ratio': 0.98}, {}, {}, {}]
+        body['material_options'] = [{'nozzle_temperature': 220, 'filament_flow_ratio': 0.98}, {},
+                                    {}, {}]
         result = profiles.prepare(str(self.program), body, self.heads())
         material = json.loads(Path(result['filaments'][0]).read_text())
         self.assertEqual(material['nozzle_temperature'], ['220'])
@@ -298,11 +307,13 @@ class InstalledProfiles(unittest.TestCase):
         data = json.loads(self.filament.read_text())
         data['filament_flow_support'] = ['standard']
         self.filament.write_text(json.dumps(data))
-        result = profiles.prepare(str(self.program), self.body(), self.heads(), {'per_tool_heights': True})
+        result = profiles.prepare(str(self.program), self.body(), self.heads(),
+                                  {'per_tool_heights': True})
         material = json.loads(Path(result['filaments'][0]).read_text())
         self.assertEqual(material['filament_extruder_variant'], ['Direct Drive Standard'])
         self.assertNotIn('filament_flow_support', material)
-        self.assertEqual(json.loads(Path(result['process']).read_text())['nozzle_diameter'], ['0.4'] * 4)
+        self.assertEqual(
+            json.loads(Path(result['process']).read_text())['nozzle_diameter'], ['0.4'] * 4)
 
 
 class StockU1Settings(unittest.TestCase):
@@ -313,23 +324,29 @@ class StockU1Settings(unittest.TestCase):
     def rows(self):
         d = json.loads(self.FIXTURE.read_text(encoding='utf-8'))
         out = []
-        for kind, key in (('machine', 'machines'), ('process', 'processes'), ('filament', 'filaments')):
+        for kind, key in (('machine', 'machines'), ('process', 'processes'), ('filament',
+                                                                              'filaments')):
             for name, v in d[key].items():
                 kind_of = v.get('filament_type')
-                out.append({'id': name, 'name': name, 'type': kind, 'compatible_printers': v.get('compatible_printers') or [],
-                            'nozzles': v.get('nozzle_diameter'), 'layer_height': v.get('layer_height'),
-                            'material': kind_of[0] if isinstance(kind_of, list) else kind_of})
+                out.append({
+                    'id': name, 'name': name, 'type': kind,
+                    'compatible_printers': v.get('compatible_printers') or [],
+                    'nozzles': v.get('nozzle_diameter'), 'layer_height': v.get('layer_height'),
+                    'material': kind_of[0] if isinstance(kind_of, list) else kind_of
+                })
         return out
 
     def heads(self, nozzle=0.4, materials=('PLA', 'PETG', 'TPU', 'ASA')):
-        return [{'toolhead': f'T{i}', 'nozzle': nozzle, 'material': m} for i, m in enumerate(materials)]
+        return [{'toolhead': f'T{i}', 'nozzle': nozzle, 'material': m}
+                for i, m in enumerate(materials)]
 
     def test_the_stock_04_nozzle_presets_from_snapmakers_own_profiles(self):
         pick = profiles.stock_choice(self.rows(), self.heads())
         self.assertEqual(pick['names']['machine'], 'Snapmaker U1 (0.4 nozzle)')
         self.assertEqual(pick['names']['process'], '0.20mm Standard @Snapmaker U1 (0.4 nozzle)')
-        self.assertEqual(pick['names']['filaments'], ['Snapmaker PLA Basic @U1', 'Generic PETG', 'Generic TPU',
-                                                      'Generic ASA @U1 0.4 nozzle'])
+        self.assertEqual(pick['names']['filaments'], [
+            'Snapmaker PLA Basic @U1', 'Generic PETG', 'Generic TPU', 'Generic ASA @U1 0.4 nozzle'
+        ])
         self.assertEqual(pick['notes'], [])
 
     def test_other_nozzles_and_unknown_materials(self):
@@ -337,7 +354,9 @@ class StockU1Settings(unittest.TestCase):
         self.assertEqual(pick['names']['machine'], 'Snapmaker U1 (0.6 nozzle)')
         self.assertTrue(all(n.endswith('@U1 0.6 nozzle') for n in pick['names']['filaments']))
         with self.assertRaises(ValueError):
-            profiles.stock_choice(self.rows(), self.heads()[:3] + [{'toolhead': 'T3', 'nozzle': 0.6, 'material': 'PLA'}])
+            profiles.stock_choice(
+                self.rows(),
+                self.heads()[:3] + [{'toolhead': 'T3', 'nozzle': 0.6, 'material': 'PLA'}])
         rows = [r for r in self.rows() if not (r['type'] == 'filament' and r['material'] == 'TPU')]
         pick = profiles.stock_choice(rows, self.heads())
         self.assertIn('T2: no stock TPU preset fits', pick['notes'][0])
@@ -345,10 +364,16 @@ class StockU1Settings(unittest.TestCase):
 
 class StockMaterialsWithoutU1InTheirName(InstalledProfiles):
     def test_generic_materials_made_for_the_u1_are_listed(self):
-        self.write('generic', {'type': 'filament', 'name': 'Generic PLA', 'instantiation': 'true', 'filament_type': ['PLA'],
-                               'compatible_printers': ['Snapmaker U1 (0.4 nozzle)']})
-        self.write('other', {'type': 'filament', 'name': 'Generic PLA', 'instantiation': 'true', 'filament_type': ['PLA'],
-                             'compatible_printers': ['Another printer']})
+        self.write(
+            'generic', {
+                'type': 'filament', 'name': 'Generic PLA', 'instantiation': 'true',
+                'filament_type': ['PLA'], 'compatible_printers': ['Snapmaker U1 (0.4 nozzle)']
+            })
+        self.write(
+            'other', {
+                'type': 'filament', 'name': 'Generic PLA', 'instantiation': 'true',
+                'filament_type': ['PLA'], 'compatible_printers': ['Another printer']
+            })
         names = [r['name'] for r in profiles.catalog(str(self.program))['presets']]
         self.assertEqual(names.count('Generic PLA'), 1)
 
@@ -370,14 +395,34 @@ class StockProfileEndToEnd(unittest.TestCase):
         presets = root / 'resources/profiles/Snapmaker'
         presets.mkdir(parents=True)
         for name, d in {
-            'machine': {'type': 'machine', 'name': 'Snapmaker U1 (0.4 nozzle)', 'instantiation': 'true',
-                        'printer_model': 'Snapmaker U1', 'nozzle_diameter': ['0.4'] * 4},
-            'process': {'type': 'process', 'name': '0.20mm Standard @Snapmaker U1 (0.4 nozzle)', 'instantiation': 'true',
-                        'layer_height': '0.2', 'compatible_printers': ['Snapmaker U1 (0.4 nozzle)']},
-            'fine': {'type': 'process', 'name': '0.08mm Standard @Snapmaker U1 (0.4 nozzle)', 'instantiation': 'true',
-                     'layer_height': '0.08', 'compatible_printers': ['Snapmaker U1 (0.4 nozzle)']},
-            'pla': {'type': 'filament', 'name': 'Generic PLA', 'instantiation': 'true', 'filament_type': ['PLA'],
-                    'compatible_printers': ['Snapmaker U1 (0.4 nozzle)']},
+            'machine': {
+                'type': 'machine',
+                'name': 'Snapmaker U1 (0.4 nozzle)',
+                'instantiation': 'true',
+                'printer_model': 'Snapmaker U1',
+                'nozzle_diameter': ['0.4'] * 4,
+            },
+            'process': {
+                'type': 'process',
+                'name': '0.20mm Standard @Snapmaker U1 (0.4 nozzle)',
+                'instantiation': 'true',
+                'layer_height': '0.2',
+                'compatible_printers': ['Snapmaker U1 (0.4 nozzle)'],
+            },
+            'fine': {
+                'type': 'process',
+                'name': '0.08mm Standard @Snapmaker U1 (0.4 nozzle)',
+                'instantiation': 'true',
+                'layer_height': '0.08',
+                'compatible_printers': ['Snapmaker U1 (0.4 nozzle)'],
+            },
+            'pla': {
+                'type': 'filament',
+                'name': 'Generic PLA',
+                'instantiation': 'true',
+                'filament_type': ['PLA'],
+                'compatible_printers': ['Snapmaker U1 (0.4 nozzle)'],
+            },
         }.items():
             (presets / f'{name}.json').write_text(json.dumps(d))
         slicer_bridge.save_settings({'slicer_path': str(self.program)})
@@ -386,15 +431,19 @@ class StockProfileEndToEnd(unittest.TestCase):
     def test_one_press_makes_the_default_profile(self):
         with patch.object(self.tools, 'get', return_value={'heads': []}), \
                 patch.object(self.tools, 'save', side_effect=lambda body: self.__dict__.setdefault('heads', body['heads'])):
-            with self.assertRaises(ValueError):            # the stand-in heads are only recorded, not returned
+            # the stand-in heads are only recorded, not returned
+            with self.assertRaises(ValueError):
                 self.bridge.use_stock_profile()
         self.assertEqual([h['nozzle'] for h in self.heads], [0.4] * 4)
         self.assertEqual({h['material'] for h in self.heads}, {'PLA'})
-        heads = [{'toolhead': f'T{i}', 'nozzle': 0.4, 'height': 0.2, 'material': 'PLA', 'color_hex': '#112233', 'spool_id': ''}
-                 for i in range(4)]
+        heads = [{
+            'toolhead': f'T{i}', 'nozzle': 0.4, 'height': 0.2, 'material': 'PLA',
+            'color_hex': '#112233', 'spool_id': ''
+        } for i in range(4)]
         with patch.object(self.tools, 'get', return_value={'heads': heads}):
             out = self.bridge.use_stock_profile()
-        self.assertEqual(out['stock']['presets']['process'], '0.20mm Standard @Snapmaker U1 (0.4 nozzle)')
+        self.assertEqual(out['stock']['presets']['process'],
+                         '0.20mm Standard @Snapmaker U1 (0.4 nozzle)')
         self.assertEqual(out['stock']['presets']['filaments'], ['Generic PLA'] * 4)
         self.assertFalse(out['stock']['heads_made'])
         made = next(p for p in out['profiles'] if p['name'] == out['stock']['name'])

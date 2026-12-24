@@ -79,10 +79,16 @@ def _waves(cv, look):
             y0 = int(base_y + math.sin(x / cv.w * math.pi * (2 + band) + band) * cv.h * 0.05)
             for y in range(max(0, y0), cv.h, 1):
                 fade = min(1.0, (y - y0) / 40.0)
-                cv.fill(x, y, 2, 1, mix(cv.get(x, y) if hasattr(cv, "get") else top, glow, strength * 0.25 * fade))
+                cv.fill(
+                    x, y, 2, 1,
+                    mix(cv.get(x, y) if hasattr(cv, "get") else top, glow, strength * 0.25 * fade))
 
 
-DRAW = {"gradient": _base, "glow": _base, "grid": _grid, "dots": _dots, "stripes": _stripes, "waves": _base}   # no glow
+# no glow
+DRAW = {
+    "gradient": _base, "glow": _base, "grid": _grid, "dots": _dots, "stripes": _stripes,
+    "waves": _base
+}
 
 
 def paint(cv, look):
@@ -104,8 +110,8 @@ def paint_plain(cv, look):
 
 def current(cv, look):
     """(key, bytes) of the look's wall at this canvas size: what glass panels see behind them."""
-    key = (cv.w, cv.h, cv.order, look.get("wall"), look["wall_top"], look["wall_bottom"], look.get("glow"),
-           look.get("glow2"), look["accent"], look["muted"])
+    key = (cv.w, cv.h, cv.order, look.get("wall"), look["wall_top"], look["wall_bottom"],
+           look.get("glow"), look.get("glow2"), look["accent"], look["muted"])
     buf = _CACHE.get(key)
     if buf is None:
         tmp = Canvas(cv.w, cv.h, cv.order)
@@ -148,7 +154,8 @@ def ring(cv, cx, cy, r, thick, frac, track, fill):
 
 
 _ARCS = {}
-GAUGE_START, GAUGE_SWEEP = 0.625, 0.75     # a car-style dial: opens at the bottom, runs clockwise from lower left
+# a car-style dial: opens at the bottom, runs clockwise from lower left
+GAUGE_START, GAUGE_SWEEP = 0.625, 0.75
 
 
 def _arc_table(r, thick, start, sweep):

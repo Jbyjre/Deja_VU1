@@ -24,11 +24,13 @@ import re
 
 MAX_TEXT = 300
 MAX_ITEMS = 30
-MAX_ANNOUNCEMENTS = 10      # the printer's list holds 80 lines in all: a long feed must not push its problems out
+# the printer's list holds 80 lines in all: a long feed must not push its problems out
+MAX_ANNOUNCEMENTS = 10
 _LINK = re.compile(r"\[([^\]]{1,200})\]\([^)]{1,400}\)")
 _HTTPS = re.compile(r"^https://[^\s<>\"'\\]{1,400}$")
 _UNKNOWN = ("", "?", "unknown", "none", "null")
-THROTTLE_WORDS = ("Under-Voltage Detected", "Frequency Capped", "Currently Throttled", "Temperature Limit Active")
+THROTTLE_WORDS = ("Under-Voltage Detected", "Frequency Capped", "Currently Throttled",
+                  "Temperature Limit Active")
 POWER_STATES = ("on", "off", "init", "error")
 
 
@@ -84,7 +86,10 @@ def updates_available(status):
         behind = item.get("commits_behind")
         if isinstance(behind, list):
             if behind:
-                found.append({"name": name, "how": f"{len(behind)} new change{'' if len(behind) == 1 else 's'}"})
+                found.append({
+                    "name": name,
+                    "how": f"{len(behind)} new change{'' if len(behind) == 1 else 's'}"
+                })
             continue
         have, want = item.get("version"), item.get("remote_version")
         if _known(have) and _known(want) and have != want:
@@ -109,8 +114,11 @@ def update_progress(params):
     if not app or not message:
         return None
     done = row.get("complete") is True
-    return {"key": f"{app}:{plain(row.get('proc_id'), 20)}", "complete": done,
-            "text": f"Update of {app} ended. Its last line: {message}" if done else f"Updating {app}: {message}"}
+    return {
+        "key": f"{app}:{plain(row.get('proc_id'), 20)}", "complete": done,
+        "text": f"Update of {app} ended. Its last line: {message}"
+        if done else f"Updating {app}: {message}"
+    }
 
 
 def throttle(params):
@@ -156,7 +164,10 @@ def announcements(params):
             continue
         note = plain(entry.get("description"), 220)
         priority = "high" if entry.get("priority") == "high" else "normal"
-        rows.append({"key": key, "text": f"{title}: {note}" if note else title, "priority": priority, "link": https_link(entry.get("url"))})
+        rows.append({
+            "key": key, "text": f"{title}: {note}" if note else title, "priority": priority,
+            "link": https_link(entry.get("url"))
+        })
     return rows
 
 
@@ -176,5 +187,7 @@ def power(params):
     state = str(row.get("status") or "").lower()
     if not device or state not in POWER_STATES:
         return None
-    words = {"on": "is on", "off": "is off", "init": "is starting up", "error": "reported an error"}[state]
+    words = {
+        "on": "is on", "off": "is off", "init": "is starting up", "error": "reported an error"
+    }[state]
     return {"key": device, "state": state, "text": f"Power device {device} {words}."}

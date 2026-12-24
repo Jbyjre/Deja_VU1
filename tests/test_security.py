@@ -68,9 +68,13 @@ class Served(unittest.TestCase):
         self.addCleanup(pairing.reset)
         self.addCleanup(access_log.reset)
 
-    def call(self, path, body=None, host="localhost", cookie=None, headers=None, method=None, raw=None):
+    def call(
+        self, path, body=None, host="localhost", cookie=None, headers=None, method=None, raw=None
+    ):
         """(status, parsed JSON or text, reply headers). `host` "localhost" is this computer, anything else another device."""
-        head = {"Host": f"{host}:{self.port}", "User-Agent": PHONE if host != "localhost" else "test"}
+        head = {
+            "Host": f"{host}:{self.port}", "User-Agent": PHONE if host != "localhost" else "test"
+        }
         if cookie:
             head["Cookie"] = cookie
         data = raw
@@ -80,7 +84,10 @@ class Served(unittest.TestCase):
         head.update(headers or {})
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
         try:
-            conn.request(method or ("GET" if data is None and body is None else "POST"), path, body=data, headers=head)
+            conn.request(method or ("GET" if data is None and body is None else "POST"),
+                         path,
+                         body=data,
+                         headers=head)
             reply = conn.getresponse()
             payload = reply.read()
             try:
@@ -92,7 +99,9 @@ class Served(unittest.TestCase):
             conn.close()
 
     def pair(self, name="Phone", address=OTHER):
-        device = pairing.redeem_code(pairing.generate_code()["code"], name, address=address, agent=PHONE)
+        device = pairing.redeem_code(
+            pairing.generate_code()["code"], name, address=address, agent=PHONE
+        )
         return device, f"{pairing.COOKIE}={device['token']}"
 
     def wait_for(self, check, seconds=3.0):
@@ -110,7 +119,8 @@ class AccessChoices(Served):
         self.assertEqual(pairing.mode(), "anyone")
         self.assertEqual(self.call("/api/printer?demo=1", host=OTHER)[0], 200)
         import storage
-        storage.save_json(pairing._ACCESS_PATH, {"require_pairing": True})      # a file from before the choices existed
+        # a file from before the choices existed
+        storage.save_json(pairing._ACCESS_PATH, {"require_pairing": True})
         self.assertEqual((pairing.mode(), pairing.lock_enabled()), ("paired", True))
 
     def test_only_this_computer_refuses_every_other_device_even_a_paired_one(self):
@@ -118,13 +128,16 @@ class AccessChoices(Served):
         self.assertEqual(self.call("/api/pairing/mode", {"mode": "this_computer"})[0], 200)
         status, body, _ = self.call("/api/printer?demo=1", host=OTHER, cookie=cookie)
         self.assertEqual((status, body.get("this_computer_only")), (403, True))
-        self.assertEqual(self.call("/api/printer/control/pause?demo=1", {}, host=OTHER, cookie=cookie)[0], 403)
+        self.assertEqual(
+            self.call("/api/printer/control/pause?demo=1", {}, host=OTHER, cookie=cookie)[0], 403)
         self.assertEqual(self.call("/api/pairing/redeem", {"code": "000000"}, host=OTHER)[0], 403)
-        self.assertEqual(self.call("/api/printer?demo=1")[0], 200)                       # this computer
+        # this computer
+        self.assertEqual(self.call("/api/printer?demo=1")[0], 200)
         self.assertEqual(self.call("/api/printer?demo=1", host="127.0.0.1")[0], 200)
         # The pairing screen can still say why.
         status, body, _ = self.call("/api/pairing/status", host=OTHER)
-        self.assertEqual((status, body["mode"], body["this_computer"]), (200, "this_computer", False))
+        self.assertEqual((status, body["mode"], body["this_computer"]),
+                         (200, "this_computer", False))
 
     def test_only_this_computer_does_not_even_hand_over_the_page(self):
         self.call("/api/pairing/mode", {"mode": "this_computer"})
@@ -145,18 +158,24 @@ class AccessChoices(Served):
 
     def test_a_paired_device_may_tighten_but_never_loosen_or_shut_itself_out(self):
         _, cookie = self.pair()
-        self.assertEqual(self.call("/api/pairing/mode", {"mode": "paired"}, host=OTHER, cookie=cookie)[0], 200)
+        self.assertEqual(
+            self.call("/api/pairing/mode", {"mode": "paired"}, host=OTHER, cookie=cookie)[0], 200)
         # Letting every device in again, or making it this computer only, is for this computer.
-        self.assertEqual(self.call("/api/pairing/mode", {"mode": "anyone"}, host=OTHER, cookie=cookie)[0], 403)
-        self.assertEqual(self.call("/api/pairing/mode", {"mode": "this_computer"}, host=OTHER, cookie=cookie)[0], 403)
-        self.assertEqual(self.call("/api/pairing/lock", {"on": False}, host=OTHER, cookie=cookie)[0], 400)
+        self.assertEqual(
+            self.call("/api/pairing/mode", {"mode": "anyone"}, host=OTHER, cookie=cookie)[0], 403)
+        self.assertEqual(
+            self.call("/api/pairing/mode", {"mode": "this_computer"}, host=OTHER, cookie=cookie)[0],
+            403)
+        self.assertEqual(
+            self.call("/api/pairing/lock", {"on": False}, host=OTHER, cookie=cookie)[0], 400)
         self.assertEqual(pairing.mode(), "paired")
         self.assertEqual(self.call("/api/pairing/lock", {"on": False})[0], 200)
         self.assertEqual(pairing.mode(), "anyone")
 
     def test_an_unpaired_device_cannot_change_the_choice_or_the_program_that_slices(self):
         self.assertEqual(self.call("/api/pairing/mode", {"mode": "paired"}, host=OTHER)[0], 400)
-        self.assertEqual(self.call("/api/pairing/mode", {"mode": "this_computer"}, host=OTHER)[0], 403)
+        self.assertEqual(
+            self.call("/api/pairing/mode", {"mode": "this_computer"}, host=OTHER)[0], 403)
         self.assertEqual(pairing.mode(), "anyone")
         # A different slicer program is a program this computer will run, so only this computer picks it.
         import modules
@@ -164,14 +183,17 @@ class AccessChoices(Served):
         modules.set_enabled("auto_print", True)
         self.addCleanup(modules.reset_state)
         before = slicer_bridge.get_settings()["slicer_path"]
-        status, body, _ = self.call("/api/slicer/settings", {"slicer_path": "/opt/orca-slicer/bin/orca-slicer"}, host=OTHER)
+        status, body, _ = self.call("/api/slicer/settings",
+                                    {"slicer_path": "/opt/orca-slicer/bin/orca-slicer"},
+                                    host=OTHER)
         self.assertEqual(status, 403)
         self.assertIn("computer that runs Deja Vu1", body["error"])
         self.assertEqual(slicer_bridge.get_settings()["slicer_path"], before)
         # This computer is held back by nothing but the path's own checks (a name without "orca" is refused, so nothing is saved).
         self.assertEqual(self.call("/api/slicer/settings", {"slicer_path": "/bin/sh"})[0], 400)
         # The same path sent again changes nothing, so a form saved from a phone still works.
-        self.assertEqual(self.call("/api/slicer/settings", {"slicer_path": before}, host=OTHER)[0], 200)
+        self.assertEqual(
+            self.call("/api/slicer/settings", {"slicer_path": before}, host=OTHER)[0], 200)
 
     def test_a_choice_that_does_not_exist_is_refused_in_words(self):
         status, body, _ = self.call("/api/pairing/mode", {"mode": "nobody"})
@@ -182,7 +204,8 @@ class AccessChoices(Served):
         _, cookie = self.pair("One")
         self.pair("Two")
         self.call("/api/pairing/mode", {"mode": "paired"})
-        self.assertEqual(self.call("/api/pairing/devices/revoke-all", {}, host=OTHER, cookie=cookie)[0], 403)
+        self.assertEqual(
+            self.call("/api/pairing/devices/revoke-all", {}, host=OTHER, cookie=cookie)[0], 403)
         self.assertEqual(len(pairing.list_devices()), 2)
         status, body, _ = self.call("/api/pairing/devices/revoke-all", {})
         self.assertEqual((status, body["revoked"]), (200, 2))
@@ -191,7 +214,8 @@ class AccessChoices(Served):
     def test_stricter_choice_survives_the_old_switch(self):
         pairing.set_mode("this_computer")
         self.assertEqual(pairing.set_lock(True), True)
-        self.assertEqual(pairing.mode(), "this_computer")           # the old switch never loosens a stricter choice
+        # the old switch never loosens a stricter choice
+        self.assertEqual(pairing.mode(), "this_computer")
 
     def test_pairing_remembers_where_a_device_came_from_and_when_it_was_last_seen(self):
         device, cookie = self.pair("Kitchen tablet", address="192.168.1.33")
@@ -206,7 +230,9 @@ class AccessChoices(Served):
 
     def test_browser_names_are_short_and_never_keep_the_rest_of_the_agent_text(self):
         self.assertEqual(pairing.browser_name(PHONE), "Chrome on Android")
-        self.assertEqual(pairing.browser_name("Mozilla/5.0 (Windows NT 10.0) Chrome/126 Safari/537 Edg/126"), "Edge on Windows")
+        self.assertEqual(
+            pairing.browser_name("Mozilla/5.0 (Windows NT 10.0) Chrome/126 Safari/537 Edg/126"),
+            "Edge on Windows")
         self.assertEqual(pairing.browser_name("DejaVu1-sensor/1.0.1"), "Colour checker")
         self.assertIsNone(pairing.browser_name(""))
         self.assertNotIn("Pixel", pairing.browser_name(PHONE))
@@ -233,7 +259,8 @@ class AccessChoices(Served):
         pairing.set_mode("this_computer")
         with mock.patch.dict(app_part1.LISTENING, {"loopback_only": False}):
             status, body, _ = self.call("/api/security")
-        self.assertEqual((status, body["mode"], body["restart_needed"], body["listening"]), (200, "this_computer", True, "network"))
+        self.assertEqual((status, body["mode"], body["restart_needed"], body["listening"]),
+                         (200, "this_computer", True, "network"))
         self.assertEqual(body["addresses"], [])
         pairing.set_mode("anyone")
         with mock.patch.dict(app_part1.LISTENING, {"loopback_only": False}):
@@ -251,8 +278,9 @@ class AccessLog(Served):
         rows = self.wait_for(self.command_rows)
         row = rows[0]
         # The test's own connection comes from loopback; only its Host label says "another device".
-        self.assertEqual((row["route"], row["device"], row["address"], row["agent"]),
-                         ("/api/notifications/test", "Hallway tablet", "127.0.0.1", "Chrome on Android"))
+        self.assertEqual(
+            (row["route"], row["device"], row["address"], row["agent"]),
+            ("/api/notifications/test", "Hallway tablet", "127.0.0.1", "Chrome on Android"))
         self.assertIn(row["status"], (200, 400, 403, 409, 502))
 
     def test_this_computer_leaves_no_trace_and_routine_posts_are_not_commands(self):
@@ -265,7 +293,9 @@ class AccessLog(Served):
         self.call("/api/pairing/mode", {"mode": "paired"})
         self.call("/api/printer?demo=1", host=OTHER)
         self.call("/api/printer/control/pause", {}, host="printer.example.com")
-        self.call("/api/printer/control/pause", {}, host="localhost", headers={"Origin": "https://evil.example"})
+        self.call("/api/printer/control/pause", {},
+                  host="localhost",
+                  headers={"Origin": "https://evil.example"})
         rows = self.wait_for(lambda: len(access_log.recent()) >= 3 and access_log.recent())
         reasons = sorted(r["reason"] for r in rows if r["kind"] == "refused")
         self.assertEqual(reasons, ["not_paired", "other_site", "wrong_name"])
@@ -292,7 +322,8 @@ class AccessLog(Served):
             access_log.note("command", "/api/x", 200, OTHER)               # must not raise
         self.assertEqual(self.call("/api/printer?demo=1")[0], 200)
 
-    def test_the_security_page_lists_devices_log_and_headers_and_only_this_computer_clears_the_log(self):
+    def test_the_security_page_lists_devices_log_and_headers_and_only_this_computer_clears_the_log(
+            self):
         _, cookie = self.pair("Desk phone")
         access_log.note("refused", "/api/printer", 401, OTHER, reason="not_paired")
         status, body, _ = self.call("/api/security")
@@ -301,7 +332,8 @@ class AccessLog(Served):
         self.assertNotIn("key_hash", json.dumps(body))
         self.assertEqual(body["summary"]["refused"], 1)
         self.assertIn("script-src 'self'", body["headers"]["content_security_policy"])
-        self.assertEqual(self.call("/api/security/log/clear", {}, host=OTHER, cookie=cookie)[0], 403)
+        self.assertEqual(
+            self.call("/api/security/log/clear", {}, host=OTHER, cookie=cookie)[0], 403)
         self.assertEqual(self.call("/api/security/log/clear", {})[0], 200)
         self.assertEqual(access_log.recent(), [])
 
@@ -329,7 +361,8 @@ class PageHeaders(Served):
             self.assertEqual(reply.getheader("X-Content-Type-Options"), "nosniff", path)
             self.assertEqual(reply.getheader("X-Frame-Options"), "SAMEORIGIN", path)
             self.assertEqual(reply.getheader("Referrer-Policy"), "same-origin", path)
-            self.assertEqual(reply.getheader("Permissions-Policy"), security_headers.PERMISSIONS_POLICY, path)
+            self.assertEqual(reply.getheader("Permissions-Policy"),
+                             security_headers.PERMISSIONS_POLICY, path)
             self.assertIn("frame-ancestors", reply.getheader("Content-Security-Policy") or "", path)
 
     def test_a_page_may_run_scripts_only_from_its_own_files(self):
@@ -338,7 +371,11 @@ class PageHeaders(Served):
             self.assertEqual(d["default-src"], ["'self'"], path)
             self.assertEqual(d["script-src"][0], "'self'", path)
             for word in d["script-src"]:
-                self.assertNotIn(word, ("'unsafe-inline'", "'unsafe-eval'", "*", "http:", "https:", "data:"), path)
+                self.assertNotIn(
+                    word,
+                    ("'unsafe-inline'", "'unsafe-eval'", "*", "http:", "https:", "data:"),
+                    path,
+                )
             self.assertEqual(d["object-src"], ["'none'"], path)
             self.assertEqual(d["base-uri"], ["'self'"], path)
             self.assertEqual(d["form-action"], ["'self'"], path)
@@ -361,8 +398,10 @@ class PageHeaders(Served):
         for name in sorted(n for n in os.listdir(FRONTEND) if n.endswith(".html")):
             with open(os.path.join(FRONTEND, name), encoding="utf-8") as handle:
                 text = handle.read()
-            scripts = [b for a, b in re.findall(r"<script\b([^>]*)>(.*?)</script>", text, re.S | re.I)
-                       if "src=" not in a and "ld+json" not in a]
+            scripts = [
+                b for a, b in re.findall(r"<script\b([^>]*)>(.*?)</script>", text, re.S | re.I)
+                if "src=" not in a and "ld+json" not in a
+            ]
             if not scripts:
                 continue
             with_one.append(name)
@@ -376,7 +415,8 @@ class PageHeaders(Served):
         self.assertEqual(security_headers.inline_hashes(os.path.join(FRONTEND, "index.html")), ())
 
     def test_files_that_are_not_pages_keep_their_own_stricter_rule(self):
-        modules.set_enabled("tester", True)                    # Tester mode is off until someone opts in
+        # Tester mode is off until someone opts in
+        modules.set_enabled("tester", True)
         self.addCleanup(modules.reset_state)
         _, _, reply = self.call("/api/tester/report.html")
         policy = reply.getheader("Content-Security-Policy") or ""
@@ -386,7 +426,8 @@ class PageHeaders(Served):
     def test_the_policy_document_is_the_one_the_server_sends(self):
         shown = security_headers.describe()
         self.assertEqual(shown["permissions_policy"], security_headers.PERMISSIONS_POLICY)
-        self.assertEqual(shown["content_security_policy"], security_headers.page_policy("localhost:8000"))
+        self.assertEqual(shown["content_security_policy"],
+                         security_headers.page_policy("localhost:8000"))
 
     def test_the_powers_the_app_never_asks_for_are_off_and_the_ones_it_uses_stay_on(self):
         policy = security_headers.PERMISSIONS_POLICY
@@ -394,24 +435,42 @@ class PageHeaders(Served):
             self.assertIn(f"{off}=()", policy)
         for used in ("serial", "xr-spatial-tracking", "fullscreen", "clipboard-write"):
             self.assertIn(f"{used}=(self)", policy)
-        for never_asked in ("geolocation", "getUserMedia", "navigator.bluetooth", "navigator.usb", "navigator.hid", "requestMIDIAccess"):
+        for never_asked in ("geolocation", "getUserMedia", "navigator.bluetooth", "navigator.usb",
+                            "navigator.hid", "requestMIDIAccess"):
             for name in os.listdir(FRONTEND):
                 if name.endswith(".js"):
-                    with open(os.path.join(FRONTEND, name), encoding="utf-8", errors="replace") as handle:
-                        self.assertNotIn(never_asked, handle.read().replace("Permissions-Policy", ""), name)
+                    with open(os.path.join(FRONTEND, name), encoding="utf-8",
+                              errors="replace") as handle:
+                        self.assertNotIn(never_asked,
+                                         handle.read().replace("Permissions-Policy", ""), name)
 
 
 class RefusedRequests(Served):
     def test_a_post_from_another_website_is_refused_by_its_origin_and_by_the_browser_label(self):
-        self.assertEqual(self.call("/api/pairing/lock", {"on": True}, headers={"Origin": "https://evil.example"})[0], 403)
-        self.assertEqual(self.call("/api/pairing/lock", {"on": True}, headers={"Origin": "null"})[0], 403)
-        self.assertEqual(self.call("/api/pairing/lock", {"on": True}, headers={"Sec-Fetch-Site": "cross-site"})[0], 403)
-        self.assertEqual(self.call("/api/pairing/lock", {"on": True},
-                                   headers={"Origin": f"http://localhost:{self.port}", "Sec-Fetch-Site": "same-origin"})[0], 200)
+        self.assertEqual(
+            self.call(
+                "/api/pairing/lock", {"on": True}, headers={"Origin": "https://evil.example"}
+            )[0],
+            403,
+        )
+        self.assertEqual(
+            self.call("/api/pairing/lock", {"on": True}, headers={"Origin": "null"})[0], 403)
+        self.assertEqual(
+            self.call("/api/pairing/lock", {"on": True}, headers={"Sec-Fetch-Site": "cross-site"})[
+                0
+            ],
+            403,
+        )
+        self.assertEqual(
+            self.call("/api/pairing/lock", {"on": True},
+                      headers={
+                          "Origin": f"http://localhost:{self.port}", "Sec-Fetch-Site": "same-origin"
+                      })[0], 200)
         pairing.reset()
 
     def test_a_name_that_could_be_a_rebound_web_address_is_not_answered(self):
-        for host in ("printer.example.com", "evil.example", "localhost.evil.example", "127.0.0.1.evil.example"):
+        for host in ("printer.example.com", "evil.example", "localhost.evil.example",
+                     "127.0.0.1.evil.example"):
             status, body, _ = self.call("/api/printer?demo=1", host=host)
             self.assertEqual(status, 421, host)
             self.assertIn("doesn't answer to", body["error"])
@@ -420,16 +479,19 @@ class RefusedRequests(Served):
 
     def test_a_forwarding_header_never_makes_a_request_count_as_this_computer(self):
         pairing.set_mode("paired")
-        for header in ({"X-Forwarded-For": "127.0.0.1"}, {"Cf-Connecting-Ip": "127.0.0.1"}, {"X-Real-Ip": "127.0.0.1"},
-                       {"Forwarded": "for=127.0.0.1"}):
-            self.assertEqual(self.call("/api/printer?demo=1", host=OTHER, headers=header)[0], 401, header)
+        for header in ({"X-Forwarded-For": "127.0.0.1"}, {"Cf-Connecting-Ip": "127.0.0.1"},
+                       {"X-Real-Ip": "127.0.0.1"}, {"Forwarded": "for=127.0.0.1"}):
+            self.assertEqual(
+                self.call("/api/printer?demo=1", host=OTHER, headers=header)[0], 401, header)
 
     def test_no_answer_offers_itself_to_another_website(self):
         for path in ("/api/health", "/api/printer?demo=1", "/", "/api/security"):
             _, _, reply = self.call(path, headers={"Origin": "https://evil.example"})
             self.assertIsNone(reply.getheader("Access-Control-Allow-Origin"), path)
-        status, _, reply = self.call("/api/printer", method="OPTIONS", headers={"Origin": "https://evil.example",
-                                     "Access-Control-Request-Method": "POST"})
+        status, _, reply = self.call(
+            "/api/printer",
+            method="OPTIONS",
+            headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
         self.assertEqual(status, 501)
         self.assertIsNone(reply.getheader("Access-Control-Allow-Origin"))
 
@@ -438,8 +500,10 @@ class RefusedRequests(Served):
 
         def handshake(origin):
             with socket.create_connection(("127.0.0.1", self.port), timeout=10) as s:
-                lines = ["GET /api/live HTTP/1.1", f"Host: localhost:{self.port}", "Upgrade: websocket", "Connection: Upgrade",
-                         f"Sec-WebSocket-Key: {key}", "Sec-WebSocket-Version: 13"]
+                lines = [
+                    "GET /api/live HTTP/1.1", f"Host: localhost:{self.port}", "Upgrade: websocket",
+                    "Connection: Upgrade", f"Sec-WebSocket-Key: {key}", "Sec-WebSocket-Version: 13"
+                ]
                 if origin:
                     lines.append(f"Origin: {origin}")
                 s.sendall(("\r\n".join(lines) + "\r\n\r\n").encode())
@@ -451,15 +515,20 @@ class RefusedRequests(Served):
         pairing.set_mode("this_computer")
         key = base64.b64encode(os.urandom(16)).decode()
         with socket.create_connection(("127.0.0.1", self.port), timeout=10) as s:
-            s.sendall((f"GET /api/live HTTP/1.1\r\nHost: {OTHER}:{self.port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                       f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
+            s.sendall((
+                f"GET /api/live HTTP/1.1\r\nHost: {OTHER}:{self.port}\r\nUpgrade: "
+                "websocket\r\nConnection: Upgrade\r\n"
+                f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n").encode())
             self.assertIn("403", s.recv(200).split(b"\r\n")[0].decode())
 
 
 class HostileNames(Served):
-    HOSTILE = ["../../etc/passwd.stl", "..\\..\\windows\\win.ini.stl", "/etc/passwd.gcode", "C:\\Windows\\x.stl",
-               "<img src=x onerror=alert(1)>.stl", "\"><script>alert(1)</script>.3mf", "a'b\"c<d>e&f=g.obj",
-               "%2e%2e%2fsecret.stl", "name\x00.stl", "..", ".hidden.stl", "CON.stl", "nul.gcode", "lpt1.3mf"]
+    HOSTILE = [
+        "../../etc/passwd.stl", "..\\..\\windows\\win.ini.stl", "/etc/passwd.gcode",
+        "C:\\Windows\\x.stl", "<img src=x onerror=alert(1)>.stl",
+        "\"><script>alert(1)</script>.3mf", "a'b\"c<d>e&f=g.obj", "%2e%2e%2fsecret.stl",
+        "name\x00.stl", "..", ".hidden.stl", "CON.stl", "nul.gcode", "lpt1.3mf"
+    ]
 
     def test_a_cleaned_name_has_no_folder_no_markup_and_no_device_name(self):
         for hostile in self.HOSTILE:
@@ -470,20 +539,28 @@ class HostileNames(Served):
             self.assertRegex(cleaned, r"^[A-Za-z0-9._ ()+-]+$", hostile)
             self.assertFalse(cleaned.startswith("."), hostile)
             self.assertEqual(file_library.clean_name(cleaned), cleaned, hostile)
-            self.assertNotIn(cleaned.partition(".")[0].upper().rstrip(), ("CON", "NUL", "AUX", "PRN", "LPT1", "COM1"), hostile)
+            self.assertNotIn(
+                cleaned.partition(".")[0].upper().rstrip(),
+                ("CON", "NUL", "AUX", "PRN", "LPT1", "COM1"), hostile)
 
     def test_a_file_cannot_be_read_from_outside_the_library_by_any_route_that_takes_a_name(self):
         canary = os.path.join(os.path.dirname(file_library.FILES_DIR), "canary.gcode")
         with open(canary, "w") as handle:
             handle.write("SECRET-CANARY")
         self.addCleanup(lambda: os.path.exists(canary) and os.remove(canary))
-        names = ["../canary.gcode", "..%2fcanary.gcode", "%2e%2e%2fcanary.gcode", "....//canary.gcode", "..\\canary.gcode",
-                 canary, "/etc/passwd", "C:\\Windows\\win.ini", "canary.gcode%00.stl", ".hidden.stl"]
+        names = [
+            "../canary.gcode", "..%2fcanary.gcode", "%2e%2e%2fcanary.gcode", "....//canary.gcode",
+            "..\\canary.gcode", canary, "/etc/passwd", "C:\\Windows\\win.ini",
+            "canary.gcode%00.stl", ".hidden.stl"
+        ]
         from urllib.parse import quote
-        routes = ["/api/files/raw?name=", "/api/files/thumb?name=", "/api/files/lines?name=", "/api/files/analysis?name=",
-                  "/api/files/plates?name=", "/api/projects/thumb?key=file:", "/api/projects/thumb?key=slicer:",
-                  "/api/timelapse/video?name=", "/api/prints/picture?id=", "/api/errors/guide?slug=", "/api/print/preview?file=",
-                  "/api/colours/plan?name="]
+        routes = [
+            "/api/files/raw?name=", "/api/files/thumb?name=", "/api/files/lines?name=",
+            "/api/files/analysis?name=", "/api/files/plates?name=", "/api/projects/thumb?key=file:",
+            "/api/projects/thumb?key=slicer:", "/api/timelapse/video?name=",
+            "/api/prints/picture?id=", "/api/errors/guide?slug=", "/api/print/preview?file=",
+            "/api/colours/plan?name="
+        ]
         for route in routes:
             for name in names:
                 for form in (quote(name, safe=""), name.replace(" ", "%20")):
@@ -498,8 +575,11 @@ class HostileNames(Served):
         library = os.path.realpath(file_library.FILES_DIR)
         places = [os.path.dirname(library), os.path.dirname(os.path.dirname(library)), os.getcwd()]
         body = b"G28\nG1 X10 Y10 E1\n"
-        for hostile in ("../../escape.gcode", "..\\..\\escape2.gcode", "<img src=x onerror=alert(1)>.gcode", "CON.gcode"):
-            status, reply, _ = self.call("/api/files/upload?name=" + quote(hostile, safe=""), raw=body, method="POST")
+        for hostile in ("../../escape.gcode", "..\\..\\escape2.gcode",
+                        "<img src=x onerror=alert(1)>.gcode", "CON.gcode"):
+            status, reply, _ = self.call("/api/files/upload?name=" + quote(hostile, safe=""),
+                                         raw=body,
+                                         method="POST")
             self.assertEqual(status, 200, (hostile, reply))
             saved = reply["name"]
             self.assertRegex(saved, r"^[A-Za-z0-9._ ()+-]+$", hostile)
@@ -526,12 +606,17 @@ class Limits(Served):
 
     def test_a_garbled_or_negative_length_is_refused_in_words(self):
         for value in ("abc", "-5", "1e9"):
-            status, body, _ = self.call("/api/pairing/lock", method="POST", raw=b"{}", headers={"Content-Length": value})
+            status, body, _ = self.call(
+                "/api/pairing/lock", method="POST", raw=b"{}", headers={"Content-Length": value}
+            )
             self.assertEqual(status, 400, value)
             self.assertIn("error", body, value)
 
     def test_a_json_body_over_a_megabyte_is_refused(self):
-        status, body, _ = self.call("/api/pairing/lock", method="POST", raw=b"{}", headers={"Content-Length": str(2 * 1024 * 1024)})
+        status, body, _ = self.call("/api/pairing/lock",
+                                    method="POST",
+                                    raw=b"{}",
+                                    headers={"Content-Length": str(2 * 1024 * 1024)})
         self.assertEqual(status, 400)
         self.assertIn("too large", body["error"])
 
@@ -543,18 +628,22 @@ class Limits(Served):
 
     def test_a_flood_of_silent_connections_cannot_use_up_the_server(self):
         with mock.patch.object(app_part1, "MAX_CONNECTIONS", 3):
-            held = [socket.create_connection(("127.0.0.1", self.port), timeout=10) for _ in range(3)]
+            held = [
+                socket.create_connection(("127.0.0.1", self.port), timeout=10) for _ in range(3)
+            ]
             try:
                 self.wait_for(lambda: self.server._active >= 3)
                 extra = socket.create_connection(("127.0.0.1", self.port), timeout=10)
                 extra.settimeout(5)
                 try:
-                    self.assertEqual(extra.recv(10), b"")                      # closed at once, not left waiting
+                    # closed at once, not left waiting
+                    self.assertEqual(extra.recv(10), b"")
                 finally:
                     extra.close()
                 held.pop().close()                                             # one leaves ...
                 self.wait_for(lambda: self.server._active < 3)
-                self.assertEqual(self.call("/api/health")[0], 200)             # ... and the next is answered
+                # ... and the next is answered
+                self.assertEqual(self.call("/api/health")[0], 200)
             finally:
                 for s in held:
                     s.close()
@@ -565,7 +654,8 @@ class Limits(Served):
         # Python's default queue of 5 let 6 of 40 connections in and kept the rest waiting 51 s (measured 19 December
         # 2026): the browser's retries at 1, 3, 7 and 31 s were the "server stopped answering" stalls in a tester's record.
         from http.server import BaseHTTPRequestHandler
-        server = app_part1.DejaVuServer(("127.0.0.1", 0), BaseHTTPRequestHandler)        # listening, but taking nothing in
+        # listening, but taking nothing in
+        server = app_part1.DejaVuServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
         held = []
         try:
             port = server.server_address[1]
@@ -591,7 +681,8 @@ class Limits(Served):
             safe_zip.open_archive(b"PK\x03\x04 this is not really a zip", "3MF file")
 
     def test_a_backup_cannot_name_a_file_outside_the_data_folder(self):
-        for name in ("../evil.json", "/etc/passwd", "a/../../b.json", "..\\x.json", "C:\\x.json", "manifest.json", "tester/x.json"):
+        for name in ("../evil.json", "/etc/passwd", "a/../../b.json", "..\\x.json", "C:\\x.json",
+                     "manifest.json", "tester/x.json"):
             with self.assertRaises(ValueError, msg=name):
                 backup._safe_name(name)
 
@@ -609,9 +700,15 @@ class HostileFiles(unittest.TestCase):
 
     def test_a_colour_swap_plan_with_a_document_declaration_is_refused_in_every_encoding(self):
         import photo_studio
-        bomb = ('<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x "xxxxxxxxxx"><!ENTITY y "&x;&x;&x;&x;&x;&x;&x;&x;&x;&x;">]>'
-                '<custom_gcodes_per_layer>&y;</custom_gcodes_per_layer>')
-        for label, payload in (("utf-8", bomb.encode("utf-8")), ("utf-16", bomb.replace("?xml version=\"1.0\"?", "?xml version=\"1.0\" encoding=\"UTF-16\"?").encode("utf-16")),
+        bomb = (
+            '<?xml version="1.0"?><!DOCTYPE a [<!ENTITY x "xxxxxxxxxx"><!ENTITY y '
+            '"&x;&x;&x;&x;&x;&x;&x;&x;&x;&x;">]>'
+            '<custom_gcodes_per_layer>&y;</custom_gcodes_per_layer>')
+        for label, payload in (("utf-8", bomb.encode("utf-8")),
+                               ("utf-16",
+                                bomb.replace(
+                                    "?xml version=\"1.0\"?",
+                                    "?xml version=\"1.0\" encoding=\"UTF-16\"?").encode("utf-16")),
                                ("a declaration only", b'<!DOCTYPE a><custom_gcodes_per_layer/>')):
             with self.assertRaises(ValueError, msg=label) as raised:
                 photo_studio.read_swap_plan(self.project_with(payload))
@@ -625,7 +722,8 @@ class HostileFiles(unittest.TestCase):
     def test_a_service_address_that_is_not_a_web_address_is_never_opened(self):
         import outbound
         canary = os.path.join(ROOT, "README.md")
-        for url in ("file://" + canary, "ftp://example.invalid/x", "gopher://example.invalid", "", None, "//example.invalid/x"):
+        for url in ("file://" + canary, "ftp://example.invalid/x", "gopher://example.invalid", "",
+                    None, "//example.invalid/x"):
             result = outbound.send(url, "a test service")
             self.assertFalse(result["ok"], url)
             self.assertIn("http://", result["error"], url)
@@ -641,17 +739,24 @@ class SecretsStayPut(Served):
         import home_assistant_bridge
         import modules
         import notifications
-        modules.set_enabled("home_assistant_bridge", True)          # an optional extra: its routes answer 403 while it is off
+        # an optional extra: its routes answer 403 while it is off
+        modules.set_enabled("home_assistant_bridge", True)
         modules.set_enabled("notifications", True)
         self.addCleanup(modules.reset_state)
-        home_assistant_bridge.save_settings({"base_url": "http://homeassistant.local:8123", "token": self.HA_TOKEN})
-        notifications.save_settings({"telegram_bot_token": self.TELEGRAM, "discord_webhook_url": self.DISCORD})
+        home_assistant_bridge.save_settings({
+            "base_url": "http://homeassistant.local:8123", "token": self.HA_TOKEN
+        })
+        notifications.save_settings({
+            "telegram_bot_token": self.TELEGRAM, "discord_webhook_url": self.DISCORD
+        })
         self.addCleanup(lambda: home_assistant_bridge.save_settings({"token": "", "base_url": ""}))
-        self.addCleanup(lambda: notifications.save_settings({"telegram_bot_token": "", "discord_webhook_url": ""}))
+        self.addCleanup(lambda: notifications.save_settings(
+            {"telegram_bot_token": "", "discord_webhook_url": ""}))
 
     def test_a_saved_token_is_not_in_any_answer_the_page_can_read(self):
         self.plant()
-        for route in ("/api/homeassistant/settings", "/api/notifications/settings", "/api/modules", "/api/security", "/api/app/info"):
+        for route in ("/api/homeassistant/settings", "/api/notifications/settings", "/api/modules",
+                      "/api/security", "/api/app/info"):
             status, body, _ = self.call(route)
             self.assertEqual(status, 200, route)
             self.assertNotIn("DVSECRET", json.dumps(body), route)
@@ -668,21 +773,28 @@ class SecretsStayPut(Served):
         self.plant()
         shown = self.call("/api/homeassistant/settings")[1]
         self.assertTrue(shown["token"])
-        self.call("/api/homeassistant/settings", {"token": shown["token"]})          # the page saves what it was shown
+        # the page saves what it was shown
+        self.call("/api/homeassistant/settings", {"token": shown["token"]})
         self.assertEqual(home_assistant_bridge._load_settings()["token"], self.HA_TOKEN)
 
 
 class PluginPaneDocument(Served):
     """A plugin's pane is a page of its own with its own policy: a frame built from text would inherit the page's script rule."""
 
-    def install(self, pid, permissions=(), script="document.getElementById('root').textContent = 'hello';"):
+    def install(self,
+                pid,
+                permissions=(),
+                script="document.getElementById('root').textContent = 'hello';"):
         import plugins
         plugins.reset()
         self.addCleanup(plugins.reset)
-        files = {"plugin.json": json.dumps({"id": pid, "name": "Probe", "version": "1.0.0", "description": "A test.",
-                                            "author": "Me", "permissions": list(permissions),
-                                            "pane": {"title": "Probe", "script": "pane.js"}}),
-                 "pane.js": script}
+        files = {
+            "plugin.json": json.dumps({
+                "id": pid, "name": "Probe", "version": "1.0.0", "description": "A test.",
+                "author": "Me", "permissions": list(permissions),
+                "pane": {"title": "Probe", "script": "pane.js"}
+            }), "pane.js": script
+        }
         plugins.install(files)
         return plugins
 
@@ -702,15 +814,22 @@ class PluginPaneDocument(Served):
     def test_network_is_allowed_only_when_the_plugin_was_granted_it(self):
         plugins = self.install("net-probe", permissions=["network"])
         plugins.set_on("net-probe", True)
-        self.assertIn("connect-src 'none'", self.call("/api/plugins/pane-frame?id=net-probe")[2].getheader("Content-Security-Policy"))
+        self.assertIn(
+            "connect-src 'none'",
+            self.call("/api/plugins/pane-frame?id=net-probe")[2].getheader(
+                "Content-Security-Policy"))
         plugins.set_grant("net-probe", "network", True)
-        self.assertIn("connect-src https:", self.call("/api/plugins/pane-frame?id=net-probe")[2].getheader("Content-Security-Policy"))
+        self.assertIn(
+            "connect-src https:",
+            self.call("/api/plugins/pane-frame?id=net-probe")[2].getheader(
+                "Content-Security-Policy"))
 
     def test_a_script_cannot_close_its_own_tag_and_write_page_markup_after_it(self):
         plugins = self.install("tag-probe", script="x = '</script><img src=x onerror=alert(1)>';")
         plugins.set_on("tag-probe", True)
         _, text, _ = self.call("/api/plugins/pane-frame?id=tag-probe")
-        self.assertEqual(len(re.findall(r"</script>", text)), 2)             # the bridge's and the plugin's own, no more
+        # the bridge's and the plugin's own, no more
+        self.assertEqual(len(re.findall(r"</script>", text)), 2)
         self.assertIn("<\\/script>", text)
 
     def test_a_pane_that_is_off_or_unknown_is_not_handed_out(self):
@@ -728,16 +847,24 @@ class PluginPaneDocument(Served):
 
 class ReadingChangesNothing(unittest.TestCase):
     def test_every_get_route_asked_twice_changes_no_file_the_second_time(self):
-        run = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "security-audit.py"), "--json"],
-                             capture_output=True, text=True, timeout=300, cwd=ROOT)
+        run = subprocess.run(
+            [sys.executable,
+             os.path.join(ROOT, "tools", "security-audit.py"), "--json"],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            cwd=ROOT)
         lines = [line for line in run.stdout.splitlines() if line.startswith("{")]
         self.assertTrue(lines, run.stdout[-500:] + run.stderr[-500:])
         result = json.loads(lines[-1])
         self.assertGreaterEqual(result["routes"], 100)
         self.assertEqual(result["second_round"], {}, "a GET route changed a file on its second ask")
         # The first round only creates files with their defaults. A new entry here needs a reason in docs/security.md.
-        known = {"modules.json", "cost_settings.json", "filament_inventory.json", "maintenance_log.json",
-                 "maintenance_log.u1-garage.json", "maintenance_log.u1-studio.json", "maintenance_log.u1-workshop.json"}
+        known = {
+            "modules.json", "cost_settings.json", "filament_inventory.json", "maintenance_log.json",
+            "maintenance_log.u1-garage.json", "maintenance_log.u1-studio.json",
+            "maintenance_log.u1-workshop.json"
+        }
         for path, names in result["first_round"].items():
             for name in names:
                 self.assertIn(name, known, f"{path} wrote {name} on first read")
@@ -772,14 +899,18 @@ class PageSource(unittest.TestCase):
     def sources():
         for name in sorted(os.listdir(FRONTEND)):
             if name.endswith((".js", ".html")) and name != "tester-report-sample.html":
-                with open(os.path.join(FRONTEND, name), encoding="utf-8", errors="replace") as handle:
+                with open(os.path.join(FRONTEND, name), encoding="utf-8",
+                          errors="replace") as handle:
                     yield name, handle.read()
 
     def test_no_inline_event_handler_in_a_page_or_in_markup_a_script_builds(self):
-        pattern = re.compile(r"""\son(?:click|dblclick|change|input|load|error|submit|keydown|keyup|keypress|mouseover|mouseout|"""
-                             r"""mousedown|mouseup|focus|blur|pointerdown|pointerup|touchstart|toggle|animationend)\s*=\s*["'\\]""", re.I)
+        pattern = re.compile(
+            r"""\son(?:click|dblclick|change|input|load|error|submit|keydown|keyup|keypress|mouseover|mouseout|"""
+            r"""mousedown|mouseup|focus|blur|pointerdown|pointerup|touchstart|toggle|animationend)\s*=\s*["'\\]""",
+            re.I)
         for name, text in self.sources():
-            self.assertEqual([], pattern.findall(text), f"{name} has an inline handler: use a listener instead")
+            self.assertEqual([], pattern.findall(text),
+                             f"{name} has an inline handler: use a listener instead")
 
     def test_no_javascript_address_no_eval_no_function_built_from_text(self):
         for name, text in self.sources():
@@ -794,8 +925,10 @@ class PageSource(unittest.TestCase):
             text = handle.read()
         for src in re.findall(r"<script[^>]*\ssrc=[\"']([^\"']+)", text, re.I):
             self.assertFalse(re.match(r"(?:https?:)?//", src), src)
-        self.assertEqual([], [a for a, b in re.findall(r"<script\b([^>]*)>(.*?)</script>", text, re.S | re.I)
-                              if "src=" not in a and b.strip()])
+        self.assertEqual([], [
+            a for a, b in re.findall(r"<script\b([^>]*)>(.*?)</script>", text, re.S | re.I)
+            if "src=" not in a and b.strip()
+        ])
 
 
 if __name__ == "__main__":

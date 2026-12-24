@@ -23,7 +23,10 @@ def read(name):
 @unittest.skipUnless(shutil.which("node"), "Node is not installed")
 class TestColourMatchingInNode(unittest.TestCase):
     def test_the_node_checks_pass(self):
-        out = subprocess.run(["node", os.path.join(ROOT, "tests", "slicer_colours_check.js")], capture_output=True, text=True,
+        out = subprocess.run(["node",
+                              os.path.join(ROOT, "tests", "slicer_colours_check.js")],
+                             capture_output=True,
+                             text=True,
                              timeout=120)
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
         self.assertIn("all ok", out.stdout)
@@ -39,8 +42,8 @@ class TestColourMatchingSource(unittest.TestCase):
 
     def test_the_panel_and_the_list_use_it(self):
         prep = read("slicer-prepare.js")
-        for piece in ('id="sl-match"', 'id="sl-i-colour"', "function matchColours(", "SL.colours.matchAll(", "colour: o.colour || null",
-                      "colour: r.colour"):
+        for piece in ('id="sl-match"', 'id="sl-i-colour"', "function matchColours(",
+                      "SL.colours.matchAll(", "colour: o.colour || null", "colour: r.colour"):
             self.assertIn(piece, prep)
         model = read("slicer-model.js")
         self.assertIn("setTools(pairs) {", model)

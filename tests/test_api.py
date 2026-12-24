@@ -202,7 +202,9 @@ class TestRoutingAndErrors(APITestCase):
             refs |= set(re.findall(r'url\("([^"]+\.woff2)"\)', html))
             if page == "/":
                 with urlopen(self.base + "/theme.css", timeout=10) as response:
-                    refs |= set(re.findall(r'url\("([^"]+\.woff2)"\)', response.read().decode("utf-8")))
+                    refs |= set(
+                        re.findall(r'url\("([^"]+\.woff2)"\)',
+                                   response.read().decode("utf-8")))
             self.assertTrue(refs, f"{page} references no local files - the pattern is wrong")
             for ref in sorted(refs):
                 with self.subTest(page=page, ref=ref):

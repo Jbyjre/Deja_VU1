@@ -54,7 +54,10 @@ def _klipper_reading():
     # Klipper reads "g1x300e5" as G1 X300 E5; a check that only looked for "G1 X" would miss it.
     a = gcode_tools.analyze("G90\nM83\nM104 S210\nG1 Z0.3\ng1x300e5\n", want_toolpath=False)
     codes = sorted({e.get("code") for e in a["preflight"]["errors"]})
-    return "out_of_bounds" in codes, f"An unspaced move to X300 gives: {', '.join(codes) or 'nothing'}"
+    return (
+        "out_of_bounds" in codes,
+        f"An unspaced move to X300 gives: {', '.join(codes) or 'nothing'}",
+    )
 
 
 def _no_emergency_stop_in_edits():
@@ -69,7 +72,8 @@ def _host_check():
     import app
     outside = app.host_is_local("my-dashboard.example.com")
     inside = app.host_is_local("192.168.1.20") and app.host_is_local("localhost")
-    return (not outside) and inside, "A public domain is refused; home-network addresses and localhost answer"
+    return (not outside
+            ) and inside, "A public domain is refused; home-network addresses and localhost answer"
 
 
 def _repair():
@@ -96,14 +100,18 @@ def _safety_copies():
     st = memory.status()
     if not st["copies"]:
         return False, "No safety copy yet (the first is made within minutes of starting)"
-    return True, f"{len(st['copies'])} kept, newest {st['newest']}, {st['records']} records looked after"
+    return (
+        True,
+        f"{len(st['copies'])} kept, newest {st['newest']}, {st['records']} records looked after",
+    )
 
 
 def _layer_rules():
     out = layer_planner.plan([{"toolhead": "T0", "nozzle": 0.4, "height": 0.12},
                               {"toolhead": "T1", "nozzle": 0.6, "height": 0.36}])
     heads = {h["toolhead"]: h for h in out.get("heads", [])}
-    ok = abs(float(out.get("grid", 0)) - 0.12) < 1e-9 and heads.get("T1", {}).get("every") == 3 and all(h.get("ok") for h in heads.values())
+    ok = (abs(float(out.get("grid", 0)) - 0.12) < 1e-9 and heads.get("T1", {}).get("every") == 3
+          and all(h.get("ok") for h in heads.values()))
     return ok, f"0.12 mm and 0.36 mm share a {out.get('grid')} mm fine layer; T1 prints one pass every {heads.get('T1', {}).get('every')} layers"
 
 
@@ -114,22 +122,60 @@ def _update_hash():
 
 
 CHECKS = (
-    ("Pre-flight stops a bad file", "A move off the 270 mm bed blocks the print", _preflight_blocks),
+    (
+        "Pre-flight stops a bad file",
+        "A move off the 270 mm bed blocks the print",
+        _preflight_blocks,
+    ),
     ("Pre-flight passes a good file", "The two-colour Benchy sample is clear", _preflight_clears),
-    ("Moves are read the way Klipper reads them", "No sneaking a move past the check", _klipper_reading),
-    ("No emergency stop in a file edit", "M112 can't be written into a print", _no_emergency_stop_in_edits),
-    ("Only home-network names answer", "A web page can't reach the dashboard by pointing its own domain at it", _host_check),
-    ("Damaged records repair themselves", "A cut-short file comes back from its last good copy", _repair),
-    ("Safety copies are being made", "Everything the dashboard remembers is copied", _safety_copies),
-    ("Mixed layer heights follow the rules", "Each head's layer is a whole number of a shared fine layer", _layer_rules),
-    ("Updates are checked file by file", "Every downloaded file must match GitHub's record of it", _update_hash),
+    (
+        "Moves are read the way Klipper reads them",
+        "No sneaking a move past the check",
+        _klipper_reading,
+    ),
+    (
+        "No emergency stop in a file edit",
+        "M112 can't be written into a print",
+        _no_emergency_stop_in_edits,
+    ),
+    (
+        "Only home-network names answer",
+        "A web page can't reach the dashboard by pointing its own domain at it",
+        _host_check,
+    ),
+    (
+        "Damaged records repair themselves",
+        "A cut-short file comes back from its last good copy",
+        _repair,
+    ),
+    (
+        "Safety copies are being made",
+        "Everything the dashboard remembers is copied",
+        _safety_copies,
+    ),
+    (
+        "Mixed layer heights follow the rules",
+        "Each head's layer is a whole number of a shared fine layer",
+        _layer_rules,
+    ),
+    (
+        "Updates are checked file by file",
+        "Every downloaded file must match GitHub's record of it",
+        _update_hash,
+    ),
 )
 
 
 def run():
     started = time.perf_counter()
     results = [_check(n, w, f) for n, w, f in CHECKS]
-    return {"results": results, "passed": sum(r["passed"] for r in results), "total": len(results),
-            "ms": round((time.perf_counter() - started) * 1000), "ran_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-            "version": app_updates.version(),
-            "full_suite": "The full proof is the automated test suite: python3 -m unittest discover tests"}
+    return {
+        "results": results,
+        "passed": sum(r["passed"] for r in results),
+        "total": len(results),
+        "ms": round((time.perf_counter() - started) * 1000),
+        "ran_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "version": app_updates.version(),
+        "full_suite": "The full proof is the automated test suite: python3 -m unittest discover "
+                      "tests",
+    }

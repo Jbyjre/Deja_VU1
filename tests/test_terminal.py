@@ -10,21 +10,39 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 
 import terminal  # noqa: E402
 
-FLEET = [{"id": "a1", "name": "Workshop", "state": "printing", "progress": 0.5, "current_file": "cup.gcode", "remaining_hours": 1.5},
-         {"id": "b2", "name": "Garage", "state": "ready"}]
-STATE = {"state": "printing", "current_file": "cup\x1b[31m\x07.gcode", "progress": 0.5, "layer": {"current": 10, "total": 20}, "active_toolhead": "T1",
-         "bed_temperature": 60.0, "bed_target": 60.0, "chamber_temperature": 33.0, "problems": [],
-         "toolheads": {f"T{n}": {"temperature": 200.0, "target_temperature": 220.0, "status": "docked", "filament_color_hex": "#ff0000",
-                                 "filament_color_name": "Red"} for n in range(4)}}
-FILES = {"files": [{"name": "cup.gcode", "kind": "gcode", "summary": {"estimated_hours": 2, "filament_grams": 30.4, "tools_used": ["T0"]}},
-                   {"name": "cup.stl", "kind": "stl", "summary": {}}]}
-CLEAR = {"filename": "cup.gcode", "verdict": "confirm", "blocking": [], "warnings": [], "filament": [], "estimated_hours": 2, "filament_grams": 30}
+FLEET = [{
+    "id": "a1", "name": "Workshop", "state": "printing", "progress": 0.5,
+    "current_file": "cup.gcode", "remaining_hours": 1.5
+}, {"id": "b2", "name": "Garage", "state": "ready"}]
+STATE = {
+    "state": "printing", "current_file": "cup\x1b[31m\x07.gcode", "progress": 0.5,
+    "layer": {"current": 10, "total": 20}, "active_toolhead": "T1", "bed_temperature": 60.0,
+    "bed_target": 60.0, "chamber_temperature": 33.0, "problems": [], "toolheads": {
+        f"T{n}": {
+            "temperature": 200.0, "target_temperature": 220.0, "status": "docked",
+            "filament_color_hex": "#ff0000", "filament_color_name": "Red"
+        } for n in range(4)
+    }
+}
+FILES = {
+    "files": [{
+        "name": "cup.gcode", "kind": "gcode",
+        "summary": {"estimated_hours": 2, "filament_grams": 30.4, "tools_used": ["T0"]}
+    }, {"name": "cup.stl", "kind": "stl", "summary": {}}]
+}
+CLEAR = {
+    "filename": "cup.gcode", "verdict": "confirm", "blocking": [], "warnings": [], "filament": [],
+    "estimated_hours": 2, "filament_grams": 30
+}
 
 
 class FakeLink:
     def __init__(self, **answers):
         self.printer, self.demo, self.sent = "a1", False, []
-        self.answers = {"/api/files": FILES, "/api/printer": STATE, "/api/print/confirm": CLEAR, "/api/printer/mesh": {"probed": [[0.0, 0.1], [0.2, 0.3]]}, **answers}
+        self.answers = {
+            "/api/files": FILES, "/api/printer": STATE, "/api/print/confirm": CLEAR,
+            "/api/printer/mesh": {"probed": [[0.0, 0.1], [0.2, 0.3]]}, **answers
+        }
         self.rows = FLEET
 
     def printers(self):
@@ -51,7 +69,8 @@ class Drawing(unittest.TestCase):
     def test_every_view_fits_every_size(self):
         for colour in (False, True):
             s = screen(colour=colour)
-            for view, key in (("heads", "h"), ("mesh", "m"), ("files", "f"), ("camera", "v"), ("console", "g")):
+            for view, key in (("heads", "h"), ("mesh", "m"), ("files", "f"), ("camera", "v"),
+                              ("console", "g")):
                 s.view = "heads"
                 s.press(key)
                 self.assertEqual(s.view, view)
@@ -62,7 +81,8 @@ class Drawing(unittest.TestCase):
 
     def test_it_says_what_the_printer_says(self):
         text = "\n".join(screen().lines(110, 30))
-        for words in ("Workshop", "Garage", "50%", "layer 10 of 20", "1 h 30 min left", "on the carriage", "Bed 60° of 60°", "p pause"):
+        for words in ("Workshop", "Garage", "50%", "layer 10 of 20", "1 h 30 min left",
+                      "on the carriage", "Bed 60° of 60°", "p pause"):
             self.assertIn(words, text)
 
     def test_a_file_name_cannot_steer_the_terminal(self):
@@ -119,10 +139,14 @@ class KeysPressed(unittest.TestCase):
         s.press("enter")
         self.assertEqual(s.link.sent, [])
         s.press("y")
-        self.assertEqual(s.link.sent, [("/api/printer/control/start", {"filename": "cup.gcode", "confirmed": True, "bed_clear": True})])
+        self.assertEqual(s.link.sent,
+                         [("/api/printer/control/start",
+                           {"filename": "cup.gcode", "confirmed": True, "bed_clear": True})])
 
     def test_a_blocked_file_never_starts(self):
-        s = screen(FakeLink(**{"/api/print/confirm": dict(CLEAR, verdict="blocked", blocking=["Too big"])}))
+        s = screen(
+            FakeLink(
+                **{"/api/print/confirm": dict(CLEAR, verdict="blocked", blocking=["Too big"])}))
         for key in ("f", "enter", "enter", "y"):
             s.press(key)
         self.assertEqual(s.link.sent, [])
@@ -144,7 +168,9 @@ class Commands(unittest.TestCase):
     def run_it(self, *args, link=None):
         words, options = terminal._options(args)
         said = []
-        code = terminal.command(link or FakeLink(), words, options, say=said.append, ink=terminal.Ink(False))
+        code = terminal.command(
+            link or FakeLink(), words, options, say=said.append, ink=terminal.Ink(False)
+        )
         return code, "\n".join(said)
 
     def test_status_and_files(self):
@@ -166,7 +192,8 @@ class Commands(unittest.TestCase):
                 with self.assertRaises(terminal.Refused):
                     self.run_it(*args, link=link)
             self.assertEqual(link.sent, [])
-            self.assertEqual(self.run_it("print", "cup.gcode", "--yes", "--bed-clear", link=link)[0], 0)
+            self.assertEqual(
+                self.run_it("print", "cup.gcode", "--yes", "--bed-clear", link=link)[0], 0)
             self.assertEqual(link.sent[0][0], "/api/printer/control/start")
             with self.assertRaises(terminal.Refused):
                 self.run_it("cancel")
@@ -202,8 +229,11 @@ class Commands(unittest.TestCase):
             self.run_it("dance")
 
     def test_exit_codes(self):
-        with mock.patch.object(terminal.Link, "raw", side_effect=terminal.Refused("Deja Vu1 does not answer on this computer")), \
-                mock.patch.object(sys, "stderr"):
+        with mock.patch.object(
+            terminal.Link,
+            "raw",
+            side_effect=terminal.Refused("Deja Vu1 does not answer on this computer"),
+        ), mock.patch.object(sys, "stderr"):
             self.assertEqual(terminal.main(["status"]), 1)
             self.assertEqual(terminal.main(["--what"]), 2)
 

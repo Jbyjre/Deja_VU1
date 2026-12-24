@@ -10,7 +10,9 @@ the printer; it only reads files and the process list.
 import os
 
 EXTENDED_DIR = "/home/lava/printer_data/config/extended"
-OTHER_SCREENS = {"helixscreen": "HelixScreen", "guppyscreen": "GuppyScreen", "klipperscreen": "KlipperScreen"}
+OTHER_SCREENS = {
+    "helixscreen": "HelixScreen", "guppyscreen": "GuppyScreen", "klipperscreen": "KlipperScreen"
+}
 
 
 def kind(root="/"):
@@ -51,7 +53,8 @@ def words(info):
     """One plain line per fact for the screen's 'This printer' page."""
     rows = []
     k = info.get("kind")
-    rows.append(("Firmware", "Extended Firmware" if k == "extended" else "Snapmaker's own (Root Access)"))
+    rows.append(
+        ("Firmware", "Extended Firmware" if k == "extended" else "Snapmaker's own (Root Access)"))
     if info.get("klipper"):
         rows.append(("Klipper", str(info["klipper"])[:40]))
     if info.get("moonraker"):
@@ -59,8 +62,9 @@ def words(info):
     if info.get("needs_key"):
         rows.append(("Moonraker", "asks for a key: put it in screen.json as moonraker_key"))
     if info.get("other_screen"):
-        rows.append(("Other screen", "%s is running too. Only one screen program can draw at a time."
-                     % info["other_screen"]))
+        rows.append(
+            ("Other screen", "%s is running too. Only one screen program can draw at a time."
+             % info["other_screen"]))
     return rows
 
 

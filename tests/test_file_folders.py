@@ -33,7 +33,9 @@ class TestFolders(unittest.TestCase):
         file_library.reset()
 
     def names_in(self, folder):
-        return sorted(f["name"] for f in file_library.list_files()["files"] if f.get("folder") == folder)
+        return sorted(f["name"]
+                      for f in file_library.list_files()["files"]
+                      if f.get("folder") == folder)
 
     def test_a_new_library_has_no_folders_and_no_file_is_in_one(self):
         listing = file_library.list_files()
@@ -43,7 +45,8 @@ class TestFolders(unittest.TestCase):
     def test_a_folder_can_be_empty_and_survives_a_restart(self):
         listing = file_library.create_folder("Calibration")
         self.assertEqual(listing["folders"], ["Calibration"])
-        self.assertEqual(file_library.folders(), ["Calibration"])       # read again from the small file, not from memory
+        # read again from the small file, not from memory
+        self.assertEqual(file_library.folders(), ["Calibration"])
         self.assertTrue(os.path.isfile(file_library._FOLDERS_PATH))
 
     def test_names_are_tidied_and_checked(self):
@@ -65,7 +68,8 @@ class TestFolders(unittest.TestCase):
         file_library.set_folder("a.gcode", "Benchy")
         self.assertEqual(file_library.folders(), ["Benchy"])
         self.assertEqual(self.names_in("Benchy"), ["a.gcode"])
-        self.assertTrue(os.path.isfile(os.path.join(file_library.FILES_DIR, "a.gcode")))       # still on the shelf, same name
+        # still on the shelf, same name
+        self.assertTrue(os.path.isfile(os.path.join(file_library.FILES_DIR, "a.gcode")))
         self.assertEqual(file_library.describe("a.gcode")["folder"], "Benchy")
 
     def test_an_empty_name_takes_a_file_out_of_its_folder(self):
@@ -114,7 +118,8 @@ class TestFolders(unittest.TestCase):
         file_library.move_files(["a.gcode", "b.gcode"], "Gone")
         listing = file_library.delete_folder("GONE")
         self.assertEqual(listing["folders"], [])
-        self.assertEqual(sorted(f["name"] for f in listing["files"]), ["a.gcode", "b.gcode", "c.gcode"])
+        self.assertEqual(sorted(f["name"] for f in listing["files"]),
+                         ["a.gcode", "b.gcode", "c.gcode"])
         self.assertTrue(all("folder" not in f for f in listing["files"]))
         with self.assertRaises(ValueError):
             file_library.delete_folder("Gone")
@@ -136,7 +141,8 @@ class TestFolders(unittest.TestCase):
                 file_library.create_folder("4")
             with self.assertRaises(ValueError):
                 file_library.set_folder("a.gcode", "4")
-            file_library.set_folder("a.gcode", "2")         # an existing folder still works at the limit
+            # an existing folder still works at the limit
+            file_library.set_folder("a.gcode", "2")
         finally:
             file_library.MAX_FOLDERS = original
 
@@ -155,7 +161,8 @@ class TestFolders(unittest.TestCase):
 
     def test_a_damaged_folder_file_is_repaired_from_its_last_good_copy(self):
         file_library.create_folder("One")
-        file_library.create_folder("Two")                   # the copy kept beside the file now holds only One
+        # the copy kept beside the file now holds only One
+        file_library.create_folder("Two")
         with open(file_library._FOLDERS_PATH, "w", encoding="utf-8") as fh:
             fh.write("not json")
         self.assertEqual(file_library.folders(), ["One"])
@@ -207,14 +214,17 @@ class TestFolderRoutes(unittest.TestCase):
     def test_make_move_rename_and_delete_over_http(self):
         status, body = self.call("/api/files/folder/create", {"name": "Tests"})
         self.assertEqual((status, body["folders"]), (200, ["Tests"]))
-        status, body = self.call("/api/files/folder/move", {"names": ["a.gcode"], "folder": "Tests"})
+        status, body = self.call("/api/files/folder/move",
+                                 {"names": ["a.gcode"], "folder": "Tests"})
         self.assertEqual(status, 200)
-        self.assertEqual([f["name"] for f in body["files"] if f.get("folder") == "Tests"], ["a.gcode"])
+        self.assertEqual([f["name"] for f in body["files"] if f.get("folder") == "Tests"],
+                         ["a.gcode"])
         status, body = self.call("/api/files/folder/rename", {"name": "Tests", "to": "Final"})
         self.assertEqual((status, body["folders"]), (200, ["Final"]))
         status, body = self.call("/api/files")
         self.assertEqual((status, body["folders"]), (200, ["Final"]))
-        self.assertEqual([f["name"] for f in body["files"] if f.get("folder") == "Final"], ["a.gcode"])
+        self.assertEqual([f["name"] for f in body["files"] if f.get("folder") == "Final"],
+                         ["a.gcode"])
         status, body = self.call("/api/files/folder/delete", {"name": "Final"})
         self.assertEqual((status, body["folders"]), (200, []))
         self.assertEqual(len(body["files"]), 2)
@@ -225,14 +235,16 @@ class TestFolderRoutes(unittest.TestCase):
         self.assertIn("name", body["error"].lower())
         status, body = self.call("/api/files/folder/rename", {"name": "nope", "to": "x"})
         self.assertEqual((status, "no folder called nope" in body["error"].lower()), (400, True))
-        status, body = self.call("/api/files/folder/move", {"names": ["ghost.gcode"], "folder": "x"})
+        status, body = self.call("/api/files/folder/move",
+                                 {"names": ["ghost.gcode"], "folder": "x"})
         self.assertEqual(status, 400)
         self.assertEqual(file_library.folders(), [])
 
     def test_the_routes_follow_the_library_switch(self):
         modules.set_enabled("file_library", False)
         for path in ("create", "rename", "delete", "move"):
-            status, body = self.call("/api/files/folder/" + path, {"name": "x", "names": ["a.gcode"], "folder": "x"})
+            status, body = self.call("/api/files/folder/" + path,
+                                     {"name": "x", "names": ["a.gcode"], "folder": "x"})
             self.assertEqual((status, body.get("module_disabled")), (403, True), path)
         self.assertEqual(file_library.folders(), [])
         modules.set_enabled("file_library", True)

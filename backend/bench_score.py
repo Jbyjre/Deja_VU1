@@ -19,9 +19,11 @@ import colour_prefs
 import sensor_calibration
 
 SIZES = (2, 3, 4)          # a U1 holds four spools
-MAX_TO_ENUMERATE = 30      # above this many spools the sets of four are too many to walk while a page waits
+# above this many spools the sets of four are too many to walk while a page waits
+MAX_TO_ENUMERATE = 30
 GROUPS = (("label", "The label names the colour and its maker or a colour meter published it"),
-          ("published", "Every solid spool with a published colour, named from its label or matched by eye"),
+          ("published",
+           "Every solid spool with a published colour, named from its label or matched by eye"),
           ("all", "Every spool measured, with estimates and see-through ones"))
 
 
@@ -56,7 +58,8 @@ def runs(data):
         if entry.get("deleted") or not entry.get("readings") or entry["id"] in left_out:
             continue
         settings = entry["readings"][-1]["settings"]
-        run = next((r for r in out if sensor_calibration.same_settings(r["settings"], settings)), None)
+        run = next((r for r in out if sensor_calibration.same_settings(r["settings"], settings)),
+                   None)
         if run is None:
             run = {"settings": settings, "entries": []}
             out.append(run)
@@ -88,16 +91,22 @@ def told_apart(rows, size, distance):
     ids = sorted(by_spool)
     if len(ids) < size:
         return None
-    nearer = {}     # (spool, measurement index) -> the other spools whose colour is closer to it than its own
+    # (spool, measurement index) -> the other spools whose colour is closer to it than its own
+    nearer = {}
     for spool_id, mine in by_spool.items():
         for index, row in enumerate(mine):
             own = distance(row["hex"], row["spool"]["hex"])
-            nearer[(spool_id, index)] = {other for other in ids if other != spool_id
-                                         and distance(row["hex"], by_spool[other][0]["spool"]["hex"]) < own}
+            nearer[(spool_id, index)] = {
+                other for other in ids if other != spool_id
+                and distance(row["hex"], by_spool[other][0]["spool"]["hex"]) < own
+            }
     loads = math.comb(len(ids) - 1, size - 1)
     shares = []
     for spool_id, mine in by_spool.items():
-        right = [math.comb(len(ids) - 1 - len(nearer[(spool_id, i)]), size - 1) / loads for i in range(len(mine))]
+        right = [
+            math.comb(len(ids) - 1 - len(nearer[(spool_id, i)]), size - 1) / loads
+            for i in range(len(mine))
+        ]
         shares.append(sum(right) / len(right))
     whole = None
     if len(ids) <= MAX_TO_ENUMERATE:
@@ -105,13 +114,16 @@ def told_apart(rows, size, distance):
         good = sum(1 for load in itertools.combinations(ids, size)
                    if not any(rivals[i].intersection(load) for i in load))
         whole = round(100.0 * good / math.comb(len(ids), size), 1)
-    return {"size": size, "spools": len(ids), "readings": len(rows), "loads": math.comb(len(ids), size),
-            "one": round(100.0 * sum(shares) / len(shares), 1), "whole": whole,
-            "chance": round(100.0 / size, 1), "chance_whole": round(100.0 / size ** size, 1)}
+    return {
+        "size": size, "spools": len(ids), "readings": len(rows), "loads": math.comb(len(ids), size),
+        "one": round(100.0 * sum(shares) / len(shares), 1), "whole": whole,
+        "chance": round(100.0 / size, 1), "chance_whole": round(100.0 / size**size, 1)
+    }
 
 
 def _verdict(rule, measured, wanted):
-    match, close = (colour_prefs.NORMAL if rule == "before" else colour_prefs.READING_TOLERANCES["normal"])
+    match, close = (colour_prefs.NORMAL
+                    if rule == "before" else colour_prefs.READING_TOLERANCES["normal"])
     distance = RULES[rule][1](measured, wanted)
     return "match" if distance <= match else "close" if distance <= close else "mismatch"
 
@@ -144,7 +156,8 @@ def held_out(rows):
             if row["spool"]["id"] != left_out:
                 continue
             for other in spools.values():
-                kind, hit = ("right", "false_alarms") if other["id"] == left_out else ("wrong", "caught")
+                kind, hit = (("right", "false_alarms") if other["id"] == left_out else
+                             ("wrong", "caught"))
                 out[kind] += 1
                 out[hit] += distance(row["hex"], other["hex"]) > limit
     return out
@@ -153,7 +166,9 @@ def held_out(rows):
 def lightness_weights(rows, weights=(1.0, 1.5, 2.0, 2.5, 3.0)):
     """[(weight, one spool named right in %)] with four loaded, for other weights than bench_colour.STRAND_LIGHTNESS."""
     def by(weight):
-        return lambda seen, wanted: bench_colour.de2000(bench_colour.lab(wanted), bench_colour.lab(seen), weight)
+        return lambda seen, wanted: bench_colour.de2000(
+            bench_colour.lab(wanted), bench_colour.lab(seen), weight
+        )
     return [(weight, told_apart(rows, 4, by(weight))["one"]) for weight in weights]
 
 
@@ -175,18 +190,27 @@ def score(data):
                         bench_colour.compare(row["hex"], row["spool"]["hex"])["de"])
                 found = sorted(sum(v) / len(v) for v in per_spool.values())
                 entry[rule] = {
-                    "spools": len(found), "readings": len(rows),
-                    "told_apart": [t for t in (told_apart(rows, n, RULES[rule][1]) for n in SIZES) if t],
+                    "spools": len(found),
+                    "readings": len(rows),
+                    "told_apart": [
+                        t for t in (told_apart(rows, n, RULES[rule][1]) for n in SIZES) if t
+                    ],
                     "warnings": warnings(rows, rule),
-                    "median_de": _middle(found), "mean_de": round(sum(found) / len(found), 1) if found else None,
-                    "worst_de": round(found[-1], 1) if found else None}
+                    "median_de": _middle(found),
+                    "mean_de": round(sum(found) / len(found), 1) if found else None,
+                    "worst_de": round(found[-1], 1) if found else None,
+                }
             groups[group] = entry
         out.append({"settings": run["settings"], "measurements": len(run["entries"]),
                     "readings": sum(len(e["readings"]) for e in run["entries"]),
                     "spools": len({e["spool"] for e in run["entries"]}), "groups": groups})
     left = bench_test.strays(data)
-    return {"runs": out, "strays": [{"id": m["id"], "spool": m["spool"], "shows": left[m["id"]],
-                                     "readings": len(m["readings"])} for m in data["measurements"] if m["id"] in left]}
+    return {
+        "runs": out, "strays": [{
+            "id": m["id"], "spool": m["spool"], "shows": left[m["id"]],
+            "readings": len(m["readings"])
+        } for m in data["measurements"] if m["id"] in left]
+    }
 
 
 def _middle(values):

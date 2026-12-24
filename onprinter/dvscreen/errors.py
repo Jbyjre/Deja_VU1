@@ -103,7 +103,9 @@ def extra():
                     with open(path, encoding="utf-8") as fh:
                         data = json.load(fh)
                     if isinstance(data, dict):
-                        _extra.update({k: data[k] for k in ("codes", "known_causes", "messages") if k in data})
+                        _extra.update({
+                            k: data[k] for k in ("codes", "known_causes", "messages") if k in data
+                        })
                 except (OSError, ValueError):
                     pass
                 break
@@ -137,11 +139,14 @@ def _explain_message(key, message):
         effect_words = "Only that command was refused. The print, if any, carries on."
     else:
         effect_words = EFFECT_WORDS[effect]
-    out = {"code": key, "level": level, "level_name": LEVEL_NAMES.get(level, "Problem"), "effect": effect,
-           "effect_words": effect_words, "known": True, "module_name": "Printer message", "action": "",
-           "head": None, "title": "", "headline": m.get("headline", ""), "happened": m.get("happened", ""),
-           "steps": list(m.get("steps", [])), "guide": m.get("url"), "video": None,
-           "source": m.get("source", ""), "related": m.get("code")}
+    out = {
+        "code": key, "level": level, "level_name": LEVEL_NAMES.get(level,
+                                                                   "Problem"), "effect": effect,
+        "effect_words": effect_words, "known": True, "module_name": "Printer message", "action": "",
+        "head": None, "title": "", "headline": m.get("headline", ""),
+        "happened": m.get("happened", ""), "steps": list(m.get("steps", [])), "guide": m.get("url"),
+        "video": None, "source": m.get("source", ""), "related": m.get("code")
+    }
     if message:
         out["printer_said"] = str(message)[:240]
     return out
@@ -191,12 +196,11 @@ def explain(code, message=None):
     more = extra()["codes"].get(code) if not entry else None
     effect = _effect(level)
     out = {
-        "code": code, "level": level, "level_name": LEVEL_NAMES.get(level, "Problem"), "effect": effect,
-        "effect_words": EFFECT_WORDS[effect], "known": bool(entry or more),
+        "code": code, "level": level, "level_name": LEVEL_NAMES.get(level, "Problem"),
+        "effect": effect, "effect_words": EFFECT_WORDS[effect], "known": bool(entry or more),
         "module_name": t["modules"].get("%04d" % module) or "Part %04d" % module, "module": module,
         "action": (t["levels"].get(str(level)) or {}).get("user_action", ""),
-        "head": sub + 1 if module in (523, 525) and sub < 4 else None,
-        "guide": None, "video": None,
+        "head": sub + 1 if module in (523, 525) and sub < 4 else None, "guide": None, "video": None,
     }
     if entry:
         said = _sentences(entry.get("details"))
@@ -221,8 +225,8 @@ def explain(code, message=None):
     else:
         out["title"] = ""
         out["headline"] = "%s: %s" % (out["level_name"], out["module_name"])
-        out["happened"] = ("Snapmaker's error table doesn't list this code. It's a %s from the %s." %
-                           (out["level_name"].lower(), out["module_name"].lower()))
+        out["happened"] = ("Snapmaker's error table doesn't list this code. It's a %s from the %s."
+                           % (out["level_name"].lower(), out["module_name"].lower()))
         out["steps"] = []
         out["guide"] = WIKI + "troubleshooting/u1_error_codes"
     cause = extra()["known_causes"].get(code)
@@ -233,7 +237,8 @@ def explain(code, message=None):
         out["printer_said"] = str(message)[:240]
     if not out["video"]:
         # No video from Snapmaker for this code: a search, labelled as one, never a guessed link.
-        out["search"] = SEARCH + quote_plus(" ".join(w for w in ("Snapmaker U1", code, out["title"]) if w))
+        out["search"] = SEARCH + quote_plus(" ".join(
+            w for w in ("Snapmaker U1", code, out["title"]) if w))
     return out
 
 
@@ -241,7 +246,8 @@ def _clip(entry):
     """The code's own video, else the first video in the guide it points to: only links Snapmaker's wiki gives."""
     if entry.get("video"):
         return entry["video"]
-    for clip in (table().get("articles", {}).get(entry.get("article") or "") or {}).get("videos", []):
+    for clip in (table().get("articles", {}).get(entry.get("article") or "")
+                 or {}).get("videos", []):
         if isinstance(clip, dict) and clip.get("id"):
             return clip["id"]
     return None
@@ -251,7 +257,8 @@ def help_links(info):
     """What the phone sheet can open for a problem, best first: (kind, button word, address, what it is)."""
     links = []
     if info.get("video"):
-        links.append(("video", "Video", info["video"], info.get("video_title") or "Snapmaker's video"))
+        links.append(("video", "Video", info["video"], info.get("video_title")
+                      or "Snapmaker's video"))
     if info.get("guide"):
         links.append(("guide", "Guide", info["guide"], "Snapmaker's guide"))
     if info.get("search"):

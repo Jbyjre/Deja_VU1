@@ -13,8 +13,11 @@ and "cannot tell" when the printer gives no list. No list of commands is written
 """
 
 MAX_SHOWN = 8                        # command names written out in a sentence
-PAUSE_COMMANDS = ("M600", "M601", "PAUSE")     # a file asks the printer to stop with these (colour_runs.PAUSE_COMMANDS)
-TEXT_COMMANDS = ("M117 ", "M118 ")     # Klipper reads the number that starts a message's text as part of the word; the handler is the first four letters
+# a file asks the printer to stop with these (colour_runs.PAUSE_COMMANDS)
+PAUSE_COMMANDS = ("M600", "M601", "PAUSE")
+# Klipper reads the number that starts a message's text as part of the word; the handler is the
+# first four letters
+TEXT_COMMANDS = ("M117 ", "M118 ")
 
 
 def normalise(word):
@@ -78,19 +81,26 @@ def _sentences(missing, partial):
     others = [row for row in missing if row["command"] not in PAUSE_COMMANDS]
     words = []
     if len(others) == 1:
-        words.append(f"The printer does not list {_named(others)}. It skips a command it does not know, with an "
-                     "\"Unknown command\" note, and carries on with the next line, so whatever this one should have done does not happen.")
+        words.append(
+            f"The printer does not list {_named(others)}. It skips a command it does not know, with "
+            "an \"Unknown command\" note, and carries on with the next line, so whatever this one "
+            "should have done does not happen.")
     elif others:
-        words.append(f"The printer does not list these commands: {_named(others)}. It skips a command it does not know, with an "
-                     "\"Unknown command\" note, and carries on with the next line, so whatever they should have done does not happen.")
+        words.append(
+            f"The printer does not list these commands: {_named(others)}. It skips a command it "
+            "does not know, with an \"Unknown command\" note, and carries on with the next line, so "
+            "whatever they should have done does not happen.")
     if len(pauses) == 1:
-        words.append(f"The file asks the print to stop with {_named(pauses)}, and the printer does not list that command, so it skips it "
-                     "and the print does not stop there.")
+        words.append(
+            f"The file asks the print to stop with {_named(pauses)}, and the printer does not list "
+            "that command, so it skips it and the print does not stop there.")
     elif pauses:
-        words.append(f"The file asks the print to stop with {_named(pauses)}, and the printer does not list those commands, so it skips "
-                     "them and the print does not stop there.")
+        words.append(
+            f"The file asks the print to stop with {_named(pauses)}, and the printer does not list "
+            "those commands, so it skips them and the print does not stop there.")
     if partial:
-        words.append("The file uses more different commands than were compared, so this list may be short.")
+        words.append(
+            "The file uses more different commands than were compared, so this list may be short.")
     return words
 
 
@@ -102,7 +112,10 @@ def check(commands, listed, *, real=True, error=False, capped=False):
     Returns {state: checked | cannot_tell | practice | none, missing: [{command, count, line}], missing_total, used, listed, words, why}.
     """
     used = used_words(commands)
-    out = {"state": "none", "missing": [], "missing_total": 0, "used": len(used), "listed": None, "words": [], "why": None}
+    out = {
+        "state": "none", "missing": [], "missing_total": 0, "used": len(used), "listed": None,
+        "words": [], "why": None
+    }
     if not real:
         out["state"] = "practice"
         return out
@@ -110,11 +123,15 @@ def check(commands, listed, *, real=True, error=False, capped=False):
         return out
     if error:
         out["state"] = "cannot_tell"
-        out["why"] = ("The printer is reporting an error, and a printer in that state lists only the commands it keeps for starting up, "
-                      "so the file's commands were not compared with it.")
+        out["why"] = (
+            "The printer is reporting an error, and a printer in that state lists only the commands "
+            "it keeps for starting up, so the file's commands were not compared with it.")
     elif not listed:
         out["state"] = "cannot_tell"
-        out["why"] = ("The printer did not give a list of the commands it knows, so the file's commands were not compared with it.")
+        out["why"] = (
+            "The printer did not give a list of the commands it knows, so the file's commands were "
+            "not compared with it."
+        )
     if out["state"] == "cannot_tell":
         out["words"] = [out["why"]]
         return out

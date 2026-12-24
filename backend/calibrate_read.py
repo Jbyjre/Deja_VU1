@@ -21,22 +21,35 @@ Never invent a figure: a value the printer did not report is None.
 """
 import re
 
-PID_LINE = re.compile(r"pid_kp\s*=\s*([0-9]+(?:\.[0-9]+)?)\s+pid_ki\s*=\s*([0-9]+(?:\.[0-9]+)?)\s+pid_kd\s*=\s*([0-9]+(?:\.[0-9]+)?)", re.I)
-FIT_LINE = re.compile(r"fitted shaper '([a-z0-9_]+)' frequency = ([0-9]+(?:\.[0-9]+)?) hz \(vibrations = ([0-9]+(?:\.[0-9]+)?)%,"
-                      r" smoothing ~= ([0-9]+(?:\.[0-9]+)?)\)", re.I)
-PICK_LINE = re.compile(r"\b(recommended|selected) shaper_type_([xy]) = ([a-z0-9_]+), shaper_freq_\2 = ([0-9]+(?:\.[0-9]+)?) hz", re.I)
-STATE_LINE = re.compile(r"shaper_type_([xy]):([a-z0-9_]+)\s+shaper_freq_\1:([0-9]+(?:\.[0-9]+)?)\s+damping_ratio_\1:([0-9]+(?:\.[0-9]+)?)", re.I)
-RANGE_LINE = re.compile(r"input shaper ([xy]) frequency out of range, using default: ([0-9]+(?:\.[0-9]+)?) hz", re.I)
+PID_LINE = re.compile(
+    r"pid_kp\s*=\s*([0-9]+(?:\.[0-9]+)?)\s+pid_ki\s*=\s*([0-9]+(?:\.[0-9]+)?)\s+pid_kd\s*=\s*([0-9]+(?:\.[0-9]+)?)",
+    re.I)
+FIT_LINE = re.compile(
+    r"fitted shaper '([a-z0-9_]+)' frequency = ([0-9]+(?:\.[0-9]+)?) hz \(vibrations = ([0-9]+(?:\.[0-9]+)?)%,"
+    r" smoothing ~= ([0-9]+(?:\.[0-9]+)?)\)",
+    re.I,
+)
+PICK_LINE = re.compile(
+    r"\b(recommended|selected) shaper_type_([xy]) = ([a-z0-9_]+), shaper_freq_\2 = ([0-9]+(?:\.[0-9]+)?) hz",
+    re.I)
+STATE_LINE = re.compile(
+    r"shaper_type_([xy]):([a-z0-9_]+)\s+shaper_freq_\1:([0-9]+(?:\.[0-9]+)?)\s+damping_ratio_\1:([0-9]+(?:\.[0-9]+)?)",
+    re.I)
+RANGE_LINE = re.compile(
+    r"input shaper ([xy]) frequency out of range, using default: ([0-9]+(?:\.[0-9]+)?) hz", re.I)
 
 HEADS = ("T0", "T1", "T2", "T3")
 BED_HEATER = "heater_bed"
 COMMANDS = ("PID_CALIBRATE", "SHAPER_CALIBRATE", "SET_INPUT_SHAPER")
 
 # The printer's machine state numbers (an enumeration in its software, so a JSON number).
-MAIN_STATES = {0: "idle", 1: "printing", 2: "calibrating the head offsets", 3: "levelling the bed", 4: "calibrating the flow",
-               5: "calibrating the vibration compensation", 6: "upgrading its firmware", 7: "in an abnormal state",
-               8: "adjusting the bed screws", 9: "loading filament", 10: "unloading filament", 11: "loading filament by hand",
-               12: "calibrating a park point by hand", 13: "calibrating the origin"}
+MAIN_STATES = {
+    0: "idle", 1: "printing", 2: "calibrating the head offsets", 3: "levelling the bed",
+    4: "calibrating the flow", 5: "calibrating the vibration compensation",
+    6: "upgrading its firmware", 7: "in an abnormal state", 8: "adjusting the bed screws",
+    9: "loading filament", 10: "unloading filament", 11: "loading filament by hand",
+    12: "calibrating a park point by hand", 13: "calibrating the origin"
+}
 CALIBRATING_STATES = (2, 3, 4, 5, 12, 13)
 
 
@@ -98,13 +111,16 @@ def parse_shaper(lines):
     axes, pending = {}, []
 
     def axis_of(letter):
-        return axes.setdefault(letter, {"fits": [], "recommended": None, "selected": None, "default_used": False})
+        return axes.setdefault(
+            letter, {"fits": [], "recommended": None, "selected": None, "default_used": False})
 
     for text in _lines(lines):
         m = FIT_LINE.search(text)
         if m:
-            pending.append({"type": m.group(1).lower(), "freq": float(m.group(2)), "vibrations": float(m.group(3)),
-                            "smoothing": float(m.group(4))})
+            pending.append({
+                "type": m.group(1).lower(), "freq": float(m.group(2)),
+                "vibrations": float(m.group(3)), "smoothing": float(m.group(4))
+            })
             continue
         m = PICK_LINE.search(text)
         if m:
@@ -122,7 +138,9 @@ def parse_shaper(lines):
     for axis in axes.values():
         pick = axis.get("selected")
         # A fit describes the vibrations left at its own frequency only: when the printer swapped in its default, none applies.
-        axis["fit_for_selected"] = next((f for f in axis["fits"] if pick and f["type"] == pick["type"] and abs(f["freq"] - pick["freq"]) < 0.06), None)
+        axis["fit_for_selected"] = next(
+            (f for f in axis["fits"]
+             if pick and f["type"] == pick["type"] and abs(f["freq"] - pick["freq"]) < 0.06), None)
         axis.pop("default_freq", None)
     return axes
 
@@ -132,7 +150,9 @@ def parse_shaper_state(lines):
     found = {}
     for text in _lines(lines):
         for m in STATE_LINE.finditer(text):
-            found[m.group(1).lower()] = {"type": m.group(2).lower(), "freq": float(m.group(3)), "damping": float(m.group(4))}
+            found[m.group(1).lower()] = {
+                "type": m.group(2).lower(), "freq": float(m.group(3)), "damping": float(m.group(4))
+            }
     return found or None
 
 
@@ -149,16 +169,24 @@ def settings_facts(settings):
             continue
         ignore = section.get("ignore_pid_json")
         allow = section.get("allow_pid_calibrate")
-        heaters[name] = {"max_temp": _num(section.get("max_temp")), "min_temp": _num(section.get("min_temp")),
-                         "control": str(section["control"]).lower() if section.get("control") is not None else None,
-                         "ignore_pid_json": ignore if isinstance(ignore, bool) else None,
-                         "allow_pid_calibrate": allow if isinstance(allow, bool) else None}
+        heaters[name] = {
+            "max_temp": _num(section.get("max_temp")),
+            "min_temp": _num(section.get("min_temp")),
+            "control": str(section["control"]).lower()
+            if section.get("control") is not None
+            else None,
+            "ignore_pid_json": ignore if isinstance(ignore, bool) else None,
+            "allow_pid_calibrate": allow if isinstance(allow, bool) else None,
+        }
     tester = settings.get("resonance_tester")
     chip = None
     if isinstance(tester, dict):
         chip = tester.get("accel_chip") or tester.get("accel_chip_x")
-    return {"read": bool(settings), "heaters": heaters, "has_tester": isinstance(tester, dict),
-            "accel_chip": str(chip) if chip else None, "has_shaper": isinstance(settings.get("input_shaper"), dict)}
+    return {
+        "read": bool(settings), "heaters": heaters, "has_tester": isinstance(tester, dict),
+        "accel_chip": str(chip) if chip else None,
+        "has_shaper": isinstance(settings.get("input_shaper"), dict)
+    }
 
 
 def pid_kept(heater_facts):
@@ -191,16 +219,20 @@ def _pending(items, heater):
 
 
 def _offset(value):
-    if isinstance(value, (list, tuple)) and len(value) == 3 and all(_num(v) is not None for v in value):
+    if (isinstance(value, (list, tuple)) and len(value) == 3
+            and all(_num(v) is not None for v in value)):
         return [round(float(v), 4) for v in value]
     return None
 
 
 def _heater_row(label, heater, status, facts, pending_items):
     h = (facts.get("heaters") or {}).get(heater) or {}
-    return {"head": label, "heater": heater, "temperature": _num(status.get("temperature")), "target": _num(status.get("target")),
-            "max_temp": h.get("max_temp"), "pid_allowed": h.get("allow_pid_calibrate"), "pid_kept": pid_kept(h) if h else None,
-            "control": h.get("control"), "pid_pending": _pending(pending_items, heater)}
+    return {
+        "head": label, "heater": heater, "temperature": _num(status.get("temperature")),
+        "target": _num(status.get("target")), "max_temp": h.get("max_temp"),
+        "pid_allowed": h.get("allow_pid_calibrate"), "pid_kept": pid_kept(h) if h else None,
+        "control": h.get("control"), "pid_pending": _pending(pending_items, heater)
+    }
 
 
 def build_reading(extruders, status, facts, commands, is_u1):
@@ -220,24 +252,38 @@ def build_reading(extruders, status, facts, commands, is_u1):
             continue
         e = status.get(name) if isinstance(status.get(name), dict) else {}
         row = _heater_row(label, name, e, facts, pending)
-        row.update({"offset": _offset(e.get("extruder_offset")), "pressure_advance": _num(e.get("pressure_advance")),
-                    "smooth_time": _num(e.get("smooth_time"))})
+        row.update({
+            "offset": _offset(e.get("extruder_offset")),
+            "pressure_advance": _num(e.get("pressure_advance")),
+            "smooth_time": _num(e.get("smooth_time"))
+        })
         heads.append(row)
     bed = None
     if isinstance(status.get(BED_HEATER), dict) or BED_HEATER in (facts.get("heaters") or {}):
-        bed = _heater_row("Bed", BED_HEATER, status.get(BED_HEATER) if isinstance(status.get(BED_HEATER), dict) else {}, facts, pending)
+        bed = _heater_row(
+            "Bed", BED_HEATER,
+            status.get(BED_HEATER) if isinstance(status.get(BED_HEATER), dict) else {}, facts,
+            pending)
     listed = None if commands is None else {c: (c in commands) for c in COMMANDS}
-    machine = status.get("machine_state_manager") if isinstance(status.get("machine_state_manager"), dict) else {}
+    machine = (status.get("machine_state_manager") if isinstance(
+        status.get("machine_state_manager"), dict) else {})
     state = machine.get("main_state")
-    state = int(state) if isinstance(state, (int, float)) and not isinstance(state, bool) and state == int(state) else None
-    offsets = status.get("extruder_offset_calibration") if isinstance(status.get("extruder_offset_calibration"), dict) else {}
+    state = (int(state) if isinstance(state, (int, float)) and not isinstance(state, bool)
+             and state == int(state) else None)
+    offsets = (status.get("extruder_offset_calibration") if isinstance(
+        status.get("extruder_offset_calibration"), dict) else {})
     step = offsets.get("calibration_step")
-    return {"u1": bool(is_u1), "heads": heads, "bed": bed, "commands": listed,
-            "shaper": {"has_tester": facts.get("has_tester") if facts.get("read") else None, "accel_chip": facts.get("accel_chip")},
-            "main_state": state, "main_state_words": MAIN_STATES.get(state) if state is not None else None,
-            "busy": state in CALIBRATING_STATES if state is not None else None,
-            "offset_step": step if isinstance(step, str) else None,
-            "save_pending": cfg.get("save_config_pending") if isinstance(cfg.get("save_config_pending"), bool) else None}
+    return {
+        "u1": bool(is_u1), "heads": heads, "bed": bed, "commands": listed, "shaper": {
+            "has_tester": facts.get("has_tester") if facts.get("read") else None,
+            "accel_chip": facts.get("accel_chip")
+        }, "main_state": state,
+        "main_state_words": MAIN_STATES.get(state) if state is not None else None,
+        "busy": state in CALIBRATING_STATES if state is not None else None,
+        "offset_step": step if isinstance(step, str) else None,
+        "save_pending": cfg.get("save_config_pending")
+        if isinstance(cfg.get("save_config_pending"), bool) else None
+    }
 
 
 def compare_offsets(older, newer):

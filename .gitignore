@@ -6,8 +6,7 @@ __pycache__/
 venv/
 env/
 
-# Runtime data — the maintenance log is generated on first run and is
-# specific to whoever is running it, so it does not belong in the repo.
+# Runtime data, made on the first run
 backend/data/
 
 # Renders from tools/readme-images/render.js; the finished, resized copies

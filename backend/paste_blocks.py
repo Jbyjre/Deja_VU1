@@ -21,25 +21,32 @@ release over it and start it again. Saved data is never in the ZIP.
 """
 ASSET = 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip'
 
-UPDATE_POWERSHELL = '\n'.join([
-    "$ProgressPreference = 'SilentlyContinue'",
-    "$dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'",
-    "try { Invoke-RestMethod -Method Post 'http://localhost:8000/api/app/stop' -Body '{\"for_update\":true}' -ContentType 'application/json' -TimeoutSec 5 | Out-Null; Start-Sleep 2 } catch {}",
-    "Get-CimInstance Win32_Process -Filter \"Name LIKE 'python%'\" | Where-Object { $_.CommandLine -like '*Deja_VU1*app.py*' }"
-    " | ForEach-Object { $p = Get-CimInstance Win32_Process -Filter \"ProcessId=$($_.ParentProcessId)\";"
-    " if ($p.CommandLine -like '*start.py*') { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue };"
-    " Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
-    f"Invoke-WebRequest '{ASSET}' -OutFile \"$env:TEMP\\dejavu1.zip\"",
-    "Expand-Archive \"$env:TEMP\\dejavu1.zip\" -DestinationPath $dest -Force",
-    "Set-Location $dest",
-    "if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background }"
-    " else { python start.py --background }",
-])
+UPDATE_POWERSHELL = '\n'.join(
+    [
+        "$ProgressPreference = 'SilentlyContinue'",
+        "$dest = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Deja_VU1'",
+        "try { Invoke-RestMethod -Method Post 'http://localhost:8000/api/app/stop' -Body "
+        "'{\"for_update\":true}' -ContentType 'application/json' -TimeoutSec 5 | Out-Null; "
+        "Start-Sleep 2 } catch {}",
+        "Get-CimInstance Win32_Process -Filter \"Name LIKE 'python%'\" | Where-Object { "
+        "$_.CommandLine -like '*Deja_VU1*app.py*' } | ForEach-Object { $p = Get-CimInstance "
+        "Win32_Process -Filter \"ProcessId=$($_.ParentProcessId)\"; if ($p.CommandLine -like "
+        "'*start.py*') { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }; "
+        "Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }",
+        f"Invoke-WebRequest '{ASSET}' -OutFile \"$env:TEMP\\dejavu1.zip\"",
+        "Expand-Archive \"$env:TEMP\\dejavu1.zip\" -DestinationPath $dest -Force",
+        "Set-Location $dest",
+        "if (Get-Command py -ErrorAction SilentlyContinue) { py -3 start.py --background }"
+        " else { python start.py --background }",
+    ]
+)
 
 UPDATE_BASH = '\n'.join([
-    "curl -s -o /dev/null -X POST -H 'Content-Type: application/json' -d '{\"for_update\":true}' http://localhost:8000/api/app/stop; sleep 2; pkill -f 'Deja_VU1/backend/app.py'",
+    "curl -s -o /dev/null -X POST -H 'Content-Type: application/json' -d '{\"for_update\":true}' "
+    "http://localhost:8000/api/app/stop; sleep 2; pkill -f 'Deja_VU1/backend/app.py'",
     f"curl -fL -o /tmp/dejavu1.zip {ASSET}",
-    "python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 && chmod +x ~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh",
+    "python3 -m zipfile -e /tmp/dejavu1.zip ~/Documents/Deja_VU1 && chmod +x "
+    "~/Documents/Deja_VU1/*.command ~/Documents/Deja_VU1/*.sh",
     "cd ~/Documents/Deja_VU1 && python3 start.py --background",
 ])
 

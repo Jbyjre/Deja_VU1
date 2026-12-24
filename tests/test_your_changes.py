@@ -64,7 +64,8 @@ class TheFolder(unittest.TestCase):
         self.assertIn(your_changes.APP_ROOT, guide)
         self.assertNotIn("@FOLDER@", guide)
         self.assertIn("Write only inside this folder", guide)
-        self.assertIn("#strip-halt", guide)                   # the emergency stop is named as untouchable
+        # the emergency stop is named as untouchable
+        self.assertIn("#strip-halt", guide)
         with open(os.path.join(your_changes.folder(), "CLAUDE.md"), encoding="utf-8") as f:
             self.assertIn("@AGENTS.md", f.read())
 
@@ -111,8 +112,8 @@ class TheFolder(unittest.TestCase):
         self.assertEqual(your_changes.read("style.css")[1], "text/css; charset=utf-8")
         self.assertEqual(your_changes.read("script.js")[1], "text/javascript; charset=utf-8")
         self.assertEqual(your_changes.read("files/logo.png"), (b"\x89PNG", "image/png"))
-        for name in ("files/page.html", "NOTES.md", "AGENTS.md", "../your_changes.json", "files/../style.css",
-                     "files/.hidden.png", "files/a/b.png", ""):
+        for name in ("files/page.html", "NOTES.md", "AGENTS.md", "../your_changes.json",
+                     "files/../style.css", "files/.hidden.png", "files/a/b.png", ""):
             self.assertIsNone(your_changes.read(name), name)
 
     def test_the_folder_path_is_only_for_this_computer(self):
@@ -152,7 +153,8 @@ class TheRoutes(APITestCase):
         status, body = self.post("/api/your-changes", {"action": "on", "on": False})
         self.assertEqual(status, 200)
         self.assertFalse(body["active"])
-        self.assertEqual(self.raw("/api/your-changes/style.css")[0], 404)   # switched off: nothing is served
+        # switched off: nothing is served
+        self.assertEqual(self.raw("/api/your-changes/style.css")[0], 404)
 
     def test_the_alive_answer_carries_the_stamp(self):
         self.post("/api/your-changes", {"action": "setup"})
@@ -175,14 +177,16 @@ class TheRoutes(APITestCase):
 
     def test_no_route_writes_the_files(self):
         self.post("/api/your-changes", {"action": "setup"})
-        status, body = self.post("/api/your-changes", {"action": "write", "name": "script.js", "text": "alert(1)"})
+        status, body = self.post("/api/your-changes",
+                                 {"action": "write", "name": "script.js", "text": "alert(1)"})
         self.assertEqual(status, 400)
         with open(os.path.join(your_changes.folder(), "script.js")) as f:
             self.assertNotIn("alert(1)", f.read())
 
     def test_a_hostile_name_is_not_found(self):
         self.post("/api/your-changes", {"action": "setup"})
-        for name in ("..%2Fyour_changes.json", "files%2F..%2Fstyle.css", "AGENTS.md", "files/x.svg"):
+        for name in ("..%2Fyour_changes.json", "files%2F..%2Fstyle.css", "AGENTS.md",
+                     "files/x.svg"):
             self.assertEqual(self.raw("/api/your-changes/" + name)[0], 404, name)
 
 
@@ -212,11 +216,13 @@ class ThePage(unittest.TestCase):
         self.assertGreater(scripts.index("your-changes.js"), scripts.index("app-start.js"))
         self.assertIn('id="yours-card"', index)
         self.assertIn("['yours', 'Your changes', ['#yours-card']]", read_frontend("app-shell.js"))
-        self.assertIn("['yours', 'Your changes', 'settings', 'modules', 'yours'", read_frontend("rail.js"))
+        self.assertIn("['yours', 'Your changes', 'settings', 'modules', 'yours'",
+                      read_frontend("rail.js"))
 
     def test_the_calls_the_guide_promises_exist(self):
         js = read_frontend("your-changes.js")
-        with open(os.path.join(ROOT, "backend", "reference", "your-changes-guide.md"), encoding="utf-8") as f:
+        with open(os.path.join(ROOT, "backend", "reference", "your-changes-guide.md"),
+                  encoding="utf-8") as f:
             guide = f.read()
         for call in sorted(set(re.findall(r"YourChanges\.([a-zA-Z]+)\(", guide))):
             self.assertRegex(js, r"\b" + call + r"\b", call)

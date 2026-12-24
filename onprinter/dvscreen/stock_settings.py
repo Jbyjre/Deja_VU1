@@ -14,14 +14,46 @@ import json
 import os
 
 QUERY = {
-    "print_task_config": ["auto_bed_leveling", "flow_calibrate", "shaper_calibrate", "time_lapse_camera",
-                          "auto_replenish_filament", "replenish_ignore_color", "filament_entangle_detect",
-                          "filament_entangle_sen", "end_led_turn_off"],
+    "print_task_config": [
+        "auto_bed_leveling",
+        "flow_calibrate",
+        "shaper_calibrate",
+        "time_lapse_camera",
+        "auto_replenish_filament",
+        "replenish_ignore_color",
+        "filament_entangle_detect",
+        "filament_entangle_sen",
+        "end_led_turn_off",
+    ],
     "defect_detection": None,
-    "extruder": ["nozzle_diameter", "nozzle_volume_type", "switch_count", "retry_count", "error_count"],
-    "extruder1": ["nozzle_diameter", "nozzle_volume_type", "switch_count", "retry_count", "error_count"],
-    "extruder2": ["nozzle_diameter", "nozzle_volume_type", "switch_count", "retry_count", "error_count"],
-    "extruder3": ["nozzle_diameter", "nozzle_volume_type", "switch_count", "retry_count", "error_count"],
+    "extruder": [
+        "nozzle_diameter",
+        "nozzle_volume_type",
+        "switch_count",
+        "retry_count",
+        "error_count",
+    ],
+    "extruder1": [
+        "nozzle_diameter",
+        "nozzle_volume_type",
+        "switch_count",
+        "retry_count",
+        "error_count",
+    ],
+    "extruder2": [
+        "nozzle_diameter",
+        "nozzle_volume_type",
+        "switch_count",
+        "retry_count",
+        "error_count",
+    ],
+    "extruder3": [
+        "nozzle_diameter",
+        "nozzle_volume_type",
+        "switch_count",
+        "retry_count",
+        "error_count",
+    ],
 }
 
 # (field in print_task_config, SET_PRINT_PREFERENCES word, words on screen)
@@ -125,11 +157,13 @@ def heads(status):
         except (TypeError, ValueError):
             nozzle = None
         flow = ex.get("nozzle_volume_type")
-        rows.append({"label": "Head %d" % (i + 1), "nozzle": nozzle,
-                     "flow": {"standard": "Standard", "high_flow": "High flow"}.get(flow, flow if isinstance(flow, str)
-                                                                                     else None),
-                     "changes": _count(ex.get("switch_count")), "retries": _count(ex.get("retry_count")),
-                     "errors": _count(ex.get("error_count"))})
+        rows.append({
+            "label": "Head %d" % (i + 1), "nozzle": nozzle,
+            "flow": {"standard": "Standard",
+                     "high_flow": "High flow"}.get(flow, flow if isinstance(flow, str) else None),
+            "changes": _count(ex.get("switch_count")), "retries": _count(ex.get("retry_count")),
+            "errors": _count(ex.get("error_count"))
+        })
     return rows
 
 
@@ -158,7 +192,8 @@ def ssh_listening(paths=PROC_TCP, port=22):
         seen = True
         for line in lines:
             parts = line.split()
-            if len(parts) > 3 and parts[1].upper().endswith(want) and parts[3] == "0A":    # 0A is LISTEN
+            # 0A is LISTEN
+            if len(parts) > 3 and parts[1].upper().endswith(want) and parts[3] == "0A":
                 return True
     return False if seen else None
 

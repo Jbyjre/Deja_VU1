@@ -38,13 +38,15 @@ import safe_zip
 HEADS = colour_map.HEADS
 PLAN_PART = "Metadata/dejavu_hand_swaps.json"
 MAIN_MODEL = "3D/3dmodel.model"
-MAX_EXACT_OBJECTS = 14          # above this many objects, jobs are grouped greedily instead of by a full search
+# above this many objects, jobs are grouped greedily instead of by a full search
+MAX_EXACT_OBJECTS = 14
 MAX_OBJECTS = 400
 PAUSE_COMMAND = "PAUSE"
 SWAP_MARK = "; " + colour_runs.SWAP_NOTE
 EPS = 1e-6
 _PART_LIMIT = 256 * 1024 * 1024
-_LAYER_RE = re.compile(r"\s*;\s*(?:LAYER_CHANGE\b|LAYER\s*:\s*\d+|layer num/total_layer_count\s*:)", re.I)
+_LAYER_RE = re.compile(r"\s*;\s*(?:LAYER_CHANGE\b|LAYER\s*:\s*\d+|layer num/total_layer_count\s*:)",
+                       re.I)
 _Z_RE = re.compile(r"\s*;\s*(?:Z|Z_HEIGHT)\s*:\s*([-+0-9.eE]+)", re.I)
 _HEIGHT_RE = re.compile(r"\s*;\s*HEIGHT\s*:\s*([-+0-9.eE]+)", re.I)
 _SKIPPED_PARTS = {"negative_volume", "support_blocker", "support_enforcer"}
@@ -76,7 +78,8 @@ def margins(config):
     bottom face the ones over it (the shell settings), and the interlocking depth both ways, plus one layer either way.
     """
     lh = _number((config or {}).get("layer_height"), 0.2) or 0.2
-    top = max((_number(config.get("top_shell_layers"), 5) or 0) * lh, _number(config.get("top_shell_thickness"), 1.0) or 0)
+    top = max((_number(config.get("top_shell_layers"), 5) or 0) * lh,
+              _number(config.get("top_shell_thickness"), 1.0) or 0)
     bottom = max((_number(config.get("bottom_shell_layers"), 3) or 0) * lh,
                  _number(config.get("bottom_shell_thickness"), 0) or 0)
     lock = _number(config.get("mmu_segmented_region_interlocking_depth"), 0) or 0
@@ -99,26 +102,32 @@ def _read_part(stream, name):
             elif tag == "triangle" and obj is not None:
                 state["tris"] += 1
                 if state["tris"] > mesh_tools.MAX_TRIANGLES:
-                    raise SplitError(f"The model has more than {mesh_tools.MAX_TRIANGLES:,} triangles")
+                    raise SplitError(
+                        f"The model has more than {mesh_tools.MAX_TRIANGLES:,} triangles")
                 obj["tris"].extend((int(attrs["v1"]), int(attrs["v2"]), int(attrs["v3"])))
                 paint = attrs.get("paint_color")
                 if paint:
                     obj["paint"][len(obj["tris"]) // 3 - 1] = colour_map.paint_states(paint)
             elif tag == "object":
-                state["obj"] = {"verts": array("d"), "tris": array("l"), "paint": {}, "components": []}
+                state["obj"] = {
+                    "verts": array("d"), "tris": array("l"), "paint": {}, "components": []
+                }
                 objects[attrs.get("id")] = state["obj"]
             elif tag == "component" and obj is not None:
-                obj["components"].append((attrs.get(_PROD_PATH), attrs.get("objectid"), attrs.get("transform")))
+                obj["components"].append((attrs.get(_PROD_PATH), attrs.get("objectid"),
+                                          attrs.get("transform")))
             elif tag == "build":
                 state["in_build"] = True
             elif tag == "item" and state["in_build"]:
-                build.append((attrs.get("objectid"), attrs.get("transform"), attrs.get("printable", "1")))
+                build.append((attrs.get("objectid"), attrs.get("transform"),
+                              attrs.get("printable", "1")))
             elif tag == "model":
                 state["unit"] = attrs.get("unit", "millimeter")
         except (KeyError, ValueError, OverflowError) as exc:
             if isinstance(exc, SplitError):
                 raise
-            raise SplitError(f"A 3MF {tag} in {name} is missing a value or has one that isn't a number")
+            raise SplitError(
+                f"A 3MF {tag} in {name} is missing a value or has one that isn't a number")
 
     def end(tag):
         if tag == _CORE + "object":
@@ -145,16 +154,21 @@ def _settings(xml):
             attrs = dict(colour_map._ATTR_RE.findall(pm.group(1)))
             meta = _meta(pm.group(2) or b"")
             parts[attrs.get(b"id", b"").decode("ascii", "replace")] = (
-                colour_map._int(meta.get("extruder")) or 0, attrs.get(b"subtype", b"normal_part").decode("ascii", "replace"))
+                colour_map._int(meta.get("extruder")) or 0,
+                attrs.get(b"subtype", b"normal_part").decode("ascii", "replace"),
+            )
         own = _meta(re.sub(rb'<part\b.*?(?:</part>|/>)', b"", body, flags=re.S))
         keys = {}
         for key in colour_map.FEATURE_KEYS + colour_map.LEGACY_KEYS:
             n = colour_map._int(own.get(key))
             if key != "extruder" and n and n > 0 and not (key in colour_map.LEGACY_KEYS and n == 1):
                 keys[key] = n
-        out[m.group(1).decode("ascii", "replace")] = {"name": (own.get("name") or "")[:120],
-                                                       "extruder": colour_map._int(own.get("extruder")) or 0,
-                                                       "keys": keys, "parts": parts}
+        out[m.group(1).decode("ascii", "replace")] = {
+            "name": (own.get("name") or "")[:120],
+            "extruder": colour_map._int(own.get("extruder")) or 0,
+            "keys": keys,
+            "parts": parts,
+        }
     return out
 
 
@@ -175,7 +189,10 @@ def _ranges(xml):
         rows = []
         for rm in re.finditer(rb'<range\s+([^>]*)>(.*?)</range>', m.group(2), re.S):
             attrs = dict(colour_map._ATTR_RE.findall(rm.group(1)))
-            lo, hi = _number(attrs.get(b"min_z", b"").decode()), _number(attrs.get(b"max_z", b"").decode())
+            lo, hi = (
+                _number(attrs.get(b"min_z", b"").decode()),
+                _number(attrs.get(b"max_z", b"").decode()),
+            )
             for om in colour_map._RANGE_RE.finditer(rm.group(2)):
                 n = colour_map._int(om.group(3).decode())
                 if lo is not None and hi is not None and om.group(2) == b"extruder" and n and n > 0:
@@ -194,8 +211,9 @@ def read_layout(data):
     """
     info = colour_map.read(data)
     if info["format"] != "orca":
-        raise SplitError("Splitting colours works on Bambu Studio, OrcaSlicer and Snapmaker Orca projects. Open this "
-                         "PrusaSlicer project in Snapmaker Orca, save it, and try again")
+        raise SplitError(
+            "Splitting colours works on Bambu Studio, OrcaSlicer and Snapmaker Orca projects. Open "
+            "this PrusaSlicer project in Snapmaker Orca, save it, and try again")
     try:
         archive = safe_zip.open_archive(data, "3MF project")
     except safe_zip.DamagedArchive as exc:
@@ -209,8 +227,9 @@ def read_layout(data):
             if colour_map.LAYER_RANGES in archive.namelist() else b""
         plates = len(re.findall(rb"<plate\b", settings_xml))
         if plates > 1:
-            raise SplitError(f"This project has {plates} plates. Save the plate you want as its own project in the "
-                             "Slicer first, then split its colours")
+            raise SplitError(
+                f"This project has {plates} plates. Save the plate you want as its own project in "
+                "the Slicer first, then split its colours")
         if MAIN_MODEL.lower() not in names:
             raise SplitError("The 3MF has no 3D/3dmodel.model part")
         parts = {}
@@ -220,7 +239,8 @@ def read_layout(data):
             if key not in parts:
                 if key not in names:
                     raise SplitError(f"The 3MF refers to a missing part: {path}")
-                with safe_zip.open_part(archive, names[key], limit=_PART_LIMIT, what="3MF project") as stream:
+                with safe_zip.open_part(archive, names[key], limit=_PART_LIMIT,
+                                        what="3MF project") as stream:
                     parts[key] = _read_part(stream, names[key])
             return parts[key]
 
@@ -246,8 +266,11 @@ def read_layout(data):
             if found is None:
                 continue
             lo, hi, colours = found
-            row = per_object.setdefault(object_id, {"id": object_id, "name": settings["name"] or f"Object {object_id}",
-                                                    "z": [lo, hi], "colours": {}, "instances": 0})
+            row = per_object.setdefault(
+                object_id, {
+                    "id": object_id, "name": settings["name"] or f"Object {object_id}",
+                    "z": [lo, hi], "colours": {}, "instances": 0
+                })
             row["instances"] += 1
             row["z"] = [min(row["z"][0], lo), max(row["z"][1], hi)]
             for n, (a, b) in colours.items():
@@ -265,16 +288,21 @@ def read_layout(data):
     objects_out = []
     for row in per_object.values():
         row["z"] = [round(v, 3) for v in row["z"]]
-        row["colours"] = {n: [round(a, 3), round(b, 3)] for n, (a, b) in sorted(row["colours"].items())}
+        row["colours"] = {
+            n: [round(a, 3), round(b, 3)] for n, (a, b) in sorted(row["colours"].items())
+        }
         objects_out.append(row)
     if not objects_out:
         raise SplitError("The project has no printable object")
     top = max(o["z"][1] for o in objects_out)
     used = [f["n"] for f in info["filaments"] if f.get("used")]
     placed = {n for o in objects_out for n in o["colours"]}
-    everywhere = sorted({n for n in colour_map._config_numbers(config) if n > 0} | (set(used) - placed))
-    return {"filaments": info["filaments"], "objects": objects_out, "everywhere": everywhere, "top": round(top, 3),
-            "margin": margin, "plates": max(plates, 1)}
+    everywhere = sorted({n for n in colour_map._config_numbers(config) if n > 0}
+                        | (set(used) - placed))
+    return {
+        "filaments": info["filaments"], "objects": objects_out, "everywhere": everywhere,
+        "top": round(top, 3), "margin": margin, "plates": max(plates, 1)
+    }
 
 
 def _item_colours(load, object_id, transform, settings, scale):
@@ -297,11 +325,14 @@ def _item_colours(load, object_id, transform, settings, scale):
             modifier = part[1] == "modifier_part"
             m = matrix or [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]
             if mesh_tools.UNIT_MM.get(unit) != scale:
-                raise SplitError("This project mixes measurement units between parts. Re-save it in millimetres in "
-                                 "its source program")
+                raise SplitError(
+                    "This project mixes measurement units between parts. Re-save it in millimetres "
+                    "in its source program")
             n_verts = len(verts) // 3
-            zs = array("d", ((verts[3 * i] * m[2] + verts[3 * i + 1] * m[5] + verts[3 * i + 2] * m[8] + m[11]) * scale
-                             for i in range(n_verts)))
+            zs = array(
+                "d",
+                ((verts[3 * i] * m[2] + verts[3 * i + 1] * m[5] + verts[3 * i + 2] * m[8] + m[11])
+                 * scale for i in range(n_verts)))
             for t in range(len(tris) // 3):
                 a, b, c = tris[3 * t], tris[3 * t + 1], tris[3 * t + 2]
                 if not (0 <= a < n_verts and 0 <= b < n_verts and 0 <= c < n_verts):
@@ -323,7 +354,8 @@ def _item_colours(load, object_id, transform, settings, scale):
                         if thi > old[1]:
                             old[1] = thi
         for child_path, child, child_transform in obj["components"]:
-            visit(child_path or path, child, mesh_tools._compose(mesh_tools._matrix(child_transform), matrix),
+            visit(child_path or path, child,
+                  mesh_tools._compose(mesh_tools._matrix(child_transform), matrix),
                   part_id if depth else child, depth + 1)
 
     visit(MAIN_MODEL, object_id, transform, object_id, 0)
@@ -345,11 +377,14 @@ def _item_colours(load, object_id, transform, settings, scale):
 # ---------------------------------------------------------------------------
 
 def _filament(layout, n):
-    return next((f for f in layout["filaments"] if f["n"] == n), {"n": n, "name": f"filament {n}", "type": "", "colour": None})
+    return next((f for f in layout["filaments"] if f["n"] == n),
+                {"n": n, "name": f"filament {n}", "type": "", "colour": None})
 
 
 def _label(f):
-    return f"{f.get('name') or 'filament ' + str(f['n'])}" + (f" {f['type']}" if f.get("type") else "")
+    return f"{f.get('name') or 'filament ' + str(f['n'])}" + (
+        f" {f['type']}" if f.get("type") else ""
+    )
 
 
 def colour_heights(layout):
@@ -389,7 +424,10 @@ def plan_swaps(layout, heads=HEADS):
     """
     heights = colour_heights(layout)
     if len(heights) <= heads:
-        return {"possible": False, "reason": f"The model uses {len(heights)} colours, so each has a head of its own."}
+        return {
+            "possible": False,
+            "reason": f"The model uses {len(heights)} colours, so each has a head of its own."
+        }
     chains = []
     for n, (lo, hi) in sorted(heights.items(), key=lambda kv: (kv[1][0], kv[1][1], kv[0])):
         material = colour_map._material(_filament(layout, n))
@@ -404,11 +442,13 @@ def plan_swaps(layout, heads=HEADS):
         else:
             count, a, b = _busiest(heights)
             if count > heads:
-                reason = (f"From {a:g} to {b:g} mm the model uses {count} colours at the same height, more than the "
-                          f"{heads} heads, so a pause can't help there.")
+                reason = (
+                    f"From {a:g} to {b:g} mm the model uses {count} colours at the same height, "
+                    f"more than the {heads} heads, so a pause can't help there.")
             else:
-                reason = ("The colours that follow each other in height are different materials, which print at "
-                          "different temperatures, so they can't share a head.")
+                reason = (
+                    "The colours that follow each other in height are different materials, which "
+                    "print at different temperatures, so they can't share a head.")
             return {"possible": False, "reason": reason}
     plan = [None] * len(layout["filaments"])
     leads, handled, swaps = {}, [], []
@@ -419,7 +459,9 @@ def plan_swaps(layout, heads=HEADS):
             if i:
                 handled.append(n)
                 prev = chain["members"][i - 1]
-                swaps.append({"head": h, "out": prev, "in": n, "a": heights[prev][1], "b": heights[n][0]})
+                swaps.append({
+                    "head": h, "out": prev, "in": n, "a": heights[prev][1], "b": heights[n][0]
+                })
     pauses = []
     for s in sorted(swaps, key=lambda s: (s["b"], s["a"])):
         group = pauses[-1] if pauses else None
@@ -433,13 +475,19 @@ def plan_swaps(layout, heads=HEADS):
     for p in pauses:
         rows = []
         for s in sorted(p["swaps"], key=lambda s: s["head"]):
-            rows.append({"head": s["head"], "out": s["out"], "in": s["in"],
-                         "out_name": _label(_filament(layout, s["out"])), "in_name": _label(_filament(layout, s["in"]))})
+            rows.append({
+                "head": s["head"], "out": s["out"], "in": s["in"],
+                "out_name": _label(_filament(layout, s["out"])),
+                "in_name": _label(_filament(layout, s["in"]))
+            })
         out_pauses.append({"z": round(p["z"], 2), "swaps": rows})
-    return {"possible": True, "plan": plan, "leads": leads, "handled": sorted(handled),
-            "heads": [{"head": h, "filaments": c["members"], "first_name": _label(_filament(layout, c["members"][0]))}
-                      for h, c in enumerate(chains)],
-            "pauses": out_pauses, "sentences": swap_sentences(out_pauses)}
+    return {
+        "possible": True, "plan": plan, "leads": leads, "handled": sorted(handled), "heads": [{
+            "head": h, "filaments": c["members"],
+            "first_name": _label(_filament(layout, c["members"][0]))
+        } for h, c in enumerate(chains)], "pauses": out_pauses,
+        "sentences": swap_sentences(out_pauses)
+    }
 
 
 def swap_sentences(pauses):
@@ -447,8 +495,9 @@ def swap_sentences(pauses):
     out = []
     for i, p in enumerate(pauses, 1):
         for s in p["swaps"]:
-            out.append(f"Pause {i} at {p['z']:g} mm: take {s['out_name']} out of head {s['head'] + 1} and load "
-                       f"{s['in_name']}.")
+            out.append(
+                f"Pause {i} at {p['z']:g} mm: take {s['out_name']} out of head {s['head'] + 1} and "
+                f"load {s['in_name']}.")
     return out
 
 
@@ -504,20 +553,27 @@ def plan_jobs(layout, heads=HEADS):
     sets = [set(o["colours"]) | everywhere for o in objects]
     too_many = [o["name"] for o, s in zip(objects, sets) if len(s) > heads]
     if too_many:
-        return {"possible": False,
-                "reason": (f"{too_many[0]} uses more than {heads} colours by itself, so splitting the plate into jobs "
-                           "can't give it every colour." if len(too_many) == 1 else
-                           f"{len(too_many)} objects use more than {heads} colours each, so splitting the plate into "
-                           "jobs can't give them every colour.")}
+        return {
+            "possible": False, "reason": (
+                f"{too_many[0]} uses more than {heads} colours by itself, so splitting the plate "
+                "into jobs can't give it every colour." if len(too_many) == 1 else
+                f"{len(too_many)} objects use more than {heads} colours each, so splitting the "
+                "plate into jobs can't give them every colour.")
+        }
     if len(objects) < 2:
-        return {"possible": False, "reason": "The plate holds one object, so there is nothing to split into jobs."}
+        return {
+            "possible": False,
+            "reason": "The plate holds one object, so there is nothing to split into jobs."
+        }
     groups = _min_jobs(sets, heads)
     jobs = []
     for g in sorted(groups, key=lambda g: min(g)):
         members = sorted(g)
         colours = sorted(set().union(*(sets[i] for i in members)))
-        jobs.append({"objects": [objects[i]["id"] for i in members], "names": [objects[i]["name"] for i in members],
-                     "colours": colours})
+        jobs.append({
+            "objects": [objects[i]["id"] for i in members],
+            "names": [objects[i]["name"] for i in members], "colours": colours
+        })
     sentences = []
     for i, job in enumerate(jobs, 1):
         shown, rest = job["names"][:6], len(job["names"]) - 6
@@ -526,7 +582,8 @@ def plan_jobs(layout, heads=HEADS):
         else:
             names = shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " and " + shown[-1]
         k = len(job["colours"])
-        sentences.append(f"Job {i} prints {names} in one colour." if k == 1 else f"Job {i} prints {names} in {k} colours.")
+        sentences.append(f"Job {i} prints {names} in one colour." if k ==
+                         1 else f"Job {i} prints {names} in {k} colours.")
     return {"possible": True, "jobs": jobs, "sentences": sentences}
 
 
@@ -540,8 +597,10 @@ def options(data, heads=HEADS):
     swaps = plan_swaps(layout, heads)
     if swaps.get("possible"):
         swaps = {k: swaps[k] for k in ("possible", "heads", "pauses", "sentences")}
-    return {"over": over, "used": len(used), "objects": len(layout["objects"]), "top": layout["top"],
-            "jobs": plan_jobs(layout, heads), "swaps": swaps}
+    return {
+        "over": over, "used": len(used), "objects": len(layout["objects"]), "top": layout["top"],
+        "jobs": plan_jobs(layout, heads), "swaps": swaps
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -558,7 +617,10 @@ def _replace_parts(data, replaced, extra=None):
             elif item.filename == PLAN_PART:
                 continue
             else:
-                target.writestr(item, safe_zip.read(archive, item.filename, limit=_PART_LIMIT) if not item.is_dir() else b"")
+                target.writestr(
+                    item,
+                    safe_zip.read(archive, item.filename, limit=_PART_LIMIT)
+                    if not item.is_dir() else b"")
         for name, body in (extra or {}).items():
             target.writestr(name, body)
     return out.getvalue()
@@ -622,14 +684,21 @@ def make_jobs(data, heads=HEADS):
             if f["n"] in mine:
                 continue
             # A colour only the switched-off objects use still needs a head in the file; it prints nothing.
-            near = min(mine, key=lambda n: (colour_map._material(_filament(layout, n)) != colour_map._material(f),
-                                            colour_map.distance(f.get("colour"), _filament(layout, n).get("colour"))))
+            near = min(mine,
+                       key=lambda n:
+                       (colour_map._material(_filament(layout, n)) != colour_map._material(f),
+                        colour_map.distance(f.get("colour"),
+                                            _filament(layout, n).get("colour"))))
             plan[f["n"] - 1] = mine.index(near)
             handled.append(f["n"])
         copy = _replace_parts(data, {name: _switch_off(model, set(job["objects"]))})
-        new, report = colour_map.apply(copy, plan, leads={h: n for h, n in enumerate(mine)}, handled=set(handled))
+        new, report = colour_map.apply(
+            copy, plan, leads={h: n for h, n in enumerate(mine)}, handled=set(handled)
+        )
         new = _for_u1(new, report)
-        report["job"] = {"number": i, "of": len(jobs["jobs"]), "objects": job["names"], "colours": mine}
+        report["job"] = {
+            "number": i, "of": len(jobs["jobs"]), "objects": job["names"], "colours": mine
+        }
         report["sentence"] = jobs["sentences"][i - 1]
         out.append((new, report))
     return out
@@ -641,11 +710,19 @@ def make_swaps(data, heads=HEADS):
     plan = plan_swaps(layout, heads)
     if not plan.get("possible"):
         raise SplitError(plan["reason"])
-    new, report = colour_map.apply(data, plan["plan"], leads=plan["leads"], handled=set(plan["handled"]))
+    new, report = colour_map.apply(
+        data, plan["plan"], leads=plan["leads"], handled=set(plan["handled"])
+    )
     new = _for_u1(new, report)
-    stored = {"version": 1, "made_by": "Deja Vu1", "command": PAUSE_COMMAND,
-              "pauses": [{"z": p["z"], "swaps": [{k: s[k] for k in ("head", "out", "in", "out_name", "in_name")}
-                                                 for s in p["swaps"]]} for p in plan["pauses"]]}
+    stored = {
+        "version": 1, "made_by": "Deja Vu1", "command": PAUSE_COMMAND,
+        "pauses": [{
+            "z": p["z"], "swaps": [{k: s[k]
+                                    for k in ("head", "out", "in", "out_name", "in_name")}
+                                   for s in p["swaps"]]
+        }
+                   for p in plan["pauses"]]
+    }
     new = _replace_parts(new, {}, {PLAN_PART: json.dumps(stored, indent=1).encode()})
     report["swaps"] = {"pauses": plan["pauses"], "sentences": plan["sentences"],
                        "start": [{"head": h, "filament": n, "name": _label(_filament(layout, n))}
@@ -674,22 +751,33 @@ def stored_plan(data):
         try:
             plan = json.loads(safe_zip.read(archive, PLAN_PART, limit=1024 * 1024))
         except (ValueError, UnicodeDecodeError, safe_zip.DamagedArchive):
-            raise SplitError("The hand-swap plan inside this project can't be read. Make the copy again in Files")
+            raise SplitError(
+                "The hand-swap plan inside this project can't be read. Make the copy again in Files"
+            )
     pauses = plan.get("pauses") if isinstance(plan, dict) else None
     if not isinstance(pauses, list) or not pauses or len(pauses) > 64:
-        raise SplitError("The hand-swap plan inside this project can't be read. Make the copy again in Files")
+        raise SplitError(
+            "The hand-swap plan inside this project can't be read. Make the copy again in Files")
     clean = []
     for p in pauses:
         z = _number(p.get("z") if isinstance(p, dict) else None)
         swaps = p.get("swaps") if isinstance(p, dict) else None
         if z is None or z <= 0 or not isinstance(swaps, list) or not swaps:
-            raise SplitError("The hand-swap plan inside this project can't be read. Make the copy again in Files")
+            raise SplitError(
+                "The hand-swap plan inside this project can't be read. Make the copy again in Files"
+            )
         rows = []
         for s in swaps[:HEADS]:
             head = colour_map._int(s.get("head")) if isinstance(s, dict) else None
             if head is None or not 0 <= head < HEADS:
-                raise SplitError("The hand-swap plan inside this project can't be read. Make the copy again in Files")
-            rows.append({"head": head, "out_name": _plain(s.get("out_name")), "in_name": _plain(s.get("in_name"))})
+                raise SplitError(
+                    "The hand-swap plan inside this project can't be read. Make the copy again in "
+                    "Files"
+                )
+            rows.append({
+                "head": head, "out_name": _plain(s.get("out_name")),
+                "in_name": _plain(s.get("in_name"))
+            })
         clean.append({"z": z, "swaps": rows})
     return {"pauses": sorted(clean, key=lambda p: p["z"])}
 
@@ -742,10 +830,12 @@ def add_pauses(text, plan):
     for k, p in enumerate(plan["pauses"], 1):
         j = next((n for n, (_, _, mid) in enumerate(layers) if mid > p["z"] + EPS), None)
         if j is None or j == 0:
-            raise SplitError(f"The sliced file has no layer above {p['z']:g} mm to pause before, so the hand swaps "
-                             "can't be placed. Make the copy again from the original project")
+            raise SplitError(
+                f"The sliced file has no layer above {p['z']:g} mm to pause before, so the hand "
+                "swaps can't be placed. Make the copy again from the original project")
         # %-templates: a G-code comment, never a screen sentence, so the translation scanner leaves it out.
-        what = "; ".join("head %d: %s in place of %s" % (s["head"] + 1, s["in_name"], s["out_name"]) for s in p["swaps"])
+        what = "; ".join("head %d: %s in place of %s" % (s["head"] + 1, s["in_name"], s["out_name"])
+                         for s in p["swaps"])
         block = ["%s %d of %d at %g mm: %s" % (SWAP_MARK, k, total, p["z"], what), PAUSE_COMMAND]
         inserts.append((layers[j][0], block))
         added.append({"z": p["z"], "layer": j + 1, "after_layer": j, "swaps": p["swaps"]})

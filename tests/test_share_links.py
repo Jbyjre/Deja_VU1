@@ -28,7 +28,9 @@ import share_links            # noqa: E402
 import timelapse              # noqa: E402
 
 OTHER = "192.168.1.20"
-PHONE = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36"
+PHONE = (
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36"
+)
 BODY = b"G1 X10 Y10\n" * 400
 
 
@@ -100,12 +102,14 @@ class ShareModule(unittest.TestCase):
         with self.assertRaises(ValueError) as caught:
             share_links.create("library", "share-me.gcode")
         self.assertIn(str(share_links.MAX_LIVE), str(caught.exception))
-        self.clock.now += share_links.TTL_SECONDS + 1          # the old ones ran out, so there is room again
+        # the old ones ran out, so there is room again
+        self.clock.now += share_links.TTL_SECONDS + 1
         share_links.create("library", "share-me.gcode")
 
     def test_a_key_that_is_not_a_key_opens_nothing(self):
         share_links.create("library", "share-me.gcode")
-        for bad in ("", "x", "../../etc/passwd", "a" * 31, "a" * 33, "a" * 32 + "/..", None, 5, "%2e%2e%2f" * 4):
+        for bad in ("", "x", "../../etc/passwd", "a" * 31, "a" * 33, "a" * 32 + "/..", None, 5,
+                    "%2e%2e%2f" * 4):
             self.assertIsNone(share_links.open_for_download(bad), repr(bad))
 
     def test_the_phone_never_chooses_the_file(self):
@@ -115,7 +119,8 @@ class ShareModule(unittest.TestCase):
         self.assertEqual((shown, kind), ("share-me.gcode", "library"))
 
     def test_only_a_library_file_or_a_kept_video_can_be_shared(self):
-        for kind, name in (("library", "../../etc/passwd"), ("library", "nothing-here.gcode"), ("library", ""), ("library", "notes.txt"),
+        for kind, name in (("library", "../../etc/passwd"), ("library", "nothing-here.gcode"),
+                           ("library", ""), ("library", "notes.txt"),
                            ("settings", "share-me.gcode"), ("", "share-me.gcode"), (None, None),
                            ("timelapse", "../share-me.gcode"), ("timelapse", "not-there.mp4")):
             with self.assertRaises(ValueError, msg=repr((kind, name))):
@@ -148,7 +153,8 @@ class ShareModule(unittest.TestCase):
         self.addCleanup(lambda: os.path.exists(video) and os.remove(video))
         made = share_links.create("timelapse", "clip one.mp4", "share-test-printer")
         path, ctype, shown, kind = share_links.open_for_download(made["key"])
-        self.assertEqual((os.path.basename(path), ctype, shown, kind), ("clip one.mp4", "video/mp4", "clip one.mp4", "timelapse"))
+        self.assertEqual((os.path.basename(path), ctype, shown, kind),
+                         ("clip one.mp4", "video/mp4", "clip one.mp4", "timelapse"))
         # the same name on another printer is another file, which is not there
         with self.assertRaises(ValueError):
             share_links.create("timelapse", "clip one.mp4", "another-printer")
@@ -180,7 +186,9 @@ class Served(unittest.TestCase):
         self.addCleanup(lambda: os.path.exists(self.path) and os.remove(self.path))
 
     def call(self, path, body=None, host="localhost", headers=None, method=None):
-        head = {"Host": f"{host}:{self.port}", "User-Agent": PHONE if host != "localhost" else "test"}
+        head = {
+            "Host": f"{host}:{self.port}", "User-Agent": PHONE if host != "localhost" else "test"
+        }
         data = None
         if body is not None:
             data = json.dumps(body).encode()
@@ -188,7 +196,9 @@ class Served(unittest.TestCase):
         head.update(headers or {})
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
         try:
-            conn.request(method or ("GET" if data is None else "POST"), path, body=data, headers=head)
+            conn.request(
+                method or ("GET" if data is None else "POST"), path, body=data, headers=head
+            )
             reply = conn.getresponse()
             payload = reply.read()
             try:
@@ -225,7 +235,9 @@ class ShareOverHttp(Served):
 
     def test_the_phone_can_ask_for_a_piece_and_keeps_going(self):
         made = self.share()
-        status, body, reply = self.call(self.phone_path(made), host=OTHER, headers={"Range": "bytes=11-21"})
+        status, body, reply = self.call(self.phone_path(made),
+                                        host=OTHER,
+                                        headers={"Range": "bytes=11-21"})
         self.assertEqual(status, 206)
         self.assertEqual(body, BODY[11:22])
         self.assertEqual(reply.getheader("Content-Range"), f"bytes 11-21/{len(BODY)}")
@@ -266,9 +278,11 @@ class ShareOverHttp(Served):
         key = made["url"].rsplit("/", 1)[1]
         written = []
         with mock.patch.object(dv_app.console, "write", lambda text: written.append(text)):
-            self.call(self.phone_path(made), host=OTHER)                    # a good open is not logged at all
+            # a good open is not logged at all
+            self.call(self.phone_path(made), host=OTHER)
             self.share_stop(made)
-            self.call("/s/" + key, host=OTHER)                              # a 404 is logged, without the key
+            # a 404 is logged, without the key
+            self.call("/s/" + key, host=OTHER)
             self.call("/s/" + key + "?x=1", host=OTHER)
         self.assertTrue(written, "a refused request is still logged")
         self.assertNotIn(key, "".join(written))
@@ -285,14 +299,19 @@ class ShareOverHttp(Served):
 
 class ShareRefusals(Served):
     def test_another_device_cannot_make_or_list_or_stop_a_link(self):
-        self.assertEqual(self.call("/api/share", {"kind": "library", "name": "phone-copy.gcode"}, host=OTHER)[0], 403)
+        self.assertEqual(
+            self.call("/api/share", {"kind": "library", "name": "phone-copy.gcode"}, host=OTHER)[0],
+            403)
         self.assertEqual(self.call("/api/share", host=OTHER)[0], 403)
         self.assertEqual(self.call("/api/share/stop", {"all": True}, host=OTHER)[0], 403)
         self.assertEqual(share_links.listing(), [])
 
     def test_even_a_paired_phone_cannot_make_a_link(self):
-        device = pairing.redeem_code(pairing.generate_code()["code"], "Phone", address=OTHER, agent=PHONE)
-        status, _body, _ = self.call("/api/share", {"kind": "library", "name": "phone-copy.gcode"}, host=OTHER,
+        device = pairing.redeem_code(
+            pairing.generate_code()["code"], "Phone", address=OTHER, agent=PHONE
+        )
+        status, _body, _ = self.call("/api/share", {"kind": "library", "name": "phone-copy.gcode"},
+                                     host=OTHER,
                                      headers={"Cookie": f"{pairing.COOKIE}={device['token']}"})
         self.assertEqual(status, 403)
 
@@ -312,7 +331,8 @@ class ShareRefusals(Served):
 
     def test_no_network_address_is_said_in_words(self):
         with mock.patch.object(discovery, "home_addresses", lambda: []):
-            status, body, _ = self.call("/api/share", {"kind": "library", "name": "phone-copy.gcode"})
+            status, body, _ = self.call("/api/share",
+                                        {"kind": "library", "name": "phone-copy.gcode"})
         self.assertEqual(status, 400)
         self.assertIn("home network", body["error"])
 
@@ -326,8 +346,11 @@ class ShareRefusals(Served):
     def test_a_switched_off_module_holds_both_the_making_and_the_opening(self):
         made = self.share()
         real = modules.is_enabled
-        with mock.patch.object(modules, "is_enabled", lambda module_id: False if module_id == "file_library" else real(module_id)):
-            self.assertEqual(self.call("/api/share", {"kind": "library", "name": "phone-copy.gcode"})[0], 403)
+        with mock.patch.object(
+                modules, "is_enabled", lambda module_id: False
+                if module_id == "file_library" else real(module_id)):
+            self.assertEqual(
+                self.call("/api/share", {"kind": "library", "name": "phone-copy.gcode"})[0], 403)
             status, page, _ = self.call(self.phone_path(made), host=OTHER)
             self.assertEqual(status, 403)
             self.assertIn(b"switched off", page)

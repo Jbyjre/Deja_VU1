@@ -20,7 +20,8 @@ sys.path.insert(1, root + "/hardware/colour-checker")
 
 import code as fw  # noqa: E402
 
-fw.PERIOD_S = 1.1  # readings are stamped in whole seconds and may not repeat, so they cannot come faster than that
+# readings are stamped in whole seconds and may not repeat, so they cannot come faster than that
+fw.PERIOD_S = 1.1
 steps = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 server = fw.getenv("DV1_SERVER") or ""
 
@@ -28,13 +29,22 @@ SCRIPT = {
     1: ['DV1 {"cmd": "hello"}'],
     2: ['DV1 {"cmd": "set", "gain": 8, "led_ma": 12}'],
     3: ['DV1 {"cmd": "autogain"}'],
-    4: ['DV1 {"cmd": "nonsense"}', "this is only console chatter", 'DV1 {broken', 'DV1 {"cmd": "set", "gain": 3}'],
-    5: ['DV1 {"cmd": "net"}',
-        'DV1 {"cmd": "wifi_set", "ssid": "MPNet", "password": "12345678", "server": "%s", "printer": "%s"}' % (
-            server, fw.getenv("DV1_PRINTER") or "p1")],
+    4: [
+        'DV1 {"cmd": "nonsense"}',
+        "this is only console chatter",
+        'DV1 {broken',
+        'DV1 {"cmd": "set", "gain": 3}',
+    ],
+    5: [
+        'DV1 {"cmd": "net"}',
+        'DV1 {"cmd": "wifi_set", "ssid": "MPNet", "password": "12345678", "server": "%s", '
+        '"printer": "%s"}'
+        % (server, fw.getenv("DV1_PRINTER") or "p1"),
+    ],
     6: ['DV1 {"cmd": "wifi_test"}'],
 }
-AFTER = ['DV1 {"cmd": "new_sensor"}']  # a new sensor id would make the app refuse the readings after it
+# a new sensor id would make the app refuse the readings after it
+AFTER = ['DV1 {"cmd": "new_sensor"}']
 
 checker = fw.Checker()
 checker.hello()

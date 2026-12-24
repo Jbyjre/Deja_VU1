@@ -57,8 +57,15 @@ process.stdout.write(JSON.stringify(out));
 class TwinFollowsHoming(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        result = subprocess.run(["node", "-e", RUNNER, str(ROOT / "frontend/twin3d-part1.js"), str(ROOT / "frontend/twin3d.js")], capture_output=True, text=True,
-                                timeout=60, check=True)
+        result = subprocess.run([
+            "node", "-e", RUNNER,
+            str(ROOT / "frontend/twin3d-part1.js"),
+            str(ROOT / "frontend/twin3d.js")
+        ],
+                                capture_output=True,
+                                text=True,
+                                timeout=60,
+                                check=True)
         cls.out = json.loads(result.stdout)
 
     def test_the_bed_does_not_jump_when_home_is_pressed(self):
@@ -75,7 +82,8 @@ class TwinFollowsHoming(unittest.TestCase):
         moving = [r for r in rows[1:] if r[3]]
         self.assertGreater(len(moving), 60)
         for prev, cur in zip(moving, moving[1:]):
-            self.assertAlmostEqual(prev[2] - cur[2], prev[1] - cur[1], places=6)   # same motion, real place
+            # same motion, real place
+            self.assertAlmostEqual(prev[2] - cur[2], prev[1] - cur[1], places=6)
         self.assertLess(moving[-1][2], 5)              # it arrives at the endstop with the real bed
 
     def test_the_real_position_takes_over_when_the_endstop_triggers(self):
@@ -96,11 +104,13 @@ class TwinFollowsHoming(unittest.TestCase):
 
     def test_a_homing_with_no_jump_back_lets_go_once_the_axis_is_still(self):
         rows = self.out["still"]
-        self.assertEqual(rows[1][1], 50)               # drawn where it was, not at 405 or the bottom
+        # drawn where it was, not at 405 or the bottom
+        self.assertEqual(rows[1][1], 50)
         self.assertTrue(rows[1][2])
         self.assertAlmostEqual(rows[3][1], 40, places=6)  # 10 mm of reported motion, from 50
         self.assertTrue(rows[6][2])                    # still outside the axis: keeps following
-        self.assertFalse(rows[-1][2])                  # inside and still for 2 s: the printer's number again
+        # inside and still for 2 s: the printer's number again
+        self.assertFalse(rows[-1][2])
         self.assertEqual(rows[-1][1], 150)
 
     def test_fast_moves_inside_the_machine_are_not_homing(self):

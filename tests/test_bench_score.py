@@ -29,7 +29,10 @@ from dvscreen import colourcheck  # noqa: E402
 
 FILE = os.path.join(ROOT, "frontend", "benchmark", "bench-2026-12-22.json")
 PAGE = os.path.join(ROOT, "frontend", "benchmark", "data.js")
-IDENTITY = {"device_id": "pico-1", "channel_id": "inlet-0", "sensor_id": "as7341-1", "sensor_model": "AS7341"}
+IDENTITY = {
+    "device_id": "pico-1", "channel_id": "inlet-0", "sensor_id": "as7341-1",
+    "sensor_model": "AS7341"
+}
 SETTINGS = {"gain": 2, "led": True, "led_ma": 10, "atime": 100, "astep": 999}
 
 
@@ -53,38 +56,60 @@ class TheRealBench(unittest.TestCase):
         return next(t for t in self.main["groups"][group][rule]["told_apart"] if t["size"] == size)
 
     def test_the_two_holders_are_two_runs(self):
-        self.assertEqual([(r["spools"], r["measurements"]) for r in self.score["runs"]], [(20, 21), (3, 4)])
+        self.assertEqual(
+            [(r["spools"], r["measurements"]) for r in self.score["runs"]], [(20, 21), (3, 4)]
+        )
 
     def test_the_press_before_the_strand_was_changed_is_left_out(self):
-        self.assertEqual(self.score["strays"], [{"id": "m33", "spool": "L5", "shows": "L4", "readings": 1}])
+        self.assertEqual(self.score["strays"],
+                         [{"id": "m33", "spool": "L5", "shows": "L4", "readings": 1}])
 
     def test_the_published_figures(self):
         """The README, the benchmark page and docs/colour-checker-benchmark.md quote these."""
-        self.assertEqual((self.told("published", 4)["one"], self.told("published", 4)["whole"]), (97.1, 94.3))
-        self.assertEqual((self.told("published", 4, "before")["one"], self.told("published", 4, "before")["whole"]),
-                         (91.3, 67.0))
-        self.assertEqual((self.told("label", 4)["one"], self.told("label", 4)["loads"]), (100.0, 126))
+        self.assertEqual((self.told("published", 4)["one"], self.told("published", 4)["whole"]),
+                         (97.1, 94.3))
+        self.assertEqual((self.told("published", 4, "before")["one"],
+                          self.told("published", 4, "before")["whole"]), (91.3, 67.0))
+        self.assertEqual((self.told("label", 4)["one"], self.told("label", 4)["loads"]),
+                         (100.0, 126))
         self.assertEqual(self.told("all", 4)["one"], 91.4)
         self.assertEqual(self.told("published", 4)["loads"], 1365)
-        before, after = (self.main["groups"]["published"][rule]["warnings"] for rule in ("before", "after"))
-        self.assertEqual((before["right"]["mismatch"], after["right"]["mismatch"], after["right"]["tried"]), (3, 0, 16))
-        self.assertEqual((before["wrong"]["mismatch"], after["wrong"]["mismatch"], after["wrong"]["tried"]),
-                         (209, 208, 224))
+        before, after = (self.main["groups"]["published"][rule]["warnings"]
+                         for rule in ("before", "after"))
+        self.assertEqual(
+            (before["right"]["mismatch"], after["right"]["mismatch"], after["right"]["tried"]),
+            (3, 0, 16))
+        self.assertEqual(
+            (before["wrong"]["mismatch"], after["wrong"]["mismatch"], after["wrong"]["tried"]),
+            (209, 208, 224))
         # "Were the rules made to fit these spools?" in the same document, and what the tool prints for it.
-        rows = [r for r in bench_score.readings_of(self.data, bench_score.runs(self.data)[0], "after")
-                if bench_score.group_of(r["spool"]) != "all"]
+        rows = [
+            r for r in bench_score.readings_of(self.data,
+                                               bench_score.runs(self.data)[0], "after")
+            if bench_score.group_of(r["spool"]) != "all"
+        ]
         fresh = bench_score.held_out(rows)
-        self.assertEqual((fresh["false_alarms"], fresh["right"], fresh["caught"], fresh["wrong"]), (1, 16, 208, 224))
-        self.assertEqual((min(fresh["limits"]), max(fresh["limits"]), fresh["limits"].count(14)), (13, 14, 14))
-        self.assertEqual(bench_score.lightness_weights(rows), [(1.0, 94.9), (1.5, 98.6), (2.0, 97.1), (2.5, 94.5), (3.0, 94.5)])
-        shown = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "bench-score.py"), FILE, "--held-out"],
-                               capture_output=True, text=True)
-        self.assertIn("warned about 1 of 16 right spools and 208 of 224 wrong ones", shown.stdout, shown.stderr)
+        self.assertEqual((fresh["false_alarms"], fresh["right"], fresh["caught"], fresh["wrong"]),
+                         (1, 16, 208, 224))
+        self.assertEqual((min(fresh["limits"]), max(fresh["limits"]), fresh["limits"].count(14)),
+                         (13, 14, 14))
+        self.assertEqual(bench_score.lightness_weights(rows),
+                         [(1.0, 94.9), (1.5, 98.6), (2.0, 97.1), (2.5, 94.5), (3.0, 94.5)])
+        shown = subprocess.run(
+            [sys.executable,
+             os.path.join(ROOT, "tools", "bench-score.py"), FILE, "--held-out"],
+            capture_output=True,
+            text=True)
+        self.assertIn("warned about 1 of 16 right spools and 208 of 224 wrong ones", shown.stdout,
+                      shown.stderr)
 
     def test_the_formula_agrees_with_counting_every_load(self):
         import itertools
-        rows = [r for r in bench_score.readings_of(self.data, bench_score.runs(self.data)[0], "after")
-                if bench_score.group_of(r["spool"]) == "label"]
+        rows = [
+            r for r in bench_score.readings_of(self.data,
+                                               bench_score.runs(self.data)[0], "after")
+            if bench_score.group_of(r["spool"]) == "label"
+        ]
         colours = {r["spool"]["id"]: r["spool"]["hex"] for r in rows}
         for distance in (bench_colour.strand_difference, bench_score._rgb_distance):
             right = tried = 0
@@ -94,7 +119,8 @@ class TheRealBench(unittest.TestCase):
                         nearest = min(load, key=lambda i: distance(row["hex"], colours[i]))
                         right += nearest == row["spool"]["id"]
                         tried += 1
-            self.assertEqual(bench_score.told_apart(rows, 3, distance)["one"], round(100.0 * right / tried, 1))
+            self.assertEqual(
+                bench_score.told_apart(rows, 3, distance)["one"], round(100.0 * right / tried, 1))
 
     def test_no_spool_corrects_its_own_reading(self):
         entry = next(m for m in self.data["measurements"] if m["spool"] == "L2")
@@ -107,7 +133,11 @@ class TheRealBench(unittest.TestCase):
         """`python3 tools/bench-score.py FILE --page frontend/benchmark/data.js` was run after the last change."""
         with tempfile.TemporaryDirectory() as folder:
             out = os.path.join(folder, "data.js")
-            subprocess.run([sys.executable, os.path.join(ROOT, "tools", "bench-score.py"), FILE, "--page", out], check=True)
+            subprocess.run([
+                sys.executable,
+                os.path.join(ROOT, "tools", "bench-score.py"), FILE, "--page", out
+            ],
+                           check=True)
             with open(out, encoding="utf-8") as new, open(PAGE, encoding="utf-8") as kept:
                 self.assertEqual(new.read(), kept.read())
 
@@ -130,8 +160,10 @@ class TheDarkestStrand(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        for patch in (mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
-                      mock.patch.object(cal, "_recent", {})):
+        for patch in (
+            mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
+            mock.patch.object(cal, "_recent", {}),
+        ):
             patch.start()
             self.addCleanup(patch.stop)
         cal.record_reference("u1", "T0", IDENTITY, "white", counts(1000), 1, SETTINGS)
@@ -171,17 +203,20 @@ class TheDarkestStrand(unittest.TestCase):
 
 
 class OneRuleEverywhere(unittest.TestCase):
-    COLOURS = ("#000000", "#ffffff", "#808080", "#f26a1b", "#1f6feb", "#0d6db8", "#009ace", "#fe6e31", "#494546", "#c8c9cc",
-               "#00a553", "#e34a93", "#2a0a4f")
+    COLOURS = ("#000000", "#ffffff", "#808080", "#f26a1b", "#1f6feb", "#0d6db8", "#009ace",
+               "#fe6e31", "#494546", "#c8c9cc", "#00a553", "#e34a93", "#2a0a4f")
 
     def test_the_printers_screen_uses_the_same_sum(self):
         for first in self.COLOURS:
             for second in self.COLOURS:
-                self.assertAlmostEqual(colourcheck.distance(first, second), bench_colour.strand_difference(first, second),
-                                       places=6, msg="%s %s" % (first, second))
+                self.assertAlmostEqual(colourcheck.distance(first, second),
+                                       bench_colour.strand_difference(first, second),
+                                       places=6,
+                                       msg="%s %s" % (first, second))
 
     def test_the_printers_screen_starts_with_the_same_limits(self):
-        self.assertEqual((colourcheck.MATCH, colourcheck.WARN), colour_prefs.READING_TOLERANCES["normal"])
+        self.assertEqual((colourcheck.MATCH, colourcheck.WARN),
+                         colour_prefs.READING_TOLERANCES["normal"])
 
     def test_brightness_alone_is_forgiven_more_than_hue(self):
         """A strand that sits further away reads darker: that alone is not a wrong spool."""

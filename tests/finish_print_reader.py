@@ -38,8 +38,10 @@ def laid_down(text, from_layer=1):
             if not printing and layer >= from_layer:
                 blob[head] += max(0.0, step - back[head])
             if printing and layer >= from_layer:
-                rows.append((head, round(x, 3), round(y, 3), round(nx, 3), round(ny, 3), round(nz, 3), round(step, 4),
-                             round(back[head], 3), temp[head], layer - from_layer, round(blob[head], 3), tower))
+                rows.append((head, round(x, 3), round(y, 3), round(nx, 3), round(ny,
+                                                                                 3), round(nz, 3),
+                             round(step, 4), round(back[head], 3), temp[head], layer - from_layer,
+                             round(blob[head], 3), tower))
                 blob[head] = 0.0
             back[head] = max(0.0, back[head] - step)
             x, y, z = nx, ny, nz
@@ -70,14 +72,19 @@ def compare(original, rest, layer, down, tower_down=None):
         problems.append(f"{len(old)} printing moves became {len(new)}")
     for n, (a, b) in enumerate(zip(old, new)):
         same_place = a[0] == b[0] and a[1:5] == b[1:5] if n else a[0] == b[0] and a[3:5] == b[3:5]
-        if not same_place or abs(a[5] - (tower_down if a[11] and tower_down is not None else down) - b[5]) > 0.0015 or abs(a[6] - b[6]) > 0.0002:
+        if (not same_place
+                or abs(a[5] - (tower_down if a[11] and tower_down is not None else down) - b[5])
+                > 0.0015 or abs(a[6] - b[6]) > 0.0002):
             problems.append(f"move {n}: {a} became {b}")
         elif abs(a[7] - b[7]) > 0.02:
-            problems.append(f"move {n}: head T{a[0]} has {b[7]} mm pulled back, {a[7]} in the first print")
+            problems.append(
+                f"move {n}: head T{a[0]} has {b[7]} mm pulled back, {a[7]} in the first print")
         elif a[8] != b[8]:
             problems.append(f"move {n}: head T{a[0]} at {b[8]} C, {a[8]} in the first print")
         elif abs(a[10] - b[10]) > 0.02:
-            problems.append(f"move {n}: head T{a[0]} pushed {b[10]} mm out standing still, {a[10]} in the first print")
+            problems.append(
+                f"move {n}: head T{a[0]} pushed {b[10]} mm out standing still, {a[10]} in the first "
+                "print")
         if len(problems) > 5:
             break
     if lowest < 0.04:

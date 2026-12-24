@@ -68,39 +68,67 @@ EVENTS = {
     "pause": "Pause", "resume": "Resume", "cancel": "Cancel",
     "clear_error": "Restart firmware (clears an error)",
 }
-TARGETS = {"all": "Every printer", "random": "A random printer", "random-printing": "A random printing printer",
-           "random-idle": "A random idle printer", "previous": "The same printer as the step before"}
+TARGETS = {
+    "all": "Every printer", "random": "A random printer",
+    "random-printing": "A random printing printer", "random-idle": "A random idle printer",
+    "previous": "The same printer as the step before"
+}
 
 PRESETS = [
-    {"id": "jam", "name": "Jam mid-print",
-     "about": "A printing printer jams 10 minutes in. Watch the fleet card turn red, the print "
-              "fail in history, and any \"print failed\" rule fire.",
-     "steps": [{"at_s": 600, "printer": "random-printing", "event": "jam"}]},
-    {"id": "network", "name": "Network drop",
-     "about": "One printer stops answering for 15 minutes. Its card keeps its last report, "
-              "labelled stale; commands to it fail in words; then it comes back.",
-     "steps": [{"at_s": 120, "printer": "random", "event": "network_drop"},
-               {"at_s": 1020, "printer": "previous", "event": "network_restore"}]},
-    {"id": "swap", "name": "Bad filament swap",
-     "about": "Someone loads the wrong colour on the active toolhead of a running print. The "
-              "filament-mismatch rule fires, and Confirm Print blocks the next start.",
-     "steps": [{"at_s": 60, "printer": "random-printing", "event": "bad_swap"}]},
-    {"id": "wear", "name": "Maintenance goes overdue",
-     "about": "A printer racks up 60 print hours. Maintenance counts them itself and the nozzle "
-              "check goes overdue - the fleet alert and any maintenance rule follow.",
-     "steps": [{"at_s": 30, "printer": "random", "event": "wear", "params": {"hours": 60}}]},
-    {"id": "night", "name": "A rough night",
-     "about": "A runout, a jam, a network drop and a heater fault across the farm over an "
-              "hour - the farm-scale version, to see everything react at once.",
-     "steps": [{"at_s": 300, "printer": "random-printing", "event": "runout", "params": {"toolhead": "active"}},
-               {"at_s": 1200, "printer": "random-printing", "event": "jam"},
-               {"at_s": 1800, "printer": "random", "event": "network_drop"},
-               {"at_s": 2700, "printer": "previous", "event": "network_restore"},
-               {"at_s": 3600, "printer": "random-idle", "event": "heater_fault"}]},
+    {
+        "id": "jam",
+        "name": "Jam mid-print",
+        "about": "A printing printer jams 10 minutes in. Watch the fleet card turn red, the print "
+        "fail in history, and any \"print failed\" rule fire.",
+        "steps": [{"at_s": 600, "printer": "random-printing", "event": "jam"}],
+    },
+    {
+        "id": "network",
+        "name": "Network drop",
+        "about": "One printer stops answering for 15 minutes. Its card keeps its last report, "
+        "labelled stale; commands to it fail in words; then it comes back.",
+        "steps": [
+            {"at_s": 120, "printer": "random", "event": "network_drop"},
+            {"at_s": 1020, "printer": "previous", "event": "network_restore"},
+        ],
+    },
+    {
+        "id": "swap",
+        "name": "Bad filament swap",
+        "about": "Someone loads the wrong colour on the active toolhead of a running print. The "
+        "filament-mismatch rule fires, and Confirm Print blocks the next start.",
+        "steps": [{"at_s": 60, "printer": "random-printing", "event": "bad_swap"}],
+    },
+    {
+        "id": "wear",
+        "name": "Maintenance goes overdue",
+        "about": "A printer racks up 60 print hours. Maintenance counts them itself and the nozzle "
+        "check goes overdue - the fleet alert and any maintenance rule follow.",
+        "steps": [{"at_s": 30, "printer": "random", "event": "wear", "params": {"hours": 60}}],
+    },
+    {
+        "id": "night",
+        "name": "A rough night",
+        "about": "A runout, a jam, a network drop and a heater fault across the farm over an "
+        "hour - the farm-scale version, to see everything react at once.",
+        "steps": [
+            {
+                "at_s": 300,
+                "printer": "random-printing",
+                "event": "runout",
+                "params": {"toolhead": "active"},
+            },
+            {"at_s": 1200, "printer": "random-printing", "event": "jam"},
+            {"at_s": 1800, "printer": "random", "event": "network_drop"},
+            {"at_s": 2700, "printer": "previous", "event": "network_restore"},
+            {"at_s": 3600, "printer": "random-idle", "event": "heater_fault"},
+        ],
+    },
 ]
 
 _lock = threading.RLock()
-NAMES = ("Dolly", "Moose", "Gertrude", "Biscuit", "Hank", "Mabel", "Otis", "Pearl", "Clyde")   # more of the family
+# more of the family
+NAMES = ("Dolly", "Moose", "Gertrude", "Biscuit", "Hank", "Mabel", "Otis", "Pearl", "Clyde")
 
 _state = {"running": False, "speed": 1.0, "clock_s": 0.0, "steps": [], "log": [], "seed": 1,
           "scenario_name": None, "previous": None, "rng": random.Random(1)}
@@ -117,9 +145,11 @@ def _scenario_for(rng, busy):
         total = round(rng.uniform(0.6, 5.0), 2)
         progress = round(rng.uniform(0.05, 0.85), 3)
         layers = rng.randrange(80, 400)
-        return {"state": "printing", "file": rng.choice(mock_moonraker._JOB_NAMES), "progress": progress,
-                "hours": round(total * progress, 2), "total_hours": total, "active": "T0", "layers": layers,
-                "loaded": loaded, "required": [("T0", 2, "PLA")]}
+        return {
+            "state": "printing", "file": rng.choice(mock_moonraker._JOB_NAMES),
+            "progress": progress, "hours": round(total * progress, 2), "total_hours": total,
+            "active": "T0", "layers": layers, "loaded": loaded, "required": [("T0", 2, "PLA")]
+        }
     return {"state": "ready", "file": None, "progress": 0.0, "hours": 0.0, "total_hours": 0.0,
             "active": None, "layers": 0, "loaded": loaded, "required": []}
 
@@ -132,21 +162,25 @@ def build_farm(count, busy_fraction=0.5, seed=None):
     except (TypeError, ValueError):
         raise ValueError("count must be a whole number and busy_fraction a number")
     if not 1 <= count <= mock_moonraker.MAX_SANDBOX_PRINTERS:
-        raise ValueError(f"Add between 1 and {mock_moonraker.MAX_SANDBOX_PRINTERS} printers at a time")
+        raise ValueError(
+            f"Add between 1 and {mock_moonraker.MAX_SANDBOX_PRINTERS} printers at a time")
     if not 0 <= busy_fraction <= 1:
         raise ValueError("busy_fraction must be between 0 and 1")
     existing = len(sandbox_printers())
     if existing + count > mock_moonraker.MAX_SANDBOX_PRINTERS:
-        raise ValueError(f"The sandbox holds at most {mock_moonraker.MAX_SANDBOX_PRINTERS} extra printers "
-                         f"({existing} already)")
+        raise ValueError(
+            f"The sandbox holds at most {mock_moonraker.MAX_SANDBOX_PRINTERS} extra printers "
+            f"({existing} already)")
     rng = random.Random(seed if seed is not None else 4242 + existing)
     busy_count = round(count * busy_fraction)
     busy_flags = [True] * busy_count + [False] * (count - busy_count)
     rng.shuffle(busy_flags)
     added = []
     for i, busy in enumerate(busy_flags):
-        pid = mock_moonraker.add_printer(NAMES[(existing + i) % len(NAMES)], rng.randrange(1, 10 ** 6),
-                                         _scenario_for(rng, busy), jobs=rng.randrange(6, 30),
+        pid = mock_moonraker.add_printer(NAMES[(existing + i) % len(NAMES)],
+                                         rng.randrange(1, 10**6),
+                                         _scenario_for(rng, busy),
+                                         jobs=rng.randrange(6, 30),
                                          days=rng.randrange(14, 60))
         with mock_moonraker.use_printer(pid):
             mock_moonraker.set_time_scale(_state["speed"])
@@ -157,7 +191,10 @@ def build_farm(count, busy_fraction=0.5, seed=None):
 
 
 def sandbox_printers():
-    return [pid for pid in mock_moonraker.simulated_printer_ids() if mock_moonraker.is_sandbox_printer(pid)]
+    return [
+        pid for pid in mock_moonraker.simulated_printer_ids()
+        if mock_moonraker.is_sandbox_printer(pid)
+    ]
 
 
 def teardown():
@@ -197,7 +234,8 @@ def _clean_step(step):
     printer = str(step.get("printer") or "random")
     if printer not in TARGETS and printer not in mock_moonraker.simulated_printer_ids():
         if mock_moonraker.is_real(printer):
-            raise ValueError(f"{printer} is a real printer - the sandbox only ever drives simulated ones")
+            raise ValueError(
+                f"{printer} is a real printer - the sandbox only ever drives simulated ones")
         raise ValueError(f"Unknown printer: {printer}")
     params = step.get("params") or {}
     if not isinstance(params, dict):
@@ -220,8 +258,12 @@ def load_scenario(steps=None, preset=None, seed=None):
         raise ValueError(f"At most {MAX_STEPS} steps")
     cleaned = sorted((_clean_step(s) for s in steps), key=lambda s: s["at_s"])
     with _lock:
-        _state.update(steps=[{**s, "n": i + 1, "fired": False, "outcome": None} for i, s in enumerate(cleaned)],
-                      clock_s=0.0, scenario_name=name, previous=None, running=False,
+        _state.update(steps=[{**s, "n": i + 1, "fired": False, "outcome": None}
+                             for i, s in enumerate(cleaned)],
+                      clock_s=0.0,
+                      scenario_name=name,
+                      previous=None,
+                      running=False,
                       seed=int(seed) if seed is not None else 1)
         _state["rng"] = random.Random(_state["seed"])
     _log(None, "scenario", True, f"Loaded \"{name}\" - {len(cleaned)} step(s); clock at 0")
@@ -252,12 +294,14 @@ def _resolve(target):
         elif target == "random-idle":
             pool = [p for p in ids if states[p] in ("ready", "complete")]
         if not pool:
-            raise ValueError({"random-printing": "No printer is printing", "random-idle": "No printer is idle"}
-                             .get(target, "No printers"))
+            raise ValueError({
+                "random-printing": "No printer is printing", "random-idle": "No printer is idle"
+            }.get(target, "No printers"))
         return [_state["rng"].choice(sorted(pool))]
     if target not in ids:
         if mock_moonraker.is_real(target):
-            raise ValueError(f"{target} is a real printer - the sandbox only ever drives simulated ones")
+            raise ValueError(
+                f"{target} is a real printer - the sandbox only ever drives simulated ones")
         raise ValueError(f"{target} isn't in the simulated farm")
     return [target]
 
@@ -320,7 +364,8 @@ def _perform(printer_id, event, params):
         if event == "runout":
             th = _toolhead(params.get("toolhead"), state)
             after = mock_moonraker.inject_runout(th)
-            return f"{th} ran out" + (" - the print paused" if after["state"] == "paused" and state["state"] == "printing" else "")
+            return f"{th} ran out" + (" - the print paused" if after["state"] == "paused"
+                                      and state["state"] == "printing" else "")
         if event == "heater_fault":
             th = _toolhead(params.get("toolhead"), state)
             return mock_moonraker.inject_heater_fault(th)["state_message"]
@@ -385,11 +430,13 @@ def fire(event, printer="random", params=None, step=None):
 
 
 def _log(printer_id, event, ok, detail, step=None):
-    entry = {"time": datetime.now().isoformat(timespec="seconds"), "clock_s": round(_state["clock_s"], 1),
-             "printer": printer_id,
-             "printer_name": mock_moonraker.printer_name(printer_id) if printer_id and mock_moonraker.has_printer(printer_id) else None,
-             "event": event, "label": EVENTS.get(event, event), "ok": ok, "detail": detail,
-             "step": step}
+    entry = {
+        "time": datetime.now().isoformat(timespec="seconds"),
+        "clock_s": round(_state["clock_s"], 1), "printer": printer_id,
+        "printer_name": mock_moonraker.printer_name(printer_id)
+        if printer_id and mock_moonraker.has_printer(printer_id) else None, "event": event,
+        "label": EVENTS.get(event, event), "ok": ok, "detail": detail, "step": step
+    }
     with _lock:
         _state["log"].append(entry)
         del _state["log"][:-200]
@@ -401,15 +448,19 @@ def _fire_due():
     """Fire every step whose time has come, in order."""
     while True:
         with _lock:
-            due = next((s for s in _state["steps"] if not s["fired"] and s["at_s"] <= _state["clock_s"]), None)
+            due = next(
+                (s for s in _state["steps"] if not s["fired"] and s["at_s"] <= _state["clock_s"]),
+                None)
             if due is None:
                 return
             due["fired"] = True
         outcomes = fire(due["event"], due["printer"], due["params"], step=due["n"])
         with _lock:
-            due["outcome"] = {"ok": all(o["ok"] for o in outcomes),
-                              "detail": "; ".join((f"{o['printer_name']}: " if o["printer_name"] else "") + o["detail"]
-                                                  for o in outcomes)}
+            due["outcome"] = {
+                "ok": all(o["ok"] for o in outcomes), "detail": "; ".join(
+                    (f"{o['printer_name']}: " if o["printer_name"] else "") + o["detail"]
+                    for o in outcomes)
+            }
 
 
 # ---------------------------------------------------------------------------
@@ -459,7 +510,8 @@ def step(seconds):
         with _lock:
             upcoming = [s["at_s"] - _state["clock_s"] for s in _state["steps"]
                         if not s["fired"] and s["at_s"] > _state["clock_s"]]
-        slice_s = min(chunk, remaining, *(u for u in upcoming if u > 0)) if upcoming else min(chunk, remaining)
+        slice_s = (min(chunk, remaining, *(u for u in upcoming
+                                           if u > 0)) if upcoming else min(chunk, remaining))
         live_feed.tick(slice_s, count, scaled=False)
         with _lock:
             _state["clock_s"] += slice_s
@@ -488,26 +540,37 @@ def status():
     for pid in mock_moonraker.simulated_printer_ids():
         with mock_moonraker.use_printer(pid):
             st = mock_moonraker.get_printer_state()
-        farm.append({"id": pid, "name": mock_moonraker.printer_name(pid), "state": st["state"],
-                     "sandbox": mock_moonraker.is_sandbox_printer(pid), "link_lost": bool(st.get("link_lost")),
-                     "message": st.get("state_message")})
+        farm.append({
+            "id": pid, "name": mock_moonraker.printer_name(pid), "state": st["state"],
+            "sandbox": mock_moonraker.is_sandbox_printer(pid),
+            "link_lost": bool(st.get("link_lost")), "message": st.get("state_message")
+        })
     with _lock:
         steps = [{k: v for k, v in s.items()} for s in _state["steps"]]
-        return {"running": _state["running"], "speed": _state["speed"], "clock_s": round(_state["clock_s"], 1),
-                "scenario_name": _state["scenario_name"], "steps": steps,
-                "pending": sum(1 for s in steps if not s["fired"]),
-                "log": list(reversed(_state["log"][-60:])), "farm": farm,
-                "sandbox_count": sum(1 for f in farm if f["sandbox"]),
-                "max_printers": mock_moonraker.MAX_SANDBOX_PRINTERS,
-                "presets": [{k: p[k] for k in ("id", "name", "about", "steps")} for p in PRESETS],
-                "events": EVENTS, "targets": TARGETS}
+        return {
+            "running": _state["running"],
+            "speed": _state["speed"],
+            "clock_s": round(_state["clock_s"], 1),
+            "scenario_name": _state["scenario_name"],
+            "steps": steps,
+            "pending": sum(1 for s in steps if not s["fired"]),
+            "log": list(reversed(_state["log"][-60:])),
+            "farm": farm,
+            "sandbox_count": sum(1 for f in farm if f["sandbox"]),
+            "max_printers": mock_moonraker.MAX_SANDBOX_PRINTERS,
+            "presets": [{k: p[k] for k in ("id", "name", "about", "steps")} for p in PRESETS],
+            "events": EVENTS,
+            "targets": TARGETS,
+        }
 
 
 def reset():
     """Stop, forget the scenario, and remove the sandbox's printers."""
     teardown()
     with _lock:
-        _state.update(running=False, clock_s=0.0, steps=[], log=[], scenario_name=None, previous=None, seed=1)
+        _state.update(
+            running=False, clock_s=0.0, steps=[], log=[], scenario_name=None, previous=None, seed=1
+        )
         _state["rng"] = random.Random(1)
     set_speed(1)
     return status()

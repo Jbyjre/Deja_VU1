@@ -53,7 +53,8 @@ def _render(colour, size, step, empty, flange):
                         acc[2] += c[2]
                         cover += 1
             if cover:
-                row.append((int(acc[0] / cover), int(acc[1] / cover), int(acc[2] / cover), cover / float(ss * ss)))
+                row.append((int(acc[0] / cover), int(acc[1] / cover), int(acc[2] / cover),
+                            cover / float(ss * ss)))
             else:
                 row.append(None)
         rows.append(row)
@@ -72,7 +73,8 @@ def _sample(px, py, cx, cy, R, a, d, hub, rf, turn, colour, flange, empty):
     if q <= 1.0:
         hq, _, _ = _in_ellipse(px, py, fx, cy, a * 0.30, hub)
         if hq <= 1.0:
-            return None if hq < 0.70 else _shade(flange, 0.55)     # the hole, with a thin inner edge
+            # the hole, with a thin inner edge
+            return None if hq < 0.70 else _shade(flange, 0.55)
         ang = math.atan2(dy, dx) - turn
         rr = math.sqrt(q)
         window = 0.45 < rr < 0.86 and math.cos(3 * ang) > 0.35
@@ -133,8 +135,10 @@ class Sprite:
     def _bytes(self, order):
         out = getattr(self, "_b_" + order, None)
         if out is None:
-            out = [(y, x0, b"".join(bytes((c[0], c[1], c[2], 255) if order == "rgbx" else (c[2], c[1], c[0], 255))
-                                    for c in pix)) for y, x0, pix in self.runs]
+            out = [(y, x0, b"".join(
+                bytes((c[0], c[1], c[2], 255) if order == "rgbx" else (c[2], c[1], c[0], 255))
+                for c in pix))
+                   for y, x0, pix in self.runs]
             setattr(self, "_b_" + order, out)
         return out
 

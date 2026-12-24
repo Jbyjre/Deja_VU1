@@ -50,7 +50,8 @@ class TestTheTesterFixPageBugs(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_each_scenario_ran_and_checked_something(self):
-        for name in ("gauge", "timelapse", "keep", "aiwidth", "camera", "lost", "limit", "freeze", "report"):
+        for name in ("gauge", "timelapse", "keep", "aiwidth", "camera", "lost", "limit", "freeze",
+                     "report"):
             self.assertIn("--- " + name, self.out, name)
             self.assertRegex(self.out, r"ok   %s: " % name)
 

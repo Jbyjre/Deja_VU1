@@ -54,8 +54,9 @@ def iter_stl(data):
         looks_ascii = data[:5].lower() == b"solid" and b"facet" in data[:2048]
         if not looks_ascii and expected <= len(data) <= expected + 1024:
             if count > MAX_TRIANGLES:
-                raise MeshError(f"The model has {count:,} triangles - more than the {MAX_TRIANGLES:,} this "
-                                "dashboard reads")
+                raise MeshError(
+                    f"The model has {count:,} triangles - more than the {MAX_TRIANGLES:,} this "
+                    "dashboard reads")
 
             def binary():
                 for v in struct.iter_unpack("<12fH", view[84:expected]):
@@ -181,7 +182,8 @@ def _read_model_part(stream, part_name):
                 state["obj"] = {"verts": array("d"), "tris": array("l"), "components": []}
                 objects[attrs.get("id")] = state["obj"]
             elif tag == "component" and obj is not None:
-                obj["components"].append((attrs.get(_PROD_PATH), attrs.get("objectid"), attrs.get("transform")))
+                obj["components"].append((attrs.get(_PROD_PATH), attrs.get("objectid"),
+                                          attrs.get("transform")))
             elif tag == "build":
                 state["in_build"] = True
             elif tag == "item" and state["in_build"]:
@@ -191,7 +193,8 @@ def _read_model_part(stream, part_name):
         except (KeyError, ValueError, OverflowError) as exc:
             if isinstance(exc, MeshError):
                 raise
-            raise MeshError(f"A 3MF {tag} in {part_name} is missing a value or has one that isn't a number")
+            raise MeshError(
+                f"A 3MF {tag} in {part_name} is missing a value or has one that isn't a number")
 
     def end(name):
         if not name.startswith(_CORE):
@@ -260,7 +263,10 @@ def iter_3mf(data, points=False):
             raise MeshError("3MF components nest too deeply")
         part=load(part_path)
         if part[2]['_geometry_unit']!=source_unit:
-            raise MeshError('This project mixes measurement units between parts. Re-save it in millimetres in its source program')
+            raise MeshError(
+                'This project mixes measurement units between parts. Re-save it in millimetres in '
+                'its source program'
+            )
         obj = part[0].get(object_id)
         if obj is None:
             raise MeshError(f"3MF object {object_id} is missing")
@@ -268,7 +274,9 @@ def iter_3mf(data, points=False):
         n_verts = len(verts) // 3
         if points:
             for k in range(n_verts):
-                yield tuple(v * unit_scale for v in _apply(transform, (verts[3 * k], verts[3 * k + 1], verts[3 * k + 2])))
+                yield tuple(v * unit_scale
+                            for v in _apply(transform, (verts[3 * k], verts[3 * k + 1],
+                                                        verts[3 * k + 2])))
         for i in range(0, 0 if points else len(tris) - 2, 3):
             count[0] += 1
             if count[0] > MAX_TRIANGLES:
@@ -277,10 +285,13 @@ def iter_3mf(data, points=False):
             for k in (tris[i], tris[i + 1], tris[i + 2]):
                 if not 0 <= k < n_verts:
                     raise MeshError(f"A 3MF triangle refers to vertex {k}, which doesn't exist")
-                corners.append(tuple(v*unit_scale for v in _apply(transform, (verts[3 * k], verts[3 * k + 1], verts[3 * k + 2]))))
+                corners.append(
+                    tuple(v * unit_scale for v in _apply(transform, (verts[3 * k], verts[3 * k + 1],
+                                                                     verts[3 * k + 2]))))
             yield tuple(corners)
         for path, child, child_transform in obj["components"]:
-            yield from emit(path or part_path, child, _compose(_matrix(child_transform), transform), depth + 1)
+            yield from emit(path or part_path, child, _compose(_matrix(child_transform), transform),
+                            depth + 1)
 
     def all_triangles():
         for object_id, item_transform in items:
@@ -324,7 +335,8 @@ def iter_obj(data, on_vertex=None, on_face=None):
                 on_vertex(fields)
         elif fields[0] == "f":
             if len(fields) != 4:
-                raise MeshError("Export OBJ with triangulated faces; polygons are not supported yet")
+                raise MeshError(
+                    "Export OBJ with triangulated faces; polygons are not supported yet")
             indices = []
             for field in fields[1:]:
                 try:

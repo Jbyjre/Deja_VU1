@@ -12,7 +12,8 @@ class ProcessSettings(unittest.TestCase):
         for key, o in ps.OPTIONS.items():
             self.assertIn(o['tab'], ps.TABS, key)
             self.assertTrue(o['section'] and o['label'], key)
-            example = {'bool': True, 'enum': (o.get('choices') or [None])[0]}.get(o['type'], o.get('min', 1))
+            example = {'bool': True, 'enum': (o.get('choices')
+                                              or [None])[0]}.get(o['type'], o.get('min', 1))
             self.assertIsInstance(ps.validate(key, example), str, key)
 
     def test_values_are_written_the_way_presets_store_them(self):
@@ -25,8 +26,9 @@ class ProcessSettings(unittest.TestCase):
         self.assertEqual(ps.validate('sparse_infill_pattern', 'gyroid'), 'gyroid')
 
     def test_out_of_range_unknown_and_wrong_types_are_refused(self):
-        for key, value in [('outer_wall_speed', 900), ('wall_loops', 2.5), ('raft_layers', 1.5), ('spiral_mode', 'yes'),
-                           ('sparse_infill_pattern', 'spaghetti'), ('post_process', 'rm -rf'), ('layer_height', float('nan')),
+        for key, value in [('outer_wall_speed', 900), ('wall_loops', 2.5), ('raft_layers', 1.5),
+                           ('spiral_mode', 'yes'), ('sparse_infill_pattern', 'spaghetti'),
+                           ('post_process', 'rm -rf'), ('layer_height', float('nan')),
                            ('small_perimeter_speed', '5000%'), ('ironing_flow', 101)]:
             with self.assertRaises(ValueError, msg=key):
                 ps.validate(key, value)

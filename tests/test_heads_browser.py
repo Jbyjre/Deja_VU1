@@ -52,4 +52,5 @@ class TestTheHeadCareCard(unittest.TestCase):
         self.assertIn("PASS  desktop: the day field cannot go past today", self.out)
 
     def test_the_desk_ranks_heads_by_tool_changes(self):
-        self.assertIn("PASS  desktop: the desk lists heads with the most tool changes first", self.out)
+        self.assertIn("PASS  desktop: the desk lists heads with the most tool changes first",
+                      self.out)

@@ -47,18 +47,22 @@ _problem = ""                            # why the protected store was passed ov
 _cache = {}                              # name -> key, so the keyring isn't asked for every message
 
 STORES = {
-    "dpapi": ("Windows Data Protection", True,
-              "Encrypted by Windows with a secret tied to your Windows account (DPAPI). Only your account on "
-              "this computer can read it."),
-    "keychain": ("macOS Keychain", True,
-                 "Kept in your login Keychain, which macOS encrypts and unlocks when you sign in. It is not in "
-                 "any Deja Vu1 file."),
-    "secret-service": ("the system keyring", True,
-                       "Kept in your desktop's keyring (Secret Service), which encrypts it and unlocks when you "
-                       "sign in. It is not in any Deja Vu1 file."),
-    "file": ("a private file", False,
-             "Kept in a file only your account on this computer can open. It is not encrypted, because this "
-             "computer offers no keyring Deja Vu1 can use."),
+    "dpapi": (
+        "Windows Data Protection", True,
+        "Encrypted by Windows with a secret tied to your Windows account (DPAPI). Only your account "
+        "on this computer can read it."),
+    "keychain": (
+        "macOS Keychain", True,
+        "Kept in your login Keychain, which macOS encrypts and unlocks when you sign in. It is not "
+        "in any Deja Vu1 file."),
+    "secret-service": (
+        "the system keyring", True,
+        "Kept in your desktop's keyring (Secret Service), which encrypts it and unlocks when you "
+        "sign in. It is not in any Deja Vu1 file."),
+    "file": (
+        "a private file", False,
+        "Kept in a file only your account on this computer can open. It is not encrypted, because "
+        "this computer offers no keyring Deja Vu1 can use."),
 }
 
 
@@ -91,7 +95,9 @@ def _dpapi(data, protect):
     crypt32, kernel32 = ctypes.windll.crypt32, ctypes.windll.kernel32
     blob = ctypes.POINTER(_Blob)
     call = crypt32.CryptProtectData if protect else crypt32.CryptUnprotectData
-    call.argtypes = [blob, ctypes.c_void_p, blob, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, blob]
+    call.argtypes = [
+        blob, ctypes.c_void_p, blob, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, blob
+    ]
     call.restype = ctypes.c_int
     kernel32.LocalFree.argtypes = [ctypes.c_void_p]
     kernel32.LocalFree.restype = ctypes.c_void_p
@@ -104,7 +110,8 @@ def _dpapi(data, protect):
     entropy, _keep_b = wrap(_ENTROPY)
     out = _Blob()
     # 0x1 = CRYPTPROTECT_UI_FORBIDDEN: never open a window; fail instead.
-    if not call(ctypes.byref(source), None, ctypes.byref(entropy), None, None, 0x1, ctypes.byref(out)):
+    if not call(ctypes.byref(source), None, ctypes.byref(entropy), None, None, 0x1,
+                ctypes.byref(out)):
         raise OSError("Windows Data Protection refused")
     try:
         return ctypes.string_at(out.pbData, out.cbData)
@@ -115,7 +122,9 @@ def _dpapi(data, protect):
 # ---- macOS and Linux: the system's own programs ------------------------------
 
 def _run(args, text=None):
-    done = subprocess.run(args, input=None if text is None else text.encode(), capture_output=True, timeout=TIMEOUT)
+    done = subprocess.run(
+        args, input=None if text is None else text.encode(), capture_output=True, timeout=TIMEOUT
+    )
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
@@ -139,7 +148,8 @@ def _keychain_drop(name):
 
 
 def _keyring_put(name, secret):
-    code, _ = _run(["secret-tool", "store", "--label=" + LABEL, "service", "dejavu1", "account", name], secret)
+    code, _ = _run(
+        ["secret-tool", "store", "--label=" + LABEL, "service", "dejavu1", "account", name], secret)
     if code != 0:
         raise OSError("the keyring refused (it may be locked)")
 
@@ -170,7 +180,8 @@ def seal(name, secret):
                 raise OSError("Windows Data Protection returned a different key")
             record.update(store=store, api_key_sealed=sealed)
         elif store in ("keychain", "secret-service"):
-            put, get = (_keychain_put, _keychain_get) if store == "keychain" else (_keyring_put, _keyring_get)
+            put, get = ((_keychain_put, _keychain_get) if store == "keychain" else
+                        (_keyring_put, _keyring_get))
             put(name, secret)
             if get(name) != secret:
                 raise OSError(f"{STORES[store][0]} did not return the key that was saved")
@@ -179,7 +190,8 @@ def seal(name, secret):
             record.update(store="file", api_key=secret)
         if store != "file":
             _problem = ""
-    except Exception as error:               # a locked keyring, a missing program, an odd Windows build
+    # a locked keyring, a missing program, an odd Windows build
+    except Exception as error:
         _problem = f"{STORES[store][0]} couldn't be used ({error}), so the key is in the private file instead."
         record.update(store="file", api_key=secret)
     _cache[name] = secret

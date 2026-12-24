@@ -59,7 +59,8 @@ class TestStatusColours(unittest.TestCase):
     def test_every_button_names_a_value_the_boot_script_knows(self):
         for value in re.findall(r'data-states-choice="([a-z]+)"', self.page):
             self.assertIn("'%s'" % value, self.boot)
-        self.assertEqual(sorted(re.findall(r'data-states-choice="([a-z]+)"', self.page)), ["safe", "standard"])
+        self.assertEqual(sorted(re.findall(r'data-states-choice="([a-z]+)"', self.page)),
+                         ["safe", "standard"])
 
     def test_the_safe_set_replaces_every_state_token_in_both_themes(self):
         light = block(self.looks, ':root[data-states="safe"][data-theme="light"]:not(#ui)')
@@ -86,8 +87,9 @@ class TestStatusColours(unittest.TestCase):
                 self.assertGreater(b, g, "%s %s should be blue, not green" % (theme, name))
 
     def test_status_dots_carry_a_shape(self):
-        for dot in ('.rail-dot[data-state="error"]', '[data-state="error"] > .ov-dot', '.link-orb[data-link="off"] .lo-dot',
-                    '.rail-dot[data-state="paused"]', '[data-state="paused"] > .ov-dot', '.att-item.warning .att-dot'):
+        for dot in ('.rail-dot[data-state="error"]', '[data-state="error"] > .ov-dot',
+                    '.link-orb[data-link="off"] .lo-dot', '.rail-dot[data-state="paused"]',
+                    '[data-state="paused"] > .ov-dot', '.att-item.warning .att-dot'):
             self.assertIn(dot, self.looks)
         self.assertIn("transform: rotate(45deg)", self.looks)
         self.assertIn("clip-path: polygon(50% 4%, 100% 96%, 0 96%)", self.looks)
@@ -107,15 +109,18 @@ class TestRoomColour(unittest.TestCase):
     def test_three_rooms_glass_only_and_scoped_to_one_theme(self):
         boot, looks, page = read("theme-boot.js"), read("looks.css"), read("index.html")
         self.assertIn("values: ['blue', 'graphite', 'sand']", boot)
-        self.assertEqual(sorted(re.findall(r'data-room-choice="([a-z]+)"', page)), ["blue", "graphite", "sand"])
+        self.assertEqual(sorted(re.findall(r'data-room-choice="([a-z]+)"', page)),
+                         ["blue", "graphite", "sand"])
         for room in ("graphite", "sand"):
             for theme in ("light", "dark"):
-                selector = ':root[data-ui="glass"][data-room="%s"][data-theme="%s"]:not(#ui)' % (room, theme)
+                selector = ':root[data-ui="glass"][data-room="%s"][data-theme="%s"]:not(#ui)' % (
+                    room, theme)
                 body = block(looks, selector)
                 self.assertIn("--scene-sky", body)
                 self.assertIn("--m-tint-solid", body)
         # the room never changes the text tokens, so every measured contrast still holds
-        for match in re.finditer(r':root\[data-ui="glass"\]\[data-room="[a-z]+"\][^{]*\{([^}]*)\}', looks):
+        for match in re.finditer(r':root\[data-ui="glass"\]\[data-room="[a-z]+"\][^{]*\{([^}]*)\}',
+                                 looks):
             self.assertNotRegex(match.group(1), r"--text(-dim|-faint)?:")
 
 
@@ -127,24 +132,31 @@ class TestSpoolAccent(unittest.TestCase):
         src = read("app-shell.js")
         start = src.index("function srgbToLinear")
         end = src.index("/* Called with every live state")
-        script = src[start:end] + "\nconsole.log(JSON.stringify(%s.map(accentFromSpool)));" % json.dumps(colours)
+        script = src[
+            start:end] + "\nconsole.log(JSON.stringify(%s.map(accentFromSpool)));" % json.dumps(
+                colours)
         out = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr)
         return json.loads(out.stdout)
 
     def test_every_coloured_spool_gives_a_readable_accent(self):
-        colours = ["#d7263d", "#f2711c", "#f7c92b", "#2fa84f", "#2b7bd6", "#8a4fd6", "#00b5ad", "#ff69b4", "#7a3b12",
-                   "#c0ff00", "#003366", "#ffe4b5"]
+        colours = [
+            "#d7263d", "#f2711c", "#f7c92b", "#2fa84f", "#2b7bd6", "#8a4fd6", "#00b5ad", "#ff69b4",
+            "#7a3b12", "#c0ff00", "#003366", "#ffe4b5"
+        ]
         for hex_colour, accent in zip(colours, self.run_node(colours)):
             if accent is None:
-                continue                      # a very pale colour may have too little colour; Sky Blue stays then
+                # a very pale colour may have too little colour; Sky Blue stays then
+                continue
             self.assertGreaterEqual(contrast(accent["text"], "#fbfbfc"), 4.5, hex_colour)
             self.assertGreaterEqual(contrast(accent["darkText"], "#18212d"), 7, hex_colour)
             self.assertGreaterEqual(contrast(accent["hex"], accent["on"]), 4.5, hex_colour)
-        self.assertTrue(all(a is not None for a in self.run_node(["#d7263d", "#2fa84f", "#2b7bd6"])))
+        self.assertTrue(all(a is not None
+                            for a in self.run_node(["#d7263d", "#2fa84f", "#2b7bd6"])))
 
     def test_white_black_and_grey_keep_sky_blue(self):
-        self.assertEqual(self.run_node(["#ffffff", "#111111", "#8a8f98", "not a colour"]), [None, None, None, None])
+        self.assertEqual(self.run_node(["#ffffff", "#111111", "#8a8f98", "not a colour"]),
+                         [None, None, None, None])
 
 
 if __name__ == "__main__":

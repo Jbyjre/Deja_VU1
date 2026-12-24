@@ -46,12 +46,17 @@ PORT_IN_USE = 3                # backend/app.py exits with this when the port is
 CRASH_LIMIT = 5                # restarts after a crash allowed within CRASH_WINDOW seconds
 CRASH_WINDOW = 600
 START_WAIT = 90                # seconds a new version gets to answer before the old one is put back
-HELPER_QUIT_GRACE = 10         # seconds the window still waits after the helper that starts the server has quit
+# seconds the window still waits after the helper that starts the server has quit
+HELPER_QUIT_GRACE = 10
 # Said after an update that didn't start: what to do next.
-UPDATE_NEXT = (". Press Check for updates and Install to try again. If it stops again, press Stop Deja Vu1 on the same page, open "
-               "Deja Vu1 again and install once more. The page also has a block to paste that puts fresh app files in place")
+UPDATE_NEXT = (
+    ". Press Check for updates and Install to try again. If it stops again, press Stop Deja Vu1 on "
+    "the same page, open Deja Vu1 again and install once more. The page also has a block to paste "
+    "that puts fresh app files in place"
+)
 HEALTH_EVERY = 20              # seconds between the launcher's checks that the server still answers
-HEALTH_MISSES = 5              # unanswered checks in a row (about 2 minutes) before a stuck server is restarted
+# unanswered checks in a row (about 2 minutes) before a stuck server is restarted
+HEALTH_MISSES = 5
 HEARTBEAT_EVERY = 5            # seconds between the launcher's "I am here" notes
 HEARTBEAT_STALE = 30           # a note older than this means that launcher is gone
 LOG_LIMIT = 256 * 1024
@@ -220,8 +225,10 @@ def open_when_ready():
     import desktop
     opened = desktop.open_dashboard(f"http://localhost:{PORT}")
     if opened == "window":
-        print("Deja Vu1 opened in its own app window." + ("" if os.environ.get("DEJAVU_BACKGROUND_PARENT") else
-              " This copy runs in this window (--foreground); closing it stops the dashboard."), flush=True)
+        print("Deja Vu1 opened in its own app window." +
+              ("" if os.environ.get("DEJAVU_BACKGROUND_PARENT") else
+               " This copy runs in this window (--foreground); closing it stops the dashboard."),
+              flush=True)
 
 
 def already_running(timeout=3.0):
@@ -254,49 +261,65 @@ def ready_report():
         outside = [readiness._check("address", "Address", "ok", f"Answering at {url} ({ms} ms)")]
     except (OSError, ValueError) as exc:
         if port_holder():
-            detail = (f"Something holds port {PORT} but doesn't answer like Deja Vu1. It may be an older "
-                      "Deja Vu1 that is stuck, or another program")
+            detail = (
+                f"Something holds port {PORT} but doesn't answer like Deja Vu1. It may be an older "
+                "Deja Vu1 that is stuck, or another program")
             fix = "Paste the update block below: it stops a stuck Deja Vu1 and starts a fresh one"
-            rep = readiness.summarise([readiness._check("address", "Address", "bad", detail, fix)], PORT)
+            rep = readiness.summarise([readiness._check("address", "Address", "bad", detail, fix)],
+                                      PORT)
             rep["next"] = "repair"
             return rep
         detail = f"Nothing answers at {url}: Deja Vu1 isn't running ({getattr(exc, 'reason', exc)})"
-        return readiness.summarise([readiness._check("address", "Address", "bad", detail,
-                                                     "Start it with the block below or its double-click launcher")],
-                                   PORT)
+        return readiness.summarise([
+            readiness._check("address", "Address", "bad", detail,
+                             "Start it with the block below or its double-click launcher")
+        ], PORT)
     try:
         status, page, _ = local("/", timeout=10)
         status2, script, _ = local("/app.js", timeout=10)
         if status != 200 or b"Deja Vu1" not in page or status2 != 200 or len(script) < 1000:
             raise ValueError("the page or its main script came back incomplete")
-        outside.append(readiness._check("page", "Page", "ok", f"The dashboard page loads ({(len(page) + len(script)) // 1024} KB)"))
+        outside.append(
+            readiness._check("page", "Page", "ok",
+                             f"The dashboard page loads ({(len(page) + len(script)) // 1024} KB)"))
     except (OSError, ValueError) as exc:
-        outside.append(readiness._check("page", "Page", "bad", f"The dashboard page doesn't load: {exc}",
-                                        "Paste the Repair block. It puts the app files back"))
+        outside.append(
+            readiness._check("page", "Page", "bad", f"The dashboard page doesn't load: {exc}",
+                             "Paste the Repair block. It puts the app files back"))
     try:
         rep = json.loads(local("/api/app/ready", body={}, timeout=20)[1])
         checks = rep.get("checks") or []
     except HTTPError as exc:
         # 404: a version from before this check (an older copy, or one put back after a failed update).
         found = info() or {}
-        checks = [readiness._check("program", "Program", "note", f"Version {found.get('version', '?')} answers. It is "
-                                   "older than the full check, so only the address, page and demo data were checked",
-                                   "Update it from Settings > Version & updates")] if exc.code == 404 else [
+        checks = ([
+            readiness._check(
+                "program", "Program", "note", f"Version {found.get('version', '?')} answers. It is "
+                "older than the full check, so only the address, page and demo data were checked",
+                "Update it from Settings > Version & updates")
+        ] if exc.code == 404 else [
             readiness._check("program", "Program", "bad", f"The ready check answered {exc.code}",
-                             "Paste the Repair block, which also restarts it")]
+                             "Paste the Repair block, which also restarts it")
+        ])
     except (OSError, ValueError) as exc:
-        checks = [readiness._check("program", "Program", "bad", f"The ready check didn't answer: {exc}",
-                                   "Paste the Repair block, which also restarts it")]
+        checks = [
+            readiness._check("program", "Program", "bad", f"The ready check didn't answer: {exc}",
+                             "Paste the Repair block, which also restarts it")
+        ]
     try:
         demo = json.loads(local("/api/printer?demo=1&printer=u1-workshop", timeout=10)[1])
         if not demo.get("state"):
             raise ValueError("no reading came back")
-        checks = [readiness._check("demo", "Demo data", "ok", f"Practice printer Lenny answers ({demo['state']})")
-                  if c["id"] == "demo" and c["state"] == "ok" else c for c in checks]
+        checks = [
+            readiness._check("demo", "Demo data", "ok",
+                             f"Practice printer Lenny answers ({demo['state']})")
+            if c["id"] == "demo" and c["state"] == "ok" else c for c in checks
+        ]
     except (OSError, ValueError, AttributeError) as exc:
         checks = [c for c in checks if c["id"] != "demo"]
-        checks.append(readiness._check("demo", "Demo data", "bad", f"Demo data doesn't come back: {exc}",
-                                       "Paste the Repair block"))
+        checks.append(
+            readiness._check("demo", "Demo data", "bad", f"Demo data doesn't come back: {exc}",
+                             "Paste the Repair block"))
     return readiness.summarise(outside + checks, PORT)
 
 
@@ -305,8 +328,10 @@ def show_ready(report=None):
     try:
         report = report or ready_report()
     except Exception as exc:            # the check itself must never take the launcher down
-        report = readiness.summarise([readiness._check("program", "Check", "bad", f"The check stopped: {exc!r}",
-                                                       "Paste the Repair block")], PORT)
+        report = readiness.summarise([
+            readiness._check("program", "Check", "bad", f"The check stopped: {exc!r}",
+                             "Paste the Repair block")
+        ], PORT)
     print(readiness.render(report), flush=True)
     log(report["headline"] + "".join(f" | {c['label']}: {c['detail']}" for c in report["checks"]
                                      if c["state"] != "ok"))
@@ -333,7 +358,9 @@ def supervise(ensure=False):
         try:
             import autostart
             if autostart.retire():
-                log("Removed the start-with-this-computer entry an older version made; nothing was started")
+                log("Removed the start-with-this-computer entry an older version made; nothing was "
+                    "started"
+                    )
         except Exception as exc:
             log(f"Couldn't remove the start-with-this-computer entry: {exc!r}")
         return 0
@@ -362,7 +389,8 @@ def supervise(ensure=False):
     version_now = app_updates.version()
     env = dict(os.environ, DEJAVU_LAUNCHER="1", DEJAVU_LAUNCHER_VERSION=version_now)
     if ensure:
-        env["DEJAVU_BACKGROUND"] = "1"            # started by the sign-in or 5-minute check: no window
+        # started by the sign-in or 5-minute check: no window
+        env["DEJAVU_BACKGROUND"] = "1"
     env.setdefault("DEJAVU_DATA_DIR", DATA_DIR)
     child = None
     opened = False
@@ -376,7 +404,9 @@ def supervise(ensure=False):
 
     def launch():
         env["DEJAVU_LAUNCH_ID"] = uuid.uuid4().hex
-        proc = subprocess.Popen([sys.executable, os.path.join(HERE, "backend", "app.py")], cwd=HERE, env=env)
+        proc = subprocess.Popen(
+            [sys.executable, os.path.join(HERE, "backend", "app.py")], cwd=HERE, env=env
+        )
         proc.launch_id = env["DEJAVU_LAUNCH_ID"]
         return proc
 
@@ -422,13 +452,17 @@ def supervise(ensure=False):
             waited = int(time.monotonic() - started)
             if waited >= told + 15:
                 told = waited
-                print(f"  Still starting ({waited} s). The first start after an update can take a moment.", flush=True)
+                print(
+                    f"  Still starting ({waited} s). The first start after an update can take a "
+                    "moment.",
+                    flush=True)
             time.sleep(0.3)
         say(f"Version {expected} didn't answer within {START_WAIT} s.")
         found = info(timeout=2)
         other = found.get("version") if isinstance(found, dict) else None
-        health["why"] = (f"version {other} answered instead, so this copy's files are mixed" if other and other != expected
-                         else f"it didn't answer within {START_WAIT} seconds")
+        health["why"] = (f"version {other} answered instead, so this copy's files are mixed"
+                         if other and other != expected else
+                         f"it didn't answer within {START_WAIT} seconds")
         stop(child)
         return False
 
@@ -469,8 +503,9 @@ def supervise(ensure=False):
             misses += 1
             if misses >= HEALTH_MISSES:
                 minutes = max(1, round((time.monotonic() - last_ok) / 60))
-                say(f"Deja Vu1 stopped answering for about {minutes} minute{'s' if minutes != 1 else ''} although "
-                    "it is still running. Restarting it...")
+                say(f"Deja Vu1 stopped answering for about {minutes} "
+                    f"minute{'s' if minutes != 1 else ''} although it is still running. Restarting "
+                    "it...")
                 health["restart"] = True
                 stop(proc)
                 return
@@ -479,21 +514,25 @@ def supervise(ensure=False):
         """Install a staged update. Whatever goes wrong, the dashboard still starts afterwards."""
         nonlocal child
         try:
-            importlib.reload(app_updates)     # the newest installed rules for applying it (it loads storage again too)
+            # the newest installed rules for applying it (it loads storage again too)
+            importlib.reload(app_updates)
             importlib.reload(readiness)
         except Exception as exc:
             log(f"Couldn't reload the updater, using the one already loaded: {exc!r}")
         before = app_updates.version()
         pending = os.path.isdir(os.path.join(HERE, ".dejavu-update"))
         if pending:
-            say("Installing the update. The dashboard is back in a moment" + ("." if os.environ.get("DEJAVU_BACKGROUND") else "; keep this window open (--foreground)."))
+            say("Installing the update. The dashboard is back in a moment"
+                + ("." if os.environ.get("DEJAVU_BACKGROUND"
+                                         ) else "; keep this window open (--foreground)."))
         try:
             result = app_updates.apply_pending(HERE, healthy)
         except Exception as exc:
             words = str(exc) if isinstance(exc, ValueError) else f"{type(exc).__name__}: {exc}"
             say(f"The update could not be finished: {words}")
-            say("Deja Vu1 starts with the files it has. If something looks wrong, paste the update block "
-                "(Settings > Version & updates, or the README) to put fresh app files in place.")
+            say("Deja Vu1 starts with the files it has. If something looks wrong, paste the update "
+                "block (Settings > Version & updates, or the README) to put fresh app files in "
+                "place.")
             readiness.record_update(DATA_DIR, False, "the new version", before, words)
             if child is not None and child.poll() is None:
                 stop(child)
@@ -509,8 +548,11 @@ def supervise(ensure=False):
             if health["why"]:
                 reason = f"{reason}: {health['why']}"
             health["why"] = ""
-            say(f"The update could not start ({reason}). Your previous version {before} has been put back.")
-            readiness.record_update(DATA_DIR, False, "the new version", before, reason + UPDATE_NEXT)
+            say(f"The update could not start ({reason}). Your previous version {before} has been "
+                "put back."
+                )
+            readiness.record_update(DATA_DIR, False, "the new version", before,
+                                    reason + UPDATE_NEXT)
 
     try:
         while True:
@@ -546,12 +588,18 @@ def supervise(ensure=False):
             now = time.monotonic()
             crashes = [t for t in crashes if now - t < CRASH_WINDOW] + [now]
             if len(crashes) > CRASH_LIMIT:
-                say(f"Deja Vu1 stopped unexpectedly {len(crashes)} times in a few minutes, so it was "
-                    "left stopped. The reason is printed above.")
-                show_ready(dict(readiness.summarise([readiness._check(
-                    "program", "Program", "bad", f"It keeps stopping (last exit code {code})",
-                    "Paste the update block below. It puts fresh app files in place and starts again")], PORT),
-                    next="repair"))
+                say(f"Deja Vu1 stopped unexpectedly {len(crashes)} times in a few minutes, so it "
+                    "was left stopped. The reason is printed above.")
+                show_ready(
+                    dict(readiness.summarise([
+                        readiness._check(
+                            "program", "Program", "bad",
+                            f"It keeps stopping (last exit code {code})",
+                            "Paste the update block below. It puts fresh app files in place and "
+                            "starts again"
+                        )
+                    ], PORT),
+                         next="repair"))
                 return code
             say(f"Deja Vu1 stopped unexpectedly (exit code {code}). Starting it again...")
             time.sleep(2)
@@ -580,7 +628,8 @@ def start_in_background():
     os.environ["DEJAVU_BACKGROUND_PARENT"] = "1"
     try:
         import autostart
-        autostart.clear_stopped(DATA_DIR)       # started by hand: an old "stopped on purpose" note no longer applies
+        # started by hand: an old "stopped on purpose" note no longer applies
+        autostart.clear_stopped(DATA_DIR)
     except Exception as exc:
         log(f"Couldn't clear the stopped note: {exc!r}")
     running = already_running()
@@ -610,9 +659,11 @@ def start_in_background():
                 try:
                     # Out of the window's job too, where it has one, so nothing that ends the
                     # window's processes together can end Deja Vu1 (CREATE_BREAKAWAY_FROM_JOB).
-                    child = subprocess.Popen(command, **dict(kwargs, creationflags=kwargs["creationflags"] | 0x01000000))
+                    child = subprocess.Popen(
+                        command, **dict(kwargs, creationflags=kwargs["creationflags"] | 0x01000000))
                 except OSError:
-                    child = subprocess.Popen(command, **kwargs)     # a job that forbids leaving it: start inside it
+                    # a job that forbids leaving it: start inside it
+                    child = subprocess.Popen(command, **kwargs)
             else:
                 child = subprocess.Popen(command, **kwargs)
         say("Starting Deja Vu1 in the background…")
@@ -630,9 +681,13 @@ def start_in_background():
         if not running:
             if ended is not None:
                 say("Deja Vu1 couldn't start. This is what it reported:")
-                say(log_since(out_path, log_from) or f"Nothing was written. Its notes are in {out_path}")
+                say(
+                    log_since(out_path, log_from)
+                    or f"Nothing was written. Its notes are in {out_path}")
             else:
-                say(f"Deja Vu1 didn't answer within {START_WAIT} s. What it printed is in {out_path}")
+                say(f"Deja Vu1 didn't answer within {START_WAIT} s. What it printed is in "
+                    f"{out_path}"
+                    )
             return 1
     else:
         print(f"Deja Vu1 {running} is already running at http://localhost:{PORT}.", flush=True)
@@ -643,17 +698,19 @@ def start_in_background():
             import autostart
             if autostart.status()["on"]:
                 autostart.set_on(False)
-                say("Deja Vu1 no longer starts with this computer or keeps running in the background: the entry an "
-                    "older version made is removed.")
+                say("Deja Vu1 no longer starts with this computer or keeps running in the "
+                    "background: the entry an older version made is removed.")
         except (OSError, ValueError, KeyError) as exc:
             log(f"Starting with this computer couldn't be checked: {exc!r}")
     show_ready()
     if os.environ.get("DEJAVU_NO_BROWSER") != "1":
         open_when_ready()
     n = idle_minutes()
-    say(f"You can close this window. Deja Vu1 stops by itself {n} minute{'' if n == '1' else 's'} after its last page closes, "
-        "unless a print, a slice or a download is still under way. To start it again, open "
-        f"http://localhost:{PORT} or the installed app and press Start, or double-click the launcher.")
+    say(f"You can close this window. Deja Vu1 stops by itself {n} minute{'' if n == '1' else 's'} "
+        "after its last page closes, unless a print, a slice or a download is still under way. To "
+        f"start it again, open http://localhost:{PORT} or the installed app and press Start, or "
+        "double-click the launcher."
+        )
     return 0
 
 
@@ -687,7 +744,8 @@ def main(args):
     if "--check" in args:
         return check_only()
     if "--from-link" in args:
-        os.environ["DEJAVU_NO_BROWSER"] = "1"      # the offline page that asked goes back to the dashboard itself
+        # the offline page that asked goes back to the dashboard itself
+        os.environ["DEJAVU_NO_BROWSER"] = "1"
         log("Started from the deja-vu1:// link on the offline page")
         return start_in_background()
     if "--ensure" in args:

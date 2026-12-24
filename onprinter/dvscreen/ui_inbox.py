@@ -84,7 +84,12 @@ class Inbox(TimerHome):
         cv.text(tx, yy, words, self.c("muted"), f["s"], maxw=tw)
         waiting = len(self.look_inbox) - 1
         if waiting > 0:
-            cv.text(tx, yy + font(f["s"]).line + 4, "%d more waiting." % waiting, self.c("muted"), f["s"], maxw=tw)
+            cv.text(tx,
+                    yy + font(f["s"]).line + 4,
+                    "%d more waiting." % waiting,
+                    self.c("muted"),
+                    f["s"],
+                    maxw=tw)
         by = self.h - 18 - 12 - 46
         bw = (w - 8) / 2.0
         self.button(cv, x, by, bw, 44, "Use it", "new_look_use", key, "accent")

@@ -78,7 +78,8 @@ class TestCompressedFiles(ServerCase):
         response, _ = self.get(conn, "/app.js", **{"Accept-Encoding": "gzip"})
         etag = response.getheader("ETag")
         self.assertTrue(etag)
-        response, body = self.get(conn, "/app.js", **{"Accept-Encoding": "gzip", "If-None-Match": etag})
+        response, body = self.get(conn, "/app.js",
+                                  **{"Accept-Encoding": "gzip", "If-None-Match": etag})
         self.assertEqual(response.status, 304)
         self.assertEqual(body, b"")
         conn.close()
@@ -94,10 +95,12 @@ class TestCompressedFiles(ServerCase):
     def test_left_as_they_are(self):
         conn = self.connect()
         cases = [
-            ("/app.js", {}),                                                    # a browser that can't unpack it
+            # a browser that can't unpack it
+            ("/app.js", {}),
             ("/app.js", {"Accept-Encoding": "gzip", "Range": "bytes=0-99"}),    # part of a file
             ("/icon-192.png", {"Accept-Encoding": "gzip"}),                     # already compressed
-            ("/manifest.webmanifest", {"Accept-Encoding": "gzip"}),             # too small to be worth it
+            # too small to be worth it
+            ("/manifest.webmanifest", {"Accept-Encoding": "gzip"}),
         ]
         for path, headers in cases:
             with self.subTest(path=path, headers=headers):
@@ -145,7 +148,8 @@ class TestOneConnectionForManyFiles(ServerCase):
         self.assertIsNotNone(first)
         response, _ = self.get(conn, "/rail.js", **{"Accept-Encoding": "gzip"})
         self.assertEqual(response.status, 200)
-        self.assertIs(conn.sock, first)                    # the same socket answered the second file
+        # the same socket answered the second file
+        self.assertIs(conn.sock, first)
         response, _ = self.get(conn, "/api/app/alive")
         self.assertEqual(response.status, 200)
         self.assertIs(conn.sock, first)
@@ -157,8 +161,13 @@ class TestOneConnectionForManyFiles(ServerCase):
 
     def test_a_post_closes_its_connection(self):
         conn = self.connect()
-        conn.request("POST", "/api/nothing-here", body=b"{}", headers={
-            "Host": "localhost", "Content-Type": "application/json", "Origin": f"http://localhost:{self.port}"})
+        conn.request("POST",
+                     "/api/nothing-here",
+                     body=b"{}",
+                     headers={
+                         "Host": "localhost", "Content-Type": "application/json",
+                         "Origin": f"http://localhost:{self.port}"
+                     })
         response = conn.getresponse()
         response.read()
         self.assertEqual((response.getheader("Connection") or "").lower(), "close")
@@ -224,7 +233,8 @@ class TestThisComputer(unittest.TestCase):
     def test_loopback_in_every_form_counts(self):
         self.assertTrue(self.judge("127.0.0.1"))
         self.assertTrue(self.judge("::1", "[::1]:8000"))
-        self.assertTrue(self.judge("::ffff:127.0.0.1"))                # IPv4 on the dual-stack socket
+        # IPv4 on the dual-stack socket
+        self.assertTrue(self.judge("::ffff:127.0.0.1"))
 
     def test_another_device_does_not(self):
         self.assertFalse(self.judge("::ffff:192.168.1.20"))

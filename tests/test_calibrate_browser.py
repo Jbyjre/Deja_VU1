@@ -42,11 +42,14 @@ class TestTheCalibrateCard(unittest.TestCase):
 
     def test_a_heater_tuning_was_run_and_kept(self):
         self.assertIn("PASS  desktop: the run ends done", self.out)
-        self.assertIn("PASS  desktop: the numbers are kept against the head with their date", self.out)
+        self.assertIn("PASS  desktop: the numbers are kept against the head with their date",
+                      self.out)
         self.assertIn("PASS  desktop: a second run cannot start while one goes", self.out)
 
     def test_the_vibration_run_needs_the_plate_ticked_clear(self):
-        self.assertIn('PASS  desktop: the vibration run is off until "The plate is clear" is ticked', self.out)
+        self.assertIn(
+            'PASS  desktop: the vibration run is off until "The plate is clear" is ticked',
+            self.out)
         self.assertIn("PASS  desktop: both axes end up in words", self.out)
 
     def test_what_was_kept_is_read_in_the_other_looks(self):

@@ -42,4 +42,6 @@ class TestTheSecurityCard(unittest.TestCase):
 
     def test_all_four_looks_were_walked(self):
         for label in ("desktop", "phone", "dark desktop", "dark phone"):
-            self.assertIn(f"PASS  {label}: pressing a row does not move the screen under the pointer", self.out)
+            self.assertIn(
+                f"PASS  {label}: pressing a row does not move the screen under the pointer",
+                self.out)

@@ -34,4 +34,5 @@ class TestTheBenchPage(unittest.TestCase):
         out = done.stdout.decode("utf-8", "replace") + done.stderr.decode("utf-8", "replace")
         self.assertEqual([line for line in out.splitlines() if line.startswith("  FAIL")], [])
         self.assertEqual(done.returncode, 0, out[-3000:])
-        self.assertGreaterEqual(len([line for line in out.splitlines() if line.startswith("  ok")]), 45, out[-1500:])
+        self.assertGreaterEqual(len([line for line in out.splitlines() if line.startswith("  ok")]),
+                                45, out[-1500:])

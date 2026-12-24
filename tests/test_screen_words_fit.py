@@ -23,7 +23,8 @@ def shortened_words(look, scene):
     original = canvas.Canvas.text
 
     def text(cv, x, y, s, fg, fontname="body", bg=None, maxw=None):
-        if maxw is not None and (cv.w, cv.h) == (480, 320) and canvas.font(fontname).width(str(s)) > maxw:
+        if (maxw is not None and (cv.w, cv.h) == (480, 320)
+                and canvas.font(fontname).width(str(s)) > maxw):
             cut.append(str(s))
         return original(cv, x, y, s, fg, fontname, bg, maxw)
 
@@ -34,8 +35,13 @@ def shortened_words(look, scene):
         app.render(canvas.Canvas(480, 320))
     finally:
         canvas.Canvas.text = original
-    files = [sim.nice_name(f) if hasattr(sim, "nice_name") else f for f in getattr(sim, "FILES", [])]
-    return [s for s in cut if not s.startswith(NAMES_MAY_BE_SHORTENED) and not any(s and s in f for f in files)]
+    files = [
+        sim.nice_name(f) if hasattr(sim, "nice_name") else f for f in getattr(sim, "FILES", [])
+    ]
+    return [
+        s for s in cut
+        if not s.startswith(NAMES_MAY_BE_SHORTENED) and not any(s and s in f for f in files)
+    ]
 
 
 class WordsFit(unittest.TestCase):
@@ -56,7 +62,10 @@ class WordsFit(unittest.TestCase):
                 app = sim.make(state, look)
                 sim._run(app, first, second)
                 app.render(canvas.Canvas(480, 320))
-                hits = [h for h in app.hits if h[2] > 0 and h[3] > 0 and not (h[2] >= 480 and h[3] >= 320)]
+                hits = [
+                    h for h in app.hits
+                    if h[2] > 0 and h[3] > 0 and not (h[2] >= 480 and h[3] >= 320)
+                ]
                 for i, a in enumerate(hits):
                     for b in hits[i + 1:]:
                         across = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])

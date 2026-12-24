@@ -64,7 +64,8 @@ class SetupSource(unittest.TestCase):
 
     def test_the_setup_screens_keep_their_flag_through_the_shared_store(self):
         source = self.read("frontend", "launchpad.js")
-        self.assertNotIn("localStorage", source)           # a direct localStorage call would skip the fallback
+        # a direct localStorage call would skip the fallback
+        self.assertNotIn("localStorage", source)
         self.assertIn("PHONE_STEPS", source)
         self.assertIn("Home Screen", source)
 

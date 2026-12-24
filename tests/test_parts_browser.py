@@ -41,15 +41,19 @@ class TestThePartsCardInTheBrowser(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_it_walked_the_whole_journey(self):
-        for line in ("three versions, newest first", "the weight is volume times PLA's density", "the 3D view drew the model",
-                     "PETG changes the weight by its density", "Build on this version moves the mark to version 1",
-                     "every file of every version is still in the library", "a model with a missing face says so",
+        for line in ("three versions, newest first", "the weight is volume times PLA's density",
+                     "the 3D view drew the model", "PETG changes the weight by its density",
+                     "Build on this version moves the mark to version 1",
+                     "every file of every version is still in the library",
+                     "a model with a missing face says so",
                      "the request names the part, version and file", "and the card travels with it",
-                     "Open in Slicer puts version 1 on the plate", "the chat card names the version and what the check found",
-                     "See it in 3D brings that version up in the Parts card", "Rename changes the part's name",
+                     "Open in Slicer puts version 1 on the plate",
+                     "the chat card names the version and what the check found",
+                     "See it in 3D brings that version up in the Parts card",
+                     "Rename changes the part's name",
                      "Forget takes the part off the list and leaves all three files in the library",
-                     "a library model becomes version 1 of a new part", "at 390 px the card fits the screen",
-                     "text on the card reads in dark mode"):
+                     "a library model becomes version 1 of a new part",
+                     "at 390 px the card fits the screen", "text on the card reads in dark mode"):
             self.assertIn(line, self.out)
 
 

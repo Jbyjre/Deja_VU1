@@ -24,9 +24,12 @@ import print_eta
 import print_preview
 
 WAIT_SECONDS = 3.0              # a small file finishes inside the request that started it
-RETRY_SECONDS = print_preview.RETRY_SECONDS   # how soon the browser should ask again while a file is being read
-FAILURE_RETRY_SECONDS = 20      # a failed read is tried again by a request this long after it failed
-UNKNOWN_VERSION_KEEP = 60       # a file whose version the printer did not give is read again after this long
+# how soon the browser should ask again while a file is being read
+RETRY_SECONDS = print_preview.RETRY_SECONDS
+# a failed read is tried again by a request this long after it failed
+FAILURE_RETRY_SECONDS = 20
+# a file whose version the printer did not give is read again after this long
+UNKNOWN_VERSION_KEEP = 60
 _KEEP = 6
 
 _jobs = {}
@@ -57,7 +60,8 @@ def _size(n):
     n = float(n)
     for unit in ("bytes", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
-            return f"{n:.0f} {unit}" if unit in ("bytes", "KB") else f"{n:.1f} {unit}".replace(".0 ", " ")
+            return (f"{n:.0f} {unit}" if unit in ("bytes",
+                                                  "KB") else f"{n:.1f} {unit}".replace(".0 ", " "))
         n /= 1024
 
 
@@ -66,7 +70,9 @@ def _reading(job):
     out = {"bytes": job.received, "total": job.total}
     if job.total:
         out["percent"] = min(99, int(job.received * 100 / job.total))
-        words = f"the printer’s copy is {_size(job.total)} and is still being read ({out['percent']} %)"
+        words = (
+            f"the printer’s copy is {_size(job.total)} and is still being read ({out['percent']} %)"
+        )
     else:
         words = f"the printer’s copy is still being read ({_size(job.received)} so far)"
     return {"file": job.name, "reason": words, "retry_s": RETRY_SECONDS, "reading": out}
@@ -86,10 +92,15 @@ def _work(job):
                             raise _Stopped()
                         job.received += len(chunk)
                         if job.received > print_preview.MAX_STREAM_BYTES:
-                            raise ValueError(f"That file is larger than the {print_preview.MAX_STREAM_BYTES // 1024 ** 3} GB Deja Vu1 reads")
+                            raise ValueError(
+                                "That file is larger than the "
+                                f"{print_preview.MAX_STREAM_BYTES // 1024**3} GB Deja Vu1 reads"
+                            )
                         yield chunk
                     if promised and job.received < promised:
-                        raise OSError("The printer stopped sending the file part-way (the connection dropped)")
+                        raise OSError(
+                            "The printer stopped sending the file part-way (the connection dropped)"
+                        )
             gen = pieces()
             try:
                 out = print_preview.for_stream(job.name, gen, job.source, job.version)
@@ -123,14 +134,19 @@ def answer(printer_id, name, version, total, wait=WAIT_SECONDS):
     if hit is not None:
         return hit
     if total is not None and total > print_preview.MAX_STREAM_BYTES:
-        return {"file": name, "reason": f"The printer’s copy of {name} is {_size(total)}, more than the "
-                                         f"{print_preview.MAX_STREAM_BYTES // 1024 ** 3} GB Deja Vu1 reads for the twin"}
+        return {
+            "file": name,
+            "reason": f"The printer’s copy of {name} is {_size(total)}, more than the "
+            f"{print_preview.MAX_STREAM_BYTES // 1024 ** 3} GB Deja Vu1 reads for the twin"
+        }
     with _lock:
         job = _jobs.get(key)
         unknown = version == (None, None)
-        if job is not None and job.state == "done" and unknown and time.monotonic() - job.at > UNKNOWN_VERSION_KEEP:
+        if (job is not None and job.state == "done" and unknown
+                and time.monotonic() - job.at > UNKNOWN_VERSION_KEEP):
             job = None
-        if job is not None and job.state == "failed" and time.monotonic() - job.at >= FAILURE_RETRY_SECONDS:
+        if (job is not None and job.state == "failed"
+                and time.monotonic() - job.at >= FAILURE_RETRY_SECONDS):
             job = None
         if job is None:
             for other in _jobs.values():
@@ -144,8 +160,10 @@ def answer(printer_id, name, version, total, wait=WAIT_SECONDS):
     if job.state == "done":
         return {**job.result, "file": name, "source": source}
     if job.state == "failed":
-        return {"file": name, "reason": f"The printer’s copy of {name} could not be read: {job.error}",
-                "retry_s": print_preview.RETRY_SECONDS}
+        return {
+            "file": name, "reason": f"The printer’s copy of {name} could not be read: {job.error}",
+            "retry_s": print_preview.RETRY_SECONDS
+        }
     return _reading(job)
 
 

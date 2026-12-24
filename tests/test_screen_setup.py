@@ -85,11 +85,16 @@ class SetupStepCase(unittest.TestCase):
             fh.write("#!/bin/sh\nexec '%s' '%s' \"$@\"\n" % (sys.executable, script))
         os.chmod(program, 0o755)
         self.received = os.path.join(self.tmp, "received")
-        self.env = mock.patch.dict(os.environ, {"DEJAVU_SSH_PROGRAM": program, "FAKE_RECEIVED": self.received,
-                                                "FAKE_PASSWORD": SECRET, "FAKE_CASE": "ok"})
+        self.env = mock.patch.dict(
+            os.environ, {
+                "DEJAVU_SSH_PROGRAM": program, "FAKE_RECEIVED": self.received,
+                "FAKE_PASSWORD": SECRET, "FAKE_CASE": "ok"
+            })
         self.env.start()
-        self.paths = [mock.patch.object(screen_setup, "STATE_PATH", os.path.join(self.tmp, "state.json")),
-                      mock.patch.object(screen_setup, "KEYS_PATH", os.path.join(self.tmp, "keys"))]
+        self.paths = [
+            mock.patch.object(screen_setup, "STATE_PATH", os.path.join(self.tmp, "state.json")),
+            mock.patch.object(screen_setup, "KEYS_PATH", os.path.join(self.tmp, "keys"))
+        ]
         for p in self.paths:
             p.start()
         screen_setup._job = None
@@ -126,7 +131,8 @@ class SetupStepCase(unittest.TestCase):
             size, command = fh.read().split(" ", 1)
         self.assertIn("sh -s check", command)
         self.assertGreater(int(size), 1000)                 # install.sh itself went on stdin
-        self.assertEqual(screen_setup.status("192.168.1.60", ports=(1, 1))["last"]["now"], "Snapmaker's screen.")
+        self.assertEqual(
+            screen_setup.status("192.168.1.60", ports=(1, 1))["last"]["now"], "Snapmaker's screen.")
         self.assertNoSecret(job)
 
     def test_try_sends_the_files_with_a_real_percentage_and_says_what_is_on_now(self):
@@ -136,9 +142,11 @@ class SetupStepCase(unittest.TestCase):
         self.assertEqual(job["sent"], job["total"])
         self.assertGreater(job["total"], 100000)
         with open(self.received) as fh:
-            self.assertEqual(int(fh.read().split(" ", 1)[0]), job["total"])   # every byte counted arrived
+            # every byte counted arrived
+            self.assertEqual(int(fh.read().split(" ", 1)[0]), job["total"])
         last = screen_setup._load_state()["192.168.1.60"]
-        self.assertEqual((last["now"], last["after"]), ("Deja Vu1's screen.", "Snapmaker's screen."))
+        self.assertEqual((last["now"], last["after"]),
+                         ("Deja Vu1's screen.", "Snapmaker's screen."))
         self.assertIn("restart", job["message"])
         self.assertNoSecret(job)
 
@@ -163,8 +171,10 @@ class SetupStepCase(unittest.TestCase):
         job = self.run_step("check", case="noask")
         self.assertEqual(job["reason"], "no_askpass")
         self.assertIn("terminal window", job["message"])
-        self.assertIn("snapmaker", job["message"])            # the window's password is named, so nobody has to find it
-        self.assertIn("ssh_version", job)                      # which ssh refused it ("" for the stand-in)
+        # the window's password is named, so nobody has to find it
+        self.assertIn("snapmaker", job["message"])
+        # which ssh refused it ("" for the stand-in)
+        self.assertIn("ssh_version", job)
 
     def test_the_bar_moves_only_for_what_the_printer_really_took(self):
         """A wrong password: the small check script fits in the pipe, so the bar must not jump ahead of the printer."""
@@ -175,7 +185,8 @@ class SetupStepCase(unittest.TestCase):
 
     def test_one_step_at_a_time_and_bad_input_is_refused_in_words(self):
         for address, mode, password in (("a;b", "try", "x"), ("192.168.1.60", "wipe", "x"),
-                                        ("192.168.1.60", "try", ""), ("192.168.1.60", "try", "a\nb")):
+                                        ("192.168.1.60", "try", ""), ("192.168.1.60", "try",
+                                                                      "a\nb")):
             with self.assertRaises(ValueError):
                 screen_setup.start(address, mode, password)
         with mock.patch.object(screen_setup, "_run"):
@@ -210,7 +221,8 @@ class LiveChecksCase(unittest.TestCase):
         finally:
             server.close()
 
-    def test_the_page_asking_every_few_seconds_is_answered_from_memory_and_checked_again_behind_it(self):
+    def test_the_page_asking_every_few_seconds_is_answered_from_memory_and_checked_again_behind_it(
+            self):
         screen_setup.forget_probes()
         self.addCleanup(screen_setup.forget_probes)
         calls = []
@@ -224,20 +236,24 @@ class LiveChecksCase(unittest.TestCase):
             self.assertEqual((first["printer"], first["root_access"]), (True, False))
             began = time.monotonic()
             again = screen_setup.status("192.168.1.61")
-            self.assertLess(time.monotonic() - began, 0.2)                 # no wait for a recent answer
+            # no wait for a recent answer
+            self.assertLess(time.monotonic() - began, 0.2)
             self.assertEqual(again["printer"], True)
-            self.assertIs(again["phone_page"], False)                      # the third port: Deja Vu1's own page on the printer
+            # the third port: Deja Vu1's own page on the printer
+            self.assertIs(again["phone_page"], False)
             self.assertEqual(len(calls), 3)
             with mock.patch.object(screen_setup, "PROBE_FRESH_S", 0.0):
                 began = time.monotonic()
                 screen_setup.status("192.168.1.61")
-                self.assertLess(time.monotonic() - began, 0.2)             # older: shown at once, checked behind it
+                # older: shown at once, checked behind it
+                self.assertLess(time.monotonic() - began, 0.2)
                 time.sleep(0.5)
             self.assertEqual(len(calls), 6)
             screen_setup.forget_probes()
             began = time.monotonic()
             screen_setup.status("192.168.1.61")
-            self.assertGreater(time.monotonic() - began, 0.25)            # after an install the ports are checked afresh
+            # after an install the ports are checked afresh
+            self.assertGreater(time.monotonic() - began, 0.25)
 
     def test_without_the_screen_files_the_step_names_the_update(self):
         with mock.patch.object(on_printer, "files_present", return_value=False):
@@ -253,10 +269,12 @@ class LiveChecksCase(unittest.TestCase):
 
     def test_a_failed_step_names_this_computers_ssh_in_its_own_words(self):
         screen_setup._VERSIONS.clear()
-        said = subprocess.CompletedProcess([], 0, b"", b"OpenSSH_for_Windows_8.1p1, LibreSSL 3.0.2\r\n")
+        said = subprocess.CompletedProcess([], 0, b"",
+                                           b"OpenSSH_for_Windows_8.1p1, LibreSSL 3.0.2\r\n")
         self.assertEqual(screen_setup.ssh_name("ssh-a", run=lambda *a, **k: said),
                          "OpenSSH_for_Windows_8.1p1, LibreSSL 3.0.2")
-        other = subprocess.CompletedProcess([], 255, b"", b"root@192.168.1.60: Permission denied (password).\n")
+        other = subprocess.CompletedProcess([], 255, b"",
+                                            b"root@192.168.1.60: Permission denied (password).\n")
         self.assertEqual(screen_setup.ssh_name("ssh-b", run=lambda *a, **k: other), "")
 
         def broken(*a, **k):
@@ -268,15 +286,16 @@ class LiveChecksCase(unittest.TestCase):
         installer = on_printer.load_installer()
         self.assertIn("type snapmaker", installer.PASSWORD_HINT.lower())
         self.assertIn("Nothing shows while you type", installer.PASSWORD_HINT)
-        self.assertIn("PreferredAuthentications=password,keyboard-interactive", installer.ssh_args("192.168.1.60"))
+        self.assertIn("PreferredAuthentications=password,keyboard-interactive",
+                      installer.ssh_args("192.168.1.60"))
 
 
 class RouteCase(APITestCase):
     def test_another_device_gets_nothing_and_cannot_run_a_step(self):
         with mock.patch.object(dv_app.DejaVuHandler, "_this_computer", return_value=False), \
                 mock.patch.object(screen_setup, "start") as started:
-            status, body = self.post("/api/printer-screen/run", {"address": "192.168.1.60", "mode": "try",
-                                                                 "password": SECRET})
+            status, body = self.post("/api/printer-screen/run",
+                                     {"address": "192.168.1.60", "mode": "try", "password": SECRET})
             self.assertEqual(status, 403)
             started.assert_not_called()
             status, body = self.get("/api/printer-screen?address=192.168.1.60")
@@ -285,11 +304,13 @@ class RouteCase(APITestCase):
 
     def test_this_computer_runs_a_step_and_a_mistake_is_said_in_words(self):
         with mock.patch.object(screen_setup, "start", return_value={"id": 1}) as started:
-            status, body = self.post("/api/printer-screen/run", {"address": "192.168.1.60", "mode": "keep",
-                                                                 "password": SECRET, "phone": False})
+            status, body = self.post(
+                "/api/printer-screen/run",
+                {"address": "192.168.1.60", "mode": "keep", "password": SECRET, "phone": False})
         self.assertEqual((status, body["job"]), (200, {"id": 1}))
         started.assert_called_once_with("192.168.1.60", "keep", SECRET, False)
-        status, body = self.post("/api/printer-screen/run", {"address": "a;b", "mode": "try", "password": "x"})
+        status, body = self.post("/api/printer-screen/run",
+                                 {"address": "a;b", "mode": "try", "password": "x"})
         self.assertEqual(status, 400)
         self.assertIn("address", body["error"])
         with mock.patch.object(screen_setup, "probe", return_value=False):

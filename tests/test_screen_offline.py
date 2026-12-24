@@ -86,7 +86,8 @@ class ThePage(unittest.TestCase):
                 self.assertIn("try_now", actions, (look, why))
                 self.assertIn("snapmaker_ask", actions, (look, why))
                 for x, y, w, h, _a, _b in app.hits:
-                    self.assertTrue(0 <= x and x + w <= 480 and 0 <= y and y + h <= 320, (look, why))
+                    self.assertTrue(0 <= x and x + w <= 480 and 0 <= y and y + h <= 320,
+                                    (look, why))
 
     def test_the_top_bar_of_the_looks_that_have_one_says_the_short_words(self):
         for why in ("klipper", "key"):

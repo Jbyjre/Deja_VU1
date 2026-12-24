@@ -59,7 +59,12 @@ def _read(name):
 class WhatTheSliderSays(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        done = subprocess.run(["node", "-e", RUNNER, str(FRONTEND / "twin-layers.js")], capture_output=True, text=True, timeout=60, check=True)
+        done = subprocess.run(["node", "-e", RUNNER,
+                               str(FRONTEND / "twin-layers.js")],
+                              capture_output=True,
+                              text=True,
+                              timeout=60,
+                              check=True)
         cls.out = json.loads(done.stdout)
 
     def test_a_file_whose_colours_change_with_height_says_the_colour_and_where_it_changes(self):
@@ -107,7 +112,8 @@ class WhatTheSliderSays(unittest.TestCase):
         v = self.out["notStarted"]
         self.assertEqual(v["text"], "No layer is down yet. The print has 240.")
         self.assertEqual(v["value"], 1)
-        self.assertEqual(self.out["notStartedViewing"]["text"], "Layer 12 of 240, 2.40 mm. The printer has not started it yet.")
+        self.assertEqual(self.out["notStartedViewing"]["text"],
+                         "Layer 12 of 240, 2.40 mm. The printer has not started it yet.")
 
     def test_a_height_that_is_unknown_is_left_out_not_invented(self):
         for key in ("noHeights", "badHeight"):
@@ -133,7 +139,8 @@ class WhatTheSliderSays(unittest.TestCase):
         self.assertEqual(e, 55)
         self.assertEqual(f, 1)
         self.assertEqual(g, 1)
-        self.assertEqual(h, 240)       # nothing laid yet: any layer can be looked at, clamped to the file
+        # nothing laid yet: any layer can be looked at, clamped to the file
+        self.assertEqual(h, 240)
         self.assertEqual(i, 5)
         self.assertIsNone(j)
         self.assertIsNone(k)
@@ -153,7 +160,8 @@ class TheSliderIsWiredIn(unittest.TestCase):
 
     def test_the_markup_is_a_labelled_group_with_a_named_slider(self):
         html = _read("index.html")
-        group = re.search(r'<div class="twin-layers" id="twin-layers"([^>]*)>(.*?)</div>', html, re.S)
+        group = re.search(r'<div class="twin-layers" id="twin-layers"([^>]*)>(.*?)</div>', html,
+                          re.S)
         self.assertIsNotNone(group)
         self.assertIn('role="group"', group.group(1))
         self.assertIn('aria-label="Look at a layer"', group.group(1))

@@ -78,11 +78,14 @@ def kind_of(name):
 
 
 # Latin letters with no accent to take off that still have a plain spelling.
-_PLAIN_LATIN = str.maketrans({"ß": "ss", "ẞ": "SS", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE", "ø": "o", "Ø": "O",
-                              "đ": "d", "Đ": "D", "ł": "l", "Ł": "L", "þ": "th", "Þ": "Th", "ð": "d", "Ð": "D", "ı": "i"})
+_PLAIN_LATIN = str.maketrans({
+    "ß": "ss", "ẞ": "SS", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE", "ø": "o", "Ø": "O", "đ": "d",
+    "Đ": "D", "ł": "l", "Ł": "L", "þ": "th", "Þ": "Th", "ð": "d", "Ð": "D", "ı": "i"
+})
 
 
-_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
+_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"
+                   } | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
 
 
 def clean_name(name):
@@ -95,10 +98,13 @@ def clean_name(name):
     whole original name: model-3f9a1c.stl. The same name always gives the same result, and a cleaned name cleans to itself.
     """
     name = os.path.basename(str(name or "").replace("\\", "/")).strip()
-    plain = "".join(c for c in unicodedata.normalize("NFKD", name.translate(_PLAIN_LATIN)) if not unicodedata.combining(c))
+    plain = "".join(c for c in unicodedata.normalize("NFKD", name.translate(_PLAIN_LATIN))
+                    if not unicodedata.combining(c))
     cleaned = re.sub(r"[^A-Za-z0-9._ ()+-]", "_", plain)
     if any(ord(c) > 127 and c.isalnum() for c in plain):
-        ext = next((cleaned[-len(e):] for e in ALLOWED_EXTENSIONS if cleaned.lower().endswith(e)), "")
+        ext = next(
+            (cleaned[-len(e) :] for e in ALLOWED_EXTENSIONS if cleaned.lower().endswith(e)), ""
+        )
         stem = re.sub(r"_+", "_", cleaned[:len(cleaned) - len(ext)]).strip("_ .-")
         cleaned = f"{stem or 'model'}-{hashlib.sha1(name.encode('utf-8')).hexdigest()[:6]}{ext}"  # nosec B324: a short code that keeps two names apart, not a security check
     name = cleaned
@@ -185,7 +191,8 @@ def save(name, data, origin="upload", note=None, source=None):
         if source:
             entry["source"] = dict(source)
         elif origin not in ("edited", "restored"):
-            entry.pop("source", None)       # a new file under the same name came from somewhere else
+            # a new file under the same name came from somewhere else
+            entry.pop("source", None)
         index[name] = entry
         _save_index(index)
     return describe(name)
@@ -247,7 +254,8 @@ def checked(name, machine=None):
     if hit is None:
         hit = gcode_tools.analyze(read_text(name), want_toolpath=False, machine=machine)
         with _analysis_lock:
-            for old in [k for k in _analysis_cache if k[0] == key[0] and k[1:3] != key[1:3]]:   # older versions
+            # older versions
+            for old in [k for k in _analysis_cache if k[0] == key[0] and k[1:3] != key[1:3]]:
                 del _analysis_cache[old]
             _analysis_cache[key] = hit
             while len(_analysis_cache) > _ANALYSIS_KEEP:
@@ -328,7 +336,8 @@ def describe(name):
             raise ValueError(f"No file called {name} in the library")
         summary = entry.get("summary")
         # a 3MF summarised before the project's own sliced time was read is read again once
-        if not summary or (kind_of(name) == "3mf" and "sliced" not in summary and not summary.get("error")):
+        if (not summary or
+            (kind_of(name) == "3mf" and "sliced" not in summary and not summary.get("error"))):
             entry["summary"] = _summarize(name)
             index[name] = entry
             _save_index(index)
@@ -374,7 +383,8 @@ def _stored_folders():
     listed = data.get("folders") if isinstance(data, dict) else None
     out = []
     for item in listed if isinstance(listed, list) else []:
-        if isinstance(item, str) and item.strip() and not any(item.lower() == o.lower() for o in out):
+        if (isinstance(item, str) and item.strip()
+                and not any(item.lower() == o.lower() for o in out)):
             out.append(item.strip()[:MAX_FOLDER_NAME])
     return out[:MAX_FOLDERS]
 

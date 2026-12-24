@@ -88,8 +88,8 @@ class Stream:
             threading.Thread(target=self.run, daemon=True).start()
 
     def address(self):
-        return self.offer["url"] + "?" + urlencode({"v": self.vid, "t": "%.1f" % self.start, "fps": self.fps,
-                                                    "key": self.offer["key"]})
+        return self.offer["url"] + "?" + urlencode(
+            {"v": self.vid, "t": "%.1f" % self.start, "fps": self.fps, "key": self.offer["key"]})
 
     def _fail(self, why):
         with self.cond:
@@ -115,9 +115,10 @@ class Stream:
         except (URLError, OSError, ValueError):
             # Videos are the one thing that needs Deja Vu1 running on a computer (it fetches them and makes the
             # pictures), so say that plainly, and say the rest of the screen does not.
-            return self._fail("Videos are made by Deja Vu1 on a computer, and it isn't answering. Start it there and "
-                              "let Python through its firewall, or scan the code to watch on your phone. The rest of "
-                              "this screen works without it.")
+            return self._fail(
+                "Videos are made by Deja Vu1 on a computer, and it isn't answering. Start it there "
+                "and let Python through its firewall, or scan the code to watch on your phone. The "
+                "rest of this screen works without it.")
         try:
             self._read()
         except (OSError, ValueError, struct.error, zlib.error):
@@ -168,7 +169,8 @@ class Stream:
             cur = raw if kind == 0 else _xor(cur, raw)
             with self.cond:
                 while len(self.frames) >= keep and not self.stopped:
-                    self.cond.wait(0.5)          # the screen is behind or paused: wait, and the computer waits too
+                    # the screen is behind or paused: wait, and the computer waits too
+                    self.cond.wait(0.5)
                 self.frames.append((self.done, (w, h, cur)))
                 self.done += 1
                 self.cond.notify_all()
@@ -232,7 +234,8 @@ class Player:
     def state(self):
         s = self.stream.state
         if s == "ended" and not self.stream.waiting():
-            s = "playing"                  # every picture has come, but the last ones are still to be shown
+            # every picture has come, but the last ones are still to be shown
+            s = "playing"
         if s == "playing" and self.paused_at is not None:
             return "paused"
         if s == "playing" and (self.began is None or self.waited_from is not None):
@@ -256,7 +259,8 @@ class Player:
         if self.waited_from is not None:
             if s.waiting():
                 return False
-            self.began += now - self.waited_from        # the clock stood still while the pictures were late
+            # the clock stood still while the pictures were late
+            self.began += now - self.waited_from
             self.waited_from = None
         index = int((now - self.began) * fps)
         got = s.take(index)

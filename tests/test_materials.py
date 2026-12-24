@@ -25,10 +25,11 @@ import tool_setup                      # noqa: E402
 from fake_moonraker import FakeMoonraker   # noqa: E402
 
 # The main types in the firmware's filament table (its generic_<TYPE>_generic rows), as read on 14 December 2026.
-FIRMWARE_TYPES = ("ABS", "ASA", "PA", "PA-CF", "PA-GF", "PA6-CF", "PA6-GF", "PAHT-CF", "PC", "PC-ABS", "PEBA", "PETG", "PETG-CF",
-                  "PLA", "PLA-CF", "PVA", "TPU")
+FIRMWARE_TYPES = ("ABS", "ASA", "PA", "PA-CF", "PA-GF", "PA6-CF", "PA6-GF", "PAHT-CF", "PC",
+                  "PC-ABS", "PEBA", "PETG", "PETG-CF", "PLA", "PLA-CF", "PVA", "TPU")
 # The filament types in the engine's U1 profiles (tests/fixtures/snapmaker_u1_profiles.json).
-ENGINE_TYPES = ("ABS", "ASA", "BVOH", "PA", "PA-CF", "PC", "PCTG", "PEBA", "PETG", "PETG-CF", "PETG-GF", "PLA", "PLA-CF", "PVA", "TPU")
+ENGINE_TYPES = ("ABS", "ASA", "BVOH", "PA", "PA-CF", "PC", "PCTG", "PEBA", "PETG", "PETG-CF",
+                "PETG-GF", "PLA", "PLA-CF", "PVA", "TPU")
 
 
 def js_list(path, name):
@@ -39,15 +40,18 @@ def js_list(path, name):
 
 
 def heads(material="PLA", nozzle=.4):
-    return [{"toolhead": "T" + str(i), "color_hex": "#123456", "material": material, "nozzle": nozzle, "height": .1}
-            for i in range(4)]
+    return [{
+        "toolhead": "T" + str(i), "color_hex": "#123456", "material": material, "nozzle": nozzle,
+        "height": .1
+    } for i in range(4)]
 
 
 class TheList(unittest.TestCase):
     def test_every_firmware_and_engine_type_is_offered(self):
         self.assertEqual(set(FIRMWARE_TYPES) | set(ENGINE_TYPES), set(tool_setup.MATERIALS))
         self.assertEqual(len(tool_setup.MATERIALS), len(set(tool_setup.MATERIALS)))
-        self.assertEqual(tool_setup.MATERIALS[:8], ("PLA", "PETG", "ABS", "ASA", "TPU", "PVA", "PA", "PC"))
+        self.assertEqual(tool_setup.MATERIALS[:8],
+                         ("PLA", "PETG", "ABS", "ASA", "TPU", "PVA", "PA", "PC"))
 
     def test_the_pages_offer_the_same_list(self):
         self.assertEqual(js_list("frontend/slicer-filament.js", "MATERIALS"), tool_setup.MATERIALS)
@@ -55,7 +59,8 @@ class TheList(unittest.TestCase):
 
     def test_the_engine_fixture_holds_no_type_the_list_lacks(self):
         import json
-        with open(os.path.join(HERE, "fixtures", "snapmaker_u1_profiles.json"), encoding="utf-8") as fh:
+        with open(os.path.join(HERE, "fixtures", "snapmaker_u1_profiles.json"),
+                  encoding="utf-8") as fh:
             data = json.load(fh)
         seen = set()
         rows = data.get("filaments", {})
@@ -69,10 +74,16 @@ class TheList(unittest.TestCase):
 
     def test_a_carbon_or_flexible_type_is_accepted_and_junk_is_refused_with_the_list(self):
         for material in ("PEBA", "pla-cf", "PAHT-CF", "PC-ABS"):
-            self.assertEqual(tool_setup.filament_fields({"toolhead": "T1", "color_hex": "#ABCDEF", "material": material})[2],
-                             material.upper())
+            self.assertEqual(
+                tool_setup.filament_fields(
+                    {"toolhead": "T1", "color_hex": "#ABCDEF", "material": material}
+                )[2],
+                material.upper(),
+            )
         with self.assertRaisesRegex(ValueError, "PEBA"):
-            tool_setup.filament_fields({"toolhead": "T1", "color_hex": "#abcdef", "material": "WOOD; M112"})
+            tool_setup.filament_fields({
+                "toolhead": "T1", "color_hex": "#abcdef", "material": "WOOD; M112"
+            })
 
 
 class FineNozzle(unittest.TestCase):
@@ -85,7 +96,8 @@ class FineNozzle(unittest.TestCase):
 
     def test_the_firmware_rule_for_a_fine_nozzle(self):
         # any type that starts with PC is refused, so PCTG is too
-        for material in ("PLA-CF", "PETG-CF", "PETG-GF", "TPU", "PVA", "PA", "PA6-GF", "PC", "PC-ABS", "PCTG", "PEBA"):
+        for material in ("PLA-CF", "PETG-CF", "PETG-GF", "TPU", "PVA", "PA", "PA6-GF", "PC",
+                         "PC-ABS", "PCTG", "PEBA"):
             self.assertIn("0.2 mm nozzle", tool_setup.fine_nozzle_refusal(material, 0.2), material)
         for material in ("PLA", "PETG", "ABS", "ASA", "BVOH"):
             self.assertIsNone(tool_setup.fine_nozzle_refusal(material, 0.2), material)
@@ -107,10 +119,14 @@ class SetOnThePrinter(unittest.TestCase):
         self.addCleanup(mock.reset_all)
         with mock.use_printer("u1-garage"):
             state = mock.get_printer_state()
-            loaded = next(t for t, h in state["toolheads"].items() if h.get("filament_loaded") is True)
-            result = mock.set_filament({"toolhead": loaded, "color_hex": "#224466", "material": "PEBA"})
+            loaded = next(t for t, h in state["toolheads"].items()
+                          if h.get("filament_loaded") is True)
+            result = mock.set_filament({
+                "toolhead": loaded, "color_hex": "#224466", "material": "PEBA"
+            })
             self.assertTrue(result["verified"])
-            self.assertEqual(mock.get_printer_state()["toolheads"][loaded]["filament_material"], "PEBA")
+            self.assertEqual(mock.get_printer_state()["toolheads"][loaded]["filament_material"],
+                             "PEBA")
 
     def test_a_real_client_sends_the_firmware_name_and_reads_it_back(self):
         fake = FakeMoonraker()
@@ -138,7 +154,9 @@ class TheSlicerButton(unittest.TestCase):
         self.assertIn("toolhead: 'T' + i", self.src)
 
     def test_it_is_offered_only_when_it_would_change_something(self):
-        row = self.src[self.src.index("function sendRow"):self.src.index("async function sendToPrinter")]
+        row = self.src[
+            self.src.index("function sendRow") : self.src.index("async function sendToPrinter")
+        ]
         self.assertIn("hex === liveHex && mat === liveMat", row)
         self.assertIn("filament_loaded === false", row)
         self.assertIn("'#9aa3ae'", row)

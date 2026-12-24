@@ -52,7 +52,9 @@ class FakePrinter:
         write(self.vcs, text)
 
     def env(self):
-        return dict(os.environ, DEJAVU_VTCON_DIR=self.vt, DEJAVU_FBCON_DIR=self.fb, DEJAVU_VCS=self.vcs)
+        return dict(
+            os.environ, DEJAVU_VTCON_DIR=self.vt, DEJAVU_FBCON_DIR=self.fb, DEJAVU_VCS=self.vcs
+        )
 
     def bound(self, n):
         return read(os.path.join(self.vt, "vtcon%d" % n, "bind")).strip()
@@ -62,7 +64,11 @@ class FakePrinter:
 
 
 def run(args, env, timeout=60):
-    done = subprocess.run(args, env=env, timeout=timeout, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    done = subprocess.run(args,
+                          env=env,
+                          timeout=timeout,
+                          stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT,
                           universal_newlines=True)
     return done.returncode, done.stdout
 
@@ -96,7 +102,8 @@ class SwitchingTheConsoleOff(unittest.TestCase):
     def test_running_it_again_changes_nothing_more(self):
         self.quiet()
         self.assertEqual(self.quiet(), (0, ""))
-        self.assertEqual((self.printer.bound(0), self.printer.bound(1), self.printer.blink()), ("1", "0", "0"))
+        self.assertEqual((self.printer.bound(0), self.printer.bound(1), self.printer.blink()),
+                         ("1", "0", "0"))
 
     def test_a_console_that_is_already_off_stays_off(self):
         printer = FakePrinter(os.path.join(self.tmp, "second"), drawing=False)
@@ -104,8 +111,10 @@ class SwitchingTheConsoleOff(unittest.TestCase):
         self.assertEqual(printer.bound(1), "0")
 
     def test_a_printer_without_a_console_is_left_alone_and_the_script_says_nothing(self):
-        env = dict(os.environ, DEJAVU_VTCON_DIR=os.path.join(self.tmp, "none", "vt"),
-                   DEJAVU_FBCON_DIR=os.path.join(self.tmp, "none", "fb"), DEJAVU_VCS=os.path.join(self.tmp, "none", "vcs"))
+        env = dict(os.environ,
+                   DEJAVU_VTCON_DIR=os.path.join(self.tmp, "none", "vt"),
+                   DEJAVU_FBCON_DIR=os.path.join(self.tmp, "none", "fb"),
+                   DEJAVU_VCS=os.path.join(self.tmp, "none", "vcs"))
         for args in ((), ("check",)):
             self.assertEqual(self.quiet(*args, env=env), (0, ""))
 
@@ -122,7 +131,8 @@ class WhatTheCheckLineSays(unittest.TestCase):
         return printer, out
 
     def test_a_console_drawing_with_an_address_in_it_says_both(self):
-        printer, (code, out) = self.check(text="udhcpc: lease of 192.168.1.50 obtained from 192.168.1.1")
+        printer, (code,
+                  out) = self.check(text="udhcpc: lease of 192.168.1.50 obtained from 192.168.1.1")
         self.assertEqual(code, 0)
         self.assertIn("is drawing on the screen and holds a line with a network address", out)
         self.assertIn("bottom left of Snapmaker's screen", out)
@@ -134,7 +144,8 @@ class WhatTheCheckLineSays(unittest.TestCase):
 
     def test_a_console_that_is_off_and_holds_no_address_says_so(self):
         _printer, (_code, out) = self.check(drawing=False, text="Starting network")
-        self.assertEqual(out.strip(), "the printer's text console is switched off and holds no network address")
+        self.assertEqual(out.strip(),
+                         "the printer's text console is switched off and holds no network address")
 
     def test_a_version_number_is_not_an_address(self):
         _printer, (_code, out) = self.check(text="Linux version 5.10.160 (builder) #1 SMP")
@@ -144,13 +155,15 @@ class WhatTheCheckLineSays(unittest.TestCase):
         printer = FakePrinter(self.tmp)
         os.remove(printer.vcs)
         code, out = run(["sh", QUIET, "check"], printer.env())
-        self.assertEqual((code, out.strip()), (0, "the printer's text console is drawing on the screen"))
+        self.assertEqual((code, out.strip()),
+                         (0, "the printer's text console is drawing on the screen"))
 
     def test_an_address_is_reported_even_where_the_console_cannot_be_found(self):
         printer = FakePrinter(self.tmp, text="lease of 10.0.0.7 obtained")
         shutil.rmtree(printer.vt)
         _code, out = run(["sh", QUIET, "check"], printer.env())
-        self.assertTrue(out.startswith("the printer's text console holds a line with a network address"), out)
+        self.assertTrue(
+            out.startswith("the printer's text console holds a line with a network address"), out)
 
 
 @unittest.skipUnless(HAS_SH, "the installer is a printer shell script")
@@ -167,8 +180,11 @@ class WhereItRuns(unittest.TestCase):
         shutil.copy(QUIET, os.path.join(self.scripts, "console-quiet.sh"))
         self.printer = FakePrinter(self.tmp, text="lease of 192.168.1.50 obtained")
         self.boot = os.path.join(self.tmp, "S99dejavu1")
-        self.env = dict(self.printer.env(), DEJAVU_DIR=self.dir, DEJAVU_BOOT_FILE=self.boot,
-                        DEJAVU_OEM_DEBUG=os.path.join(self.tmp, "oem-debug"), DEJAVU_FLAG=os.path.join(self.tmp, "flag"),
+        self.env = dict(self.printer.env(),
+                        DEJAVU_DIR=self.dir,
+                        DEJAVU_BOOT_FILE=self.boot,
+                        DEJAVU_OEM_DEBUG=os.path.join(self.tmp, "oem-debug"),
+                        DEJAVU_FLAG=os.path.join(self.tmp, "flag"),
                         DEJAVU_HEARTBEAT=os.path.join(self.tmp, "heart"))
 
     def install(self, *args):
@@ -180,7 +196,8 @@ class WhereItRuns(unittest.TestCase):
         quiet = "%s/onprinter/scripts/console-quiet.sh" % self.dir
         self.assertIn(quiet, text)
         self.assertLess(text.index(quiet), text.index("sleep 20"))
-        self.assertEqual(subprocess.run(["sh", "-n", self.boot]).returncode, 0, "the file must be valid shell")
+        self.assertEqual(
+            subprocess.run(["sh", "-n", self.boot]).returncode, 0, "the file must be valid shell")
 
     def test_stay_switches_the_console_off_at_once_and_leaves_the_screen_alone(self):
         self.assertEqual(self.printer.bound(1), "1")
@@ -190,7 +207,10 @@ class WhereItRuns(unittest.TestCase):
 
     def test_the_check_says_what_the_console_is_doing_and_changes_nothing(self):
         _code, out = self.install("check")
-        self.assertIn("note  the printer's text console is drawing on the screen and holds a line with a network address", out)
+        self.assertIn(
+            "note  the printer's text console is drawing on the screen and holds a line with a "
+            "network address",
+            out)
         self.assertNotIn("192.168.1.50", out)
         self.assertEqual(self.printer.bound(1), "1")
 
@@ -218,23 +238,30 @@ class EveryWayBackSwitchesItOff(unittest.TestCase):
     def test_start_switches_it_off_once_the_stand_in_is_in_place(self):
         text = self.text("start.sh")
         self.assertIn("console-quiet.sh", text)
-        self.assertLess(text.index('mount --bind "$LAUNCHER" "$GUI"'), text.index("console-quiet.sh"))
-        self.assertLess(text.index("console-quiet.sh"), text.index('detach "$SCRIPTS/screen-keeper.sh"'))
+        self.assertLess(text.index('mount --bind "$LAUNCHER" "$GUI"'),
+                        text.index("console-quiet.sh"))
+        self.assertLess(text.index("console-quiet.sh"),
+                        text.index('detach "$SCRIPTS/screen-keeper.sh"'))
 
     def test_a_missing_script_never_stops_a_way_back(self):
         for name in ("stop.sh", "start.sh", "gui-launcher.sh"):
-            ran = [line for line in self.text(name).splitlines()
-                   if ("console-quiet.sh" in line or '"$QUIET"' in line) and "sh " in line and "=" not in line.split("sh ")[0]]
+            ran = [
+                line for line in self.text(name).splitlines()
+                if ("console-quiet.sh" in line or '"$QUIET"' in line) and "sh " in line
+                and "=" not in line.split("sh ")[0]
+            ]
             self.assertTrue(ran, "%s never runs the script" % name)
             for line in ran:
-                self.assertTrue(line.strip().startswith("[ -f "), "%s runs it without checking it is there: %s" % (name, line))
+                self.assertTrue(line.strip().startswith("[ -f "),
+                                "%s runs it without checking it is there: %s" % (name, line))
 
     @unittest.skipUnless(HAS_SH, "the scripts are for the printer's shell")
     def test_every_printer_script_is_valid_shell(self):
         names = sorted(n for n in os.listdir(SCRIPTS) if n.endswith(".sh"))
         self.assertIn("console-quiet.sh", names)
         for name in names:
-            self.assertEqual(subprocess.run(["sh", "-n", os.path.join(SCRIPTS, name)]).returncode, 0, name)
+            self.assertEqual(
+                subprocess.run(["sh", "-n", os.path.join(SCRIPTS, name)]).returncode, 0, name)
 
     @unittest.skipIf(os.name == "nt", "file modes are not kept on Windows")
     def test_the_script_is_runnable(self):

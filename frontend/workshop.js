@@ -23,30 +23,63 @@
 
 const Workshop = (() => {
   /* The rest of this closure lives in workshop-part1.js, workshop-part2.js, workshop-part3.js, workshop-part4.js, workshop-part5.js (loaded before this file). */
-  const { fmtHours, isLive, live, loadRegistry, printerName, tween, twin, twinAnchor, twinFx, twinPickAt } = WorkshopPart1;
+  const {
+    fmtHours,
+    isLive,
+    live,
+    loadRegistry,
+    printerName,
+    tween,
+    twin,
+    twinAnchor,
+    twinFx,
+    twinPickAt
+  } = WorkshopPart1;
   const { flipbookVideo, loadCamera, morph, stopCamera } = WorkshopPart3;
   const { showSlicerPlate } = WorkshopPart2;
-  const { applyState, loadFiles, loadQueue, openConfirm, openDialog, openDiff, openFile, refreshPrinter } = WorkshopPart4;
-  const { closeDialog, init, nudgeLive, onTab, reconnect, refresh, selectPrinter, watchLive } = WorkshopPart5;
-document.addEventListener('visibilitychange', nudgeLive);
-window.addEventListener('online', nudgeLive);
-setInterval(watchLive, 10000);
-window.addEventListener('pageshow', e => { if (e.persisted) nudgeLive(); });
-setInterval(() => {
+  const {
+    applyState,
+    loadFiles,
+    loadQueue,
+    openConfirm,
+    openDialog,
+    openDiff,
+    openFile,
+    refreshPrinter
+  } = WorkshopPart4;
+  const { closeDialog, init, nudgeLive, onTab, reconnect, refresh, selectPrinter, watchLive } =
+    WorkshopPart5;
+
+  document.addEventListener('visibilitychange', nudgeLive);
+  window.addEventListener('online', nudgeLive);
+  setInterval(watchLive, 10000);
+  window.addEventListener('pageshow', e => {
+    if (e.persisted) nudgeLive();
+  });
+  setInterval(() => {
     if (!isLive()) return;
     const age = (performance.now() - live.lastAt) / 1000;
     const how = live.mode === 'ws' ? 'Live' : tourOn() ? 'Recording' : 'Polling 1 s';
-    $('rb-live-text').textContent = live.lastAt ? `${how} · ${age < 1 ? age.toFixed(1) : Math.round(age)} s` : how;
+    $('rb-live-text').textContent = live.lastAt
+      ? `${how} · ${age < 1 ? age.toFixed(1) : Math.round(age)} s`
+      : how;
     $('rb-live').classList.toggle('is-stale', age > 3);
   }, 250);
+
   // "Show on the printer" in the Slicer: its plate on the twin's bed, and the button that takes it off again.
-window.addEventListener('dv-slicer-plate', e => { showSlicerPlate(e.detail && e.detail.objects); if (e.detail) e.detail.openedCase = !!twin.plateOpenedCase; });
-  if ($('twin-plate-off')) $('twin-plate-off').addEventListener('click', () => showSlicerPlate(null));
-document.addEventListener('click', (e) => {
+  window.addEventListener('dv-slicer-plate', e => {
+    showSlicerPlate(e.detail && e.detail.objects);
+    if (e.detail) e.detail.openedCase = !!twin.plateOpenedCase;
+  });
+  if ($('twin-plate-off'))
+    $('twin-plate-off').addEventListener('click', () => showSlicerPlate(null));
+  document.addEventListener('click', e => {
     const btn = e.target.closest('[data-att-printer]');
     if (!btn) return;
-    const id = btn.dataset.attPrinter, tab = btn.dataset.attTab;
-    if (id !== (currentPrinter || (live.fleet[0] && live.fleet[0].id))) selectPrinter(id, null, true);
+    const id = btn.dataset.attPrinter,
+      tab = btn.dataset.attTab;
+    if (id !== (currentPrinter || (live.fleet[0] && live.fleet[0].id)))
+      selectPrinter(id, null, true);
     showTab(tab);
   });
 
@@ -58,19 +91,45 @@ document.addEventListener('click', (e) => {
    * progress, so the floating pill only appears once the ribbon has been
    * scrolled out of view - otherwise the two say the same thing and the
    * pill sits on top of whatever is in the bottom-right corner. */
-if ('IntersectionObserver' in window && $('printer-chip')) {
-    new IntersectionObserver(([entry]) => document.body.classList.toggle('ribbon-in-view', entry.isIntersecting))
-      .observe($('printer-chip'));
+  if ('IntersectionObserver' in window && $('printer-chip')) {
+    new IntersectionObserver(([entry]) =>
+      document.body.classList.toggle('ribbon-in-view', entry.isIntersecting)
+    ).observe($('printer-chip'));
   }
+
   // The full camera (Printer → Camera & time-lapses) runs only while its part is open.
-window.addEventListener('dv-section', e => {
+  window.addEventListener('dv-section', e => {
     if (e.detail.tab !== 'control') return;
-    if (e.detail.key === 'camera' || e.detail.key === 'all') loadCamera(); else stopCamera();
+    if (e.detail.key === 'camera' || e.detail.key === 'all') loadCamera();
+    else stopCamera();
   });
 
-return { init, refresh, applyState, refreshPrinter, reconnect, onTab, isLive, selectPrinter, morph, twinAnchor, twinFx, twinPickAt,
-           openFile, openConfirm, openDiff, loadQueue, loadFiles, loadRegistry, printerName, fmtHours, openDialog, closeDialog, tween,
-           flipbookVideo };
+  return {
+    init,
+    refresh,
+    applyState,
+    refreshPrinter,
+    reconnect,
+    onTab,
+    isLive,
+    selectPrinter,
+    morph,
+    twinAnchor,
+    twinFx,
+    twinPickAt,
+    openFile,
+    openConfirm,
+    openDiff,
+    loadQueue,
+    loadFiles,
+    loadRegistry,
+    printerName,
+    fmtHours,
+    openDialog,
+    closeDialog,
+    tween,
+    flipbookVideo
+  };
 })();
 
 window.Workshop = Workshop;

@@ -13,7 +13,8 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 DEMO = os.path.join(ROOT, "frontend", "demo")
-RECORDER = runpy.run_path(os.path.join(ROOT, "tools", "online-demo", "record.py"), run_name="recorder")
+RECORDER = runpy.run_path(os.path.join(ROOT, "tools", "online-demo", "record.py"),
+                          run_name="recorder")
 
 
 class TestRecording(unittest.TestCase):
@@ -45,7 +46,10 @@ class TestRecording(unittest.TestCase):
     def test_the_live_feed_is_calm(self):
         # A visitor's first minute: prints that go well. Trouble comes only when they press Break something.
         self.assertGreaterEqual(len(self.rec["frames"]), 60)
-        self.assertFalse([e for e in self.rec["events"] if e["event"].get("event") in ("failed", "printer_problem")])
+        self.assertFalse([
+            e for e in self.rec["events"]
+            if e["event"].get("event") in ("failed", "printer_problem")
+        ])
         for frame in self.rec["frames"]:
             self.assertEqual(set(frame["state"]), set(self.rec["printers"]))
             for pid, state in frame["state"].items():
@@ -62,7 +66,9 @@ class TestRecording(unittest.TestCase):
     def test_the_spools_a_visitor_can_load_are_the_bench_ones(self):
         with open(os.path.join(ROOT, "frontend", "benchmark", "data.js"), encoding="utf-8") as f:
             text = f.read()
-        bench = {s["id"]: s for s in json.loads(text[text.index("{"):text.rindex("}") + 1])["spools"]}
+        bench = {
+            s["id"]: s for s in json.loads(text[text.index("{"):text.rindex("}") + 1])["spools"]
+        }
         self.assertEqual([s["id"] for s in self.rec["spools"]], list(RECORDER["SPOOLS"]))
         for spool in self.rec["spools"]:
             self.assertEqual(spool["hex"], bench[spool["id"]]["hex"], spool["id"])
@@ -82,7 +88,8 @@ class TestRecording(unittest.TestCase):
 
     def test_keys_ignore_what_doesnt_change_the_answer(self):
         key = RECORDER["key_for"]
-        self.assertEqual(key("/api/x", {"demo": 1, "printer": "a", "since": 4, "b": 2}), "/api/x?b=2&printer=a")
+        self.assertEqual(key("/api/x", {"demo": 1, "printer": "a", "since": 4, "b": 2}),
+                         "/api/x?b=2&printer=a")
         self.assertEqual(key("/api/x", {}), "/api/x")
 
 
@@ -98,15 +105,16 @@ class TestFirstLook(unittest.TestCase):
     def test_the_public_demo_opens_on_the_dashboard_not_the_setup_wizard(self):
         # Every step of the wizard is disabled or says "recording" in the public demo; it stays
         # one press away under Preferences, Replay setup.
-        self.assertIn("elseif(!read(seenKey)&&!tourOn()&&!newURLSearchParams(location.search).has('demo'))open();",
-                      _compact("launchpad.js"))
+        self.assertIn(
+            "elseif(!read(seenKey)&&!tourOn()&&!newURLSearchParams(location.search).has('demo'))open();",
+            _compact("launchpad.js"))
 
     def test_the_visitor_runs_the_demo(self):
         # The bar and the drawn camera load only in the online demo, and nothing of either is in the app's own page.
         page = _compact("index.html")
         demo = _compact("app-demo.js")
-        for part in ("demo-controls.js", "demo-controls.css", "demo-camera.js", "demo-slicer.js", "demo-screen.js",
-                     "demo-screen.css", "demo-guide.js", "demo-guide.css"):
+        for part in ("demo-controls.js", "demo-controls.css", "demo-camera.js", "demo-slicer.js",
+                     "demo-screen.js", "demo-screen.css", "demo-guide.js", "demo-guide.css"):
             self.assertNotIn(part, page)
             self.assertIn(part, demo)
         bar = _compact("demo-controls.js")
@@ -126,7 +134,8 @@ class TestFirstLook(unittest.TestCase):
             with open(os.path.join(folder, name), encoding="utf-8") as f:
                 look = json.load(f)
             for n in range((len(look["pages"]) - 1) // look["sheet"] + 1):
-                self.assertTrue(os.path.isfile(os.path.join(folder, "%s-%d.webp" % (look["look"], n))), name)
+                self.assertTrue(
+                    os.path.isfile(os.path.join(folder, "%s-%d.webp" % (look["look"], n))), name)
             for start in ("printing", "ready", "trouble"):
                 self.assertIn(start, look["starts"], name)
             for page in look["pages"]:
@@ -151,8 +160,13 @@ class TestFirstLook(unittest.TestCase):
         if (m.error) throw new Error(m.error);
         console.log(JSON.stringify({ layers: m.done.stats.layers, grams: m.done.stats.grams, head: m.done.gcode.slice(0, 600), t1: /^T1$/m.test(m.done.gcode) }));
         """
-        run = subprocess.run(["node", "-e", script, os.path.join(ROOT, "frontend", "demo-slicer-worker.js")],
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+        run = subprocess.run(
+            ["node", "-e", script,
+             os.path.join(ROOT, "frontend", "demo-slicer-worker.js")],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            universal_newlines=True,
+            timeout=60)
         self.assertEqual(run.returncode, 0, run.stderr)
         out = json.loads(run.stdout)
         self.assertEqual(out["layers"], 50)

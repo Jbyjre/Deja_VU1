@@ -55,7 +55,9 @@ from urllib.parse import parse_qs, urlparse
 import websocket as ws
 
 
-def history_job(n, status="completed", start=1_700_000_000.0, duration=3600.0, filament_mm=1000.0, meta=None):
+def history_job(
+    n, status="completed", start=1_700_000_000.0, duration=3600.0, filament_mm=1000.0, meta=None
+):
     """One raw /server/history/list entry, shaped like history.md's example."""
     return {
         "job_id": f"{n:06X}", "exists": True, "user": None,
@@ -81,37 +83,55 @@ class FakeMoonraker:
         self.refuse_start_busy = u1        # the U1's 200-with-error start refusal
         self.corrupt_uploads = False
         self.http_faults = {}              # path -> {"status", "body", "delay", "truncate", "html"}
-        self.videos = {}                   # (root, path) -> bytes of a recorded video, served at /server/files/<root>/<path> for "camera" and "timelapse"
-        self.video_chunk_delay = 0.0       # seconds to wait after each 64 KB of a video, to mimic a slow link
-        self.webcams = []                  # what /server/webcams/list answers (Moonraker's webcam.py)
-        self.config_files = {}             # "dejavu1/looks/x.json" -> bytes uploaded to the "config" root
-        self.config_read_only = False      # the owner made the config root read-only: uploads there answer 403
+        # (root, path) -> bytes of a recorded video, served at /server/files/<root>/<path> for
+        # "camera" and "timelapse"
+        self.videos = {}
+        # seconds to wait after each 64 KB of a video, to mimic a slow link
+        self.video_chunk_delay = 0.0
+        # what /server/webcams/list answers (Moonraker's webcam.py)
+        self.webcams = []
+        # "dejavu1/looks/x.json" -> bytes uploaded to the "config" root
+        self.config_files = {}
+        # the owner made the config root read-only: uploads there answer 403
+        self.config_read_only = False
         # Snapmaker's Moonraker makes the config root a full-access root only in factory mode or when the data folder holds
         # a ".fluidd" flag (u1-moonraker server.py, "config_writable"); otherwise an upload there is refused with
         # 400 "Invalid root request: config" (file_manager.py finalize_upload). A stock U1 is like that, so this is too.
         self.config_writable = False
-        self.database = {}                 # Moonraker's database: namespace -> {key: value} (/server/database/item)
-        self.logs_files = {}               # "dejavu1-screen.png" -> bytes in the read-only "logs" root
-        self.webcam_picture = None         # bytes served at /webcam/snapshot.jpg and as /webcam/stream.mjpg
+        # Moonraker's database: namespace -> {key: value} (/server/database/item)
+        self.database = {}
+        # "dejavu1-screen.png" -> bytes in the read-only "logs" root
+        self.logs_files = {}
+        # bytes served at /webcam/snapshot.jpg and as /webcam/stream.mjpg
+        self.webcam_picture = None
         self.webrtc_messages = []          # every POST to /webcam/webrtc
-        self.camera_params = []            # every camera.* params received (u1-moonraker wants req_id)
+        # every camera.* params received (u1-moonraker wants req_id)
+        self.camera_params = []
         self.camera_failed = None          # repeater.py's {"state": "failed", "message": ...} reply
         self.users = {}                    # username -> password; /access/login hands out a token
         self._tokens = set()
         self.answer_pings = True
-        self.device_name = None            # product_info.device_name (u1-moonraker machine.py); None: no endpoint
+        # product_info.device_name (u1-moonraker machine.py); None: no endpoint
+        self.device_name = None
         self.gcode_errors = {}             # script prefix -> Klipper error message
         self.scripts = []                  # every gcode script received
-        self.mesh_runs = 0                 # BED_MESH_CALIBRATE commands run (each gives a slightly different mesh)
+        # BED_MESH_CALIBRATE commands run (each gives a slightly different mesh)
+        self.mesh_runs = 0
         self.mesh_delay = 0.0              # seconds a BED_MESH_CALIBRATE takes before it answers
-        self.gcode_store = []              # Moonraker's gcode store: {"message", "time", "type": "command" | "response"}, oldest first
-        self.tune_delay = 0.0              # seconds PID_CALIBRATE and SHAPER_CALIBRATE take before they answer
-        self.mute_responses = False        # True: replies reach the store but not the WebSocket (a link that missed them)
-        self.response_lag = 0.0            # seconds the WebSocket trails the store: the first line of a command arrives at once, the rest late
+        # Moonraker's gcode store: {"message", "time", "type": "command" | "response"}, oldest first
+        self.gcode_store = []
+        # seconds PID_CALIBRATE and SHAPER_CALIBRATE take before they answer
+        self.tune_delay = 0.0
+        # True: replies reach the store but not the WebSocket (a link that missed them)
+        self.mute_responses = False
+        # seconds the WebSocket trails the store: the first line of a command arrives at once, the
+        # rest late
+        self.response_lag = 0.0
         self._said = 0                     # lines said since the last command began
         self.pid_runs = []                 # (heater, target) of each PID_CALIBRATE
         self.shaper_runs = 0
-        self.input_shaper = {"x": ("mzv", 54.0, 0.1), "y": ("mzv", 47.5, 0.1)}     # what a bare SET_INPUT_SHAPER reports
+        # what a bare SET_INPUT_SHAPER reports
+        self.input_shaper = {"x": ("mzv", 54.0, 0.1), "y": ("mzv", 47.5, 0.1)}
         self.requests = []                 # (method, path)
         self.sent_notifications = []       # every notify_status_update params[0] sent
         self.files = {}
@@ -120,7 +140,9 @@ class FakeMoonraker:
         self.moved = []                    # every (source, dest) moved over HTTP
         self.history = []
         self.is_paused = False
-        self.system_exceptions = []        # problems Moonraker itself holds (raised by another client), which only server.exception.query lists
+        # problems Moonraker itself holds (raised by another client), which only
+        # server.exception.query lists
+        self.system_exceptions = []
         self._clients = []
         self._timers = []
         self._conn_seq = 0
@@ -128,23 +150,48 @@ class FakeMoonraker:
         names = ["extruder"] + [f"extruder{i}" for i in range(1, extruders)]
         self.status = {
             "webhooks": {"state": "ready", "state_message": "Printer is ready"},
-            "print_stats": {"filename": "", "total_duration": 0.0, "print_duration": 0.0, "filament_used": 0.0,
-                            "state": "standby", "message": "",
-                            "info": {"total_layer": None, "current_layer": None}},
-            "virtual_sdcard": {"file_path": None, "progress": 0.0, "is_active": False, "file_position": 0,
-                               "file_size": 0, "pl_env_valid": False},       # pl_env_valid: u1-klipper virtual_sdcard.get_status
+            "print_stats": {
+                "filename": "",
+                "total_duration": 0.0,
+                "print_duration": 0.0,
+                "filament_used": 0.0,
+                "state": "standby",
+                "message": "",
+                "info": {"total_layer": None, "current_layer": None},
+            },
+            "virtual_sdcard": {
+                "file_path": None,
+                "progress": 0.0,
+                "is_active": False,
+                "file_position": 0,
+                # pl_env_valid: u1-klipper virtual_sdcard.get_status
+                "file_size": 0,
+                "pl_env_valid": False,
+            },
             # kinematics get_status adds the axis limits (klippy/kinematics/cartesian.py, corexy.py)
-            "toolhead": {"extruder": "extruder", "position": [135.0, 135.0, 10.0, 0.0], "homed_axes": "xyz",
-                         "axis_minimum": list(axis_minimum) + [0.0], "axis_maximum": list(axis_maximum) + [0.0]},
+            "toolhead": {
+                "extruder": "extruder",
+                "position": [135.0, 135.0, 10.0, 0.0],
+                "homed_axes": "xyz",
+                "axis_minimum": list(axis_minimum) + [0.0],
+                "axis_maximum": list(axis_maximum) + [0.0],
+            },
             "gcode_move": {"gcode_position": [135.0, 135.0, 10.0, 0.0]},
             # Always loaded (u1-klipper klippy/stepper.py); the nozzle's position now
             # (extras/motion_report.py get_status)
-            "motion_report": {"live_position": [135.0, 135.0, 10.0, 0.0], "live_velocity": 0.0,
-                              "live_extruder_velocity": 0.0},
+            "motion_report": {
+                "live_position": [135.0, 135.0, 10.0, 0.0],
+                "live_velocity": 0.0,
+                "live_extruder_velocity": 0.0,
+            },
             "heater_bed": {"temperature": 24.0, "target": 0.0, "power": 0.0},
             # extras/exclude_object.py get_status (Snapmaker's u1-klipper fork)
-            "exclude_object": {"objects": [], "excluded_objects": [], "current_object": None,
-                               "in_excluded_region": False},
+            "exclude_object": {
+                "objects": [],
+                "excluded_objects": [],
+                "current_object": None,
+                "in_excluded_region": False,
+            },
         }
         for i, name in enumerate(names):
             e = {"temperature": 25.0, "target": 0.0, "power": 0.0, "can_extrude": False}
@@ -169,17 +216,24 @@ class FakeMoonraker:
                 "extruder_map_table": list(range(4)) + [0] * 28,
             }
             # The RFID reader's record per head, in the U1 firmware's documented field names (filament_detect.info).
-            self.status["filament_detect"] = {"info": [
-                {"VENDOR": "Snapmaker", "MAIN_TYPE": "PLA", "SUB_TYPE": "SnapSpeed", "RGB_1": 0xF26A1B, "ALPHA": 255,
-                 "HOTEND_MIN_TEMP": 190, "HOTEND_MAX_TEMP": 230, "BED_TEMP": 60, "WEIGHT": 1000, "DIAMETER": 175,
-                 "CARD_UID": [4, 161, 178, 195], "OFFICIAL": True},
-                {}, {}, {}]}
+            self.status["filament_detect"] = {
+                "info": [{
+                    "VENDOR": "Snapmaker", "MAIN_TYPE": "PLA", "SUB_TYPE": "SnapSpeed",
+                    "RGB_1": 0xF26A1B, "ALPHA": 255, "HOTEND_MIN_TEMP": 190, "HOTEND_MAX_TEMP": 230,
+                    "BED_TEMP": 60, "WEIGHT": 1000, "DIAMETER": 175, "CARD_UID": [4, 161, 178, 195],
+                    "OFFICIAL": True
+                }, {}, {}, {}]
+            }
         if chamber:
             self.status[chamber] = {"temperature": 31.5}
         if not u1:
             # configfile get_status: {"settings": {section: {option: value}}} (klippy/configfile.py)
-            self.status["configfile"] = {"settings": {"printer": {"kinematics": kinematics},
-                                                      "extruder": {"nozzle_diameter": nozzle_diameter}}}
+            self.status["configfile"] = {
+                "settings": {
+                    "printer": {"kinematics": kinematics},
+                    "extruder": {"nozzle_diameter": nozzle_diameter}
+                }
+            }
         self.layer_info = layer_info
         # Moonraker's temperature_store (components/data_store.py): one reading a second per
         # sensor, "temperatures"/"targets"/"powers"; None means the endpoint isn't there.
@@ -218,9 +272,14 @@ class FakeMoonraker:
 
     def system_info(self):
         """u1-moonraker components/machine.py: product_info names the model, the serial and the name set."""
-        return {"system_info": {"product_info": {"machine_type": "Snapmaker U1",
-                                                 "serial_number": getattr(self, "serial", ""),
-                                                 "nozzle_diameter": [0.4] * 4, "device_name": self.device_name}}}
+        return {
+            "system_info": {
+                "product_info": {
+                    "machine_type": "Snapmaker U1", "serial_number": getattr(self, "serial", ""),
+                    "nozzle_diameter": [0.4] * 4, "device_name": self.device_name
+                }
+            }
+        }
 
     def set(self, obj, **fields):
         """Change Klipper's state and push the difference, as Klipper would."""
@@ -248,10 +307,15 @@ class FakeMoonraker:
 
     def define_objects(self, *names):
         """What a file's EXCLUDE_OBJECT_DEFINE lines leave in Klipper's status."""
-        objects = sorted(({"name": n.upper(), "center": [100.0 + 30 * i, 120.0],
-                           "polygon": [[90.0 + 30 * i, 110.0], [110.0 + 30 * i, 110.0], [110.0 + 30 * i, 130.0]]}
-                          for i, n in enumerate(names)), key=lambda o: o["name"])
-        self.set("exclude_object", objects=objects, excluded_objects=[], current_object=objects[0]["name"])
+        objects = sorted(({
+            "name": n.upper(), "center": [100.0 + 30 * i, 120.0],
+            "polygon": [[90.0 + 30 * i, 110.0], [110.0 + 30 * i, 110.0], [110.0 + 30 * i, 130.0]]
+        } for i, n in enumerate(names)),
+                         key=lambda o: o["name"])
+        self.set("exclude_object",
+                 objects=objects,
+                 excluded_objects=[],
+                 current_object=objects[0]["name"])
 
     def raise_exception(self, level, ident, index, number, message, oneshot=True):
         """
@@ -267,8 +331,10 @@ class FakeMoonraker:
         self.notify("notify_exception_notification", [dict(exc, timestamp=time.time())])
         if not oneshot:
             with self.lock:
-                standing = [e for e in self.status["exception_manager"]["exceptions"]
-                            if (e["id"], e["index"], e["code"]) != (ident, index, number)] + [dict(exc)]
+                standing = [
+                    e for e in self.status["exception_manager"]["exceptions"]
+                    if (e["id"], e["index"], e["code"]) != (ident, index, number)
+                ] + [dict(exc)]
             self.set("exception_manager", exceptions=standing)
             self.notify("notify_exception_status", [{"exceptions": standing}])
 
@@ -281,7 +347,8 @@ class FakeMoonraker:
 
     def begin_print(self, filename, **stats):
         self.set("print_stats", state="printing", filename=filename, **stats)
-        self.set("virtual_sdcard", is_active=True, progress=0.1, pl_env_valid=False)     # a print start forgets a saved one
+        # a print start forgets a saved one
+        self.set("virtual_sdcard", is_active=True, progress=0.1, pl_env_valid=False)
 
     def klippy_disconnect(self):
         with self.lock:
@@ -355,7 +422,8 @@ class FakeMoonraker:
         if word == "SET_HEATER_TEMPERATURE":
             args = dict(p.split("=", 1) for p in script.split(" ")[1:] if "=" in p)
             heater = args.get("HEATER")
-            if heater not in self.status or not (heater == "heater_bed" or heater.startswith("extruder")):
+            if (heater not in self.status
+                    or not (heater == "heater_bed" or heater.startswith("extruder"))):
                 return 400, f"The value '{heater}' is not valid for HEATER"
             self.set(heater, target=float(args.get("TARGET", 0)))
         elif word == "SET_PRINT_FILAMENT_CONFIG":
@@ -391,7 +459,8 @@ class FakeMoonraker:
                 self.set("exclude_object", excluded_objects=excluded)
         elif word == "SDCARD_PRINT_PL_CLEAR_ENV":
             if self.status["print_stats"]["state"] == "printing":
-                return 400, "Do not delete power-loss info during printing"          # u1-klipper cmd_SDCARD_PRINT_PL_CLEAR_ENV
+                # u1-klipper cmd_SDCARD_PRINT_PL_CLEAR_ENV
+                return 400, "Do not delete power-loss info during printing"
             self.set("virtual_sdcard", pl_env_valid=False)
         elif word == "SDCARD_PRINT_FILE":
             name = script.split('FILENAME="', 1)[1].rsplit('"', 1)[0]
@@ -403,7 +472,8 @@ class FakeMoonraker:
             # Klipper's PID_CALIBRATE: the heater must exist; the result is printed once the tuning ends.
             args = dict(p.split("=", 1) for p in script.split(" ")[1:] if "=" in p)
             heater = args.get("HEATER")
-            if heater not in self.status or not (heater == "heater_bed" or heater.startswith("extruder")):
+            if (heater not in self.status
+                    or not (heater == "heater_bed" or heater.startswith("extruder"))):
                 return 400, f"Unknown heater '{heater}'"
             if self.tune_delay:
                 time.sleep(self.tune_delay)
@@ -417,14 +487,19 @@ class FakeMoonraker:
                 time.sleep(self.tune_delay)
             self.shaper_runs += 1
             for letter, base in (("x", 53.4), ("y", 40.8)):
-                self.say(f"Fitted shaper 'mzv' frequency = {base} Hz (vibrations = 1.7%, smoothing ~= 0.121)")
-                self.say(f"Recommended shaper_type_{letter} = mzv, shaper_freq_{letter} = {base} Hz")
+                self.say(
+                    f"Fitted shaper 'mzv' frequency = {base} Hz (vibrations = 1.7%, smoothing ~= "
+                    "0.121)"
+                )
+                self.say(
+                    f"Recommended shaper_type_{letter} = mzv, shaper_freq_{letter} = {base} Hz")
                 self.say(f"Selected shaper_type_{letter} = mzv, shaper_freq_{letter} = {base} Hz")
                 self.input_shaper[letter] = ("mzv", base, 0.1)
         elif word == "SET_INPUT_SHAPER":
             for letter in ("x", "y"):
                 kind, freq, damping = self.input_shaper[letter]
-                self.say("shaper_type_%s:%s shaper_freq_%s:%.3f damping_ratio_%s:%.6f" % (letter, kind, letter, freq, letter, damping))
+                self.say("shaper_type_%s:%s shaper_freq_%s:%.3f damping_ratio_%s:%.6f" %
+                         (letter, kind, letter, freq, letter, damping))
         for line in script.split("\n"):
             if line.strip().upper().split(" ")[0] == "BED_MESH_CALIBRATE":
                 self._calibrate_mesh()
@@ -437,9 +512,16 @@ class FakeMoonraker:
             time.sleep(self.mesh_delay)
         self.mesh_runs += 1
         run, size = self.mesh_runs, 5
-        matrix = [[round(0.02 * (x - 2) - 0.01 * (y - 2) + 0.005 * run * (x - 2) * (y - 2) / 4 + 0.03 * ((x - 2) ** 2 + (y - 2) ** 2) / 8, 4)
-                   for x in range(size)] for y in range(size)]
-        self.set("bed_mesh", profile_name="default", probed_matrix=matrix, mesh_min=[20.0, 20.0], mesh_max=[250.0, 250.0],
+        matrix = [[
+            round(
+                0.02 * (x - 2) - 0.01 * (y - 2) + 0.005 * run * (x - 2) * (y - 2) / 4 + 0.03 *
+                ((x - 2)**2 + (y - 2)**2) / 8, 4) for x in range(size)
+        ] for y in range(size)]
+        self.set("bed_mesh",
+                 profile_name="default",
+                 probed_matrix=matrix,
+                 mesh_min=[20.0, 20.0],
+                 mesh_max=[250.0, 250.0],
                  profiles={"default": {}})
 
     # -- HTTP + WebSocket -----------------------------------------------------
@@ -485,7 +567,9 @@ class FakeMoonraker:
                     self.close_connection = True
                     return True
                 if f.get("html"):
-                    self._reply(200, None, raw=b"<!DOCTYPE html><html><body>Router login</body></html>",
+                    self._reply(200,
+                                None,
+                                raw=b"<!DOCTYPE html><html><body>Router login</body></html>",
                                 ctype="text/html")
                     return True
                 if f.get("status"):
@@ -525,7 +609,8 @@ class FakeMoonraker:
                     self.send_response(200)
                     self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
                     self.end_headers()
-                    self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + fake.webcam_picture + b"\r\n")
+                    self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\n\r\n"
+                                     + fake.webcam_picture + b"\r\n")
                     self.close_connection = True
                     return None
                 # Moonraker serves its JSON-RPC methods over HTTP as well
@@ -541,11 +626,17 @@ class FakeMoonraker:
                     self.wfile.write(picture)
                     return
                 if parsed.path == "/server/info":
-                    return self._reply(200, {"result": {
-                        "klippy_connected": fake.klippy_state != "disconnected", "klippy_state": fake.klippy_state,
-                        "components": [], "failed_components": [], "registered_directories": ["gcodes"],
-                        "warnings": [], "websocket_count": len(fake._clients), "moonraker_version": "fake",
-                        "api_version": [1, 5, 0], "api_version_string": "1.5.0"}})
+                    return self._reply(
+                        200, {
+                            "result": {
+                                "klippy_connected": fake.klippy_state != "disconnected",
+                                "klippy_state": fake.klippy_state, "components": [],
+                                "failed_components": [], "registered_directories": ["gcodes"],
+                                "warnings": [], "websocket_count": len(
+                                    fake._clients), "moonraker_version": "fake",
+                                "api_version": [1, 5, 0], "api_version_string": "1.5.0"
+                            }
+                        })
                 if parsed.path == "/printer/objects/list":
                     if fake.klippy_state != "ready":
                         return self._error(503, "Klippy Host not connected")
@@ -563,21 +654,31 @@ class FakeMoonraker:
                         # A recorded video, sent slowly when fake.video_chunk_delay is set (the U1's own video files are large
                         # and its Wi-Fi is slow: the reported times were 78 to 219 s).
                         from urllib.parse import unquote
-                        data = fake.videos.get((video_root, unquote(parsed.path[len("/server/files/%s/" % video_root):])))
+                        data = fake.videos.get(
+                            (video_root,
+                             unquote(parsed.path[len("/server/files/%s/" % video_root):])))
                         if data is None:
                             return self._error(404, "File does not exist")
                         # Moonraker's file server answers a single "Range: bytes=a-b" with 206, as a browser's scrub needs.
                         import re as _re
-                        wanted = _re.fullmatch(r"bytes=(\d*)-(\d*)", (self.headers.get("Range") or "").strip())
+                        wanted = _re.fullmatch(
+                            r"bytes=(\d*)-(\d*)", (self.headers.get("Range") or "").strip()
+                        )
                         first, last = (wanted.groups() if wanted else ("", ""))
                         start, end = 0, len(data) - 1
                         if wanted and (first or last):
-                            start, end = (max(0, len(data) - int(last)), len(data) - 1) if first == "" else (int(first), min(len(data) - 1, int(last) if last else len(data) - 1))
+                            start, end = ((max(0,
+                                               len(data) - int(last)),
+                                           len(data) - 1) if first == "" else
+                                          (int(first),
+                                           min(len(data) - 1,
+                                               int(last) if last else len(data) - 1)))
                         self.send_response(206 if (wanted and (first or last)) else 200)
                         self.send_header("Content-Type", "video/mp4")
                         self.send_header("Accept-Ranges", "bytes")
                         if wanted and (first or last):
-                            self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, len(data)))
+                            self.send_header("Content-Range", "bytes %d-%d/%d" %
+                                             (start, end, len(data)))
                         self.send_header("Content-Length", str(end - start + 1))
                         self.end_headers()
                         step = 65536
@@ -618,12 +719,20 @@ class FakeMoonraker:
                     if not want.startswith("config/"):
                         return self._error(400, "Only config folders are kept by this stand-in")
                     sub = want[len("config/"):] + "/"
-                    found = [{"filename": k[len(sub):], "modified": 0, "size": len(v), "permissions": "rw"}
-                             for k, v in fake.config_files.items() if k.startswith(sub) and "/" not in k[len(sub):]]
+                    found = [{
+                        "filename": k[len(sub):], "modified": 0, "size": len(v), "permissions": "rw"
+                    }
+                             for k, v in fake.config_files.items()
+                             if k.startswith(sub) and "/" not in k[len(sub):]]
                     if not found:
                         return self._error(400, f"Directory does not exist ({want})")
-                    return self._reply(200, {"result": {"dirs": [], "files": found,
-                                                        "root_info": {"name": "config", "permissions": "rw"}}})
+                    return self._reply(
+                        200, {
+                            "result": {
+                                "dirs": [], "files": found,
+                                "root_info": {"name": "config", "permissions": "rw"}
+                            }
+                        })
                 if parsed.path == "/server/files/metadata":
                     meta = fake.metadata.get(q.get("filename"))
                     if meta is None:
@@ -631,13 +740,20 @@ class FakeMoonraker:
                     return self._reply(200, {"result": meta})
                 if parsed.path == "/server/files/list":
                     # file_manager.py get_file_list(list_format=True): newest first, path/modified/size.
-                    items = [{"path": n, "modified": 1_700_000_000.0 + i, "size": len(d), "permissions": "rw"}
-                             for i, (n, d) in enumerate(fake.files.items())]
+                    items = [{
+                        "path": n, "modified": 1_700_000_000.0 + i, "size": len(d),
+                        "permissions": "rw"
+                    } for i, (n, d) in enumerate(fake.files.items())]
                     return self._reply(200, {"result": sorted(items, key=lambda f: -f["modified"])})
                 if parsed.path == "/server/job_queue/status":
                     # job_queue.py _handle_queue_status
-                    return self._reply(200, {"result": {"queued_jobs": list(getattr(fake, "job_queue", [])),
-                                                        "queue_state": "ready"}})
+                    return self._reply(
+                        200, {
+                            "result": {
+                                "queued_jobs": list(getattr(fake, "job_queue", [])),
+                                "queue_state": "ready"
+                            }
+                        })
                 if parsed.path == "/machine/system_info":
                     if fake.device_name is None:
                         return self._error(404, "Not Found")
@@ -681,8 +797,11 @@ class FakeMoonraker:
                     msg = json.loads(raw or b"{}")
                     fake.webrtc_messages.append(msg)
                     if msg.get("type") == "request":
-                        return self._reply(200, {}, raw=json.dumps({"type": "offer", "id": "pc-1",
-                                                                     "sdp": "v=0\r\n", "iceServers": []}).encode())
+                        return self._reply(200, {},
+                                           raw=json.dumps({
+                                               "type": "offer", "id": "pc-1", "sdp": "v=0\r\n",
+                                               "iceServers": []
+                                           }).encode())
                     return self._reply(200, {}, raw=b"{}")
                 if parsed.path == "/access/login":
                     # authorization.py: no sign-in needed to sign in; a wrong
@@ -695,8 +814,13 @@ class FakeMoonraker:
                         return self._error(400, "Invalid Password")
                     token = f"token-{len(fake._tokens) + 1}"
                     fake._tokens.add(token)
-                    return self._reply(200, {"result": {"username": user, "token": token, "source": "moonraker",
-                                                        "refresh_token": "r-" + token, "action": "user_logged_in"}})
+                    return self._reply(
+                        200, {
+                            "result": {
+                                "username": user, "token": token, "source": "moonraker",
+                                "refresh_token": "r-" + token, "action": "user_logged_in"
+                            }
+                        })
                 if not self._authorised():
                     return self._error(401, "Unauthorized")
                 if parsed.path == "/server/files/upload":
@@ -705,7 +829,8 @@ class FakeMoonraker:
                     return self._move(json.loads(raw or b"{}"))
                 if parsed.path == "/server/database/item":
                     return self._db("POST", json.loads(raw or b"{}"))
-                body = json.loads(raw) if raw and "json" in (self.headers.get("Content-Type") or "") else {}
+                body = (json.loads(raw)
+                        if raw and "json" in (self.headers.get("Content-Type") or "") else {})
                 q = {k: v[0] for k, v in parse_qs(parsed.query).items()}
                 args = {**q, **body}
                 path = parsed.path
@@ -715,8 +840,13 @@ class FakeMoonraker:
                     ps = fake.status["print_stats"]
                     state = ps["state"]
                 if path == "/printer/objects/query":
-                    return self._reply(200, {"result": {"eventtime": time.monotonic(),
-                                                        "status": fake._query(args.get("objects"))}})
+                    return self._reply(
+                        200, {
+                            "result": {
+                                "eventtime": time.monotonic(), "status": fake._query(
+                                    args.get("objects"))
+                            }
+                        })
                 if path == "/printer/print/pause":
                     # u1-klipper pause_resume.py cmd_PAUSE: over an excluded object it
                     # answers ok and doesn't pause.
@@ -731,7 +861,8 @@ class FakeMoonraker:
                     if fake.is_paused:
                         fake.is_paused = False
                         if state == "paused":
-                            fake.later(fake.resume_delay, lambda: fake.set("print_stats", state="printing"))
+                            fake.later(fake.resume_delay,
+                                       lambda: fake.set("print_stats", state="printing"))
                     return self._reply(200, {"result": "ok"})
                 if path == "/printer/print/cancel":
                     fake.is_paused = False
@@ -741,9 +872,15 @@ class FakeMoonraker:
                     return self._reply(200, {"result": "ok"})
                 if path == "/printer/print/start":
                     if fake.refuse_start_busy and state in ("printing", "paused"):
-                        return self._reply(200, {"result": {"state": "error", "message":
-                                                            "Printer is not ready to start a new print job."}})
-                    status, message = fake._run_gcode(f'SDCARD_PRINT_FILE FILENAME="{args.get("filename")}"')
+                        return self._reply(
+                            200, {
+                                "result": {
+                                    "state": "error",
+                                    "message": "Printer is not ready to start a new print job."
+                                }
+                            })
+                    status, message = fake._run_gcode(
+                        f'SDCARD_PRINT_FILE FILENAME="{args.get("filename")}"')
                     if status != 200:
                         return self._error(status, message)
                     return self._reply(200, {"result": "ok"})
@@ -764,9 +901,12 @@ class FakeMoonraker:
                 with fake.lock:
                     if method == "POST":
                         if ns in ("moonraker", "database"):
-                            return self._error(403, f"Write access to namespace '{ns}' is forbidden")
+                            return self._error(403,
+                                               f"Write access to namespace '{ns}' is forbidden")
                         fake.database.setdefault(ns, {})[key] = args.get("value")
-                        return self._reply(200, {"result": {"namespace": ns, "key": key, "value": args.get("value")}})
+                        return self._reply(
+                            200,
+                            {"result": {"namespace": ns, "key": key, "value": args.get("value")}})
                     if ns not in fake.database:
                         return self._error(404, f"Namespace '{ns}' not found")
                     if key not in fake.database[ns]:
@@ -774,7 +914,8 @@ class FakeMoonraker:
                     value = fake.database[ns][key]
                     if method == "DELETE":
                         del fake.database[ns][key]
-                    return self._reply(200, {"result": {"namespace": ns, "key": key, "value": value}})
+                    return self._reply(200,
+                                       {"result": {"namespace": ns, "key": key, "value": value}})
 
             def do_DELETE(self):
                 from urllib.parse import unquote
@@ -793,7 +934,11 @@ class FakeMoonraker:
                     key = unquote(parsed.path[len("/server/files/config/"):])
                     if fake.config_files.pop(key, None) is None:
                         return self._error(400, f"Invalid file path: config/{key}")
-                    return self._reply(200, {"result": {"item": {"path": key, "root": "config"}, "action": "delete_file"}})
+                    return self._reply(200, {
+                        "result": {
+                            "item": {"path": key, "root": "config"}, "action": "delete_file"
+                        }
+                    })
                 return self._error(404, "Not Found")
 
             def _in_use(self, path):
@@ -810,7 +955,9 @@ class FakeMoonraker:
                     fake.files.pop(path)
                     fake.metadata.pop(path, None)
                 fake.deleted.append(path)
-                return self._reply(200, {"result": {"item": {"path": path, "root": "gcodes"}, "action": "delete_file"}})
+                return self._reply(
+                    200,
+                    {"result": {"item": {"path": path, "root": "gcodes"}, "action": "delete_file"}})
 
             def _move(self, body):
                 # file_manager.py _handle_file_move_copy: both paths start with the root; the source and an existing
@@ -830,9 +977,16 @@ class FakeMoonraker:
                     if source in fake.metadata:
                         fake.metadata[dest] = fake.metadata.pop(source)
                 fake.moved.append((source, dest))
-                return self._reply(200, {"result": {"item": {"path": dest, "root": "gcodes", "permissions": "rw"},
-                                                    "source_item": {"path": source, "root": "gcodes"},
-                                                    "action": "move_file"}})
+                return self._reply(
+                    200,
+                    {
+                        "result": {
+                            "item": {"path": dest, "root": "gcodes", "permissions": "rw"},
+                            "source_item": {"path": source, "root": "gcodes"},
+                            "action": "move_file",
+                        }
+                    },
+                )
 
             def _upload(self, raw):
                 ctype = self.headers.get("Content-Type", "")
@@ -852,8 +1006,9 @@ class FakeMoonraker:
                     data = data[:-1]
                 calc = hashlib.sha256(data).hexdigest()
                 if fields.get("checksum") and fields["checksum"].lower() != calc:
-                    return self._error(422, f"File checksum mismatch: expected {fields['checksum']}, "
-                                            f"calculated {calc}")
+                    return self._error(
+                        422, f"File checksum mismatch: expected {fields['checksum']}, "
+                        f"calculated {calc}")
                 if fields.get("root") == "config":
                     if not fake.config_writable:
                         return self._error(400, "Invalid root request: config")
@@ -863,11 +1018,13 @@ class FakeMoonraker:
                     fake.config_files[(folder + "/" if folder else "") + file_name] = data
                 else:
                     fake.files[file_name] = data
-                return self._reply(201, {"item": {"path": file_name, "root": fields.get("root", "gcodes"),
-                                                  "modified": time.time(), "size": len(data),
-                                                  "permissions": "rw"},
-                                         "print_started": False, "print_queued": False,
-                                         "action": "create_file"})
+                return self._reply(
+                    201, {
+                        "item": {
+                            "path": file_name, "root": fields.get("root", "gcodes"),
+                            "modified": time.time(), "size": len(data), "permissions": "rw"
+                        }, "print_started": False, "print_queued": False, "action": "create_file"
+                    })
 
             def _websocket(self):
                 try:
@@ -921,7 +1078,8 @@ class FakeMoonraker:
             self._send(client, {"jsonrpc": "2.0", "result": result, "id": rid})
 
         def err(code, message):
-            self._send(client, {"jsonrpc": "2.0", "error": {"code": code, "message": message}, "id": rid})
+            self._send(client,
+                       {"jsonrpc": "2.0", "error": {"code": code, "message": message}, "id": rid})
 
         if method == "server.connection.identify":
             if client["identified"]:
@@ -947,7 +1105,9 @@ class FakeMoonraker:
             reply = {"monitoring": self.camera_monitoring}
             if method == "camera.start_monitor":
                 # Snapmaker's camera service: {"state": "success", "url": <where the pictures are>}.
-                reply.update(state="success", url=getattr(self, "camera_url", None) or "/server/files/camera/monitor.jpg")
+                reply.update(state="success",
+                             url=getattr(self, "camera_url", None)
+                             or "/server/files/camera/monitor.jpg")
             return ok(reply)
         if method == "machine.system_info" and self.device_name is not None:
             # u1-moonraker components/machine.py: product_info holds the name set on the printer.
@@ -956,12 +1116,19 @@ class FakeMoonraker:
             # u1-moonraker components/exception_manager.py: the problems it holds, as {"state": "success", "exceptions": [...]}
             if "exception_manager" not in self.status:
                 return err(-32601, "Method not found")
-            return ok({"state": "success", "exceptions": copy.deepcopy(self.status["exception_manager"]["exceptions"]) + copy.deepcopy(self.system_exceptions)})
+            return ok({
+                "state": "success",
+                "exceptions": copy.deepcopy(self.status["exception_manager"]["exceptions"])
+                + copy.deepcopy(self.system_exceptions)
+            })
         if method == "server.info":
-            return ok({"klippy_connected": self.klippy_state != "disconnected", "klippy_state": self.klippy_state,
-                       "components": [], "failed_components": [], "registered_directories": ["gcodes"],
-                       "warnings": [], "websocket_count": len(self._clients), "moonraker_version": "fake",
-                       "api_version": [1, 5, 0], "api_version_string": "1.5.0"})
+            return ok({
+                "klippy_connected": self.klippy_state != "disconnected",
+                "klippy_state": self.klippy_state, "components": [], "failed_components": [],
+                "registered_directories": ["gcodes"
+                                           ], "warnings": [], "websocket_count": len(self._clients),
+                "moonraker_version": "fake", "api_version": [1, 5, 0], "api_version_string": "1.5.0"
+            })
         if method == "printer.objects.list":
             if self.klippy_state != "ready":
                 return err(503, "Klippy Host not connected")

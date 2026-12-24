@@ -68,8 +68,9 @@ class TestCompareCurrentJob(unittest.TestCase):
 
     def test_a_finished_print_with_no_active_toolhead_does_not_crash(self):
         # Found in the browser: /api/compare answered 500 after a print ended.
-        with patch("comparison.mock_moonraker.get_print_history", return_value=_HISTORY), \
-             patch("comparison.mock_moonraker.get_printer_state", return_value=_STATE_BETWEEN_PRINTS):
+        with patch("comparison.mock_moonraker.get_print_history", return_value=_HISTORY), patch(
+            "comparison.mock_moonraker.get_printer_state", return_value=_STATE_BETWEEN_PRINTS
+        ):
             result = comparison.compare_current_job()
         self.assertTrue(result["has_history"])
         self.assertEqual(result["differences"], [])        # nothing on the printer to compare

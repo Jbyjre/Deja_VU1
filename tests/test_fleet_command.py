@@ -24,7 +24,8 @@ import printer_control  # noqa: E402
 
 class FleetCommandTest(unittest.TestCase):
     def setUp(self):
-        mock_moonraker.start_in_trouble()             # the second printer paused on a fault, a dock error on the third
+        # the second printer paused on a fault, a dock error on the third
+        mock_moonraker.start_in_trouble()
         fleet.reset()
         print_queue.reset()
         file_library.reset()
@@ -79,7 +80,8 @@ class TestBroadcast(FleetCommandTest):
             with mock_moonraker.use_printer(pid):
                 state = mock_moonraker.get_printer_state()
             self.assertEqual(state["bed_target"], 65.0)
-            self.assertTrue(all(t["target_temperature"] == 210.0 for t in state["toolheads"].values()))
+            self.assertTrue(
+                all(t["target_temperature"] == 210.0 for t in state["toolheads"].values()))
 
     def test_pausing_a_paused_printer_says_it_is_already_paused(self):
         rows = self.rows(fleet.broadcast("pause", ["u1-studio"]))
@@ -99,7 +101,8 @@ class TestBroadcast(FleetCommandTest):
     def test_preheat_to_a_tenth_of_a_degree_is_confirmed(self):
         # Real printers are sent targets to 0.1 °C; 204.44 comes back as 204.4.
         real = printer_control.set_temperature
-        with mock.patch.object(printer_control, "set_temperature", lambda th, t: real(th, round(t, 1))):
+        with mock.patch.object(printer_control, "set_temperature",
+                               lambda th, t: real(th, round(t, 1))):
             rows = self.rows(fleet.broadcast("preheat", ["u1-garage"], {"nozzle": 204.44}))
         self.assertTrue(rows["u1-garage"]["ok"], rows["u1-garage"].get("error"))
 
@@ -164,7 +167,8 @@ class TestRouting(FleetCommandTest):
         item = print_queue.add("hex_coaster_three_colour.gcode", printer_id="u1-studio")["items"][0]
         fleet.route_file(None, "u1-garage", "u1-studio", item["id"])
         self.assertEqual(print_queue.get("u1-studio")["items"], [])
-        self.assertEqual(print_queue.get("u1-garage")["items"][0]["filename"], "hex_coaster_three_colour.gcode")
+        self.assertEqual(
+            print_queue.get("u1-garage")["items"][0]["filename"], "hex_coaster_three_colour.gcode")
         # A refused move (models can't be queued) leaves the source alone.
         with self.assertRaisesRegex(ValueError, "Only G-code"):
             fleet.route_file("spur_gear_24t.stl", "u1-workshop")
@@ -188,7 +192,9 @@ class TestHistory(FleetCommandTest):
         self.assertEqual(farm["prints"], sum(p["prints"] for p in h["printers"]))
         self.assertAlmostEqual(farm["grams"], sum(p["grams"] for p in h["printers"]), places=0)
         self.assertEqual(farm["completed"] + farm["error"] + farm["cancelled"], farm["prints"])
-        self.assertAlmostEqual(farm["completion_rate"], farm["completed"] / farm["prints"], places=3)
+        self.assertAlmostEqual(farm["completion_rate"],
+                               farm["completed"] / farm["prints"],
+                               places=3)
         self.assertEqual(len(farm["series"]), 90)
         self.assertEqual(sum(b["completed"] for b in farm["series"]), farm["completed"])
 
@@ -203,7 +209,8 @@ class TestHistory(FleetCommandTest):
         weekly = fleet.history(28, "week")
         self.assertLessEqual(len(weekly["farm"]["series"]), 5)
         for bucket in weekly["farm"]["series"]:
-            self.assertEqual(__import__("datetime").date.fromisoformat(bucket["bucket"]).weekday(), 0)
+            self.assertEqual(
+                __import__("datetime").date.fromisoformat(bucket["bucket"]).weekday(), 0)
         one_day = fleet.history(1)
         for p in one_day["printers"]:
             if p["prints"] == 0:
@@ -224,8 +231,9 @@ class TestHistory(FleetCommandTest):
         before = fleet.history(1)["farm"]
         with mock_moonraker.use_printer("u1-garage"):
             real = mock_moonraker.get_print_history
-            with mock.patch.object(mock_moonraker, "get_print_history",
-                                   lambda: real() + ([job] if mock_moonraker.selected_printer_id() == "u1-garage" else [])):
+            with mock.patch.object(
+                    mock_moonraker, "get_print_history", lambda: real() +
+                ([job] if mock_moonraker.selected_printer_id() == "u1-garage" else [])):
                 after = fleet.history(1)["farm"]
         self.assertEqual(after["error"], before["error"] + 1)
         self.assertEqual(sum(b["error"] for b in after["series"]), after["error"])
@@ -262,8 +270,9 @@ class TestHistory(FleetCommandTest):
                 "job_id": "live-x", "filename": "a.gcode", "status": "in_progress",
                 "start_time": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
                 "end_time": None, "print_duration_hours": 0.5, "filament_used_grams": 3.0,
-                "filament_type": "PLA", "filament_color_name": "Black", "filament_color_hex": "#000000",
-                "toolheads_used": ["T0"]})
+                "filament_type": "PLA", "filament_color_name": "Black",
+                "filament_color_hex": "#000000", "toolheads_used": ["T0"]
+            })
         after = fleet.history(1)["farm"]
         self.assertEqual(after["prints"], before["prints"])
         self.assertEqual(after["error"], before["error"])

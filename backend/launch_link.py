@@ -39,7 +39,8 @@ LSREGISTER = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/"
 
 def _kind(platform=None):
     p = platform or sys.platform
-    return "windows" if p.startswith("win") else "mac" if p == "darwin" else "linux" if p.startswith("linux") else None
+    return ("windows" if p.startswith("win") else
+            "mac" if p == "darwin" else "linux" if p.startswith("linux") else None)
 
 
 def windows_command(here=HERE, python=None):
@@ -52,15 +53,12 @@ def linux_entry(here=HERE, python=None):
 
     def q(s):
         return '"' + "".join("\\" + c if c in '\\"`$' else c for c in s) + '"'
-    return ("[Desktop Entry]\n"
-            "Type=Application\n"
-            "Name=Deja Vu1\n"
-            "Comment=Starts the Deja Vu1 dashboard from its offline page\n"
-            f"Exec=env DEJAVU_NO_BROWSER=1 {q(python)} {q(os.path.join(here, 'start.py'))} --from-link\n"
-            f"Path={here}\n"
-            f"MimeType=x-scheme-handler/{SCHEME};\n"
-            "NoDisplay=true\n"
-            "Terminal=false\n")
+    return (
+        "[Desktop Entry]\nType=Application\nName=Deja Vu1\n"
+        "Comment=Starts the Deja Vu1 dashboard from its offline page\n"
+        f"Exec=env DEJAVU_NO_BROWSER=1 {q(python)} {q(os.path.join(here, 'start.py'))} "
+        f"--from-link\nPath={here}\nMimeType=x-scheme-handler/{SCHEME};\nNoDisplay=true\n"
+        "Terminal=false\n")
 
 
 def _set_default(mimeapps, entry):
@@ -98,22 +96,23 @@ def mac_bundle(here=HERE, python=None):
 
     def sh(s):
         return "'" + s.replace("'", "'\\''") + "'"
-    plist = ('<?xml version="1.0" encoding="UTF-8"?>\n'
-             '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
-             '<plist version="1.0"><dict>\n'
-             '  <key>CFBundleIdentifier</key><string>io.github.jbyjre.dejavu1.link</string>\n'
-             '  <key>CFBundleName</key><string>Deja Vu1</string>\n'
-             '  <key>CFBundleExecutable</key><string>deja-vu1-link</string>\n'
-             '  <key>CFBundlePackageType</key><string>APPL</string>\n'
-             '  <key>LSBackgroundOnly</key><true/>\n'
-             '  <key>CFBundleURLTypes</key><array><dict>\n'
-             '    <key>CFBundleURLName</key><string>Deja Vu1</string>\n'
-             f'    <key>CFBundleURLSchemes</key><array><string>{SCHEME}</string></array>\n'
-             '  </dict></array>\n'
-             '</dict></plist>\n')
-    script = ("#!/bin/sh\n"
-              "# Opened by the deja-vu1:// link on Deja Vu1's offline page: start Deja Vu1 if it isn't running.\n"
-              f"cd {sh(here)} && DEJAVU_NO_BROWSER=1 exec {sh(python)} {sh(os.path.join(here, 'start.py'))} --from-link\n")
+    plist = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
+        '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>\n'
+        '  <key>CFBundleIdentifier</key><string>io.github.jbyjre.dejavu1.link</string>\n'
+        '  <key>CFBundleName</key><string>Deja Vu1</string>\n'
+        '  <key>CFBundleExecutable</key><string>deja-vu1-link</string>\n'
+        '  <key>CFBundlePackageType</key><string>APPL</string>\n'
+        '  <key>LSBackgroundOnly</key><true/>\n  <key>CFBundleURLTypes</key><array><dict>\n'
+        '    <key>CFBundleURLName</key><string>Deja Vu1</string>\n'
+        f'    <key>CFBundleURLSchemes</key><array><string>{SCHEME}</string></array>\n  '
+        '</dict></array>\n</dict></plist>\n')
+    script = (
+        "#!/bin/sh\n# Opened by the deja-vu1:// link on Deja Vu1's offline page: start Deja Vu1 if "
+        f"it isn't running.\ncd {sh(here)} && DEJAVU_NO_BROWSER=1 exec {sh(python)} "
+        f"{sh(os.path.join(here, 'start.py'))} --from-link\n"
+    )
     return {"Contents/Info.plist": (plist, False), "Contents/MacOS/deja-vu1-link": (script, True)}
 
 
@@ -150,7 +149,8 @@ def register(platform=None, env=None, here=HERE, python=None, winreg=None, run=N
         with open(place + ".tmp", "w", encoding="utf-8") as f:
             f.write(linux_entry(here, python))
         os.replace(place + ".tmp", place)
-        config = env.get("XDG_CONFIG_HOME") or os.path.join(env.get("HOME") or os.path.expanduser("~"), ".config")
+        config = (env.get("XDG_CONFIG_HOME")
+                  or os.path.join(env.get("HOME") or os.path.expanduser("~"), ".config"))
         _set_default(os.path.join(config, "mimeapps.list"), DESKTOP)
         return place
     if kind == "mac":
@@ -160,7 +160,9 @@ def register(platform=None, env=None, here=HERE, python=None, winreg=None, run=N
             with open(full, "w", encoding="utf-8") as f:
                 f.write(text)
             if executable:
-                os.chmod(full, 0o755)  # nosec B103: the launcher script must be executable; this is the app's own file
+                os.chmod(
+                    full, 0o755
+                )  # nosec B103: the launcher script must be executable; this is the app's own file
         if os.path.exists(LSREGISTER):
             (run or subprocess.run)([LSREGISTER, "-f", place], capture_output=True, timeout=20)
         return place
@@ -175,7 +177,8 @@ def status(platform=None, env=None, winreg=None):
         if kind == "windows":
             if winreg is None:
                 import winreg
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Software\\Classes\\" + SCHEME + "\\shell\\open\\command") as k:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                "Software\\Classes\\" + SCHEME + "\\shell\\open\\command") as k:
                 value = winreg.QueryValueEx(k, "")[0]
             return {"on": os.path.join(HERE, "start.py") in value, "where": place}
         if kind in ("linux", "mac"):

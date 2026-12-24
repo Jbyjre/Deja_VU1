@@ -23,7 +23,10 @@ CHECK_EVERY_S = 30
 _sent = set()            # (printer id, file, pause byte) already announced
 _lock = threading.Lock()
 
-_WHY = {"M600": "a filament change", "M601": "a pause the file asks for", "PAUSE": "a pause the file asks for"}
+_WHY = {
+    "M600": "a filament change", "M601": "a pause the file asks for",
+    "PAUSE": "a pause the file asks for"
+}
 
 
 def next_stop(state, printer_id, colour):
@@ -49,10 +52,13 @@ def next_stop(state, printer_id, colour):
     left_h = print_eta.remaining_hours(state)
     if now_share is not None and stop_share is not None and left_h is not None and now_share < 1:
         minutes = max(0.0, left_h * 60.0 * (stop_share - now_share) / (1.0 - now_share))
-    why = ("a hand swap: " + stop["swap"]) if stop.get("swap") else _WHY.get(stop.get("command"), "a pause")
-    out = {"command": stop.get("command"), "after_layer": stop.get("after_layer"), "byte": stop["byte"],
-           "why": why, "swap": stop.get("swap"), "minutes": round(minutes) if minutes is not None else None,
-           "more_after": len(ahead) - 1}
+    why = (("a hand swap: "
+            + stop["swap"]) if stop.get("swap") else _WHY.get(stop.get("command"), "a pause"))
+    out = {
+        "command": stop.get("command"), "after_layer": stop.get("after_layer"),
+        "byte": stop["byte"], "why": why, "swap": stop.get("swap"),
+        "minutes": round(minutes) if minutes is not None else None, "more_after": len(ahead) - 1
+    }
     out["words"] = words(out)
     return out
 
@@ -70,7 +76,9 @@ def heads_up_due(stop, lead_minutes=DEFAULT_LEAD_MINUTES):
     return bool(stop) and stop.get("minutes") is not None and stop["minutes"] <= lead_minutes
 
 
-def check_once(printer_ids, read_state, read_colour, is_real, send, lead_minutes=DEFAULT_LEAD_MINUTES):
+def check_once(
+    printer_ids, read_state, read_colour, is_real, send, lead_minutes=DEFAULT_LEAD_MINUTES
+):
     """One look at every printer; announce each stop that is close and was not announced. Returns what was sent."""
     sent = []
     for pid in printer_ids:
@@ -81,7 +89,8 @@ def check_once(printer_ids, read_state, read_colour, is_real, send, lead_minutes
             if not state or state.get("state") != "printing":
                 continue
             stop = next_stop(state, pid, read_colour(pid))
-        except Exception:                 # one printer that can't be read never stops the others' heads-ups
+        # one printer that can't be read never stops the others' heads-ups
+        except Exception:
             continue
         if not heads_up_due(stop, lead_minutes):
             continue
@@ -121,7 +130,8 @@ def watch(sleep=time.sleep):
         if not modules.is_enabled("printer_link"):
             continue
         ids = [p["id"] for p in fleet.registered()]
-        check_once(ids, read_state, read_colour, mock_moonraker.is_real, lambda m: notifications.notify(m))
+        check_once(ids, read_state, read_colour, mock_moonraker.is_real,
+                   lambda m: notifications.notify(m))
 
 
 def for_selected():

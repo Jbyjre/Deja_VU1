@@ -83,11 +83,18 @@ class Storage(unittest.TestCase):
         script = ("import os, sys; os.environ.pop('DEJAVU_DATA_DIR', None); "
                   f"sys.path.insert(0, {backend!r}); import storage; print(storage.DATA_DIR)")
         import subprocess
-        out = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True)
+        out = subprocess.run(
+            [sys.executable, "-c", script], capture_output=True, text=True, check=True
+        )
         self.assertEqual(out.stdout.strip(), os.path.join(backend, "data"))
-        out = subprocess.run([sys.executable, "-c", script.replace(
-            "os.environ.pop('DEJAVU_DATA_DIR', None)", f"os.environ['DEJAVU_DATA_DIR'] = {self.dir!r}")],
-            capture_output=True, text=True, check=True)
+        out = subprocess.run([
+            sys.executable, "-c",
+            script.replace("os.environ.pop('DEJAVU_DATA_DIR', None)",
+                           f"os.environ['DEJAVU_DATA_DIR'] = {self.dir!r}")
+        ],
+                             capture_output=True,
+                             text=True,
+                             check=True)
         self.assertEqual(out.stdout.strip(), self.dir)
 
     def test_damaged_file_is_set_aside_and_default_returned(self):
@@ -141,7 +148,8 @@ class DamagedModuleFiles(unittest.TestCase):
                 fh.write("not json")
             with mock.patch.object(filament_inventory, "_INVENTORY_PATH", path):
                 self.assertEqual(filament_inventory.get_inventory(), [])
-                self.assertTrue(any(n.startswith('filament_inventory.json.corrupt-') for n in os.listdir(tmp)))
+                self.assertTrue(
+                    any(n.startswith('filament_inventory.json.corrupt-') for n in os.listdir(tmp)))
 
 
 class SettingsValidation(unittest.TestCase):
@@ -161,13 +169,17 @@ class SettingsValidation(unittest.TestCase):
                     {"quiet_hours_end": "soon"}):
             with self.assertRaises(ValueError, msg=bad):
                 notifications.save_settings(bad)
-        saved = notifications.save_settings({"discord_webhook_url": DISCORD, "telegram_bot_token": TELEGRAM,
-                                             "telegram_chat_id": "-1001234", "quiet_hours_start": "21"})
+        saved = notifications.save_settings({
+            "discord_webhook_url": DISCORD, "telegram_bot_token": TELEGRAM,
+            "telegram_chat_id": "-1001234", "quiet_hours_start": "21"
+        })
         self.assertEqual(saved["discord_webhook_url"], DISCORD)
         self.assertEqual(saved["quiet_hours_start"], 21)
 
     def test_masked_secret_saved_back_keeps_the_real_one(self):
-        notifications.save_settings({"telegram_bot_token": TELEGRAM, "discord_webhook_url": DISCORD})
+        notifications.save_settings({
+            "telegram_bot_token": TELEGRAM, "discord_webhook_url": DISCORD
+        })
         public = notifications.public_settings()
         self.assertNotIn(TELEGRAM, json.dumps(public))
         self.assertNotIn(DISCORD, json.dumps(public))
@@ -195,7 +207,8 @@ class SettingsValidation(unittest.TestCase):
                 wled_bridge.save_settings({"host": bad})
         with self.assertRaises(ValueError):
             wled_bridge.save_settings({"leds_per_segment": 0})
-        self.assertEqual(wled_bridge.save_settings({"host": "wled.local:80"})["host"], "wled.local:80")
+        self.assertEqual(
+            wled_bridge.save_settings({"host": "wled.local:80"})["host"], "wled.local:80")
 
     def test_home_assistant_settings_are_checked_and_token_masked(self):
         with self.assertRaises(ValueError):
@@ -230,7 +243,8 @@ class SettingsValidation(unittest.TestCase):
             manifest = json.loads(zf.read("manifest.json"))
         self.assertEqual(saved["telegram_bot_token"], "")
         self.assertEqual(saved["ntfy_topic"], "mytopic")
-        self.assertIn("notification_settings.json: telegram_bot_token", manifest["secrets_left_out"])
+        self.assertIn("notification_settings.json: telegram_bot_token",
+                      manifest["secrets_left_out"])
 
 
 class Pairing(unittest.TestCase):
@@ -406,8 +420,9 @@ class ServerHardening(unittest.TestCase):
                 self.assertIn(words, json.loads(data)["error"], path)
 
     def test_crash_details_stay_in_the_terminal(self):
-        with mock.patch.object(dv_app.pairing, "list_devices", side_effect=KeyError("secret-path")), \
-                mock.patch("traceback.print_exc"):
+        with mock.patch.object(
+            dv_app.pairing, "list_devices", side_effect=KeyError("secret-path")
+        ), mock.patch("traceback.print_exc"):
             status, _, data = self.request("GET", "/api/pairing/devices")
         self.assertEqual(status, 500)
         self.assertNotIn("secret-path", data.decode())

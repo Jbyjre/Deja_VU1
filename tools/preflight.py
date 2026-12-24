@@ -40,7 +40,9 @@ def report(ok, text, detail=""):
 
 
 def tracked(pattern):
-    out = subprocess.run(["git", "ls-files", pattern], cwd=str(ROOT), capture_output=True, text=True)
+    out = subprocess.run(
+        ["git", "ls-files", pattern], cwd=str(ROOT), capture_output=True, text=True
+    )
     return [f for f in out.stdout.split("\n") if f]
 
 
@@ -49,23 +51,36 @@ def python_38_grammar():
     files = tracked("*.py")
     for name in files:
         try:
-            ast.parse((ROOT / name).read_text(encoding="utf-8"), filename=name, feature_version=(3, 8))
+            ast.parse((ROOT / name).read_text(encoding="utf-8"),
+                      filename=name,
+                      feature_version=(3, 8))
         except SyntaxError as exc:
             bad.append(f"{name}:{exc.lineno}: {exc.msg}")
     report(not bad, f"{len(files)} Python files parse as Python 3.8", "\n".join(bad))
 
 
 def compile_step():
-    done = subprocess.run([sys.executable, "-m", "compileall", "-q", "backend", "tests"], cwd=str(ROOT), capture_output=True, text=True)
-    report(done.returncode == 0, "compileall of backend and tests (the Tests workflow's first step)", done.stdout + done.stderr)
+    done = subprocess.run([sys.executable, "-m", "compileall", "-q", "backend", "tests"],
+                          cwd=str(ROOT),
+                          capture_output=True,
+                          text=True)
+    report(done.returncode == 0,
+           "compileall of backend and tests (the Tests workflow's first step)",
+           done.stdout + done.stderr)
 
 
 def ruff_step():
     ruff = shutil.which("ruff")
     if not ruff:
-        print("skip ruff is not installed (the Tests workflow does not run it; the notes ask for it to stay clean)")
+        print(
+            "skip ruff is not installed (the Tests workflow does not run it; the notes ask for it "
+            "to stay clean)"
+        )
         return
-    done = subprocess.run([ruff, "check", "--select", "E701,E702", "backend", "tests", "tools"], cwd=str(ROOT), capture_output=True, text=True)
+    done = subprocess.run([ruff, "check", "--select", "E701,E702", "backend", "tests", "tools"],
+                          cwd=str(ROOT),
+                          capture_output=True,
+                          text=True)
     report(done.returncode == 0, "ruff E701 and E702 stay clean", done.stdout + done.stderr)
 
 
@@ -76,34 +91,54 @@ def worker_config():
     except ValueError as exc:
         report(False, "wrangler.jsonc is valid JSON with comments", exc)
         return
-    report("previews" in config, 'wrangler.jsonc has a "previews" block (Cloudflare builds pull request branches with it)')
-    report(config.get("assets", {}).get("directory") == "./tools/old-address",
-           "wrangler.jsonc publishes ./tools/old-address (the old address forwards; Cloudflare Pages publishes frontend/)")
+    report(
+        "previews" in config,
+        'wrangler.jsonc has a "previews" block (Cloudflare builds pull request branches with it)')
+    report(
+        config.get("assets", {}).get("directory") == "./tools/old-address",
+        "wrangler.jsonc publishes ./tools/old-address (the old address forwards; Cloudflare Pages "
+        "publishes frontend/)"
+    )
 
 
 def version_agrees():
     version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    top = json.loads((ROOT / "frontend" / "versions.json").read_text(encoding="utf-8"))["versions"][0]["version"]
+    top = json.loads(
+        (ROOT / "frontend" / "versions.json").read_text(encoding="utf-8"))["versions"][0]["version"]
     report(version == top, f"VERSION ({version}) matches the top of frontend/versions.json ({top})")
 
 
 def ai_docs_current():
-    done = subprocess.run([sys.executable, str(ROOT / "tools" / "build_ai_docs.py"), "--check"], cwd=str(ROOT), capture_output=True, text=True)
-    report(done.returncode == 0, "the AI docs are current (python3 tools/build_ai_docs.py rewrites them)", done.stdout + done.stderr)
+    done = subprocess.run([sys.executable,
+                           str(ROOT / "tools" / "build_ai_docs.py"), "--check"],
+                          cwd=str(ROOT),
+                          capture_output=True,
+                          text=True)
+    report(done.returncode == 0,
+           "the AI docs are current (python3 tools/build_ai_docs.py rewrites them)",
+           done.stdout + done.stderr)
 
 
 def after_push():
     if not shutil.which("gh"):
         print("gh is not installed: read the pull request's checks on GitHub")
         return 1
-    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(ROOT), capture_output=True, text=True).stdout.strip()
-    remote = subprocess.run(["git", "remote", "get-url", "origin"], cwd=str(ROOT), capture_output=True, text=True).stdout.strip()
+    sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=str(ROOT), capture_output=True, text=True
+    ).stdout.strip()
+    remote = subprocess.run(
+        ["git", "remote", "get-url", "origin"], cwd=str(ROOT), capture_output=True, text=True
+    ).stdout.strip()
     match = re.search(r"github\.com[:/]([^/]+/[^/.]+?)(?:\.git)?$", remote)
     if not match:
         print("origin is not a GitHub address")
         return 1
-    done = subprocess.run(["gh", "api", f"repos/{match.group(1)}/commits/{sha}/check-runs?per_page=100", "--jq",
-                           '.check_runs[] | [.name, .status, (.conclusion // "-")] | @tsv'], capture_output=True, text=True)
+    done = subprocess.run([
+        "gh", "api", f"repos/{match.group(1)}/commits/{sha}/check-runs?per_page=100", "--jq",
+        '.check_runs[] | [.name, .status, (.conclusion // "-")] | @tsv'
+    ],
+                          capture_output=True,
+                          text=True)
     if done.returncode:
         print(done.stderr.strip())
         return 1
@@ -111,7 +146,8 @@ def after_push():
     for name, status, conclusion in rows:
         print(f"{conclusion if status == 'completed' else status:12} {name}")
     print(f"{len(rows)} checks on {sha[:7]}")
-    return 1 if any(c in ("failure", "timed_out", "cancelled", "action_required") for _, _, c in rows) else 0
+    return (1 if any(c in ("failure", "timed_out", "cancelled", "action_required")
+                     for _, _, c in rows) else 0)
 
 
 def film_agrees():
@@ -134,7 +170,10 @@ def main():
     if FAILED:
         print(f"\n{len(FAILED)} check(s) failed: fix them before pushing")
         return 1
-    print("\nFast checks passed. Run the full suite once before pushing, then `python3 tools/preflight.py --after-push`.")
+    print(
+        "\nFast checks passed. Run the full suite once before pushing, then `python3 "
+        "tools/preflight.py --after-push`."
+    )
     return 0
 
 

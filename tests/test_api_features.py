@@ -62,7 +62,9 @@ class FeatureAPI(unittest.TestCase):
 
     def request(self, path, body=None, raw=None, method=None, timeout=10):
         data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
-        req = Request(self.base + path, data=data, method=method or ("POST" if data is not None else "GET"),
+        req = Request(self.base + path,
+                      data=data,
+                      method=method or ("POST" if data is not None else "GET"),
                       headers={"Content-Type": "application/json"})
         try:
             with urlopen(req, timeout=timeout) as resp:
@@ -77,8 +79,8 @@ class TestNoFakeData(FeatureAPI):
     def test_every_new_printer_route_refuses_without_demo(self):
         modules.set_enabled("filament_inventory", True)      # optional modules, off by default
         modules.set_enabled("compare", True)
-        for path in ("/api/fleet", "/api/live/snapshot", "/api/live/events", "/api/chamber", "/api/health",
-                     "/api/queue", "/api/timelapse", "/api/filament/forecast",
+        for path in ("/api/fleet", "/api/live/snapshot", "/api/live/events", "/api/chamber",
+                     "/api/health", "/api/queue", "/api/timelapse", "/api/filament/forecast",
                      "/api/compare/side-by-side", "/api/print/confirm?file=x.gcode"):
             status, body = self.request(path)
             self.assertEqual((status, body), (200, NO_PRINTER), path)
@@ -93,7 +95,8 @@ class TestNoFakeData(FeatureAPI):
             self.assertEqual(self.request(path, {})[0], 403)
 
     def test_a_registered_real_printer_never_shows_simulated_numbers(self):
-        _, entry = self.request("/api/fleet/registry", {"name": "Bench", "moonraker_url": "http://10.0.0.5:7125"})
+        _, entry = self.request("/api/fleet/registry",
+                                {"name": "Bench", "moonraker_url": "http://10.0.0.5:7125"})
         status, body = self.request(f"/api/printer?demo=1&printer={entry['id']}")
         self.assertEqual((status, body), (200, NO_PRINTER))
         status, body = self.request(f"/api/printer/control/pause?demo=1&printer={entry['id']}", {})
@@ -126,7 +129,8 @@ class TestPrinterScoping(FeatureAPI):
     def test_printer_parameter_scopes_existing_modules(self):
         _, workshop = self.request("/api/printer?demo=1")
         _, studio = self.request("/api/printer?demo=1&printer=u1-studio")
-        self.assertEqual((workshop["printer_id"], studio["printer_id"]), ("u1-workshop", "u1-studio"))
+        self.assertEqual((workshop["printer_id"], studio["printer_id"]),
+                         ("u1-workshop", "u1-studio"))
         self.assertNotEqual(workshop["current_file"], studio["current_file"])
         _, m1 = self.request("/api/maintenance?demo=1&printer=u1-studio")
         self.assertEqual(m1["totals"]["total_prints"], 24)
@@ -152,7 +156,8 @@ class TestPrinterScoping(FeatureAPI):
 
 class TestHonestControl(FeatureAPI):
     def test_a_failed_pause_is_reported_as_failed_and_nothing_changes(self):
-        self.request("/api/demo/fail-next?demo=1", {"action": "pause", "message": "Klippy is shutdown"})
+        self.request("/api/demo/fail-next?demo=1",
+                     {"action": "pause", "message": "Klippy is shutdown"})
         status, body = self.request("/api/printer/control/pause?demo=1", {})
         self.assertEqual(status, 502)
         self.assertTrue(body["printer_failed"])
@@ -167,10 +172,12 @@ class TestHonestControl(FeatureAPI):
         self.assertLess(body["server_ms"], 200)
 
     def test_start_print_goes_through_the_gate(self):
-        self.request("/api/files/samples", {}, timeout=60)   # slices every sample: seconds on a slow machine
+        # slices every sample: seconds on a slow machine
+        self.request("/api/files/samples", {}, timeout=60)
         self.request("/api/printer/control/cancel?demo=1", {})
-        status, body = self.request("/api/printer/control/start?demo=1",
-                                    {"filename": "unsafe_example_purge_past_bed.gcode", "confirmed": True})
+        status, body = self.request(
+            "/api/printer/control/start?demo=1",
+            {"filename": "unsafe_example_purge_past_bed.gcode", "confirmed": True})
         self.assertEqual(status, 409)
         self.assertTrue(body["blocked"])
         self.assertEqual(body["gate"]["verdict"], "blocked")
@@ -205,7 +212,8 @@ class TestFilesAndConversion(FeatureAPI):
         self.assertEqual(self.request("/api/files/upload?name=evil.sh", raw=b"x")[0], 400)
 
     def test_convert_saves_a_u1_project(self):
-        self.request("/api/files/samples", {}, timeout=60)   # slices every sample: seconds on a slow machine
+        # slices every sample: seconds on a slow machine
+        self.request("/api/files/samples", {}, timeout=60)
         status, body = self.request("/api/convert", {"name": "sample_bambu_studio_layout.3mf"})
         self.assertEqual(status, 200)
         self.assertEqual(body["file"]["name"], "sample_bambu_studio_layout_U1.3mf")
@@ -220,7 +228,8 @@ class TestFilesAndConversion(FeatureAPI):
         self.assertTrue(body["stage"] and body["action"])
 
     def test_convert_moves_every_plate_onto_the_u1_grid(self):
-        self.request("/api/files/samples", {}, timeout=60)   # slices every sample: seconds on a slow machine
+        # slices every sample: seconds on a slow machine
+        self.request("/api/files/samples", {}, timeout=60)
         status, body = self.request("/api/convert", {"name": "sample_makerworld_three_plates.3mf"})
         self.assertEqual(status, 200)
         self.assertEqual(body["report"]["plates"]["moved"], ["1", "2", "3"])
@@ -233,15 +242,18 @@ class TestColourPlanRoute(FeatureAPI):
     def test_the_plan_has_the_distances_the_bands_and_the_over_note(self):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from test_colour_map import five_colour_project
-        status, entry = self.request("/api/files/upload?name=five%20colours.3mf", raw=five_colour_project())
+        status, entry = self.request("/api/files/upload?name=five%20colours.3mf",
+                                     raw=five_colour_project())
         self.assertEqual(status, 200, entry)
         status, plan = self.request("/api/colours/plan?name=five%20colours.3mf")
         self.assertEqual(status, 200)
         self.assertEqual(plan["over"], {"used": 5, "heads": 4, "over": 1})
         self.assertEqual(plan["bands"], {"close": 0.08, "far": 0.18})
-        self.assertEqual(sorted(plan["distances"]), ["1", "2", "3", "4", "5"])      # used colours only: filament 6 is an empty slot
+        # used colours only: filament 6 is an empty slot
+        self.assertEqual(sorted(plan["distances"]), ["1", "2", "3", "4", "5"])
         self.assertAlmostEqual(plan["distances"]["3"]["4"], plan["distances"]["4"]["3"], places=6)
-        self.assertEqual(plan["suggested"][2], plan["suggested"][3])                   # the pair the distances call "near"
+        # the pair the distances call "near"
+        self.assertEqual(plan["suggested"][2], plan["suggested"][3])
         self.assertEqual(sorted(plan["distances"]["3"]), ["1", "2", "4", "5"])
 
 
@@ -281,10 +293,14 @@ class TestAutomationDemoPath(FeatureAPI):
 
 class TestModuleGating(FeatureAPI):
     def test_new_modules_can_be_switched_off(self):
-        for module_id, path in (("file_library", "/api/files"), ("automations", "/api/automations"),
-                                ("fleet", "/api/fleet?demo=1"), ("print_queue", "/api/queue?demo=1"),
-                                ("chamber_climate", "/api/chamber?demo=1"),
-                                ("timelapse", "/api/timelapse?demo=1")):
+        for module_id, path in (
+            ("file_library", "/api/files"),
+            ("automations", "/api/automations"),
+            ("fleet", "/api/fleet?demo=1"),
+            ("print_queue", "/api/queue?demo=1"),
+            ("chamber_climate", "/api/chamber?demo=1"),
+            ("timelapse", "/api/timelapse?demo=1"),
+        ):
             modules.set_enabled(module_id, False)
             status, body = self.request(path)
             self.assertEqual((status, body.get("module_disabled")), (403, True), path)

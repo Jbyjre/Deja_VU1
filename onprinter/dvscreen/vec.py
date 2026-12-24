@@ -51,8 +51,11 @@ class Mask:
             t = 0.0 if t < 0.0 else (1.0 if t > 1.0 else t)
             ex, ey = px - (x0 + dx * t), py - (y0 + dy * t)
             return _clamp(half + 0.5 - math.sqrt(ex * ex + ey * ey))
-        self._each(min(x0, x1) - half - 1, min(y0, y1) - half - 1, max(x0, x1) + half + 1, max(y0, y1) + half + 1,
-                   cover)
+        self._each(
+            min(x0, x1) - half - 1,
+            min(y0, y1) - half - 1,
+            max(x0, x1) + half + 1,
+            max(y0, y1) + half + 1, cover)
 
     def polyline(self, pts, width, closed=False):
         pts = list(pts)
@@ -71,7 +74,8 @@ class Mask:
 
         def cover(px, py):
             return _clamp(half + 0.5 - abs(math.hypot(px - cx, py - cy) - r))
-        self._each(cx - r - half - 1, cy - r - half - 1, cx + r + half + 1, cy + r + half + 1, cover)
+        self._each(cx - r - half - 1, cy - r - half - 1, cx + r + half + 1, cy + r + half + 1,
+                   cover)
 
     def arc(self, cx, cy, r, a0, a1, width):
         """Part of a ring from angle a0 to a1 (radians, clockwise on screen from the right), with round ends."""
@@ -86,7 +90,8 @@ class Mask:
             else:
                 d = min(math.hypot(px - ex, py - ey) for ex, ey in ends)
             return _clamp(half + 0.5 - d)
-        self._each(cx - r - half - 1, cy - r - half - 1, cx + r + half + 1, cy + r + half + 1, cover)
+        self._each(cx - r - half - 1, cy - r - half - 1, cx + r + half + 1, cy + r + half + 1,
+                   cover)
 
     def rrect(self, x, y, w, h, r):
         """A filled rounded box."""

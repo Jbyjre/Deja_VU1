@@ -44,7 +44,8 @@ class Track:
         self.top = 0.0                         # the tallest layer seen
         self.stop = threading.Event()
         self.lock = threading.Lock()
-        self._heights = None                   # (the z array it was worked out from, layer heights, highest z so far)
+        # (the z array it was worked out from, layer heights, highest z so far)
+        self._heights = None
 
     # -- reading ----------------------------------------------------------------------------------------------------
     def start(self):
@@ -62,7 +63,8 @@ class Track:
         return self
 
     def _work(self):
-        self.load(pause=0.002)               # a breath every few thousand lines so the screen stays smooth while it reads
+        # a breath every few thousand lines so the screen stays smooth while it reads
+        self.load(pause=0.002)
 
     def load(self, pause=0.0):
         """Read the whole file now, in this thread, and mark the track done (or failed, with the reason in words)."""
@@ -141,7 +143,8 @@ class Track:
         self._keep(pieces)
 
     def _keep(self, pieces):
-        if len(pieces) > MAX_PIECES:                      # thin evenly: keep every n-th, never a whole region
+        # thin evenly: keep every n-th, never a whole region
+        if len(pieces) > MAX_PIECES:
             n = -(-len(pieces) // MAX_PIECES)
             pieces = pieces[::n]
         at, xy, zs, tools = array.array("l"), array.array("f"), array.array("f"), array.array("b")
@@ -181,13 +184,16 @@ class Track:
                 return min(len(at) - 1, max(0, lo - 1)) if lo else None
             hx, hy, hz = head
             best, best_d = None, 1e18
-            for i in range(hi - 1, lo - 1, -1):          # newest first: the file runs ahead of the machine
+            # newest first: the file runs ahead of the machine
+            for i in range(hi - 1, lo - 1, -1):
                 j = i * 4
-                d = (self.xy[j + 2] - hx) ** 2 + (self.xy[j + 3] - hy) ** 2 + 100.0 * (self.z[i] - hz) ** 2
+                d = (self.xy[j + 2] - hx)**2 + (self.xy[j + 3]
+                                                - hy)**2 + 100.0 * (self.z[i] - hz)**2
                 if d < best_d:
                     best, best_d = i, d
                     if d < CLOSE:
-                        break                            # within a millimetre of the head: that is the piece
+                        # within a millimetre of the head: that is the piece
+                        break
             return best
 
     # -- layers (for looking back through the print) ------------------------------------------------------------------

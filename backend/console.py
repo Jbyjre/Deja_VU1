@@ -68,7 +68,9 @@ def ensure_streams(data_dir, name):
     for s in missing:
         setattr(sys, s, out)
     if path:
-        out.write(time.strftime("\n%Y-%m-%d %H:%M:%S ") + f"Started without a window; messages go here (pid {os.getpid()})\n")
+        out.write(
+            time.strftime("\n%Y-%m-%d %H:%M:%S ")
+            + f"Started without a window; messages go here (pid {os.getpid()})\n")
     return path
 
 
@@ -136,7 +138,8 @@ class _Buffered:
                 self._stream.write(text)
                 self._stream.flush()
             except Exception:
-                pass                 # a closed window or full disk drops the line, never the dashboard
+                # a closed window or full disk drops the line, never the dashboard
+                pass
             if self._lines.empty():
                 self._idle.set()
 
@@ -177,7 +180,8 @@ def disable_quick_edit():
         handle = kernel32.GetStdHandle(-10)          # STD_INPUT_HANDLE
         mode = ctypes.c_uint32()
         if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
-            return False                             # no console (background start): nothing to pause
+            # no console (background start): nothing to pause
+            return False
         quick_edit, extended = 0x0040, 0x0080        # ENABLE_QUICK_EDIT_MODE, ENABLE_EXTENDED_FLAGS
         return bool(kernel32.SetConsoleMode(handle, (mode.value & ~quick_edit) | extended))
     except Exception:

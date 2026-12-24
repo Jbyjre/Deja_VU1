@@ -96,7 +96,9 @@ def save_settings(updates):
     """
     settings = _load_settings()
     if "electricity_rate_per_kwh" in updates:
-        settings["electricity_rate_per_kwh"] = _amount(updates["electricity_rate_per_kwh"], "The electricity rate")
+        settings["electricity_rate_per_kwh"] = _amount(
+            updates["electricity_rate_per_kwh"], "The electricity rate"
+        )
     if "printer_watts" in updates:
         settings["printer_watts"] = _amount(updates["printer_watts"], "The printer's wattage")
     if "filament_price_per_kg" in updates and isinstance(updates["filament_price_per_kg"], dict):
@@ -200,7 +202,10 @@ def current_job():
     rather than failing.
     """
     if mock_moonraker.get_printer_state()["state"] not in ("printing", "paused"):
-        return {"printing": False, "message": "Nothing is printing right now, so there is no cost to estimate"}
+        return {
+            "printing": False,
+            "message": "Nothing is printing right now, so there is no cost to estimate"
+        }
     return {"printing": True, **estimate_current_job()}
 
 

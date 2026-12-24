@@ -44,9 +44,13 @@ class AppUpdates(unittest.TestCase):
         self.addCleanup(installed.stop)
 
     def release(self, data):
-        return {'tag_name': 'v0.2.0', 'assets': [{'name': 'deja-vu1-update.zip',
+        return {
+            'tag_name': 'v0.2.0', 'assets': [{
+                'name': 'deja-vu1-update.zip',
                 'browser_download_url': 'https://github.com/Jbyjre/Deja_VU1/releases/download/v0.2.0/deja-vu1-update.zip',
-                'digest': 'sha256:' + hashlib.sha256(data).hexdigest()}]}
+                'digest': 'sha256:' + hashlib.sha256(data).hexdigest()
+            }]
+        }
 
     def stage(self):
         data = package()
@@ -63,7 +67,8 @@ class AppUpdates(unittest.TestCase):
         same = patch.object(updates, 'version', return_value='0.2.0')
         with same:
             self.assertFalse(updates.release_info(self.release(package()))['installable'])
-            self.assertTrue(updates.release_info(self.release(package()), repair=True)['installable'])
+            self.assertTrue(
+                updates.release_info(self.release(package()), repair=True)['installable'])
             data = package()
             with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(updates, '_read_url',
                     side_effect=[json.dumps(self.release(data)).encode(), data]):
@@ -73,7 +78,10 @@ class AppUpdates(unittest.TestCase):
         self.assertEqual((self.root / 'backend/data/fleet.json').read_text(), 'private settings')
 
     def origin_setup(self, kind='download', build=None):
-        for target, value in (('_ORIGIN_PATH', str(self.root / 'update-origin.json')), ('ROOT', self.root)):
+        for target, value in (
+            ('_ORIGIN_PATH', str(self.root / 'update-origin.json')),
+            ('ROOT', self.root),
+        ):
             patcher = patch.object(updates, target, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -82,17 +90,22 @@ class AppUpdates(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def test_a_staged_release_records_where_it_came_from_and_only_the_installed_one_is_claimed(self):
+    def test_a_staged_release_records_where_it_came_from_and_only_the_installed_one_is_claimed(
+            self):
         self.origin_setup()
-        self.stage()                                                    # 0.1.0 is running, 0.2.0 is staged
+        # 0.1.0 is running, 0.2.0 is staged
+        self.stage()
         note = json.loads((self.root / 'update-origin.json').read_text())
-        self.assertEqual((note['channel'], note['version'], note['asset']), ('stable', '0.2.0', 'deja-vu1-update.zip'))
+        self.assertEqual((note['channel'], note['version'], note['asset']),
+                         ('stable', '0.2.0', 'deja-vu1-update.zip'))
         self.assertRegex(note['sha256'], r'^[0-9a-f]{64}$')
-        self.assertEqual(updates.origin()['channel'], 'download')       # still 0.1.0: nothing is claimed that is not running
+        # still 0.1.0: nothing is claimed that is not running
+        self.assertEqual(updates.origin()['channel'], 'download')
         with patch.object(updates, 'version', return_value='0.2.0'):
             where = updates.origin()
             self.assertEqual(updates.status()['origin'], where)
-        self.assertEqual((where['channel'], where['repo'], where['sha256']), ('stable', 'Jbyjre/Deja_VU1', note['sha256']))
+        self.assertEqual((where['channel'], where['repo'], where['sha256']),
+                         ('stable', 'Jbyjre/Deja_VU1', note['sha256']))
         self.assertIn('SHA-256 digest GitHub publishes', where['checked'])
         self.assertIn('not signed', where['checked'])
 
@@ -108,14 +121,17 @@ class AppUpdates(unittest.TestCase):
     def test_the_newest_build_says_its_commit_and_the_last_install_wins(self):
         self.origin_setup(build={'commit': 'a' * 40, 'title': 'Something new'})
         where = updates.origin()
-        self.assertEqual((where['channel'], where['commit'], where['title']), ('latest', 'a' * 40, 'Something new'))
+        self.assertEqual((where['channel'], where['commit'], where['title']),
+                         ('latest', 'a' * 40, 'Something new'))
         self.assertIn("GitHub's own record", where['checked'])
         # a release was installed, then a main-branch build over it under the same number: the build is what runs
-        (self.root / 'update-origin.json').write_text(json.dumps({'channel': 'stable', 'version': '0.1.0', 'sha256': '0' * 64, 'at': 100}))
+        (self.root / 'update-origin.json').write_text(
+            json.dumps({'channel': 'stable', 'version': '0.1.0', 'sha256': '0' * 64, 'at': 100}))
         (self.root / 'BUILD.json').write_text(json.dumps({'commit': 'a' * 40, 'installed_at': 200}))
         self.assertEqual(updates.origin()['channel'], 'latest')
         (self.root / 'BUILD.json').write_text(json.dumps({'commit': 'a' * 40, 'installed_at': 50}))
-        self.assertEqual(updates.origin()['channel'], 'stable')           # the release came after the build
+        # the release came after the build
+        self.assertEqual(updates.origin()['channel'], 'stable')
 
     def test_a_git_folder_says_what_it_is(self):
         self.origin_setup(kind='git')
@@ -145,14 +161,17 @@ class AppUpdates(unittest.TestCase):
         self.assertFalse((self.root / '.dejavu-update').exists())
 
     def test_unsafe_archive_cannot_escape(self):
-        for name in ('../escape.py', '/absolute.py', 'backend/../data/x', 'frontend\\x', 'frontend/x:stream'):
-            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'outside the app folder'):
+        for name in ('../escape.py', '/absolute.py', 'backend/../data/x', 'frontend\\x',
+                     'frontend/x:stream'):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError,
+                                                                 'outside the app folder'):
                 updates.unpack(package({name: 'bad'}), self.root / 'stage', '0.2.0')
             self.assertFalse((self.root / 'stage').exists())
         self.assertEqual((self.root / 'backend/data/fleet.json').read_text(), 'private settings')
 
     def test_archive_never_writes_user_data_or_names_windows_cannot_use(self):
-        for name in ('backend/data/fleet.json', 'backend/DATA/private.json', 'frontend/CON.txt', 'frontend/file. '):
+        for name in ('backend/data/fleet.json', 'backend/DATA/private.json', 'frontend/CON.txt',
+                     'frontend/file. '):
             with self.subTest(name=name):
                 left = []
                 files = updates.unpack(package({name: 'bad'}), self.root / 'stage', '0.2.0', left)
@@ -173,7 +192,8 @@ class AppUpdates(unittest.TestCase):
         from urllib.request import Request
         handler = updates._ReleaseRedirect()
         for url in ('http://github.com/update.zip', 'https://evil.example/update.zip',
-                    'https://github.com:8443/update.zip', 'https://user:secret@github.com/update.zip'):
+                    'https://github.com:8443/update.zip',
+                    'https://user:secret@github.com/update.zip'):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 handler.redirect_request(Request(updates.API), None, 302, 'Found', {}, url)
 
@@ -190,11 +210,17 @@ class AppUpdates(unittest.TestCase):
         """The launcher stays open through updates, so its storage can be older than the app_updates it loads again."""
         (self.root / 'backend/app.py').write_text('# old')
         self.stage()
-        script = ('import importlib, sys; sys.path.insert(0, sys.argv[1]); import storage, app_updates; '
-                  'del storage.replace_file; importlib.reload(app_updates); '
-                  'print(app_updates.apply_pending(sys.argv[2], lambda v: True), app_updates.last_error)')
-        got = subprocess.run([sys.executable, '-c', script, str(Path(updates.__file__).parent), str(self.root)],
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, timeout=60)
+        script = (
+            'import importlib, sys; sys.path.insert(0, sys.argv[1]); import storage, app_updates; '
+            'del storage.replace_file; importlib.reload(app_updates); '
+            'print(app_updates.apply_pending(sys.argv[2], lambda v: True), app_updates.last_error)')
+        got = subprocess.run(
+            [sys.executable, '-c', script, str(Path(updates.__file__).parent), str(self.root)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            universal_newlines=True,
+            timeout=60,
+        )
         self.assertEqual(got.stdout.split(), ['True'], got.stdout + got.stderr)
         self.assertEqual((self.root / 'backend/app.py').read_text(), '# new')
 
@@ -212,12 +238,15 @@ class AppUpdates(unittest.TestCase):
         (base / 'backup/backend/app.py').write_text('# old')
         (self.root / 'backend/app.py').write_text('# interrupted')
         (base / 'journal.json').write_text(json.dumps([['backend/app.py', True]]))
-        self.assertFalse(updates.apply_pending(self.root, lambda v: self.fail('must recover first')))
+        self.assertFalse(updates.apply_pending(self.root,
+                                               lambda v: self.fail('must recover first')))
         self.assertEqual((self.root / 'backend/app.py').read_text(), '# old')
 
     def test_broken_git_checkout_refused_without_changes(self):
         (self.root / '.git').mkdir()
-        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), self.assertRaisesRegex(ValueError, 'Nothing was changed'):
+        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), self.assertRaisesRegex(
+            ValueError, 'Nothing was changed'
+        ):
             updates.prepare(self.root)
         self.assertEqual((self.root / 'backend/app.py').read_text(), '# old')
 
@@ -247,13 +276,18 @@ class NewestBuilds(unittest.TestCase):
         self.root = Path(self.tmp.name)
         (self.root / 'backend/data').mkdir(parents=True)
         (self.root / 'backend/data/fleet.json').write_text('private settings')
-        self.files = {'VERSION': b'0.1.0-dev\n', 'start.py': b'# launcher', 'backend/app.py': b'# server',
-                      'frontend/index.html': b'<html>same</html>'}
+        self.files = {
+            'VERSION': b'0.1.0-dev\n', 'start.py': b'# launcher', 'backend/app.py': b'# server',
+            'frontend/index.html': b'<html>same</html>'
+        }
         for name, data in self.files.items():
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             (self.root / name).write_bytes(data)
-        self.remote = dict(self.files, **{'backend/app.py': b'# server, improved', 'frontend/new.js': b'// new',
-                                          'tests/test_x.py': b'# not shipped', 'backend/data/fleet.json': b'{}'})
+        self.remote = dict(
+            self.files, **{
+                'backend/app.py': b'# server, improved', 'frontend/new.js': b'// new',
+                'tests/test_x.py': b'# not shipped', 'backend/data/fleet.json': b'{}'
+            })
         self.settings = patch.object(updates, '_PATH', str(self.root / 'prefs.json'))
         self.settings.start()
         self.addCleanup(self.settings.stop)
@@ -262,12 +296,19 @@ class NewestBuilds(unittest.TestCase):
     def github(self, url, limit, tamper=None, **_):
         sha, tree = 'a' * 40, 'b' * 40
         if url == updates.COMMIT_API:
-            return json.dumps({'sha': sha, 'commit': {'tree': {'sha': tree}, 'message': 'Better twin\n\nlong text',
-                                                      'committer': {'date': '2026-10-24T01:00:00Z'}}}).encode()
+            return json.dumps({
+                'sha': sha, 'commit': {
+                    'tree': {'sha': tree}, 'message': 'Better twin\n\nlong text',
+                    'committer': {'date': '2026-10-24T01:00:00Z'}
+                }
+            }).encode()
         if url.startswith('https://api.github.com/repos/Jbyjre/Deja_VU1/git/trees/' + tree):
-            return json.dumps({'truncated': False, 'tree': [
-                {'path': p, 'type': 'blob', 'mode': '100644', 'size': len(d), 'sha': updates.git_blob_sha(d)}
-                for p, d in self.remote.items()]}).encode()
+            return json.dumps({
+                'truncated': False, 'tree': [{
+                    'path': p, 'type': 'blob', 'mode': '100644', 'size': len(d),
+                    'sha': updates.git_blob_sha(d)
+                } for p, d in self.remote.items()]
+            }).encode()
         for path, data in self.remote.items():
             if url == updates.RAW.format(repo=updates.REPO, sha=sha, path=updates.quote(path)):
                 self.downloads.append(path)
@@ -277,12 +318,15 @@ class NewestBuilds(unittest.TestCase):
     def test_check_counts_only_shipped_changed_files(self):
         with patch.object(updates, '_read_url', side_effect=self.github):
             info = updates.latest_info(self.root)
-        self.assertEqual((info['changed'], info['available'], info['title'], info['commit']), (2, True, 'Better twin', 'aaaaaaa'))
+        self.assertEqual((info['changed'], info['available'], info['title'], info['commit']),
+                         (2, True, 'Better twin', 'aaaaaaa'))
         self.assertEqual(self.downloads, [])            # a check downloads no files
 
     def test_install_downloads_only_what_changed_and_records_the_build(self):
         updates.save_settings({'channel': 'latest'})
-        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(updates, '_read_url', side_effect=self.github):
+        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(
+            updates, '_read_url', side_effect=self.github
+        ):
             result = updates.prepare(self.root)
         self.assertEqual(sorted(self.downloads), ['backend/app.py', 'frontend/new.js'])
         self.assertEqual(result['changed'], 2)
@@ -295,8 +339,11 @@ class NewestBuilds(unittest.TestCase):
 
     def test_a_file_that_does_not_match_installs_nothing(self):
         updates.save_settings({'channel': 'latest'})
-        bad = lambda url, limit, **kw: self.github(url, limit, tamper={'frontend/new.js': b'// swapped'})
-        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(updates, '_read_url', side_effect=bad):
+        bad = lambda url, limit, **kw: self.github(
+            url, limit, tamper={'frontend/new.js': b'// swapped'})
+        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(
+            updates, '_read_url', side_effect=bad
+        ):
             with self.assertRaisesRegex(ValueError, 'did not match'):
                 updates.prepare(self.root)
         self.assertFalse((self.root / '.dejavu-update').exists())
@@ -329,7 +376,8 @@ class NewestBuilds(unittest.TestCase):
         self.assertEqual(installed, [])                 # auto_install is off
         updates.save_settings({'auto_install': True})
         stop = __import__('threading').Event()
-        with patch.object(updates, 'automatic_check', return_value=ready), patch.object(stop, 'wait', side_effect=lambda *a: stop.set() or True):
+        with patch.object(updates, 'automatic_check', return_value=ready), patch.object(
+                stop, 'wait', side_effect=lambda *a: stop.set() or True):
             updates.watch(lambda: installed.append(1), stop=stop, first_wait=0)
         self.assertEqual(installed, [1])
 
@@ -339,7 +387,8 @@ class NewestBuilds(unittest.TestCase):
         with patch.object(updates, 'automatic_check') as check, \
                 patch.object(stop, 'wait', side_effect=lambda t=None: waited.append(t) or True):
             updates.watch(lambda: None, stop=stop)
-        self.assertEqual(waited, [45])                 # asked to wait first, and stopped while waiting
+        # asked to wait first, and stopped while waiting
+        self.assertEqual(waited, [45])
         check.assert_not_called()
 
 
@@ -348,9 +397,14 @@ class GitCopyUpdates(unittest.TestCase):
     """A copy made with git or GitHub Desktop: fast-forward only, never over local changes."""
 
     def git(self, cwd, *args):
-        return subprocess.run(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
-                               '-c', 'init.defaultBranch=main', *args], cwd=cwd, check=True,
-                              capture_output=True, text=True).stdout.strip()
+        return subprocess.run([
+            'git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c',
+            'init.defaultBranch=main', *args
+        ],
+                              cwd=cwd,
+                              check=True,
+                              capture_output=True,
+                              text=True).stdout.strip()
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -383,7 +437,8 @@ class GitCopyUpdates(unittest.TestCase):
     def test_new_commit_on_github_is_found_and_installed(self):
         self.publish()
         info = updates.git_release_info(updates.git_info(self.copy))
-        self.assertEqual((info['available'], info['installable'], info['version']), (True, True, '0.9.0'))
+        self.assertEqual((info['available'], info['installable'], info['version']),
+                         (True, True, '0.9.0'))
         self.assertEqual(info['changes'], ['A new feature'])
         with patch.dict(os.environ, DEJAVU_LAUNCHER='1'):
             self.assertEqual(updates.prepare(self.copy), {'ready': True, 'version': '0.9.0'})
@@ -394,7 +449,8 @@ class GitCopyUpdates(unittest.TestCase):
     def test_files_changed_by_hand_are_never_overwritten(self):
         self.publish()
         (self.copy / 'app.py').write_text('# my own edit')
-        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), self.assertRaisesRegex(ValueError, 'changed by hand'):
+        with patch.dict(os.environ,
+                        DEJAVU_LAUNCHER='1'), self.assertRaisesRegex(ValueError, 'changed by hand'):
             updates.prepare(self.copy)
         self.assertEqual((self.copy / 'app.py').read_text(), '# my own edit')
 
@@ -411,7 +467,9 @@ class GitCopyUpdates(unittest.TestCase):
         self.publish()
         def busy():
             raise ValueError('printer started printing')
-        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), self.assertRaisesRegex(ValueError, 'started printing'):
+        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), self.assertRaisesRegex(
+            ValueError, 'started printing'
+        ):
             updates.prepare(self.copy, before_commit=busy)
         self.assertEqual((self.copy / 'app.py').read_text(), '# old')
         self.assertFalse((self.copy / '.dejavu-update').exists())
@@ -422,8 +480,10 @@ class GitCopyUpdates(unittest.TestCase):
             exe = local / 'GitHubDesktop' / f'app-{ver}' / 'resources/app/git/cmd/git.exe'
             exe.parent.mkdir(parents=True)
             exe.write_text('')
-        with patch.object(updates.shutil, 'which', return_value=None), patch.dict(os.environ, LOCALAPPDATA=str(local)):
-            self.assertIn('app-3.10.1', updates.find_git(windows=True))  # newest, compared as numbers
+        with patch.object(updates.shutil, 'which',
+                          return_value=None), patch.dict(os.environ, LOCALAPPDATA=str(local)):
+            # newest, compared as numbers
+            self.assertIn('app-3.10.1', updates.find_git(windows=True))
 
 
 class UpdatesAndSlicing(unittest.TestCase):
@@ -444,7 +504,9 @@ class UpdatesAndSlicing(unittest.TestCase):
         self.bridge._cancellations.update(self.saved[1])
 
     def start_slice(self, job_id='j1'):
-        self.bridge._jobs[job_id] = {'id': job_id, 'status': 'running', 'printer_id': 'some-other-printer'}
+        self.bridge._jobs[job_id] = {
+            'id': job_id, 'status': 'running', 'printer_id': 'some-other-printer'
+        }
         self.bridge._cancellations[job_id] = threading.Event()
 
     def test_no_slicing_means_nothing_to_wait_for(self):
@@ -464,7 +526,8 @@ class UpdatesAndSlicing(unittest.TestCase):
     def test_a_slice_still_running_after_the_grace_time_is_stopped_and_the_update_goes_ahead(self):
         self.start_slice()
         event = self.bridge._cancellations['j1']
-        threading.Thread(target=lambda: (event.wait(5), self.bridge._jobs['j1'].update(status='cancelled')),
+        threading.Thread(target=lambda:
+                         (event.wait(5), self.bridge._jobs['j1'].update(status='cancelled')),
                          daemon=True).start()
         with patch.object(self.app, 'SLICE_GRACE', 0.3):
             stopped = self.app._let_slices_finish(lambda name, **kw: None)

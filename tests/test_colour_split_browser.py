@@ -51,7 +51,9 @@ class TestMoreColoursThanHeads(unittest.TestCase):
                 self.assertIn(f"{label}: {line}", self.out)
 
     def test_the_copies_were_saved(self):
-        self.assertIn("desktop: \"Save the hand-swap copy\" saves it and names it (tower (hand swaps).3mf)", self.out)
+        self.assertIn(
+            "desktop: \"Save the hand-swap copy\" saves it and names it (tower (hand swaps).3mf)",
+            self.out)
         self.assertIn("desktop: \"Save 2 job files\" saves both", self.out)
 
 

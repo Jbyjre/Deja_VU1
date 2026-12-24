@@ -17,10 +17,14 @@ def read(name):
 
 
 class TestThePage(unittest.TestCase):
-    def test_the_card_has_one_host_and_the_script_loads_after_what_it_uses_and_before_the_sidebar(self):
+    def test_the_card_has_one_host_and_the_script_loads_after_what_it_uses_and_before_the_sidebar(
+            self):
         page = read("index.html")
         self.assertEqual(page.count('id="pp-mesh-care"'), 1)
-        order = [page.index(f'<script src="{name}"></script>') for name in ("workshop-part2.js", "printer-extras.js", "mesh-care.js", "rail.js")]
+        order = [
+            page.index(f'<script src="{name}"></script>')
+            for name in ("workshop-part2.js", "printer-extras.js", "mesh-care.js", "rail.js")
+        ]
         self.assertEqual(order, sorted(order))
 
     def test_the_card_sits_inside_the_bed_mesh_card_so_its_sheet_carries_it(self):
@@ -30,7 +34,8 @@ class TestThePage(unittest.TestCase):
         self.assertIn('id="pp-mesh-care"', card)
 
     def test_the_bed_mesh_sheet_brings_the_twin_along(self):
-        self.assertRegex(read("cockpit.js"), r"mesh:\s*\{[^}]*main:\s*\['pp-mesh'\][^}]*side:\s*\['twin-card'\]")
+        self.assertRegex(read("cockpit.js"),
+                         r"mesh:\s*\{[^}]*main:\s*\['pp-mesh'\][^}]*side:\s*\['twin-card'\]")
 
 
 class TestTheTwin(unittest.TestCase):

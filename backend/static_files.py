@@ -56,7 +56,8 @@ def send(handler):
     path = handler.translate_path(handler.path)
     if os.path.isdir(path):
         if not handler.path.split("?", 1)[0].endswith("/"):
-            return False                                    # the built-in server redirects to the address with a /
+            # the built-in server redirects to the address with a /
+            return False
         path = os.path.join(path, "index.html")
     if os.path.splitext(path)[1].lower() not in TEXT:
         return False

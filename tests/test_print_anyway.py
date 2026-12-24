@@ -4,7 +4,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import file_library     # noqa: E402
 import maintenance      # noqa: E402
@@ -47,11 +48,14 @@ class PrintAnywayCase(unittest.TestCase):
         mock_moonraker.cancel_print()
         gate = print_gate.summary("unsafe_example_purge_past_bed.gcode")
         self.assertTrue(gate["can_override"])
-        state = printer_control.start_print("unsafe_example_purge_past_bed.gcode", confirmed=True, override=True)
+        state = printer_control.start_print("unsafe_example_purge_past_bed.gcode",
+                                            confirmed=True,
+                                            override=True)
         self.assertEqual(state["state"], "printing")
 
     def test_a_busy_printer_is_never_printed_past(self):
-        gate = print_gate.summary("3dbenchy_pla.gcode")            # the default demo printer is printing
+        # the default demo printer is printing
+        gate = print_gate.summary("3dbenchy_pla.gcode")
         self.assertTrue(gate["hard"])
         self.assertFalse(gate["can_override"])
         with self.assertRaises(printer_control.PrintBlocked):

@@ -74,7 +74,8 @@ class Identity(RigCase):
         protocol, _ = self.run_steps(rig)
         ack = next(m for m in protocol if m["t"] == "ack")
         self.assertTrue(ack["ok"])
-        self.assertEqual((ack["sensor_id"], ack["device_id"]), ("as7341-2", "pico-deadbeef00000001"))
+        self.assertEqual((ack["sensor_id"], ack["device_id"]),
+                         ("as7341-2", "pico-deadbeef00000001"))
         again = self.make(nvm=rig.nvm)
         self.assertEqual(self.reading(again)["sensor_id"], "as7341-2")
 
@@ -97,11 +98,16 @@ class Readings(RigCase):
     def test_a_reading_carries_everything_the_page_needs_to_post_it(self):
         rig = self.make()
         message = self.reading(rig)
-        self.assertEqual(sorted(message["raw"]), sorted(["f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "clear", "nir"]))
-        self.assertTrue(all(isinstance(v, int) and 0 <= v <= 65535 for v in message["raw"].values()))
+        self.assertEqual(sorted(message["raw"]),
+                         sorted(["f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "clear", "nir"]))
+        self.assertTrue(all(
+            isinstance(v, int) and 0 <= v <= 65535 for v in message["raw"].values()))
         self.assertEqual(message["quality_flags"], [])
-        self.assertEqual(message["settings"], {"gain": 16, "led_ma": 10, "led": True, "atime": 100, "astep": 999,
-                                               "average": 3, "full_scale": 65535})
+        self.assertEqual(
+            message["settings"], {
+                "gain": 16, "led_ma": 10, "led": True, "atime": 100, "astep": 999, "average": 3,
+                "full_scale": 65535
+            })
         self.assertEqual(message["seq"], 1)
         self.assertEqual(message["device_id"], "pico-deadbeef00000001")
 
@@ -140,7 +146,8 @@ class Readings(RigCase):
         rig = self.make(spool="blue")
         readings = [self.reading(rig) for _ in range(12)]
         self.assertFalse([m["quality_flags"] for m in readings if "unstable" in m["quality_flags"]])
-        self.assertLess(min(readings[-1]["raw"][k] for k in ("f6", "f7", "f8")), 1000)   # the dim bands this is about
+        # the dim bands this is about
+        self.assertLess(min(readings[-1]["raw"][k] for k in ("f6", "f7", "f8")), 1000)
 
     def test_a_library_without_the_private_helpers_still_works(self):
         rig = self.make(spool="white", private_names=False)
@@ -149,12 +156,14 @@ class Readings(RigCase):
         self.assertGreater(message["raw"]["f6"], 1000)
         rig.command(cmd="set", gain=64)
         self.run_steps(rig)
-        self.assertIn("saturated", self.reading(rig)["quality_flags"])  # by count, as the chip's own bit is out of reach
+        # by count, as the chip's own bit is out of reach
+        self.assertIn("saturated", self.reading(rig)["quality_flags"])
 
     def test_a_plain_line_is_printed_for_the_serial_console(self):
         rig = self.make()
         _, plain = self.run_steps(rig)
-        self.assertTrue(any(re.match(r"#1 nm 415:\d+ .* clear:\d+  nir:\d+", line) for line in plain), plain)
+        self.assertTrue(
+            any(re.match(r"#1 nm 415:\d+ .* clear:\d+  nir:\d+", line) for line in plain), plain)
 
     def test_the_first_reading_after_a_change_is_thrown_away(self):
         rig = self.make(spool="white")
@@ -175,7 +184,8 @@ class Commands(RigCase):
         rig = self.make()
         self.run_steps(rig)
         ack = self.acks(rig, cmd="set", gain=32, led_ma=13)[0]
-        self.assertEqual((ack["ok"], ack["settings"]["gain"], ack["settings"]["led_ma"]), (True, 32, 12))
+        self.assertEqual((ack["ok"], ack["settings"]["gain"], ack["settings"]["led_ma"]),
+                         (True, 32, 12))
         self.assertFalse(self.acks(rig, cmd="set", gain=3)[0]["ok"])
         self.assertFalse(self.acks(rig, cmd="set", led_ma=21)[0]["ok"])
         self.assertFalse(self.acks(rig, cmd="set", led_ma=True)[0]["ok"])
@@ -194,7 +204,8 @@ class Commands(RigCase):
     def test_a_command_that_is_not_ours_changes_nothing_and_never_stops_the_readings(self):
         rig = self.make()
         self.run_steps(rig)
-        for junk in ("hello", "DV1 not json", 'DV1 {"nocmd": 1}', 'DV1 {"cmd": "explode"}', "x" * 500):
+        for junk in ("hello", "DV1 not json", 'DV1 {"nocmd": 1}', 'DV1 {"cmd": "explode"}',
+                     "x" * 500):
             rig.type(junk)
         protocol, _ = self.run_steps(rig)
         self.assertIn("reading", [m["t"] for m in protocol])
@@ -301,7 +312,8 @@ class WithTheApp(RigCase):
         message = self.reading(rig)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        patches = (mock.patch.object(companion_sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
+        patches = (mock.patch.object(companion_sensor, "_PATH",
+                                     os.path.join(folder.name, "sensors.json")),
                    mock.patch.object(companion_sensor, "_readings", {}),
                    mock.patch.object(mock_moonraker, "selected_printer_id", return_value="real-a"),
                    mock.patch.object(mock_moonraker, "is_real", return_value=True),
@@ -309,13 +321,17 @@ class WithTheApp(RigCase):
         for patch in patches:
             patch.start()
             self.addCleanup(patch.stop)
-        binding = {key: message[key] for key in ("device_id", "channel_id", "sensor_id", "sensor_model")}
+        binding = {
+            key: message[key] for key in ("device_id", "channel_id", "sensor_id", "sensor_model")
+        }
         binding["toolhead"] = "T0"
         companion_sensor.configure({"version": 1, "simulated": False, "bindings": [binding]})
         import time
-        reply = companion_sensor.ingest({"version": 1, "simulated": False, "captured_at": time.time(),
-                                         **{key: message[key] for key in binding if key != "toolhead"},
-                                         "raw": message["raw"], "quality_flags": message["quality_flags"]})
+        reply = companion_sensor.ingest({
+            "version": 1, "simulated": False, "captured_at": time.time(),
+            **{key: message[key] for key in binding if key != "toolhead"}, "raw": message["raw"],
+            "quality_flags": message["quality_flags"]
+        })
         self.assertTrue(reply["accepted"])
         self.assertEqual(reply["sensor"]["status"], "uncalibrated")
 
@@ -369,7 +385,9 @@ class Survival(RigCase):
 
     def test_the_restart_message_is_said_when_the_limit_is_reached(self):
         rig = self.make()
-        rig.firmware.supervisor = types.SimpleNamespace(runtime=rig.firmware.supervisor.runtime, reload=lambda: None)
+        rig.firmware.supervisor = types.SimpleNamespace(
+            runtime=rig.firmware.supervisor.runtime, reload=lambda: None
+        )
         rig.checker.step = mock.Mock(side_effect=RuntimeError("bad"))
         with contextlib.redirect_stdout(io.StringIO()) as out:
             for _ in range(rig.firmware.CRASH_LIMIT):
@@ -436,7 +454,11 @@ class WhatAnswersOnThatPort(RigCase):
 
     def test_another_program_answering_with_json_that_is_not_ours_is_named(self):
         body = b"[1, 2, 3]"
-        reply = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(body) + body
+        reply = (
+            b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n"
+            % len(body)
+            + body
+        )
         link = self.steps(self.pico(self.serve(reply)))
         self.assertEqual(link.state, "refused")
         self.assertIn("not Deja Vu1", link.message)
@@ -456,6 +478,9 @@ class WhatAnswersOnThatPort(RigCase):
     def test_the_commands_in_a_reply_must_be_a_list_of_objects(self):
         rig = self.make()
         link = rig.checker.link
-        self.assertEqual(link.answer(200, {"server_time": 1900000000, "commands": "set gain 512"}), [])
-        self.assertEqual(link.answer(200, {"server_time": 1900000000, "commands": ["x", 3, {"cmd": "set"}]}),
-                         [{"cmd": "set"}])
+        self.assertEqual(
+            link.answer(200, {"server_time": 1900000000, "commands": "set gain 512"}), []
+        )
+        self.assertEqual(
+            link.answer(200, {"server_time": 1900000000, "commands": ["x", 3, {"cmd": "set"}]}),
+            [{"cmd": "set"}])

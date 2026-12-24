@@ -43,12 +43,14 @@ function newTetris() {
   ];
   const NAMES = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
   const COLORS = ['#4fd8ff', '#5b7cff', '#ff9f43', '#ffd84a', '#5ee07a', '#c77dff', '#ff5f6d'];
+
   plusStats([
     ['Score', 'te-score'],
     ['Lines', 'te-lines'],
     ['Level', 'te-level'],
     ['Best', 'te-best', true, gameBestV2(key) || '—']
   ]);
+
   plusFrame(
     'Tetris',
     '← → move · ↑ or X turns · Z turns back · ↓ drops faster · Space drops at once · C holds · P pauses',
@@ -62,6 +64,7 @@ function newTetris() {
   const canvas = $('te-canvas'),
     ctx = canvas.getContext('2d'),
     dpr = Math.min(2, window.devicePixelRatio || 1);
+
   canvas.width = W * dpr;
   canvas.height = H * dpr;
   let board,
@@ -80,14 +83,17 @@ function newTetris() {
     lockMoves = 0,
     flash = null,
     flashClock = 0;
+
   const msg = text => {
     $('te-message').textContent = text;
   };
+
   const hud = () => {
     $('te-score').textContent = score.toLocaleString();
     $('te-lines').textContent = lines;
     $('te-level').textContent = level;
   };
+
   const shuffle = a => {
     for (let i = a.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -95,16 +101,19 @@ function newTetris() {
     }
     return a;
   };
+
   const take = () => {
     if (!bag.length) bag = shuffle([0, 1, 2, 3, 4, 5, 6]);
     return bag.pop();
   };
+
   const spawn = id => ({
     id,
     shape: SHAPES[id].map(r => r.slice()),
     x: Math.floor((COLS - SHAPES[id][0].length) / 2),
     y: 0
   });
+
   const hits = (p, dx = 0, dy = 0, shape = p.shape) =>
     shape.some((row, r) =>
       row.some((v, c) => {
@@ -114,8 +123,10 @@ function newTetris() {
         return x < 0 || x >= COLS || y >= ROWS || (y >= 0 && board[y][x]);
       })
     );
+
   // Seconds per row: the usual guideline curve, about 1 s at level 1.
   const gravity = () => Math.max(0.03, Math.pow(0.8 - (level - 1) * 0.007, level - 1));
+
   function next() {
     cur = spawn(queue.shift());
     queue.push(take());
@@ -126,6 +137,7 @@ function newTetris() {
     if (hits(cur)) gameOver();
     drawSide();
   }
+
   function start() {
     board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
     bag = [];
@@ -143,6 +155,7 @@ function newTetris() {
     hud();
     next();
   }
+
   function gameOver() {
     state = 'over';
     const best = Math.max(gameBestV2(key), score);
@@ -153,13 +166,16 @@ function newTetris() {
     o.innerHTML = `<div class="g-title">GAME OVER</div><div class="g-sub">${score.toLocaleString()} points · ${lines} lines · level ${level}</div><button class="btn primary" type="button">Play again</button>`;
     msg('The stack reached the top.');
   }
+
   function pause(on) {
     if (state !== 'play') return;
     paused = on;
     $('te-pause').textContent = on ? 'Resume' : 'Pause';
     msg(on ? 'Paused.' : 'Back to it.');
   }
+
   const grounded = () => hits(cur, 0, 1);
+
   function shift(dx) {
     if (!hits(cur, dx, 0)) {
       cur.x += dx;
@@ -169,6 +185,7 @@ function newTetris() {
       }
     }
   }
+
   function rotate(dir) {
     const s = cur.shape,
       r =
@@ -195,6 +212,7 @@ function newTetris() {
       }
     }
   }
+
   function lock() {
     cur.shape.forEach((row, r) =>
       row.forEach((v, c) => {
@@ -202,14 +220,17 @@ function newTetris() {
       })
     );
     const full = board.map((row, i) => (row.every(Boolean) ? i : -1)).filter(i => i >= 0);
+
     if (full.length) {
       flash = full;
       flashClock = 0;
       const n = full.length;
+
       score += [0, 100, 300, 500, 800][n] * level;
       lines += n;
       msg(n === 4 ? 'Tetris! Four lines at once.' : `${n} line${n > 1 ? 's' : ''} cleared.`);
       const lv = Math.floor(lines / 10) + 1;
+
       if (lv > level) {
         level = lv;
         msg(`Level ${level}: pieces fall faster.`);
@@ -217,6 +238,7 @@ function newTetris() {
       hud();
     } else next();
   }
+
   function hard() {
     let n = 0;
     while (!hits(cur, 0, 1)) {
@@ -227,6 +249,7 @@ function newTetris() {
     hud();
     lock();
   }
+
   function soft() {
     if (!hits(cur, 0, 1)) {
       cur.y++;
@@ -235,6 +258,7 @@ function newTetris() {
       hud();
     }
   }
+
   function holdPiece() {
     if (usedHold) return;
     const id = cur.id;
@@ -245,9 +269,11 @@ function newTetris() {
       cur = spawn(hold);
       hold = id;
     }
+
     usedHold = true;
     drawSide();
   }
+
   function step() {
     if (state === 'play' && !paused) {
       const dt = 1 / 60;
@@ -271,6 +297,7 @@ function newTetris() {
       }
     }
   }
+
   const cellAt = (c2, x, y, col, alpha = 1) => {
     c2.globalAlpha = alpha;
     c2.fillStyle = col;
@@ -279,6 +306,7 @@ function newTetris() {
     c2.fillRect(x + 1, y + 1, C - 2, 4);
     c2.globalAlpha = 1;
   };
+
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#0d1624';
@@ -302,7 +330,9 @@ function newTetris() {
             ctx,
             x * C,
             y * C,
-            flash && flash.includes(y) && Math.floor(flashClock * 20) % 2 ? '#ffffff' : COLORS[v - 1]
+            flash && flash.includes(y) && Math.floor(flashClock * 20) % 2
+              ? '#ffffff'
+              : COLORS[v - 1]
           );
       })
     );
@@ -325,6 +355,7 @@ function newTetris() {
         })
       );
     }
+
     if (paused) {
       ctx.fillStyle = 'rgba(0,0,0,.5)';
       ctx.fillRect(0, 0, W, H);
@@ -334,6 +365,7 @@ function newTetris() {
       ctx.fillText('PAUSED', W / 2, H / 2);
     }
   }
+
   function mini(cv, ids) {
     const c2 = cv.getContext('2d');
     c2.clearRect(0, 0, cv.width, cv.height);
@@ -343,6 +375,7 @@ function newTetris() {
         m = 18,
         ox = (cv.width - s[0].length * m) / 2,
         oy = i * 72 + (72 - s.length * m) / 2;
+
       s.forEach((row, r) =>
         row.forEach((v, c) => {
           if (v) {
@@ -353,10 +386,12 @@ function newTetris() {
       );
     });
   }
+
   function drawSide() {
     mini($('te-next'), queue.slice(0, 3));
     mini($('te-hold'), [hold]);
   }
+
   const act = a => {
     if (state !== 'play') {
       if (a === 'start') start();
@@ -377,6 +412,7 @@ function newTetris() {
       hold: holdPiece
     })[a]?.();
   };
+
   const KEYS = {
     ArrowLeft: 'left',
     ArrowRight: 'right',
@@ -389,6 +425,7 @@ function newTetris() {
     KeyP: 'pause',
     Escape: 'pause'
   };
+
   t.on(document, 'keydown', e => {
     if ($('tab-games')?.hidden || e.target.closest?.('input,textarea,select')) return;
     const a = KEYS[e.code];
@@ -398,9 +435,15 @@ function newTetris() {
       start();
       return;
     }
-    if (e.repeat && (a === 'hard' || a === 'hold' || a === 'rotate' || a === 'back' || a === 'pause')) return;
+    if (
+      e.repeat &&
+      (a === 'hard' || a === 'hold' || a === 'rotate' || a === 'back' || a === 'pause')
+    )
+      return;
+
     act(a);
   });
+
   document.querySelectorAll('[data-te]').forEach(b =>
     t.on(b, 'pointerdown', e => {
       e.preventDefault();
@@ -409,6 +452,7 @@ function newTetris() {
     })
   );
   let touch = null;
+
   t.on(canvas, 'pointerdown', e => {
     touch = { x: e.clientX, y: e.clientY };
   });
@@ -416,16 +460,21 @@ function newTetris() {
     if (!touch || state !== 'play') return;
     const dx = e.clientX - touch.x,
       dy = e.clientY - touch.y;
+
     touch = null;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) {
       act('rotate');
       return;
     }
     if (Math.abs(dx) > Math.abs(dy)) {
-      const cells = Math.max(1, Math.round(Math.abs(dx) / (canvas.getBoundingClientRect().width / COLS)));
+      const cells = Math.max(
+        1,
+        Math.round(Math.abs(dx) / (canvas.getBoundingClientRect().width / COLS))
+      );
       for (let i = 0; i < cells; i++) act(dx > 0 ? 'right' : 'left');
     } else if (dy > 0) act('hard');
   });
+
   t.on($('te-overlay'), 'click', e => {
     if (e.target.closest('button')) start();
   });
@@ -499,11 +548,14 @@ function newPacman() {
     playing,
     loop,
     wanted = 'left';
+
   const walk = (r, c) => {
     const cc = (c + cols) % cols;
     return r >= 0 && r < rows && map[r][cc] !== '#' && map[r][cc] !== ' ';
   };
+
   const pos = (r, c) => ({ x: c * cell + cell / 2, y: r * cell + cell / 2 });
+
   function reset() {
     grid = map.map(row =>
       row
@@ -526,8 +578,10 @@ function newPacman() {
     $('pac-overlay').style.display = 'none';
     loop = tools.every(tick, 130);
   }
+
   const dirs = { left: [0, -1], right: [0, 1], up: [-1, 0], down: [1, 0] };
   const turn = (r, c, d) => walk(r + dirs[d][0], c + dirs[d][1]);
+
   function bfs(start, target) {
     const q = [start],
       prev = new Map([[`${start.r},${start.c}`, null]]);
@@ -543,14 +597,18 @@ function newPacman() {
         }
       }
     }
+
     let p = target;
+
     while (prev.has(`${p.r},${p.c}`) && prev.get(`${p.r},${p.c}`)) {
       const z = prev.get(`${p.r},${p.c}`);
       if (z.r === start.r && z.c === start.c) return z.d;
       p = z;
     }
+
     return null;
   }
+
   function loseLife() {
     lives--;
     if (!lives) {
@@ -567,6 +625,7 @@ function newPacman() {
       ghosts.forEach((g, i) => Object.assign(g, { r: 10, c: 8 + (i % 3) }));
     }
   }
+
   function tick() {
     if (!playing) return;
     if (turn(player.r, player.c, wanted)) player.dir = wanted;
@@ -575,15 +634,19 @@ function newPacman() {
       player.c = (player.c + dirs[player.dir][1] + cols) % cols;
     }
     const item = grid[player.r][player.c];
+
     if (item) {
       grid[player.r][player.c] = null;
       dots--;
       score += item === 'o' ? 50 : 10;
       if (item === 'o') power = 45;
     }
+
     ghosts.forEach((g, i) => {
       if (power) {
-        const options = ['up', 'left', 'down', 'right'].filter(d => walk(g.r + dirs[d][0], g.c + dirs[d][1]));
+        const options = ['up', 'left', 'down', 'right'].filter(d =>
+          walk(g.r + dirs[d][0], g.c + dirs[d][1])
+        );
         g.dir = options[Math.floor(Math.random() * options.length)];
       } else {
         const target =
@@ -594,8 +657,11 @@ function newPacman() {
               : i === 2
                 ? { r: player.r + dirs[player.dir][0] * 2, c: player.c + dirs[player.dir][1] * 2 }
                 : { r: player.r, c: player.c };
-        g.dir = bfs(g, { r: Math.max(0, Math.min(rows - 1, target.r)), c: (target.c + cols) % cols }) || g.dir;
+        g.dir =
+          bfs(g, { r: Math.max(0, Math.min(rows - 1, target.r)), c: (target.c + cols) % cols }) ||
+          g.dir;
       }
+
       if (walk(g.r + dirs[g.dir][0], g.c + dirs[g.dir][1])) {
         g.r += dirs[g.dir][0];
         g.c = (g.c + dirs[g.dir][1] + cols) % cols;
@@ -608,6 +674,7 @@ function newPacman() {
         } else loseLife();
       }
     });
+
     if (power) power--;
     if (!dots) {
       playing = false;
@@ -620,8 +687,10 @@ function newPacman() {
         `<b>MAZE CLEARED</b><span>${score} points</span><button class="btn primary">Next maze</button>`;
       $('pac-overlay').style.display = 'flex';
     }
+
     draw();
   }
+
   function draw() {
     ctx.fillStyle = '#070d1a';
     ctx.fillRect(0, 0, W, H);
@@ -639,7 +708,9 @@ function newPacman() {
           ctx.fill();
         }
       }
+
     const pp = pos(player.r, player.c);
+
     ctx.fillStyle = '#ffd447';
     ctx.beginPath();
     ctx.arc(pp.x, pp.y, 11, 0, 7);
@@ -657,9 +728,11 @@ function newPacman() {
       ctx.closePath();
       ctx.fill();
     });
+
     $('pa-score').textContent = score;
     $('pa-lives').textContent = lives;
   }
+
   const onKey = e => {
     const d = {
       ArrowLeft: 'left',
@@ -676,6 +749,7 @@ function newPacman() {
       wanted = d;
     }
   };
+
   tools.on(document, 'keydown', onKey);
   tools.on(host.querySelector('.arcade-overlay button'), 'click', reset);
   tools.on(canvas, 'pointerdown', () => {
@@ -699,10 +773,16 @@ function newSolitaire() {
   const suits = ['♠', '♥', '♦', '♣'],
     red = new Set(['♥', '♦']);
   let stock, waste, tableau, found, selected, moves, won;
+
   const deck = () =>
-    suits.flatMap(s => Array.from({ length: 13 }, (_, i) => ({ s, n: i + 1, up: false, id: `${s}${i + 1}` })));
-  const label = c => `${c.n === 1 ? 'A' : c.n === 11 ? 'J' : c.n === 12 ? 'Q' : c.n === 13 ? 'K' : c.n}${c.s}`;
+    suits.flatMap(s =>
+      Array.from({ length: 13 }, (_, i) => ({ s, n: i + 1, up: false, id: `${s}${i + 1}` }))
+    );
+
+  const label = c =>
+    `${c.n === 1 ? 'A' : c.n === 11 ? 'J' : c.n === 12 ? 'Q' : c.n === 13 ? 'K' : c.n}${c.s}`;
   const color = c => (red.has(c.s) ? 'red' : 'black');
+
   function deal() {
     let d = deck();
     for (let i = d.length - 1; i; i--) {
@@ -716,6 +796,7 @@ function newSolitaire() {
         c.up = r === col;
         tableau[col].push(c);
       }
+
     stock = d.map(c => ({ ...c, up: false }));
     waste = [];
     found = Array.from({ length: 4 }, () => []);
@@ -724,25 +805,30 @@ function newSolitaire() {
     won = false;
     draw();
   }
+
   function canTableau(card, col) {
     const pile = tableau[col],
       top = pile[pile.length - 1];
     return top ? top.up && top.n === card.n + 1 && color(top) !== color(card) : card.n === 13;
   }
+
   function canFoundation(card, i) {
     const pile = found[i],
       top = pile[pile.length - 1];
     return card.s === suits[i] && (top ? top.n + 1 === card.n : card.n === 1);
   }
+
   function flip(pile) {
     if (pile.length && !pile[pile.length - 1].up) {
       pile[pile.length - 1].up = true;
       scoreChange(5);
     }
   }
+
   function scoreChange(n) {
     $('so-score').textContent = Number($('so-score').textContent) + n;
   }
+
   function moveCard(card, from, to) {
     if (from.type === 'tableau') {
       const pile = tableau[from.i],
@@ -751,11 +837,13 @@ function newSolitaire() {
       tableau[to.i].push(...pile.slice(idx));
       flip(tableau[from.i]);
     } else if (from.type === 'waste') waste.pop();
+
     to.type === 'foundation' ? found[to.i].push(card) : tableau[to.i].push(card);
     moves++;
     selected = null;
     draw();
   }
+
   function clickCard(card, from) {
     if (!card.up) return;
     if (selected) {
@@ -767,8 +855,10 @@ function newSolitaire() {
         moveCard(selected.card, selected.from, { type: 'foundation', i: from.i });
       else selected = null;
     } else selected = { card, from };
+
     draw();
   }
+
   function draw() {
     const tab = $('so-tableau');
     tab.innerHTML = '';
@@ -783,16 +873,21 @@ function newSolitaire() {
         b.onclick = () => clickCard(c, { type: 'tableau', i });
         col.appendChild(b);
       });
+
       const drop = document.createElement('button');
+
       drop.className = 'sol-drop';
       drop.textContent = 'K';
       drop.onclick = () => {
-        if (selected && canTableau(selected.card, i)) moveCard(selected.card, selected.from, { type: 'tableau', i });
+        if (selected && canTableau(selected.card, i))
+          moveCard(selected.card, selected.from, { type: 'tableau', i });
       };
       col.appendChild(drop);
       tab.appendChild(col);
     });
+
     const fs = $('so-foundations');
+
     fs.innerHTML = '';
     found.forEach((pile, i) => {
       const b = document.createElement('button');
@@ -804,6 +899,7 @@ function newSolitaire() {
       };
       fs.appendChild(b);
     });
+
     $('so-waste').textContent = waste.length ? label(waste[waste.length - 1]) : '—';
     $('so-stock').textContent = stock.length ? '▣' : '↻';
     $('so-moves').textContent = moves;
@@ -815,14 +911,17 @@ function newSolitaire() {
       $('so-best').textContent = best;
     }
   }
+
   tools.on($('so-stock'), 'click', () => {
     if (stock.length) waste.push(stock.pop());
     else {
       stock = waste.reverse().map(c => ({ ...c, up: false }));
       waste = [];
     }
+
     draw();
   });
+
   tools.on($('so-waste'), 'click', () => {
     if (waste.length) clickCard(waste[waste.length - 1], { type: 'waste' });
   });

@@ -56,11 +56,14 @@ class _State:
         self.tool = 0
         self.temps = {}                 # head -> last target set for it
         self.bed = None
-        self.pulled = {}                # head -> mm of filament pulled back and not pushed forward again
+        # head -> mm of filament pulled back and not pushed forward again
+        self.pulled = {}
         self.fan = None                 # the part fan's last line
         self.fans = {}                  # other fans: their P number -> last line
-        self.advance = None             # the last pressure advance line (it belongs to the head in use)
-        self.limits = {}                # speed and acceleration limits, by the first word of the line
+        # the last pressure advance line (it belongs to the head in use)
+        self.advance = None
+        # speed and acceleration limits, by the first word of the line
+        self.limits = {}
         self.pushed = {}                # head -> net mm of filament used
 
     def move(self, code):
@@ -70,7 +73,8 @@ class _State:
         for axis in "XYZ":
             if axis in words:
                 now = getattr(self, axis.lower())
-                setattr(self, axis.lower(), words[axis] if self.absolute else (now or 0.0) + words[axis])
+                setattr(self, axis.lower(), words[axis] if self.absolute else
+                        (now or 0.0) + words[axis])
         if "E" not in words:
             return 0.0, moved
         step = words["E"] - self.e if self.absolute_e else words["E"]
@@ -138,13 +142,17 @@ def scan(lines):
     """
     state, layers, settings = _State(), [], {}
     minutes, kind, row, start_count = None, "", None, 0
-    speed, feed, clock = FIRST_SPEED_MM_S, 3000.0, 0.0       # the clock runs only for a file that does not say its own minutes
+    # the clock runs only for a file that does not say its own minutes
+    speed, feed, clock = FIRST_SPEED_MM_S, 3000.0, 0.0
     for line in lines:
         line = line.rstrip("\r\n")
         if line.startswith(";"):
             if line.startswith(";LAYER_CHANGE"):
-                row = {"z": None, "height": None, "minutes": minutes, "before": dict(state.pushed), "low": None, "tower": None, "tower_top": None,
-                       "part": None, "area": 0.0, "volume": 0.0, "clock": clock}
+                row = {
+                    "z": None, "height": None, "minutes": minutes, "before": dict(state.pushed),
+                    "low": None, "tower": None, "tower_top": None, "part": None, "area": 0.0,
+                    "volume": 0.0, "clock": clock
+                }
                 layers.append(row)
                 start_count = 0
             elif row and row["z"] is None and line.startswith(";Z:"):
@@ -166,7 +174,9 @@ def scan(lines):
             if minutes is None:
                 said = _F.search(code)
                 feed = float(said.group(1)) or feed if said else feed
-                gone = sum((a - b) ** 2 for a, b in zip((state.x, state.y, state.z), was) if a is not None and b is not None) ** 0.5
+                gone = sum((a - b)**2
+                           for a, b in zip((state.x, state.y, state.z), was)
+                           if a is not None and b is not None)**0.5
                 clock += (gone or abs(step)) / feed
             if step > 0 and moved and row is not None:
                 height = state.z or 0.0
@@ -189,28 +199,38 @@ def scan(lines):
         speed = float(re.split(r"[,;%]", settings.get("initial_layer_speed", ""))[0])
     except ValueError:
         pass
-    said = gcode_tools._duration_to_hours(next((settings[k] for k in settings if k.startswith("estimated printing time")), "")) or 0
+    said = (gcode_tools._duration_to_hours(
+        next((settings[k] for k in settings if k.startswith("estimated printing time")), "")) or 0)
     last = 0.0
     for row in layers:
         started = row.pop("clock")
         if row["minutes"] is None and minutes is None and said and clock:
-            row["minutes"] = round(said * 60 * (1 - started / clock), 1)     # the slicer's total, shared out by how long the moves take
+            # the slicer's total, shared out by how long the moves take
+            row["minutes"] = round(said * 60 * (1 - started / clock), 1)
         if row["z"] is None:
             continue
         if not row["height"]:
             row["height"] = round(row["z"] - last, 3)
         last = row["z"]
         row["area"] = round(row.pop("volume") / max(0.04, row["height"]) / 100, 1)
-    return {"layers": layers, "used": dict(state.pushed), "reason": _why_not(layers, settings, start_count),
-            "speed": speed if 5 <= speed <= 200 else FIRST_SPEED_MM_S,
-            "objects": settings.get("print_sequence"), "lists": {k: settings[k] for k in _LISTS if k in settings}}
+    return {
+        "layers": layers,
+        "used": dict(state.pushed),
+        "reason": _why_not(layers, settings, start_count),
+        "speed": speed if 5 <= speed <= 200 else FIRST_SPEED_MM_S,
+        "objects": settings.get("print_sequence"),
+        "lists": {k: settings[k] for k in _LISTS if k in settings},
+    }
 
 
 def _why_not(layers, settings, homes):
     if len(layers) < 2 or any(row["z"] is None for row in layers):
         return "This file does not mark its layers, so Deja Vu1 cannot tell where one starts. Files from Snapmaker Orca do."
-    if any(b["z"] < a["z"] for a, b in zip(layers, layers[1:])) or settings.get("print_sequence") == "by object":
-        return "This file prints one object after another, so there is no single layer to go on from."
+    if (any(b["z"] < a["z"] for a, b in zip(layers, layers[1:]))
+            or settings.get("print_sequence") == "by object"):
+        return (
+            "This file prints one object after another, so there is no single layer to go on from."
+        )
     if settings.get("spiral_mode") == "1":
         return "This file is a spiral vase: it has no separate layers to go on from."
     if homes:
@@ -239,16 +259,21 @@ def _tower_down(layers, layer, down):
     kept = layers[layer - 1:]
     behind = any(r["tower"] is not None and r["tower"] <= r["z"] - _slack(r) for r in kept)
     if not behind and all(r["low"] is None or r["low"] - down >= _slack(kept[0]) for r in kept):
-        return down, None              # a wall that dips a little to hide its seam is fine as long as it stays above the bed
-    no = ("Something in this file prints below its own layer, so it would end up inside the bed. In the slicer, switch off the "
-          "option that skips the tower's empty layers, or start again")
+        # a wall that dips a little to hide its seam is fine as long as it stays above the bed
+        return down, None
+    no = (
+        "Something in this file prints below its own layer, so it would end up inside the bed. In "
+        "the slicer, switch off the option that skips the tower's empty layers, or start again")
     if not behind or any(r["part"] is not None and r["part"] <= r["z"] - _slack(r) for r in kept):
         raise ValueError(no)
     towers = [r for r in kept if r["tower"] is not None]
-    reached = max((r["tower_top"] for r in layers[:layer - 1] if r["tower"] is not None), default=0.0)
+    reached = max((r["tower_top"] for r in layers[:layer - 1] if r["tower"] is not None),
+                  default=0.0)
     first = towers[0]["tower"]
     # The rest of the tower must start on the bed, one layer thick, and never stand above the rest of the part.
-    if first - reached < 0.04 or any(r["tower_top"] - r["tower"] > 0.001 or r["tower"] - reached > r["z"] - down + _slack(r) for r in towers):
+    if (first - reached < 0.04 or any(
+            r["tower_top"] - r["tower"] > 0.001 or r["tower"] - reached > r["z"] - down + _slack(r)
+            for r in towers)):
         raise ValueError(no)
     return round(reached, 4), first
 
@@ -259,7 +284,10 @@ def plan(info, layer):
         raise ValueError(info["reason"])
     layers = info["layers"]
     if not isinstance(layer, int) or isinstance(layer, bool) or not 2 <= layer <= len(layers):
-        raise ValueError(f"Pick a layer from 2 to {len(layers)}. To print everything again, print the file itself")
+        raise ValueError(
+            f"Pick a layer from 2 to {len(layers)}. To print everything again, print the file "
+            "itself"
+        )
     row = layers[layer - 1]
     down = round(row["z"] - row["height"], 4)
     tower_down, tower_first = _tower_down(layers, layer, down)
@@ -267,11 +295,13 @@ def plan(info, layer):
     for head, mm in info["used"].items():
         total[head] = max(0.0, mm)
         used[head] = max(0.0, mm - row["before"].get(head, 0.0))
-    return {"layer": layer, "layers": len(layers) - layer + 1, "of": len(layers), "down": down, "first_height": row["height"],
-            "tower_down": tower_down, "tower_first": tower_first,
-            "height": round(layers[-1]["z"] - down, 3), "good_height": round(down, 3), "minutes": row["minutes"],
-            "minutes_all": layers[0]["minutes"], "used": used, "total": total, "area": row["area"],
-            "small": row["area"] < MIN_FOOTPRINT_CM2}
+    return {
+        "layer": layer, "layers": len(layers) - layer + 1, "of": len(layers), "down": down,
+        "first_height": row["height"], "tower_down": tower_down, "tower_first": tower_first,
+        "height": round(layers[-1]["z"] - down, 3), "good_height": round(down, 3),
+        "minutes": row["minutes"], "minutes_all": layers[0]["minutes"], "used": used,
+        "total": total, "area": row["area"], "small": row["area"] < MIN_FOOTPRINT_CM2
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -330,14 +360,17 @@ def _shift_z(line, state, plan_, row):
     def moved(match):
         z = float(match.group(1))
         if plan_["tower_first"] is not None and z <= row["z"] - _slack(row):
-            return "Z" + _num(max(plan_["tower_first"] - plan_["tower_down"], z - plan_["tower_down"]))
+            return "Z" + _num(
+                max(plan_["tower_first"] - plan_["tower_down"], z - plan_["tower_down"]))
         return "Z" + _num(max(plan_["first_height"], z - plan_["down"]))
     return _Z.sub(moved, code, count=1) + note
 
 
 def _cap_speed(line, limit):
     """A printing move no faster than the first layer's speed (F is mm a minute)."""
-    return _F.sub(lambda m: "F" + (_num(limit) if float(m.group(1)) > limit else m.group(1)), line, count=1)
+    return _F.sub(lambda m: "F" + (_num(limit) if float(m.group(1)) > limit else m.group(1)),
+                  line,
+                  count=1)
 
 
 def _pull(mm):
@@ -348,8 +381,11 @@ def _pull(mm):
 def _join(before, now, plan_, preextrude, height):
     """From the end of the start routine (`before`) to what the printer knew when the chosen layer began (`now`)."""
     head = now.tool
-    out = [f"; Deja Vu1: the start routine ends here. Next is layer {plan_['layer']} of the first print.",
-           "G90", "M83", f"G1 Z{_num(SAFE_Z_MM)} F600"]
+    out = [
+        f"; Deja Vu1: the start routine ends here. Next is layer {plan_['layer']} of the first "
+        "print.",
+        "G90", "M83", f"G1 Z{_num(SAFE_Z_MM)} F600"
+    ]
     temp = now.temps.get(head)
     if head != before.tool:
         if temp:
@@ -375,7 +411,10 @@ def _join(before, now, plan_, preextrude, height):
         out += ["M82", f"G92 E{now.e:.5f}"]
     if not now.absolute:
         out.append("G91")
-    out.append(f"; Deja Vu1: the first layer is {_num(height)} mm thick, slowed down, with the part fan off.")
+    out.append(
+        f"; Deja Vu1: the first layer is {_num(height)} mm thick, slowed down, with the part fan "
+        "off."
+    )
     return out
 
 
@@ -390,7 +429,9 @@ def _progress(code, minutes_all, minutes):
 
 def _counters(line, plan_):
     def swap(match):
-        value = plan_["layers"] if match.group(1) == "TOTAL_LAYER" else max(0, int(match.group(2)) - plan_["layer"] + 1)
+        value = (plan_["layers"] if match.group(1) == "TOTAL_LAYER" else max(
+            0,
+            int(match.group(2)) - plan_["layer"] + 1))
         return f"{match.group(1)}={value}"
     return _LAYER_INFO.sub(swap, line)
 
@@ -400,11 +441,14 @@ def rest(lines, info, layer, name="the first print"):
     plan_ = plan(info, layer)
     limit = info["speed"] * 60
     state, start, totals = _State(), None, {}
-    for key, value in info["lists"].items():          # the totals can stand above the lists they add up
+    # the totals can stand above the lists they add up
+    for key, value in info["lists"].items():
         _comment(f"; {key} = {value}", plan_, totals)
     count, preextrude, open_object, last_bare = 0, False, False, None
-    waiting = set()                     # heads whose pulled-back filament has not been matched to the first print yet
-    owed = 0.0                          # filament to pull back once the head just picked up has been primed
+    # heads whose pulled-back filament has not been matched to the first print yet
+    waiting = set()
+    # filament to pull back once the head just picked up has been primed
+    owed = 0.0
     yield f"; The rest of {name}: layer {layer} to {plan_['of']}, moved down {_num(plan_['down'])} mm by Deja Vu1."
     for line in lines:
         line = line.rstrip("\r\n")
@@ -440,10 +484,12 @@ def rest(lines, info, layer, name="the first print"):
         if _is_move(code):
             shifted = _shift_z(line, state, plan_, info["layers"][count - 1]) if body else line
             if owed and body:
-                yield from ["M83"] + _pull(owed) + (["M82", f"G92 E{state.e:.5f}"] if state.absolute_e else [])
+                yield from ["M83"] + _pull(owed) + (["M82", f"G92 E{state.e:.5f}"]
+                                                    if state.absolute_e else [])
                 owed = 0.0
             step, moved = state.move(code)
-            on_bed = count == layer or body and plan_["tower_first"] is not None and abs((state.z or 0.0) - plan_["tower_first"]) < 0.001
+            on_bed = (count == layer or body and plan_["tower_first"] is not None
+                      and abs((state.z or 0.0) - plan_["tower_first"]) < 0.001)
             if on_bed and (step > 0 and moved or re.match(r"^G1\s+F[\d.]+$", code)):
                 shifted = _cap_speed(shifted, limit)
             if writing:

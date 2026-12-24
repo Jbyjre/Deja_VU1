@@ -28,7 +28,13 @@ class TestTheHeadSwapPage(unittest.TestCase):
         for field in ("held.name", "held.material", "colour", "map.words", "head"):
             for found in re.finditer(r"\$\{([^}]*%s[^}]*)\}" % re.escape(field), script):
                 inner = found.group(1)
-                self.assertTrue("esc(" in inner or "choices" in inner or "map.can_change" in inner or "what" in inner, inner)
+                self.assertTrue(
+                    "esc(" in inner
+                    or "choices" in inner
+                    or "map.can_change" in inner
+                    or "what" in inner,
+                    inner,
+                )
 
     def test_the_gate_marks_each_colour_row_and_hands_the_page_to_the_script(self):
         part = read("workshop-part3.js")
@@ -40,10 +46,16 @@ class TestTheHeadSwapPage(unittest.TestCase):
 
     def test_the_close_handler_ignores_a_late_event_and_the_demo_refuses_in_words(self):
         script = read("head-swap.js")
-        self.assertRegex(script, r"addEventListener\('close', \(\) => \{ if \(!\$\('confirm-dialog'\)\.open\) putBack\(\)")
+        self.assertRegex(
+            script,
+            r"addEventListener\('close', \(\) => \{ if \(!\$\('confirm-dialog'\)\.open\) putBack\(\)"
+        )
         demo = read("app-demo.js")
         self.assertIn("/api/printer/control/head-map", demo)
-        self.assertIn("Not in the online demo. The app changes which head prints which colour while your printer is idle.", demo)
+        self.assertIn(
+            "Not in the online demo. The app changes which head prints which colour while your "
+            "printer is idle.",
+            demo)
 
 
 if __name__ == "__main__":

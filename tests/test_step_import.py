@@ -17,7 +17,8 @@ import threading
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import app as dv_app        # noqa: E402
 import file_library         # noqa: E402
@@ -63,7 +64,10 @@ class StepImport(unittest.TestCase):
             fh.write(FAKE_ENGINE.format(python=sys.executable))
         os.chmod(self.engine, os.stat(self.engine).st_mode | stat.S_IEXEC)
         self.args_file = os.path.join(self.tmp, "args.json")
-        os.environ.update({"FAKE_STEP_MODE": "one", "FAKE_STEP_ARGS": self.args_file, slicer_bridge.ENV_PATH: self.engine})
+        os.environ.update({
+            "FAKE_STEP_MODE": "one", "FAKE_STEP_ARGS": self.args_file,
+            slicer_bridge.ENV_PATH: self.engine
+        })
         self.addCleanup(self._clean)
 
     def _clean(self):
@@ -118,7 +122,8 @@ class StepImport(unittest.TestCase):
 
     def test_no_engine_says_how_to_get_one(self):
         os.environ.pop(slicer_bridge.ENV_PATH, None)
-        with mock.patch.object(slicer_bridge, "slicer_path", lambda settings=None: ("", "settings")):
+        with mock.patch.object(slicer_bridge, "slicer_path", lambda settings=None:
+                               ("", "settings")):
             with self.assertRaises(step_import.StepError) as caught:
                 step_import.convert("part.step", b"ISO-10303-21;")
         self.assertIn("Engine button", str(caught.exception))
@@ -146,8 +151,13 @@ class StepRoute(StepImport):
     def post(self, name, data):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
         try:
-            conn.request("POST", "/api/slicer/step?name=" + name, body=data,
-                         headers={"Host": f"localhost:{self.port}", "Content-Type": "application/octet-stream"})
+            conn.request("POST",
+                         "/api/slicer/step?name=" + name,
+                         body=data,
+                         headers={
+                             "Host": f"localhost:{self.port}",
+                             "Content-Type": "application/octet-stream"
+                         })
             reply = conn.getresponse()
             return reply.status, json.loads(reply.read())
         finally:

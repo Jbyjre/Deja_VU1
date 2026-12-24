@@ -68,8 +68,9 @@ _PATTERNS = {
                                        r"/api/webhooks/\d{1,25}/[A-Za-z0-9_-]{1,100}$"),
                             "Paste the Discord webhook address, which starts "
                             "https://discord.com/api/webhooks/"),
-    "telegram_bot_token": (re.compile(r"^\d{3,15}:[A-Za-z0-9_-]{20,100}$"),
-                           "A Telegram bot token looks like 123456789:ABC-def... (from @BotFather)"),
+    "telegram_bot_token": (
+        re.compile(r"^\d{3,15}:[A-Za-z0-9_-]{20,100}$"),
+        "A Telegram bot token looks like 123456789:ABC-def... (from @BotFather)"),
     "telegram_chat_id": (re.compile(r"^(?:-?\d{1,20}|@[A-Za-z0-9_]{4,32})$"),
                          "A Telegram chat ID is a number (or @channelname)"),
 }
@@ -184,10 +185,12 @@ def _multipart(fields, file_field, filename, data, mime):
     boundary = "dejavu1-" + uuid.uuid4().hex
     out = []
     for name, value in fields:
-        out.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n'.encode("utf-8"))
+        out.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n'.encode(
+            "utf-8"))
         out.append(str(value).encode("utf-8") + b"\r\n")
-    out.append((f'--{boundary}\r\nContent-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'
-                f"Content-Type: {mime}\r\n\r\n").encode("utf-8"))
+    out.append((
+        f'--{boundary}\r\nContent-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'
+        f"Content-Type: {mime}\r\n\r\n").encode("utf-8"))
     out.append(data + b"\r\n" + f"--{boundary}--\r\n".encode("utf-8"))
     return b"".join(out), "; ".join(("multipart/form-data", "boundary=" + boundary))
 
@@ -214,22 +217,40 @@ def _send_now(message, settings=None, picture=None):
         url = f"https://ntfy.sh/{settings['ntfy_topic']}"
         if picture:
             # A file is sent as the PUT body; the words go in the Message header (ntfy docs, Attach local file).
-            results["ntfy"] = outbound.send(url, "ntfy.sh", raw=picture[0], method="PUT",
-                                            headers={"filename": filename, "content-type": picture[1],
-                                                     "message": _header_text(outbound.clip(message, 1000))})
+            results["ntfy"] = outbound.send(url,
+                                            "ntfy.sh",
+                                            raw=picture[0],
+                                            method="PUT",
+                                            headers={
+                                                "filename": filename, "content-type": picture[1],
+                                                "message": _header_text(outbound.clip(
+                                                    message, 1000))
+                                            })
         else:
-            results["ntfy"] = outbound.send(url, "ntfy.sh", raw=outbound.clip(message, NTFY_MAX_BYTES, "utf-8")
-                                            .encode("utf-8"), method="POST",
-                                            headers={"Content-Type": "text/plain; charset=utf-8"})
+            results["ntfy"] = outbound.send(
+                url,
+                "ntfy.sh",
+                raw=outbound.clip(message, NTFY_MAX_BYTES, "utf-8").encode("utf-8"),
+                method="POST",
+                headers={"Content-Type": "text/plain; charset=utf-8"},
+            )
 
     if settings.get("discord_webhook_url"):
         url = _discord_url(settings["discord_webhook_url"])
         if picture:
-            body, ctype = _multipart([("payload_json", json.dumps({"content": outbound.clip(message, DISCORD_MAX)}))],
-                                     "files[0]", filename, *picture)
-            results["discord"] = outbound.send(url, "Discord", raw=body, method="POST", headers={"Content-Type": ctype})
+            body, ctype = _multipart(
+                [("payload_json", json.dumps({"content": outbound.clip(message, DISCORD_MAX)}))],
+                "files[0]",
+                filename,
+                *picture,
+            )
+            results["discord"] = outbound.send(
+                url, "Discord", raw=body, method="POST", headers={"Content-Type": ctype}
+            )
         else:
-            results["discord"] = outbound.send(url, "Discord", payload={"content": outbound.clip(message, DISCORD_MAX)})
+            results["discord"] = outbound.send(
+                url, "Discord", payload={"content": outbound.clip(message, DISCORD_MAX)}
+            )
 
     if settings.get("telegram_bot_token") and settings.get("telegram_chat_id"):
         base = f"https://api.telegram.org/bot{settings['telegram_bot_token']}/"
@@ -237,14 +258,25 @@ def _send_now(message, settings=None, picture=None):
             body, ctype = _multipart([("chat_id", settings["telegram_chat_id"]),
                                       ("caption", outbound.clip(message, TELEGRAM_CAPTION_MAX))],
                                      "photo", filename, *picture)
-            r = outbound.send(base + "sendPhoto", "Telegram", raw=body, method="POST", headers={"Content-Type": ctype})
+            r = outbound.send(base + "sendPhoto",
+                              "Telegram",
+                              raw=body,
+                              method="POST",
+                              headers={"Content-Type": ctype})
         else:
-            r = outbound.send(base + "sendMessage", "Telegram", payload={"chat_id": settings["telegram_chat_id"],
-                                                                         "text": outbound.clip(message, TELEGRAM_MAX)})
+            r = outbound.send(base + "sendMessage",
+                              "Telegram",
+                              payload={
+                                  "chat_id": settings["telegram_chat_id"],
+                                  "text": outbound.clip(message, TELEGRAM_MAX)
+                              })
         # Telegram answers {"ok": false, "description": ...} when it says no.
         body = r.get("body")
         if r["ok"] and isinstance(body, dict) and body.get("ok") is False:
-            r = {"ok": False, "status": r["status"], "error": f"Telegram: {body.get('description', 'refused')}"}
+            r = {
+                "ok": False, "status": r["status"],
+                "error": f"Telegram: {body.get('description', 'refused')}"
+            }
         if not r["ok"]:
             # The bot token is part of the address; never echo it back.
             r["error"] = r["error"].replace(settings["telegram_bot_token"], "<token>")
@@ -275,7 +307,9 @@ def notify(message, priority="normal", settings=None, picture=None):
 
     with _queue_lock:
         queue = _get_queue()
-        queue.append({"message": message, "priority": priority, "queued_at": now.isoformat(timespec="seconds")})
+        queue.append({
+            "message": message, "priority": priority, "queued_at": now.isoformat(timespec="seconds")
+        })
         _save_queue(queue[-MAX_QUEUED:])      # a long quiet spell can't grow it without end
     return {"sent": False, "queued": True, "results": {}}
 

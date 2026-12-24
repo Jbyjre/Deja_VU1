@@ -10,7 +10,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import error_codes   # noqa: E402
@@ -19,8 +20,8 @@ import printer_problems   # noqa: E402
 import wiki_page   # noqa: E402
 from test_moonraker_client import WireTest, wait_for   # noqa: E402
 
-TABLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend", "reference",
-                     "u1_error_codes.json")
+TABLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend",
+                     "reference", "u1_error_codes.json")
 
 
 def runs_text(block):
@@ -35,7 +36,9 @@ class TestTheReferenceTable(unittest.TestCase):
 
     def test_it_says_where_it_came_from_and_when(self):
         source = self.data["source"]
-        self.assertEqual(source["url"], "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/u1_error_codes")
+        self.assertEqual(
+            source["url"],
+            "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/u1_error_codes")
         self.assertRegex(source["retrieved"], r"^\d{4}-\d{2}-\d{2}$")
 
     def test_every_code_is_well_formed_and_agrees_with_the_levels_and_modules(self):
@@ -72,7 +75,8 @@ class TestTheReferenceTable(unittest.TestCase):
         entry = self.data["codes"]["0002-0523-0000-0000"]
         self.assertEqual(entry["title"], "Filament Anomaly")
         self.assertTrue(entry["details"].startswith("Filament runout detected in Toolhead 1."))
-        self.assertEqual(self.data["codes"]["0003-0526-0000-0000"]["title"], "Heated Bed Temperature Exceeded")
+        self.assertEqual(self.data["codes"]["0003-0526-0000-0000"]["title"],
+                         "Heated Bed Temperature Exceeded")
 
 
 class TestReadingCodes(unittest.TestCase):
@@ -81,8 +85,10 @@ class TestReadingCodes(unittest.TestCase):
         self.assertIsNone(error_codes.parse("2-523-0-0"))
         self.assertIsNone(error_codes.parse(None))
         text = '!! {"coded": "0003-0523-0000-0006", "msg": "x"} then 0002-0523-0000-0000, 0002-0523-0000-0000 again'
-        self.assertEqual(error_codes.find_codes(text), ["0003-0523-0000-0006", "0002-0523-0000-0000"])
-        self.assertEqual(error_codes.find_codes("12340002-0523-0000-0000"), [])      # part of a longer number
+        self.assertEqual(error_codes.find_codes(text),
+                         ["0003-0523-0000-0006", "0002-0523-0000-0000"])
+        # part of a longer number
+        self.assertEqual(error_codes.find_codes("12340002-0523-0000-0000"), [])
         self.assertEqual(error_codes.find_codes(None), [])
 
     def test_the_printers_numbers_make_the_code_on_its_screen(self):
@@ -94,11 +100,13 @@ class TestReadingCodes(unittest.TestCase):
     def test_a_listed_code_is_explained_in_the_wikis_words_with_its_guide(self):
         got = error_codes.describe("0002-0523-0003-0038", "tangled")
         self.assertTrue(got["known"])
-        self.assertEqual((got["level_name"], got["effect"], got["module_name"]), ("Warning", "paused", "Toolhead"))
+        self.assertEqual((got["level_name"], got["effect"], got["module_name"]),
+                         ("Warning", "paused", "Toolhead"))
         self.assertEqual(got["title"], "Printing Anomaly")
         self.assertIn("tangled on the spool", got["details"])
         self.assertEqual(got["guide"]["slug"], "troubleshooting/printing_anomaly")
-        self.assertTrue(got["guide"]["url"].startswith("https://wiki.snapmaker.com/en/snapmaker_u1/"))
+        self.assertTrue(
+            got["guide"]["url"].startswith("https://wiki.snapmaker.com/en/snapmaker_u1/"))
         self.assertEqual(got["message"], "tangled")
         self.assertIn("retrieved", got["source"])
 
@@ -139,7 +147,8 @@ class TestReadingCodes(unittest.TestCase):
         self.assertTrue(all("0523-0001" in r["code"] for r in part["results"]))
         words = error_codes.search("filament runout")
         self.assertTrue(words["results"])
-        self.assertTrue(all("runout" in (r["title"] + r["details"]).lower() for r in words["results"]))
+        self.assertTrue(
+            all("runout" in (r["title"] + r["details"]).lower() for r in words["results"]))
         self.assertEqual(error_codes.search("  ")["results"], [])
         self.assertEqual(error_codes.search("zzzzqqqq")["total"], 0)
 
@@ -167,7 +176,8 @@ class TestBeyondTheTable(unittest.TestCase):
         table = error_codes._table()["codes"]
         for code, entry in data["codes"].items():
             self.assertNotIn(code, table, "the reference table already lists %s" % code)
-        entries = list(data["codes"].values()) + list(data["known_causes"].values()) + data["messages"]
+        entries = list(data["codes"].values()) + list(
+            data["known_causes"].values()) + data["messages"]
         for entry in entries:
             self.assertTrue(entry["source"], entry)
             self.assertRegex(entry["read"], r"^2026-\d\d-\d\d$")
@@ -189,12 +199,17 @@ class TestBeyondTheTable(unittest.TestCase):
         self.assertEqual(error_codes.search("0003-0529-0000-0014")["total"], 1)
 
     def test_firmware_messages_without_a_code(self):
-        self.assertEqual(error_codes.message_help("MCU 'mcu' shutdown: Timer too close")["id"], "timer-too-close")
-        self.assertEqual(error_codes.message_help("Move out of range: 300.000 1.000 0.200 [0.000]")["id"],
-                         "move-out-of-range")
-        self.assertEqual(error_codes.message_help("Heater extruder2 not heating at expected rate")["level"], 3)
-        self.assertEqual(error_codes.message_help("Must home axis first: 10.000 10.000 0.000 [0.000]")["id"],
-                         "must-home")
+        self.assertEqual(
+            error_codes.message_help("MCU 'mcu' shutdown: Timer too close")["id"],
+            "timer-too-close")
+        self.assertEqual(
+            error_codes.message_help("Move out of range: 300.000 1.000 0.200 [0.000]")["id"],
+            "move-out-of-range")
+        self.assertEqual(
+            error_codes.message_help("Heater extruder2 not heating at expected rate")["level"], 3)
+        self.assertEqual(
+            error_codes.message_help("Must home axis first: 10.000 10.000 0.000 [0.000]")["id"],
+            "must-home")
         self.assertIsNone(error_codes.message_help("Printing layer 3"))
         self.assertIsNone(error_codes.message_help(None))
 
@@ -239,14 +254,17 @@ class TestTheWikiPageReader(unittest.TestCase):
         note = next(b for b in self.blocks if b["t"] == "note")
         self.assertEqual((note["k"], wiki_page.plain(note["p"][0])), ("warning", "Careful now"))
         table = next(b for b in self.blocks if b["t"] == "table")
-        self.assertEqual([[wiki_page.plain(c) for c in row] for row in table["rows"]], [["A", "B"], ["1", "2"]])
+        self.assertEqual([[wiki_page.plain(c) for c in row] for row in table["rows"]],
+                         [["A", "B"], ["1", "2"]])
 
     def test_bold_and_a_video_link_with_its_start_time(self):
         para = next(b for b in self.blocks if b["t"] == "p" and "Turn it" in runs_text(b))
         self.assertTrue(any(r.get("b") and r["x"] == "off" for r in para["r"]))
         link = next(r for r in para["r"] if r.get("yt"))
         self.assertEqual((link["yt"], link["start"]), ("GgDL4Bqjk_Y", 65))
-        self.assertEqual(self.page["videos"], [{"id": "GgDL4Bqjk_Y", "title": "U1 Video Guide: Side Panels", "start": 65}])
+        self.assertEqual(
+            self.page["videos"],
+            [{"id": "GgDL4Bqjk_Y", "title": "U1 Video Guide: Side Panels", "start": 65}])
 
     def test_pictures_and_clips_only_from_the_wikis_own_host(self):
         media = [(b["t"], b["src"]) for b in self.blocks if b["t"] in ("img", "video")]
@@ -259,38 +277,52 @@ class TestTheWikiPageReader(unittest.TestCase):
         self.assertNotIn("u", run)
 
     def test_addresses(self):
-        self.assertEqual(wiki_page.youtube_in("https://youtu.be/agm4H0GITqE?t=615"), ("agm4H0GITqE", 615))
-        self.assertEqual(wiki_page.youtube_in("https://www.youtube.com/watch?v=agm4H0GITqE&t=1m5s"), ("agm4H0GITqE", 65))
-        self.assertEqual(wiki_page.youtube_in("https://www.youtube.com/embed/agm4H0GITqE?start=30"), ("agm4H0GITqE", 30))
-        self.assertEqual(wiki_page.youtube_in("https://www.youtube.com/watch?v=agm4H0GITqE"), ("agm4H0GITqE", 0))
-        for no in ("https://example.com/watch?v=agm4H0GITqE", "https://www.youtube.com/watch?v=short", "", None):
+        self.assertEqual(wiki_page.youtube_in("https://youtu.be/agm4H0GITqE?t=615"),
+                         ("agm4H0GITqE", 615))
+        self.assertEqual(wiki_page.youtube_in("https://www.youtube.com/watch?v=agm4H0GITqE&t=1m5s"),
+                         ("agm4H0GITqE", 65))
+        self.assertEqual(wiki_page.youtube_in("https://www.youtube.com/embed/agm4H0GITqE?start=30"),
+                         ("agm4H0GITqE", 30))
+        self.assertEqual(wiki_page.youtube_in("https://www.youtube.com/watch?v=agm4H0GITqE"),
+                         ("agm4H0GITqE", 0))
+        for no in ("https://example.com/watch?v=agm4H0GITqE",
+                   "https://www.youtube.com/watch?v=short", "", None):
             self.assertIsNone(wiki_page.youtube_in(no))
         self.assertIsNone(wiki_page.safe_link("http://example.com"))
         self.assertIsNone(wiki_page.safe_link("javascript:alert(1)"))
         self.assertIsNone(wiki_page.safe_link("https://user:pw@example.com/"))
-        self.assertEqual(wiki_page.safe_link("/en/snapmaker_u1/x"), "https://wiki.snapmaker.com/en/snapmaker_u1/x")
-        self.assertIsNone(wiki_page.media_source("https://wiki.snapmaker.com.evil.example/a.jpg", "image"))
+        self.assertEqual(wiki_page.safe_link("/en/snapmaker_u1/x"),
+                         "https://wiki.snapmaker.com/en/snapmaker_u1/x")
+        self.assertIsNone(
+            wiki_page.media_source("https://wiki.snapmaker.com.evil.example/a.jpg", "image"))
         self.assertIsNone(wiki_page.media_source("/u1/a.exe", "image"))
         self.assertIsNone(wiki_page.media_source("/u1/a.jpg", "video"))
 
     def test_odd_input_never_raises_and_the_size_is_capped(self):
-        for odd in (None, "", "<<<<>>>", "<template slot='contents'><p>unclosed", "<template slot='contents'></p></li></ul>"):
+        for odd in (None, "", "<<<<>>>", "<template slot='contents'><p>unclosed",
+                    "<template slot='contents'></p></li></ul>"):
             self.assertIsInstance(wiki_page.parse(odd)["blocks"], list)
-        many = "<template slot='contents'>" + "<p>x</p>" * (wiki_page.MAX_BLOCKS + 50) + "</template>"
+        many = (
+            "<template slot='contents'>" + "<p>x</p>" * (wiki_page.MAX_BLOCKS + 50) + "</template>"
+        )
         self.assertEqual(len(wiki_page.parse(many)["blocks"]), wiki_page.MAX_BLOCKS)
         long = wiki_page.parse("<template slot='contents'><p>" + "y" * 20000 + "</p></template>")
         self.assertLessEqual(len(runs_text(long["blocks"][0])), wiki_page.MAX_TEXT)
 
 
-FIRMWARE_PAUSE = {"id": 523, "index": 0, "code": 0, "level": 2, "message": "Filament runout detected"}
+FIRMWARE_PAUSE = {
+    "id": 523, "index": 0, "code": 0, "level": 2, "message": "Filament runout detected"
+}
 
 
 class TestOneShapeForProblems(unittest.TestCase):
     def test_the_prints_own_exception_counts_only_while_paused_or_stopped(self):
-        for state, expected in (("paused", 1), ("error", 1), ("printing", 0), ("ready", 0), ("complete", 0)):
+        for state, expected in (("paused", 1), ("error", 1), ("printing", 0), ("ready", 0),
+                                ("complete", 0)):
             got = printer_problems.collect(state, FIRMWARE_PAUSE)
             self.assertEqual(len(got), expected, state)
-        self.assertEqual(printer_problems.collect("paused", FIRMWARE_PAUSE)[0]["code"], "0002-0523-0000-0000")
+        self.assertEqual(
+            printer_problems.collect("paused", FIRMWARE_PAUSE)[0]["code"], "0002-0523-0000-0000")
 
     def test_problems_that_stay_show_in_any_state_worst_first_after_the_prints_own(self):
         standing = [{"id": 522, "index": 2, "code": 6, "level": 3, "message": "MCU"},
@@ -302,8 +334,9 @@ class TestOneShapeForProblems(unittest.TestCase):
 
     def test_a_code_written_in_a_message_counts_only_while_stopped_and_only_once(self):
         text = '{"coded": "0003-0523-0000-0006", "msg": "x"} 0003-0523-0000-0006'
-        self.assertEqual([p["code"] for p in printer_problems.collect("error", None, None, None, [text])],
-                         ["0003-0523-0000-0006"])
+        self.assertEqual(
+            [p["code"] for p in printer_problems.collect("error", None, None, None, [text])],
+            ["0003-0523-0000-0006"])
         self.assertEqual(printer_problems.collect("printing", None, None, None, [text]), [])
 
     def test_a_notification_supplies_the_time_it_was_raised(self):
@@ -318,18 +351,25 @@ class TestOneShapeForProblems(unittest.TestCase):
 
     def test_public_adds_the_wikis_words_and_never_raises(self):
         shown = printer_problems.public(printer_problems.collect("paused", FIRMWARE_PAUSE)[0])
-        self.assertEqual((shown["title"], shown["effect"], shown["origin"]), ("Filament Anomaly", "paused", "print"))
+        self.assertEqual((shown["title"], shown["effect"], shown["origin"]),
+                         ("Filament Anomaly", "paused", "print"))
         self.assertNotIn("source", shown)
         self.assertEqual(printer_problems.words(shown), "Filament Anomaly (0002-0523-0000-0000)")
-        unlisted = printer_problems.public({"code": "0003-0999-0000-0001", "level": 3, "source": "print"})
+        unlisted = printer_problems.public({
+            "code": "0003-0999-0000-0001", "level": 3, "source": "print"
+        })
         self.assertEqual(printer_problems.words(unlisted), "Printer error 0003-0999-0000-0001")
 
     def test_the_state_the_dashboard_gets(self):
-        ctx = {"printer_id": "p", "name": "P", "extruders": {"T0": "extruder"}, "chamber": None, "job": {}, "extras": {},
-               "klippy_state": None, "klippy_message": None, "machine": None}
+        ctx = {
+            "printer_id": "p", "name": "P", "extruders": {"T0": "extruder"}, "chamber": None,
+            "job": {}, "extras": {}, "klippy_state": None, "klippy_message": None, "machine": None
+        }
 
         def state(ps, extra=None):
-            status = {"webhooks": {"state": "ready"}, "print_stats": dict({"filename": "a.gcode"}, **ps)}
+            status = {
+                "webhooks": {"state": "ready"}, "print_stats": dict({"filename": "a.gcode"}, **ps)
+            }
             status.update(extra or {})
             return part2.translate_state(status, ctx)
 
@@ -341,8 +381,11 @@ class TestOneShapeForProblems(unittest.TestCase):
         self.assertNotIn("problem", plain)
         said = state({"state": "paused", "message": "Toolhead lost", "exception": {}})
         self.assertEqual(said["state_message"], "Paused: Toolhead lost")
-        stopped = state({"state": "error", "message": "", "exception": dict(FIRMWARE_PAUSE, level=3, code=6)})
-        self.assertEqual(stopped["state_message"], "Nozzle Temperature Anomaly (0003-0523-0000-0006)")
+        stopped = state({
+            "state": "error", "message": "", "exception": dict(FIRMWARE_PAUSE, level=3, code=6)
+        })
+        self.assertEqual(stopped["state_message"],
+                         "Nozzle Temperature Anomaly (0003-0523-0000-0006)")
         stale = state({"state": "printing", "exception": FIRMWARE_PAUSE})
         self.assertNotIn("problem", stale)
         standing = state({"state": "printing"}, {"exception_manager": {"exceptions": [
@@ -362,7 +405,9 @@ class TestFromAStandInPrinter(WireTest):
         self.fake.raise_exception(2, 523, 0, 0, "Filament runout detected in Toolhead 1")
         # The printer sets the paused state first and sends the notification that carries the time just after, so
         # the time can be a tick behind the problem itself.
-        self.assertTrue(self.stateful(lambda s: s["state"] == "paused" and (s.get("problem") or {}).get("raised_at")))
+        self.assertTrue(
+            self.stateful(lambda s: s["state"] == "paused" and
+                          (s.get("problem") or {}).get("raised_at")))
         state = self.printer.snapshot()
         self.assertEqual(state["problem"]["code"], "0002-0523-0000-0000")
         self.assertEqual(state["problem"]["effect"], "paused")
@@ -377,7 +422,8 @@ class TestFromAStandInPrinter(WireTest):
         self.wait_connected()
         self.fake.begin_print("a.gcode")
         self.assertTrue(self.stateful(lambda s: s["state"] == "printing"))
-        self.fake.raise_exception(3, 523, 0, 6, "The G-code file may have set a toolhead unrecognized by printer")
+        self.fake.raise_exception(
+            3, 523, 0, 6, "The G-code file may have set a toolhead unrecognized by printer")
         self.assertTrue(self.stateful(lambda s: s["state"] == "error" and s.get("problem")))
         self.assertEqual(self.printer.snapshot()["problem"]["code"], "0003-0523-0000-0006")
 
@@ -392,7 +438,8 @@ class TestFromAStandInPrinter(WireTest):
     def test_an_error_reply_carrying_a_code_is_kept_and_a_plain_reply_is_not(self):
         self.wait_connected()
         self.fake.notify("notify_gcode_response", ["ok T:21.0 /0.0"])
-        self.fake.notify("notify_gcode_response", ['!! {"coded": "0003-0529-0000-0000", "msg": "missing parameter"}'])
+        self.fake.notify("notify_gcode_response",
+                         ['!! {"coded": "0003-0529-0000-0000", "msg": "missing parameter"}'])
         self.assertTrue(wait_for(lambda: any(m.get("code") for m in self.printer.messages)))
         kept = list(self.printer.messages)
         self.assertEqual(len(kept), 1)
@@ -403,8 +450,10 @@ class TestFromAStandInPrinter(WireTest):
 class TestStandingProblemsAcrossAConnection(WireTest):
     def test_a_problem_only_moonrakers_own_list_holds_is_found_on_connect(self):
         self.printer.stop()
-        self.fake.system_exceptions = [{"id": 522, "index": 2, "code": 6, "level": 3, "message": "Toolhead 3 MCU connection failed",
-                                        "timestamp": 1_780_000_000.0}]
+        self.fake.system_exceptions = [{
+            "id": 522, "index": 2, "code": 6, "level": 3,
+            "message": "Toolhead 3 MCU connection failed", "timestamp": 1_780_000_000.0
+        }]
         again = self.connect()
         self.wait_connected(again)
         self.assertTrue(wait_for(lambda: again.snapshot().get("problem")))
@@ -415,7 +464,8 @@ class TestStandingProblemsAcrossAConnection(WireTest):
         self.fake.raise_exception(3, 522, 2, 6, "Toolhead 3 MCU connection failed", oneshot=False)
         self.assertTrue(wait_for(lambda: self.printer.snapshot().get("problem")))
         with self.fake.lock:
-            self.fake.status["exception_manager"]["exceptions"] = []            # cleared with nobody listening
+            # cleared with nobody listening
+            self.fake.status["exception_manager"]["exceptions"] = []
         self.fake.drop_websockets()
         self.assertTrue(wait_for(lambda: not self.printer.snapshot().get("problem"), 8.0))
 

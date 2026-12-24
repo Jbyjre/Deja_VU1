@@ -9,7 +9,8 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import day_plan         # noqa: E402
@@ -20,14 +21,17 @@ import modules          # noqa: E402
 import print_queue      # noqa: E402
 from test_api import APITestCase   # noqa: E402
 
-NIGHT = datetime(2026, 12, 16, 3, 0, tzinfo=timezone.utc)      # 22:00 in a browser five hours behind UTC
+# 22:00 in a browser five hours behind UTC
+NIGHT = datetime(2026, 12, 16, 3, 0, tzinfo=timezone.utc)
 EAST_COAST = -300
 
 
 def two_hour_file_with_a_change_halfway():
     lines = ["; estimated printing time (normal mode) = 2h 0m 0s", "G28", "G90", "M83"]
     for layer in range(20):
-        lines += [";LAYER_CHANGE", f";Z:{0.2 * (layer + 1):.2f}", f"G1 Z{0.2 * (layer + 1):.2f} F600"]
+        lines += [
+            ";LAYER_CHANGE", f";Z:{0.2 * (layer + 1):.2f}", f"G1 Z{0.2 * (layer + 1):.2f} F600"
+        ]
         if layer == 10:
             lines.append("M600")
         lines += [f"G1 X{10 + k * 5} Y{10 + (k % 2) * 50} E1 F1200" for k in range(10)]
@@ -86,7 +90,8 @@ class DayPlanCase(_Setup):
         self.assertEqual((plan["stops"], plan["total_s"], plan["unknown_stops"]), (1, 7200, 0))
         now, best = plan["options"]
         self.assertEqual((now["kind"], now["start"]["clock"], now["away"]), ("now", "22:00", 1))
-        self.assertTrue(now["moments"][0]["around"])         # 22:59 is still in the default 8:00 to 23:00
+        # 22:59 is still in the default 8:00 to 23:00
+        self.assertTrue(now["moments"][0]["around"])
         self.assertEqual(now["moments"][0]["what"], "a filament change")
         self.assertTrue(now["moments"][-1]["end"])
         self.assertEqual((best["kind"], best["away"]), ("best", 0))
@@ -108,7 +113,8 @@ class DayPlanCase(_Setup):
         mock_moonraker.start_print("3dbenchy_pla.gcode")
         plan = day_plan.plan("change_half.gcode", now_utc=NIGHT, offset_min=EAST_COAST)
         self.assertIn("busy_until", plan)
-        self.assertGreaterEqual(plan["options"][0]["start"]["epoch"], plan["busy_until"]["epoch"] - 300)
+        self.assertGreaterEqual(plan["options"][0]["start"]["epoch"],
+                                plan["busy_until"]["epoch"] - 300)
 
     def test_a_file_without_a_length_gives_a_reason_and_no_clock(self):
         with mock.patch.object(day_plan, "_file_facts", return_value=(None, [], "no length")):
@@ -128,7 +134,8 @@ class PlannedStartCase(_Setup):
         print_queue.add("3dbenchy_pla.gcode")
         result = print_queue.start_next()
         self.assertEqual(result["started"]["filename"], "3dbenchy_pla.gcode")
-        self.assertEqual(print_queue.start_due(), [])            # the printer is busy, and the time hasn't come
+        # the printer is busy, and the time hasn't come
+        self.assertEqual(print_queue.start_due(), [])
 
     def test_it_starts_by_itself_at_the_time_with_the_print_anyway_choice(self):
         at = time.time() + 60
@@ -147,10 +154,12 @@ class PlannedStartCase(_Setup):
         with mock.patch("print_queue.datetime") as clock:
             clock.now.return_value = later
             clock.fromisoformat = datetime.fromisoformat
-            print_queue.on_print_finished(mock_moonraker.selected_printer_id(), "3dbenchy_pla.gcode")
+            print_queue.on_print_finished(mock_moonraker.selected_printer_id(),
+                                          "3dbenchy_pla.gcode")
         mock_moonraker.cancel_print()
         print_queue.start_due(now=at + 1)
-        self.assertNotEqual(mock_moonraker.get_printer_state().get("current_file"), "change_half.gcode")
+        self.assertNotEqual(mock_moonraker.get_printer_state().get("current_file"),
+                            "change_half.gcode")
         item = print_queue.get()["items"][0]
         self.assertIn(item["status"], ("queued", "held"))
 
@@ -192,7 +201,8 @@ class DayPlanRouteCase(APITestCase):
         status, body = self.get("/api/day-plan?file=3dbenchy_pla.gcode&tz=-300&demo=1")
         self.assertEqual(status, 200)
         self.assertIn("hours", body)
-        with mock.patch.object(day_plan, "_PATH", os.path.join(tempfile.mkdtemp(), "day_plan.json")):
+        with mock.patch.object(day_plan, "_PATH", os.path.join(tempfile.mkdtemp(),
+                                                               "day_plan.json")):
             status, body = self.post("/api/day-plan/hours", {"from": 9, "to": 21})
             self.assertEqual((status, body["from"], body["to"]), (200, 9, 21))
             status, body = self.post("/api/day-plan/hours", {"from": 9, "to": 9})

@@ -8,7 +8,8 @@ import sys
 import time
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import mock_moonraker      # noqa: E402
@@ -67,16 +68,23 @@ class TestKindsOfExtrusion(unittest.TestCase):
         self.assertEqual(len(entry["support"]), 3)
         self.assertEqual(len(entry["tower"]), 3)
         self.assertEqual(len(entry["support_t"]), 3)
-        self.assertEqual(p["kinds"], {"wall": p["kinds"]["wall"], "support": p["kinds"]["support"], "tower": p["kinds"]["tower"]})
+        self.assertEqual(p["kinds"], {
+            "wall": p["kinds"]["wall"], "support": p["kinds"]["support"],
+            "tower": p["kinds"]["tower"]
+        })
         self.assertEqual(entry["fill"], [])
         self.assertFalse(p["simplified"])
 
     def test_each_slicers_names_are_recognised(self):
-        for names in ({"support": "Support material", "tower": "Wipe tower", "wall": "External perimeter"},
-                      {"support": "Support interface", "tower": "Prime tower", "wall": "Outer wall"},
-                      {"support": "SUPPORT", "tower": "PRIME-TOWER", "wall": "WALL-OUTER"}):
+        for names in (
+            {"support": "Support material", "tower": "Wipe tower", "wall": "External perimeter"},
+            {"support": "Support interface", "tower": "Prime tower", "wall": "Outer wall"},
+            {"support": "SUPPORT", "tower": "PRIME-TOWER", "wall": "WALL-OUTER"},
+        ):
             entry = print_preview.build(self.three_layers(**names))["tools"]["T0"]
-            self.assertEqual([len(entry["walls"]), len(entry["support"]), len(entry["tower"])], [3, 3, 3], names)
+            self.assertEqual(
+                [len(entry["walls"]), len(entry["support"]), len(entry["tower"])], [3, 3, 3], names
+            )
 
     def test_a_support_sits_at_its_own_place_and_height(self):
         p = print_preview.build(self.three_layers())
@@ -88,7 +96,10 @@ class TestKindsOfExtrusion(unittest.TestCase):
         self.assertAlmostEqual(p["layers"][path[0]]["z"], 0.2, places=3)
 
     def test_a_file_without_tags_keeps_every_move_as_a_wall(self):
-        lines = ["G90", "M82", "G92 E0", "G1 Z0.2 F600", "G1 X10 Y10 F6000", "G1 X30 Y10 E1 F1800", "G1 X30 Y30 E2"]
+        lines = [
+            "G90", "M82", "G92 E0", "G1 Z0.2 F600", "G1 X10 Y10 F6000", "G1 X30 Y10 E1 F1800",
+            "G1 X30 Y30 E2"
+        ]
         p = print_preview.build("\n".join(lines) + "\n")
         self.assertFalse(p["tagged"])
         self.assertEqual(len(p["tools"]["T0"]["walls"]), 1)
@@ -97,7 +108,8 @@ class TestKindsOfExtrusion(unittest.TestCase):
     def test_a_kind_over_its_budget_is_thinned_then_left_out_and_the_reply_says_so(self):
         old = print_preview.MAX_SUPPORT_POINTS
         try:
-            print_preview.MAX_SUPPORT_POINTS = 5            # three layers of four corners each cannot fit
+            # three layers of four corners each cannot fit
+            print_preview.MAX_SUPPORT_POINTS = 5
             p = print_preview.build(self.three_layers())
         finally:
             print_preview.MAX_SUPPORT_POINTS = old
@@ -144,8 +156,10 @@ class TestBuild(unittest.TestCase):
 
     def test_the_timeline_says_when_the_nozzle_lays_plastic(self):
         # A wall (10 mm at 60 mm/s: 1/6 s), a travel of 10 mm, then a second wall: two stretches of extrusion.
-        text = "\n".join(["G90", "M83", "T0", "G1 Z0.2 F600", ";TYPE:Outer wall", "G1 X10 Y10 F3600",
-                          "G1 X20 Y10 E1", "G1 X30 Y10", "G1 X40 Y10 E1", ""])
+        text = "\n".join([
+            "G90", "M83", "T0", "G1 Z0.2 F600", ";TYPE:Outer wall", "G1 X10 Y10 F3600",
+            "G1 X20 Y10 E1", "G1 X30 Y10", "G1 X40 Y10 E1", ""
+        ])
         runs = print_preview.build(text)["timeline"]["extrusion"]
         self.assertEqual(len(runs), 4)
         gap1, run1, gap2, run2 = runs
@@ -155,17 +169,22 @@ class TestBuild(unittest.TestCase):
         self.assertGreaterEqual(gap1, 0)
 
     def test_extrusion_of_every_feature_counts_not_only_the_drawn_walls(self):
-        text = "\n".join(["G90", "M83", "G1 Z0.2", ";TYPE:Outer wall", "G1 X10 Y10 F3600", "G1 X20 Y10 E1",
-                          ";TYPE:Sparse infill", "G1 X30 Y10 E1", ""])
+        text = "\n".join([
+            "G90", "M83", "G1 Z0.2", ";TYPE:Outer wall", "G1 X10 Y10 F3600", "G1 X20 Y10 E1",
+            ";TYPE:Sparse infill", "G1 X30 Y10 E1", ""
+        ])
         walls = print_preview.build(text)
         self.assertEqual(len(walls["tools"]["T0"]["walls"]), 1)        # the infill isn't drawn...
         self.assertEqual(walls["tools"]["T0"]["fill"], [])
-        self.assertAlmostEqual(walls["timeline"]["extrusion"][1], 333, delta=3)   # ...but it is extruding: joined
+        # ...but it is extruding: joined
+        self.assertAlmostEqual(walls["timeline"]["extrusion"][1], 333, delta=3)
 
     def test_a_very_long_print_keeps_the_extrusion_list_small(self):
         lines = ["G90", "M83", "G1 Z0.2", ";TYPE:Outer wall", "G1 X0 Y0 F6000"]
         for i in range(print_preview.MAX_EXTRUSION_RUNS + 500):
-            lines += [f"G1 X{(i % 2) * 10 + 5} Y0 E1", f"G1 X{(i % 2) * 10 + 5} Y{(i + 1) * 0.001:.3f}"]
+            lines += [
+                f"G1 X{(i % 2) * 10 + 5} Y0 E1", f"G1 X{(i % 2) * 10 + 5} Y{(i + 1) * 0.001:.3f}"
+            ]
         runs = print_preview.build("\n".join(lines))["timeline"]["extrusion"]
         self.assertLessEqual(len(runs) // 2, print_preview.MAX_EXTRUSION_RUNS)
 
@@ -182,11 +201,10 @@ class TestBuild(unittest.TestCase):
 
     def test_only_outer_walls_and_surfaces_of_a_tagged_file(self):
         text = "\n".join([
-            "G90", "M83", "T0", "G1 Z0.2", ";TYPE:Outer wall", "G1 X10 Y10", "G1 X20 Y10 E1", "G1 X20 Y20 E1",
-            ";TYPE:Inner wall", "G1 X21 Y21", "G1 X30 Y21 E1",
-            ";TYPE:Sparse infill", "G1 X40 Y40 E1",
-            ";TYPE:Top surface", "G1 X50 Y50", "G1 X60 Y50 E1",
-            "G1 X70 Y70",                                   # a travel: never drawn
+            "G90", "M83", "T0", "G1 Z0.2", ";TYPE:Outer wall", "G1 X10 Y10", "G1 X20 Y10 E1",
+            "G1 X20 Y20 E1", ";TYPE:Inner wall", "G1 X21 Y21", "G1 X30 Y21 E1",
+            ";TYPE:Sparse infill", "G1 X40 Y40 E1", ";TYPE:Top surface", "G1 X50 Y50",
+            "G1 X60 Y50 E1", "G1 X70 Y70",  # a travel: never drawn
         ])
         p = print_preview.build(text)
         walls, fill = p["tools"]["T0"]["walls"], p["tools"]["T0"]["fill"]
@@ -194,19 +212,28 @@ class TestBuild(unittest.TestCase):
         self.assertEqual([decode(f) for f in fill], [[(50, 50), (60, 50)]])
 
     def test_an_untagged_file_keeps_every_extruding_move(self):
-        text = "\n".join(["G90", "M82", "G92 E0", "G1 Z0.3", "G1 X0 Y0", "G1 X10 Y0 E1", "G1 X10 Y10 E2",
-                          "G1 X10 Y20 E2",                 # no new plastic: a travel
-                          "T1", "G1 X30 Y20 E3", "G91", "G1 Z0.2", "G90", "G1 X40 Y20 E4"])
+        text = "\n".join([
+            "G90", "M82", "G92 E0", "G1 Z0.3", "G1 X0 Y0", "G1 X10 Y0 E1", "G1 X10 Y10 E2",
+            "G1 X10 Y20 E2",  # no new plastic: a travel
+            "T1", "G1 X30 Y20 E3", "G91", "G1 Z0.2", "G90", "G1 X40 Y20 E4"
+        ])
         p = print_preview.build(text)
         self.assertFalse(p["tagged"])
-        self.assertEqual([decode(w) for w in p["tools"]["T0"]["walls"]], [[(0, 0), (10, 0), (10, 10)]])
+        self.assertEqual(
+            [decode(w) for w in p["tools"]["T0"]["walls"]], [[(0, 0), (10, 0), (10, 10)]]
+        )
         t1 = p["tools"]["T1"]["walls"]
         self.assertEqual([round(l["z"], 2) for l in p["layers"]], [0.3, 0.5])
-        self.assertEqual([(w[0], decode(w)) for w in t1], [(0, [(10, 20), (30, 20)]), (1, [(30, 20), (40, 20)])])
+        self.assertEqual(
+            [(w[0], decode(w)) for w in t1], [(0, [(10, 20), (30, 20)]), (1, [(30, 20), (40, 20)])]
+        )
 
     def test_a_skipped_object_is_named(self):
-        text = "\n".join(["M83", "EXCLUDE_OBJECT_DEFINE NAME=a_part", "G1 Z0.2", "EXCLUDE_OBJECT_START NAME=a_part",
-                          "G1 X1 Y1", "G1 X5 Y1 E1", "EXCLUDE_OBJECT_END NAME=a_part", "G1 X9 Y9 E1"])
+        text = "\n".join([
+            "M83", "EXCLUDE_OBJECT_DEFINE NAME=a_part", "G1 Z0.2",
+            "EXCLUDE_OBJECT_START NAME=a_part", "G1 X1 Y1", "G1 X5 Y1 E1",
+            "EXCLUDE_OBJECT_END NAME=a_part", "G1 X9 Y9 E1"
+        ])
         p = print_preview.build(text)
         self.assertEqual(p["objects"], ["A_PART"])
         self.assertEqual([w[1] for w in p["tools"]["T0"]["walls"]], [0, -1])
@@ -226,10 +253,12 @@ class TestCurrentPrint(unittest.TestCase):
 
     def test_an_idle_printer_has_nothing_to_draw(self):
         with mock_moonraker.use_printer("u1-garage"):
-            self.assertEqual(print_preview.for_current(), {"file": None, "reason": "Nothing is printing"})
+            self.assertEqual(print_preview.for_current(),
+                             {"file": None, "reason": "Nothing is printing"})
 
     def test_a_file_nobody_holds_says_so(self):
-        mock_moonraker.start_in_trouble()          # there the second printer runs a file the library doesn't have
+        # there the second printer runs a file the library doesn't have
+        mock_moonraker.start_in_trouble()
         self.addCleanup(mock_moonraker.start_in_trouble, False)
         with mock_moonraker.use_printer("u1-studio"):
             p = print_preview.for_current()

@@ -79,9 +79,10 @@ class TestJobCoverage(unittest.TestCase):
         inventory = filament_inventory.get_inventory()
         target = inventory[0]
         filament_inventory.update_grams(target["id"], 0)
-        required = [
-            {"toolhead": "T0", "expected_color_name": target["color_name"], "expected_material": target["material"]},
-        ]
+        required = [{
+            "toolhead": "T0", "expected_color_name": target["color_name"],
+            "expected_material": target["material"]
+        }, ]
         result = filament_inventory.check_job_requirements(required)
         self.assertFalse(result["all_covered"])
 
@@ -165,8 +166,10 @@ class TestUnknownWeights(unittest.TestCase):
 
     def test_estimate_for_job_says_unknown_instead_of_short(self):
         filament_inventory.add_spool("PLA", "Red", "#ff0000", None)
-        rows = filament_inventory.estimate_for_job(
-            [{"toolhead": "T0", "expected_material": "PLA", "expected_color_hex": "#ff0000", "grams": 20}])
+        rows = filament_inventory.estimate_for_job([{
+            "toolhead": "T0", "expected_material": "PLA", "expected_color_hex": "#ff0000",
+            "grams": 20
+        }])
         self.assertEqual(rows[0]["status"], "unknown_weight")
         self.assertIsNone(rows[0]["grams_remaining"])
         self.assertIsNone(rows[0]["grams_after"])
@@ -231,8 +234,10 @@ class TestRollFixedAtPrintStart(unittest.TestCase):
         self.pid = "u1-workshop"
 
     def assign(self, spool):
-        heads = [{"toolhead": f"T{i}", "color_hex": "#ff0000", "material": "PLA", "nozzle": .4, "height": .2,
-                  "spool_id": spool["id"] if i == 0 else ""} for i in range(4)]
+        heads = [{
+            "toolhead": f"T{i}", "color_hex": "#ff0000", "material": "PLA", "nozzle": .4,
+            "height": .2, "spool_id": spool["id"] if i == 0 else ""
+        } for i in range(4)]
         with mock_moonraker.use_printer(self.pid):
             return self.tool_setup.save({"heads": heads})
 
@@ -245,8 +250,10 @@ class TestRollFixedAtPrintStart(unittest.TestCase):
 
     def test_a_roll_assigned_mid_print_is_not_charged(self):
         self.assign(self.a)
-        filament_inventory.record_print_start(self.pid, {"current_file": "benchy.gcode", "extruder_map": {}})
-        saved = self.assign(self.b)                      # someone picks the other roll before the end
+        filament_inventory.record_print_start(self.pid,
+                                              {"current_file": "benchy.gcode", "extruder_map": {}})
+        # someone picks the other roll before the end
+        saved = self.assign(self.b)
         self.assertEqual(saved["mid_print_changes"][0]["to"], self.b["id"])
         result = filament_inventory.deduct_after_print(self.job(), printer_id=self.pid)
         self.assertEqual(result["spool_id"], self.a["id"])
@@ -270,11 +277,14 @@ class TestRollFixedAtPrintStart(unittest.TestCase):
             filament_inventory.move_charge("nope", self.a["id"])
 
     def test_the_start_record_follows_the_printers_filament_mapping(self):
-        heads = [{"toolhead": f"T{i}", "color_hex": "#ff0000", "material": "PLA", "nozzle": .4, "height": .2,
-                  "spool_id": self.b["id"] if i == 2 else ""} for i in range(4)]
+        heads = [{
+            "toolhead": f"T{i}", "color_hex": "#ff0000", "material": "PLA", "nozzle": .4,
+            "height": .2, "spool_id": self.b["id"] if i == 2 else ""
+        } for i in range(4)]
         with mock_moonraker.use_printer(self.pid):
             self.tool_setup.save({"heads": heads})
-        filament_inventory.record_print_start(self.pid, {"current_file": "x.gcode", "extruder_map": {"T0": "T2"}})
+        filament_inventory.record_print_start(
+            self.pid, {"current_file": "x.gcode", "extruder_map": {"T0": "T2"}})
         result = filament_inventory.deduct_after_print(self.job(), printer_id=self.pid)
         self.assertEqual((result["spool_id"], result["basis"]), (self.b["id"], "assigned at start"))
 
@@ -304,12 +314,15 @@ class TestRollFixedAtPrintStart(unittest.TestCase):
         live_feed.reset()
         self.addCleanup(live_feed.reset)
         live_feed._prev_state[self.pid] = "ready"
-        with umock.patch.object(live_feed.mock_moonraker, "is_connected", return_value=True), \
-             umock.patch.object(modules, "is_enabled", side_effect=lambda m: m == "filament_inventory"), \
-             umock.patch.object(live_feed, "publish_event"):
+        with umock.patch.object(
+            live_feed.mock_moonraker, "is_connected", return_value=True
+        ), umock.patch.object(
+            modules, "is_enabled", side_effect=lambda m: m == "filament_inventory"
+        ), umock.patch.object(live_feed, "publish_event"):
             self.assign(self.a)
             live_feed._detect(self.pid, {"state": "printing", "current_file": "x.gcode"})
-        self.assertEqual(filament_inventory.print_start_record(self.pid)["heads"]["T0"], self.a["id"])
+        self.assertEqual(
+            filament_inventory.print_start_record(self.pid)["heads"]["T0"], self.a["id"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -32,7 +32,8 @@ _PATH = os.path.join(_DATA_DIR, "access_log.json")
 MAX_ENTRIES = 200
 REPEAT_SECONDS = 60
 # Posts a page or a sensor sends all the time. They are not "commands" in the sense this list is for.
-QUIET = ("/api/tester/events", "/api/colorcheck/readings", "/api/benchtest/reading", "/api/pairing/status", "/api/live", "/api/app/alive")
+QUIET = ("/api/tester/events", "/api/colorcheck/readings", "/api/benchtest/reading",
+         "/api/pairing/status", "/api/live", "/api/app/alive")
 _lock = threading.Lock()
 
 KINDS = ("command", "refused")
@@ -41,7 +42,8 @@ REASONS = {
     "this_computer_only": "Only this computer is allowed",
     "other_site": "Came from another website",
     "wrong_name": "Used a name this dashboard does not answer to",
-    "settings_command": "Sent a command that changes the printer's settings (only this computer may)",
+    "settings_command": "Sent a command that changes the printer's settings (only this computer "
+                        "may)",
     "too_fast": "Sent commands faster than the limit",
 }
 
@@ -57,14 +59,19 @@ def note(kind, route, status, address=None, device=None, agent=None, reason=None
         return
     try:
         now = datetime.now()
-        line = {"at": now.isoformat(timespec="seconds"), "kind": kind, "route": str(route or "")[:120].split("?")[0],
-                "status": int(status or 0), "address": str(address or "")[:64] or None,
-                "device": str(device or "")[:40] or None, "agent": str(agent or "")[:60] or None,
-                "reason": reason if reason in REASONS else None, "count": 1}
+        line = {
+            "at": now.isoformat(timespec="seconds"), "kind": kind,
+            "route": str(route or "")[:120].split("?")[0], "status": int(status or 0),
+            "address": str(address or "")[:64] or None, "device": str(device or "")[:40] or None,
+            "agent": str(agent or "")[:60] or None, "reason": reason if reason in REASONS else None,
+            "count": 1
+        }
         with _lock:
             entries = _entries()
             last = entries[-1] if entries else None
-            same = last and all(last.get(k) == line[k] for k in ("kind", "route", "status", "address", "device", "reason"))
+            same = (last and all(
+                last.get(k) == line[k]
+                for k in ("kind", "route", "status", "address", "device", "reason")))
             if same:
                 try:
                     age = (now - datetime.fromisoformat(last["at"])).total_seconds()

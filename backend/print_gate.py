@@ -85,7 +85,8 @@ def _filament_match(required, state):
             blocking.append(f"{where} has no filament loaded or is reporting an error")
         elif dock.get("filament_loaded") is None:
             row["status"] = "unknown"
-            warnings.append(f"The printer doesn't report what's loaded on {where} - check it by eye")
+            warnings.append(
+                f"The printer doesn't report what's loaded on {where} - check it by eye")
         else:
             row["loaded_hex"] = dock.get("filament_color_hex")
             row["loaded_name"] = dock.get("filament_color_name")
@@ -93,28 +94,37 @@ def _filament_match(required, state):
                 verdict = color_check.compare(req["expected_color_hex"], dock["filament_color_hex"])
                 row["status"] = verdict["verdict"]
                 if verdict["verdict"] == "mismatch":
-                    blocking.append(f"{where} has {dock.get('filament_color_name') or dock['filament_color_hex']} "
-                                    f"loaded, but the file was sliced for {req['expected_color_hex']}")
+                    blocking.append(
+                        f"{where} has "
+                        f"{dock.get('filament_color_name') or dock['filament_color_hex']} loaded, "
+                        f"but the file was sliced for {req['expected_color_hex']}")
                 elif verdict["verdict"] == "close":
-                    warnings.append(f"{where}'s colour is a close call against the file - worth a glance")
+                    warnings.append(
+                        f"{where}'s colour is a close call against the file - worth a glance")
             elif req.get("expected_color_hex"):
                 row["status"] = "unknown_colour"
-                warnings.append(f"{where} has filament loaded, but the printer doesn't know its colour "
-                                "(no RFID tag, and none set on its screen) - check it by eye")
+                warnings.append(
+                    f"{where} has filament loaded, but the printer doesn't know its colour "
+                    "(no RFID tag, and none set on its screen) - check it by eye")
             else:
                 row["status"] = "no_colour_in_file"
             actual_material = dock.get("filament_material")
-            if req.get("expected_material") and actual_material and req["expected_material"].upper() != actual_material.upper():
+            if (req.get("expected_material") and actual_material
+                    and req["expected_material"].upper() != actual_material.upper()):
                 row["material_mismatch"] = True
                 row["loaded_material"] = actual_material
-                blocking.append(f"{where} has {actual_material} loaded, but the file needs {req['expected_material']}")
+                blocking.append(
+                    f"{where} has {actual_material} loaded, but the file needs "
+                    f"{req['expected_material']}"
+                )
         if dock is not None:
             # What the colour sensor reads, kept apart from the file's colour and the printer's report.
             # Advice only: a warning asks for a look, nothing here blocks a start.
             seen = color_check.evidence(head, state, req.get("expected_color_hex"))
             if seen:
                 row["measured"] = seen
-                note = color_check.advice(where, req.get("expected_color_hex"), row.get("loaded_hex"), seen)
+                note = color_check.advice(where, req.get("expected_color_hex"),
+                                          row.get("loaded_hex"), seen)
                 if note:
                     seen["advice"] = {"level": note[0], "text": note[1]}
                     if note[0] == "warn":
@@ -137,7 +147,10 @@ def _bond_notes(rows, state):
             material = (state["toolheads"].get(head) or {}).get("filament_material")
         if material:
             materials.append(material)
-    return {"notes": material_bond.notes(materials), "bonding": material_bond.check(materials), "materials": materials}
+    return {
+        "notes": material_bond.notes(materials), "bonding": material_bond.check(materials),
+        "materials": materials
+    }
 
 
 def _firmware_check(analysis, state):
@@ -161,9 +174,15 @@ def _head_panel(state):
     heads = []
     for name in head_map.HEADS:
         dock = state["toolheads"].get(name) or {}
-        heads.append({"head": name, "loaded": dock.get("filament_loaded"), "name": dock.get("filament_color_name"),
-                      "hex": dock.get("filament_color_hex"), "material": dock.get("filament_material")})
-    return {"table": table, "words": head_map.words(table), "can_change": why is None, "why": why, "heads": heads}
+        heads.append({
+            "head": name, "loaded": dock.get("filament_loaded"),
+            "name": dock.get("filament_color_name"), "hex": dock.get("filament_color_hex"),
+            "material": dock.get("filament_material")
+        })
+    return {
+        "table": table, "words": head_map.words(table), "can_change": why is None, "why": why,
+        "heads": heads
+    }
 
 
 def _head_suggestions(required, state, blocked_now):
@@ -216,8 +235,12 @@ def _leftover(bed, analysis, machine):
         except (ValueError, OSError, KeyError):
             last = None
     this = _box(analysis)
-    overlaps = bool(this and last and this[0] < last[2] and last[0] < this[2] and this[1] < last[3] and last[1] < this[3])
-    return {"file": name, "outcome": bed.get("outcome"), "this_box": this, "leftover_box": last, "overlaps": overlaps}
+    overlaps = bool(this and last and this[0] < last[2] and last[0] < this[2] and this[1] < last[3]
+                    and last[1] < this[3])
+    return {
+        "file": name, "outcome": bed.get("outcome"), "this_box": this, "leftover_box": last,
+        "overlaps": overlaps
+    }
 
 
 from print_record import _SLICED_FROM    # one pattern for the note Files keeps on a sliced file
@@ -246,8 +269,11 @@ def _fixes(filename, state, pre, fil_block, noz_block, bed_check, swaps=()):
         add("slicer", f"Open {model} in the Slicer", model=model)
     for swap in swaps:
         loaded = (state["toolheads"].get(swap["head"]) or {}).get("filament_color_name")
-        add("head", f"Print {swap['colour']}'s colour on {swap['head']}" + (f" ({loaded})" if loaded else ""),
-            colour=swap["colour"], head=swap["head"])
+        add("head",
+            f"Print {swap['colour']}'s colour on {swap['head']}" +
+            (f" ({loaded})" if loaded else ""),
+            colour=swap["colour"],
+            head=swap["head"])
     if fil_block:
         add("loaded", "See what is loaded")
     if noz_block:
@@ -263,7 +289,8 @@ def summary(filename, printer_state=None):
         raise ValueError("Only G-code files can be printed - slice models first")
     if not file_library.exists(filename):
         # Said in words: a deleted or never-added file was a server error before.
-        raise ValueError(f"No file called {filename} in your files. Add it again, or pick another one")
+        raise ValueError(
+            f"No file called {filename} in your files. Add it again, or pick another one")
     state = printer_state or mock_moonraker.get_printer_state()
     # Checked against the printer it is for: its own size and heads.
     analysis = file_library.checked(filename, state.get("machine"))
@@ -277,14 +304,16 @@ def summary(filename, printer_state=None):
     # advice the person can print past with one tap (Print anyway): the firmware decides what is impossible, not us.
     hard = []
     if state["state"] in ("printing", "paused"):
-        hard.append(f"The printer is busy ({state['state']} {state.get('current_file') or ''})".strip())
+        hard.append(
+            f"The printer is busy ({state['state']} {state.get('current_file') or ''})".strip())
     elif state["state"] == "error":
         hard.append(f"The printer is reporting an error: {state.get('state_message')}")
     blocking += hard
     if state.get("resume_saved"):
         # The U1 kept the print it was halted in and can restart it by itself, onto whatever is on the bed now.
-        blocking.append("The printer still holds a halted print and can restart it by itself. Discard it on the Printer screen, "
-                        "or restore it on the printer's own screen, before starting another")
+        blocking.append(
+            "The printer still holds a halted print and can restart it by itself. Discard it on the "
+            "Printer screen, or restore it on the printer's own screen, before starting another")
     errored = [th for th, d in state["toolheads"].items() if d["status"] == "error"]
     required = gcode_tools.required_filament(analysis)
     used = {r["toolhead"] for r in required}
@@ -300,7 +329,12 @@ def summary(filename, printer_state=None):
                  for w in pre["warnings"]]
 
     # -- filament -------------------------------------------------------------
-    info += [print_ahead.alike_words(pair) for pair in print_ahead.alike([(r["toolhead"], r.get("expected_color_hex")) for r in required])]
+    info += [
+        print_ahead.alike_words(pair)
+        for pair in print_ahead.alike(
+            [(r["toolhead"], r.get("expected_color_hex")) for r in required]
+        )
+    ]
     rows, fil_block, fil_warn = _filament_match(required, state)
     blocking += fil_block
     warnings += fil_warn
@@ -310,13 +344,16 @@ def summary(filename, printer_state=None):
     info += bond["notes"]
     # Glue, the plate's own limit and a file sliced for another plate, from Snapmaker's plate tables (plate_advice.py).
     plate = control_safety.get_plate(state.get("printer_id"))
-    plate_info, plate_warn = plate_advice.gate_lines(plate, bond["materials"], analysis["meta"].get("bed_type"))
+    plate_info, plate_warn = plate_advice.gate_lines(
+        plate, bond["materials"], analysis["meta"].get("bed_type")
+    )
     info += plate_info
     warnings += plate_warn
     firmware = _firmware_check(analysis, state)
     if firmware["state"] == "checked":
         warnings += firmware["words"]
-    elif state.get("state") != "error":        # a printer in an error state is already refused above
+    # a printer in an error state is already refused above
+    elif state.get("state") != "error":
         info += firmware["words"]
     spools = None
     if modules.is_enabled("filament_inventory"):
@@ -327,18 +364,24 @@ def summary(filename, printer_state=None):
                 at = dry.get(s["toolhead"])
                 if at:
                     s["runs_dry"] = at
-                warnings.append(f"{s['toolhead']}: the matching spool has about {s['grams_remaining']:.0f} g "
-                                f"left; this print needs {s['grams_needed']:.0f} g"
-                                + (f". It runs dry {print_ahead.dry_words(at)}" if at else ""))
+                warnings.append(
+                    f"{s['toolhead']}: the matching spool has about {s['grams_remaining']:.0f} g "
+                    f"left; this print needs {s['grams_needed']:.0f} g"
+                    + (f". It runs dry {print_ahead.dry_words(at)}" if at else ""))
             elif s["status"] == "unknown_weight":
-                info.append(f"{s['toolhead']}: the weight of {s['spool']} isn't known, so there's no check that "
-                            "enough is left. Weigh it in Care, Filament inventory")
+                info.append(
+                    f"{s['toolhead']}: the weight of {s['spool']} isn't known, so there's no check "
+                    "that enough is left. Weigh it in Care, Filament inventory")
             elif s["status"] == "no_spool":
-                info.append(f"{s['toolhead']}: no matching spool in your filament inventory to check weight against")
+                info.append(
+                    f"{s['toolhead']}: no matching spool in your filament inventory to check weight "
+                    "against")
 
     # -- nozzles: what each used toolhead was sliced for, against what the
     # printer reports fitted (matters most for mixed-nozzle prints) --------
-    noz_block, noz_info, nozzles = layer_planner.check_nozzles(analysis["meta"], used, state["toolheads"])
+    noz_block, noz_info, nozzles = layer_planner.check_nozzles(
+        analysis["meta"], used, state["toolheads"]
+    )
     blocking += noz_block
     info += noz_info
 
@@ -347,13 +390,15 @@ def summary(filename, printer_state=None):
         import print_queue                       # here: print_queue imports this module
         bed = print_queue.bed_state(state.get("printer_id"))
         if bed["state"] == "awaiting_clear":
-            warnings.append(f"{bed.get('file') or 'The last print'} ended on this printer and may still be on "
-                            "the bed. Take it off and check the bed is clear before starting")
+            warnings.append(
+                f"{bed.get('file') or 'The last print'} ended on this printer and may still be on "
+                "the bed. Take it off and check the bed is clear before starting")
             bed_check = _leftover(bed, analysis, state.get("machine"))
             if bed_check["overlaps"]:
                 lx0, ly0, lx1, ly1 = bed_check["leftover_box"]
-                warnings.append(f"This print would sit where {bed.get('file') or 'the last print'} did: X {lx0:.0f} to {lx1:.0f} mm, "
-                                f"Y {ly0:.0f} to {ly1:.0f} mm")
+                warnings.append(
+                    f"This print would sit where {bed.get('file') or 'the last print'} did: X "
+                    f"{lx0:.0f} to {lx1:.0f} mm, Y {ly0:.0f} to {ly1:.0f} mm")
 
     # -- maintenance ----------------------------------------------------------
     maint = maintenance.get_status()
@@ -369,14 +414,21 @@ def summary(filename, printer_state=None):
     changes = analysis.get("colour_changes")
     if changes:
         tower = cost_calculator.compute_job_cost(material, changes["tower_grams"], 0)
-        changes = dict(changes, tower_cost=tower["material_cost"] if changes["tower_grams"] else None)
+        changes = dict(changes,
+                       tower_cost=tower["material_cost"] if changes["tower_grams"] else None)
 
     # -- your plugins' own checks (house rules such as "no PETG on the smooth plate") ----------
-    p_refuse, p_warn = plugins.gate_checks({
-        "materials": [r.get("expected_material") for r in rows if r.get("expected_material")]
-        or list(analysis["meta"].get("filament_types") or []),
-        "bed_type": analysis["meta"].get("bed_type"), "hours": analysis["estimated_hours"],
-        "grams": analysis["filament_grams"], "cost": (cost or {}).get("total_cost"), "heads": len(used)})
+    p_refuse, p_warn = plugins.gate_checks(
+        {
+            "materials": [r.get("expected_material") for r in rows if r.get("expected_material")]
+            or list(analysis["meta"].get("filament_types") or []),
+            "bed_type": analysis["meta"].get("bed_type"),
+            "hours": analysis["estimated_hours"],
+            "grams": analysis["filament_grams"],
+            "cost": (cost or {}).get("total_cost"),
+            "heads": len(used),
+        }
+    )
     blocking += p_refuse
     warnings += p_warn
 
@@ -413,8 +465,10 @@ def summary(filename, printer_state=None):
         "commands": firmware,
         "nozzles": nozzles,
         "spools": spools,
-        "maintenance": {"overdue": overdue, "due_soon": [t["name"] for t in maint["tasks"]
-                                                         if t["status"] == "due_soon"]},
+        "maintenance": {
+            "overdue": overdue,
+            "due_soon": [t["name"] for t in maint["tasks"] if t["status"] == "due_soon"],
+        },
         "cost": cost,
         "colour_changes": changes,
         "health": health(pre, rows, maint, blocking),
@@ -423,10 +477,15 @@ def summary(filename, printer_state=None):
             "layers": analysis["layers"],
             "filament_grams": analysis["filament_grams"],
             "material": material,
-            "required_filament": [{"toolhead": r["toolhead"],
-                                   "expected_color_hex": r.get("expected_hex"),
-                                   "expected_color_name": r.get("loaded_name"),
-                                   "expected_material": r.get("expected_material")} for r in rows],
+            "required_filament": [
+                {
+                    "toolhead": r["toolhead"],
+                    "expected_color_hex": r.get("expected_hex"),
+                    "expected_color_name": r.get("loaded_name"),
+                    "expected_material": r.get("expected_material"),
+                }
+                for r in rows
+            ],
             "footprint_mm": analysis["footprint_mm"],
             "objects": analysis.get("objects") or [],
         },
@@ -456,9 +515,13 @@ def health(preflight, filament_rows, maint, blocking=None):
     overdue = sum(1 for t in maint["tasks"] if t["status"] == "overdue")
     soon = sum(1 for t in maint["tasks"] if t["status"] == "due_soon")
     if overdue:
-        take(min(45, overdue * 15), f"{overdue} maintenance task overdue" if overdue == 1 else f"{overdue} maintenance tasks overdue")
+        take(
+            min(45, overdue * 15), f"{overdue} maintenance task overdue"
+            if overdue == 1 else f"{overdue} maintenance tasks overdue")
     if soon:
-        take(min(15, soon * 5), f"{soon} maintenance task due soon" if soon == 1 else f"{soon} maintenance tasks due soon")
+        take(
+            min(15, soon * 5), f"{soon} maintenance task due soon"
+            if soon == 1 else f"{soon} maintenance tasks due soon")
     if filament_rows is not None:
         bad = [r for r in filament_rows if r["status"] in _BAD_FILAMENT]
         close = [r for r in filament_rows if r["status"] == "close"]
@@ -468,7 +531,8 @@ def health(preflight, filament_rows, maint, blocking=None):
         if material:
             take(35, "Wrong material loaded on " + ", ".join(r["toolhead"] for r in material))
         if close:
-            take(10, "Filament colour is a close call on " + ", ".join(r["toolhead"] for r in close))
+            take(10,
+                 "Filament colour is a close call on " + ", ".join(r["toolhead"] for r in close))
         unknown = [r for r in filament_rows if r["status"] in ("unknown", "unknown_colour")]
         if unknown:
             take(10, "Can't check the filament on " + ", ".join(r["toolhead"] for r in unknown)
@@ -477,17 +541,22 @@ def health(preflight, filament_rows, maint, blocking=None):
         if preflight["errors"]:
             take(40, f"{len(preflight['errors'])} pre-flight error(s)")
         if preflight["warnings"]:
-            take(min(20, 8 * len(preflight["warnings"])), f"{len(preflight['warnings'])} pre-flight warning(s)")
+            take(min(20, 8 * len(preflight["warnings"])),
+                 f"{len(preflight['warnings'])} pre-flight warning(s)")
     score = max(0, score)
     blocking = list(blocking or [])
     if blocking and score > BLOCKED_CEILING:
         more = f" (and {len(blocking) - 1} more)" if len(blocking) > 1 else ""
-        take(score - BLOCKED_CEILING, f"Held below fair while Confirm Print would refuse: {blocking[0]}{more}")
+        take(score - BLOCKED_CEILING,
+             f"Held below fair while Confirm Print would refuse: {blocking[0]}{more}")
     if blocking:
         band = "blocked"
     else:
         band = "good" if score >= 80 else ("fair" if score >= 55 else "poor")
-    return {"score": score, "band": band, "deductions": parts, "blocked": bool(blocking), "blocking": blocking}
+    return {
+        "score": score, "band": band, "deductions": parts, "blocked": bool(blocking),
+        "blocking": blocking
+    }
 
 
 def printer_health():
@@ -502,7 +571,8 @@ def printer_health():
     if state.get("link_lost"):
         blocking.insert(0, "The printer isn't answering")
     elif state.get("state") == "error":
-        blocking.insert(0, f"The printer is reporting an error: {state.get('state_message') or 'no details'}")
+        blocking.insert(
+            0, f"The printer is reporting an error: {state.get('state_message') or 'no details'}")
     result = health(None, rows, maintenance.get_status(), blocking)
     result["scope"] = "printer"
     return result

@@ -26,7 +26,8 @@ _DATA_DIR = storage.DATA_DIR
 _PATH = os.path.join(_DATA_DIR, "slicer.json")
 
 
-_RECEIPTS = os.path.join(_DATA_DIR, "slice-receipts.json")   # the last slices, kept across a restart
+# the last slices, kept across a restart
+_RECEIPTS = os.path.join(_DATA_DIR, "slice-receipts.json")
 
 
 ENV_PATH = "DEJAVU_SLICER_PATH"
@@ -56,7 +57,8 @@ ORCA_ERRORS = {
     -1: "Orca couldn't start its environment (a missing library or display?)",
     -2: "Orca refused the command line - an option may have changed in this Orca version",
     -3: "Orca couldn't find one of the files it was given",
-    -5: "Orca couldn't load one of the preset files - check they are machine / process / filament presets",
+    -5: "Orca couldn't load one of the preset files - check they are machine / process / filament "
+    "presets",
     -6: "Orca couldn't read the model file",
     -14: "Orca ran out of memory",
     -15: "The engine will not switch this project to the chosen printer",
@@ -68,7 +70,8 @@ ORCA_ERRORS = {
     -21: "The engine could not arrange the objects on the plate",
     -22: "The engine could not turn the objects to a better position",
     -23: "The project changes printer settings that the engine does not let a project change",
-    -24: "The engine took this project for one saved by a newer version of the slicer and refused it",
+    -24: "The engine took this project for one saved by a newer version of the slicer and refused "
+    "it",
     -50: "The engine found no model fully inside the plate",
     -51: "Orca's validity check failed (for example, an object is outside the printable area)",
     -52: "Part of the model is outside the printable area",
@@ -97,7 +100,8 @@ _jobs = {}
 _order = []
 
 
-_traces = {}        # job id -> what the slice learned on its way (the report's source); kept apart so the
+# job id -> what the slice learned on its way (the report's source); kept apart so the
+_traces = {}
 
 
                     # job list the browser polls every second stays small
@@ -147,13 +151,18 @@ def engine_changed(settings, path):
         return None
     if checked['program_identity'] == _program_identity(path):
         return None
-    return ("The slicer program changed since it was last checked (it was updated, replaced or another one was "
-            "chosen), so Deja Vu1 doesn't know which version it is now. Open the Slicer, press Engine to check it, then slice again")
+    return (
+        "The slicer program changed since it was last checked (it was updated, replaced or another "
+        "one was chosen), so Deja Vu1 doesn't know which version it is now. Open the Slicer, press "
+        "Engine to check it, then slice again"
+    )
 
 
 def _defaults():
-    return {"slicer_path": "", "timeout_s": DEFAULT_TIMEOUT, "profiles": [], "default_profile": None,
-            "last_check": None, "preset_folder": ""}
+    return {
+        "slicer_path": "", "timeout_s": DEFAULT_TIMEOUT, "profiles": [], "default_profile": None,
+        "last_check": None, "preset_folder": ""
+    }
 
 
 def get_settings():
@@ -186,12 +195,16 @@ def slicer_path(settings=None):
     # Snapmaker's build names its program "snapmaker-orca" (its CMakeLists.txt,
     # OUTPUT_NAME); the stock build "orca-slicer". The install folders below are
     # the usual ones; each is only used if the program is really there.
-    candidates = [shutil.which("snapmaker-orca"), shutil.which("orca-slicer"), shutil.which("OrcaSlicer"),
-                  # Snapmaker's macOS build: Snapmaker_Orca.app (its README) holding the program Snapmaker_Orca (its target
-                  # name: src/CMakeLists.txt renames the program only on Linux). The spaced name is kept for older copies.
-                  "/Applications/Snapmaker_Orca.app/Contents/MacOS/Snapmaker_Orca",
-                  "/Applications/Snapmaker Orca.app/Contents/MacOS/Snapmaker Orca",
-                  "/Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer"]
+    candidates = [
+        shutil.which("snapmaker-orca"),
+        shutil.which("orca-slicer"),
+        shutil.which("OrcaSlicer"),
+        # Snapmaker's macOS build: Snapmaker_Orca.app (its README) holding the program Snapmaker_Orca (its target
+        # name: src/CMakeLists.txt renames the program only on Linux). The spaced name is kept for older copies.
+        "/Applications/Snapmaker_Orca.app/Contents/MacOS/Snapmaker_Orca",
+        "/Applications/Snapmaker Orca.app/Contents/MacOS/Snapmaker Orca",
+        "/Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer"
+    ]
     if os.name == "nt":
         programs = os.environ.get("ProgramFiles", "C:\\Program Files")
         candidates += [os.path.join(programs, "Snapmaker_Orca", "snapmaker-orca.exe"),
@@ -254,7 +267,10 @@ def own_engine():
     path, source = slicer_path()
     if not path or source == "managed" or not os.path.isfile(path):
         return None
-    return {"path": path, "source": source, "name": "Snapmaker Orca" if "snapmaker" in path.lower() else "OrcaSlicer"}
+    return {
+        "path": path, "source": source,
+        "name": "Snapmaker Orca" if "snapmaker" in path.lower() else "OrcaSlicer"
+    }
 
 
 MAX_FOUND = 12          # programs listed by find_slicers
@@ -267,19 +283,24 @@ def _search_places():
     """Where people usually keep the slicer: (folder, label) pairs, one level deep."""
     home = os.path.expanduser("~")
     if sys.platform == "darwin":
-        return [("/Applications", "Applications"), (os.path.join(home, "Applications"), "your Applications"),
+        return [("/Applications", "Applications"),
+                (os.path.join(home, "Applications"), "your Applications"),
                 (os.path.join(home, "Downloads"), "Downloads")]
     if os.name == "nt":
         places = []
-        for var, label in (("ProgramFiles", "Program Files"), ("ProgramFiles(x86)", "Program Files (x86)"),
-                           ("LOCALAPPDATA", "your programs")):
+        for var, label in (("ProgramFiles", "Program Files"),
+                           ("ProgramFiles(x86)", "Program Files (x86)"), ("LOCALAPPDATA",
+                                                                          "your programs")):
             base = os.environ.get(var)
             if base:
-                places.append((os.path.join(base, "Programs") if var == "LOCALAPPDATA" else base, label))
-        return places + [(os.path.join(home, "Downloads"), "Downloads"), (os.path.join(home, "Desktop"), "Desktop")]
+                places.append(
+                    (os.path.join(base, "Programs") if var == "LOCALAPPDATA" else base, label))
+        return places + [(os.path.join(home, "Downloads"), "Downloads"),
+                         (os.path.join(home, "Desktop"), "Desktop")]
     # Linux: AppImages are usually left in Downloads or Applications; Flatpak
     # installs leave a launcher in its exports folder.
-    return [(os.path.join(home, "Applications"), "Applications"), (os.path.join(home, "Downloads"), "Downloads"),
+    return [(os.path.join(home, "Applications"), "Applications"),
+            (os.path.join(home, "Downloads"), "Downloads"),
             (os.path.join(home, "Desktop"), "Desktop"), (home, "your home folder"),
             (os.path.join(home, ".local", "bin"), "your programs"), ("/opt", "/opt"),
             ("/usr/local/bin", "installed programs"), ("/usr/bin", "installed programs"),
@@ -298,7 +319,8 @@ def _listing(folder):
 def _could_be_program(path):
     """A file named like the slicer that is a program, not an installer or a project."""
     name = os.path.basename(path).lower()
-    if "orca" not in name or name.startswith(".") or any(w in name for w in ("install", "setup", "uninst")):
+    if ("orca" not in name or name.startswith(".")
+            or any(w in name for w in ("install", "setup", "uninst"))):
         return False
     if not os.path.isfile(path):
         return False
@@ -321,7 +343,9 @@ def _program_files(entry):
     inner = os.path.join(entry.path, "Contents", "MacOS") if name.endswith(".app") else entry.path
     found = [e.path for e in _listing(inner) if _could_be_program(e.path)]
     if not found and not name.endswith(".app"):       # /opt/OrcaSlicer/bin/orca-slicer
-        found = [e.path for e in _listing(os.path.join(entry.path, "bin")) if _could_be_program(e.path)]
+        found = [
+            e.path for e in _listing(os.path.join(entry.path, "bin")) if _could_be_program(e.path)
+        ]
     return found
 
 
@@ -341,21 +365,30 @@ def find_slicers(places=None):
                     continue
                 seen.add(real)
                 runnable = os.access(path, os.X_OK)
-                found.append({
-                    "path": path,
-                    "name": "Snapmaker Orca" if "snapmaker" in path.lower() else "OrcaSlicer",
-                    "where": label,
-                    "runnable": runnable,
-                    "hint": None if runnable else "Found, but it isn't allowed to run yet. On Linux, right-click it, "
-                                                  "open Properties and allow it to run as a program (or chmod +x it).",
-                    "in_use": bool(current) and os.path.realpath(current) == real,
-                })
+                found.append(
+                    {
+                        "path": path,
+                        "name": "Snapmaker Orca" if "snapmaker" in path.lower() else "OrcaSlicer",
+                        "where": label,
+                        "runnable": runnable,
+                        "hint": None
+                        if runnable
+                        else "Found, but it isn't allowed to run yet. On Linux, right-click it, "
+                        "open Properties and allow it to run as a program (or chmod +x it).",
+                        "in_use": bool(current) and os.path.realpath(current) == real,
+                    }
+                )
     found.sort(key=lambda f: (not f["in_use"], not f["runnable"], f["name"] != "Snapmaker Orca"))
     if places is None:                  # a full look also refreshes what slicer_path falls back to
         with _found_lock:
             _found.update(at=time.monotonic(), path=_pick([f["path"] for f in found]))
-    return {"found": found, "searched": sorted({label for _, label in (places if places is not None else _search_places())}),
-            "current": current or None}
+    return {
+        "found": found,
+        "searched": sorted(
+            {label for _, label in (places if places is not None else _search_places())}
+        ),
+        "current": current or None,
+    }
 
 
 def _looks_like_orca(path):
@@ -368,10 +401,11 @@ def _looks_like_orca(path):
 def _check_program(path, source):
     """Why this path can't be run, in words - or None when it can."""
     if not path:
-        return ("No slicer set up. Install Snapmaker Orca or OrcaSlicer yourself (Deja Vu1 finds them in "
-                "their usual places), or enter the full path to its program (for example "
-                "/Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer, "
-                "C:\\Program Files\\OrcaSlicer\\orca-slicer.exe, or the .AppImage you downloaded)")
+        return (
+            "No slicer set up. Install Snapmaker Orca or OrcaSlicer yourself (Deja Vu1 finds them "
+            "in their usual places), or enter the full path to its program (for example "
+            "/Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer, C:\\Program "
+            "Files\\OrcaSlicer\\orca-slicer.exe, or the .AppImage you downloaded)")
     if not os.path.isabs(path):
         return "Use the full path to the slicer program, starting from the top of the disk"
     if source == "settings" and not _looks_like_orca(path):
@@ -391,12 +425,15 @@ def _check_program(path, source):
 def public_settings():
     s = get_settings()
     path, source = slicer_path(s)
-    return {"slicer_path": path, "path_source": source, "timeout_s": s["timeout_s"],
-            "profiles": s["profiles"], "default_profile": s["default_profile"],
-            "last_check": s["last_check"], "preset_folder": s.get("preset_folder", ""), "problem": _check_program(path, source),
-            "fragile_note": ("This drives OrcaSlicer's command line from outside. An Orca update can "
-                             "change it; when that happens slicing fails here with Orca's own message, "
-                             "rather than producing a file.")}
+    return {
+        "slicer_path": path, "path_source": source, "timeout_s": s["timeout_s"],
+        "profiles": s["profiles"], "default_profile": s["default_profile"],
+        "last_check": s["last_check"], "preset_folder": s.get("preset_folder", ""),
+        "problem": _check_program(path, source),
+        "fragile_note": ("This drives OrcaSlicer's command line from outside. An Orca update can "
+                         "change it; when that happens slicing fails here with Orca's own message, "
+                         "rather than producing a file.")
+    }
 
 
 def read_preset(path, expected_type):
@@ -421,20 +458,24 @@ def read_preset(path, expected_type):
         with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
     except (ValueError, UnicodeDecodeError):
-        raise ValueError(f"{os.path.basename(path)} isn't valid JSON, so it can't be an Orca preset")
+        raise ValueError(
+            f"{os.path.basename(path)} isn't valid JSON, so it can't be an Orca preset")
     except OSError as exc:
         raise ValueError(f"Couldn't read {os.path.basename(path)}: {exc.strerror or exc}")
     if not isinstance(data, dict):
         raise ValueError(f"{os.path.basename(path)} isn't an Orca preset (not a settings object)")
     kind = data.get("type")
     if kind and kind != expected_type:
-        raise ValueError(f"{os.path.basename(path)} is a {kind} preset, but this slot needs a {what} preset")
+        raise ValueError(
+            f"{os.path.basename(path)} is a {kind} preset, but this slot needs a {what} preset")
     if not kind:
-        raise ValueError(f"{os.path.basename(path)} doesn't say what kind of preset it is (\"type\"). "
-                         "Orca 2.3's command line refuses presets without it")
+        raise ValueError(
+            f"{os.path.basename(path)} doesn't say what kind of preset it is (\"type\"). "
+            "Orca 2.3's command line refuses presets without it")
     if data.get("from") not in ("system", "User", "user"):
-        raise ValueError(f"{os.path.basename(path)} has \"from\": {json.dumps(data.get('from'))}; Orca's "
-                         "command line only loads system or User presets")
+        raise ValueError(
+            f"{os.path.basename(path)} has \"from\": {json.dumps(data.get('from'))}; Orca's "
+            "command line only loads system or User presets")
     return str(data.get("name") or os.path.basename(path))
 
 
@@ -455,7 +496,8 @@ def installed_catalog():
     return slicer_profiles.catalog(path, get_settings().get("preset_folder"))
 
 
-STOCK_COLOURS = ("#f2f2f2", "#1b1b1b", "#d6402f", "#2f6fd6")      # used only when no printer reports its spools
+# used only when no printer reports its spools
+STOCK_COLOURS = ("#f2f2f2", "#1b1b1b", "#d6402f", "#2f6fd6")
 
 
 def _stock_heads():
@@ -468,12 +510,15 @@ def _stock_heads():
     heads = []
     for i, name in enumerate(("T0", "T1", "T2", "T3")):
         h = (state.get("toolheads") or {}).get(name) or {}
-        material = str(h.get("filament_material") or "PLA").upper().split()[0] if h.get("filament_material") else "PLA"
+        material = (str(h.get("filament_material") or "PLA").upper().split()[0]
+                    if h.get("filament_material") else "PLA")
         colour = str(h.get("filament_color_hex") or "")
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", colour):
             colour = STOCK_COLOURS[i]
-        heads.append({"toolhead": name, "nozzle": 0.4, "height": 0.2, "color_hex": colour.lower(),
-                      "material": material if material in tool_setup.MATERIALS else "PLA", "spool_id": ""})
+        heads.append({
+            "toolhead": name, "nozzle": 0.4, "height": 0.2, "color_hex": colour.lower(),
+            "material": material if material in tool_setup.MATERIALS else "PLA", "spool_id": ""
+        })
     return heads
 
 
@@ -483,7 +528,8 @@ def _plain(data):
 
 
 def _tail(data):
-    text = (data or b"").decode("utf-8", errors="replace") if isinstance(data, bytes) else (data or "")
+    text = ((data or b"").decode("utf-8", errors="replace") if isinstance(data, bytes) else
+            (data or ""))
     return text[-_TAIL:].strip()
 
 
@@ -500,9 +546,12 @@ def _app_from_name(path):
 def _capabilities(schema, options):
     # Read actual CLI options; names/versions alone do not prove support.
     return {
-        'per_tool_heights': 'extruder_layer_height' in schema or bool(re.search(rb'--extruder-layer-height(?:\s|=)', options)),
-        'exact_tool_heights': 'extruder_layer_height_exact' in schema or b'--extruder-layer-height-exact' in options,
-        'thick_layer_modes': 'extruder_layer_height_mode' in schema or b'--extruder-layer-height-mode' in options,
+        'per_tool_heights': 'extruder_layer_height' in schema
+        or bool(re.search(rb'--extruder-layer-height(?:\s|=)', options)),
+        'exact_tool_heights': 'extruder_layer_height_exact' in schema
+        or b'--extruder-layer-height-exact' in options,
+        'thick_layer_modes': 'extruder_layer_height_mode' in schema
+        or b'--extruder-layer-height-mode' in options,
     }
 
 
@@ -514,7 +563,9 @@ def _profile(profile_id, settings):
     return prof
 
 
-def command_for(slicer, profile, model_path, outdir, keep_placement=False, datadir=None, custom_gcodes=None):
+def command_for(
+    slicer, profile, model_path, outdir, keep_placement=False, datadir=None, custom_gcodes=None
+):
     """
     The exact command line - kept in one place so it's shown and tested as run. `keep_placement` is for a plate the person
     arranged in Deja Vu1: without --arrange 0 the engine moves the objects again (Snapmaker Orca's CLI arranges unless told
@@ -595,7 +646,9 @@ def diagnose(code, result_json, out, err):
         return ended["title"], ended
     headline = _explain(code, result_json, _tail(err), _tail(out))
     return headline, slice_diagnosis.make(
-        "engine_exit", headline, "", ["Open the report: the last lines of the engine's output say what failed."],
+        "engine_exit",
+        headline,
+        "", ["Open the report: the last lines of the engine's output say what failed."],
         evidence=("\n".join(reasons) or None))
 
 
@@ -631,7 +684,8 @@ def _shown_command(command):
     """The command as a report shows it: preset files by name, not by the folders they sit in."""
     shown = []
     for arg in command:
-        shown.append(";".join(os.path.basename(p) if os.path.isabs(p) else p for p in arg.split(";")))
+        shown.append(";".join(
+            os.path.basename(p) if os.path.isabs(p) else p for p in arg.split(";")))
     return shown
 
 
@@ -662,13 +716,25 @@ def _mark_interrupted(job, trace):
     """A slice that was waiting or running when the program stopped did not finish; say so instead of leaving it running."""
     was = "running" if job.get("status") == "running" else "waiting"
     stage = (trace or {}).get("stage")
-    message = f"Deja Vu1 stopped while this slice was {was}. It did not finish and nothing was queued"
-    job.update(status="failed", step="Failed", error=message, interrupted=True, stage=stage,
-               stage_label=slice_diagnosis.stage_label(stage), finished_at=job.get("finished_at") or _now(),
-               cause=slice_diagnosis.make(
-                   "interrupted", message,
-                   "The engine was stopped together with Deja Vu1, so its output is incomplete and was not added to the library.",
-                   ["Slice it again."]))
+    message = (
+        f"Deja Vu1 stopped while this slice was {was}. It did not finish and nothing was queued"
+    )
+    job.update(
+        status="failed",
+        step="Failed",
+        error=message,
+        interrupted=True,
+        stage=stage,
+        stage_label=slice_diagnosis.stage_label(stage),
+        finished_at=job.get("finished_at") or _now(),
+        cause=slice_diagnosis.make(
+            "interrupted",
+            message,
+            "The engine was stopped together with Deja Vu1, so its output is incomplete and was not "
+            "added to the library.",
+            ["Slice it again."],
+        ),
+    )
 
 
 def _load_receipts():
@@ -681,7 +747,8 @@ def _load_receipts():
         interrupted = False
         for row in rows[-MAX_JOBS_KEPT:]:
             job = row.get("job") if isinstance(row, dict) else None
-            if not isinstance(job, dict) or not isinstance(job.get("id"), str) or job["id"] in _jobs:
+            if (not isinstance(job, dict) or not isinstance(job.get("id"), str)
+                    or job["id"] in _jobs):
                 continue
             trace = row.get("trace") if isinstance(row.get("trace"), dict) else {"stage": None}
             if job.get("status") in ("waiting", "running"):
@@ -714,7 +781,11 @@ def _previous_output(model, profile_id):
         for jid in reversed(_order):
             j = _jobs[jid]
             if j["model"] == model and j["status"] in ("done", "queued") and j.get("report"):
-                files = [f["name"] for f in j["report"].get("files", []) if file_library.exists(f["name"])]
+                files = [
+                    f["name"]
+                    for f in j["report"].get("files", [])
+                    if file_library.exists(f["name"])
+                ]
                 if files:
                     return files[0]
     return None
@@ -729,7 +800,9 @@ def get_job(job_id):
 def jobs():
     with _lock:
         pid = mock_moonraker.selected_printer_id()
-        return {"jobs": [dict(_jobs[j]) for j in reversed(_order) if _jobs[j].get('printer_id') == pid]}
+        return {
+            "jobs": [dict(_jobs[j]) for j in reversed(_order) if _jobs[j].get('printer_id') == pid]
+        }
 
 
 def any_active():
@@ -747,7 +820,8 @@ def cancel_all(why='Stopped'):
     with _lock:
         for job_id, job in _jobs.items():
             event = _cancellations.get(job_id)
-            if job.get('status') in ('waiting', 'running') and event is not None and not event.is_set():
+            if (job.get('status') in ('waiting', 'running') and event is not None
+                    and not event.is_set()):
                 event.set()
                 job['step'] = why
                 asked += 1

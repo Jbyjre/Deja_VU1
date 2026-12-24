@@ -128,10 +128,12 @@ def _from_records(records):
         snapmaker = instance.endswith("_snapmaker._tcp.local")
         # The U1's record advertises its LAN MQTT port; Moonraker is on 7125.
         port = MOONRAKER_PORT if snapmaker else srv.get("port") or MOONRAKER_PORT
-        found.append({"ip": ip, "port": port, "name": txt.get("device_name") or instance.split(".")[0],
-                      "u1": snapmaker or txt.get("machine_type", "").upper().startswith("U1"),
-                      # The U1 announces its serial number (u1-moonraker zeroconf.py "sn").
-                      "serial": (txt.get("sn") or "").strip().upper()[:40] or None})
+        found.append({
+            "ip": ip, "port": port, "name": txt.get("device_name") or instance.split(".")[0],
+            "u1": snapmaker or txt.get("machine_type", "").upper().startswith("U1"),
+            # The U1 announces its serial number (u1-moonraker zeroconf.py "sn").
+            "serial": (txt.get("sn") or "").strip().upper()[:40] or None
+        })
     return found
 
 
@@ -243,17 +245,24 @@ def network_hint(url, own=None):
     if not mine:
         said = "This computer has no home-network address right now. Check that it is on Wi-Fi or a cable, then try again."
         return {"same": None, "printer": str(ip), "computer": [], "words": said, "short": said}
-    if any(ipaddress.ip_network(f"{m}/24", strict=False) == ipaddress.ip_network(f"{ip}/24", strict=False)
-           for m in mine):
+    if any(
+        ipaddress.ip_network(f"{m}/24", strict=False)
+        == ipaddress.ip_network(f"{ip}/24", strict=False)
+        for m in mine
+    ):
         return None
     where = " and ".join(sorted({_three_numbers(m) for m in mine}))
-    return {"same": False, "printer": str(ip), "computer": mine,
-            "short": f"It looks like a different network from this computer's ({where}). Printers says what to try.",
-            "words": f"The printer is at {ip}, and this computer is on {where}. These look like two different networks "
-                     "(two Wi-Fi names, a guest network or a second router), and many routers keep such networks "
-                     "apart. Easiest fix: put this computer and the printer on the same Wi-Fi. If your router does "
-                     "pass traffic between them, check that the printer is switched on. Printers > Look further and "
-                     "Settings > Away from home cover other setups."}
+    return {
+        "same": False, "printer": str(ip), "computer": mine,
+        "short": f"It looks like a different network from this computer's ({where}). Printers says "
+                 "what to try.",
+        "words": f"The printer is at {ip}, and this computer is on {where}. These look like two "
+                 "different networks (two Wi-Fi names, a guest network or a second router), and "
+                 "many routers keep such networks apart. Easiest fix: put this computer and the "
+                 "printer on the same Wi-Fi. If your router does pass traffic between them, check "
+                 "that the printer is switched on. Printers > Look further and Settings > "
+                 "Away from home cover other setups."
+    }
 
 
 def home_network():
@@ -278,11 +287,12 @@ def home_networks():
 
 # Address ranges home routers commonly hand out. Tried only when someone asks to look further,
 # and only where this computer's own routers pass the traffic on: nothing leaves the home.
-COMMON_HOME_NETWORKS = (
-    "192.168.0.0/24", "192.168.1.0/24", "192.168.2.0/24", "192.168.4.0/24", "192.168.8.0/24",
-    "192.168.10.0/24", "192.168.31.0/24", "192.168.50.0/24", "192.168.68.0/24", "192.168.86.0/24",
-    "192.168.100.0/24", "192.168.178.0/24", "10.0.0.0/24", "10.0.1.0/24", "10.1.1.0/24", "172.16.0.0/24",
-)
+COMMON_HOME_NETWORKS = ("192.168.0.0/24", "192.168.1.0/24", "192.168.2.0/24", "192.168.4.0/24",
+                        "192.168.8.0/24", "192.168.10.0/24", "192.168.31.0/24", "192.168.50.0/24",
+                        "192.168.68.0/24", "192.168.86.0/24", "192.168.100.0/24",
+                        "192.168.178.0/24", "10.0.0.0/24", "10.0.1.0/24", "10.1.1.0/24",
+                        "172.16.0.0/24",
+                        )
 
 
 def wider_places(tailnet=None):
@@ -291,7 +301,8 @@ def wider_places(tailnet=None):
     A tailnet route larger than a /22 is skipped (too many addresses to try).
     """
     own = home_networks()
-    nets = [(ipaddress.ip_network(n), "a range home routers often use") for n in COMMON_HOME_NETWORKS]
+    nets = [(ipaddress.ip_network(n), "a range home routers often use")
+            for n in COMMON_HOME_NETWORKS]
     nets = [(n, why) for n, why in nets if n not in own]
     hosts = []
     tailnet = remote.tailnet_places() if tailnet is None else tailnet
@@ -300,7 +311,8 @@ def wider_places(tailnet=None):
             net = ipaddress.ip_network(route, strict=False)
         except ValueError:
             continue
-        if net.prefixlen < 22 or not any(net.subnet_of(ipaddress.ip_network(r)) for r in HOME_RANGES):
+        if (net.prefixlen < 22
+                or not any(net.subnet_of(ipaddress.ip_network(r)) for r in HOME_RANGES)):
             continue
         for sub in (net.subnets(new_prefix=24) if net.prefixlen < 24 else [net]):
             if sub not in own and sub not in [n for n, _ in nets]:
@@ -326,7 +338,8 @@ def sweep(network, port=MOONRAKER_PORT, timeout=0.4):
 
 def sweep_many(networks, port=MOONRAKER_PORT, timeout=0.4, singles=()):
     """Every address on these networks (and these single addresses) with something listening on `port`."""
-    hosts = [h for net in networks for h in list(net.hosts())[:254]] + [ipaddress.ip_address(h) for h in singles]
+    hosts = [h for net in networks
+             for h in list(net.hosts())[:254]] + [ipaddress.ip_address(h) for h in singles]
     with ThreadPoolExecutor(max_workers=128) as pool:
         hits = pool.map(lambda h: (h, _open(h, port, timeout)), hosts)
         return [str(h) for h, ok in hits if ok]
@@ -344,7 +357,9 @@ def probe(url, api_key=None, timeout=3.0):
     headers = {"X-Api-Key": api_key} if api_key else None
     out = {"ok": False, "url": url, "moonraker_version": None, "klippy_state": None, "u1": None,
            "toolheads": None, "needs_key": False, "error": None}
-    info = outbound.send(f"{url}/server/info", "the printer", method="GET", headers=headers, timeout=timeout)
+    info = outbound.send(
+        f"{url}/server/info", "the printer", method="GET", headers=headers, timeout=timeout
+    )
     if not info["ok"]:
         if info.get("status") in (401, 403):
             out["needs_key"] = True
@@ -357,19 +372,28 @@ def probe(url, api_key=None, timeout=3.0):
     if not isinstance(result, dict) or "klippy_state" not in result:
         out["error"] = "Something answered there, but it isn't Moonraker"
         return out
-    out.update(ok=True, moonraker_version=result.get("moonraker_version"), klippy_state=result.get("klippy_state"))
-    objects = outbound.send(f"{url}/printer/objects/list", "the printer", method="GET", headers=headers, timeout=timeout)
-    names = (objects["body"].get("result") or {}).get("objects", []) if objects["ok"] and isinstance(objects["body"], dict) else []
+    out.update(ok=True,
+               moonraker_version=result.get("moonraker_version"),
+               klippy_state=result.get("klippy_state"))
+    objects = outbound.send(
+        f"{url}/printer/objects/list", "the printer", method="GET", headers=headers, timeout=timeout
+    )
+    names = ((objects["body"].get("result") or {}).get("objects", [])
+             if objects["ok"] and isinstance(objects["body"], dict) else [])
     if names:
-        out["toolheads"] = sum(1 for n in names if n == "extruder" or (n.startswith("extruder") and n[8:].isdigit()))
+        out["toolheads"] = sum(1 for n in names
+                               if n == "extruder" or (n.startswith("extruder") and n[8:].isdigit()))
         # print_task_config is Snapmaker's own object (u1-klipper).
         out["u1"] = "print_task_config" in names
     # Snapmaker's Moonraker names the model and its serial number (u1-moonraker machine.py product_info):
     # the serial lets Deja Vu1 recognise the same printer at a new address.
     out["serial"] = None
-    system = outbound.send(f"{url}/machine/system_info", "the printer", method="GET", headers=headers, timeout=timeout)
+    system = outbound.send(
+        f"{url}/machine/system_info", "the printer", method="GET", headers=headers, timeout=timeout
+    )
     if system["ok"] and isinstance(system["body"], dict):
-        product = ((system["body"].get("result") or {}).get("system_info") or {}).get("product_info") or {}
+        product = (((system["body"].get("result") or {}).get("system_info")
+                    or {}).get("product_info") or {})
         if isinstance(product, dict):
             serial = str(product.get("serial_number") or "").strip().upper()[:40]
             out["serial"] = serial or None
@@ -395,11 +419,17 @@ def key_from_login(url, username, password, timeout=6.0):
     username = str(username or "").strip()
     if not username or not password:
         raise ValueError("Enter the username and password you use for the printer's web page")
-    login = outbound.send(f"{url}/access/login", "the printer", method="POST", timeout=timeout,
-                          payload={"username": username, "password": str(password), "source": "moonraker"})
+    login = outbound.send(f"{url}/access/login",
+                          "the printer",
+                          method="POST",
+                          timeout=timeout,
+                          payload={
+                              "username": username, "password": str(password), "source": "moonraker"
+                          })
     if not login["ok"]:
         reason = login["error"] or ""
-        if login.get("status") in (400, 401, 403, 404) or "Invalid Password" in reason or "Unregistered" in reason:
+        if (login.get("status") in (400, 401, 403, 404) or "Invalid Password" in reason
+                or "Unregistered" in reason):
             raise ValueError("The printer didn't accept that username and password. "
                              "Check them on the printer's own web page and try again")
         raise ValueError(reason or "The printer didn't answer the sign-in")
@@ -411,11 +441,13 @@ def key_from_login(url, username, password, timeout=6.0):
                         headers={"Authorization": f"Bearer {token}"})
     result = key["body"].get("result") if key["ok"] and isinstance(key.get("body"), dict) else None
     if not isinstance(result, str) or not re.fullmatch(r"[A-Za-z0-9_\-]{8,128}", result):
-        raise ValueError(key.get("error") or "The printer signed you in but didn't hand over its API key")
+        raise ValueError(
+            key.get("error") or "The printer signed you in but didn't hand over its API key")
     return result
 
 
-def discover(registered_urls=(), wait=1.5, sweep_network=True, hosts=None, wider=False, tailnet=None):
+def discover(
+        registered_urls=(), wait=1.5, sweep_network=True, hosts=None, wider=False, tailnet=None):
     """
     Everything that answers as Moonraker, checked. wider=True also looks on nearby home ranges and
     your Tailscale network (wider_places). `hosts` (["127.0.0.1:7125", ...]) replaces asking and
@@ -430,31 +462,44 @@ def discover(registered_urls=(), wait=1.5, sweep_network=True, hosts=None, wider
         if hosts is not None:
             for h in hosts:
                 ip, _, port = h.partition(":")
-                candidates[(ip, int(port or MOONRAKER_PORT))] = {"name": None, "u1": None, "serial": None,
-                                                                 "source": "given", "where": None}
+                candidates[(ip, int(port or MOONRAKER_PORT))] = {
+                    "name": None, "u1": None, "serial": None, "source": "given", "where": None
+                }
         else:
             for f in ask_network(wait):
-                candidates[(f["ip"], f["port"])] = {"name": f["name"], "u1": f["u1"], "serial": f.get("serial"),
-                                                    "source": "announced itself", "where": None}
+                candidates[(f["ip"], f["port"])] = {
+                    "name": f["name"], "u1": f["u1"], "serial": f.get("serial"),
+                    "source": "announced itself", "where": None
+                }
             how.append("asked the network (mDNS)")
             nets = home_networks() if sweep_network else []
             for ip in sweep_many(nets):
-                candidates.setdefault((ip, MOONRAKER_PORT), {"name": None, "u1": None, "serial": None,
-                                                            "source": "port 7125 open", "where": "this network"})
+                candidates.setdefault(
+                    (ip, MOONRAKER_PORT), {
+                        "name": None, "u1": None, "serial": None, "source": "port 7125 open",
+                        "where": "this network"
+                    })
             if nets:
                 how.append(f"tried port {MOONRAKER_PORT} on " + ", ".join(str(n) for n in nets))
             elif sweep_network:
-                how.append("couldn't tell which home network this computer is on, so didn't try addresses")
+                how.append(
+                    "couldn't tell which home network this computer is on, so didn't try addresses")
             if wider:
                 far, singles = wider_places(tailnet)
                 why = {}
                 for net, reason in far:
                     why[str(net)] = reason
-                for ip in sweep_many([n for n, _ in far], timeout=0.35, singles=[h for h, _ in singles]):
-                    reason = next((r for h, r in singles if h == ip), None) or next(
-                        (why[str(n)] for n, _ in far if ipaddress.ip_address(ip) in n), "further away")
-                    candidates.setdefault((ip, MOONRAKER_PORT), {"name": None, "u1": None, "serial": None,
-                                                                "source": "port 7125 open", "where": reason})
+                for ip in sweep_many([n for n, _ in far],
+                                     timeout=0.35,
+                                     singles=[h for h, _ in singles]):
+                    reason = (next((r for h, r in singles if h == ip), None) or next(
+                        (why[str(n)] for n, _ in far if ipaddress.ip_address(ip) in n),
+                        "further away"))
+                    candidates.setdefault(
+                        (ip, MOONRAKER_PORT), {
+                            "name": None, "u1": None, "serial": None, "source": "port 7125 open",
+                            "where": reason
+                        })
                 tail = sum(1 for _, r in far if "Tailscale" in r)
                 how.append(f"looked further: {len(far)} more address ranges"
                            + (f" ({tail} shared on your Tailscale network)" if tail else "")
@@ -471,6 +516,9 @@ def discover(registered_urls=(), wait=1.5, sweep_network=True, hosts=None, wider
         with ThreadPoolExecutor(max_workers=16) as pool:
             found = [r for r in pool.map(check, candidates.items()) if r["ok"] or r["needs_key"]]
         found.sort(key=lambda r: (not r["u1"], r["ip"]))
-        return {"printers": found, "how": how, "seconds": round(time.monotonic() - started, 1), "wider": bool(wider)}
+        return {
+            "printers": found, "how": how, "seconds": round(time.monotonic() - started, 1),
+            "wider": bool(wider)
+        }
     finally:
         _lock.release()

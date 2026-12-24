@@ -13,9 +13,14 @@
 const TwinSure = (() => {
   const clock = s => {
     s = Math.max(0, Math.round(s));
-    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
-    return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`;
+    const h = Math.floor(s / 3600),
+      m = Math.floor(s / 60) % 60,
+      x = s % 60;
+    return h
+      ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}`
+      : `${m}:${String(x).padStart(2, '0')}`;
   };
+
   /* "just now", "6 s ago", "3 min ago": whole numbers, so the line does not change every quarter second. */
   const ago = s => {
     if (typeof s !== 'number' || !isFinite(s) || s < 0) return '';
@@ -35,22 +40,40 @@ const TwinSure = (() => {
       if (f.offPath) return 'the printer’s own position, a move outside the file';
       if (f.paused) return `paused at ${at} of the file`;
       if (f.live) {
-        const mm = typeof f.error_mm === 'number' ? ` (within ${f.error_mm < 0.1 ? '0.1' : f.error_mm.toFixed(1)} mm)` : '';
+        const mm =
+          typeof f.error_mm === 'number'
+            ? ` (within ${f.error_mm < 0.1 ? '0.1' : f.error_mm.toFixed(1)} mm)`
+            : '';
         return `in step with the file, ${at}${mm}`;
       }
+
       return `following the file from where the printer reads, ${at}`;
     }
-    if (st.position_source === 'commanded') return 'the last place it was told to go, no live position reported';
+
+    if (st.position_source === 'commanded')
+      return 'the last place it was told to go, no live position reported';
+
     return 'the printer’s live position';
   }
 
   function layersFrom(ctx) {
     switch (ctx.layers) {
-      case 'file': return ctx.simplified ? 'the printer’s own file, simplified because it is so long' : 'the printer’s own file';
-      case 'copy': return ctx.simplified ? 'this computer’s copy of the file, simplified because it is so long' : 'this computer’s copy of the file';
-      case 'loading': return ctx.layersWhy ? String(ctx.layersWhy).slice(0, 120) : 'still being read';
-      case 'outline': return ctx.layersWhy ? `outlines only (${String(ctx.layersWhy).slice(0, 120)})` : 'outlines only, the file was not read';
-      default: return '';
+      case 'file':
+        return ctx.simplified
+          ? 'the printer’s own file, simplified because it is so long'
+          : 'the printer’s own file';
+      case 'copy':
+        return ctx.simplified
+          ? 'this computer’s copy of the file, simplified because it is so long'
+          : 'this computer’s copy of the file';
+      case 'loading':
+        return ctx.layersWhy ? String(ctx.layersWhy).slice(0, 120) : 'still being read';
+      case 'outline':
+        return ctx.layersWhy
+          ? `outlines only (${String(ctx.layersWhy).slice(0, 120)})`
+          : 'outlines only, the file was not read';
+      default:
+        return '';
     }
   }
 
@@ -58,28 +81,49 @@ const TwinSure = (() => {
     if (!st || typeof st !== 'object') return null;
     const parts = [];
     let kind = 'ok';
+
     if (st.link_lost) {
       const when = ago(ctx.quietFor);
-      return { text: `No live link: showing the last reading${when ? `, from ${when}` : ''}`, kind: 'warn',
-        parts: [{ part: 'Everything', from: `the last reading${when ? `, from ${when}` : ''}` }] };
+      return {
+        text: `No live link: showing the last reading${when ? `, from ${when}` : ''}`,
+        kind: 'warn',
+        parts: [{ part: 'Everything', from: `the last reading${when ? `, from ${when}` : ''}` }]
+      };
     }
+
     if (st.real !== true) {
-      return { text: 'A practice printer: the simulation drives everything shown', kind: 'ok',
-        parts: [{ part: 'Everything', from: 'the practice printer’s simulation' }] };
+      return {
+        text: 'A practice printer: the simulation drives everything shown',
+        kind: 'ok',
+        parts: [{ part: 'Everything', from: 'the practice printer’s simulation' }]
+      };
     }
+
     parts.push({ part: 'Head', from: headFrom(st, ctx) });
     if (['printing', 'paused', 'complete'].includes(st.state)) {
       const l = layersFrom(ctx);
       if (l) parts.push({ part: 'Layers', from: l });
       if (ctx.layers === 'outline') kind = 'warn';
     }
-    if (ctx.posKind === 'last' || ctx.posKind === 'unknown' || (ctx.follow && (ctx.follow.offPath || ctx.follow.paused))) kind = 'warn';
+
+    if (
+      ctx.posKind === 'last' ||
+      ctx.posKind === 'unknown' ||
+      (ctx.follow && (ctx.follow.offPath || ctx.follow.paused))
+    )
+      kind = 'warn';
+
     const age = st.reading_age_s;
     let reading;
-    if (typeof age === 'number' && age >= 5 && st.state === 'printing') { reading = `no new reading for ${Math.round(age)} s`; kind = 'warn'; }
-    else if (st.reading_directly) reading = 'asked directly, its updates stopped';
+
+    if (typeof age === 'number' && age >= 5 && st.state === 'printing') {
+      reading = `no new reading for ${Math.round(age)} s`;
+      kind = 'warn';
+    } else if (st.reading_directly) reading = 'asked directly, its updates stopped';
     else if (typeof age === 'number') reading = ago(age);
+
     if (reading) parts.push({ part: 'Reading', from: reading });
+
     return { text: parts.map(p => `${p.part}: ${p.from}`).join(' · '), kind, parts };
   }
 

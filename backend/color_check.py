@@ -128,7 +128,8 @@ def compare(expected_hex, detected_hex):
     measured distance, and a plain-language message for the dashboard.
     """
     distance = color_distance(expected_hex, detected_hex)
-    match, warn = colour_prefs.tolerances(MATCH_TOLERANCE, WARN_TOLERANCE)   # the sensitivity chosen in Settings
+    # the sensitivity chosen in Settings
+    match, warn = colour_prefs.tolerances(MATCH_TOLERANCE, WARN_TOLERANCE)
 
     if distance <= match:
         verdict, message = "match", "Loaded filament matches the print file."
@@ -179,7 +180,8 @@ def connect_sensor(toolhead_id):
     if not mock_moonraker.is_real(mock_moonraker.selected_printer_id()):
         return False
     reading = companion_sensor.read(toolhead_id)
-    return bool(reading and reading["age_s"] is not None and reading["age_s"] < companion_sensor.MAX_AGE_S)
+    return bool(reading and reading["age_s"] is not None
+                and reading["age_s"] < companion_sensor.MAX_AGE_S)
 
 
 def calibrate(toolhead_id, step="white"):
@@ -194,7 +196,8 @@ def calibrate(toolhead_id, step="white"):
     """
     pid = mock_moonraker.selected_printer_id()
     if not mock_moonraker.is_real(pid):
-        raise ValueError("Calibration needs an added printer with a physical sensor; demo printers have none")
+        raise ValueError(
+            "Calibration needs an added printer with a physical sensor; demo printers have none")
     sensor = companion_sensor.read(toolhead_id)
     if sensor is None:
         raise ValueError(f"No colour sensor is assigned to head {toolhead_id}")
@@ -203,23 +206,35 @@ def calibrate(toolhead_id, step="white"):
         return sensor_calibration.record_reference(pid, toolhead_id, identity, "clear", None, None)
     reading = sensor.get("reading")
     if not reading:
-        raise ValueError(f"Head {toolhead_id}'s sensor has not sent a reading yet. Wait for a new reading, and check "
-                         "that the Pico has power and Wi-Fi: its own light stays steady when readings reach Deja Vu1")
+        raise ValueError(
+            f"Head {toolhead_id}'s sensor has not sent a reading yet. Wait for a new reading, and "
+            "check that the Pico has power and Wi-Fi: its own light stays steady when readings "
+            "reach Deja Vu1"
+        )
     if sensor["age_s"] is None or sensor["age_s"] > REFERENCE_MAX_AGE_S:
-        raise ValueError(f"Wait for a new reading from {toolhead_id}'s sensor: the newest one is more than "
-                         f"{REFERENCE_MAX_AGE_S} seconds old, so the target may have moved since. Check that the Pico "
-                         "has power and try again")
+        raise ValueError(
+            f"Wait for a new reading from {toolhead_id}'s sensor: the newest one is more than "
+            f"{REFERENCE_MAX_AGE_S} seconds old, so the target may have moved since. Check that the "
+            "Pico has power and try again")
     # An empty housing is dim on purpose, so "low_light" does not refuse a dark reference.
-    blocking = [flag for flag in reading["quality_flags"] if not (step == "dark" and flag == "low_light")]
+    blocking = [
+        flag for flag in reading["quality_flags"] if not (step == "dark" and flag == "low_light")
+    ]
     if blocking:
         raise ValueError(_why_not(step, blocking))
     had_dark = bool((sensor.get("calibration") or {}).get("has_dark"))
-    state = dict(sensor_calibration.record_reference(pid, toolhead_id, identity, step, reading["raw"],
-                                                     reading["captured_at"], reading.get("settings")))
+    state = dict(
+        sensor_calibration.record_reference(pid, toolhead_id, identity, step, reading["raw"],
+                                            reading["captured_at"], reading.get("settings")))
     kept = sensor_calibration.references(pid, toolhead_id, identity)
     state["recorded"] = sensor_calibration.reference_notes(
-        identity["sensor_model"], step, reading["raw"], reading.get("settings"), white=(kept or {}).get("white"),
-        dark_dropped=step == "white" and had_dark and not state.get("has_dark"))
+        identity["sensor_model"],
+        step,
+        reading["raw"],
+        reading.get("settings"),
+        white=(kept or {}).get("white"),
+        dark_dropped=step == "white" and had_dark and not state.get("has_dark"),
+    )
     return state
 
 
@@ -242,8 +257,9 @@ def _why_not(step, flags):
     elif step == "white" and "low_light" in flags:
         fix = "Hold the white target flat in front of the sensor, check that the sensor's light is on and try again."
     elif "saturated" in flags:
-        fix = ("Light is getting in. Close the holder's lid, or point the sensor into open space away from lamps and "
-               "surfaces, then try again.")
+        fix = (
+            "Light is getting in. Close the holder's lid, or point the sensor into open space away "
+            "from lamps and surfaces, then try again.")
     else:
         fix = "Fix the light or the target's position, then try again."
     if step == "white":
@@ -261,10 +277,16 @@ def connection_info(port):
 
     name = socket.gethostname()
     pid = mock_moonraker.selected_printer_id()
-    return {"printer_id": pid, "physical": mock_moonraker.is_real(pid), "port": port,
-            "addresses": [f"{address}:{port}" for address in discovery.home_addresses()],
-            "name": f"{name}.local:{port}" if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", name or "") else None,
-            "device_lock": pairing.lock_enabled()}
+    return {
+        "printer_id": pid,
+        "physical": mock_moonraker.is_real(pid),
+        "port": port,
+        "addresses": [f"{address}:{port}" for address in discovery.home_addresses()],
+        "name": f"{name}.local:{port}"
+        if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,62}", name or "")
+        else None,
+        "device_lock": pairing.lock_enabled(),
+    }
 
 
 def read_sensor(toolhead_id):
@@ -279,10 +301,10 @@ def read_sensor(toolhead_id):
     No calibrated value is derived from raw channels here.
     """
     if mock_moonraker.is_real(mock_moonraker.selected_printer_id()):
-        return companion_sensor.read(toolhead_id) or {
-            "toolhead": toolhead_id, "status": "no_sensor", "simulated": False, "detected_hex": None,
-            "message": "No colour sensor is assigned to this head.",
-        }
+        return (companion_sensor.read(toolhead_id) or {
+            "toolhead": toolhead_id, "status": "no_sensor", "simulated": False,
+            "detected_hex": None, "message": "No colour sensor is assigned to this head.",
+        })
     printer = get_printer_state()
     loaded = printer["toolheads"].get(toolhead_id, {})
     base_hex = loaded.get("filament_color_hex", "#808080")
@@ -334,8 +356,10 @@ def evidence(toolhead_id, state, expected_hex):
         loaded = (state.get("toolheads") or {}).get(toolhead_id) or {}
         if not loaded.get("filament_color_hex"):
             return None
-        item = {"status": "reading", "age_s": 0, "message": "Simulated reading.", "simulated": True,
-                "hex": "#f2f2f0" if _demo_wrong_spool(toolhead_id) else loaded["filament_color_hex"]}
+        item = {
+            "status": "reading", "age_s": 0, "message": "Simulated reading.", "simulated": True,
+            "hex": "#f2f2f0" if _demo_wrong_spool(toolhead_id) else loaded["filament_color_hex"]
+        }
     item["name"] = colour_map.colour_name(item["hex"]) if item["hex"] else None
     if item["hex"] and expected_hex:
         verdict = compare_reading(expected_hex, item["hex"])
@@ -358,8 +382,10 @@ def advice(where, expected_hex, printer_hex, seen):
     """
     if seen["simulated"]:
         if seen.get("versus_file") == "mismatch":
-            return "info", (f"{where}: the simulated colour sensor sees {_said(seen['hex'])}, but the file asks for "
-                            f"{_said(expected_hex)}. This is demo data showing what a wrong spool looks like")
+            return "info", (
+                f"{where}: the simulated colour sensor sees {_said(seen['hex'])}, but the file asks "
+                f"for {_said(expected_hex)}. This is demo data showing what a wrong spool looks "
+                "like")
         return None
     if seen["status"] != "reading":
         return "info", f"{where}: the colour sensor has no current colour. {seen['message']}"
@@ -367,16 +393,22 @@ def advice(where, expected_hex, printer_hex, seen):
         return None
     if seen["versus_file"] == "mismatch":
         if printer_hex and compare(expected_hex, printer_hex)["verdict"] == "match":
-            return "warn", (f"{where}: the printer reports the file's colour, but the colour sensor sees "
-                            f"{_said(seen['hex'])}. Look at the spool, and check this sensor is assigned to the "
-                            "right head")
-        return "warn", (f"{where}: the colour sensor sees {_said(seen['hex'])}, but the file asks for "
-                        f"{_said(expected_hex)}. Use this as a reason to look at the spool, not as proof. "
-                        "You can still print")
+            return "warn", (
+                f"{where}: the printer reports the file's colour, but the colour sensor sees "
+                f"{_said(seen['hex'])}. Look at the spool, and check this sensor is assigned to the "
+                "right head")
+        return "warn", (
+            f"{where}: the colour sensor sees {_said(seen['hex'])}, but the file asks for "
+            f"{_said(expected_hex)}. Use this as a reason to look at the spool, not as proof. "
+            "You can still print")
     if seen["versus_file"] == "close":
-        return "info", (f"{where}: the colour sensor sees {_said(seen['hex'])}, close to the file's "
-                        f"{_said(expected_hex)}")
-    return "info", f"{where}: the colour sensor sees {_said(seen['hex'])}, which matches the file's colour"
+        return "info", (
+            f"{where}: the colour sensor sees {_said(seen['hex'])}, close to the file's "
+            f"{_said(expected_hex)}")
+    return (
+        "info",
+        f"{where}: the colour sensor sees {_said(seen['hex'])}, which matches the file's colour",
+    )
 
 
 def record_override(filename, gate):
@@ -384,16 +416,22 @@ def record_override(filename, gate):
     Keep a note when a print starts after the colour sensor disagreed with the file, so there is a record of
     who went ahead and what the sensor, the printer and the file each said. Real sensors only.
     """
-    heads = [{"toolhead": row["toolhead"], "file_hex": row.get("expected_hex"), "printer_hex": row.get("loaded_hex"),
-              "sensor_hex": row["measured"]["hex"], "distance": row["measured"].get("distance"),
-              "calibration_id": row["measured"].get("calibration_id"), "source": row["measured"].get("source")}
+    heads = [{
+        "toolhead": row["toolhead"], "file_hex": row.get("expected_hex"),
+        "printer_hex": row.get("loaded_hex"), "sensor_hex": row["measured"]["hex"],
+        "distance": row["measured"].get("distance"),
+        "calibration_id": row["measured"].get("calibration_id"),
+        "source": row["measured"].get("source")
+    }
              for row in gate.get("filament", [])
              if row.get("measured") and not row["measured"]["simulated"]
              and row["measured"].get("versus_file") == "mismatch"]
     if not heads:
         return
-    entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "printer_id": mock_moonraker.selected_printer_id(),
-             "file": filename, "heads": heads}
+    entry = {
+        "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "printer_id": mock_moonraker.selected_printer_id(), "file": filename, "heads": heads
+    }
     with _overrides_lock:
         rows = storage.load_json(_OVERRIDES_PATH, [])
         rows.append(entry)
@@ -404,7 +442,9 @@ def overrides(limit=50):
     """The recorded starts that went ahead against the sensor's reading, newest first, for the selected printer."""
     pid = mock_moonraker.selected_printer_id()
     with _overrides_lock:
-        rows = [row for row in storage.load_json(_OVERRIDES_PATH, []) if row.get("printer_id") == pid]
+        rows = [
+            row for row in storage.load_json(_OVERRIDES_PATH, []) if row.get("printer_id") == pid
+        ]
     return {"printer_id": pid, "overrides": list(reversed(rows))[:limit]}
 
 
@@ -428,9 +468,12 @@ def _beside_printer_report(sensors, heads):
         reported = head.get("filament_color_hex")
         reported = reported if isinstance(reported, str) and _HEX.match(reported) else None
         seen = sensor.get("detected_hex")
-        out.append({**sensor, "printer_hex": reported,
-                    "printer_name": head.get("filament_color_name") if reported else None,
-                    "versus_printer": compare_reading(reported, seen)["verdict"] if reported and seen else None})
+        out.append({
+            **sensor, "printer_hex": reported,
+            "printer_name": head.get("filament_color_name") if reported else None,
+            "versus_printer": compare_reading(reported, seen)["verdict"]
+            if reported and seen else None
+        })
     return out
 
 
@@ -444,14 +487,17 @@ def check_current_job():
     job = get_current_job_requirements()
     if mock_moonraker.is_real(mock_moonraker.selected_printer_id()):
         listing = companion_sensor.status()
-        sensors = _beside_printer_report(listing["sensors"], (get_printer_state() or {}).get("toolheads") or {})
+        sensors = _beside_printer_report(listing["sensors"],
+                                         (get_printer_state() or {}).get("toolheads") or {})
         return {
             "simulated": False,
-            "hardware_connected": any(s["age_s"] is not None and s["age_s"] < companion_sensor.MAX_AGE_S
-                                      for s in sensors),
-            "note": "Sensor readings are kept apart from the printer's reported colours. Confirm Print shows both "
-                    "beside the file's colour as advice: a sensor that disagrees asks for a look at the spool and "
-                    "never blocks a start or identifies a material.",
+            "hardware_connected": any(
+                s["age_s"] is not None and s["age_s"] < companion_sensor.MAX_AGE_S for s in sensors
+            ),
+            "note": "Sensor readings are kept apart from the printer's reported colours. Confirm "
+                    "Print shows both beside the file's colour as advice: a sensor that disagrees "
+                    "asks for a look at the spool and never blocks a start or identifies a "
+                    "material.",
             "filename": job["filename"],
             "overall": "sensor_readings" if sensors else "no_sensor",
             "checks": [],

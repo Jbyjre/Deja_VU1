@@ -29,7 +29,8 @@ EVERY_SECONDS = 30
 MAX_POINTS = 3000
 WRITE_SECONDS = 300
 _lock = threading.Lock()
-_active = {}                     # printer id -> {"id", "t0", "points", "every", "last_t", "last_layer", "written"}
+# printer id -> {"id", "t0", "points", "every", "last_t", "last_layer", "written"}
+_active = {}
 
 
 def _path(entry_id):
@@ -39,7 +40,8 @@ def _path(entry_id):
 
 
 def _num(value, places=1):
-    return round(value, places) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    return (round(value, places)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) else None)
 
 
 def begin(printer_id, entry_id, now):
@@ -47,8 +49,10 @@ def begin(printer_id, entry_id, now):
     if not _ID.fullmatch(entry_id or ""):
         return
     with _lock:
-        _active[printer_id] = {"id": entry_id, "t0": now, "points": [], "every": EVERY_SECONDS, "last_t": None,
-                               "last_layer": None, "written": now}
+        _active[printer_id] = {
+            "id": entry_id, "t0": now, "points": [], "every": EVERY_SECONDS, "last_t": None,
+            "last_layer": None, "written": now
+        }
 
 
 def _point(tr, state, now, frames):
@@ -56,10 +60,14 @@ def _point(tr, state, now, frames):
     current = layer.get("current") if isinstance(layer, dict) else layer
     heads = state.get("toolheads") or {}
     active = state.get("active_toolhead")
-    return [round(now - tr["t0"]), current if isinstance(current, int) else None, _num(state.get("progress"), 4),
-            _num(state.get("bed_temperature")), [_num((heads.get(h) or {}).get("temperature")) for h in HEADS],
-            HEADS.index(active) if active in HEADS else -1, frames if isinstance(frames, int) else None,
-            1 if state.get("state") == "paused" else 0]
+    return [
+        round(now - tr["t0"]), current if isinstance(current, int) else None,
+        _num(state.get("progress"), 4),
+        _num(state.get("bed_temperature")),
+        [_num((heads.get(h) or {}).get("temperature")) for h in HEADS],
+        HEADS.index(active) if active in HEADS else -1, frames if isinstance(frames, int) else None,
+        1 if state.get("state") == "paused" else 0
+    ]
 
 
 def sample(printer_id, state, now, frames=None):
@@ -69,7 +77,8 @@ def sample(printer_id, state, now, frames=None):
         return False
     layer = state.get("layer")
     current = layer.get("current") if isinstance(layer, dict) else layer
-    due = tr["last_t"] is None or now - tr["last_t"] >= tr["every"] or (isinstance(current, int) and current != tr["last_layer"])
+    due = (tr["last_t"] is None or now - tr["last_t"] >= tr["every"]
+           or (isinstance(current, int) and current != tr["last_layer"]))
     if not due:
         return False
     write = None
@@ -94,8 +103,10 @@ def sample(printer_id, state, now, frames=None):
 def _write(entry_id, points, ended=False):
     try:
         os.makedirs(_DIR, exist_ok=True)
-        storage.save_json(_path(entry_id), {"fields": list(FIELDS), "heads": list(HEADS), "points": points,
-                                            "ended": bool(ended)}, indent=None)
+        storage.save_json(
+            _path(entry_id),
+            {"fields": list(FIELDS), "heads": list(HEADS), "points": points, "ended": bool(ended)},
+            indent=None)
     except (OSError, ValueError):
         pass                      # a trace that cannot be written never stops the live readings
 
@@ -134,8 +145,10 @@ def resume(printer_id, filename):
     with _lock:
         if printer_id in _active:
             return False
-        _active[printer_id] = {"id": entry["id"], "t0": t0, "points": points, "every": EVERY_SECONDS, "last_t": None,
-                               "last_layer": None, "written": t0}
+        _active[printer_id] = {
+            "id": entry["id"], "t0": t0, "points": points, "every": EVERY_SECONDS, "last_t": None,
+            "last_layer": None, "written": t0
+        }
     return True
 
 
@@ -149,7 +162,10 @@ def load(entry_id):
     with _lock:
         live = next((tr for tr in _active.values() if tr["id"] == entry_id), None)
         if live is not None:
-            return {"fields": list(FIELDS), "heads": list(HEADS), "points": list(live["points"]), "ended": False}
+            return {
+                "fields": list(FIELDS), "heads": list(HEADS), "points": list(live["points"]),
+                "ended": False
+            }
     data = storage.load_json(_path(entry_id), None)
     if not isinstance(data, dict) or not isinstance(data.get("points"), list):
         return None

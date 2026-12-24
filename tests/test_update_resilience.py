@@ -51,9 +51,13 @@ class Staged(unittest.TestCase):
 
     def stage(self, step=None):
         data = package()
-        release = {'tag_name': 'v0.2.0', 'assets': [{'name': 'deja-vu1-update.zip',
-                   'browser_download_url': 'https://github.com/Jbyjre/Deja_VU1/releases/download/v0.2.0/x.zip',
-                   'digest': 'sha256:' + hashlib.sha256(data).hexdigest()}]}
+        release = {
+            'tag_name': 'v0.2.0', 'assets': [{
+                'name': 'deja-vu1-update.zip',
+                'browser_download_url': 'https://github.com/Jbyjre/Deja_VU1/releases/download/v0.2.0/x.zip',
+                'digest': 'sha256:' + hashlib.sha256(data).hexdigest()
+            }]
+        }
 
         def fake_read(url, limit, progress=None, **_):
             if url == updates.API:
@@ -62,14 +66,17 @@ class Staged(unittest.TestCase):
                 progress(len(data) // 2, len(data))
                 progress(len(data), len(data))
             return data
-        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(updates, '_read_url', side_effect=fake_read):
+        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(
+            updates, '_read_url', side_effect=fake_read
+        ):
             return updates.prepare(self.root, step=step)
 
 
 class ApplyingSurvivesWindows(Staged):
     def test_each_step_is_reported_with_download_progress(self):
         steps = []
-        self.stage(step=lambda name, **extra: steps.append((name, extra.get('done'), extra.get('total'))))
+        self.stage(
+            step=lambda name, **extra: steps.append((name, extra.get('done'), extra.get('total'))))
         names = [s[0] for s in steps]
         self.assertEqual(names[0], 'download')
         self.assertIn('verify', names)
@@ -120,7 +127,8 @@ class LeftOverStagingFolders(Staged):
         base = self.root / '.dejavu-update'
         (base / 'stage').mkdir(parents=True)
         (base / 'pending.json').write_text('{}')
-        self.stage()                                   # would have said "restart with the launcher first"
+        # would have said "restart with the launcher first"
+        self.stage()
         self.assertTrue((base / 'pending.json').exists())
 
     def test_a_recovery_journal_is_never_cleared_by_a_new_install(self):
@@ -140,7 +148,8 @@ class InstallJob(unittest.TestCase):
         self.app = app
         updates.set_job('idle')
         self.addCleanup(updates.set_job, 'idle')
-        self.addCleanup(update_hold.end)          # a restart starts the hold; it must not leak into other tests
+        # a restart starts the hold; it must not leak into other tests
+        self.addCleanup(update_hold.end)
         self.stopped = threading.Event()
         self.server = type('S', (), {'shutdown': lambda s: self.stopped.set()})()
 
@@ -151,8 +160,9 @@ class InstallJob(unittest.TestCase):
             kw['step']('download', done=1, total=4, version='0.2.0')
             gate.wait(5)
             return {'ready': True, 'version': '0.2.0'}
-        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), \
-                patch.object(self.app.memory, 'snapshot'), patch.object(updates, 'prepare', side_effect=slow_prepare):
+        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(
+            self.app.memory, 'snapshot'
+        ), patch.object(updates, 'prepare', side_effect=slow_prepare):
             started = time.monotonic()
             reply = self.app._install_update(self.server, background=True)
             self.assertLess(time.monotonic() - started, 1)
@@ -168,9 +178,11 @@ class InstallJob(unittest.TestCase):
         self.assertEqual(updates.job()['state'], 'restarting')
 
     def test_a_failed_download_is_said_in_words_and_nothing_restarts(self):
-        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), \
-                patch.object(self.app.memory, 'snapshot'), \
-                patch.object(updates, 'prepare', side_effect=ValueError('The download checksum did not match')):
+        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(
+            self.app.memory, 'snapshot'
+        ), patch.object(
+            updates, 'prepare', side_effect=ValueError('The download checksum did not match')
+        ):
             self.app._install_update(self.server, background=True)
             deadline = time.monotonic() + 3
             while updates.job()['state'] != 'failed' and time.monotonic() < deadline:
@@ -179,7 +191,9 @@ class InstallJob(unittest.TestCase):
         self.assertFalse(self.stopped.wait(2))
 
     def test_without_the_launcher_it_refuses_before_doing_anything(self):
-        with patch.dict(os.environ, DEJAVU_LAUNCHER='0'), patch.object(updates, 'prepare') as prepare:
+        with patch.dict(os.environ, DEJAVU_LAUNCHER='0'), patch.object(
+            updates, 'prepare'
+        ) as prepare:
             with self.assertRaisesRegex(ValueError, 'without the double-click launcher'):
                 self.app._install_update(self.server, background=True)
             prepare.assert_not_called()
@@ -188,16 +202,20 @@ class InstallJob(unittest.TestCase):
     def test_a_print_or_a_silent_printer_never_holds_an_update_back(self):
         """The printer runs its file by itself, so neither a running print nor a printer that is off decides this."""
         mm = self.app.mock_moonraker
-        cases = [(False, {'state': 'standby'}), (True, {'state': 'printing'}), (True, {'state': 'paused'})]
+        cases = [(False, {'state': 'standby'}), (True, {'state': 'printing'}),
+                 (True, {'state': 'paused'})]
         for connected, state in cases:
-            with self.subTest(connected=connected, state=state["state"]), \
-                    patch.dict(os.environ, DEJAVU_LAUNCHER='1'), \
-                    patch.object(self.app.fleet, 'registered', return_value=[{'id': 'p1', 'name': 'Workshop U1'}]), \
-                    patch.object(mm, 'printer_ids', return_value=['p1']), patch.object(mm, 'is_real', return_value=True), \
-                    patch.object(mm, 'is_connected', return_value=connected), \
-                    patch.object(mm, 'get_printer_state', return_value=state), \
-                    patch.object(self.app.memory, 'snapshot'), \
-                    patch.object(updates, 'prepare', return_value={'ready': True, 'version': '0.2.0'}):
+            with self.subTest(connected=connected, state=state["state"]), patch.dict(
+                os.environ, DEJAVU_LAUNCHER='1'
+            ), patch.object(
+                self.app.fleet, 'registered', return_value=[{'id': 'p1', 'name': 'Workshop U1'}]
+            ), patch.object(mm, 'printer_ids', return_value=['p1']), patch.object(
+                mm, 'is_real', return_value=True
+            ), patch.object(mm, 'is_connected', return_value=connected), patch.object(
+                mm, 'get_printer_state', return_value=state
+            ), patch.object(self.app.memory, 'snapshot'), patch.object(
+                updates, 'prepare', return_value={'ready': True, 'version': '0.2.0'}
+            ):
                 self.stopped.clear()
                 updates.set_job('idle')
                 update_hold.end()
@@ -208,8 +226,9 @@ class InstallJob(unittest.TestCase):
 
     def test_from_the_restart_on_nothing_new_is_sent_to_a_printer(self):
         self.assertFalse(update_hold.active())
-        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(self.app.memory, 'snapshot'), \
-                patch.object(updates, 'prepare', return_value={'ready': True, 'version': '0.2.0'}):
+        with patch.dict(os.environ, DEJAVU_LAUNCHER='1'), patch.object(
+            self.app.memory, 'snapshot'
+        ), patch.object(updates, 'prepare', return_value={'ready': True, 'version': '0.2.0'}):
             self.app._install_update(self.server, background=True)
             self.assertTrue(self.stopped.wait(5))
         self.assertTrue(update_hold.active())

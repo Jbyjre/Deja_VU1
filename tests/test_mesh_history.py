@@ -11,7 +11,9 @@ AREA = {'mesh_min': [3, 3], 'mesh_max': [267, 267]}
 
 def build(fn, rows=7, cols=7, **extra):
     """A mesh from a function of u and v, each -1 at the first point and +1 at the last."""
-    grid = [[fn(2.0 * c / (cols - 1) - 1, 2.0 * r / (rows - 1) - 1) for c in range(cols)] for r in range(rows)]
+    grid = [[fn(2.0 * c / (cols - 1) - 1, 2.0 * r / (rows - 1) - 1)
+             for c in range(cols)]
+            for r in range(rows)]
     return dict(probed=grid, **AREA, **extra)
 
 
@@ -20,8 +22,10 @@ class Shapes(unittest.TestCase):
         a = mesh_history.analyse(build(lambda u, v: 0.05 * v - 0.02 * u))
         self.assertEqual(a['main'], 'tilt')
         self.assertAlmostEqual(a['shares']['tilt'], 1.0, places=3)
-        self.assertAlmostEqual(a['shape']['tilt']['y_rise'], 0.1, places=4)       # back higher than the front
-        self.assertAlmostEqual(a['shape']['tilt']['x_rise'], -0.04, places=4)     # right lower than the left
+        # back higher than the front
+        self.assertAlmostEqual(a['shape']['tilt']['y_rise'], 0.1, places=4)
+        # right lower than the left
+        self.assertAlmostEqual(a['shape']['tilt']['x_rise'], -0.04, places=4)
         text = ' '.join(a['words'])
         self.assertIn('the back is 0.100 mm higher than the front', text)
         self.assertIn('the right is 0.040 mm lower than the left', text)
@@ -35,7 +39,8 @@ class Shapes(unittest.TestCase):
         self.assertEqual(saddle['shape']['curve']['kind'], 'saddle')
         self.assertAlmostEqual(bowl['shape']['curve']['x_edges'], 0.03, places=4)
         self.assertAlmostEqual(saddle['shape']['curve']['y_edges'], -0.03, places=4)
-        self.assertIn('Bowl: the left and right edges sit 0.030 mm above the middle', ' '.join(bowl['words']))
+        self.assertIn('Bowl: the left and right edges sit 0.030 mm above the middle',
+                      ' '.join(bowl['words']))
 
     def test_a_twist_names_the_two_high_corners(self):
         a = mesh_history.analyse(build(lambda u, v: 0.02 * u * v))
@@ -46,7 +51,13 @@ class Shapes(unittest.TestCase):
         self.assertIn('front right and back left corners', ' '.join(flipped['words']))
 
     def test_the_parts_add_up_to_the_whole(self):
-        a = mesh_history.analyse(build(lambda u, v: 0.04 * v + 0.02 * u * u + 0.01 * u * v + 0.012 * math.sin(7 * u + 3 * v)))
+        a = mesh_history.analyse(
+            build(
+                lambda u, v: (
+                    0.04 * v + 0.02 * u * u + 0.01 * u * v + 0.012 * math.sin(7 * u + 3 * v)
+                )
+            )
+        )
         self.assertAlmostEqual(sum(a['shares'].values()), 1.0, places=3)
         self.assertTrue(all(0 <= s <= 1 for s in a['shares'].values()))
 
@@ -57,10 +68,12 @@ class Shapes(unittest.TestCase):
         spot = a['shape']['rest']['biggest']
         self.assertEqual((a['high_at']['row'], a['high_at']['col']), (1, 5))
         self.assertEqual(a['high_at']['where'], 'at the front right')
-        self.assertEqual((a['high_at']['x'], a['high_at']['y']), (223.0, 47.0))      # 3 + 264 * 5/6 and 3 + 264 * 1/6
+        # 3 + 264 * 5/6 and 3 + 264 * 1/6
+        self.assertEqual((a['high_at']['x'], a['high_at']['y']), (223.0, 47.0))
         self.assertEqual((spot['row'], spot['col']), (1, 5))
         self.assertGreater(a['shares']['rest'], 0.3)
-        self.assertIn('the biggest is at the front right, 0.073 mm above the smooth shape.', ' '.join(a['words']))
+        self.assertIn('the biggest is at the front right, 0.073 mm above the smooth shape.',
+                      ' '.join(a['words']))
         self.assertIn('That point is at X 223, Y 47 mm.', a['words'])
 
     def test_a_flat_bed_says_so_and_does_not_divide_by_zero(self):
@@ -87,7 +100,8 @@ class Shapes(unittest.TestCase):
 
     def test_places_are_given_in_words_and_bed_millimetres(self):
         a = mesh_history.analyse(build(lambda u, v: v))
-        self.assertEqual(a['low_at']['where'], 'at the front left')            # the first of equally low points
+        # the first of equally low points
+        self.assertEqual(a['low_at']['where'], 'at the front left')
         self.assertEqual((a['low_at']['x'], a['low_at']['y']), (3.0, 3.0))
         self.assertEqual(mesh_history.where(3, 3, 7, 7), 'in the middle')
         self.assertEqual(mesh_history.where(6, 3, 7, 7), 'at the back')
@@ -96,8 +110,9 @@ class Shapes(unittest.TestCase):
         self.assertNotIn('x', no_area['high_at'])
 
     def test_bad_input_gives_none_not_an_error(self):
-        for bad in (None, {}, {'probed': None}, {'probed': []}, {'probed': [[]]}, {'probed': [[1, 2], [3]]},
-                    {'probed': [['a', 1]]}, {'probed': [[float('nan'), 1]]}, {'probed': [[0.0] * 41] * 2}):
+        for bad in (None, {}, {'probed': None}, {'probed': []}, {'probed': [[]]},
+                    {'probed': [[1, 2], [3]]}, {'probed': [['a', 1]]},
+                    {'probed': [[float('nan'), 1]]}, {'probed': [[0.0] * 41] * 2}):
             self.assertIsNone(mesh_history.analyse(bad), bad)
             self.assertIsNone(mesh_history.compare(bad, bad))
 
@@ -126,7 +141,9 @@ class Comparing(unittest.TestCase):
         c = mesh_history.compare(older, newer)
         self.assertEqual((c['smallest'], c['largest'], c['abs_max']), (-0.07, 0.0, 0.07))
         self.assertEqual(c['biggest']['where'], 'at the back right')
-        self.assertIn('The biggest change is 0.070 mm at the back right, where the bed now reads lower.', c['words'])
+        self.assertIn(
+            'The biggest change is 0.070 mm at the back right, where the bed now reads lower.',
+            c['words'])
         self.assertIn('That point is at X 267, Y 267 mm.', c['words'])
 
     def test_meshes_of_a_different_size_or_area_are_not_compared_point_by_point(self):
@@ -167,7 +184,8 @@ class Advice(unittest.TestCase):
         older = build(lambda u, v: 0.0)
         newer = build(lambda u, v: 0.0)
         newer['probed'][0][0] = 0.3
-        out = mesh_history.advice(mesh_history.analyse(newer), mesh_history.compare(older, newer), 0.2)
+        out = mesh_history.advice(mesh_history.analyse(newer), mesh_history.compare(older, newer),
+                                  0.2)
         self.assertEqual(out['kind'], 'again')
         self.assertIn('0.300 mm', out['why'])
 
@@ -187,7 +205,9 @@ class Keeping(unittest.TestCase):
     def test_a_mesh_is_kept_with_its_date_and_listed_newest_first(self):
         first = build(lambda u, v: 0.02 * v, profile='default')
         second = build(lambda u, v: 0.04 * v, profile='default')
-        a = mesh_history.keep('u1-studio', first, 'measured', demo=True, bed_c=60, settle_min=5, now=1000)
+        a = mesh_history.keep(
+            'u1-studio', first, 'measured', demo=True, bed_c=60, settle_min=5, now=1000
+        )
         b = mesh_history.keep('u1-studio', second, 'seen', demo=True, now=2000)
         self.assertTrue(a['new'] and b['new'])
         out = mesh_history.listing('u1-studio', demo=True)
@@ -195,7 +215,8 @@ class Keeping(unittest.TestCase):
         self.assertEqual(out['entries'][1]['bed_c'], 60.0)
         self.assertEqual(out['entries'][1]['source_words'], 'Measured with Deja Vu1')
         self.assertIsNone(out['entries'][1]['change'])
-        self.assertTrue(out['entries'][0]['change']['comparable'])        # the newer one carries its change from the older
+        # the newer one carries its change from the older
+        self.assertTrue(out['entries'][0]['change']['comparable'])
         self.assertIsNotNone(out['entries'][0]['analysis'])
 
     def test_the_same_heights_are_not_kept_twice(self):
@@ -206,7 +227,8 @@ class Keeping(unittest.TestCase):
         out = mesh_history.listing('u1-studio', demo=True)
         self.assertEqual(len(out['entries']), 1)
         self.assertEqual((out['entries'][0]['at'], out['entries'][0]['seen_at']), (1000, 5000))
-        self.assertEqual(out['entries'][0]['source'], 'kept')              # the first account of it stays
+        # the first account of it stays
+        self.assertEqual(out['entries'][0]['source'], 'kept')
 
     def test_demo_and_real_meshes_never_mix(self):
         m = build(lambda u, v: 0.02 * v)
@@ -224,7 +246,9 @@ class Keeping(unittest.TestCase):
     def test_the_oldest_go_past_the_limit_and_the_other_kind_is_left_alone(self):
         mesh_history.keep('u1-studio', build(lambda u, v: 0.5), 'kept', demo=False, now=1)
         for i in range(mesh_history.MAX_KEPT + 5):
-            mesh_history.keep('u1-studio', build(lambda u, v, i=i: 0.001 * i * v), 'kept', demo=True, now=100 + i)
+            mesh_history.keep(
+                'u1-studio', build(lambda u, v, i=i: 0.001 * i * v), 'kept', demo=True, now=100 + i
+            )
         out = mesh_history.listing('u1-studio', demo=True)
         self.assertEqual(out['kept'], mesh_history.MAX_KEPT)
         self.assertEqual(min(e['at'] for e in out['entries']), 105)
@@ -234,7 +258,8 @@ class Keeping(unittest.TestCase):
         m = build(lambda u, v: 0.02 * v)
         entry = mesh_history.keep('u1-studio', m, 'kept', demo=True)['entry']
         with self.assertRaises(ValueError):
-            mesh_history.forget('u1-studio', entry['id'], demo=False)       # a demo record is not a real one
+            # a demo record is not a real one
+            mesh_history.forget('u1-studio', entry['id'], demo=False)
         mesh_history.forget('u1-studio', entry['id'], demo=True)
         self.assertEqual(mesh_history.listing('u1-studio', demo=True)['entries'], [])
         with self.assertRaises(ValueError):
@@ -266,7 +291,8 @@ class Keeping(unittest.TestCase):
         fresh = build(lambda u, v: 0.4 * v, profile='default')
         out = mesh_history.listing('u1-studio', demo=True, current=fresh)
         self.assertIsNone(out['current_kept'])
-        self.assertEqual(out['advice']['kind'], 'again')                    # a big move since the kept one comes first
+        # a big move since the kept one comes first
+        self.assertEqual(out['advice']['kind'], 'again')
         empty = mesh_history.listing('u1-garage', demo=True, current=None)
         self.assertEqual(empty['advice']['kind'], 'measure')
 

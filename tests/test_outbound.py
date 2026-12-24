@@ -32,7 +32,8 @@ from urllib.error import URLError
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import home_assistant_bridge   # noqa: E402
 import led_status              # noqa: E402
@@ -57,8 +58,10 @@ class StandIn:
                 length = int(self.headers.get("Content-Length") or 0)
                 body = self.rfile.read(length) if length else b""
                 parsed = urlparse(self.path)
-                stand_in.calls.append((self.command, parsed.path, parse_qs(parsed.query), body, dict(self.headers)))
-                status, reply = handle(self.command, parsed.path, parse_qs(parsed.query), body, self.headers)
+                stand_in.calls.append((self.command, parsed.path, parse_qs(parsed.query), body,
+                                       dict(self.headers)))
+                status, reply = handle(self.command, parsed.path, parse_qs(parsed.query), body,
+                                       self.headers)
                 data = reply if isinstance(reply, bytes) else json.dumps(reply).encode()
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
@@ -99,8 +102,9 @@ class FakeWled:
                 if sid >= len(self.segments):
                     if stop <= 0:
                         continue                      # "ignore empty/inactive segments"
-                    self.segments.append({"start": 0, "stop": self.leds, "col": [[255, 160, 0]], "fx": 0,
-                                          "on": True})
+                    self.segments.append({
+                        "start": 0, "stop": self.leds, "col": [[255, 160, 0]], "fx": 0, "on": True
+                    })
                     sid = len(self.segments) - 1
                 target = self.segments[sid]
                 for k in ("start", "stop", "col", "fx", "on"):
@@ -125,7 +129,10 @@ class TestWled(unittest.TestCase):
         result = wled_bridge.push_ring_states()
         self.assertTrue(result["ok"], result)
         self.assertEqual(len(self.wled.segments), 4)     # before: only segment 0 ever changed
-        self.assertEqual([(s["start"], s["stop"]) for s in self.wled.segments], [(0, 12), (12, 24), (24, 36), (36, 48)])
+        self.assertEqual(
+            [(s["start"], s["stop"]) for s in self.wled.segments],
+            [(0, 12), (12, 24), (24, 36), (36, 48)],
+        )
         rings = led_status.get_all_ring_states()["rings"]
         for seg, ring in zip(self.wled.segments, rings):
             self.assertEqual(seg["col"], [list(ring["color_rgb"])])
@@ -133,7 +140,8 @@ class TestWled(unittest.TestCase):
     def test_one_colour_reaches_every_ring(self):
         wled_bridge.push_ring_states()
         self.assertTrue(wled_bridge.push_color("#ffaa00")["ok"])
-        self.assertTrue(all(s["col"] == [[255, 170, 0]] for s in self.wled.segments))   # before: only T0's ring
+        # before: only T0's ring
+        self.assertTrue(all(s["col"] == [[255, 170, 0]] for s in self.wled.segments))
 
     def test_the_connection_check_says_what_it_found(self):
         result = wled_bridge.test_connection()
@@ -218,8 +226,9 @@ class TestNotifications(unittest.TestCase):
 
     def test_discord_is_asked_to_confirm_and_long_messages_fit(self):
         self.fake_send(lambda url, what, kw: {"ok": True, "status": 200, "body": {"id": "1"}})
-        notifications._send_now("x" * 5000, {"discord_webhook_url": "https://discord.com/api/webhooks/1/abc",
-                                              "ntfy_topic": "dv"})
+        notifications._send_now(
+            "x" * 5000,
+            {"discord_webhook_url": "https://discord.com/api/webhooks/1/abc", "ntfy_topic": "dv"})
         discord = next(s for s in self.sent if s[1] == "Discord")
         self.assertTrue(discord[0].endswith("?wait=true"))
         self.assertLessEqual(len(discord[2]["payload"]["content"]), 2000)
@@ -228,9 +237,13 @@ class TestNotifications(unittest.TestCase):
 
     def test_telegrams_own_reason_is_kept_and_the_token_hidden(self):
         token = "123456:" + "A" * 30
-        self.fake_send(lambda url, what, kw: {"ok": False, "status": 400,
-                                              "error": f"Telegram answered 400: Bad Request: chat not found ({url})"})
-        result = notifications._send_now("hi", {"telegram_bot_token": token, "telegram_chat_id": "42"})
+        self.fake_send(
+            lambda url, what, kw: {
+                "ok": False, "status": 400,
+                "error": f"Telegram answered 400: Bad Request: chat not found ({url})"
+            })
+        result = notifications._send_now("hi",
+                                         {"telegram_bot_token": token, "telegram_chat_id": "42"})
         self.assertIn("chat not found", result["telegram"]["error"])
         self.assertNotIn(token, result["telegram"]["error"])
 
@@ -246,29 +259,36 @@ class TestNotifications(unittest.TestCase):
         self.fake_send(lambda url, what, kw: {"ok": True, "status": 200, "body": {"ok": True}})
         jpeg = b"\xff\xd8\xff\xe0" + bytes(range(256)) * 40 + b"\xff\xd9"
         said = "Workshop U1: print watch says it looks failed. Spaghetti under the left head \u2019s nozzle."
-        settings = {"ntfy_topic": "dv", "discord_webhook_url": "https://discord.com/api/webhooks/1/abc",
-                    "telegram_bot_token": "123456:" + "A" * 30, "telegram_chat_id": "42"}
+        settings = {
+            "ntfy_topic": "dv", "discord_webhook_url": "https://discord.com/api/webhooks/1/abc",
+            "telegram_bot_token": "123456:" + "A" * 30, "telegram_chat_id": "42"
+        }
         result = notifications._send_now(said, settings, picture=(jpeg, "image/jpeg"))
         self.assertEqual(set(result), {"ntfy", "discord", "telegram"})
         ntfy = next(kw for url, what, kw in self.sent if what == "ntfy.sh")
-        self.assertEqual((ntfy["method"], ntfy["raw"], ntfy["headers"]["filename"]), ("PUT", jpeg, "print-watch.jpg"))
+        self.assertEqual((ntfy["method"], ntfy["raw"], ntfy["headers"]["filename"]),
+                         ("PUT", jpeg, "print-watch.jpg"))
         import email.header
         words = email.header.decode_header(ntfy["headers"]["message"])[0]
-        self.assertEqual(words[0].decode(words[1]), said)               # non-ASCII words survive as RFC 2047
+        # non-ASCII words survive as RFC 2047
+        self.assertEqual(words[0].decode(words[1]), said)
         self.assertNotIn("\n", ntfy["headers"]["message"])
         url, _, kw = next(s for s in self.sent if s[1] == "Discord")
         self.assertTrue(url.endswith("?wait=true"))
         fields = self.parts(kw)
-        self.assertEqual(json.loads(fields["payload_json"].get_payload(decode=True))["content"], said)
-        self.assertEqual((fields["files[0]"].get_filename(), fields["files[0]"].get_payload(decode=True)),
-                         ("print-watch.jpg", jpeg))
+        self.assertEqual(
+            json.loads(fields["payload_json"].get_payload(decode=True))["content"], said)
+        self.assertEqual(
+            (fields["files[0]"].get_filename(), fields["files[0]"].get_payload(decode=True)),
+            ("print-watch.jpg", jpeg))
         url, _, kw = next(s for s in self.sent if s[1] == "Telegram")
         self.assertTrue(url.endswith("/sendPhoto"))
         fields = self.parts(kw)
         self.assertEqual(fields["chat_id"].get_payload(decode=True), b"42")
         self.assertEqual(fields["caption"].get_payload(decode=True).decode("utf-8"), said)
-        self.assertEqual((fields["photo"].get_content_type(), fields["photo"].get_payload(decode=True)),
-                         ("image/jpeg", jpeg))
+        self.assertEqual(
+            (fields["photo"].get_content_type(), fields["photo"].get_payload(decode=True)),
+            ("image/jpeg", jpeg))
 
     def test_a_long_caption_is_shortened_and_an_unsuitable_picture_is_left_off(self):
         self.fake_send(lambda url, what, kw: {"ok": True, "status": 200, "body": {"ok": True}})
@@ -276,10 +296,15 @@ class TestNotifications(unittest.TestCase):
         notifications._send_now("y" * 3000, settings, picture=(b"\xff\xd8data", "image/jpeg"))
         caption = self.parts(self.sent[-1][2])["caption"].get_payload(decode=True)
         self.assertLessEqual(len(caption.decode("utf-8")), 1024)
-        for bad in ((b"<svg/>", "image/svg+xml"), (b"x" * (notifications.PICTURE_MAX_BYTES + 1), "image/jpeg"),
-                    (b"", "image/png"), "not a picture"):
+        for bad in (
+            (b"<svg/>", "image/svg+xml"),
+            (b"x" * (notifications.PICTURE_MAX_BYTES + 1), "image/jpeg"),
+            (b"", "image/png"),
+            "not a picture",
+        ):
             notifications._send_now("hi", settings, picture=bad)
-            self.assertTrue(self.sent[-1][0].endswith("/sendMessage"), bad[1] if isinstance(bad, tuple) else bad)
+            self.assertTrue(self.sent[-1][0].endswith("/sendMessage"),
+                            bad[1] if isinstance(bad, tuple) else bad)
 
     def test_a_multipart_picture_arrives_whole_over_a_real_connection(self):
         got = {}
@@ -300,14 +325,18 @@ class TestNotifications(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         png = b"\x89PNG\r\n\x1a\n" + b"\r\n--" * 50
-        body, ctype = notifications._multipart([("caption", "Caf\u00e9 test")], "photo", "print-watch.png", png,
-                                               "image/png")
-        r = outbound.send(f"http://127.0.0.1:{server.server_address[1]}/sendPhoto", "Telegram", raw=body, method="POST",
+        body, ctype = notifications._multipart([("caption", "Caf\u00e9 test")], "photo",
+                                               "print-watch.png", png, "image/png")
+        r = outbound.send(f"http://127.0.0.1:{server.server_address[1]}/sendPhoto",
+                          "Telegram",
+                          raw=body,
+                          method="POST",
                           headers={"Content-Type": ctype})
         self.assertTrue(r["ok"], r)
         fields = self.parts({"headers": {"Content-Type": got["type"]}, "raw": got["raw"]})
         self.assertEqual(fields["photo"].get_payload(decode=True), png)
-        self.assertEqual(fields["caption"].get_payload(decode=True).decode("utf-8"), "Caf\u00e9 test")
+        self.assertEqual(fields["caption"].get_payload(decode=True).decode("utf-8"),
+                         "Caf\u00e9 test")
 
     def test_held_notifications_go_out_after_quiet_hours_and_failures_stay_queued(self):
         hour = __import__("datetime").datetime.now().hour
@@ -316,9 +345,11 @@ class TestNotifications(unittest.TestCase):
         notifications.notify("finished", priority="normal")
         self.assertEqual(len(notifications.get_queue()), 1)
         self.assertIsNone(notifications.flush_if_due())               # still quiet: nothing sent
-        notifications.save_settings({"quiet_hours_start": hour, "quiet_hours_end": hour})   # never quiet
+        # never quiet
+        notifications.save_settings({"quiet_hours_start": hour, "quiet_hours_end": hour})
         self.fake_send(lambda url, what, kw: {"ok": False, "status": None, "error": "No answer"})
-        self.assertEqual(notifications.flush_if_due()["still_queued"], 1)   # offline: kept, not dropped
+        # offline: kept, not dropped
+        self.assertEqual(notifications.flush_if_due()["still_queued"], 1)
         self.fake_send(lambda url, what, kw: {"ok": True, "status": 200, "body": {}})
         self.assertEqual(notifications.flush_if_due()["flushed"], 1)
         self.assertEqual(notifications.get_queue(), [])
@@ -340,7 +371,8 @@ class TestFailuresInWords(unittest.TestCase):
     def test_unknown_name(self):
         # Exercise DNS failure directly: a network proxy may answer .invalid
         # with HTTP 403 instead of allowing local name resolution to fail.
-        with patch("urllib.request.urlopen", side_effect=URLError(socket.gaierror(-2, "Name not known"))):
+        with patch("urllib.request.urlopen",
+                   side_effect=URLError(socket.gaierror(-2, "Name not known"))):
             r = outbound.send("http://no-such-device.invalid/json/info", "The WLED device")
         self.assertFalse(r["ok"])
         self.assertIn("Can't find", r["error"])
@@ -354,7 +386,8 @@ class TestFailuresInWords(unittest.TestCase):
         self.assertIn("No answer", r["error"])
 
     def test_error_status_keeps_the_services_reason(self):
-        svc = StandIn(lambda *a: (400, {"ok": False, "error_code": 400, "description": "Bad Request: chat not found"}))
+        svc = StandIn(lambda *a: (
+            400, {"ok": False, "error_code": 400, "description": "Bad Request: chat not found"}))
         self.addCleanup(svc.close)
         r = outbound.send(f"http://127.0.0.1:{svc.port}/", "Telegram", payload={})
         self.assertEqual(r["error"], "Telegram answered 400: Bad Request: chat not found")
@@ -362,7 +395,8 @@ class TestFailuresInWords(unittest.TestCase):
     def test_a_web_page_instead_of_json(self):
         svc = StandIn(lambda *a: (200, b"<html>login</html>"))
         self.addCleanup(svc.close)
-        self.assertIn("not with JSON", outbound.send(f"http://127.0.0.1:{svc.port}/", "The WLED device")["error"])
+        self.assertIn("not with JSON",
+                      outbound.send(f"http://127.0.0.1:{svc.port}/", "The WLED device")["error"])
 
 
 if __name__ == "__main__":

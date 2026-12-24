@@ -30,10 +30,15 @@ def part_check(name):
     """Measure any library model: size, volume, weight if solid, whether it is a closed shell, how many pieces."""
     name = _lib_name(name)
     facts = part_versions.facts_of_file(name)
-    out = {"name": name, **{k: facts[k] for k in ("triangles", "size_mm", "volume_cm3", "weight_g", "material", "watertight",
-                                                  "open_edges", "non_manifold_edges", "pieces", "verdict") if k in facts}}
+    out = {
+        "name": name, **{
+            k: facts[k] for k in ("triangles", "size_mm", "volume_cm3", "weight_g", "material", "watertight", "open_edges", "non_manifold_edges", "pieces", "verdict") if k in facts
+        }
+    }
     if "weight_g" in out:
-        out["weight_note"] = "if solid all the way through; a print uses less. Slice it for the real figure."
+        out["weight_note"] = (
+            "if solid all the way through; a print uses less. Slice it for the real figure."
+        )
     found = part_versions.find(name)
     if found:
         out["part"], out["version"] = found
@@ -44,8 +49,12 @@ def part_use(part, version):
     """Make an earlier version the one the next change builds on. Later versions stay."""
     shown = part_versions.use(part, version)
     current = next(v for v in shown["versions"] if v["n"] == shown["current"])
-    return {"part": shown["name"], "now_building_on": {"version": current["n"], "file": current["file"]},
-            "note": "Nothing was deleted: every version is still there. Use edit_model on this file to change it."}
+    return {
+        "part": shown["name"],
+        "now_building_on": {"version": current["n"], "file": current["file"]},
+        "note": "Nothing was deleted: every version is still there. Use edit_model on this file to "
+                "change it."
+    }
 
 
 def _model_file(step):
@@ -87,7 +96,9 @@ def _words_for_settings(rows):
     bits = []
     for row in rows[:4]:
         unit = row["unit"]
-        bits.append(f"{row['label']} {_shown(row['value'])}{(' ' + unit) if unit and unit != '%' else unit}")
+        bits.append(
+            f"{row['label']} {_shown(row['value'])}{(' ' + unit) if unit and unit != '%' else unit}"
+        )
     more = len(rows) - 4
     return "Set " + ", ".join(bits) + (f" and {more} more" if more > 0 else "")
 
@@ -99,7 +110,10 @@ def _step(raw, index, seen):
     if do == "add":
         file = _model_file(raw)
         if file_library.kind_of(file) not in MODEL_KINDS:
-            raise ValueError(f"Step {index}: {file} isn't a model the Slicer can put on a plate (STL, 3MF or OBJ)")
+            raise ValueError(
+                f"Step {index}: {file} isn't a model the Slicer can put on a plate (STL, 3MF or "
+                "OBJ)"
+            )
         copies = raw.get("copies", 1)
         try:
             copies = int(copies)
@@ -118,14 +132,17 @@ def _step(raw, index, seen):
     if do == "set":
         changes = raw.get("settings")
         if not isinstance(changes, dict) or not changes:
-            raise ValueError(f"Step {index}: set needs settings, an object of setting names and values")
+            raise ValueError(
+                f"Step {index}: set needs settings, an object of setting names and values")
         rows = []
         for key, value in list(changes.items())[:24]:
             stored = process_settings.validate(str(key), value)
             option = process_settings.OPTIONS[str(key)]
             ui = _ui_value(option, stored)
-            rows.append({"key": str(key), "label": option["label"], "value": ui, "unit": option.get("unit", ""),
-                         "group": option["tab"] + " › " + option["section"]})
+            rows.append({
+                "key": str(key), "label": option["label"], "value": ui,
+                "unit": option.get("unit", ""), "group": option["tab"] + " › " + option["section"]
+            })
         return {"do": "set", "changes": rows, "words": _words_for_settings(rows)}
     if do == "slice":
         seen["sliced"] = True
@@ -135,32 +152,43 @@ def _step(raw, index, seen):
         if to not in ("queue", "confirm"):
             raise ValueError(f"Step {index}: send goes to the queue or to Confirm Print")
         if not seen.get("sliced"):
-            raise ValueError(f"Step {index}: put a slice step before send: there is no G-code to send until the plate is sliced")
+            raise ValueError(
+                f"Step {index}: put a slice step before send: there is no G-code to send until the "
+                "plate is sliced"
+            )
         seen["sent"] = True
         return {"do": "send", "to": to,
                 "words": "Add the G-code to the print queue" if to == "queue"
                 else "Open Confirm Print for the G-code (only your tap starts the print)"}
-    raise ValueError(f"Step {index}: do is add, clear, arrange, orient, set, slice or send, not {do or 'empty'}")
+    raise ValueError(
+        f"Step {index}: do is add, clear, arrange, orient, set, slice or send, not {do or 'empty'}")
 
 
 def slicer_plan(steps, why=""):
     """Check a list of Slicer steps and hand it to the owner as one card with a button. Nothing is done here."""
     if not isinstance(steps, list) or not steps:
-        raise ValueError("steps must be a list: each one an object with do (add, clear, arrange, orient, set, slice or send)")
+        raise ValueError(
+            "steps must be a list: each one an object with do (add, clear, arrange, orient, set, "
+            "slice or send)"
+        )
     if len(steps) > MAX_STEPS:
         raise Refused(f"That is more than {MAX_STEPS} steps for one plan")
     seen, rows = {}, []
     for i, raw in enumerate(steps, 1):
         if seen.get("sent"):
-            raise ValueError(f"Step {i}: nothing comes after send; make a second plan for what follows")
+            raise ValueError(
+                f"Step {i}: nothing comes after send; make a second plan for what follows")
         try:
             rows.append(_step(raw, i, seen))
         except ValueError as error:
             if str(error).startswith("Step "):
                 raise
             raise ValueError(f"Step {i}: {error}") from None
-    return {"proposal": "slicer", "steps": rows, "why": " ".join(str(why or "").split())[:600],
-            "note": "A plan with a button is on screen. Nothing happens on the plate until the owner presses it."}
+    return {
+        "proposal": "slicer", "steps": rows, "why": " ".join(str(why or "").split())[:600],
+        "note": "A plan with a button is on screen. Nothing happens on the plate until the owner "
+                "presses it."
+    }
 
 
 def plugin_draft(plugin, why=""):
@@ -172,12 +200,21 @@ def plugin_draft(plugin, why=""):
     if not isinstance(plugin, dict):
         raise ValueError("plugin must be one object: id, name, version, description and checks")
     if plugin.get("pane") or plugin.get("actions"):
-        raise Refused("A drafted plugin holds checks only. A pane or an action (G-code) is written by hand in the plugin's folder")
+        raise Refused(
+            "A drafted plugin holds checks only. A pane or an action (G-code) is written by hand in "
+            "the plugin's folder")
     draft = dict(plugin, permissions=[])
     clean = plugins.validate(draft)
     if not clean["checks"]:
-        raise ValueError("Give the plugin at least one check: when (material, plate type, hours, grams, cost or heads) and the words to say")
-    if any(row["id"] == clean["id"] and row.get("builtin") for row in plugins.listing().get("plugins", [])):
+        raise ValueError(
+            "Give the plugin at least one check: when (material, plate type, hours, grams, cost or "
+            "heads) and the words to say"
+        )
+    if any(row["id"] == clean["id"] and row.get("builtin")
+           for row in plugins.listing().get("plugins", [])):
         raise ValueError("That id belongs to a built-in plugin. Choose another id")
-    return {"proposal": "plugin", "plugin": clean, "why": " ".join(str(why or "").split())[:600],
-            "note": "A draft plugin with an Add button is on screen. Nothing is installed until the owner presses it, and it starts off."}
+    return {
+        "proposal": "plugin", "plugin": clean, "why": " ".join(str(why or "").split())[:600],
+        "note": "A draft plugin with an Add button is on screen. Nothing is installed until the "
+                "owner presses it, and it starts off."
+    }

@@ -7,13 +7,16 @@ YourChanges.ready(() => {
   card.innerHTML = '<h3>My heads</h3><div class="mine-rows"></div>';
   document.body.append(card);
   const rows = card.querySelector('.mine-rows');
+
   YourChanges.onPlace(({ place }) => {
     card.hidden = place !== 'printer';
   });
   YourChanges.onPrinter(state => {
     rows.innerHTML = Object.entries(state.toolheads || {})
       .map(([name, head]) => {
-        const colour = /^#[0-9a-f]{6}$/i.test(head.filament_color_hex || '') ? head.filament_color_hex : '#8893a1';
+        const colour = /^#[0-9a-f]{6}$/i.test(head.filament_color_hex || '')
+          ? head.filament_color_hex
+          : '#8893a1';
         return (
           `<p><i style="background:${colour}"></i><b>Head ${Number(name.slice(1)) + 1}</b>` +
           `<span>${esc(Math.round(head.temperature))} °C</span><span>${esc(head.swaps || 0)} swaps</span></p>`

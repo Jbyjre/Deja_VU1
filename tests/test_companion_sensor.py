@@ -9,7 +9,8 @@ from unittest import mock
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import color_check
 import companion_sensor as sensor
@@ -40,11 +41,15 @@ class CompanionContract(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        for patch in (mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
-                      mock.patch.object(sensor, "_readings", {}),
-                      mock.patch.object(sensor, "time"),
-                      mock.patch.object(mock_moonraker, "selected_printer_id", return_value="real-a"),
-                      mock.patch.object(mock_moonraker, "is_real", side_effect=lambda pid: pid.startswith("real-"))):
+        for patch in (
+            mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
+            mock.patch.object(sensor, "_readings", {}),
+            mock.patch.object(sensor, "time"),
+            mock.patch.object(mock_moonraker, "selected_printer_id", return_value="real-a"),
+            mock.patch.object(
+                mock_moonraker, "is_real", side_effect=lambda pid: pid.startswith("real-")
+            ),
+        ):
             patch.start()
             self.addCleanup(patch.stop)
         sensor.time.time.return_value = 1000
@@ -55,16 +60,22 @@ class CompanionContract(unittest.TestCase):
         return sensor.read("T0")
 
     def test_a_reading_carries_the_colour_by_name_and_the_advice_says_it(self):
-        self.assertIsNone(self.current()["detected_name"])                 # no reading: no name invented
+        # no reading: no name invented
+        self.assertIsNone(self.current()["detected_name"])
         sensor.ingest(message(1000))
         got = self.current()
         self.assertEqual(got["detected_name"], color_check.colour_map.colour_name("#F26A1B"))
-        self.assertEqual(color_check.compare("#1F6FEB", "#F26A1B")["detected_name"], got["detected_name"])
-        seen = {"simulated": False, "status": "reading", "hex": "#F26A1B", "versus_file": "mismatch"}
+        self.assertEqual(
+            color_check.compare("#1F6FEB", "#F26A1B")["detected_name"], got["detected_name"])
+        seen = {
+            "simulated": False, "status": "reading", "hex": "#F26A1B", "versus_file": "mismatch"
+        }
         tone, text = color_check.advice("T0", "#1F6FEB", None, seen)
         self.assertEqual(tone, "warn")
-        self.assertIn("sees %s (#F26A1B)" % got["detected_name"], text)    # the name first, the code after it
-        self.assertIn("You can still print", text)                         # a warning, never a block
+        # the name first, the code after it
+        self.assertIn("sees %s (#F26A1B)" % got["detected_name"], text)
+        # a warning, never a block
+        self.assertIn("You can still print", text)
 
     def test_no_sample_is_not_a_measurement(self):
         self.assertEqual(self.current()["status"], "no_reading")
@@ -170,17 +181,21 @@ class CompanionContract(unittest.TestCase):
 
     def test_deleted_printer_does_not_reserve_a_sensor_channel_forever(self):
         sensor.ingest(message())
-        with mock.patch.object(mock_moonraker, "selected_printer_id", return_value="real-b"), \
-                mock.patch.object(mock_moonraker, "is_real", side_effect=lambda pid: pid == "real-b"), \
-                mock.patch.object(fleet, "registered", return_value=[]):
+        with mock.patch.object(
+            mock_moonraker, "selected_printer_id", return_value="real-b"
+        ), mock.patch.object(
+            mock_moonraker, "is_real", side_effect=lambda pid: pid == "real-b"
+        ), mock.patch.object(fleet, "registered", return_value=[]):
             sensor.configure(configuration())
             self.assertEqual(self.current()["status"], "no_reading")
         self.assertNotIn("real-a", sensor._readings)
 
     def test_offline_registered_printer_keeps_its_sensor_assignment(self):
-        with mock.patch.object(mock_moonraker, "selected_printer_id", return_value="real-b"), \
-                mock.patch.object(mock_moonraker, "is_real", side_effect=lambda pid: pid == "real-b"), \
-                mock.patch.object(fleet, "registered", return_value=[{"id": "real-a"}]):
+        with mock.patch.object(
+            mock_moonraker, "selected_printer_id", return_value="real-b"
+        ), mock.patch.object(
+            mock_moonraker, "is_real", side_effect=lambda pid: pid == "real-b"
+        ), mock.patch.object(fleet, "registered", return_value=[{"id": "real-a"}]):
             with self.assertRaises(ValueError):
                 sensor.configure(configuration())
 
@@ -280,7 +295,8 @@ class CompanionAPI(RealPrinterAPI):
         self.assertEqual(self.send_sample()[0], 200)
         _, body = self.request("/api/colorcheck" + self.route + "&demo=1")
         self.assertFalse(body["simulated"])
-        self.assertEqual(self.request("/api/colorcheck/readings?demo=1&printer=u1-workshop", message())[0], 400)
+        self.assertEqual(
+            self.request("/api/colorcheck/readings?demo=1&printer=u1-workshop", message())[0], 400)
 
     def test_cross_site_and_unknown_host_cannot_send_readings(self):
         for headers, expected in (({"Origin": "https://other.example"}, 403),
@@ -294,8 +310,9 @@ class CompanionAPI(RealPrinterAPI):
     def test_device_lock_has_no_sensor_bypass(self):
         req = Request(self.base + "/api/colorcheck/readings" + self.route,
                       data=json.dumps(message()).encode())
-        with mock.patch.object(pairing, "lock_enabled", return_value=True), \
-                mock.patch.object(__import__("app").DejaVuHandler, "_this_computer", return_value=False):
+        with mock.patch.object(pairing, "lock_enabled", return_value=True), mock.patch.object(
+            __import__("app").DejaVuHandler, "_this_computer", return_value=False
+        ):
             with self.assertRaises(HTTPError) as error:
                 urlopen(req, timeout=5)
             self.assertEqual(error.exception.code, 401)

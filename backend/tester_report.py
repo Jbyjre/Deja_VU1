@@ -39,11 +39,11 @@ import tester_questions
 import tester_study
 from tester_report_render import README, render_findings, render_html  # the report's pages
 from tester_report_part1 import (  # noqa: F401  (callers use these names from here)
-    AREA_NAMES, CATEGORIES, FEATURES, NEVER, ROUTE_AREAS, ROUTINE_ORDER, SCREEN_NAMES, SEVERITY_RANK, SLOWEST,
-    SLOW_CLICK_MS, SLOW_REQUEST_MS, _CLICK_BUCKETS, _DATA_DIR, _NETWORK_WORDS, _Stat, _Sums, _bucket, _count_into,
-    _day, _feature_of, _file_key, _findings, _fresh_counts, _iso, _median, _norm_message, _percentile, _remask,
-    _report_cache, _rng, _round, _routine, _short, _times, _totals_cache, _wmedian, categorize, forget,
-    iter_events, totals,
+    AREA_NAMES, CATEGORIES, FEATURES, NEVER, ROUTE_AREAS, ROUTINE_ORDER, SCREEN_NAMES,
+    SEVERITY_RANK, SLOWEST, SLOW_CLICK_MS, SLOW_REQUEST_MS, _CLICK_BUCKETS, _DATA_DIR,
+    _NETWORK_WORDS, _Stat, _Sums, _bucket, _count_into, _day, _feature_of, _file_key, _findings,
+    _fresh_counts, _iso, _median, _norm_message, _percentile, _remask, _report_cache, _rng, _round,
+    _routine, _short, _times, _totals_cache, _wmedian, categorize, forget, iter_events, totals,
 )
 from tester_report_part2 import (  # noqa: F401  (callers use these names from here)
     Aggregator, _os_name, build_report, setup_facts,
@@ -110,7 +110,8 @@ def thin_files(paths, out_path, limit):
             if kind in cut and event["t"] <= cut[kind] and _routine(event):
                 summary.add(event)
                 continue
-            line = json.dumps(_remask(event, memo), separators=(",", ":"), ensure_ascii=False) + "\n"
+            line = json.dumps(_remask(event, memo), separators=(",", ":"),
+                              ensure_ascii=False) + "\n"
             out.write(line)
             written += len(line.encode("utf-8"))
         for event in summary.events():
@@ -141,11 +142,16 @@ def build_zip(now=None, theme=None):
     now = now or time.time()
     paths = tester.event_files()
     if not paths:
-        raise ValueError("Nothing has been recorded yet. Use Deja Vu1 for a while, then save the report")
+        raise ValueError(
+            "Nothing has been recorded yet. Use Deja Vu1 for a while, then save the report")
     tmp = os.path.join(tester.folder(), ".export-events.tmp")
     try:
         export = thin_files(paths, tmp, tester.EXPORT_LIMIT)
-        report = build_report(paths, server_setup=setup_facts(), now=now, export=export, study=tester_study.for_report(now * 1000))
+        report = build_report(paths,
+                              server_setup=setup_facts(),
+                              now=now,
+                              export=export,
+                              study=tester_study.for_report(now * 1000))
         page = render_html(report, theme)
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
@@ -153,7 +159,9 @@ def build_zip(now=None, theme=None):
             archive.writestr("findings.md", render_findings(report))
             archive.writestr("report.json", json.dumps(report, indent=2, ensure_ascii=False))
             archive.write(tmp, "events.jsonl")
-            archive.writestr("README.txt", README % ("\n".join("  - " + n for n in NEVER), tester.EXPORT_LIMIT // 1048576))
+            archive.writestr(
+                "README.txt", README %
+                ("\n".join("  - " + n for n in NEVER), tester.EXPORT_LIMIT // 1048576))
     finally:
         try:
             os.remove(tmp)

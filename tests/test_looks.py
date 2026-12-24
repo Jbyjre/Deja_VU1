@@ -56,11 +56,12 @@ class TestLooks(unittest.TestCase):
     def test_text_tokens_pass_wcag_aa_on_their_panels(self):
         wb = ':root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)'
         sets = {
-            "workbench light": block(wb),
-            "workbench dark": block(':root:is([data-ui="workbench"], [data-ui="control"])[data-theme="dark"]:not(#ui)'),
+            "workbench light": block(wb), "workbench dark": block(
+                ':root:is([data-ui="workbench"], [data-ui="control"])[data-theme="dark"]:not(#ui)'),
         }
         sets["control light"] = sets["workbench light"] + block(':root[data-ui="control"]:not(#ui)')
-        sets["control dark"] = sets["workbench dark"] + block(':root[data-ui="control"][data-theme="dark"]:not(#ui)')
+        sets["control dark"] = sets["workbench dark"] + block(
+            ':root[data-ui="control"][data-theme="dark"]:not(#ui)')
         for name, text in sets.items():
             # Later declarations in the joined text win, as in the page.
             def last(token):
@@ -71,7 +72,8 @@ class TestLooks(unittest.TestCase):
                 for fg in ("text", "text-dim", "text-faint"):
                     colour = last(fg) or tok(DARK, fg)
                     self.assertIsNotNone(colour, f"{name}: no --{fg}")
-                    self.assertGreaterEqual(contrast(colour, bg), 4.5, f"{name}: --{fg} {colour} on --{surface} {bg}")
+                    self.assertGreaterEqual(contrast(colour, bg), 4.5,
+                                            f"{name}: --{fg} {colour} on --{surface} {bg}")
 
     def test_emergency_stop_always_stands_out(self):
         self.assertIn(".btn.estop:not(#ui):not(:disabled) { background: #c8102e;", LOOKS)

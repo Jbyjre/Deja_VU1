@@ -22,7 +22,8 @@ import traceback
 TROUBLE_FILE = "screen-trouble.log"
 LOG_MAX = 40 * 1024          # bytes: past this the file is cut back to its newest half
 KEEP = 40                    # surprises kept in memory
-SAME_QUIET_S = 60.0          # the same surprise is written once a minute at most, however often it happens
+# the same surprise is written once a minute at most, however often it happens
+SAME_QUIET_S = 60.0
 CRASH_EXIT = 5               # exit code: the screen could not draw at all, start a fresh copy of it
 PASSES_BEFORE_STOP = 40      # passes in a row that drew nothing before the screen stops itself
 
@@ -51,7 +52,8 @@ class Trouble:
         self.lock = threading.Lock()
         self.recent = []           # [(when, where, words)], newest last
         self.count = 0             # surprises since this copy started
-        self.repeats = 0           # surprises that were the same as the last one and not written again
+        # surprises that were the same as the last one and not written again
+        self.repeats = 0
         self._last = None          # (where, words, when it was written)
 
     def note(self, where, exc=None, words=None):
@@ -60,7 +62,8 @@ class Trouble:
         now = self.clock()
         with self.lock:
             self.count += 1
-            if self._last and self._last[:2] == (where, said) and now - self._last[2] < SAME_QUIET_S:
+            if (self._last and self._last[:2] == (where, said)
+                    and now - self._last[2] < SAME_QUIET_S):
                 self.repeats += 1
                 return said
             self._last = (where, said, now)
@@ -77,12 +80,17 @@ class Trouble:
     def _write(self, now, where, said):
         if not self.path:
             return
-        line = "%s  %s: %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), where, said)
+        line = "%s  %s: %s\n" % (
+            time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
+            where,
+            said,
+        )
         try:
             if os.path.exists(self.path) and os.path.getsize(self.path) > LOG_MAX:
                 with open(self.path, "rb") as fh:
                     fh.seek(-(LOG_MAX // 2), os.SEEK_END)
-                    tail = fh.read().split(b"\n", 1)[-1]          # the first line is cut in half: drop it
+                    # the first line is cut in half: drop it
+                    tail = fh.read().split(b"\n", 1)[-1]
                 tmp = self.path + ".tmp"
                 with open(tmp, "wb") as fh:
                     fh.write(tail)
@@ -90,7 +98,8 @@ class Trouble:
             with open(self.path, "a", encoding="utf-8") as fh:
                 fh.write(line)
         except OSError:
-            pass          # a full disk or a read-only folder must never take the screen down with it
+            # a full disk or a read-only folder must never take the screen down with it
+            pass
 
 
 def attempt(trouble, where, fn, *args, **kwargs):

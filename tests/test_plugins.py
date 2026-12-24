@@ -37,8 +37,10 @@ def example_files():
 
 
 def manifest(**changes):
-    base = {"id": "my-plugin", "name": "Mine", "version": "1.0.0", "description": "A test.", "author": "Me",
-            "permissions": []}
+    base = {
+        "id": "my-plugin", "name": "Mine", "version": "1.0.0", "description": "A test.",
+        "author": "Me", "permissions": []
+    }
     base.update(changes)
     return base
 
@@ -71,11 +73,17 @@ class TestRules(PluginCase):
         self.assertEqual(checked["id"], "house-rules")
 
     def test_bad_plugins_are_refused_in_words(self):
-        for bad, words in ((manifest(id="Bad Id"), "id"),
-                           (manifest(permissions=["everything"]), "Permissions can only be"),
-                           (manifest(actions=[{"id": "a", "name": "A", "gcode": ["G28"]}]), "printer.command"),
-                           (manifest(checks=[{"id": "c", "level": "stop", "say": "x", "when": {"material": "PLA"}}]),
-                            "refuse")):
+        for bad, words in (
+            (manifest(id="Bad Id"), "id"),
+            (manifest(permissions=["everything"]), "Permissions can only be"),
+            (manifest(actions=[{"id": "a", "name": "A", "gcode": ["G28"]}]), "printer.command"),
+            (
+                manifest(
+                    checks=[{"id": "c", "level": "stop", "say": "x", "when": {"material": "PLA"}}]
+                ),
+                "refuse",
+            ),
+        ):
             with self.assertRaises(ValueError) as caught:
                 plugins.validate(bad)
             self.assertIn(words, str(caught.exception))
@@ -98,7 +106,8 @@ class TestRules(PluginCase):
 
     def test_a_built_in_id_cannot_be_taken(self):
         files = example_files()
-        files["plugin.json"] = json.dumps(dict(json.loads(files["plugin.json"]), id="cost-calculator"))
+        files["plugin.json"] = json.dumps(
+            dict(json.loads(files["plugin.json"]), id="cost-calculator"))
         with self.assertRaises(ValueError):
             plugins.install(files)
 
@@ -173,13 +182,17 @@ class TestConfirmPrintChecks(PluginCase):
 
     def test_house_rules_refuse_and_warn(self):
         self.install_example()
-        refuse, warn = plugins.gate_checks({"materials": ["PETG"], "bed_type": "Textured PEI / Smooth PEI Plate",
-                                            "hours": 2, "grams": 30, "cost": None, "heads": 1})
+        refuse, warn = plugins.gate_checks({
+            "materials": ["PETG"], "bed_type": "Textured PEI / Smooth PEI Plate", "hours": 2,
+            "grams": 30, "cost": None, "heads": 1
+        })
         self.assertEqual(len(refuse), 1)
         self.assertTrue(refuse[0].startswith("House rules: "))
         self.assertEqual(warn, [])
-        refuse, warn = plugins.gate_checks({"materials": ["PLA"], "bed_type": None, "hours": 13, "grams": 300,
-                                            "cost": None, "heads": 1})
+        refuse, warn = plugins.gate_checks({
+            "materials": ["PLA"], "bed_type": None, "hours": 13, "grams": 300, "cost": None,
+            "heads": 1
+        })
         self.assertEqual((len(refuse), len(warn)), (0, 1))
 
     def test_the_plate_type_is_read_from_the_slicer_settings(self):
@@ -190,21 +203,28 @@ class TestConfirmPrintChecks(PluginCase):
     def test_off_plugins_check_nothing(self):
         self.install_example()
         plugins.set_on("house-rules", False)
-        self.assertEqual(plugins.gate_checks({"materials": ["PETG"], "bed_type": "smooth", "hours": 20,
-                                              "grams": 0, "cost": None, "heads": 1}), ([], []))
+        self.assertEqual(
+            plugins.gate_checks({
+                "materials": ["PETG"], "bed_type": "smooth", "hours": 20, "grams": 0, "cost": None,
+                "heads": 1
+            }), ([], []))
 
 
 class TestAutomation(PluginCase):
 
     def test_a_rule_can_run_a_plugin_action(self):
         self.install_example()
-        rule = automations.validate({"name": "Hello", "trigger": {"type": "state", "event": "finished"},
-                                     "action": {"type": "plugin", "plugin": "house-rules", "action": "say-hello"},
-                                     "condition": "always", "printer": "any", "cooldown_s": 60})
+        rule = automations.validate({
+            "name": "Hello", "trigger": {"type": "state", "event": "finished"},
+            "action": {"type": "plugin", "plugin": "house-rules", "action": "say-hello"
+                       }, "condition": "always", "printer": "any", "cooldown_s": 60
+        })
         self.assertEqual(rule["action"]["label"], "House rules: Say hello on the printer's screen")
         with self.assertRaises(ValueError):
-            automations.validate({"name": "x", "trigger": {"type": "state", "event": "finished"},
-                                  "action": {"type": "plugin", "plugin": "house-rules", "action": "nope"}})
+            automations.validate({
+                "name": "x", "trigger": {"type": "state", "event": "finished"},
+                "action": {"type": "plugin", "plugin": "house-rules", "action": "nope"}
+            })
 
 
 class TestRoutes(PluginCase):
@@ -236,14 +256,18 @@ class TestRoutes(PluginCase):
         status, body = self.send("/api/plugins", {"action": "install", "files": example_files()})
         self.assertEqual(status, 200)
         self.assertIn("house-rules", [p["id"] for p in body["plugins"]])
-        self.send("/api/plugins", {"action": "grant", "id": "house-rules", "permission": "printer.read", "allow": True})
+        self.send(
+            "/api/plugins",
+            {"action": "grant", "id": "house-rules", "permission": "printer.read", "allow": True})
         self.send("/api/plugins", {"action": "on", "id": "house-rules", "on": True})
-        status, body = self.send("/api/plugins/call", {"id": "house-rules", "method": "printer.state"})
+        status, body = self.send("/api/plugins/call",
+                                 {"id": "house-rules", "method": "printer.state"})
         self.assertEqual(status, 200)
         status, body = self.send("/api/plugins/call", {"id": "house-rules", "method": "files.list"})
         self.assertEqual(status, 403)
         self.assertTrue(body["not_allowed"])
-        status, body = self.send("/api/plugins/action", {"id": "house-rules", "action": "say-hello"})
+        status, body = self.send("/api/plugins/action",
+                                 {"id": "house-rules", "action": "say-hello"})
         self.assertEqual(status, 403)
         status, body = self.send("/api/plugins/pane?id=house-rules")
         self.assertEqual(status, 200)
@@ -257,8 +281,8 @@ class TestRoutes(PluginCase):
     def test_the_slicer_hand_off_sends_a_file_and_never_fails_the_export(self):
         import importlib.util
         import tempfile
-        spec = importlib.util.spec_from_file_location("handoff", os.path.join(ROOT, "slicer-handoff",
-                                                                              "send_to_dejavu1.py"))
+        spec = importlib.util.spec_from_file_location(
+            "handoff", os.path.join(ROOT, "slicer-handoff", "send_to_dejavu1.py"))
         handoff = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(handoff)
         with tempfile.TemporaryDirectory() as tmp:
@@ -286,12 +310,14 @@ class TestPage(unittest.TestCase):
         js = read_frontend("plugins.js")
         self.assertIn("el.setAttribute('sandbox', 'allow-scripts')", js)
         self.assertEqual(js.count("setAttribute('sandbox'"), 1)
-        self.assertNotIn("srcdoc", js.replace("a frame built from text", ""))   # a frame built from text inherits the page's script policy
+        # a frame built from text inherits the page's script policy
+        self.assertNotIn("srcdoc", js.replace("a frame built from text", ""))
         self.assertIn("/api/plugins/pane-frame", js)
         self.assertIn("e.source", js)
         with open(os.path.join(ROOT, "backend", "plugins.py"), encoding="utf-8") as f:
             server = f.read()
-        self.assertIn("connect-src", server)                                    # the pane's network rule is the server's now
+        # the pane's network rule is the server's now
+        self.assertIn("connect-src", server)
         self.assertIn("e.source !== parent", server)
 
 

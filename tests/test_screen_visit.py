@@ -83,13 +83,16 @@ class WatcherCase(unittest.TestCase):
         self.w.held([("up", 12, 305)], now + 6)
         self.assertFalse(self.w.held([("down", 300, 310)], now + 7))           # elsewhere
         self.assertFalse(self.w.held([], now + 20))
-        self.assertFalse(self.w.held([("down", 10, 310), ("move", 200, 200)], now + 21))   # slid away
+        # slid away
+        self.assertFalse(self.w.held([("down", 10, 310), ("move", 200, 200)], now + 21))
         self.assertFalse(self.w.held([], now + 30))
 
     def test_a_finger_still_down_from_the_hand_over_is_not_a_hold(self):
         now = self.clock.now
-        self.assertFalse(self.w.held([("move", 5, 315)], now + 1))             # held over from the 8 s corner hold
-        self.assertFalse(self.w.held([("down", 5, 315)], now + 2))             # a press in the quiet start
+        # held over from the 8 s corner hold
+        self.assertFalse(self.w.held([("move", 5, 315)], now + 1))
+        # a press in the quiet start
+        self.assertFalse(self.w.held([("down", 5, 315)], now + 2))
         self.assertFalse(self.w.held([], now + visit.QUIET_S + visit.HOLD_S))
 
     def test_the_watcher_stops_when_the_flag_is_gone(self):

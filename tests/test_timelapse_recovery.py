@@ -5,7 +5,8 @@ import sys
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import moonraker_client     # noqa: E402
 import timelapse            # noqa: E402
@@ -40,13 +41,19 @@ class PrinterVideos(unittest.TestCase):
         p = self.printer(["config", "gcodes", "camera"])
         out = p.printer_videos()
         self.assertEqual(out["roots"], ["camera"])
-        self.assertEqual([v["path"] for v in out["videos"]], ["benchy_20261110T101500Z.mp4", "older.mp4"])
-        self.assertEqual(self.printer(["config", "gcodes"]).printer_videos(), {"videos": [], "roots": []})
+        self.assertEqual([v["path"] for v in out["videos"]],
+                         ["benchy_20261110T101500Z.mp4", "older.mp4"])
+        self.assertEqual(
+            self.printer(["config", "gcodes"]).printer_videos(), {"videos": [], "roots": []})
 
     def test_a_video_is_fetched_only_from_a_video_root(self):
         p = self.printer(["camera"])
         self.assertTrue(p.fetch_video("camera", "older.mp4", 10 ** 6).startswith(b"\x00\x00"))
-        for root, path in (("config", "printer.cfg"), ("camera", "../secrets.mp4"), ("camera", "notes.txt")):
+        for root, path in (
+            ("config", "printer.cfg"),
+            ("camera", "../secrets.mp4"),
+            ("camera", "notes.txt"),
+        ):
             with self.assertRaises(ValueError):
                 p.fetch_video(root, path, 10 ** 6)
 
@@ -57,10 +64,12 @@ class KeptCopies(unittest.TestCase):
         self.addCleanup(timelapse.reset)
 
     def test_keep_list_play_and_remove(self):
-        out = timelapse.keep_printer_video("u1-real", "camera", "sub/benchy run.mp4", b"video bytes")
+        out = timelapse.keep_printer_video("u1-real", "camera", "sub/benchy run.mp4",
+                                           b"video bytes")
         self.assertEqual(out["saved"], "benchy run.mp4")
         self.assertEqual([v["name"] for v in timelapse.saved_videos("u1-real")], ["benchy run.mp4"])
-        self.assertEqual(timelapse.saved_video("u1-real", "benchy run.mp4"), (b"video bytes", "video/mp4"))
+        self.assertEqual(timelapse.saved_video("u1-real", "benchy run.mp4"),
+                         (b"video bytes", "video/mp4"))
         self.assertEqual(timelapse.remove_saved_video("u1-real", "benchy run.mp4")["videos"], [])
         for bad in ("../x.mp4", "x.exe"):
             with self.assertRaises(ValueError):

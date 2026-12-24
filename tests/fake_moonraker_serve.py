@@ -27,12 +27,18 @@ from fake_moonraker import FakeMoonraker   # noqa: E402
 
 def picture(width, colour):
     """A small valid PNG: a flat square of one colour with a lighter band, so a browser really decodes it."""
-    rows = b"".join(b"\x00" + bytes(colour if (y // 4) % 2 else [min(255, c + 60) for c in colour]) * width for y in range(width))
+    rows = b"".join(
+        b"\x00" + bytes(colour if (y // 4) % 2 else [min(255, c + 60) for c in colour]) * width
+        for y in range(width)
+    )
 
     def chunk(kind, data):
         body = kind + data
-        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, width, 8, 2, 0, 0, 0))
+        return (
+            struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+        )
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, width, 8, 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
@@ -74,7 +80,8 @@ def command(fake, cmd):
 def main():
     fake = FakeMoonraker()
     for number in range(1, 7):
-        fake.videos[("camera", "v%d.mp4" % number)] = b"\x00\x00\x00\x18ftypmp42" + bytes(4 * 1024 * 1024)
+        fake.videos[("camera",
+                     "v%d.mp4" % number)] = b"\x00\x00\x00\x18ftypmp42" + bytes(4 * 1024 * 1024)
     fake.video_chunk_delay = float(sys.argv[1]) if len(sys.argv) > 1 else 0.1
     print(fake.url, flush=True)
     try:

@@ -94,13 +94,16 @@ def _open(request, timeout):
         except (ValueError, AttributeError):
             said = None
         if exc.code == 403:
-            raise Unreachable(said or "Deja Vu1 refused the request. If it lets only paired devices in, run it on this computer "
-                                      "or pair this computer in Settings, Security.")
+            raise Unreachable(
+                said or
+                "Deja Vu1 refused the request. If it lets only paired devices in, run it on this "
+                "computer or pair this computer in Settings, Security.")
         raise Unreachable(said or f"Deja Vu1 answered {exc.code}.")
     except (urllib.error.URLError, OSError) as exc:
         reason = getattr(exc, "reason", exc)
-        raise Unreachable(f"Deja Vu1 is not answering at {request.full_url.split('/api/')[0]} ({reason}). Start Deja Vu1, "
-                          "or set its address in this plugin's Config tab.")
+        raise Unreachable(
+            f"Deja Vu1 is not answering at {request.full_url.split('/api/')[0]} ({reason}). Start "
+            "Deja Vu1, or set its address in this plugin's Config tab.")
     try:
         return json.loads(body.decode("utf-8"))
     except ValueError:
@@ -108,7 +111,8 @@ def _open(request, timeout):
 
 
 def get_json(address, path):
-    return _open(urllib.request.Request(address + path, headers={"Accept": "application/json"}), TIMEOUT)
+    return _open(urllib.request.Request(address + path, headers={"Accept": "application/json"}),
+                 TIMEOUT)
 
 
 def upload(address, path, name):
@@ -116,12 +120,16 @@ def upload(address, path, name):
     with open(path, "rb") as f:
         data = f.read()
     url = f"{address}/api/files/upload?name={urllib.parse.quote(name)}"
-    request = urllib.request.Request(url, data=data, method="POST",
-                                     headers={"Content-Type": "application/octet-stream", "Accept": "application/json"})
+    request = urllib.request.Request(
+        url,
+        data=data,
+        method="POST",
+        headers={"Content-Type": "application/octet-stream", "Accept": "application/json"})
     answer = _open(request, UPLOAD_TIMEOUT)
     saved = answer.get("name") if isinstance(answer, dict) else None
     if not isinstance(saved, str) or not saved:
-        raise Unreachable((answer or {}).get("error") or "Deja Vu1 did not say where it kept the file.")
+        raise Unreachable((answer or {}).get("error")
+                          or "Deja Vu1 did not say where it kept the file.")
     return saved
 
 
@@ -136,15 +144,21 @@ def file_name(output_name, path):
 def verdict_words(gate, saved):
     """Confirm Print's answer in a few lines: the verdict, what blocks, what to look at."""
     if not isinstance(gate, dict) or gate.get("connected") is False:
-        return ("warning", f"Deja Vu1 kept {saved} in Files, but no printer is connected, so Confirm Print could not check it yet.")
+        return (
+            "warning",
+            f"Deja Vu1 kept {saved} in Files, but no printer is connected, so Confirm Print could "
+            "not check it yet."
+        )
     verdict = gate.get("verdict")
     blocking = [str(b) for b in gate.get("blocking") or []][:4]
     warnings = [str(w) for w in gate.get("warnings") or []][:4]
     lines = []
     if verdict == "blocked":
-        level, lines = "error", [f"Confirm Print would refuse {saved}:"] + ["- " + b for b in blocking]
+        level, lines = "error", [f"Confirm Print would refuse {saved}:"
+                                 ] + ["- " + b for b in blocking]
     elif verdict == "confirm":
-        level, lines = "warning", [f"{saved} is ready once you have read:"] + ["- " + w for w in warnings]
+        level, lines = "warning", [f"{saved} is ready once you have read:"
+                                   ] + ["- " + w for w in warnings]
     elif verdict == "clear":
         level, lines = "info", [f"{saved} passed Confirm Print's checks."]
     else:
@@ -168,17 +182,20 @@ def panel_data(fleet):
         docks = p.get("docks") if isinstance(p.get("docks"), dict) else {}
         for th in sorted(docks, key=lambda t: int(t[1:]) if t[1:].isdigit() else 99):
             d = docks[th] if isinstance(docks[th], dict) else {}
-            colour = d.get("color") if isinstance(d.get("color"), str) and re.match(r"^#[0-9A-Fa-f]{6}$", d.get("color")) else None
+            colour = (d.get("color") if isinstance(d.get("color"), str)
+                      and re.match(r"^#[0-9A-Fa-f]{6}$", d.get("color")) else None)
             heads.append({"head": th, "colour": colour, "material": str(d.get("material") or ""),
                           "loaded": d.get("loaded") if isinstance(d.get("loaded"), bool) else None,
                           "active": d.get("status") == "active"})
         progress = p.get("progress")
-        rows.append({"name": str(p.get("name") or p.get("id") or "Printer"), "state": str(p.get("state") or ""),
-                     "message": str(p.get("state_message") or ""),
-                     "progress": round(float(progress), 1) if isinstance(progress, (int, float)) else None,
-                     "file": str(p.get("current_file") or ""),
-                     "hours_left": p.get("remaining_hours") if isinstance(p.get("remaining_hours"), (int, float)) else None,
-                     "demo": bool(p.get("demo")), "heads": heads})
+        rows.append({
+            "name": str(p.get("name") or p.get("id") or "Printer"),
+            "state": str(p.get("state") or ""), "message": str(p.get("state_message") or ""),
+            "progress": round(float(progress), 1) if isinstance(progress, (int, float)) else None,
+            "file": str(p.get("current_file") or ""), "hours_left": p.get("remaining_hours")
+            if isinstance(p.get("remaining_hours"),
+                          (int, float)) else None, "demo": bool(p.get("demo")), "heads": heads
+        })
     return {"printers": rows, "note": "" if rows else "No printer is connected to Deja Vu1."}
 
 
@@ -259,13 +276,20 @@ if orca is not None:
             if getattr(self, "_panel", None) is not None and self._panel.is_open():
                 self._panel.show()
                 return orca.ExecutionResult.success("The Deja Vu1 panel is open.")
-            self._panel = orca.host.ui.create_dock_panel(html=panel_page(conf["refresh_seconds"]), title="Deja Vu1",
-                                                         width=300, height=460, on_message=self.on_message,
-                                                         on_close=self.on_close, dock="right")
+            self._panel = orca.host.ui.create_dock_panel(
+                html=panel_page(conf["refresh_seconds"]),
+                title="Deja Vu1",
+                width=300,
+                height=460,
+                on_message=self.on_message,
+                on_close=self.on_close,
+                dock="right",
+            )
             return orca.ExecutionResult.success("The Deja Vu1 panel is open.")
 
         def on_message(self, message):
-            if isinstance(message, dict) and message.get("type") == "refresh" and getattr(self, "_panel", None) is not None:
+            if (isinstance(message, dict) and message.get("type") == "refresh"
+                    and getattr(self, "_panel", None) is not None):
                 self._panel.post(ask_for_panel(self._address))
 
         def on_close(self):
@@ -283,7 +307,8 @@ if orca is not None:
                 return orca.ExecutionResult.success()
             conf = settings(self.get_config())
             if conf["after_export"] == "off":
-                return orca.ExecutionResult.skipped("Checking with Deja Vu1 is off in this plugin's Config tab.")
+                return orca.ExecutionResult.skipped(
+                    "Checking with Deja Vu1 is off in this plugin's Config tab.")
             level, words = check_export(conf["address"], ctx.gcode_path, ctx.output_name)
             orca.host.ui.message(words, title="Deja Vu1", buttons="ok", icon=level)
             # The export always finishes: a refusal is advice, and Confirm Print in Deja Vu1 still decides.

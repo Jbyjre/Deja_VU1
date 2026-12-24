@@ -5,7 +5,8 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import ai_assistant  # noqa: E402
@@ -45,7 +46,9 @@ class TestVersionsOfWhatTheAssistantMakes(Clean):
         self.assertEqual([v2["part"]["version"], v3["part"]["version"]], [2, 3])
         self.assertEqual(v1["part"]["part"], v3["part"]["part"])
         part = part_versions.listing()["parts"][0]
-        self.assertEqual([(v["n"], v["parent"]) for v in part["versions"]], [(1, None), (2, 1), (3, 2)])
+        self.assertEqual(
+            [(v["n"], v["parent"]) for v in part["versions"]], [(1, None), (2, 1), (3, 2)]
+        )
         self.assertEqual(part["current"], 3)
         self.assertEqual(part["versions"][1]["how"], "scaled x2")
         self.assertEqual(part["versions"][2]["how"], "1 hole drilled")
@@ -58,7 +61,8 @@ class TestVersionsOfWhatTheAssistantMakes(Clean):
         self.assertNotEqual(first["saved_as"], second["saved_as"])
         self.assertTrue(second["saved_as"].endswith("-2.stl"))
         self.assertEqual(file_library.read_bytes(first["saved_as"]), before)
-        self.assertEqual(second["part"]["part"], first["part"]["part"])   # the same name: the next version of the same part
+        # the same name: the next version of the same part
+        self.assertEqual(second["part"]["part"], first["part"]["part"])
 
     def test_two_made_without_a_name_are_two_parts(self):
         a = ai_assistant._make_shape("box", width=10, depth=10, height=10)
@@ -68,14 +72,19 @@ class TestVersionsOfWhatTheAssistantMakes(Clean):
 
     def test_part_names_a_part_to_add_a_version_to(self):
         a = ai_assistant._make_shape("box", width=10, depth=10, height=10, name="lid")
-        b = ai_assistant._make_shape("cylinder", diameter=10, height=10, name="knob", part=a["part"]["part_name"])
+        b = ai_assistant._make_shape(
+            "cylinder", diameter=10, height=10, name="knob", part=a["part"]["part_name"]
+        )
         self.assertEqual(b["part"]["part"], a["part"]["part"])
         self.assertEqual(b["part"]["version"], 2)
         # An assistant writes one name several ways: a space, a hyphen or an underscore still means the same part.
         hook = ai_assistant._make_shape("box", width=10, depth=10, height=10, name="Phone stand")
         for n, name in enumerate(("phone-stand", "Phone_Stand"), 2):
-            again = ai_assistant._make_shape("box", width=10, depth=10, height=10 + n, name="x", part=name)
-            self.assertEqual((again["part"]["part"], again["part"]["version"]), (hook["part"]["part"], n), name)
+            again = ai_assistant._make_shape(
+                "box", width=10, depth=10, height=10 + n, name="x", part=name
+            )
+            self.assertEqual((again["part"]["part"], again["part"]["version"]),
+                             (hook["part"]["part"], n), name)
 
     def test_an_unknown_part_is_refused_before_anything_is_saved(self):
         with self.assertRaises(ValueError) as caught:
@@ -89,26 +98,36 @@ class TestVersionsOfWhatTheAssistantMakes(Clean):
         self.assertEqual(edited["part"]["version"], 2)
         part = part_versions.listing()["parts"][0]
         self.assertEqual(part["name"], "clip")
-        self.assertEqual([(v["file"], v["origin"]) for v in part["versions"]], [("clip.stl", "library"), (edited["saved_as"], "assistant")])
+        self.assertEqual([(v["file"], v["origin"]) for v in part["versions"]],
+                         [("clip.stl", "library"), (edited["saved_as"], "assistant")])
         self.assertEqual(part["versions"][0]["how"], "The model as it was")
 
     def test_a_build_from_a_library_model_comes_from_that_model(self):
         file_library.save("plate.stl", mesh_tools.to_binary_stl(box(50, 50, 4)), origin="upload")
-        built = ai_assistant._build_model([{"model": "plate.stl"}, {"shape": "cylinder", "diameter": 8, "height": 6, "at": [20, 20, 0]}])
+        built = ai_assistant._build_model([{"model": "plate.stl"}, {
+            "shape": "cylinder", "diameter": 8, "height": 6, "at": [20, 20, 0]
+        }])
         part = part_versions.listing()["parts"][0]
         self.assertEqual(part["versions"][0]["file"], "plate.stl")
         self.assertEqual(part["versions"][1]["parent"], 1)
         self.assertEqual(built["part"]["version"], 2)
 
     def test_every_shape_the_assistant_makes_is_reported_closed_and_the_volume_matches(self):
-        for shape, sizes in (("box", dict(width=20, depth=10, height=5)), ("cylinder", dict(diameter=10, height=10)),
-                             ("sphere", dict(diameter=20)), ("tube", dict(diameter=20, inner_diameter=12, height=8)),
-                             ("torus", dict(diameter=30, thickness=6)), ("gear", dict(teeth=12, module=2, height=5))):
+        for shape, sizes in (
+            ("box", dict(width=20, depth=10, height=5)),
+            ("cylinder", dict(diameter=10, height=10)),
+            ("sphere", dict(diameter=20)),
+            ("tube", dict(diameter=20, inner_diameter=12, height=8)),
+            ("torus", dict(diameter=30, thickness=6)),
+            ("gear", dict(teeth=12, module=2, height=5)),
+        ):
             with self.subTest(shape=shape):
                 made = ai_assistant._make_shape(shape, **sizes)
                 _, triangles = ai_assistant._triangles(made["saved_as"])
                 self.assertTrue(made["check"]["watertight"], (shape, made["check"]))
-                self.assertAlmostEqual(made["check"]["volume_cm3"], abs(volume(triangles)) / 1000.0, places=2)
+                self.assertAlmostEqual(made["check"]["volume_cm3"],
+                                       abs(volume(triangles)) / 1000.0,
+                                       places=2)
 
     def test_the_card_carries_the_part_and_the_figures(self):
         made = ai_assistant._make_shape("box", width=10, depth=10, height=10, name="cube")
@@ -119,7 +138,9 @@ class TestVersionsOfWhatTheAssistantMakes(Clean):
 
 class TestTheRecord(Clean):
     def make(self, name="bracket", **kw):
-        return ai_assistant._make_shape("box", width=kw.get("w", 40), depth=20, height=10, name=name)
+        return ai_assistant._make_shape(
+            "box", width=kw.get("w", 40), depth=20, height=10, name=name
+        )
 
     def test_start_makes_a_library_model_version_1_and_is_idempotent(self):
         file_library.save("hook.stl", mesh_tools.to_binary_stl(box()), origin="upload")
@@ -215,7 +236,9 @@ class TestTheRecord(Clean):
         rows = part_versions.for_assistant()["parts"]
         self.assertEqual(rows[0]["current_version"], 2)
         newest = rows[0]["versions"][-1]
-        self.assertEqual((newest["version"], newest["from_version"], newest["closed"], newest["state"]), (2, 1, True, "ok"))
+        self.assertEqual(
+            (newest["version"], newest["from_version"], newest["closed"], newest["state"]),
+            (2, 1, True, "ok"))
         self.assertIsNotNone(newest["weight_g_if_solid_pla"])
 
     def test_listing_offers_the_densities_for_a_material_choice(self):
@@ -240,8 +263,13 @@ class TestTheRecord(Clean):
 
 class TestTheAssistantsPartTools(Clean):
     def test_the_tools_exist_with_the_right_levels_and_gates(self):
-        levels = {name: ai_assistant.TOOLS[name]["level"] for name in ("parts", "part_check", "part_use", "slicer_plan")}
-        self.assertEqual(levels, {"parts": "read", "part_check": "read", "part_use": "safe", "slicer_plan": "proposal"})
+        levels = {
+            name: ai_assistant.TOOLS[name]["level"]
+            for name in ("parts", "part_check", "part_use", "slicer_plan")
+        }
+        self.assertEqual(
+            levels,
+            {"parts": "read", "part_check": "read", "part_use": "safe", "slicer_plan": "proposal"})
         self.assertIn("part_use", ai_assistant._OFFLINE)
         self.assertIn("slicer_plan", ai_assistant._OFFLINE)
         self.assertEqual(ai_assistant._GATES["slicer_plan"], "auto_print")
@@ -249,7 +277,9 @@ class TestTheAssistantsPartTools(Clean):
             self.assertIn(name, ai_assistant._FILE_TOOLS)
 
     def test_part_check_measures_any_library_model(self):
-        file_library.save("slab.stl", mesh_tools.to_binary_stl(box(10, 20, 30)[:-1]), origin="upload")
+        file_library.save("slab.stl",
+                          mesh_tools.to_binary_stl(box(10, 20, 30)[:-1]),
+                          origin="upload")
         said = assistant_create.part_check("slab")
         self.assertEqual(said["name"], "slab.stl")
         self.assertFalse(said["watertight"])
@@ -272,23 +302,32 @@ class TestTheAssistantsPartTools(Clean):
 class TestTheSlicerPlan(Clean):
     def setUp(self):
         super().setUp()
-        self.made = ai_assistant._make_shape("box", width=30, depth=20, height=10, name="bracket")["saved_as"]
+        self.made = ai_assistant._make_shape("box", width=30, depth=20, height=10,
+                                             name="bracket")["saved_as"]
 
     def plan(self, *steps, why=""):
         return assistant_create.slicer_plan(list(steps), why)
 
     def test_a_whole_plan_is_checked_and_worded_for_the_card(self):
-        said = self.plan({"do": "add", "file": self.made, "copies": 3}, {"do": "arrange"}, {"do": "orient"},
-                         {"do": "set", "settings": {"layer_height": 0.16, "wall_loops": 3, "sparse_infill_density": "20%",
-                                                    "enable_support": True, "sparse_infill_pattern": "gyroid"}},
-                         {"do": "slice"}, {"do": "send", "to": "queue"}, why="Three brackets, a little stronger.")
+        said = self.plan(
+            {"do": "add", "file": self.made, "copies": 3}, {"do": "arrange"}, {"do": "orient"}, {
+                "do": "set", "settings": {
+                    "layer_height": 0.16, "wall_loops": 3, "sparse_infill_density": "20%",
+                    "enable_support": True, "sparse_infill_pattern": "gyroid"
+                }
+            }, {"do": "slice"}, {"do": "send", "to": "queue"},
+            why="Three brackets, a little stronger.")
         self.assertEqual(said["proposal"], "slicer")
-        self.assertEqual([s["do"] for s in said["steps"]], ["add", "arrange", "orient", "set", "slice", "send"])
+        self.assertEqual([s["do"] for s in said["steps"]],
+                         ["add", "arrange", "orient", "set", "slice", "send"])
         self.assertEqual(said["steps"][0]["words"], f"Put {self.made} on the plate 3 times")
         self.assertEqual(said["why"], "Three brackets, a little stronger.")
         changes = {c["key"]: c["value"] for c in said["steps"][3]["changes"]}
-        self.assertEqual(changes, {"layer_height": 0.16, "wall_loops": 3, "sparse_infill_density": 20.0,
-                                   "enable_support": True, "sparse_infill_pattern": "gyroid"})
+        self.assertEqual(
+            changes, {
+                "layer_height": 0.16, "wall_loops": 3, "sparse_infill_density": 20.0,
+                "enable_support": True, "sparse_infill_pattern": "gyroid"
+            })
         self.assertIsInstance(changes["wall_loops"], int)
         self.assertIn("more", said["steps"][3]["words"])
         self.assertEqual(said["steps"][5]["words"], "Add the G-code to the print queue")
@@ -302,7 +341,8 @@ class TestTheSlicerPlan(Clean):
         self.assertEqual(said["steps"][0]["file"], v1["saved_as"])
 
     def test_the_model_may_name_a_file_without_its_extension(self):
-        self.assertEqual(self.plan({"do": "add", "file": self.made[:-4]})["steps"][0]["file"], self.made)
+        self.assertEqual(
+            self.plan({"do": "add", "file": self.made[:-4]})["steps"][0]["file"], self.made)
 
     def test_send_needs_a_slice_before_it_and_nothing_after_it(self):
         with self.assertRaises(ValueError) as caught:
@@ -311,7 +351,9 @@ class TestTheSlicerPlan(Clean):
         with self.assertRaises(ValueError) as caught:
             self.plan({"do": "slice"}, {"do": "send", "to": "confirm"}, {"do": "arrange"})
         self.assertIn("nothing comes after send", str(caught.exception))
-        self.assertIn("only your tap", self.plan({"do": "slice"}, {"do": "send", "to": "confirm"})["steps"][1]["words"])
+        self.assertIn(
+            "only your tap",
+            self.plan({"do": "slice"}, {"do": "send", "to": "confirm"})["steps"][1]["words"])
 
     def test_each_kind_of_bad_step_is_refused_in_words_with_its_number(self):
         bad = [({"do": "add", "file": "no-such-file.stl"}, "no file called"),
@@ -346,8 +388,10 @@ class TestTheSlicerPlan(Clean):
             assistant_create.slicer_plan([{"do": "arrange"}] * 25, "")
 
     def test_the_words_for_the_chat_step_and_the_row_carry_the_steps(self):
-        self.assertEqual(ai_assistant._label("slicer_plan", {"steps": [{}, {}, {}]}), "Plan 3 steps for the Slicer")
-        self.assertEqual(ai_assistant._label("part_use", {"part": "cube", "version": 2}), "Go back to version 2 of cube")
+        self.assertEqual(ai_assistant._label("slicer_plan", {"steps": [{}, {}, {}]}),
+                         "Plan 3 steps for the Slicer")
+        self.assertEqual(ai_assistant._label("part_use", {"part": "cube", "version": 2}),
+                         "Go back to version 2 of cube")
 
 
 class TestThePlanThroughTheChat(Base):
@@ -365,23 +409,32 @@ class TestThePlanThroughTheChat(Base):
             {"do": "set", "settings": {"layer_height": 0.16}}, {"do": "slice"}]
 
     def test_a_plan_arrives_as_a_card_and_nothing_else_happens(self):
-        before = (self.state()["state"], sorted(f["name"] for f in file_library.list_files()["files"]))
-        view = self.say("set the plate up", act("slicer_plan", steps=self.PLAN, why="Two cubes"), "The plan is on your screen.")
+        before = (self.state()["state"],
+                  sorted(f["name"] for f in file_library.list_files()["files"]))
+        view = self.say("set the plate up", act("slicer_plan", steps=self.PLAN, why="Two cubes"),
+                        "The plan is on your screen.")
         row = [m for m in view["messages"] if m["role"] == "action"][0]
-        self.assertEqual((row["tool"], row["level"], row["status"]), ("slicer_plan", "proposal", "done"))
+        self.assertEqual((row["tool"], row["level"], row["status"]),
+                         ("slicer_plan", "proposal", "done"))
         self.assertEqual(row["label"], "Plan 5 steps for the Slicer")
         self.assertEqual(row["proposal"]["kind"], "slicer")
-        self.assertEqual([step["do"] for step in row["proposal"]["steps"]], ["clear", "add", "arrange", "set", "slice"])
+        self.assertEqual([step["do"] for step in row["proposal"]["steps"]],
+                         ["clear", "add", "arrange", "set", "slice"])
         self.assertTrue(all(step["words"] for step in row["proposal"]["steps"]))
         self.assertIsNone(view["pending"])
         # the model is told the plate has not been touched, so it cannot say that it ran the plan
-        self.assertIn("Nothing happens on the plate until the owner presses it", self.script.seen[1][-1]["text"])
+        self.assertIn("Nothing happens on the plate until the owner presses it",
+                      self.script.seen[1][-1]["text"])
         # and nothing outside the card changed: the printer state and the library are as they were
-        self.assertEqual((self.state()["state"], sorted(f["name"] for f in file_library.list_files()["files"])), before)
+        self.assertEqual(
+            (self.state()["state"], sorted(f["name"] for f in file_library.list_files()["files"])),
+            before,
+        )
 
     def test_a_plan_with_a_bad_step_is_refused_in_words_with_its_number(self):
         steps = [{"do": "clear"}, {"do": "add", "file": "no-such-model.stl"}, {"do": "slice"}]
-        view = self.say("set it up", act("slicer_plan", steps=steps), "That model is not in the library.")
+        view = self.say("set it up", act("slicer_plan", steps=steps),
+                        "That model is not in the library.")
         row = [m for m in view["messages"] if m["role"] == "action"][0]
         self.assertEqual(row["status"], "refused")
         self.assertNotIn("proposal", row)
@@ -390,7 +443,8 @@ class TestThePlanThroughTheChat(Base):
 
     def test_a_plan_cannot_be_made_while_slicing_is_switched_off(self):
         modules.set_enabled("auto_print", False)
-        ok, result = ai_assistant._carry_out("slicer_plan", {"steps": self.PLAN}, ai_assistant._ctx(PRINTER, True))
+        ok, result = ai_assistant._carry_out("slicer_plan", {"steps": self.PLAN},
+                                             ai_assistant._ctx(PRINTER, True))
         self.assertFalse(ok)
         self.assertIn("Slicing is switched off", result["refused"])
 

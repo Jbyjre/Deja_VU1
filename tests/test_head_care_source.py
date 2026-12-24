@@ -26,12 +26,18 @@ class TestThePage(unittest.TestCase):
         wrapper = page[:page.index('id="pp-heads"')]
         wrapper = wrapper[wrapper.rindex('<div class="grid-2"'):]
         self.assertIn('data-module-body="maintenance"', wrapper)
-        order = [page.index(f'<script src="{name}"></script>') for name in ("workshop-part2.js", "mesh-care.js", "head-care.js", "cockpit.js", "rail.js")]
+        order = [
+            page.index(f'<script src="{name}"></script>')
+            for name in ("workshop-part2.js", "mesh-care.js", "head-care.js", "cockpit.js",
+                         "rail.js")
+        ]
         self.assertEqual(order, sorted(order))
 
-    def test_the_sheet_brings_the_twin_along_and_its_button_is_gated_by_the_maintenance_module(self):
+    def test_the_sheet_brings_the_twin_along_and_its_button_is_gated_by_the_maintenance_module(
+            self):
         cockpit = read("cockpit.js")
-        self.assertRegex(cockpit, r"heads:\s*\{[^}]*main:\s*\['pp-heads'\][^}]*side:\s*\['twin-card'\]")
+        self.assertRegex(cockpit,
+                         r"heads:\s*\{[^}]*main:\s*\['pp-heads'\][^}]*side:\s*\['twin-card'\]")
         self.assertIn("['heads', 'Head care', 'maintenance']", cockpit)
         self.assertIn("data-module-body=\"${module || 'printer_control'}\"", cockpit)
         self.assertIn("'pp-heads'", cockpit)
@@ -82,7 +88,9 @@ class TestTheScript(unittest.TestCase):
 
     def test_the_desk_card_escapes_what_it_draws(self):
         desk = read("desk.js")
-        body = desk[desk.index("function renderHeads()"):desk.index("/* ---- Worth printing ---- */")]
+        body = desk[
+            desk.index("function renderHeads()") : desk.index("/* ---- Worth printing ---- */")
+        ]
         for field in ("r.name", "r.head", "r.care"):
             self.assertRegex(body, r"esc\(" + re.escape(field))
 

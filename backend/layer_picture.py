@@ -60,8 +60,11 @@ def _faulty(fault, paint, colours, rng):
         holes = set()
         while len(holes) < 0.45 * len(mine):
             cx, cy = rng.choice(mine)
-            holes.update((cx + a, cy + b) for a in range(-7, 8) for b in range(-7, 8) if a * a + b * b <= 49)
-        paint = {spot: tool for spot, tool in paint.items() if not (tool == tools[0] and spot in holes)}
+            holes.update(
+                (cx + a, cy + b) for a in range(-7, 8) for b in range(-7, 8) if a * a + b * b <= 49)
+        paint = {
+            spot: tool for spot, tool in paint.items() if not (tool == tools[0] and spot in holes)
+        }
     return paint, colours
 
 
@@ -113,7 +116,10 @@ def png(width, height, rgb):
         raw += rgb[y * row:(y + 1) * row]
 
     def chunk(tag, body):
-        return struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body) & 0xFFFFFFFF)
+        return struct.pack(">I", len(body)) + tag + body + struct.pack(
+            ">I",
+            zlib.crc32(tag + body) & 0xFFFFFFFF)
 
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b""))

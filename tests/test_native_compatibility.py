@@ -10,7 +10,10 @@ import sample_files
 
 class NativeCompatibility(unittest.TestCase):
     def source(self,**changes):
-        config={'printer_model':'Bambu Lab P1S','filament_type':['PLA'],'filament_colour':['#000000'],'nozzle_diameter':['.4'],'layer_height':'.2'}
+        config = {
+            'printer_model': 'Bambu Lab P1S', 'filament_type': ['PLA'],
+            'filament_colour': ['#000000'], 'nozzle_diameter': ['.4'], 'layer_height': '.2'
+        }
         config.update(changes)
         return sample_files._project_3mf('BambuStudio-01.10', config)
 

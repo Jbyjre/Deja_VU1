@@ -43,7 +43,11 @@ def app_on(page_tab=None, state=None, look="enhanced"):
 def tap(app, action, arg=None):
     """Press a button the way a finger does: it must be on screen, then act."""
     render(app)
-    assert any(h[4] == action and h[5] == arg for h in app.hits), (action, arg, [(h[4], h[5]) for h in app.hits])
+    assert any(h[4] == action and h[5] == arg for h in app.hits), (
+        action,
+        arg,
+        [(h[4], h[5]) for h in app.hits],
+    )
     app.act(action, arg)
 
 
@@ -71,8 +75,15 @@ class HomeAndBack(unittest.TestCase):
     def test_the_three_square_buttons_the_filament_card_and_start(self):
         app = app_on()
         acts = [(h[4], h[5]) for h in app.hits]
-        for want in (("nav", "controls"), ("nav", "settings"), ("nav", "files"), ("filament_open", None),
-                     ("open_heads", None), ("adjust_open", "bed"), ("links_open", None)):
+        for want in (
+            ("nav", "controls"),
+            ("nav", "settings"),
+            ("nav", "files"),
+            ("filament_open", None),
+            ("open_heads", None),
+            ("adjust_open", "bed"),
+            ("links_open", None),
+        ):
             self.assertIn(want, acts)
         for page in ("controls", "settings", "files"):
             app = app_on()
@@ -98,13 +109,15 @@ class HomeAndBack(unittest.TestCase):
         app = app_on(state=sim.DEMO)
         acts = {h[4] for h in app.hits}
         self.assertTrue({"pause", "cancel_ask"} <= acts)
-        start = [h for h in app.hits if h[4] == "nav" and h[5] == "files" and h[2] >= 110]      # the wide pill, not the left tile
+        # the wide pill, not the left tile
+        start = [h for h in app.hits if h[4] == "nav" and h[5] == "files" and h[2] >= 110]
         self.assertEqual(start, [])
 
     def test_an_offline_printer_has_no_dead_status_taps(self):
         app = sim.make({"connected": False}, "enhanced")
         render(app)
-        self.assertEqual([h for h in app.hits if h[4] in ("open_heads", "links_open", "adjust_open")], [])
+        self.assertEqual(
+            [h for h in app.hits if h[4] in ("open_heads", "links_open", "adjust_open")], [])
 
 
 class ControlTabs(unittest.TestCase):
@@ -119,8 +132,10 @@ class ControlTabs(unittest.TestCase):
     def test_the_more_tab_holds_the_tools(self):
         app = app_on("more")
         acts = {h[4] for h in app.hits}
-        self.assertTrue({"temps_open", "calibrate_open", "queue_open", "note", "phone", "links_open", "nav",
-                         "sensors"} <= acts)
+        self.assertTrue({
+            "temps_open", "calibrate_open", "queue_open", "note", "phone", "links_open", "nav",
+            "sensors"
+        } <= acts)
 
 
 class NumbersAndSwitches(unittest.TestCase):
@@ -131,7 +146,8 @@ class NumbersAndSwitches(unittest.TestCase):
         render(app)
         before = len(scripts(app))
         app.act("adj", ("bed", 65))
-        self.assertEqual(scripts(app)[before:], ["SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=65"])
+        self.assertEqual(
+            scripts(app)[before:], ["SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=65"])
         app.act("adj", ("bed", 0))
         self.assertEqual(scripts(app)[-1], "SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0")
         render(app)
@@ -142,8 +158,9 @@ class NumbersAndSwitches(unittest.TestCase):
         app.act("adj", ("speed", 130))
         app.act("adj", ("fan", 60))
         app.act("adj", ("fan", 0))
-        self.assertEqual(scripts(app), ["SET_HEATER_TEMPERATURE HEATER=extruder2 TARGET=210", "M220 S130",
-                                        "M106 S153", "M107"])
+        self.assertEqual(scripts(app), [
+            "SET_HEATER_TEMPERATURE HEATER=extruder2 TARGET=210", "M220 S130", "M106 S153", "M107"
+        ])
 
     def test_a_value_just_asked_for_shows_at_once(self):
         app = app_on("control")
@@ -161,14 +178,16 @@ class NumbersAndSwitches(unittest.TestCase):
     def test_two_quick_taps_on_the_light_switch_it_on_then_off(self):
         app = app_on("control", dict(idle_state(), light=False))
         tap(app, "light")
-        tap(app, "light")                            # the printer has not reported the first one yet
+        # the printer has not reported the first one yet
+        tap(app, "light")
         self.assertEqual([x for x in scripts(app) if x.startswith("SET_LED")],
                          ["SET_LED LED=cavity_led WHITE=1", "SET_LED LED=cavity_led WHITE=0"])
 
     def test_a_number_is_kept_inside_its_range(self):
         app = app_on("control")
         app.act("adj", ("bed", 9999))
-        self.assertEqual(scripts(app)[-1], "SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=%d" % 110)
+        self.assertEqual(
+            scripts(app)[-1], "SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=%d" % 110)
         app.act("adj", ("speed", 1))
         self.assertEqual(scripts(app)[-1], "M220 S10")
 
@@ -211,14 +230,17 @@ class Moving(unittest.TestCase):
 
     def test_the_position_readout_shows_the_printers_reading(self):
         app = app_on("move", dict(idle_state(), pos=[135.0, 135.0, 10.0]))
-        render(app)                                  # draws "X:135.0   Y:135.0   Z:10.0" without an error
+        # draws "X:135.0   Y:135.0   Z:10.0" without an error
+        render(app)
         self.assertEqual(app.state["pos"], [135.0, 135.0, 10.0])
 
 
 class PushingFilament(unittest.TestCase):
     def hot(self):
         s = idle_state()
-        s["heads"] = [dict(h, temp=215.0, target=215.0) if h["index"] == 0 else h for h in s["heads"]]
+        s["heads"] = [
+            dict(h, temp=215.0, target=215.0) if h["index"] == 0 else h for h in s["heads"]
+        ]
         return s
 
     def test_extrude_and_retract_on_the_head_in_use(self):
@@ -321,11 +343,18 @@ class LoadingAndUnloading(unittest.TestCase):
 
 
 class Readings(unittest.TestCase):
-    STATUS = {"toolhead": {"extruder": "extruder1", "homed_axes": "xyz", "position": [135, 135.04, 10, 0]},
-              "fan": {"speed": 0.35}, "heater_bed": {"temperature": 9, "target": 0},
-              "extruder": {"temperature": 10, "target": 0, "nozzle_diameter": 0.4},
-              "extruder1": {"temperature": 11, "target": 0, "nozzle_diameter": 0.6},
-              "temperature_sensor cavity_temp": {"temperature": 11.3}}
+    STATUS = {
+        "toolhead": {
+            "extruder": "extruder1",
+            "homed_axes": "xyz",
+            "position": [135, 135.04, 10, 0],
+        },
+        "fan": {"speed": 0.35},
+        "heater_bed": {"temperature": 9, "target": 0},
+        "extruder": {"temperature": 10, "target": 0, "nozzle_diameter": 0.4},
+        "extruder1": {"temperature": 11, "target": 0, "nozzle_diameter": 0.6},
+        "temperature_sensor cavity_temp": {"temperature": 11.3},
+    }
 
     def test_chamber_fan_position_and_nozzle_size_come_through(self):
         got = moon.normalise(self.STATUS)
@@ -335,7 +364,9 @@ class Readings(unittest.TestCase):
         self.assertEqual([h["nozzle"] for h in got["heads"]], [0.4, 0.6])
 
     def test_what_the_printer_does_not_report_stays_none(self):
-        got = moon.normalise({"heater_bed": {"temperature": 9}, "extruder": {"temperature": 10, "target": 0}})
+        got = moon.normalise({
+            "heater_bed": {"temperature": 9}, "extruder": {"temperature": 10, "target": 0}
+        })
         self.assertIsNone(got["chamber"])
         self.assertIsNone(got["fan"])
         self.assertIsNone(got["pos"])
@@ -354,7 +385,8 @@ class Readings(unittest.TestCase):
         client.query()
         client.query()
         self.assertEqual(client.chamber, "temperature_sensor chamber_temp")
-        self.assertEqual([p for p, _b in asked].count("/printer/objects/list"), 1)       # listed once
+        # listed once
+        self.assertEqual([p for p, _b in asked].count("/printer/objects/list"), 1)
         self.assertIn("temperature_sensor chamber_temp", asked[-1][1]["objects"])
 
     def test_cameras_and_macros_are_read_from_the_printers_own_answers(self):
@@ -362,10 +394,20 @@ class Readings(unittest.TestCase):
 
         def fake(method, path, query=None, body=None, timeout=None):
             if path == "/server/webcams/list":
-                return {"webcams": [{"name": "u1", "enabled": True}, {"name": "x", "enabled": False}]}
+                return {
+                    "webcams": [{"name": "u1", "enabled": True}, {"name": "x", "enabled": False}]
+                }
             if path == "/printer/objects/list":
-                return {"objects": ["gcode_macro UNLOAD_FILAMENT", "gcode_macro _HIDDEN", "extruder"]}
-            return {"status": {"configfile": {"config": {"gcode_macro unload_filament": {"gcode": "{params.EXTRUDER}"}}}}}
+                return {
+                    "objects": ["gcode_macro UNLOAD_FILAMENT", "gcode_macro _HIDDEN", "extruder"]
+                }
+            return {
+                "status": {
+                    "configfile": {
+                        "config": {"gcode_macro unload_filament": {"gcode": "{params.EXTRUDER}"}}
+                    }
+                }
+            }
         client._req = fake
         self.assertEqual([c["enabled"] for c in client.webcams()], [True, False])
         self.assertEqual(client.macros(), {"UNLOAD_FILAMENT": "{params.EXTRUDER}"})
@@ -396,7 +438,8 @@ class Readings(unittest.TestCase):
         app.camera = None
         app.read_route = lambda: None
         app.read_wifi = lambda: None
-        render(app)                                  # no camera reading, no route, no Wi-Fi: draws without a wrong answer
+        # no camera reading, no route, no Wi-Fi: draws without a wrong answer
+        render(app)
         app = sim.make(dict(idle_state(), chamber=None), "enhanced")
         render(app)
 
@@ -515,10 +558,12 @@ class NoGradientsNoGlow(unittest.TestCase):
         for key in STOCK_LOOKS:
             app = app_on("control", look=key)
             cv = render(app)
-            self.assertEqual(cv.get(3, 70 + 0), cv.get(3, 318), key)            # the wall, near the top and the bottom
+            # the wall, near the top and the bottom
+            self.assertEqual(cv.get(3, 70 + 0), cv.get(3, 318), key)
             card = next(h for h in app.hits if h[4] == "adjust_open")
             x, y, w, h = card[:4]
-            self.assertEqual(cv.get(x + w // 2, y + 8), cv.get(x + w // 2, y + h - 8), key)   # no shading in a card
+            # no shading in a card
+            self.assertEqual(cv.get(x + w // 2, y + 8), cv.get(x + w // 2, y + h - 8), key)
 
     def test_the_start_up_pictures_have_a_flat_background(self):
         for i in (0, twin_pic.count() // 2, twin_pic.count() - 1):
@@ -545,7 +590,8 @@ class SpringyMotion(unittest.TestCase):
         app.pressed = None
         app._tap = ("light", None, t[0])
         t[0] += 0.19
-        self.assertLess(app.tap_inset("light", None), -0.3)                # grown past its size on the way back
+        # grown past its size on the way back
+        self.assertLess(app.tap_inset("light", None), -0.3)
         t[0] += 1.0
         self.assertEqual(app.tap_inset("light", None), 0.0)                # and still
 
@@ -558,12 +604,14 @@ class SpringyMotion(unittest.TestCase):
         t[0] += 0.02
         first, third = app.rise(0), app.rise(2)
         self.assertGreater(first, 0)
-        self.assertGreater(third, first)                                   # the later card starts lower
+        # the later card starts lower
+        self.assertGreater(third, first)
         seen = []
         for _ in range(40):
             t[0] += 0.02
             seen.append(app.rise(0))
-        self.assertTrue(any(v < 0 for v in seen))                          # it bounces a little past its place
+        # it bounces a little past its place
+        self.assertTrue(any(v < 0 for v in seen))
         t[0] += 1.0
         self.assertEqual((app.rise(0), app.rise(3)), (0, 0))
         self.assertFalse(app.rising())
@@ -599,7 +647,8 @@ class SpringyMotion(unittest.TestCase):
         cool, hot = dict(warming), dict(warming)
         cool["heads"] = [dict(h, temp=60.0) if h["index"] == 0 else h for h in warming["heads"]]
         hot["heads"] = [dict(h, temp=200.0) if h["index"] == 0 else h for h in warming["heads"]]
-        self.assertNotEqual(bytes(render(sim.make(cool, "enhanced")).buf), bytes(render(sim.make(hot, "enhanced")).buf))
+        self.assertNotEqual(bytes(render(sim.make(cool, "enhanced")).buf),
+                            bytes(render(sim.make(hot, "enhanced")).buf))
 
 
 if __name__ == "__main__":

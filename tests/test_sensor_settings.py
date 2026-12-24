@@ -9,7 +9,8 @@ import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import color_check
 import companion_sensor as sensor
@@ -18,7 +19,10 @@ import sensor_calibration as cal
 
 BANDS = [name for name, _ in cal.AS7341_BANDS]
 ORANGE = [0.03, 0.03, 0.04, 0.06, 0.15, 0.55, 0.85, 0.9]
-SETTINGS = {"gain": 16, "led_ma": 10, "led": True, "atime": 100, "astep": 999, "average": 3, "full_scale": 65535}
+SETTINGS = {
+    "gain": 16, "led_ma": 10, "led": True, "atime": 100, "astep": 999, "average": 3,
+    "full_scale": 65535
+}
 
 
 def counts(ratio):
@@ -36,12 +40,16 @@ class Settings(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        for patch in (mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
-                      mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
-                      mock.patch.object(sensor, "_readings", {}),
-                      mock.patch.object(sensor, "time"),
-                      mock.patch.object(mock_moonraker, "selected_printer_id", return_value="real-a"),
-                      mock.patch.object(mock_moonraker, "is_real", side_effect=lambda pid: pid.startswith("real-"))):
+        for patch in (
+            mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
+            mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
+            mock.patch.object(sensor, "_readings", {}),
+            mock.patch.object(sensor, "time"),
+            mock.patch.object(mock_moonraker, "selected_printer_id", return_value="real-a"),
+            mock.patch.object(
+                mock_moonraker, "is_real", side_effect=lambda pid: pid.startswith("real-")
+            ),
+        ):
             patch.start()
             self.addCleanup(patch.stop)
         self.clock(1000)
@@ -55,9 +63,11 @@ class Settings(unittest.TestCase):
     def send(self, raw, settings=SETTINGS, flags=None, advance=True):
         if advance:
             self.clock(self.now + 1)
-        body = {"version": 1, "simulated": False, "device_id": "pico-1", "channel_id": "inlet-0",
-                "sensor_id": "as7341-1", "sensor_model": "AS7341", "captured_at": self.now, "raw": raw,
-                "quality_flags": flags or [], "calibrated": None}
+        body = {
+            "version": 1, "simulated": False, "device_id": "pico-1", "channel_id": "inlet-0",
+            "sensor_id": "as7341-1", "sensor_model": "AS7341", "captured_at": self.now, "raw": raw,
+            "quality_flags": flags or [], "calibrated": None
+        }
         if settings is not None:
             body["settings"] = settings
         return sensor.ingest(body)
@@ -145,7 +155,8 @@ class Settings(unittest.TestCase):
     def test_the_status_names_the_computers_clock_so_a_page_can_line_up_with_it(self):
         self.assertEqual(sensor.status()["server_time"], self.now)
         sensor.time.time.return_value = 1234.9
-        self.assertEqual(sensor.status()["server_time"], 1234)  # whole seconds, so a CircuitPython float is not needed
+        # whole seconds, so a CircuitPython float is not needed
+        self.assertEqual(sensor.status()["server_time"], 1234)
 
     # -- what the setup window tells a person after a reference is kept -------------------------------------------
 
@@ -201,8 +212,10 @@ class Settings(unittest.TestCase):
                     color_check.calibrate("T0", step)
                 message = str(caught.exception)
                 self.assertIn(f"cannot be the {step} reference", message)
-                self.assertIn({"saturated": "more light reached the sensor", "low_light": "almost no light reached the sensor",
-                               "unstable": "still moving"}[flag], message)
+                self.assertIn({
+                    "saturated": "more light reached the sensor",
+                    "low_light": "almost no light reached the sensor", "unstable": "still moving"
+                }[flag], message)
                 self.assertIn(words, message)
 
     def test_an_old_reading_is_refused_with_the_reason_and_the_number(self):

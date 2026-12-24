@@ -25,7 +25,10 @@ _lock = threading.Lock()
 STEP_MIN = 15                 # the start times tried, every quarter of an hour
 LOOK_AHEAD_H = 36             # as far ahead as a start is looked for
 DEFAULT_HOURS = {"from": 8, "to": 23}
-_WHY = {"M600": "a filament change", "M601": "a pause the file asks for", "PAUSE": "a pause the file asks for"}
+_WHY = {
+    "M600": "a filament change", "M601": "a pause the file asks for",
+    "PAUSE": "a pause the file asks for"
+}
 
 
 # -- your hours ------------------------------------------------------------------------------------------------------
@@ -95,7 +98,8 @@ def _file_facts(name):
             import gcode_tools
             import sample_files
             if name in sample_files.SAMPLES and name.lower().endswith(".gcode"):
-                hours = gcode_tools.parse_metadata(sample_files.build(name).decode("utf-8")).get("estimated_hours")
+                hours = gcode_tools.parse_metadata(
+                    sample_files.build(name).decode("utf-8")).get("estimated_hours")
         except (ImportError, ValueError, KeyError, UnicodeDecodeError):
             hours = None
     preview = print_preview.for_library(name, allow_sample=True)
@@ -107,9 +111,12 @@ def _file_facts(name):
     stops = []
     for p in ((preview.get("colour") or {}).get("pauses") or []):
         at = p.get("at_s")
-        why = ("a hand swap: " + p["swap"]) if p.get("swap") else _WHY.get(p.get("command"), "a pause")
-        stops.append({"at_s": round(at * scale) if (scale and isinstance(at, (int, float))) else None,
-                      "why": why, "after_layer": p.get("after_layer")})
+        why = (("a hand swap: "
+                + p["swap"]) if p.get("swap") else _WHY.get(p.get("command"), "a pause"))
+        stops.append({
+            "at_s": round(at * scale) if (scale and isinstance(at, (int, float))) else None,
+            "why": why, "after_layer": p.get("after_layer")
+        })
     return total, stops, None
 
 
@@ -126,8 +133,10 @@ def _short_spools(name, printer_id):
         rows = filament_inventory.estimate_for_job(gcode_tools.required_filament(analysis), state)
     except Exception:          # the inventory is a help here, never a reason the plan fails
         return []
-    return [{"toolhead": r["toolhead"], "grams_needed": r["grams_needed"], "grams_remaining": r["grams_remaining"]}
-            for r in rows if r.get("status") == "short"]
+    return [{
+        "toolhead": r["toolhead"], "grams_needed": r["grams_needed"],
+        "grams_remaining": r["grams_remaining"]
+    } for r in rows if r.get("status") == "short"]
 
 
 def _busy_until(printer_id, now):
@@ -152,10 +161,15 @@ def _option(kind, start, total, stops, hours):
         if s["at_s"] is None:
             continue
         at = start + timedelta(seconds=s["at_s"])
-        moments.append({"what": s["why"], "after_layer": s.get("after_layer"), "at": at, "around": around(at, hours)})
+        moments.append({
+            "what": s["why"], "after_layer": s.get("after_layer"), "at": at,
+            "around": around(at, hours)
+        })
     finish = start + timedelta(seconds=total)
-    moments.append({"what": "the end: the part comes off the bed", "at": finish, "around": around(finish, hours),
-                    "end": True})
+    moments.append({
+        "what": "the end: the part comes off the bed", "at": finish,
+        "around": around(finish, hours), "end": True
+    })
     return {"kind": kind, "start": start, "finish": finish, "moments": moments,
             "away": sum(1 for m in moments if not m["around"])}
 
@@ -169,7 +183,9 @@ def _round_up(dt, minutes=5):
 def _iso(dt, offset_min):
     """An instant for the browser: its UTC time in seconds, and the clock time it reads as."""
     utc = (dt - timedelta(minutes=offset_min)).replace(tzinfo=timezone.utc)
-    return {"epoch": int(utc.timestamp()), "clock": dt.strftime("%H:%M"), "day": dt.strftime("%Y-%m-%d")}
+    return {
+        "epoch": int(utc.timestamp()), "clock": dt.strftime("%H:%M"), "day": dt.strftime("%Y-%m-%d")
+    }
 
 
 def plan(name, printer_id=None, now_utc=None, offset_min=0):
@@ -187,10 +203,13 @@ def plan(name, printer_id=None, now_utc=None, offset_min=0):
     now = (now_utc.astimezone(timezone.utc).replace(tzinfo=None) + timedelta(minutes=offset_min))
     hours = get_hours()
     total, stops, reason = _file_facts(name)
-    out = {"file": name, "hours": hours, "stops": len(stops), "short_spools": _short_spools(name, printer_id),
-           "known": bool(total)}
+    out = {
+        "file": name, "hours": hours, "stops": len(stops),
+        "short_spools": _short_spools(name, printer_id), "known": bool(total)
+    }
     if not total:
-        out.update(reason=reason or "The file doesn't say how long it takes, so no clock times can be worked out")
+        out.update(reason=reason
+                   or "The file doesn't say how long it takes, so no clock times can be worked out")
         return out
     out["total_s"] = round(total)
     free, running = _busy_until(printer_id, now)

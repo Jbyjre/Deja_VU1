@@ -12,19 +12,33 @@
 
   function draw(data) {
     document.getElementById('pv-sub').textContent = data.summary;
-    document.getElementById('pv-never').innerHTML = data.never.map(n => `<li>${esc(n)}</li>`).join('');
+    document.getElementById('pv-never').innerHTML = data.never
+      .map(n => `<li>${esc(n)}</li>`)
+      .join('');
+
     const group = (scope, heading) => {
       const items = data.connections.filter(c => c.scope === scope);
       if (!items.length) return '';
-      return `<h3 class="pv-h">${esc(heading)}</h3>` + items.map(c => `<details class="pv-item">
+
+      return (
+        `<h3 class="pv-h">${esc(heading)}</h3>` +
+        items
+          .map(
+            c => `<details class="pv-item">
         <summary><b>${esc(c.title)}</b><span class="pv-scope">${esc(scope === 'internet' ? 'Internet' : 'Your network')}</span></summary>
         <dl><div><dt>Where</dt><dd>${esc(c.hosts.join(', '))}</dd></div>
           <div><dt>When</dt><dd>${esc(c.when)}</dd></div>
           <div><dt>What is sent</dt><dd>${esc(c.sends)}</dd></div>
-          <div><dt>How to stop it</dt><dd>${esc(c.stop)}</dd></div></dl></details>`).join('');
+          <div><dt>How to stop it</dt><dd>${esc(c.stop)}</dd></div></dl></details>`
+          )
+          .join('')
+      );
     };
-    document.getElementById('pv-list').innerHTML = group('internet', 'Connections to the internet') + group('your network', 'Connections on your own network')
-      + `<p class="field-hint keep">List last updated ${esc(data.updated)}. The same list is in the repository as docs/privacy.md.</p>`;
+
+    document.getElementById('pv-list').innerHTML =
+      group('internet', 'Connections to the internet') +
+      group('your network', 'Connections on your own network') +
+      `<p class="field-hint keep">List last updated ${esc(data.updated)}. The same list is in the repository as docs/privacy.md.</p>`;
   }
 
   async function load() {
@@ -36,11 +50,17 @@
       draw(await res.json());
     } catch (_) {
       loaded = false;
-      document.getElementById('pv-sub').textContent = 'The list could not be read. It is also in the repository as docs/privacy.md.';
+      document.getElementById('pv-sub').textContent =
+        'The list could not be read. It is also in the repository as docs/privacy.md.';
     }
   }
-  window.addEventListener('dv-tab', e => { if (e.detail && e.detail.tab === 'modules') load(); });
-  window.addEventListener('dv-section', e => { if (e.detail && e.detail.tab === 'modules') load(); });
+
+  window.addEventListener('dv-tab', e => {
+    if (e.detail && e.detail.tab === 'modules') load();
+  });
+  window.addEventListener('dv-section', e => {
+    if (e.detail && e.detail.tab === 'modules') load();
+  });
   if (document.body && document.body.dataset.tab === 'modules') load();
   window.PrivacyList = { load };
 })();

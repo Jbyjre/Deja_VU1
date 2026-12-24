@@ -38,12 +38,16 @@ CODES_PATH = "/en/snapmaker_u1/troubleshooting/u1_error_codes"
 HUB_PATH = "/en/snapmaker_u1/troubleshooting"
 U1_ROOT = "/en/snapmaker_u1/"
 DELAY = 0.4
-MAX_MENTIONS = 6          # a page naming more codes than this is a list, not the guide for one of them
-TABLE_ROWS = 1000         # the reference page has tables of nearly 200 rows; a guide shown in the app keeps 60
+# a page naming more codes than this is a list, not the guide for one of them
+MAX_MENTIONS = 6
+# the reference page has tables of nearly 200 rows; a guide shown in the app keeps 60
+TABLE_ROWS = 1000
 
 
 def get(url, data=None, headers=None):
-    request = urllib.request.Request(url, data=data, headers=dict({"User-Agent": "DejaVu1"}, **(headers or {})))
+    request = urllib.request.Request(url,
+                                     data=data,
+                                     headers=dict({"User-Agent": "DejaVu1"}, **(headers or {})))
     try:
         with urllib.request.urlopen(request, timeout=40) as reply:
             return reply.status, reply.read(8 * 1024 * 1024).decode("utf-8", "replace")
@@ -56,7 +60,8 @@ def get(url, data=None, headers=None):
 def page(path, cache_dir=None):
     """(status, parsed page) for a wiki path; a page that is missing or private parses to no blocks."""
     if cache_dir:
-        name = os.path.join(cache_dir, "pages", re.sub(r"[^A-Za-z0-9_.-]", "_", path.strip("/")) + ".html")
+        name = os.path.join(cache_dir, "pages",
+                            re.sub(r"[^A-Za-z0-9_.-]", "_", path.strip("/")) + ".html")
         if not os.path.exists(name):
             return 404, wiki_page.parse("")
         return 200, wiki_page.parse(open(name, encoding="utf-8").read(), TABLE_ROWS)
@@ -84,8 +89,9 @@ def read_table(parsed):
     blocks = parsed["blocks"]
     tables = [b for b in blocks if b["t"] == "table"]
     if len(tables) < 11:
-        raise SystemExit("The reference page has %d tables where 11 were expected; the wiki's layout changed, "
-                         "so read it and update this tool." % len(tables))
+        raise SystemExit(
+            "The reference page has %d tables where 11 were expected; the wiki's layout changed, "
+            "so read it and update this tool." % len(tables))
     levels = {}
     for row in table_rows(tables[0])[1:]:
         levels[str(int(row[0]))] = {"name": row[1], "safety_risk": row[2], "fire_risk": row[3],
@@ -105,7 +111,10 @@ def read_table(parsed):
             if not re.fullmatch(r"\d{4}-\d{4}-\d{4}-\d{4}", text[0]):
                 raise SystemExit("An unexpected code cell in the table: %r" % text[0])
             link, words = cell_link(raw[3]) if len(raw) > 3 else (None, "")
-            codes.append({"code": text[0], "title": text[1], "details": text[2], "link": link, "link_words": words})
+            codes.append({
+                "code": text[0], "title": text[1], "details": text[2], "link": link,
+                "link_words": words
+            })
     explain = {}
     last = None
     for block in blocks:
@@ -114,13 +123,17 @@ def read_table(parsed):
         elif block["t"] == "p" and last:
             explain.setdefault(last, []).append(wiki_page.plain(block["r"]))
     structure = [{"name": n, "text": " ".join(explain.get(h, []))}
-                 for n, h in (("Severity level", "1. Severity level"), ("Main module", "2. Main module code"),
-                              ("Sub-module", "3. Sub-module code"), ("Issue", "4. Issue code")) if h in explain]
+                 for n, h in (("Severity level", "1. Severity level"), ("Main module",
+                                                                        "2. Main module code"),
+                              ("Sub-module", "3. Sub-module code"), ("Issue", "4. Issue code"))
+                 if h in explain]
     notes = []
     for block in blocks:
         text = [wiki_page.plain(r) for r in block["p"]] if block["t"] == "note" else []
         if text and text[0].lower().startswith("important notes"):
-            notes = [part.strip() for para in text[1:] for part in para.split("\n\n") if part.strip()]
+            notes = [
+                part.strip() for para in text[1:] for part in para.split("\n\n") if part.strip()
+            ]
             break
     return levels, modules, codes, structure, notes
 
@@ -141,7 +154,8 @@ def candidates(hub, cache_dir):
                 paths[urllib.parse.urlsplit(run["u"]).path] = run["x"].strip()
     if not cache_dir:
         query = {"query": '{pages{list(locale:"en",limit:1000,orderBy:TITLE){id path title}}}'}
-        status, body = get(ORIGIN + "/graphql", json.dumps(query).encode(), {"Content-Type": "application/json"})
+        status, body = get(ORIGIN + "/graphql",
+                           json.dumps(query).encode(), {"Content-Type": "application/json"})
         if status == 200:
             try:
                 for item in json.loads(body)["data"]["pages"]["list"]:
@@ -161,7 +175,8 @@ def search_paths(words, cache_dir):
         return found
     ask = 'query($q:String!){pages{search(query:$q,locale:"en"){results{path title}}}}'
     for phrase in words:
-        status, body = get(ORIGIN + "/graphql", json.dumps({"query": ask, "variables": {"q": phrase}}).encode(),
+        status, body = get(ORIGIN + "/graphql",
+                           json.dumps({"query": ask, "variables": {"q": phrase}}).encode(),
                            {"Content-Type": "application/json"})
         if status != 200:
             continue
@@ -181,7 +196,8 @@ def slug_of(path):
 
 def embeddable(video_id):
     """(title, channel) when YouTube's own check says the video exists and may be embedded, else None."""
-    url = "https://www.youtube.com/oembed?format=json&url=" + urllib.parse.quote("https://www.youtube.com/watch?v=" + video_id)
+    url = "https://www.youtube.com/oembed?format=json&url=" + urllib.parse.quote(
+        "https://www.youtube.com/watch?v=" + video_id)
     status, body = get(url)
     if status != 200:
         return None
@@ -216,9 +232,12 @@ def build(cache_dir, check_videos):
     for path, words in sorted(wanted.items()):
         got, parsed = page(path, cache_dir)
         if got == 200 and not re.search(r"(?i)^(page not found|unauthorized)$", parsed["title"]):
-            articles[path] = {"title": parsed["title"] or words, "codes": parsed["codes"],
-                              "mentions": parsed["mentions"],
-                              "videos": [{"id": v["id"], "start": v["start"]} for v in parsed["videos"]]}
+            articles[path] = {
+                "title": parsed["title"] or words,
+                "codes": parsed["codes"],
+                "mentions": parsed["mentions"],
+                "videos": [{"id": v["id"], "start": v["start"]} for v in parsed["videos"]],
+            }
         print("  %-3s %s" % (got, path), file=sys.stderr)
     by_code = {}
     for path, info in articles.items():
@@ -256,14 +275,17 @@ def build(cache_dir, check_videos):
         if path or related:
             entry["article"] = slug_of(path or related)
         if related:
-            entry["match"] = "title"     # a guide with the same name as the error, not one that names this code
+            # a guide with the same name as the error, not one that names this code
+            entry["match"] = "title"
         if video:
             entry["video"] = video
         out_codes[row["code"]] = entry
     slugs = {}
     for path, info in sorted(articles.items()):
         if info["codes"] or any(e.get("article") == slug_of(path) for e in out_codes.values()):
-            slugs[slug_of(path)] = {"title": info["title"], "codes": info["codes"], "videos": info["videos"]}
+            slugs[slug_of(path)] = {
+                "title": info["title"], "codes": info["codes"], "videos": info["videos"]
+            }
             for vid in info["videos"]:
                 videos_wanted.setdefault(vid["id"], "")
     videos = {}
@@ -279,14 +301,15 @@ def build(cache_dir, check_videos):
         if entry.get("video") and entry["video"] not in videos:
             del entry["video"]
     for info in slugs.values():
-        info["videos"] = [v for v in info["videos"] if v["id"] in videos]      # only videos that passed the embed check
+        # only videos that passed the embed check
+        info["videos"] = [v for v in info["videos"] if v["id"] in videos]
     return {
-        "schema": 1,
-        "source": {"name": "Snapmaker Wiki, U1 error code reference table", "url": ORIGIN + CODES_PATH,
-                   "guides": ORIGIN + HUB_PATH, "language": "en",
-                   "retrieved": datetime.date.today().isoformat()},
-        "levels": levels, "modules": dict(sorted(modules.items())), "structure": structure, "notes": notes,
-        "codes": out_codes, "articles": slugs, "videos": videos,
+        "schema": 1, "source": {
+            "name": "Snapmaker Wiki, U1 error code reference table", "url": ORIGIN + CODES_PATH,
+            "guides": ORIGIN + HUB_PATH, "language": "en",
+            "retrieved": datetime.date.today().isoformat()
+        }, "levels": levels, "modules": dict(sorted(modules.items())), "structure": structure,
+        "notes": notes, "codes": out_codes, "articles": slugs, "videos": videos,
     }
 
 
@@ -294,17 +317,27 @@ def dump(data):
     """The file as text: the small parts indented, each code on a line of its own so a search shows a whole entry."""
     codes = data["codes"]
     head = json.dumps({k: v for k, v in data.items() if k != "codes"}, ensure_ascii=False, indent=1)
-    lines = ['  "%s": %s' % (code, json.dumps(entry, ensure_ascii=False)) for code, entry in codes.items()]
+    lines = [
+        '  "%s": %s' % (code, json.dumps(entry, ensure_ascii=False))
+        for code, entry in codes.items()
+    ]
     return head[:-2] + ',\n "codes": {\n' + ",\n".join(lines) + "\n }\n}\n"
 
 
 def summary(data):
     codes = data["codes"]
-    by_level = {name["name"]: sum(1 for c in codes if str(int(c[:4])) == lv) for lv, name in data["levels"].items()}
-    lines = ["%d codes (%s)" % (len(codes), ", ".join("%d %s" % (n, k.lower()) for k, n in by_level.items() if n)),
-             "%d with a guide, %d with a video, %d guides, %d videos" % (
-                 sum(1 for e in codes.values() if e.get("article")), sum(1 for e in codes.values() if e.get("video")),
-                 len(data["articles"]), len(data["videos"]))]
+    by_level = {
+        name["name"]: sum(1 for c in codes if str(int(c[:4])) == lv)
+        for lv, name in data["levels"].items()
+    }
+    lines = [
+        "%d codes (%s)" %
+        (len(codes), ", ".join("%d %s" % (n, k.lower()) for k, n in by_level.items() if n)),
+        "%d with a guide, %d with a video, %d guides, %d videos" %
+        (sum(1 for e in codes.values() if e.get("article")),
+         sum(1 for e in codes.values() if e.get("video")), len(data["articles"]), len(
+             data["videos"]))
+    ]
     return "\n".join(lines)
 
 

@@ -20,7 +20,8 @@ def cached_report(ttl=30.0):
     except OSError:
         key = None
     now = time.monotonic()
-    if key is not None and key == _report_cache["key"] and now - _report_cache["at"] < ttl and _report_cache["report"] is not None:
+    if (key is not None and key == _report_cache["key"] and now - _report_cache["at"] < ttl
+            and _report_cache["report"] is not None):
         return _report_cache["report"]
     report = build_report(paths, server_setup=setup_facts())
     _report_cache.update(key=key, at=now, report=report)
@@ -29,4 +30,11 @@ def cached_report(ttl=30.0):
 
 def build_html(theme=None, now=None):
     """The same report as one page, for the in-app viewer."""
-    return render_html(build_report(server_setup=setup_facts(), now=now, study=tester_study.for_report(now * 1000 if now else None)), theme)
+    return render_html(
+        build_report(
+            server_setup=setup_facts(),
+            now=now,
+            study=tester_study.for_report(now * 1000 if now else None),
+        ),
+        theme,
+    )

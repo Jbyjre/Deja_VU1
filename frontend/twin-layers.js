@@ -13,16 +13,29 @@ const TwinLayers = (() => {
    * colours change by height says anything; a one-colour file, a file that mixes colours within layers and a layer outside every band say
    * nothing. */
   function colourAt(bands, layer) {
-    if (!bands || bands.kind !== 'by_height' || !Array.isArray(bands.bands) || bands.bands.length < 2) return '';
+    if (
+      !bands ||
+      bands.kind !== 'by_height' ||
+      !Array.isArray(bands.bands) ||
+      bands.bands.length < 2
+    )
+      return '';
+
     const band = bands.bands.find(b => layer >= b.from && layer <= b.to);
     if (!band) return '';
-    return band.from === layer && layer > 1 ? `The colour changes here, to ${band.tools.join(' and ')}.` : `Printing with ${band.tools.join(' and ')}.`;
+    return band.from === layer && layer > 1
+      ? `The colour changes here, to ${band.tools.join(' and ')}.`
+      : `Printing with ${band.tools.join(' and ')}.`;
   }
 
   /* Where the slider's marks go: the first layer of every band after the first, as a share of the slider (0 to 1). */
   function marks(bands, count) {
-    if (!bands || bands.kind !== 'by_height' || !Array.isArray(bands.bands) || !(count >= 2)) return [];
-    return bands.bands.slice(1).filter(b => b.from > 1 && b.from <= count).map(b => (b.from - 1) / (count - 1));
+    if (!bands || bands.kind !== 'by_height' || !Array.isArray(bands.bands) || !(count >= 2))
+      return [];
+    return bands.bands
+      .slice(1)
+      .filter(b => b.from > 1 && b.from <= count)
+      .map(b => (b.from - 1) / (count - 1));
   }
 
   function read(info, height, bands) {
@@ -35,10 +48,12 @@ const TwinLayers = (() => {
     const z = typeof height === 'function' ? height(at) : null;
     const mm = typeof z === 'number' && isFinite(z) ? `${z.toFixed(2)} mm` : '';
     let text;
+
     if (viewing && live < count && view !== live) {
-      text = live > 0
-        ? `Layer ${view} of ${count}${mm ? `, ${mm}` : ''}. The printer is at layer ${live}.`
-        : `Layer ${view} of ${count}${mm ? `, ${mm}` : ''}. The printer has not started it yet.`;
+      text =
+        live > 0
+          ? `Layer ${view} of ${count}${mm ? `, ${mm}` : ''}. The printer is at layer ${live}.`
+          : `Layer ${view} of ${count}${mm ? `, ${mm}` : ''}. The printer has not started it yet.`;
     } else if (viewing) {
       text = `Layer ${view} of ${count}${mm ? `, ${mm}` : ''}.`;
     } else if (live < 1) {
@@ -46,8 +61,10 @@ const TwinLayers = (() => {
     } else {
       text = `Layer ${live} of ${count}${mm ? `, ${mm}` : ''}.`;
     }
+
     const colour = colourAt(bands, at);
     if (colour) text += ` ${colour}`;
+
     return { max: count, value: at, viewing, live, text };
   }
 
@@ -75,8 +92,10 @@ const TwinLayers = (() => {
     range = document.getElementById('tl-range');
     say = document.getElementById('tl-say');
     back = document.getElementById('tl-live');
+
     // The marks sit over the slider's track: a wrapper, so the range keeps its own id, size and keys.
     const track = document.createElement('span');
+
     track.className = 'tl-track';
     range.parentNode.insertBefore(track, range);
     track.appendChild(range);
@@ -94,9 +113,11 @@ const TwinLayers = (() => {
       paint();
       range.focus({ preventScroll: true });
     });
+
     // A drag or the wheel on the strip must not turn the twin behind it. Key presses are never stopped: the page's shortcuts, Halt's H H among
     // them, have to work with the slider focused.
     ['pointerdown', 'wheel'].forEach(type => bar.addEventListener(type, e => e.stopPropagation()));
+
     return true;
   }
 
@@ -105,6 +126,7 @@ const TwinLayers = (() => {
     const info = model && model.layerInfo ? model.layerInfo() : null;
     const bands = model && model.layerColours ? model.layerColours() : null;
     const v = read(info, n => (model.layerHeight ? model.layerHeight(n) : null), bands);
+
     bar.hidden = !v;
     if (!v) return;
     range.max = String(v.max);
@@ -112,7 +134,9 @@ const TwinLayers = (() => {
     if (document.activeElement !== range || !v.viewing) range.value = String(v.value);
     range.setAttribute('aria-valuetext', v.text);
     if (say.textContent !== v.text) say.textContent = v.text;
-    const at = marks(bands, v.max), key = at.join(',');
+    const at = marks(bands, v.max),
+      key = at.join(',');
+
     if (key !== ticked) {
       ticked = key;
       ticks.textContent = '';
@@ -122,6 +146,7 @@ const TwinLayers = (() => {
         ticks.appendChild(tick);
       }
     }
+
     back.hidden = !v.viewing;
     bar.classList.toggle('is-viewing', v.viewing);
   }

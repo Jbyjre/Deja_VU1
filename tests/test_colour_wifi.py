@@ -40,18 +40,22 @@ class WifiCase(RealPrinterAPI):
         self.addCleanup(folder.cleanup)
         self.base_time = int(time.time())
         self.rig = None
-        for patch in (mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
-                      mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
-                      mock.patch.object(sensor, "_readings", {}),
-                      mock.patch.object(sensor, "_unassigned", {}),
-                      mock.patch.object(sensor, "_commands", {})):
+        for patch in (
+            mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
+            mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
+            mock.patch.object(sensor, "_readings", {}),
+            mock.patch.object(sensor, "_unassigned", {}),
+            mock.patch.object(sensor, "_commands", {}),
+        ):
             patch.start()
             self.addCleanup(patch.stop)
         # One timeline for the server and the Pico, so nothing waits for real: the server reads the rig's clock.
         clock = mock.patch.object(sensor, "time")
         fake = clock.start()
         self.addCleanup(clock.stop)
-        fake.time.side_effect = lambda: self.base_time + (self.rig.clock.now - 1000.0 if self.rig else 0)
+        fake.time.side_effect = lambda: (
+            self.base_time + (self.rig.clock.now - 1000.0 if self.rig else 0)
+        )
         fake.monotonic.side_effect = lambda: self.rig.clock.now if self.rig else 1000.0
         modules.set_enabled("color_check", True)
         self.route = "?printer=" + self.pid
@@ -100,12 +104,15 @@ class Posting(WifiCase):
         self.assign()
         self.step(3)
         head = self.server_view()["sensors"][0]
-        self.assertEqual(head["status"], "uncalibrated")  # raw counts arrived, no white reference yet
+        # raw counts arrived, no white reference yet
+        self.assertEqual(head["status"], "uncalibrated")
         self.assertEqual(head["reading"]["info"]["transport"], "wifi")
         self.assertEqual(head["reading"]["info"]["rssi"], -58)
         self.assertEqual(head["reading"]["settings"]["gain"], 16)
-        self.assertIsInstance(head["reading"]["captured_at"], int)  # whole seconds: a CircuitPython float cannot do better
-        self.assertLessEqual(head["reading"]["captured_at"], self.base_time + rig.clock.now - 1000 + 1)
+        # whole seconds: a CircuitPython float cannot do better
+        self.assertIsInstance(head["reading"]["captured_at"], int)
+        self.assertLessEqual(head["reading"]["captured_at"],
+                             self.base_time + rig.clock.now - 1000 + 1)
         self.assertEqual(rig.checker.link.state, "ok")
         self.assertEqual(self.blinks(), 0)
         self.assertEqual(rig.radio.attempts, [("HomeNet", "correct-horse")])
@@ -124,7 +131,8 @@ class Posting(WifiCase):
         rig = self.pico(spool="white")
         self.assign()
         self.step(2)
-        status, state = self.request("/api/colorcheck/calibration" + self.route, {"toolhead": "T0", "step": "white"})
+        status, state = self.request("/api/colorcheck/calibration" + self.route,
+                                     {"toolhead": "T0", "step": "white"})
         self.assertEqual((status, state["state"]), (200, "ready"), state)
         rig.spool = "orange"
         self.step(2)
@@ -173,7 +181,8 @@ class Trouble(WifiCase):
         rig = self.pico(env={"CIRCUITPY_WIFI_PASSWORD": "wrong-password"})
         self.assign()
         self.step(3)
-        self.assertLessEqual(len(rig.radio.attempts), 2)  # 6 fake seconds passed: not one try a second
+        # 6 fake seconds passed: not one try a second
+        self.assertLessEqual(len(rig.radio.attempts), 2)
         rig.network = {"ssid": "HomeNet", "password": "wrong-password"}
         rig.clock.now += 30
         self.step()
@@ -201,7 +210,8 @@ class Trouble(WifiCase):
         self.assertIn("firewall", link.message)
         self.assertEqual(self.blinks(), 2)
 
-    def test_after_a_failed_try_the_app_is_left_alone_for_a_few_seconds_so_the_readings_keep_their_pace(self):
+    def test_after_a_failed_try_the_app_is_left_alone_for_a_few_seconds_so_the_readings_keep_their_pace(
+            self):
         rig = self.pico(env={"DV1_SERVER": "127.0.0.1:1"})
         link = rig.checker.link
         with mock.patch.object(link, "_call", wraps=link._call) as call:
@@ -220,7 +230,8 @@ class Trouble(WifiCase):
         self.step()
         link = rig.checker.link
         self.assertEqual(link.state, "ok")
-        self.assertEqual(link.server, 1)  # a name is looked up through the pool, as the real board does
+        # a name is looked up through the pool, as the real board does
+        self.assertEqual(link.server, 1)
         self.step()
         self.assertEqual(link.state, "ok")
 
@@ -254,11 +265,13 @@ class Trouble(WifiCase):
 
 
 class Commands(WifiCase):
-    def test_a_command_from_the_app_rides_the_reply_and_its_result_comes_back_with_the_next_reading(self):
+    def test_a_command_from_the_app_rides_the_reply_and_its_result_comes_back_with_the_next_reading(
+            self):
         rig = self.pico(spool="white")
         self.assign()
         self.step()
-        status, queued = self.request("/api/colorcheck/command" + self.route, {"toolhead": "T0", "cmd": "autogain"})
+        status, queued = self.request("/api/colorcheck/command" + self.route,
+                                      {"toolhead": "T0", "cmd": "autogain"})
         self.assertEqual((status, queued["state"]), (200, "waiting"))
         self.step()  # the reply to this reading carries the command, which runs at once
         self.assertEqual(self.server_view()["sensors"][0]["command"]["state"], "sent")
@@ -266,13 +279,15 @@ class Commands(WifiCase):
         command = self.server_view()["sensors"][0]["command"]
         self.assertEqual(command["state"], "done", command)
         self.assertIn("keeps the brightest channel", command["message"])
-        self.assertEqual(self.server_view()["sensors"][0]["reading"]["settings"]["gain"], rig.checker.settings["gain"])
+        self.assertEqual(self.server_view()["sensors"][0]["reading"]["settings"]["gain"],
+                         rig.checker.settings["gain"])
 
     def test_a_refused_command_shows_the_sensors_own_words(self):
         self.pico()
         self.assign()
         self.step()
-        self.request("/api/colorcheck/command" + self.route, {"toolhead": "T0", "cmd": "set", "gain": 4, "led_ma": 12})
+        self.request("/api/colorcheck/command" + self.route,
+                     {"toolhead": "T0", "cmd": "set", "gain": 4, "led_ma": 12})
         self.step(2)
         self.assertEqual(self.server_view()["sensors"][0]["command"]["state"], "done")
         self.assertEqual(self.rig.checker.settings["gain"], 4)
@@ -291,7 +306,8 @@ class FromUsb(WifiCase):
         protocol, _ = self.step()
         return [m for m in protocol if m["t"] == "ack"]
 
-    def test_the_app_can_save_wifi_settings_over_usb_and_the_pico_never_says_the_password_back(self):
+    def test_the_app_can_save_wifi_settings_over_usb_and_the_pico_never_says_the_password_back(
+            self):
         rig = self.pico(env={"CIRCUITPY_WIFI_SSID": None, "CIRCUITPY_WIFI_PASSWORD": None})
         self.assertEqual(rig.checker.link.state, "off")
         self.step()
@@ -312,19 +328,21 @@ class FromUsb(WifiCase):
         self.addCleanup(other.close)
         return other
 
-    def test_the_apps_saved_settings_win_over_settings_toml_and_wifi_clear_gives_the_file_back(self):
+    def test_the_apps_saved_settings_win_over_settings_toml_and_wifi_clear_gives_the_file_back(
+            self):
         rig = self.pico(env={"CIRCUITPY_WIFI_SSID": "OldNet"})
         self.assertEqual(rig.checker.link.net["source"], "file")
         self.type(cmd="wifi_set", ssid="HomeNet", password="correct-horse")
         self.assertEqual(rig.checker.link.net["ssid"], "HomeNet")
         ack = self.type(cmd="wifi_clear")
         self.assertTrue(ack[0]["ok"])
-        self.assertEqual((rig.checker.link.net["ssid"], rig.checker.link.net["source"]), ("OldNet", "file"))
+        self.assertEqual((rig.checker.link.net["ssid"], rig.checker.link.net["source"]),
+                         ("OldNet", "file"))
 
     def test_bad_wifi_settings_are_refused_in_words_and_save_nothing(self):
         rig = self.pico()
-        for body in ({"ssid": ""}, {"ssid": "x" * 33}, {"password": "short"}, {"server": "not an address"},
-                     {"printer": "a b"}, {"code": "12ab"}):
+        for body in ({"ssid": ""}, {"ssid": "x" * 33}, {"password": "short"},
+                     {"server": "not an address"}, {"printer": "a b"}, {"code": "12ab"}):
             ack = self.type(cmd="wifi_set", **body)
             self.assertFalse(ack[0]["ok"], body)
         self.assertEqual(sim_nvm_block(rig), {})
@@ -364,9 +382,11 @@ class Pairing(unittest.TestCase):
     these tests drive the firmware's side against canned answers rather than a locked server."""
 
     def setUp(self):
-        patch = mock.patch.dict(os.environ, {"CIRCUITPY_WIFI_SSID": "HomeNet", "CIRCUITPY_WIFI_PASSWORD": "correct-horse",
-                                              "DV1_SERVER": "10.0.0.5:8000", "DV1_PRINTER": "p1",
-                                              "DV1_PAIR_CODE": "123456"})
+        patch = mock.patch.dict(
+            os.environ, {
+                "CIRCUITPY_WIFI_SSID": "HomeNet", "CIRCUITPY_WIFI_PASSWORD": "correct-horse",
+                "DV1_SERVER": "10.0.0.5:8000", "DV1_PRINTER": "p1", "DV1_PAIR_CODE": "123456"
+            })
         patch.start()
         self.addCleanup(patch.stop)
         self.rig = sim.Rig()
@@ -398,7 +418,8 @@ class Pairing(unittest.TestCase):
         self.assertEqual(self.link.state, "ok")
         self.assertEqual(self.rig.firmware.load_net_block()["token"], "KEY123")
 
-    def test_pairing_happens_at_the_first_call_the_time_request_when_the_clock_is_not_known_yet(self):
+    def test_pairing_happens_at_the_first_call_the_time_request_when_the_clock_is_not_known_yet(
+            self):
         self.link.offset = None
         calls = []
 
@@ -417,8 +438,10 @@ class Pairing(unittest.TestCase):
             message = {k: "x" for k in ("device_id", "channel_id", "sensor_id", "sensor_model")}
             message.update(raw={}, quality_flags=[], settings={})
             self.assertEqual(self.link.send(message), [])
-        self.assertEqual([(c[0], c[1]) for c in calls], [("GET", "/api/colorcheck/sensors"), ("POST", "/api/pairing/redeem"),
-                                                         ("GET", "/api/colorcheck/sensors"), ("POST", "/api/colorcheck/readings")])
+        self.assertEqual([(c[0], c[1]) for c in calls], [("GET", "/api/colorcheck/sensors"),
+                                                         ("POST", "/api/pairing/redeem"),
+                                                         ("GET", "/api/colorcheck/sensors"),
+                                                         ("POST", "/api/colorcheck/readings")])
         self.assertEqual([c[2] for c in calls], ["", "", "KEY123", "KEY123"])
         self.assertEqual(self.link.state, "ok")
 

@@ -35,7 +35,8 @@ def starting_point(since, root=ROOT):
     if subprocess.run(git + ['merge-base', '--is-ancestor', since, 'HEAD']).returncode == 0:
         return since
     files = subprocess.check_output(git + ['rev-parse', f'{since}^{{tree}}'], text=True).strip()
-    for line in subprocess.check_output(git + ['log', '--first-parent', '--format=%H %T'], text=True).splitlines():
+    for line in subprocess.check_output(git + ['log', '--first-parent', '--format=%H %T'],
+                                        text=True).splitlines():
         commit, tree = line.split()
         if tree == files:
             return commit
@@ -44,8 +45,12 @@ def starting_point(since, root=ROOT):
 
 def titles(since, root=ROOT):
     """One line per change on main since the tag, newest first: the pull request title where there is one."""
-    out = subprocess.check_output(['git', 'log', '--first-parent', '--format=%s%x1f%b%x1e', f'{starting_point(since, root)}..HEAD'],
-                                  cwd=root, text=True)
+    out = subprocess.check_output([
+        'git', 'log', '--first-parent', '--format=%s%x1f%b%x1e',
+        f'{starting_point(since, root)}..HEAD'
+    ],
+                                  cwd=root,
+                                  text=True)
     found = []
     for record in out.split('\x1e'):
         if not record.strip():
@@ -53,11 +58,16 @@ def titles(since, root=ROOT):
         subject, _, body = record.strip().partition('\x1f')
         titled = re.match(r'^Merge (?:pull request )?#\d+:\s*(.+)$', subject)
         if titled:
-            subject = titled.group(1)                     # "Merge pull request #170: <title>": the title is on the first line
+            # "Merge pull request #170: <title>": the title is on the first line
+            subject = titled.group(1)
         elif subject.startswith('Merge pull request'):
             # GitHub's own form, "Merge pull request #170 from <branch>", has the title on the first line of the body.
             # Sign-off lines ("Signed-off-by: ...") are never a title.
-            lines = [line.strip() for line in body.splitlines() if line.strip() and not _TRAILER.match(line.strip())]
+            lines = [
+                line.strip()
+                for line in body.splitlines()
+                if line.strip() and not _TRAILER.match(line.strip())
+            ]
             subject = lines[0] if lines else ''
         if _TRAILER.match(subject):
             continue
@@ -91,16 +101,23 @@ def write(root, new, changes, today):
     path = root / 'frontend' / 'versions.json'
     data = json.loads(path.read_text(encoding='utf-8'))
     waiting = (data.get('next') or {}).get('highlights') or []
-    stops = [h for h in waiting if isinstance(h, dict) and h.get('target', '').startswith('#') and h.get('title') and h.get('text')]
+    stops = [
+        h for h in waiting if isinstance(h, dict) and h.get('target', '').startswith('#')
+        and h.get('title') and h.get('text')
+    ]
     if 'next' in data:
         data['next']['highlights'] = []
-    data['versions'].insert(0, {
-        'version': new, 'date': today.isoformat(), 'name': name, 'published': True,
-        'summary': changes[0].rstrip('.') + '.' if len(changes) == 1 else f'{len(changes)} improvements, listed below.',
-        'changes': changes,
-        'highlights': stops + [{'title': 'What changed', 'tab': 'modules', 'target': '#version-history',
-                                'text': 'Every version is listed here, newest first. Open What changed for the full list.'}],
-    })
+    data['versions'].insert(
+        0, {
+            'version': new, 'date': today.isoformat(), 'name': name, 'published': True,
+            'summary': changes[0].rstrip('.')
+            + '.' if len(changes) == 1 else f'{len(changes)} improvements, listed below.',
+            'changes': changes, 'highlights': stops + [{
+                'title': 'What changed', 'tab': 'modules', 'target': '#version-history',
+                'text': 'Every version is listed here, newest first. Open What changed for the full '
+                        'list.'
+            }],
+        })
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     log = root / 'CHANGELOG.md'
     text = log.read_text(encoding='utf-8')
@@ -113,6 +130,11 @@ def write(root, new, changes, today):
 if __name__ == '__main__':
     tag = sys.argv[1]
     current = (ROOT / 'VERSION').read_text().strip()
-    new = bump(re.sub(r'-.*$', '', max(current, tag.lstrip('v'), key=lambda v: tuple(int(n) for n in re.findall(r'\d+', v)[:3]))))
+    new = bump(
+        re.sub(
+            r'-.*$', '',
+            max(current,
+                tag.lstrip('v'),
+                key=lambda v: tuple(int(n) for n in re.findall(r'\d+', v)[:3]))))
     write(ROOT, new, titles(tag), datetime.datetime.now(datetime.timezone.utc).date())
     print(new)

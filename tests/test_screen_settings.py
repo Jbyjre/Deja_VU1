@@ -41,7 +41,8 @@ class FakeCli:
         if cmd == "list_networks":
             rows = ["network id / ssid / bssid / flags"]
             for n in self.networks:
-                rows.append("%s\t%s\tany\t%s" % (n["id"], n["ssid"], "[CURRENT]" if n["ssid"] == self.joined else ""))
+                rows.append("%s\t%s\tany\t%s" %
+                            (n["id"], n["ssid"], "[CURRENT]" if n["ssid"] == self.joined else ""))
             return "\n".join(rows) + "\n"
         if cmd == "scan":
             return "OK\n"
@@ -115,8 +116,10 @@ class WifiCase(unittest.TestCase):
         ok, said = make_wifi(cli).join("Shed", "right-password")
         self.assertTrue(ok, said)
         self.assertEqual(said, "Joined Shed.")
-        self.assertNotIn("192.168.1.77", said)                  # the address is never put in a message on the screen
-        self.assertIn(["enable_network", "all"], cli.calls)    # the other saved networks stay switched on
+        # the address is never put in a message on the screen
+        self.assertNotIn("192.168.1.77", said)
+        # the other saved networks stay switched on
+        self.assertIn(["enable_network", "all"], cli.calls)
         self.assertEqual(cli.calls[-1], ["save_config"])
         self.assertIn("Shed", [n["ssid"] for n in cli.saved])
 
@@ -140,7 +143,8 @@ class WifiCase(unittest.TestCase):
     def test_password_length_and_quoting(self):
         self.assertFalse(make_wifi(FakeCli()).join("Shed", "short")[0])
         self.assertEqual(wifi.quote("plain"), '"plain"')
-        self.assertEqual(wifi.quote('a"b'), 'a"b'.encode().hex())     # a quote inside goes as hex, never raw
+        # a quote inside goes as hex, never raw
+        self.assertEqual(wifi.quote('a"b'), 'a"b'.encode().hex())
         self.assertEqual(wifi.quote("café"), "café".encode().hex())
 
     def test_sae_only_network_gets_sae(self):
@@ -159,18 +163,24 @@ class WifiCase(unittest.TestCase):
         self.assertEqual(cli.calls[-1], ["save_config"])
 
     def test_bars(self):
-        self.assertEqual([wifi.bars(v) for v in (None, -50, -60, -70, -80, -90)], [0, 4, 3, 2, 1, 0])
+        self.assertEqual([wifi.bars(v) for v in (None, -50, -60, -70, -80, -90)],
+                         [0, 4, 3, 2, 1, 0])
 
 
 class StockSettingsCase(unittest.TestCase):
     def test_commands_are_the_firmware_words(self):
-        self.assertEqual(stock_settings.preference_gcode("auto_bed_leveling", True), "SET_PRINT_PREFERENCES BED_LEVEL=1")
+        self.assertEqual(stock_settings.preference_gcode("auto_bed_leveling", True),
+                         "SET_PRINT_PREFERENCES BED_LEVEL=1")
         self.assertEqual(stock_settings.preference_gcode("end_led_turn_off", False),
                          "SET_PRINT_PREFERENCES END_LED_TURN_OFF=0")
-        self.assertEqual(stock_settings.tangle_gcode("high"), "SET_PRINT_PREFERENCES FILAMENT_ENTANGLE_SEN=high")
-        self.assertEqual(stock_settings.detection_gcode("noodle", True), "DEFECT_DETECTION_CONFIG NOODLE_ENABLE=1")
-        self.assertEqual(stock_settings.detection_sensitivity_gcode("low"), "DEFECT_DETECTION_CONFIG SENSITIVITY=low")
-        for bad in (lambda: stock_settings.preference_gcode("nope", True), lambda: stock_settings.tangle_gcode("max"),
+        self.assertEqual(stock_settings.tangle_gcode("high"),
+                         "SET_PRINT_PREFERENCES FILAMENT_ENTANGLE_SEN=high")
+        self.assertEqual(stock_settings.detection_gcode("noodle", True),
+                         "DEFECT_DETECTION_CONFIG NOODLE_ENABLE=1")
+        self.assertEqual(stock_settings.detection_sensitivity_gcode("low"),
+                         "DEFECT_DETECTION_CONFIG SENSITIVITY=low")
+        for bad in (lambda: stock_settings.preference_gcode("nope", True),
+                    lambda: stock_settings.tangle_gcode("max"),
                     lambda: stock_settings.detection_gcode("nope", 1)):
             self.assertRaises(ValueError, bad)
 
@@ -221,7 +231,8 @@ class StockSettingsCase(unittest.TestCase):
             fh.write("".join("2026-12-19 10:00:%02d line %d\n" % (i % 60, i) for i in range(500)))
         rows = stock_settings.log_tail(path, lines=40, max_bytes=2048)
         self.assertEqual(rows[-1], "2026-12-19 10:00:19 line 499")
-        self.assertTrue(all(r.startswith("2026-") for r in rows))     # a line cut by the byte limit is left out
+        # a line cut by the byte limit is left out
+        self.assertTrue(all(r.startswith("2026-") for r in rows))
         self.assertEqual(stock_settings.log_tail(os.path.join(folder, "missing")), [])
 
 
@@ -242,14 +253,15 @@ class PagesCase(unittest.TestCase):
             app = self.app(look)
             frame(app)
             tabs = [h[5] for h in app.hits if h[4] == "settings_tab"]
-            self.assertEqual(tabs[:6], ["wifi", "calibrate", "maint", "prefs", "detect", "printer"], look)
+            self.assertEqual(tabs[:6], ["wifi", "calibrate", "maint", "prefs", "detect", "printer"],
+                             look)
             self.assertIn("snapmaker_ask", [h[4] for h in app.hits])
 
     def test_every_page_draws_in_every_look(self):
         from dvscreen import looks
         for look in looks.ORDER:
-            for tab in ("menu", "wifi", "calibrate", "maint", "prefs", "detect", "printer", "log", "look", "screen",
-                        "sound"):
+            for tab in ("menu", "wifi", "calibrate", "maint", "prefs", "detect", "printer", "log",
+                        "look", "screen", "sound"):
                 app = self.app(look)
                 app.act("settings_tab", tab)
                 frame(app)
@@ -270,7 +282,8 @@ class PagesCase(unittest.TestCase):
         app.act("settings_tab", "prefs")
         frame(app)
         app.act("pref_set", ("auto_replenish_filament", False))
-        self.assertIn(("gcode", {"script": "SET_PRINT_PREFERENCES AUTO_REPLENISH_FILAMENT=0"}), app.client.sent)
+        self.assertIn(("gcode", {"script": "SET_PRINT_PREFERENCES AUTO_REPLENISH_FILAMENT=0"}),
+                      app.client.sent)
         self.assertIs(app.printer_settings["print_task_config"]["auto_replenish_filament"], False)
 
         class Refusing(sim.FakeClient):

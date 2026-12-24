@@ -40,10 +40,14 @@ class TestTheAISettingsInTheBrowser(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_it_walked_the_whole_card(self):
-        for line in ("the AI settings card is the first of the set-up cards", "a row for print watch and one for making parts",
-                     "choosing an AI for making parts reaches the server", "a typed model name is kept",
-                     "print watch can have its own AI, and the watch card agrees", "the rule writer is gone when only warnings get a hint",
-                     "\"None\" leaves no shortcut and no rule writer", "the choice survives a reload", "the jump buttons open the other settings",
+        for line in ("the AI settings card is the first of the set-up cards",
+                     "a row for print watch and one for making parts",
+                     "choosing an AI for making parts reaches the server",
+                     "a typed model name is kept",
+                     "print watch can have its own AI, and the watch card agrees",
+                     "the rule writer is gone when only warnings get a hint",
+                     "\"None\" leaves no shortcut and no rule writer",
+                     "the choice survives a reload", "the jump buttons open the other settings",
                      "390-light: the card fits the window"):
             self.assertIn(line, self.out)
 

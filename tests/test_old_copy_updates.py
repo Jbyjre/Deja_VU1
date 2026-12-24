@@ -30,12 +30,15 @@ OLD_FOLDERS = ('backend', 'frontend', 'docs')    # the rule in every updater fro
 
 def old_rule(name):
     """What a pre-0.20.89 updater accepts: today's rule with only its three folders."""
-    return app_updates.allowed_path(name) and (name in app_updates.ROOT_FILES or PurePosixPath(name).parts[0] in OLD_FOLDERS)
+    return (app_updates.allowed_path(name)
+            and (name in app_updates.ROOT_FILES or PurePosixPath(name).parts[0] in OLD_FOLDERS))
 
 
 def tracked():
     try:
-        out = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        out = subprocess.run(
+            ['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True, timeout=60
+        )
     except (OSError, subprocess.SubprocessError):
         return []
     return out.stdout.splitlines() if out.returncode == 0 else []
@@ -61,17 +64,23 @@ def stop(proc):
 class ThePackagesOldUpdatersFetch(unittest.TestCase):
     def build(self, folder, *flags):
         out = Path(folder) / ('legacy.zip' if flags else 'full.zip')
-        subprocess.run([sys.executable, str(ROOT / 'tools/package-update.py'), *flags, str(out)], check=True,
-                       capture_output=True, timeout=300)
+        subprocess.run([sys.executable,
+                        str(ROOT / 'tools/package-update.py'), *flags,
+                        str(out)],
+                       check=True,
+                       capture_output=True,
+                       timeout=300)
         with zipfile.ZipFile(out) as archive:
             return archive.namelist()
 
-    def test_the_legacy_package_holds_only_what_old_updaters_accept_and_the_full_one_holds_everything(self):
+    def test_the_legacy_package_holds_only_what_old_updaters_accept_and_the_full_one_holds_everything(
+            self):
         with tempfile.TemporaryDirectory() as folder:
             legacy = self.build(folder, '--legacy')
             full = self.build(folder)
         refused = [n for n in legacy if not old_rule(n)]
-        self.assertEqual(refused, [], 'an updater from before 0.20.89 would refuse the whole package')
+        self.assertEqual(refused, [],
+                         'an updater from before 0.20.89 would refuse the whole package')
         for needed in ('VERSION', 'start.py', 'backend/app.py', 'frontend/index.html'):
             self.assertIn(needed, legacy)
         for part in app_updates.PARTS:
@@ -80,7 +89,11 @@ class ThePackagesOldUpdatersFetch(unittest.TestCase):
         self.assertEqual(set(full) - set(legacy), {n for n in full if not old_rule(n)})
 
     def test_every_folder_old_updaters_refuse_is_left_out_and_noticed(self):
-        folders = {PurePosixPath(n).parts[0] for n in tracked() if app_updates.allowed_path(n) and not old_rule(n)}
+        folders = {
+            PurePosixPath(n).parts[0]
+            for n in tracked()
+            if app_updates.allowed_path(n) and not old_rule(n)
+        }
         self.assertEqual(folders, set(app_updates.LEGACY_LEAVES_OUT))
         noticed = {PurePosixPath(p).parts[0] for p in app_updates.PARTS}
         self.assertEqual(noticed, set(app_updates.LEGACY_LEAVES_OUT))
@@ -97,20 +110,29 @@ class ThisVersionStartsWithoutTheNewFolders(unittest.TestCase):
                 if old_rule(name) and not name.startswith('frontend/'):
                     (root / name).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(ROOT / name, root / name)
-            (root / 'frontend').symlink_to(ROOT / 'frontend')   # pages aren't what this checks; saves copying them
+            # pages aren't what this checks; saves copying them
+            (root / 'frontend').symlink_to(ROOT / 'frontend')
             self.assertFalse((root / 'onprinter').exists())
             self.assertEqual(app_updates.missing_parts(root), ['the printer-screen files'])
             port = free_port()
-            env = dict(os.environ, PORT=str(port), DEJAVU_NO_BROWSER='1', DEJAVU_DATA_DIR=str(root / 'data'))
+            env = dict(os.environ,
+                       PORT=str(port),
+                       DEJAVU_NO_BROWSER='1',
+                       DEJAVU_DATA_DIR=str(root / 'data'))
             env.pop('DEJAVU_LAUNCHER', None)
             with tempfile.TemporaryFile() as output:
-                proc = subprocess.Popen([sys.executable, 'backend/app.py'], cwd=root, env=env, stdout=output,
-                                        stderr=output, start_new_session=True)
+                proc = subprocess.Popen([sys.executable, 'backend/app.py'],
+                                        cwd=root,
+                                        env=env,
+                                        stdout=output,
+                                        stderr=output,
+                                        start_new_session=True)
                 try:
                     found, deadline = None, time.monotonic() + 60
                     while time.monotonic() < deadline and proc.poll() is None:
                         try:
-                            with urlopen(f'http://127.0.0.1:{port}/api/app/info', timeout=1) as answer:
+                            with urlopen(f'http://127.0.0.1:{port}/api/app/info',
+                                         timeout=1) as answer:
                                 found = json.load(answer)
                             break
                         except (OSError, ValueError):
@@ -128,17 +150,24 @@ class ThisVersionStartsWithoutTheNewFolders(unittest.TestCase):
 
 
 class TheNewUpdaterFinishesTheCopy(unittest.TestCase):
-    RELEASE = {'tag_name': 'v0.3.0', 'assets': [
-        {'name': 'deja-vu1-update.zip', 'browser_download_url': 'https://github.com/x/legacy.zip',
-         'digest': 'sha256:' + 'a' * 64},
-        {'name': 'Deja_VU1.zip', 'browser_download_url': 'https://github.com/x/full.zip', 'digest': 'sha256:' + 'b' * 64}]}
+    RELEASE = {
+        'tag_name': 'v0.3.0', 'assets': [{
+            'name': 'deja-vu1-update.zip',
+            'browser_download_url': 'https://github.com/x/legacy.zip',
+            'digest': 'sha256:' + 'a' * 64
+        }, {
+            'name': 'Deja_VU1.zip', 'browser_download_url': 'https://github.com/x/full.zip',
+            'digest': 'sha256:' + 'b' * 64
+        }]
+    }
 
     def test_it_installs_the_full_package(self):
         with mock.patch.object(app_updates, 'version', return_value='0.2.0'), \
                 mock.patch.object(app_updates, 'missing_parts', return_value=[]):
             info = app_updates.release_info(self.RELEASE)
         self.assertTrue(info['installable'])
-        self.assertEqual((info['asset'], info['url']), ('Deja_VU1.zip', 'https://github.com/x/full.zip'))
+        self.assertEqual((info['asset'], info['url']),
+                         ('Deja_VU1.zip', 'https://github.com/x/full.zip'))
 
     def test_a_release_with_only_the_old_package_still_installs(self):
         release = dict(self.RELEASE, assets=self.RELEASE['assets'][:1])
@@ -150,7 +179,9 @@ class TheNewUpdaterFinishesTheCopy(unittest.TestCase):
 
     def test_a_copy_missing_a_folder_is_offered_the_same_version(self):
         with mock.patch.object(app_updates, 'version', return_value='0.3.0'):
-            with mock.patch.object(app_updates, 'missing_parts', return_value=['the printer-screen files']):
+            with mock.patch.object(app_updates,
+                                   'missing_parts',
+                                   return_value=['the printer-screen files']):
                 info = app_updates.release_info(self.RELEASE)
             self.assertTrue(info['available'] and info['installable'])
             self.assertIn('missing the printer-screen files', info['message'])
@@ -169,7 +200,8 @@ class TheFailureIsToldInWords(unittest.TestCase):
         words = readiness.start_error_words
         self.assertEqual(words("ModuleNotFoundError: No module named 'dvscreen'"),
                          'a file it needs was missing (dvscreen)')
-        self.assertIn('could not be read by this Python', words('SyntaxError: invalid syntax (x.py, line 3)'))
+        self.assertIn('could not be read by this Python',
+                      words('SyntaxError: invalid syntax (x.py, line 3)'))
         self.assertIn('it reported: RuntimeError: boom', words('RuntimeError: boom'))
         self.assertEqual(words(''), '')
 
@@ -179,8 +211,8 @@ class TheFailureIsToldInWords(unittest.TestCase):
         source = (ROOT / 'backend/app.py').read_text(encoding='utf-8')
         hook = source[source.index('import os as _os'):source.index('\nimport errno')]
         broken = hook + '\nimport a_folder_this_copy_lacks\n'
-        launcher = ('app_updates.py', 'storage.py', 'readiness.py', 'paste_blocks.py', 'console.py', 'autostart.py',
-                    'launch_link.py')
+        launcher = ('app_updates.py', 'storage.py', 'readiness.py', 'paste_blocks.py', 'console.py',
+                    'autostart.py', 'launch_link.py')
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'backend/data').mkdir(parents=True)
@@ -193,14 +225,18 @@ class TheFailureIsToldInWords(unittest.TestCase):
             (stage / 'backend').mkdir(parents=True)
             (stage / 'VERSION').write_text('0.2.0')
             (stage / 'backend/app.py').write_text(broken)
-            (stage.parent / 'pending.json').write_text(json.dumps({'version': '0.2.0',
-                                                                   'files': ['VERSION', 'backend/app.py']}))
+            (stage.parent / 'pending.json').write_text(
+                json.dumps({'version': '0.2.0', 'files': ['VERSION', 'backend/app.py']}))
             port = free_port()
             env = dict(os.environ, PORT=str(port), DEJAVU_NO_BROWSER='1', DEJAVU_NO_REGISTER='1',
                        DEJAVU_DATA_DIR=str(root / 'backend/data'))
             with tempfile.TemporaryFile() as output:
-                proc = subprocess.Popen([sys.executable, 'start.py', '--foreground'], cwd=root, env=env, stdout=output,
-                                        stderr=output, start_new_session=True)
+                proc = subprocess.Popen([sys.executable, 'start.py', '--foreground'],
+                                        cwd=root,
+                                        env=env,
+                                        stdout=output,
+                                        stderr=output,
+                                        start_new_session=True)
                 try:
                     note, deadline = None, time.monotonic() + 20
                     path = root / 'backend/data' / readiness.RESULT_FILE
@@ -212,9 +248,12 @@ class TheFailureIsToldInWords(unittest.TestCase):
                     self.assertIsNotNone(note, output.read().decode('utf-8', 'replace')[-2000:])
                     self.assertFalse(note['ok'])
                     self.assertEqual((root / 'VERSION').read_text(), '0.1.0')
-                    self.assertIn('Version 0.2.0 did not start: a file it needs was missing (a_folder_this_copy_lacks)',
+                    self.assertIn(
+                        'Version 0.2.0 did not start: a file it needs was missing '
+                        '(a_folder_this_copy_lacks)',
+                        note['message'])
+                    self.assertIn('Press Check for updates and Install to try again',
                                   note['message'])
-                    self.assertIn('Press Check for updates and Install to try again', note['message'])
                 finally:
                     stop(proc)
 
@@ -223,8 +262,8 @@ class TheFailureIsToldInWords(unittest.TestCase):
 class TheLauncherNamesWhatWasLeftOut(unittest.TestCase):
     def test_an_update_with_a_file_left_out_installs_and_says_which(self):
         """A release whose one odd file was left out still installs, and the note names that file."""
-        launcher = ('app_updates.py', 'storage.py', 'readiness.py', 'paste_blocks.py', 'console.py', 'autostart.py',
-                    'launch_link.py')
+        launcher = ('app_updates.py', 'storage.py', 'readiness.py', 'paste_blocks.py', 'console.py',
+                    'autostart.py', 'launch_link.py')
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'backend/data').mkdir(parents=True)
@@ -244,8 +283,12 @@ class TheLauncherNamesWhatWasLeftOut(unittest.TestCase):
             env = dict(os.environ, PORT=str(port), DEJAVU_NO_BROWSER='1', DEJAVU_NO_REGISTER='1',
                        DEJAVU_DATA_DIR=str(root / 'backend/data'))
             with tempfile.TemporaryFile() as output:
-                proc = subprocess.Popen([sys.executable, 'start.py', '--foreground'], cwd=root, env=env, stdout=output,
-                                        stderr=output, start_new_session=True)
+                proc = subprocess.Popen([sys.executable, 'start.py', '--foreground'],
+                                        cwd=root,
+                                        env=env,
+                                        stdout=output,
+                                        stderr=output,
+                                        start_new_session=True)
                 try:
                     note, deadline = None, time.monotonic() + 20
                     path = root / 'backend/data' / readiness.RESULT_FILE
@@ -258,8 +301,11 @@ class TheLauncherNamesWhatWasLeftOut(unittest.TestCase):
                     self.assertTrue(note['ok'])
                     self.assertEqual((root / 'VERSION').read_text(), '0.2.0')
                     self.assertTrue((root / 'newpart/thing.py').exists())
-                    self.assertIn("One file in the release could not be put on this computer and was left out: "
-                                  "frontend/CON.txt (Windows can't use its name)", note['message'])
+                    self.assertIn(
+                        "One file in the release could not be put on this computer and was left "
+                        "out: frontend/CON.txt (Windows can't use its name)",
+                        note['message'],
+                    )
                     self.assertIn('Everything else was installed', note['message'])
                 finally:
                     stop(proc)

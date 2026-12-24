@@ -203,11 +203,14 @@ class TestSnoozeAndSwap(unittest.TestCase):
         # Put the shared test data back afterwards: a saved setup would add a nozzle note to every later check.
         before = storage.load_json(tool_setup._PATH, {})
         self.addCleanup(storage.save_json, tool_setup._PATH, before)
-        heads = [{"toolhead": f"T{i}", "color_hex": "#ffffff", "material": "PLA", "nozzle": 0.4, "height": 0.28}
-                 for i in range(4)]
+        heads = [{
+            "toolhead": f"T{i}", "color_hex": "#ffffff", "material": "PLA", "nozzle": 0.4,
+            "height": 0.28
+        } for i in range(4)]
         tool_setup.save({"heads": heads})
         result = maintenance.record_swap("nozzle", "T2", note="hardened", nozzle=0.2)
         self.assertIn("T2 now has a 0.2 mm nozzle", result["tool_setup"])
         t2 = next(h for h in tool_setup.get()["heads"] if h["toolhead"] == "T2")
-        self.assertEqual((t2["nozzle"], t2["height"]), (0.2, 0.14))     # height pulled inside the 0.2 mm limits
+        # height pulled inside the 0.2 mm limits
+        self.assertEqual((t2["nozzle"], t2["height"]), (0.2, 0.14))
         self.assertIn("0.2 mm nozzle. hardened", maintenance.get_history()[0]["note"])

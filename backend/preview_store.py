@@ -45,11 +45,13 @@ class Kept:
     HEAD = 5
 
     def __init__(self, tol=None):
-        self.tol = tol                  # None: raw points; else every stored path was thinned to this tolerance (mm)
+        # None: raw points; else every stored path was thinned to this tolerance (mm)
+        self.tol = tol
         self.heads = array("q")
         self.pts = array("d")
         self.points = 0
-        self.step = 1                   # only the paths of every step-th layer (by the order the layers were met) are kept
+        # only the paths of every step-th layer (by the order the layers were met) are kept
+        self.step = 1
 
     def add(self, tool, layer, obj, pts):
         """Keep one finished path. A path thinned down to a single point is dropped: nothing can be drawn from it."""

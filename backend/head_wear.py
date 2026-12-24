@@ -38,7 +38,9 @@ import storage
 _DATA_DIR = storage.DATA_DIR
 _lock = threading.Lock()
 
-GUIDE = "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/Core_Components_Maintenance_Guide"
+GUIDE = (
+    "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/Core_Components_Maintenance_Guide"
+)
 VIDEO = "https://www.youtube.com/watch?v=EGfoaHfxalA"
 MONTH_DAYS = 30
 MAX_LOG = 200
@@ -48,8 +50,9 @@ TASKS = [
     {
         "id": "pogo",
         "name": "Clean the pogo pins",
-        "how": "Moisten a lint-free cloth with a drop or two of alcohol, wrap it round the tips of the pogo pins and "
-               "wipe gently in one direction. Do not scrape them or rub back and forth.",
+        "how": "Moisten a lint-free cloth with a drop or two of alcohol, wrap it round the tips of "
+               "the pogo pins and wipe gently in one direction. Do not scrape them or rub back and "
+               "forth.",
         "published": "cleaning every 4 to 6 months",
         "soon_days": 4 * MONTH_DAYS,
         "late_days": 6 * MONTH_DAYS,
@@ -57,8 +60,8 @@ TASKS = [
     {
         "id": "steel",
         "name": "Clean and grease the steel pins and balls",
-        "how": "Wipe the steel pins and balls with a lint-free cloth lightly moistened with isopropanol or ethanol, "
-               "then put a little grease at the arrow-marked places.",
+        "how": "Wipe the steel pins and balls with a lint-free cloth lightly moistened with "
+               "isopropanol or ethanol, then put a little grease at the arrow-marked places.",
         "published": "cleaning and lubrication quarterly",
         "soon_days": 72,
         "late_days": 90,
@@ -66,7 +69,8 @@ TASKS = [
 ]
 _TASKS_BY_ID = {t["id"]: t for t in TASKS}
 _RANK = {"ok": 0, "unrecorded": 1, "due_soon": 2, "overdue": 3}
-SWAP_CODE = ("0523", "0037")          # the printer's own "toolhead swapping reached its maintenance requirement"
+# the printer's own "toolhead swapping reached its maintenance requirement"
+SWAP_CODE = ("0523", "0037")
 
 
 # ---------------------------------------------------------------------------
@@ -74,7 +78,8 @@ SWAP_CODE = ("0523", "0037")          # the printer's own "toolhead swapping rea
 # ---------------------------------------------------------------------------
 
 def _count(value):
-    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0 else None
+    return (int(value) if isinstance(value, (int, float)) and not isinstance(value, bool)
+            and value >= 0 else None)
 
 
 def counters(state):
@@ -85,8 +90,10 @@ def counters(state):
         return out
     for name in sorted(heads):
         d = heads[name] if isinstance(heads[name], dict) else {}
-        out[str(name)] = {"tool_changes": _count(d.get("swaps")), "retries": _count(d.get("swap_retries")),
-                          "errors": _count(d.get("swap_errors"))}
+        out[str(name)] = {
+            "tool_changes": _count(d.get("swaps")), "retries": _count(d.get("swap_retries")),
+            "errors": _count(d.get("swap_errors"))
+        }
     return out
 
 
@@ -127,7 +134,9 @@ def _printer_said(printer_id, demo):
             at = str(entry.get("at") or "")
             if at and (newest is None or at > newest["at"]):
                 title = (entry.get("incident") or {}).get("title")
-                newest = {"at": at, "code": parsed["code"], "title": title or "Toolhead Maintenance"}
+                newest = {
+                    "at": at, "code": parsed["code"], "title": title or "Toolhead Maintenance"
+                }
     if newest:
         try:
             info = error_codes.describe(newest["code"])
@@ -158,7 +167,8 @@ def _load(printer_id, demo):
         section = {}
     heads = section.get("heads") if isinstance(section.get("heads"), dict) else {}
     limit = section.get("limit")
-    limit = limit if isinstance(limit, int) and not isinstance(limit, bool) and 0 < limit <= MAX_LIMIT else None
+    limit = (limit if isinstance(limit, int) and not isinstance(limit, bool)
+             and 0 < limit <= MAX_LIMIT else None)
     log = section.get("log") if isinstance(section.get("log"), list) else []
     return {"heads": heads, "limit": limit, "log": [e for e in log if isinstance(e, dict)]}
 
@@ -183,9 +193,11 @@ def _parse_day(text):
 # ---------------------------------------------------------------------------
 
 def _task_view(task, record, now_counters, now_hours, limit, today):
-    out = {"id": task["id"], "name": task["name"], "how": task["how"], "published": task["published"],
-           "status": "unrecorded", "percent": None, "reason": None, "done_on": None, "days_since": None,
-           "tool_changes_since": None, "hours_since": None}
+    out = {
+        "id": task["id"], "name": task["name"], "how": task["how"], "published": task["published"],
+        "status": "unrecorded", "percent": None, "reason": None, "done_on": None,
+        "days_since": None, "tool_changes_since": None, "hours_since": None
+    }
     done_on = _parse_day((record or {}).get("done_on"))
     if done_on is None:
         out["reason"] = "No care is recorded for this head. Press Done when you last did it, or today if you do it now."
@@ -194,15 +206,22 @@ def _task_view(task, record, now_counters, now_hours, limit, today):
     out["done_on"] = done_on.isoformat()
     out["days_since"] = days
     ratio = days / float(task["late_days"])
-    status = "overdue" if days >= task["late_days"] else "due_soon" if days >= task["soon_days"] else "ok"
+    status = ("overdue"
+              if days >= task["late_days"] else "due_soon" if days >= task["soon_days"] else "ok")
     if days == 0:
         reasons = [f"Done today; Snapmaker's guide asks for {task['published']}"]
     elif days == 1:
-        reasons = [f"1 day since {done_on.isoformat()}; Snapmaker's guide asks for {task['published']}"]
+        reasons = [
+            f"1 day since {done_on.isoformat()}; Snapmaker's guide asks for {task['published']}"
+        ]
     else:
-        reasons = [f"{days} days since {done_on.isoformat()}; Snapmaker's guide asks for {task['published']}"]
+        reasons = [
+            f"{days} days since {done_on.isoformat()}; Snapmaker's guide asks for "
+            f"{task['published']}"
+        ]
     at = (record or {}).get("counters") or {}
-    if now_counters and at.get("tool_changes") is not None and now_counters.get("tool_changes") is not None:
+    if (now_counters and at.get("tool_changes") is not None
+            and now_counters.get("tool_changes") is not None):
         since = now_counters["tool_changes"] - at["tool_changes"]
         if since >= 0:
             out["tool_changes_since"] = since
@@ -218,7 +237,10 @@ def _task_view(task, record, now_counters, now_hours, limit, today):
                     status = "due_soon"
                 reasons.append(f"your limit is {limit}")
         else:
-            reasons.append("the printer's tool change count is lower than when you recorded it, so it was reset")
+            reasons.append(
+                "the printer's tool change count is lower than when you recorded it, so it was "
+                "reset"
+            )
     if now_hours is not None and (record or {}).get("hours") is not None:
         out["hours_since"] = round(max(0.0, now_hours - float(record["hours"])), 2)
     out["status"] = status
@@ -250,7 +272,10 @@ def status(printer_id, demo, state=None, history=None, today=None, said=None):
         saved = section["heads"].get(name) if isinstance(section["heads"].get(name), dict) else {}
         tasks = []
         if u1:
-            tasks = [_task_view(t, saved.get(t["id"]), c, hours["hours"], section["limit"], today) for t in TASKS]
+            tasks = [
+                _task_view(t, saved.get(t["id"]), c, hours["hours"], section["limit"], today)
+                for t in TASKS
+            ]
             for t in TASKS:
                 stamp = (saved.get(t["id"]) or {}).get("recorded_at") or ""
                 if earliest is None or stamp < earliest:
@@ -258,24 +283,37 @@ def status(printer_id, demo, state=None, history=None, today=None, said=None):
         care = max((t["status"] for t in tasks), key=lambda s: _RANK[s], default=None)
         if care and _RANK[care] > _RANK[worst]:
             worst = care
-        heads.append({"head": name, "tool_changes": c.get("tool_changes"), "retries": c.get("retries"),
-                      "errors": c.get("errors"), "hours": hours["hours"], "prints": hours["prints"],
-                      "reported": any(v is not None for v in c.values()), "tasks": tasks, "care": care})
+        heads.append({
+            "head": name, "tool_changes": c.get("tool_changes"), "retries": c.get("retries"),
+            "errors": c.get("errors"), "hours": hours["hours"], "prints": hours["prints"],
+            "reported": any(v is not None for v in c.values()), "tasks": tasks, "care": care
+        })
     if said is None:
         said = _printer_said(printer_id, demo)
     if said and u1 and earliest is not None and said["at"] <= earliest:
         said = None                       # every care you recorded came after the message
-    return {"printer": printer_id, "demo": bool(demo), "u1": u1, "heads": heads, "limit": section["limit"],
-            "other_prints": apart["prints"], "other_hours": apart["hours"], "printer_said": said if u1 else None,
-            "worst": worst if u1 else None, "guide": GUIDE, "video": VIDEO,
-            "log": list(reversed(section["log"]))[:20]}
+    return {
+        "printer": printer_id, "demo": bool(demo), "u1": u1, "heads": heads,
+        "limit": section["limit"], "other_prints": apart["prints"], "other_hours": apart["hours"],
+        "printer_said": said if u1 else None, "worst": worst if u1 else None, "guide": GUIDE,
+        "video": VIDEO, "log": list(reversed(section["log"]))[:20]
+    }
 
 
 # ---------------------------------------------------------------------------
 # Recording
 # ---------------------------------------------------------------------------
 
-def mark_done(printer_id, demo, head, task_id, on=None, state=None, history=None, today=None, now=None, note=""):
+def mark_done(printer_id,
+              demo,
+              head,
+              task_id,
+              on=None,
+              state=None,
+              history=None,
+              today=None,
+              now=None,
+              note=""):
     """
     Record care for one head. `on` is the day it was done (YYYY-MM-DD, today if left out, never in the future).
     The head's counters and hours are kept as they are now: the tool changes since are counted from this moment.
@@ -288,7 +326,8 @@ def mark_done(printer_id, demo, head, task_id, on=None, state=None, history=None
     if history is None:
         history = mock_moonraker.get_print_history()
     if ((state or {}).get("machine") or {}).get("model") != machines.U1_ID:
-        raise ValueError("Snapmaker's care guide is for the U1, so there is nothing to record on this printer")
+        raise ValueError(
+            "Snapmaker's care guide is for the U1, so there is nothing to record on this printer")
     now_counters = counters(state)
     head = str(head or "")
     if head not in now_counters:
@@ -302,16 +341,20 @@ def mark_done(printer_id, demo, head, task_id, on=None, state=None, history=None
     if day < datetime.date(2020, 1, 1):
         raise ValueError("That day is too far back")
     per_hours, _ = hours_by_head(history)
-    stamp = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now if now is not None else time.time()))
-    record = {"done_on": day.isoformat(), "recorded_at": stamp, "counters": dict(now_counters[head]),
-              "hours": (per_hours.get(head) or {"hours": 0.0})["hours"]}
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%S",
+                          time.localtime(now if now is not None else time.time()))
+    record = {
+        "done_on": day.isoformat(), "recorded_at": stamp, "counters": dict(now_counters[head]),
+        "hours": (per_hours.get(head) or {"hours": 0.0})["hours"]
+    }
     with _lock:
         section = _load(printer_id, demo)
         section["heads"].setdefault(head, {})[task_id] = record
-        section["log"].append({"id": uuid.uuid4().hex[:10], "head": head, "task": task_id, "task_name": task["name"],
-                               "done_on": record["done_on"], "recorded_at": stamp,
-                               "counters": record["counters"], "hours": record["hours"],
-                               "note": str(note or "")[:200]})
+        section["log"].append({
+            "id": uuid.uuid4().hex[:10], "head": head, "task": task_id, "task_name": task["name"],
+            "done_on": record["done_on"], "recorded_at": stamp, "counters": record["counters"],
+            "hours": record["hours"], "note": str(note or "")[:200]
+        })
         section["log"] = section["log"][-MAX_LOG:]
         _save(printer_id, demo, section)
     return record
@@ -322,8 +365,10 @@ def set_limit(printer_id, demo, limit):
     if limit in (None, "", 0):
         value = None
     else:
-        if isinstance(limit, bool) or not isinstance(limit, (int, float)) or limit != int(limit) or not 0 < limit <= MAX_LIMIT:
-            raise ValueError(f"The limit must be a whole number from 1 to {MAX_LIMIT}, or empty for none")
+        if (isinstance(limit, bool) or not isinstance(limit, (int, float)) or limit != int(limit)
+                or not 0 < limit <= MAX_LIMIT):
+            raise ValueError(
+                f"The limit must be a whole number from 1 to {MAX_LIMIT}, or empty for none")
         value = int(limit)
     with _lock:
         section = _load(printer_id, demo)
@@ -349,10 +394,14 @@ def across(printer_ids):
         printers += 1
         for head in report["heads"]:
             days = [t["done_on"] for t in head["tasks"] if t.get("done_on")]
-            rows.append({"printer": pid, "name": name, "demo": demo, "u1": report["u1"], "head": head["head"],
-                         "tool_changes": head["tool_changes"], "retries": head["retries"], "errors": head["errors"],
-                         "care": head["care"], "last_care": max(days) if days else None})
-    rows.sort(key=lambda r: (r["tool_changes"] is None, -(r["tool_changes"] or 0), str(r["name"]), r["head"]))
+            rows.append({
+                "printer": pid, "name": name, "demo": demo, "u1": report["u1"],
+                "head": head["head"], "tool_changes": head["tool_changes"],
+                "retries": head["retries"], "errors": head["errors"], "care": head["care"],
+                "last_care": max(days) if days else None
+            })
+    rows.sort(key=lambda r:
+              (r["tool_changes"] is None, -(r["tool_changes"] or 0), str(r["name"]), r["head"]))
     worst = max((r["care"] for r in rows if r["care"]), key=lambda c: _RANK[c], default=None)
     return {"rows": rows, "printers": printers, "worst": worst}
 

@@ -89,7 +89,9 @@ class LiveCut(Folder):
     def follow(self, fraction=0.9):
         lv = live.Live(260, 240, "corner", "bgrx")
         offset, x, y, z = self.marks[int(len(self.marks) * fraction)]
-        state = {"connected": True, "state": "printing", "pos": [x, y, z], "file_position": offset + 3000}
+        state = {
+            "connected": True, "state": "printing", "pos": [x, y, z], "file_position": offset + 3000
+        }
         lv.feed(state, self.track, 0.0)
         for step in range(400):
             lv.render(step * 0.1)
@@ -124,7 +126,8 @@ class LiveCut(Folder):
         lv.set_cut(self.track.layer_end(30))
         self.settle(lv, state)
         high = self.lit(lv)
-        lv.set_cut(self.track.layer_end(29))             # one layer down: fewer than 40 pieces would not clear it by itself
+        # one layer down: fewer than 40 pieces would not clear it by itself
+        lv.set_cut(self.track.layer_end(29))
         self.settle(lv, state)
         self.assertEqual(lv.drawn, self.track.layer_end(29))
         self.assertLess(self.lit(lv), high)
@@ -279,7 +282,8 @@ class Slider(unittest.TestCase):
         bx, by, bw, bh = app.slider_box()
         app.touch_event("down", bx + 5, by + 30)
         app.touch_event("up", bx + 5, by + 30)
-        app.overlay = None                      # a pause, a problem or the end of the print hands the screen back
+        # a pause, a problem or the end of the print hands the screen back
+        app.overlay = None
         app.live_tick()
         self.assertIsNone(app.scrub)
         app.overlay = "live"
@@ -307,7 +311,8 @@ class Slider(unittest.TestCase):
         self.assertIn("Layer %d of %d" % (app.scrub, n), said)
         self.assertIn("Tap Live to follow", said)
 
-    def test_the_printers_layer_is_where_the_print_thumb_sits_and_a_bad_count_falls_back_to_progress(self):
+    def test_the_printers_layer_is_where_the_print_thumb_sits_and_a_bad_count_falls_back_to_progress(
+            self):
         app, _ = _printing()
         n = app.scrub_layers()
         self.assertEqual(app.live_layer_now(n), round(118 * n / 280.0))

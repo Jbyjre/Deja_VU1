@@ -96,7 +96,8 @@ class Field:
                 self.dx[i] += self.vx[i] * h
                 self.dy[i] += self.vy[i] * h
         for i in range(len(self.rest)):
-            if abs(self.dx[i]) > SETTLE or abs(self.dy[i]) > SETTLE or abs(self.vx[i]) > 0.4 or abs(self.vy[i]) > 0.4:
+            if (abs(self.dx[i]) > SETTLE or abs(self.dy[i]) > SETTLE or abs(self.vx[i]) > 0.4
+                    or abs(self.vy[i]) > 0.4):
                 settled = False
                 break
         if settled and not self.well:

@@ -45,13 +45,17 @@ import console
 MODULE = "screen_video"
 ROUTE = "/api/screen-video/stream"
 WATCH = "https://www.youtube.com/watch?v="
-W, H = 480, 270                # the screen's video area: 16:9 across its width, leaving room for the controls
+# the screen's video area: 16:9 across its width, leaving room for the controls
+W, H = 480, 270
 FPS_DEFAULT = 12
 FPS_MIN, FPS_MAX = 4, 15
-KEY = 12                       # a whole picture this often, so a stream that lost its place starts clean again soon
+# a whole picture this often, so a stream that lost its place starts clean again soon
+KEY = 12
 OFFER_EVERY_S = 60             # how often the offers are looked at
-OFFER_AGAIN_S = 600            # an unchanged offer is written again this often (a printer that was restarted)
-INFO_KEEP_S = 1800             # what yt-dlp found is used again this long (YouTube's links last hours)
+# an unchanged offer is written again this often (a printer that was restarted)
+OFFER_AGAIN_S = 600
+# what yt-dlp found is used again this long (YouTube's links last hours)
+INFO_KEEP_S = 1800
 INFO_TIMEOUT_S = 60
 CAPTION_MAX_BYTES = 1024 * 1024
 MAX_CUES = 3000
@@ -81,13 +85,16 @@ def _registry_path():
         return []
     folders = []
     for root, key in ((winreg.HKEY_CURRENT_USER, "Environment"),
-                      (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")):
+                      (winreg.HKEY_LOCAL_MACHINE,
+                       r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment")):
         try:
             with winreg.OpenKey(root, key) as opened:
                 value = str(winreg.QueryValueEx(opened, "Path")[0])
         except OSError:
             continue
-        folders += [os.path.expandvars(part.strip().strip('"')) for part in value.split(";") if part.strip()]
+        folders += [
+            os.path.expandvars(part.strip().strip('"')) for part in value.split(";") if part.strip()
+        ]
     return folders
 
 
@@ -97,16 +104,22 @@ def _more_folders(windows=None, env=None):
     env = os.environ if env is None else env
     home = os.path.expanduser("~")
     if not windows:
-        return ["/opt/homebrew/bin", "/usr/local/bin", os.path.join(home, ".deno", "bin"), os.path.join(home, ".local", "bin")]
+        return [
+            "/opt/homebrew/bin", "/usr/local/bin",
+            os.path.join(home, ".deno", "bin"),
+            os.path.join(home, ".local", "bin")
+        ]
     folders = _registry_path()
-    for base, below in ((env.get("LOCALAPPDATA"), ("Microsoft", "WinGet")), (env.get("ProgramFiles"), ("WinGet",))):
+    for base, below in ((env.get("LOCALAPPDATA"), ("Microsoft", "WinGet")),
+                        (env.get("ProgramFiles"), ("WinGet", ))):
         if not base:
             continue
         winget = os.path.join(base, *below)
         folders.append(os.path.join(winget, "Links"))
         for name in ("yt-dlp*", "*FFmpeg*", "DenoLand*"):
             package = os.path.join(glob.escape(os.path.join(winget, "Packages")), name)
-            folders += sorted(glob.glob(package)) + sorted(glob.glob(os.path.join(package, "*", "bin")))
+            folders += sorted(glob.glob(package)) + sorted(
+                glob.glob(os.path.join(package, "*", "bin")))
     return folders
 
 
@@ -181,7 +194,8 @@ def status():
     if not on:
         why = "Switched off. Turn on Videos on the printer screen in Settings, Advanced, Optional extras."
     elif missing:
-        why = ("This computer needs %s before videos can play on the printer screen." % " and ".join(missing))
+        why = ("This computer needs %s before videos can play on the printer screen."
+               % " and ".join(missing))
     elif _listening_here_only():
         why = "Deja Vu1 answers only this computer (Settings, Security), so the printer cannot reach it."
     else:
@@ -190,8 +204,11 @@ def status():
         playing, asked, problem = _live["playing"], _live["asked"], _live["problem"]
         offered = sorted(_offered)
     js = bool(find_program("deno") or find_program("node"))
-    return {"enabled": on, "ytdlp": bool(yt), "ffmpeg": bool(ff), "javascript": js, "ready": on and not why, "why": why,
-            "offered_to": offered, "playing": playing, "asked": asked, "problem": problem, "videos": len(allowed_ids())}
+    return {
+        "enabled": on, "ytdlp": bool(yt), "ffmpeg": bool(ff), "javascript": js, "ready": on
+        and not why, "why": why, "offered_to": offered, "playing": playing, "asked": asked,
+        "problem": problem, "videos": len(allowed_ids())
+    }
 
 
 def _listening_here_only():
@@ -225,7 +242,8 @@ def allowed_ids():
     return ids
 
 
-_YOUTUBE = ("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com")
+_YOUTUBE = ("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com",
+            "www.youtube-nocookie.com")
 
 
 def id_from_link(text):
@@ -247,7 +265,9 @@ def id_from_link(text):
         elif len(path) > 1 and path[0] in ("shorts", "live", "embed", "v"):
             found = path[1]
     if not _ID.match(found):
-        raise VideoProblem("That is not a link to one YouTube video. Open the video, press Share and copy its link.")
+        raise VideoProblem(
+            "That is not a link to one YouTube video. Open the video, press Share and copy its link."
+        )
     return found
 
 
@@ -268,7 +288,8 @@ def title_of(video_id):
 
 
 def key_ok(given):
-    return bool(given) and bool(_KEY.match(str(given))) and secrets.compare_digest(str(given), _token)
+    return (bool(given) and bool(_KEY.match(str(given)))
+            and secrets.compare_digest(str(given), _token))
 
 
 # ---- the offer each printer reads ---------------------------------------------------------------------------------
@@ -294,8 +315,13 @@ def offer_for(printer_url, port):
     parts = urlparse(printer_url or "")
     here = address_towards(parts.hostname, parts.port or 7125) if parts.hostname else None
     if not here or here.startswith("127."):
-        return {"v": 1, "ready": False, "why": "This computer has no home-network address towards the printer."}
-    return {"v": 1, "ready": True, "url": "http://%s:%d%s" % (here, int(port), ROUTE), "key": _token}
+        return {
+            "v": 1, "ready": False,
+            "why": "This computer has no home-network address towards the printer."
+        }
+    return {
+        "v": 1, "ready": True, "url": "http://%s:%d%s" % (here, int(port), ROUTE), "key": _token
+    }
 
 
 def send_to(printer, link, name=None, state=None):
@@ -308,7 +334,8 @@ def send_to(printer, link, name=None, state=None):
         raise VideoProblem(st["why"])
     video_id = id_from_link(link)
     if state in ("printing", "paused"):
-        raise VideoProblem("The printer is busy with a print. Videos play on its screen when no print is running.")
+        raise VideoProblem(
+            "The printer is busy with a print. Videos play on its screen when no print is running.")
     offer = offer_for(printer.url, _thread["port"] or 8000)
     if not offer["ready"]:
         raise VideoProblem(offer["why"])
@@ -326,7 +353,9 @@ def send_to(printer, link, name=None, state=None):
         with _lock:
             _offered[name] = (offer, time.monotonic())
     printer._db_put("video", {"id": secrets.token_hex(8), "v": video_id, "title": title}, "video")
-    return {"sent": True, "id": video_id, "title": title, "duration": float(info.get("duration") or 0)}
+    return {
+        "sent": True, "id": video_id, "title": title, "duration": float(info.get("duration") or 0)
+    }
 
 
 def offer_round(port, now=None):
@@ -383,7 +412,9 @@ def _words_from(stderr):
     if "Private video" in text or "unavailable" in text.lower():
         return "YouTube says this video is not available."
     last = [line for line in (stderr or "").splitlines() if line.strip()]
-    return "YouTube did not hand over the video: %s" % (last[-1].strip()[:160] if last else "no reason given")
+    return "YouTube did not hand over the video: %s" % (
+        last[-1].strip()[:160] if last else "no reason given"
+    )
 
 
 def video_info(video_id, now=None):
@@ -397,8 +428,12 @@ def video_info(video_id, now=None):
     if not cmd:
         raise VideoProblem("yt-dlp is not installed on this computer.")
     try:
-        done = subprocess.run(cmd + js_runtime_args() + ["-J", "--no-warnings", "--no-playlist", "--", WATCH + video_id],
-                              capture_output=True, timeout=INFO_TIMEOUT_S, env=_env(), **_quiet())
+        done = subprocess.run(cmd + js_runtime_args()
+                              + ["-J", "--no-warnings", "--no-playlist", "--", WATCH + video_id],
+                              capture_output=True,
+                              timeout=INFO_TIMEOUT_S,
+                              env=_env(),
+                              **_quiet())
     except subprocess.TimeoutExpired:
         raise VideoProblem("YouTube took too long to answer this computer.") from None
     except OSError as exc:
@@ -428,7 +463,8 @@ def pick_format(info):
             continue
         height = int(f.get("height") or 0)
         codec = str(f.get("vcodec") or "")
-        rank = (0 if codec else 1,                     # yt-dlp says "none" for no picture and nothing when it can't tell
+        # yt-dlp says "none" for no picture and nothing when it can't tell
+        rank = (0 if codec else 1,
                 1 if protocol.startswith("m3u8") else 0,
                 0 if 360 <= height <= 480 else 1 if height > 480 else 2,
                 0 if codec.startswith("avc1") else 1,
@@ -438,8 +474,11 @@ def pick_format(info):
     if best is None:
         raise VideoProblem("YouTube offered no picture stream this computer can read.")
     f = best[1]
-    headers = {str(k): str(v) for k, v in (f.get("http_headers") or info.get("http_headers") or {}).items()
-               if isinstance(k, str) and "\n" not in str(v) and "\r" not in str(v)}
+    headers = {
+        str(k): str(v)
+        for k, v in (f.get("http_headers") or info.get("http_headers") or {}).items()
+        if isinstance(k, str) and "\n" not in str(v) and "\r" not in str(v)
+    }
     return f["url"], headers
 
 
@@ -453,7 +492,8 @@ def caption_url(info):
         names.sort(key=lambda n: (n != "en", n != "en-orig", n))
         for name in names:
             for t in tracks.get(name) or []:
-                if isinstance(t, dict) and t.get("ext") == "vtt" and str(t.get("url", "")).startswith("https://"):
+                if (isinstance(t, dict) and t.get("ext") == "vtt"
+                        and str(t.get("url", "")).startswith("https://")):
                     return t["url"]
     return None
 
@@ -517,7 +557,8 @@ def captions(info):
     if not url or not (host == "youtube.com" or host.endswith(".youtube.com")):
         return []
     try:
-        with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=10) as reply:  # nosec B310 - https to YouTube only
+        with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0"}),
+                     timeout=10) as reply:  # nosec B310 - https to YouTube only
             text = reply.read(CAPTION_MAX_BYTES + 1)
     except (OSError, ValueError):
         return []
@@ -573,26 +614,30 @@ def ffmpeg_args(ffmpeg, url, headers, start, fps):
     if headers and not url.startswith("file:") and "://" in url:
         args += ["-headers", "".join("%s: %s\r\n" % (k, v) for k, v in headers.items())]
     if url.startswith(("https://", "http://")):
-        args += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5"]     # a dropped line picks up again
-    args += ["-i", url, "-an", "-sn",
-             "-vf", "fps=%d,scale=%d:%d:force_original_aspect_ratio=decrease:flags=bilinear,pad=%d:%d:(ow-iw)/2:(oh-ih)/2"
-             % (fps, W, H, W, H),
-             "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
+        # a dropped line picks up again
+        args += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5"]
+    args += [
+        "-i", url, "-an", "-sn", "-vf",
+        "fps=%d,scale=%d:%d:force_original_aspect_ratio=decrease:flags=bilinear,pad=%d:%d:(ow-iw)/2:(oh-ih)/2"
+        % (fps, W, H, W, H), "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"
+    ]
     return args
 
 
 def plan(video_id, start, fps):
     """Everything a stream needs before the first picture: the head and the FFmpeg command. Raises VideoProblem."""
     if not may_play(video_id):
-        raise VideoProblem("Deja Vu1 plays Snapmaker's videos for the U1's error codes here, and links sent from its Printer "
-                           "screen page. Send this one again from there.")
+        raise VideoProblem(
+            "Deja Vu1 plays Snapmaker's videos for the U1's error codes here, and links sent from its Printer "
+            "screen page. Send this one again from there.")
     ffmpeg = ffmpeg_command()
     if not ffmpeg:
         raise VideoProblem("FFmpeg is not installed on this computer.")
     info = video_info(video_id)
     url, headers = pick_format(info)
     duration = float(info.get("duration") or 0)
-    start = max(0.0, min(float(start or 0), max(0.0, duration - 1))) if duration else max(0.0, float(start or 0))
+    start = (max(0.0, min(float(start or 0), max(0.0, duration - 1))) if duration else max(
+        0.0, float(start or 0)))
     head = {"w": W, "h": H, "fps": fps, "title": str(info.get("title") or title_of(video_id))[:120],
             "duration": round(duration, 2), "start": round(start, 2), "id": video_id,
             "captions": captions(info)}
@@ -613,7 +658,9 @@ def forget_info(video_id):
 def png(rgb, w, h):
     """A PNG of one picture (standard library only)."""
     def chunk(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(
+            ">I",
+            zlib.crc32(kind + data) & 0xFFFFFFFF)
     rows = b"".join(b"\0" + rgb[y * w * 3:(y + 1) * w * 3] for y in range(h))
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + \
         chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b"")
@@ -630,15 +677,19 @@ def try_here(link, popen=subprocess.Popen):
         raise VideoProblem(st["why"])
     video_id = id_from_link(link)
     why = "no reason given"
-    for _again in range(2):                    # YouTube's addresses run out: a kept one that fails is asked for again
+    # YouTube's addresses run out: a kept one that fails is asked for again
+    for _again in range(2):
         began = time.monotonic()
         info = video_info(video_id)
         found_s = time.monotonic() - began
         url, headers = pick_format(info)
         duration = float(info.get("duration") or 0)
         start = min(5.0, duration / 3) if duration else 0.0
-        proc = popen(ffmpeg_args(ffmpeg, url, dict(headers), start, FPS_DEFAULT), stdin=subprocess.DEVNULL,
-                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, **_quiet())
+        proc = popen(ffmpeg_args(ffmpeg, url, dict(headers), start, FPS_DEFAULT),
+                     stdin=subprocess.DEVNULL,
+                     stdout=subprocess.PIPE,
+                     stderr=subprocess.PIPE,
+                     **_quiet())
         stopper = threading.Timer(TRY_LIMIT_S, proc.kill)
         stopper.start()
         packer, last, size, first = Packer(), None, 0, None
@@ -659,10 +710,18 @@ def try_here(link, popen=subprocess.Popen):
             proc.stderr.close()
         if last is not None:
             took = max(0.001, time.monotonic() - first)
-            return {"id": video_id, "title": str(info.get("title") or "YouTube video")[:120], "duration": duration,
-                    "pictures": packer.count, "rate": round(packer.count / took, 1), "needs": FPS_DEFAULT,
-                    "kb_s": int(size / 1024.0 / (packer.count / float(FPS_DEFAULT))), "found_s": round(found_s, 1),
-                    "picture": "data:image/png;base64," + base64.b64encode(png(last, W, H)).decode("ascii")}
+            return {
+                "id": video_id,
+                "title": str(info.get("title") or "YouTube video")[:120],
+                "duration": duration,
+                "pictures": packer.count,
+                "rate": round(packer.count / took, 1),
+                "needs": FPS_DEFAULT,
+                "kb_s": int(size / 1024.0 / (packer.count / float(FPS_DEFAULT))),
+                "found_s": round(found_s, 1),
+                "picture": "data:image/png;base64,"
+                + base64.b64encode(png(last, W, H)).decode("ascii"),
+            }
         forget_info(video_id)
     raise VideoProblem("FFmpeg could not read the video: %s" % why)
 
@@ -712,11 +771,15 @@ def stream(write, head, args, popen=subprocess.Popen):
             write(packer.add(data))
         if ended == "done" and packer.count == 0:
             ended = "no pictures"
-        note = {"done": True} if ended in ("done", "replaced") else \
-            {"why": "The video stopped on this computer: %s" % ((errors[-1] if errors else "") or ended)[:200]}
+        note = ({"done": True} if ended in ("done", "replaced") else \
+            {"why": "The video stopped on this computer: %s" % ((errors[-1] if errors else "") or ended)[:200]})
         if ended == "no pictures":
-            forget_info(video_id)              # its address may have run out: the next try asks YouTube for a new one
-            note = {"why": "FFmpeg could not read the video: %s" % ((errors[-1] if errors else "") or "no reason")[:200]}
+            # its address may have run out: the next try asks YouTube for a new one
+            forget_info(video_id)
+            note = {
+                "why": "FFmpeg could not read the video: %s" %
+                ((errors[-1] if errors else "") or "no reason")[:200]
+            }
         write(record(2, json.dumps(note).encode("utf-8")))
         return ended
     except OSError:

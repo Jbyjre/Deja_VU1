@@ -43,12 +43,15 @@ class TestASlicerPlanInTheBrowser(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_it_walked_the_whole_journey(self):
-        for line in ("the card lists every step in words", "every step is ticked", "three brackets are on the plate",
-                     "the settings are what the plan said", "the stand-in engine sliced it", "Confirm Print is open for that file",
+        for line in ("the card lists every step in words", "every step is ticked",
+                     "three brackets are on the plate", "the settings are what the plan said",
+                     "the stand-in engine sliced it", "Confirm Print is open for that file",
                      "no request started a print", "a message sent from the Slicer carries that",
-                     "and nothing about the plate is sent from another screen", "the G-code is waiting in the queue, not started",
-                     "a missing file stops the plan at that step and the next never runs", "without an engine it stops at Slice",
-                     "Stop during a slice cancels it", "the engine's job is really cancelled", "at 390 px the card fits the screen"):
+                     "and nothing about the plate is sent from another screen",
+                     "the G-code is waiting in the queue, not started",
+                     "a missing file stops the plan at that step and the next never runs",
+                     "without an engine it stops at Slice", "Stop during a slice cancels it",
+                     "the engine's job is really cancelled", "at 390 px the card fits the screen"):
             self.assertIn(line, self.out)
 
 
@@ -62,8 +65,11 @@ class TestEveryQueueButtonSendsTheKeyTheServerReads(unittest.TestCase):
                 text = handle.read()
             for call in re.finditer(r"/api/queue/add'[^;\n]*", text):
                 found += 1
-                self.assertIn("filename", call.group(0), f"{os.path.basename(path)}: {call.group(0)[:120]}")
-        self.assertGreaterEqual(found, 3, "the Files queue buttons, the Slicer's menu and the plan's last step all post it")
+                self.assertIn("filename", call.group(0),
+                              f"{os.path.basename(path)}: {call.group(0)[:120]}")
+        self.assertGreaterEqual(
+            found, 3,
+            "the Files queue buttons, the Slicer's menu and the plan's last step all post it")
 
 
 if __name__ == "__main__":

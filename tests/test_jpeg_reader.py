@@ -15,7 +15,10 @@ sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 import jpeg_reader
 
 FIXTURES = os.path.join(HERE, "fixtures", "camera")
-SIZES = {"blocks_444": (96, 64), "blocks_422_restart": (97, 65), "blocks_420": (128, 96), "grey_restart": (65, 47)}
+SIZES = {
+    "blocks_444": (96, 64), "blocks_422_restart": (97, 65), "blocks_420": (128, 96),
+    "grey_restart": (65, 47)
+}
 # (x as a fraction, y as a fraction, the colour painted there): the middles of the four solid blocks.
 BLOCKS = [(0.25, 0.25, (200, 32, 40)), (0.75, 0.25, (30, 110, 200)), (0.25, 0.75, (236, 196, 24)),
           (0.75, 0.75, (40, 160, 90))]
@@ -61,7 +64,8 @@ class Decoding(unittest.TestCase):
                             got_pixel = picture.pixel(x, y)
                             want_pixel = want[(y * width + x) * 3:(y * width + x) * 3 + 3]
                             for a, b in zip(got_pixel, want_pixel):
-                                self.assertLessEqual(abs(a - b), 5, (name, x, y, got_pixel, tuple(want_pixel)))
+                                self.assertLessEqual(abs(a - b), 5,
+                                                     (name, x, y, got_pixel, tuple(want_pixel)))
                 self.assertGreater(flat, 10)
                 # A camera that leaves the decoding tables out means the standard ones: the picture reads the same.
                 self.assertEqual(jpeg_reader.decode(without_tables(read(name + ".jpg"))).rgb(), got)
@@ -94,7 +98,8 @@ class Refusals(unittest.TestCase):
         self.assertIn("progressive", str(caught.exception).lower())
 
     def test_things_that_are_not_a_jpeg(self):
-        for junk in (b"", b"hello", b"\x89PNG\r\n\x1a\n" + bytes(40), b"\xff\xd8", b"\xff\xd8\xff\xd9"):
+        for junk in (b"", b"hello", b"\x89PNG\r\n\x1a\n" + bytes(40), b"\xff\xd8",
+                     b"\xff\xd8\xff\xd9"):
             with self.subTest(junk=junk[:8]):
                 with self.assertRaises(ValueError):
                     jpeg_reader.decode(junk)

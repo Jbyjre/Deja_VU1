@@ -462,9 +462,10 @@ import watch_only
 import websocket
 import wled_bridge
 from app_part1 import (  # noqa: F401  (callers use these names from here)
-    DejaVuServer, DualStackServer, LIVE_FPS, LIVE_SECONDS, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD, PORT, PORT_IN_USE, WRITE_GRACE, _APP_ROUTES,
-    _CONTROL_ACTIONS, _DATA_ROUTES, _FARM_ROUTES, _Gone, _LOCAL_SUFFIXES, _QUEUE_ACTIONS, _chamber, _close_down,
-    _colour_plan, _colour_split, _confirm_print, _demo, _fleet_rows, _host_name, _live_snapshot, _loaded_heads, _print_phone_qr,
+    DejaVuServer, DualStackServer, LIVE_FPS, LIVE_SECONDS, LISTENING, MAX_CONNECTIONS, MAX_UPLOAD,
+    PORT, PORT_IN_USE, WRITE_GRACE, _APP_ROUTES, _CONTROL_ACTIONS, _DATA_ROUTES, _FARM_ROUTES,
+    _Gone, _LOCAL_SUFFIXES, _QUEUE_ACTIONS, _chamber, _close_down, _colour_plan, _colour_split,
+    _confirm_print, _demo, _fleet_rows, _host_name, _live_snapshot, _loaded_heads, _print_phone_qr,
     _q, _restart_soon, _tester_study, module_routes,
 )
 import app_post
@@ -630,7 +631,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
                 path = os.path.join(path, "index.html")
         except Exception:
             path = ""
-        return security_headers.page_policy(self.headers.get("Host"), security_headers.inline_hashes(path))
+        return security_headers.page_policy(self.headers.get("Host"),
+                                            security_headers.inline_hashes(path))
 
     def send_header(self, keyword, value):
         name = keyword.lower()
@@ -680,10 +682,13 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
         self.send_header("Cache-Control", "private, max-age=60" if cache else "no-store")
         if csp:
-            self.send_header("Content-Security-Policy", csp)          # a page that brings its own rule (a plugin's pane)
+            # a page that brings its own rule (a plugin's pane)
+            self.send_header("Content-Security-Policy", csp)
         elif content_type.startswith("text/html"):
             # The tester report is one page with no scripts: nothing may run or load in it.
-            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'")
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'")
         if content_type.startswith("image/svg"):
             # Frames are drawn by this server; still, never let an SVG run script.
             self.send_header("Content-Security-Policy", "script-src 'none'")
@@ -697,7 +702,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         stops sending part-way ends it with a short body, which the browser reads as a failed video, never as a whole one.
         """
         self.send_response(status)
-        self._no_keep_alive()           # a printer that stops part-way leaves the body short: only a close ends it
+        # a printer that stops part-way leaves the body short: only a close ends it
+        self._no_keep_alive()
         self.send_header("Content-Type", content_type)
         if length is not None:
             self.send_header("Content-Length", str(length))
@@ -721,7 +727,9 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         start, end, status = 0, size - 1, 200
         if match and (match.group(1) or match.group(2)):
             first, last = match.groups()
-            start, end = (max(0, size - int(last)), size - 1) if first == "" else (int(first), min(size - 1, int(last) if last else size - 1))
+            start, end = ((max(0, size - int(last)), size - 1) if first == "" else
+                          (int(first), min(size - 1,
+                                           int(last) if last else size - 1)))
             if start > end or start >= size:
                 self.send_response(416)
                 self.send_header("Content-Range", f"bytes */{size}")
@@ -741,7 +749,9 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
                     left -= len(chunk)
 
         extra = {"Content-Range": f"bytes {start}-{end}/{size}"} if status == 206 else None
-        return self._send_stream(status, content_type, pieces(), length=end - start + 1, extra=extra, filename=filename)
+        return self._send_stream(
+            status, content_type, pieces(), length=end - start + 1, extra=extra, filename=filename
+        )
 
     def _content_length(self):
         """
@@ -799,19 +809,21 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         # port scanner) is logged before self.path exists.
         path = getattr(self, "path", "").split("?")[0]
         if path.startswith("/s/"):
-            path = "/s/(a shared file's link)"      # the key is the permission: it is never written to the window or a log
+            # the key is the permission: it is never written to the window or a log
+            path = "/s/(a shared file's link)"
         command = getattr(self, "command", None) or "?"
         if fmt != '"%s" %s %s' or len(args) < 2:
             console.write(f"  {command} {path}: {fmt % args}\n")
             return
         status = str(args[1])
-        quiet = ("/api/live/snapshot", "/api/live/events", "/api/app/ready", "/api/colorcheck/readings",
-                 "/api/benchtest/reading")
+        quiet = ("/api/live/snapshot", "/api/live/events", "/api/app/ready",
+                 "/api/colorcheck/readings", "/api/benchtest/reading")
         if status[:1] not in ("4", "5") and (command in ("GET", "HEAD") or path in quiet):
             return
         # console.write never raises: with no window (sys.stderr missing) a log line
         # once broke every command's reply.
-        console.write(f"  {command} {path}" + (f" (answered {status})" if status[:1] in ("4", "5") else "") + "\n")
+        console.write(f"  {command} {path}"
+                      + (f" (answered {status})" if status[:1] in ("4", "5") else "") + "\n")
 
     def _module_blocked(self, module_id):
         if module_id and not modules.is_enabled(module_id):
@@ -881,9 +893,13 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         if not host or host_is_local(host):
             return True
         self._note_refused(421, "wrong_name")
-        self._send_json({"error": f"Refused: this dashboard doesn't answer to \"{_host_name(host)}\". "
-                                  "If that is your own address for it, start the server with "
-                                  f"DEJAVU_ALLOWED_HOSTS={_host_name(host)}"}, status=421)
+        self._send_json(
+            {
+                "error": f"Refused: this dashboard doesn't answer to \"{_host_name(host)}\". "
+                "If that is your own address for it, start the server with "
+                f"DEJAVU_ALLOWED_HOSTS={_host_name(host)}"
+            },
+            status=421)
         return False
 
     def _extra_hosts(self):
@@ -904,7 +920,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             loopback = address.is_loopback
         except ValueError:
             loopback = False
-        return loopback and _host_name(self.headers.get("Host", "")).lower() in ("localhost", "127.0.0.1", "::1")
+        return (loopback and _host_name(self.headers.get("Host", "")).lower()
+                in ("localhost", "127.0.0.1", "::1"))
 
     def _device(self):
         jar = http.cookies.SimpleCookie()
@@ -930,8 +947,12 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
     def _note_refused(self, status, reason):
         """Settings > Security keeps what was turned away (access_log.py). Never raises."""
         try:
-            access_log.note("refused", urlparse(self.path).path, status, self._peer(),
-                            agent=pairing.browser_name(self.headers.get("User-Agent")), reason=reason)
+            access_log.note("refused",
+                            urlparse(self.path).path,
+                            status,
+                            self._peer(),
+                            agent=pairing.browser_name(self.headers.get("User-Agent")),
+                            reason=reason)
         except Exception:
             pass
 
@@ -941,8 +962,11 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             if self._this_computer():
                 return
             device = self._device()
-            access_log.note("command", urlparse(self.path).path, (getattr(self, "_reply", None) or {}).get("status", 0),
-                            self._peer(), device=device["name"] if device else None,
+            access_log.note("command",
+                            urlparse(self.path).path, (getattr(self, "_reply", None)
+                                                       or {}).get("status", 0),
+                            self._peer(),
+                            device=device["name"] if device else None,
                             agent=pairing.browser_name(self.headers.get("User-Agent")))
         except Exception:
             pass
@@ -957,20 +981,31 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         route = urlparse(self.path).path
         if pairing.mode() != "this_computer":
             if route == screen_video.ROUTE and screen_video.key_ok(_q(self._query(), "key", "")):
-                return False         # the printer's own screen, with the key Deja Vu1 left in its database
+                # the printer's own screen, with the key Deja Vu1 left in its database
+                return False
             if route in self._OPEN_WHEN_LOCKED or self._device():
                 return False
             self._note_refused(401, "not_paired")
-            self._send_json({"error": "This dashboard only answers devices that have been paired with it. Enter the "
-                                      "pairing code shown on a paired device (Settings, Pair a phone), or open it on the "
-                                      "computer it runs on.", "pairing_required": True}, status=401)
+            self._send_json(
+                {
+                    "error": "This dashboard only answers devices that have been paired with it. "
+                             "Enter the pairing code shown on a paired device (Settings, Pair a "
+                             "phone), or open it on the computer it runs on.",
+                    "pairing_required": True,
+                },
+                status=401,
+            )
             return True
         if route == "/api/pairing/status":
             return False
         self._note_refused(403, "this_computer_only")
-        self._send_json({"error": "Deja Vu1 is set to answer only the computer it runs on. Open it there, at "
-                                  f"http://localhost:{PORT}, or change this under Settings, Security.",
-                         "this_computer_only": True}, status=403)
+        self._send_json(
+            {
+                "error": "Deja Vu1 is set to answer only the computer it runs on. Open it there, at "
+                         f"http://localhost:{PORT}, or change this under Settings, Security.",
+                "this_computer_only": True
+            },
+            status=403)
         return True
 
     def _too_fast(self):
@@ -980,8 +1015,16 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             return False
         if not self._this_computer():
             self._note_refused(429, "too_fast")
-        self._send_json({"error": f"Too many commands too fast from this device. Wait {wait} seconds and try again.",
-                         "rate_limited": True, "retry_after": wait}, status=429, headers={"Retry-After": str(wait)})
+        self._send_json(
+            {
+                "error": f"Too many commands too fast from this device. Wait {wait} seconds and try "
+                         "again.",
+                "rate_limited": True,
+                "retry_after": wait,
+            },
+            status=429,
+            headers={"Retry-After": str(wait)},
+        )
         return True
 
     def _refuse_page(self):
@@ -989,14 +1032,18 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         route = self.path.split("?")[0]
         if route in ("/", "/index.html"):
             self._note_refused(403, "this_computer_only")
-        body = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-                "<title>Deja Vu1</title><body style='font:16px system-ui;margin:12vh auto;max-width:30em;padding:0 1em'>"
-                "<h1 style='font-size:1.2em'>This dashboard answers only the computer it runs on</h1>"
-                "<p>Open Deja Vu1 on that computer, or switch this under Settings, Security.</p>").encode("utf-8")
+        body = (
+            "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+            "<title>Deja Vu1</title><body style='font:16px system-ui;margin:12vh "
+            "auto;max-width:30em;padding:0 1em'><h1 style='font-size:1.2em'>This dashboard answers "
+            "only the computer it runs on</h1><p>"
+            "Open Deja Vu1 on that computer, or switch this under Settings, Security.</p>"
+        ).encode("utf-8")
         self.send_response(403)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         if self.command != "HEAD":
@@ -1024,15 +1071,18 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             # The cheapest possible "is it here?": the launcher, every open page and the offline page ask
             # this all the time, so it does no work that could be slow (no disk scan, no Task Scheduler,
             # nothing that waits for GitHub or a printer).
-            return self._send_json({"alive": True, "version": app_updates.version(), "server_pid": os.getpid(),
-                                    "launch_id": os.environ.get("DEJAVU_LAUNCH_ID", ""),
-                                    "restarting": update_hold.active(), "your_changes": your_changes.stamp()})
+            return self._send_json({
+                "alive": True, "version": app_updates.version(), "server_pid": os.getpid(),
+                "launch_id": os.environ.get("DEJAVU_LAUNCH_ID", ""),
+                "restarting": update_hold.active(), "your_changes": your_changes.stamp()
+            })
         if self.path.startswith("/api/live") and websocket.is_upgrade_request(self.headers):
             idle_stop.socket_opened()
             try:
                 return self._handle_websocket()
             finally:
-                self.close_connection = True        # the socket carried the live feed; it is never used again
+                # the socket carried the live feed; it is never used again
+                self.close_connection = True
                 idle_stop.socket_closed()
         if self.path.startswith("/api/"):
             return self._dispatch(self._handle_api_get)
@@ -1051,7 +1101,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         """
         path = self.translate_path(self.path)
         match = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", "").strip())
-        if not match or not os.path.isfile(path) or not path.startswith(os.path.join(_FRONTEND_DIR, "media")):
+        if (not match or not os.path.isfile(path)
+                or not path.startswith(os.path.join(_FRONTEND_DIR, "media"))):
             return super().do_GET()
         size = os.path.getsize(path)
         first, last = match.groups()
@@ -1093,7 +1144,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             return None
         if not self._same_origin():
             self._note_refused(403, "other_site")
-            return self._send_json({"error": "Refused: this request came from another website"}, status=403)
+            return self._send_json({"error": "Refused: this request came from another website"},
+                                   status=403)
         if self._locked_out():
             return None
         if self._too_fast():
@@ -1176,14 +1228,16 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         """
         if not screen_video.key_ok(_q(query, "key", "")):
             self._note_refused(403, "video_key")
-            return self._send_json({"error": "This address plays videos only for the printer that was given its key."},
-                                   status=403)
+            return self._send_json(
+                {"error": "This address plays videos only for the printer that was given its key."},
+                status=403)
         try:
             start = float(_q(query, "t", "0") or 0)
         except ValueError:
             start = 0.0
         try:
-            head, args = screen_video.plan(_q(query, "v", ""), start, screen_video.clamp_fps(_q(query, "fps", "")))
+            head, args = screen_video.plan(_q(query, "v", ""), start,
+                                           screen_video.clamp_fps(_q(query, "fps", "")))
         except screen_video.VideoProblem as exc:
             screen_video.asked_for(_q(query, "v", "")[:20], str(exc))
             return self._send_json({"error": str(exc)}, status=409)
@@ -1208,9 +1262,11 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         pictures that changed. Saves the browser a request per picture.
         """
         if not mock_moonraker.is_real(mock_moonraker.selected_printer_id()):
-            return self._send_json({"error": "Live pictures come from a real printer. The demo shows single pictures"},
-                                   status=409)
-        frame, mime = mock_moonraker.camera_snapshot()      # a camera that can't start says why, before any picture
+            return self._send_json(
+                {"error": "Live pictures come from a real printer. The demo shows single pictures"},
+                status=409)
+        # a camera that can't start says why, before any picture
+        frame, mime = mock_moonraker.camera_snapshot()
         self.send_response(200)
         self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=dvframe")
         self.send_header("Cache-Control", "no-store")
@@ -1231,7 +1287,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             try:
                 frame, _ = mock_moonraker.camera_snapshot()
             except (ValueError, OSError):
-                return None                  # the page falls back to single pictures and shows the reason
+                # the page falls back to single pictures and shows the reason
+                return None
         return None
 
     def _relay_camera(self):
@@ -1302,14 +1359,18 @@ def _install_update(server, repair=False, background=False):
     thread and app_updates.job() reports each step, so a reload finds it.
     """
     if os.environ.get("DEJAVU_LAUNCHER") != "1":
-        raise ValueError("This copy was started without the double-click launcher, so it can't restart into an "
-                         "update. Close its window and start Deja Vu1 with the launcher, or paste the update block")
+        raise ValueError(
+            "This copy was started without the double-click launcher, so it can't restart into an "
+            "update. Close its window and start Deja Vu1 with the launcher, or paste the update "
+            "block"
+        )
     if app_updates.job_running():
         raise ValueError("An update is already being installed. This page shows its progress")
     app_updates.set_job("working", "checking", repair=repair)
     if not background:
         return _run_install(server, repair, raise_errors=True)
-    threading.Thread(target=_run_install, args=(server, repair), name="update-install", daemon=True).start()
+    threading.Thread(target=_run_install, args=(server, repair), name="update-install",
+                     daemon=True).start()
     return {"started": True, "job": app_updates.job()}
 
 
@@ -1321,7 +1382,8 @@ def _run_install(server, repair, raise_errors=False):
         try:
             memory.snapshot("before-update")
         except Exception:
-            pass                   # a safety copy that can't be written never blocks the update itself
+            # a safety copy that can't be written never blocks the update itself
+            pass
         result = app_updates.prepare(repair=repair, step=step)
     except Exception as exc:
         words = app_updates._words(exc)
@@ -1329,7 +1391,8 @@ def _run_install(server, repair, raise_errors=False):
         if not isinstance(exc, ValueError):
             traceback.print_exc()
         app_updates.set_job("failed", "failed", words, repair=repair)
-        tester.record("update", **{"from": app_updates.version(), "to": None, "ok": False, "words": words})
+        tester.record("update",
+                      **{"from": app_updates.version(), "to": None, "ok": False, "words": words})
         if raise_errors:
             raise
         return None
@@ -1359,7 +1422,9 @@ def _listen():
         except OSError as exc:
             if exc.errno in (errno.EADDRINUSE, 10048) or getattr(exc, "winerror", None) == 10048:
                 raise
-    return DejaVuServer(("0.0.0.0", PORT), DejaVuHandler)  # nosec B104: the dashboard is meant to be reachable on the home network; Settings, Security can limit it
+    return DejaVuServer(
+        ("0.0.0.0", PORT), DejaVuHandler
+    )  # nosec B104: the dashboard is meant to be reachable on the home network; Settings, Security can limit it
 
 
 def _bind(attempts=10, wait=0.5):
@@ -1372,7 +1437,8 @@ def _bind(attempts=10, wait=0.5):
         try:
             return _listen()
         except OSError as exc:
-            in_use = exc.errno in (errno.EADDRINUSE, 10048) or getattr(exc, "winerror", None) == 10048
+            in_use = (exc.errno in (errno.EADDRINUSE, 10048)
+                      or getattr(exc, "winerror", None) == 10048)
             if not in_use:
                 raise
             if attempt + 1 < attempts:
@@ -1400,11 +1466,14 @@ def main():
     on_printer.setup()                     # on the U1 itself: the printer it runs on, added once
     tester.install_hooks()
     tester.note_update_result(readiness.last_update())
-    your_changes.refresh_guide()           # the AI's guide in the person's folder matches this version
+    # the AI's guide in the person's folder matches this version
+    your_changes.refresh_guide()
     # A saved printer that stops answering is looked for at a new address by its serial number.
     threading.Thread(target=refind.watch, kwargs={"publish": live_feed.publish_event}, daemon=True,
                      name="refind").start()
-    threading.Thread(target=app_updates.watch, args=(lambda: _install_update(server),), daemon=True).start()
+    threading.Thread(target=app_updates.watch,
+                     args=(lambda: _install_update(server), ),
+                     daemon=True).start()
     threading.Thread(target=memory.watch, daemon=True).start()
     screen_video.start_offers(PORT)
     # A heads-up on the phone a few minutes before a print stops for a filament change or pause (attention.py).
@@ -1416,7 +1485,9 @@ def main():
     threading.Thread(target=ai_assistant.watch_loop, name="ai-watch", daemon=True).start()
     # Windows' Task Scheduler answers in a second or more; ask it now, so no page ever waits for it.
     # A copy the launcher started stops by itself once no page has been open for a while and nothing is under way.
-    threading.Thread(target=idle_stop.watch, args=(server.shutdown,), name="idle-stop", daemon=True).start()
+    threading.Thread(
+        target=idle_stop.watch, args=(server.shutdown,), name="idle-stop", daemon=True
+    ).start()
     print("=" * 58)
     print("  Deja Vu1 dashboard")
     print(f"  Open your browser at:  http://localhost:{PORT}")

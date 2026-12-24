@@ -29,8 +29,9 @@ MAX_VERSIONS = 100
 MAX_CHECK_BYTES = 30 * 1024 * 1024
 _lock = threading.RLock()
 
-_KEEP = ("triangles", "size_mm", "volume_cm3", "area_cm2", "weight_g", "material", "watertight", "open_edges",
-         "non_manifold_edges", "wrong_way_edges", "inside_out", "pieces", "degenerate_triangles", "verdict", "checked", "why")
+_KEEP = ("triangles", "size_mm", "volume_cm3", "area_cm2", "weight_g", "material", "watertight",
+         "open_edges", "non_manifold_edges", "wrong_way_edges", "inside_out", "pieces",
+         "degenerate_triangles", "verdict", "checked", "why")
 
 
 def _load():
@@ -59,7 +60,9 @@ def facts_of_file(name):
         raise ValueError(f"{name} isn't a 3D model (STL, 3MF or OBJ)")
     data = file_library.read_bytes(name)
     if len(data) > MAX_CHECK_BYTES:
-        return {"checked": False, "why": "The file is over 30 MB, which is more than this check reads"}
+        return {
+            "checked": False, "why": "The file is over 30 MB, which is more than this check reads"
+        }
     try:
         triangles, _ = mesh_tools.parse_model(data, name)
     except ValueError as error:
@@ -95,8 +98,10 @@ def _stem(file):
 
 
 def _new_part(data, name):
-    part = {"id": "p" + uuid.uuid4().hex[:8], "name": _words(name, 60) or "Part", "created": int(time.time()),
-            "updated": int(time.time()), "current": 0, "versions": []}
+    part = {
+        "id": "p" + uuid.uuid4().hex[:8], "name": _words(name, 60) or "Part",
+        "created": int(time.time()), "updated": int(time.time()), "current": 0, "versions": []
+    }
     data["parts"].append(part)
     if len(data["parts"]) > MAX_PARTS:
         data["parts"].sort(key=lambda p: p.get("updated", 0))
@@ -106,12 +111,15 @@ def _new_part(data, name):
 
 def _add(part, file, how, parent, origin, facts):
     n = max([v["n"] for v in part["versions"]] or [0]) + 1
-    version = {"n": n, "file": file, "how": _words(how, 160), "parent": parent, "at": int(time.time()), "origin": origin,
-               "check": _compact(facts), "stamp": file_library.stamp(file)}
+    version = {
+        "n": n, "file": file, "how": _words(how, 160), "parent": parent, "at": int(time.time()),
+        "origin": origin, "check": _compact(facts), "stamp": file_library.stamp(file)
+    }
     part["versions"].append(version)
     if len(part["versions"]) > MAX_VERSIONS:
         keep = {part.get("current"), parent}
-        drop = [v for v in part["versions"][:-1] if v["n"] not in keep][: len(part["versions"]) - MAX_VERSIONS]
+        drop = [v for v in part["versions"][:-1]
+                if v["n"] not in keep][:len(part["versions"]) - MAX_VERSIONS]
         part["versions"] = [v for v in part["versions"] if v not in drop]
     part["current"] = n
     part["updated"] = int(time.time())
@@ -119,7 +127,10 @@ def _add(part, file, how, parent, origin, facts):
 
 
 def _brief(part, version):
-    return {"part": part["id"], "part_name": part["name"], "version": version["n"], "versions": len(part["versions"])}
+    return {
+        "part": part["id"], "part_name": part["name"], "version": version["n"],
+        "versions": len(part["versions"])
+    }
 
 
 def record(file, how, parent=None, part=None, name=None, facts=None, origin="assistant"):
@@ -156,7 +167,8 @@ def record(file, how, parent=None, part=None, name=None, facts=None, origin="ass
                     parent_facts = facts_of_file(parent)
                 except ValueError as error:
                     parent_facts = {"checked": False, "why": str(error)}
-                parent_n = _add(found, parent, "The model as it was", None, "library", parent_facts)["n"]
+                parent_n = _add(found, parent, "The model as it was", None, "library",
+                                parent_facts)["n"]
         version = _add(found, file, how, parent_n, origin, facts)
         _save(data)
         return _brief(found, version)
@@ -194,15 +206,21 @@ def _state(version):
 
 def _public(part):
     out = {k: part[k] for k in ("id", "name", "created", "updated", "current")}
-    out["versions"] = [{**{k: x for k, x in v.items() if k != "stamp"}, "state": _state(v)} for v in part["versions"]]
+    out["versions"] = [{**{k: x for k, x in v.items() if k != "stamp"}, "state": _state(v)
+                        } for v in part["versions"]]
     return out
 
 
 def listing():
     with _lock:
         data = _load()
-    parts = [_public(p) for p in sorted(data["parts"], key=lambda p: p.get("updated", 0), reverse=True)]
-    return {"parts": parts, "materials": part_check.density_table(), "default_material": part_check.DEFAULT_MATERIAL}
+    parts = [
+        _public(p) for p in sorted(data["parts"], key=lambda p: p.get("updated", 0), reverse=True)
+    ]
+    return {
+        "parts": parts, "materials": part_check.density_table(),
+        "default_material": part_check.DEFAULT_MATERIAL
+    }
 
 
 def require(part_id):
@@ -280,7 +298,10 @@ def forget(part_id):
         part = _get(data, part_id)
         data["parts"].remove(part)
         _save(data)
-        return {"forgot": part["name"], "files_kept": [v["file"] for v in part["versions"] if file_library.exists(v["file"])]}
+        return {
+            "forgot": part["name"],
+            "files_kept": [v["file"] for v in part["versions"] if file_library.exists(v["file"])]
+        }
 
 
 def find(file):
@@ -301,10 +322,13 @@ def for_assistant(limit_parts=12, limit_versions=8):
         versions = []
         for v in part["versions"][-limit_versions:]:
             c = v.get("check") or {}
-            versions.append({"version": v["n"], "file": v["file"], "how": v["how"], "from_version": v.get("parent"),
-                             "state": v["state"], "size_mm": c.get("size_mm"), "volume_cm3": c.get("volume_cm3"),
-                             "weight_g_if_solid_pla": c.get("weight_g") if c.get("material") == "PLA" else None,
-                             "closed": c.get("watertight"), "pieces": c.get("pieces"), "verdict": c.get("verdict")})
+            versions.append({
+                "version": v["n"], "file": v["file"], "how": v["how"],
+                "from_version": v.get("parent"), "state": v["state"], "size_mm": c.get("size_mm"),
+                "volume_cm3": c.get("volume_cm3"), "weight_g_if_solid_pla": c.get("weight_g")
+                if c.get("material") == "PLA" else None, "closed": c.get("watertight"),
+                "pieces": c.get("pieces"), "verdict": c.get("verdict")
+            })
         rows.append({"part": part["id"], "name": part["name"], "current_version": part["current"],
                      "versions_in_total": len(part["versions"]), "versions": versions})
     return {"parts": rows}

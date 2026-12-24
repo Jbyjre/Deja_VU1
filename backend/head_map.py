@@ -113,7 +113,8 @@ def target(body, now):
         return identity(len(now))
     if "table" in body:                    # put back exactly what a person's screen held before
         asked = body["table"]
-        if not isinstance(asked, list) or len(asked) != len(now) or table_from(asked, len(now)) is None or not is_valid(asked):
+        if (not isinstance(asked, list) or len(asked) != len(now)
+                or table_from(asked, len(now)) is None or not is_valid(asked)):
             raise ValueError("The head map must send each colour to a different head, T0 to T3")
         return list(asked)
     colour = _head(body.get("colour"), "colour")
@@ -137,14 +138,22 @@ def words(table):
     """One line for the screen: what prints where, or that nothing is swapped."""
     if is_identity(table):
         return "Every colour prints on its own head"
-    parts = [f"{HEADS[i]}'s colour prints on {HEADS[head]}" for i, head in enumerate(table) if head != i]
+    parts = [
+        f"{HEADS[i]}'s colour prints on {HEADS[head]}" for i, head in enumerate(table) if head != i
+    ]
     return "; ".join(parts)
 
 
 def result(table, was, printer_said=None):
     """The answer to a change: the map now, what it was and a line in words."""
-    out = {"head_map_table": list(table), "was": list(was), "changed": list(table) != list(was),
-           "extruder_map": state_fields(table).get("extruder_map", {}), "words": words(table), "verified": True}
+    out = {
+        "head_map_table": list(table),
+        "was": list(was),
+        "changed": list(table) != list(was),
+        "extruder_map": state_fields(table).get("extruder_map", {}),
+        "words": words(table),
+        "verified": True,
+    }
     if printer_said:
         out["printer_said"] = printer_said
     return out

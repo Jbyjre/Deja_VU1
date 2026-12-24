@@ -152,15 +152,16 @@ def run(config_dir):
         return 0
     lock = claim_screen()
     if lock is None:
-        print("Another copy of Deja Vu1's screen wouldn't stop, so this one didn't start.", file=sys.stderr)
+        print("Another copy of Deja Vu1's screen wouldn't stop, so this one didn't start.",
+              file=sys.stderr)
         return ONLY_COPY_FAILED
     os.makedirs(config_dir, exist_ok=True)
     st = settings_mod.Settings(os.path.join(config_dir, "screen.json"))
     fb = device.Framebuffer(st.get("fb"))
     cv = canvas.Canvas(fb.w, fb.h, fb.order)
     try:
-        touch = device.Touch(st.get("touch"), fb.w, fb.h, bool(st.get("swap_xy")), bool(st.get("invert_x")),
-                             bool(st.get("invert_y")))
+        touch = device.Touch(st.get("touch"), fb.w, fb.h, bool(st.get("swap_xy")),
+                             bool(st.get("invert_x")), bool(st.get("invert_y")))
     except OSError:
         touch = None
     light = device.Backlight()
@@ -168,19 +169,39 @@ def run(config_dir):
     light.level(st.get("brightness"))
     trouble = safety.Trouble(os.path.join(config_dir, safety.TROUBLE_FILE))
     console = device.Console()
-    console.take()      # the printer's text console must not draw its messages (an address, say) over the picture
+    # the printer's text console must not draw its messages (an address, say) over the picture
+    console.take()
     try:
         client = moon.Moonraker(st.get("moonraker"), api_key=st.get("moonraker_key") or None)
-        app = ui.App(client, st, fb.w, fb.h, phone_url(st.get("phone_port")), os.path.join(config_dir, "looks"),
-                     gcode_dir=st.get("gcode_dir"), backlight=light, version=version())
+        app = ui.App(client,
+                     st,
+                     fb.w,
+                     fb.h,
+                     phone_url(st.get("phone_port")),
+                     os.path.join(config_dir, "looks"),
+                     gcode_dir=st.get("gcode_dir"),
+                     backlight=light,
+                     version=version())
         app.trouble = trouble
         app.start_boot(time.time())
         asks = remote.Remote(config_dir, remote.logs_folder(config_dir, client.roots()))
         asks.trouble = trouble
         asks.attach(client, os.path.join(config_dir, "looks"))
-        loop = loop_mod.Loop(app, st, fb, cv, touch, light, client, asks, watch.Heartbeat(HEARTBEAT),
-                             watch.CornerHold(fb.w, fb.h), trouble, STOCK_FLAG, gone=lambda: parent_gone(parent),
-                             url_for=lambda: phone_url(st.get("phone_port")), ask_stock=ask_for_stock)
+        loop = loop_mod.Loop(app,
+                             st,
+                             fb,
+                             cv,
+                             touch,
+                             light,
+                             client,
+                             asks,
+                             watch.Heartbeat(HEARTBEAT),
+                             watch.CornerHold(fb.w, fb.h),
+                             trouble,
+                             STOCK_FLAG,
+                             gone=lambda: parent_gone(parent),
+                             url_for=lambda: phone_url(st.get("phone_port")),
+                             ask_stock=ask_for_stock)
 
         def bye(_sig, _frm):
             loop.stop_code = 0
@@ -196,8 +217,14 @@ def run(config_dir):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="dvscreen")
     p.add_argument("--config", default="/home/lava/printer_data/config/dejavu1")
-    p.add_argument("--sim", metavar="OUT", help="draw every page and look into PNG files, then stop")
-    p.add_argument("--reel", metavar="OUT", help="play the screen's pages against a made-up printer into reel.mp4 and reel.dvc, then stop")
+    p.add_argument("--sim",
+                   metavar="OUT",
+                   help="draw every page and look into PNG files, then stop")
+    p.add_argument(
+        "--reel",
+        metavar="OUT",
+        help=
+        "play the screen's pages against a made-up printer into reel.mp4 and reel.dvc, then stop")
     a = p.parse_args(argv)
     if a.sim:
         from dvscreen import sim
@@ -206,7 +233,8 @@ def main(argv=None):
         return 0
     if a.reel:
         from dvscreen import reel
-        for path in reel.make(a.reel, progress=lambda f, n: print("%d%%" % (100 * f // n), flush=True)):
+        for path in reel.make(a.reel,
+                              progress=lambda f, n: print("%d%%" % (100 * f // n), flush=True)):
             print(path)
         return 0
     try:
