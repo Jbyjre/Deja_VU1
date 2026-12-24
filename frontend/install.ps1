@@ -36,6 +36,10 @@ function Install-DejaVu1 {
         return
     }
 
+    # GitHub needs TLS 1.2, which the first versions of Windows 10 leave off.
+    $tls = [Net.ServicePointManager]::SecurityProtocol
+    if ([int]$tls -ne 0) { [Net.ServicePointManager]::SecurityProtocol = [int]$tls -bor 3072 }
+
     # A computer without Python 3.8 or newer gets python.org's small package,
     # used by Deja Vu1 alone.
     $pyVersion = '3.14.11'

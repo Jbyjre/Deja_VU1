@@ -135,14 +135,39 @@ const ColourBridge = (() => {
       offset = status.server_time - Math.floor(Date.now() / 1000);
   }
 
+  // At most one a second (the app keeps whole seconds), and only the newest of
+  // those that wait. On a busy computer several arrive at once, and the app
+  // refuses a reading older than its last or ahead of its clock.
+  let posting = false,
+    waitingReading = null;
+
   async function post(reading) {
+    waitingReading = reading;
+    if (posting) return;
+    posting = true;
+    try {
+      while (waitingReading) {
+        const early = (lastStamp + 1 - (offset || 0)) * 1000 - Date.now();
+        if (early > 0) await new Promise(done => setTimeout(done, Math.min(early, 2000)));
+        const newest = waitingReading;
+        waitingReading = null;
+        await postOne(newest);
+      }
+    } finally {
+      posting = false;
+    }
+  }
+
+  async function postOne(reading) {
     if (!state.hello || !currentPrinter || demoOn) return;
 
     // A Pico that already posts over Wi-Fi would send every reading twice, and
     // the app would refuse the second. The cable then serves setup and
     // commands.
-    if (viaWifi()) return;
+    // While it tries a new Wi-Fi, its first reading may already be there.
+    if (viaWifi() || tryingWifi()) return;
     await loadAssigned(false);
+    if (viaWifi() || tryingWifi()) return;
 
     // A sensor without a head isn't posted: the setup window lists it from the
     // cable, and the app would refuse the reading every two seconds.
@@ -169,6 +194,8 @@ const ColourBridge = (() => {
       state.posted += 1;
       state.refused = '';
       offset = reply.body.server_time - Math.floor(Date.now() / 1000);
+    } else if (/repeated or older/.test((reply.body && reply.body.error) || '')) {
+      state.refused = ''; // the Pico's own Wi-Fi was faster with a newer one
     } else {
       state.refused = (reply.body && reply.body.error) || 'Deja Vu1 refused that reading.';
       if (/clock/i.test(state.refused)) offset = null;
@@ -179,6 +206,7 @@ const ColourBridge = (() => {
   }
 
   const viaWifi = () => !!(state.net && state.net.state === 'ok' && state.net.joined);
+  const tryingWifi = () => waiting.some(item => /^wifi_(set|test)$/.test(item.cmd));
 
   function handle(message) {
     if (message.t === 'hello') {

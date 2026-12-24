@@ -10,13 +10,15 @@ Deja Vu1 recognises a U1 by `print_task_config`, an object that only Snapmaker's
 
 ## Before you start
 
-- The printer is on and on the same home network as the computer that runs Deja Vu1. Guest Wi-Fi can keep devices apart.
+- The printer is on and on the same home network as the computer that runs Deja Vu1. Guest Wi-Fi can keep devices apart. The U1 joins 2.4 GHz Wi-Fi only.
+- If the printer's network settings have a LAN or developer access switch, it is on. Some owners report having to switch it on first.
+- On a Mac, Deja Vu1 may use the local network: System Settings > Privacy & Security > Local Network. Without that permission macOS answers "No route to host", and Deja Vu1 names the switch.
 - The person has, or can find, the printer's IP address: on the printer's screen or in the router's list of devices. An IP address is four numbers from 0 to 255 separated by dots, for example `192.168.1.50`. A shorter one is refused with a reason.
 - Deja Vu1 is running and the dashboard is open (`install.md`).
 
 ## Option 1: find it
 
-Printers > Add a printer > Find printers on my network: press **Find printers**, select a result, **Test and connect**. It works like this (`backend/discovery.py`):
+Printers > Add a printer > Find printers on my network: press **Find printers**, select a result, **Test and connect**. In setup, the printer step searches as soon as it opens and **Connect** next to a printer adds it. It works like this (`backend/discovery.py`):
 
 1. It asks the network over multicast DNS. A U1 announces `_snapmaker._tcp.local.` with its IP address and a host name like `U1-<serial>.local.`. Stock Moonraker announces `_moonraker._tcp.local.`.
 2. Where a router drops multicast, it tries port 7125 on every address of this computer's own home network: `10.x`, `172.16` to `172.31` or `192.168.x` only, never anything else.

@@ -1585,6 +1585,26 @@ async function main() {
       await page.locator('#cs-find-live [data-cs-assign]').click();
       await page.locator('#cs-find-live [data-cs-pick]').waitFor({ timeout: 20000 });
 
+      // Six readings at once, as a busy computer hands them over, with replies
+      // that come back slowly at first. Sent side by side, the app refuses the
+      // ones that overtake each other.
+      const before = refused.length;
+      let wait = 500;
+      await page.route('**/api/colorcheck/readings*', async route => {
+        const pause = wait;
+        wait = Math.max(0, wait - 100);
+        await new Promise(r => setTimeout(r, pause));
+        await route.continue();
+      });
+      await page.evaluate(async () => {
+        await ColourBridge.refreshAssignments();
+        const line = `DV1 ${JSON.stringify(ColourBridge.state.lastReading)}\n`;
+        window.__serialPush(line.repeat(6));
+      });
+      await page.waitForTimeout(2500);
+      await page.unroute('**/api/colorcheck/readings*');
+      check(refused.length === before, 'readings that arrive all at once are not refused');
+
       /* Send the Wi-Fi details down the cable: the Pico keeps them and joins. */
       await page.fill('#cs-ssid', 'HomeNet');
       await page.fill('#cs-pass', 'correct-horse');

@@ -32,7 +32,7 @@ html.has-shell .wrap :is(p, li, dd, .card-sub, .field-hint) {
 }
 
 /* a command to copy wraps too, so it can always be read in full */
-html.has-shell .wrap :is(.vc-term, .vc-term pre, .vc-term code, .vc-cmd, pre.cmd) {
+html.has-shell .wrap :is(.vc-term pre, .vc-term code, pre.cmd) {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
