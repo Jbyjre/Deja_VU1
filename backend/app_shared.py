@@ -77,6 +77,7 @@ import slicer_working
 import socket
 import socketserver
 import spoolman_bridge
+import start_icon
 import sys
 import tester
 import tester_questions
@@ -388,6 +389,7 @@ _APP_ROUTES = {
             "phone_address": discovery.home_address(),
             "port": PORT,
             "desktop": desktop.settings(),
+            "icon": start_icon.status(),
             "idle_stop": idle_stop.status(),
             "launch_id": os.environ.get("DEJAVU_LAUNCH_ID", ""),
             "update_job": app_updates.job(),

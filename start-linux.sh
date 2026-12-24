@@ -1,10 +1,9 @@
 #!/bin/sh
 # Starts Deja Vu1, like `python3 start.py`. It stops five minutes after its last
-# page closes, and it doesn't start with the computer.
+# page closes, and it doesn't start with the computer. Without Python 3.8 or
+# newer, install.sh gets a copy that only Deja Vu1 uses.
 cd "$(dirname "$0")" || exit 1
-if python3 -c 'import sys; sys.exit(sys.version_info < (3, 8))' 2>/dev/null; then
-  exec python3 start.py
-fi
+PY=$(sh frontend/install.sh --python) && [ -n "$PY" ] && exec "$PY" start.py
 echo
 echo "Deja Vu1 couldn't start: it needs Python 3.8 or newer."
 echo "Install it with your system's software centre, or in a terminal (Ubuntu, Debian, Mint, Raspberry Pi OS):"

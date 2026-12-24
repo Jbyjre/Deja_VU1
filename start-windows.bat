@@ -1,34 +1,31 @@
 @echo off
 rem Deja Vu1: double-click to start the dashboard. It stops by itself 5 minutes after its last page closes, and never starts with the computer.
-rem It runs on Python 3.8 or newer. When Python is missing, this file offers to install it with winget, Windows' own installer.
+rem It runs on Python 3.8 or newer. Without one, install.ps1 gets a copy from python.org that only Deja Vu1 uses.
 setlocal
 cd /d "%~dp0"
+set "PYTHON_MANAGER_AUTOMATIC_INSTALL=false"
+set "OWN=%LOCALAPPDATA%\DejaVu1\python\python.exe"
+if not exist start.py (
+  echo This file was opened from inside the zip, so Deja Vu1 is being installed the other way: into a folder of its own.
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://deja-vu1.pages.dev/install.ps1 | iex"
+  pause
+  exit /b
+)
 set "PY="
 py -3 -c "import sys; sys.exit(sys.version_info < (3, 8))" >nul 2>nul && set "PY=py -3"
 if not defined PY python -c "import sys; sys.exit(sys.version_info < (3, 8))" >nul 2>nul && set "PY=python"
 if not defined PY for /d %%d in ("%LOCALAPPDATA%\Programs\Python\Python3*" "%ProgramFiles%\Python3*") do if exist "%%~d\python.exe" set PY="%%~d\python.exe"
-set "WG="
-if not defined PY where winget >nul 2>nul && set "WG=1"
-if not defined PY if defined WG (
-  echo.
-  echo Deja Vu1 runs on Python, a free program from python.org, and Python isn't on this computer yet.
-  echo Windows can install it for you now with winget, its own installer. Nothing else is installed.
-  choice /c YN /m "Install Python 3.12 now"
-)
-if not defined PY if defined WG if not errorlevel 2 (
-  winget install -e --id Python.Python.3.12
-  for /d %%d in ("%LOCALAPPDATA%\Programs\Python\Python3*" "%ProgramFiles%\Python3*") do if exist "%%~d\python.exe" set PY="%%~d\python.exe"
-)
+if not defined PY if not exist "%OWN%" powershell -NoProfile -ExecutionPolicy Bypass -File frontend\install.ps1 -PythonOnly
+if not defined PY if exist "%OWN%" set PY="%OWN%"
 if not defined PY (
   echo.
-  echo Deja Vu1 couldn't start: it needs Python 3.8 or newer, and Python isn't on this computer yet.
-  echo 1. Open https://www.python.org/downloads/ and press the yellow Download button.
-  echo 2. Run the file it downloads. On its first page, tick "Add python.exe to PATH", then press Install Now.
-  echo 3. Double-click this file again.
+  echo Deja Vu1 needs Python. Get it from https://www.python.org/downloads/ and double-click this file again.
   pause
   exit /b 1
 )
-rem Since 0.15.0 Deja Vu1 runs apart from this window: closing it doesn't stop Deja Vu1.
+rem When an update replaces this file while start.py runs, Windows goes on reading the new one at the same byte. So the line
+rem after start.py stays at byte 1759, as in every version since 0.20.103 (tests/test_install_scripts.py).
+rem .......................................................................................................................................................
 %PY% start.py
 if errorlevel 1 (
   echo.

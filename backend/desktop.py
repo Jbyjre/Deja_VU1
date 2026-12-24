@@ -79,10 +79,18 @@ def launch_mode():
     return chosen if chosen in MODES else settings()['open_as']
 
 
+def no_screen(platform=None, env=None):
+    """A Linux computer without a desktop, such as a Raspberry Pi reached over
+    SSH. Opening a page there can start a text browser inside the terminal."""
+    env = os.environ if env is None else env
+    return ((platform or sys.platform).startswith('linux')
+            and not env.get('DISPLAY') and not env.get('WAYLAND_DISPLAY'))
+
+
 def open_dashboard(url, mode=None):
     """Returns what was opened: 'window', 'browser' or 'none'."""
     mode = mode or launch_mode()
-    if mode == 'none':
+    if mode == 'none' or no_screen():
         return 'none'
     found = app_browser() if mode == 'window' else None
     if found:

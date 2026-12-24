@@ -11,6 +11,7 @@ doesn't start with the computer.
     python3 start.py --foreground   run in this window; Ctrl+C stops it
     python3 start.py --check        only check a running copy
     python3 start.py --from-link    what the offline page's "Start Deja Vu1" button runs (the deja-vu1:// link)
+    python3 start.py --icon         what the icon in the Start menu, app menu or Applications folder runs
     python3 start.py --ensure       what old start-with-the-computer entries run; now removes that entry
 
 Once the dashboard answers, the window shows whether Deja Vu1 is ready, or what
@@ -35,7 +36,23 @@ if sys.version_info < (3, 8):
     sys.exit("Deja Vu1 needs Python 3.8 or newer. Get it from https://www.python.org/downloads/")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PORT = int(os.environ.get("PORT", 8000))
+DATA_DIR = os.environ.get("DEJAVU_DATA_DIR") or os.path.join(HERE, "backend", "data")
+
+
+def saved_port():
+    """The port this copy moved to because another program keeps 8000, or 8000."""
+    try:
+        with open(os.path.join(DATA_DIR, "port.txt"), encoding="ascii") as f:
+            port = int(f.read())
+        return port if 1024 <= port <= 65535 else 8000
+    except (OSError, ValueError):
+        return 8000
+
+
+PORT_CHOSEN = bool(os.environ.get("PORT"))      # picked by whoever started it, so it stays
+PORT = int(os.environ["PORT"]) if PORT_CHOSEN else saved_port()
+if PORT != 8000:
+    os.environ["PORT"] = str(PORT)
 PORT_IN_USE = 3                # backend/app.py exits with this when the port is taken
 CRASH_LIMIT = 5                # restarts after a crash allowed within CRASH_WINDOW seconds
 CRASH_WINDOW = 600
@@ -57,7 +74,6 @@ LOG_LIMIT = 256 * 1024
 # Requests to this computer's own address must skip a proxy set for the
 # internet.
 _LOCAL = build_opener(ProxyHandler({}))
-DATA_DIR = os.environ.get("DEJAVU_DATA_DIR") or os.path.join(HERE, "backend", "data")
 sys.path.insert(0, os.path.join(HERE, "backend"))
 
 
@@ -85,6 +101,13 @@ def register_starters():
         log(f"Start link deja-vu1:// registered at {launch_link.register()}")
     except Exception as exc:
         log(f"The deja-vu1:// start link couldn't be registered: {exc!r}")
+    try:
+        import start_icon
+        made = start_icon.make(DATA_DIR)
+        if made:
+            log(f"Icon made at {made}")
+    except Exception as exc:
+        log(f"The icon couldn't be made: {exc!r}")
     try:
         import autostart
         if autostart.retire():
@@ -243,6 +266,84 @@ def port_holder():
             return True
     except OSError:
         return False
+
+
+def port_free(port):
+    """Nothing answers on it and Windows or another account doesn't keep it."""
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+            return False
+    except OSError:
+        pass
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if os.name != "nt":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("0.0.0.0", port))  # nosec B104: closed again at once
+            return True
+        except OSError:
+            return False
+
+
+def held_by_another():
+    """Another program has the port. A Deja Vu1 that is closing or stuck isn't
+    one: the first lets go within seconds, and the second needs a repair."""
+    for _ in range(6):
+        if port_free(PORT):
+            return False
+        try:
+            page = local("/", timeout=2)[1]
+            return b"Deja Vu1" not in page
+        except HTTPError:
+            return True
+        except OSError:
+            time.sleep(0.5)
+        except Exception:                # an answer that isn't a web page
+            return True
+    return not os.path.exists(heartbeat_path())
+
+
+def move_port():
+    """Use the next free port from now on, so another program on 8000 doesn't
+    keep Deja Vu1 from starting. A port somebody chose with PORT stays."""
+    global PORT
+    if PORT_CHOSEN or not held_by_another():
+        return False
+    taken = PORT
+    free = next((p for p in range(8001, 8021) if p != taken and port_free(p)), None)
+    if free is None:
+        return False
+    PORT = free
+    os.environ["PORT"] = str(free)
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(os.path.join(DATA_DIR, "port.txt"), "w", encoding="ascii") as f:
+            f.write(f"{free}\n")
+    except OSError as exc:
+        log(f"The new port couldn't be saved: {exc!r}")
+    say(f"Another program on this computer uses port {taken}, so Deja Vu1 is at "
+        f"http://localhost:{free} from now on.")
+    return True
+
+
+def find_certificates(env=os.environ):
+    """Point Python at the system's list of trusted websites when it has none of
+    its own. python.org's Python for Mac comes without one, and then every
+    update check and download fails."""
+    if os.name == "nt" or env.get("SSL_CERT_FILE"):
+        return None
+    try:
+        import ssl
+        if ssl.get_default_verify_paths().cafile:
+            return None
+    except (ImportError, AttributeError):
+        return None
+    for path in ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt",
+                 "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem"):
+        if os.path.isfile(path):
+            env["SSL_CERT_FILE"] = path
+            return path
+    return None
 
 
 def ready_report():
@@ -626,6 +727,8 @@ def start_in_background():
     except Exception as exc:
         log(f"Couldn't clear the stopped note: {exc!r}")
     running = already_running()
+    if not running and not other_launcher_alive() and move_port():
+        running = already_running()
     if not running:
         folder = os.path.join(DATA_DIR, "logs")
         os.makedirs(folder, exist_ok=True)
@@ -701,13 +804,43 @@ def start_in_background():
     show_ready()
     if os.environ.get("DEJAVU_NO_BROWSER") != "1":
         open_when_ready()
+    if no_screen():
+        say("This computer has no screen, so open the Phone address above on your phone or another "
+            "computer. To keep Deja Vu1 running while no page is open, start it with "
+            "DEJAVU_IDLE_MINUTES=0 python3 start.py")
+        return 0
     n = idle_minutes()
     say(f"You can close this window. Deja Vu1 stops by itself {n} minute{'' if n == '1' else 's'} "
         "after its last page closes, unless a print, a slice or a download is still under way. To "
         f"start it again, open http://localhost:{PORT} or the installed app and press Start, or "
-        "double-click the launcher."
+        "use its icon or the launcher file."
         )
     return 0
+
+
+def no_screen():
+    try:
+        import desktop
+        return desktop.no_screen()
+    except (ImportError, AttributeError):  # an older backend/
+        return False
+
+
+def start_from_icon():
+    """What the icon runs. It has no console, so a failure is shown in a window."""
+    code = start_in_background()
+    if code:
+        try:
+            import start_icon
+            import paste_blocks
+            start_icon.tell("Deja Vu1 couldn't start. To repair it, paste this line into "
+                            f"{'PowerShell' if os.name == 'nt' else 'Terminal'}:\n\n"
+                            f"{paste_blocks.for_this_computer('update')}\n\n"
+                            "What went wrong is written in "
+                            f"{os.path.join(DATA_DIR, 'logs', 'background.log')}")
+        except Exception as exc:
+            log(f"The message couldn't be shown: {exc!r}")
+    return code
 
 
 def idle_minutes():
@@ -729,6 +862,7 @@ def show_port_in_use():
 
 
 def main(args):
+    find_certificates()
     if "--terminal" in args:
         import terminal
         os.environ["DEJAVU_NO_BROWSER"] = "1"
@@ -744,6 +878,8 @@ def main(args):
         os.environ["DEJAVU_NO_BROWSER"] = "1"
         log("Started from the deja-vu1:// link on the offline page")
         return start_in_background()
+    if "--icon" in args:
+        return start_from_icon()
     if "--ensure" in args:
         return supervise(ensure=True)
     if "--foreground" in args:

@@ -24,6 +24,8 @@ SCHEME = "deja-vu1"
 DESKTOP = "deja-vu1-link.desktop"
 LSREGISTER = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/"
               "LaunchServices.framework/Support/lsregister")
+# macOS 15 and newer ask this before an app may talk to a printer at home.
+NETWORK_WORDS = "Deja Vu1 looks for your printer on your home network and shows what it is doing."
 
 
 def _kind(platform=None):
@@ -94,7 +96,9 @@ def mac_bundle(here=HERE, python=None):
         '  <key>CFBundleName</key><string>Deja Vu1</string>\n'
         '  <key>CFBundleExecutable</key><string>deja-vu1-link</string>\n'
         '  <key>CFBundlePackageType</key><string>APPL</string>\n'
-        '  <key>LSBackgroundOnly</key><true/>\n  <key>CFBundleURLTypes</key><array><dict>\n'
+        '  <key>LSBackgroundOnly</key><true/>\n'
+        f'  <key>NSLocalNetworkUsageDescription</key><string>{NETWORK_WORDS}</string>\n'
+        '  <key>CFBundleURLTypes</key><array><dict>\n'
         '    <key>CFBundleURLName</key><string>Deja Vu1</string>\n'
         f'    <key>CFBundleURLSchemes</key><array><string>{SCHEME}</string></array>\n  '
         '</dict></array>\n</dict></plist>\n')
