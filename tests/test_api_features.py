@@ -228,7 +228,7 @@ class TestFilesAndConversion(FeatureAPI):
 
 
 class TestColourPlanRoute(FeatureAPI):
-    """GET /api/colours/plan carries what the Files panel needs to say what sharing a head costs (COLOUR.6)."""
+    """GET /api/colours/plan carries what the Files panel needs to say what sharing a head costs."""
 
     def test_the_plan_has_the_distances_the_bands_and_the_over_note(self):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

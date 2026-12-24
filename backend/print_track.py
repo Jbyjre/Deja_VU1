@@ -2,7 +2,7 @@
 print_track.py
 ==============
 
-A light trace of each print Deja Vu1 watches, so the print can be replayed later on the 3D twin (RECALL.2). A point is
+A light trace of each print Deja Vu1 watches, so the print can be replayed later on the 3D twin. A point is
 taken when the layer changes, and otherwise every EVERY_SECONDS while the print runs. Each point holds the seconds since
 the print started, the layer, how far through the file the printer was, the bed's and each head's temperature, the head
 in use, how many time-lapse frames had been taken and whether the print was paused.

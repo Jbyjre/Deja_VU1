@@ -99,8 +99,8 @@ Deja Vu1 is MIT. Study other projects' behaviour, then write your own code. Neve
 
 Pull request titles (they become release notes), commit messages, the CHANGELOG and docs say what a U1 owner can now do.
 
-- No personal information: no names, school, location, email addresses, chat history, or phrases such as "the owner said".
-- No em dashes. No "not X, it's Y" turns. No stock praise or marketing adjectives. No adverbs for emphasis. No lists of three by habit.
+- No personal information: no names, school, location, email addresses or private messages.
+- Write plainly. Say what changed, leave out praise, and give the number or the file when there is one.
 - Leave the credits in `README.md` and `CREDITS.md` as they are.
 - Hardware that is not built (the LED dock rings, the spool scales) is "not built", never working.
 - An engine build is "Tested" only with a recorded run (`backend/engine_support.py`).
@@ -109,14 +109,14 @@ Pull request titles (they become release notes), commit messages, the CHANGELOG 
 
 ## The AI docs
 
-`docs/ai/`, `llms.txt`, `llms-full.txt` and `frontend/llms.txt` are for assistants. The files in `docs/ai/generated/`, `llms-full.txt` and `frontend/llms.txt` are produced by `tools/build_ai_docs.py` from the code and from the guides. After you change a route, a module, a script, a test file name, an environment variable, a module switch, a language, or any guide the script lists (it names them in `GUIDES`), run:
+`docs/ai/` and `frontend/llms.txt` are for assistants. The files in `docs/ai/generated/`, `docs/ai/all-pages-in-one-file.txt` and `frontend/llms.txt` are produced by `tools/build_ai_docs.py` from the code and from the guides. After you change a route, a module, a script, a test file name, an environment variable, a module switch, a language, or any guide the script lists (it names them in `GUIDES`), run:
 
 ```bash
 python3 tools/build_ai_docs.py          # rewrites the generated files
 python3 tools/build_ai_docs.py --check  # changes nothing, exits 1 if a file is stale or a rule fails
 ```
 
-Commit the result. `tools/preflight.py` runs the check. A merge conflict in `llms-full.txt` or a file under `generated/` is resolved by running the script again, never by editing it by hand. The hand-written files (`docs/ai/*.md`, `llms.txt`) must hold no em dash and no stock praise, and the script checks that too. If you change what the app does, change the matching AI doc in the same pull request.
+Commit the result. `tools/preflight.py` runs the check. A merge conflict in `all-pages-in-one-file.txt` or a file under `generated/` is resolved by running the script again, never by editing it by hand. The script also reads the hand-written files and refuses a dead link, an email address or an advertising word. If you change what the app does, change the matching AI doc in the same pull request.
 
 ## Opening the pull request
 

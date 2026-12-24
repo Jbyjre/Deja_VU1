@@ -1,9 +1,5 @@
-/* farm-part2.js: part 2 of 2 of farm.js, the printers list, farm desk, practice farm and print pipeline. Split
- * out of the one closure farm.js was (18 November 2026), one area to a file. Loaded before
- * farm.js, after farm-part1.js; it hands its names on through FarmPart2. Holds: apPost, decorateModel, init,
- * initAutoPrint, loadAutoPrint, loadJobs, loadModels, onTab, readyAction, renderJobs, renderSlicer, startSlice,
- * testSlice, turnOn, updateSliceButtons, useSlicer
- */
+/* farm-part2.js: slicing from the file list and automatic printing: models, jobs, profiles and the switches for them.
+ * Loads after farm-part1.js and before farm.js, which takes its functions from FarmPart2. */
 'use strict';
 const FarmPart2 = (() => {
   const { ap, bindCause, busy, causeHtml, cmd, enc, failureHtml, initCommand, initHistory, initSandbox,

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * COCKPIT.3 in a real browser: the G-code console and the printer's own buttons.
+ * In a real browser: the G-code console and the printer's own buttons.
  *
  * Runs on demo data (a simulated printer), so nothing here reaches a printer. The console's log is fed server-shaped entries (the shape
  * is fixed by backend/moonraker_client.py and mock_moonraker.py and checked in tests/test_console_log.py) by answering the one route

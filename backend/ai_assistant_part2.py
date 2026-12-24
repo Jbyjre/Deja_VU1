@@ -1,9 +1,7 @@
 """
-ai_assistant_part2.py: part 2 of 3 split out of ai_assistant.py (the AI assistant: its tools, safety limits,
-prompts and answers) on 19 November 2026, one area to a file. ai_assistant.py imports
-every name here back, so `ai_assistant.<name>` works as before. Holds: _ACTION, _GATES, _HEX, _PICTURE, _add,
-_card, _chat_path, _ctx, _drop_chat_file, _load_chat, _neg, _picture, _results_text, _save_chat, _thread,
-_touch, chats, clear, parse, reset, stop, view.
+ai_assistant_part2.py: saved chats, and turning a model's answer into words for the person and steps to carry out.
+
+ai_assistant.py imports everything here, so callers only need that one.
 """
 
 import ai_providers

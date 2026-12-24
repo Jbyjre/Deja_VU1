@@ -1,4 +1,4 @@
-/* mesh-care.js: the bed mesh kept, read in words and measured on request (CARE.2).
+/* mesh-care.js: the bed mesh kept, read in words and measured on request.
  *
  * Sits under the map in the Bed mesh card on the Printer screen. Every figure and sentence comes from
  * /api/printer/mesh/history (backend/mesh_history.py: the shape in words, the change from the mesh before it, the one thing to do and where

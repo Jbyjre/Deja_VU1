@@ -1,4 +1,4 @@
-/* head-swap.js: which head prints which colour, in Confirm Print (COLOUR.2).
+/* head-swap.js: which head prints which colour, in Confirm Print.
  *
  * A sliced file names its colours T0, T1 and so on, and the printer sends each one to a head through its head map. When a spool sits on a
  * different head than the file was sliced for, a person can send a colour to another head here, for this one print, without slicing again.

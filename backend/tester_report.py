@@ -8,7 +8,7 @@ kept, and turns them into
   - totals for the Settings card,
   - report.json (the data, with a schema_version),
   - report.html (one page that opens offline, with no scripts and nothing loaded from outside),
-  - findings.md (what to fix first, in plain text a developer can paste into a work session),
+  - findings.md (what to fix first, in plain text to paste into an issue),
   - events.jsonl (the raw events after masking and thinning),
   - README.txt,
 
@@ -37,18 +37,18 @@ import storage
 import tester
 import tester_questions
 import tester_study
-from tester_report_render import README, render_findings, render_html  # the report's pages (split out)
-from tester_report_part1 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
+from tester_report_render import README, render_findings, render_html  # the report's pages
+from tester_report_part1 import (  # noqa: F401  (callers use these names from here)
     AREA_NAMES, CATEGORIES, FEATURES, NEVER, ROUTE_AREAS, ROUTINE_ORDER, SCREEN_NAMES, SEVERITY_RANK, SLOWEST,
     SLOW_CLICK_MS, SLOW_REQUEST_MS, _CLICK_BUCKETS, _DATA_DIR, _NETWORK_WORDS, _Stat, _Sums, _bucket, _count_into,
     _day, _feature_of, _file_key, _findings, _fresh_counts, _iso, _median, _norm_message, _percentile, _remask,
     _report_cache, _rng, _round, _routine, _short, _times, _totals_cache, _wmedian, categorize, forget,
     iter_events, totals,
 )
-from tester_report_part2 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
+from tester_report_part2 import (  # noqa: F401  (callers use these names from here)
     Aggregator, _os_name, build_report, setup_facts,
 )
-from tester_report_part3 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
+from tester_report_part3 import (  # noqa: F401  (callers use these names from here)
     build_html, cached_report,
 )
 

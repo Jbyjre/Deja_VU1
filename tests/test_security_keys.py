@@ -1,5 +1,5 @@
 """
-SECURITY.4: every kind of key the app keeps (an AI key, a printer key, a camera address with a password, the Home Assistant,
+Every kind of key the app keeps (an AI key, a printer key, a camera address with a password, the Home Assistant,
 Telegram and Discord tokens, a paired device's key) stays in the one file that holds it. A test plants one of each, uses the
 app the way a person would (every GET route, keys typed into forms, a refused command from another device, a tester note
 with a pasted key, a query string carrying a token), then searches every file the app wrote, the tester report it makes,

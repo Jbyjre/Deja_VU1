@@ -1,5 +1,5 @@
 """
-The calibration helpers (CARE.3): tuning a heater, calibrating the vibration compensation, keeping the head offsets. First the job runner on
+The calibration helpers: tuning a heater, calibrating the vibration compensation, keeping the head offsets. First the job runner on
 practice printers, then over HTTP, then against tests/fake_moonraker.py, which prints the replies the printer's published software prints.
 Nothing here ran on a real U1.
     python3 -m unittest tests.test_calibrate_jobs

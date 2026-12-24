@@ -42,7 +42,7 @@ _INVENTORY_PATH = os.path.join(_DATA_DIR, "filament_inventory.json")
 # Which roll each head had when a print started, per printer, and the charges made.
 _STARTS_PATH = os.path.join(_DATA_DIR, "print_spools.json")
 _SETTINGS_PATH = os.path.join(_DATA_DIR, "filament_settings.json")
-# Your own low-stock line in grams (COLOUR.7): a known weight under it is "running low". 0 turns the warning off.
+# Your own low-stock line in grams: a known weight under it is "running low". 0 turns the warning off.
 LOW_GRAMS_DEFAULT = 100
 MAX_LOW_GRAMS = 5000
 MAX_CHARGES = 50

@@ -1,7 +1,6 @@
 """
-tester_report_part2.py: part 2 of 3 split out of tester_report.py (the tester report's numbers, findings and
-zip) on 19 November 2026, one area to a file. tester_report.py imports every name here
-back, so `tester_report.<name>` works as before. Holds: Aggregator, _os_name, build_report, setup_facts.
+tester_report_part2.py: the Aggregator, which reads the recorded events once and adds them up, and build_report().
+tester_report.py imports everything here.
 """
 
 from collections import Counter, deque

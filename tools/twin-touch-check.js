@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * TWIN.3 in a real browser: touching the twin.
+ * In a real browser: touching the twin.
  *
  * Runs on demo data (a simulated printer), so nothing here reaches a printer. It presses real parts of the picture with a real pointer (each part is
  * found by asking the twin what a press at its anchor would pick), the tags on the machine with the mouse and with the keyboard, and checks:

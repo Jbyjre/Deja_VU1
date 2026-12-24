@@ -69,7 +69,7 @@ import mock_calibrate
 import moonraker_client
 import print_eta
 import printer_extras
-from mock_moonraker_part1 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
+from mock_moonraker_part1 import (  # noqa: F401  (callers use these names from here)
     AMBIENT_C, BUILD_VOLUME_MM, DEFAULT_PRINTER_ID, DEMO_MACROS, FILAMENT_COLORS, MAX_SANDBOX_PRINTERS,
     PrinterCommandError, PrinterRefused, TOOLHEADS, _FLEET_SPEC, _JOB_NAMES, _REAL, _TUNE_TIMEOUTS, _approach,
     _build_print_history, _demo_objects, _demo_tuning, _fleet_lock, _plate, _point_on_rectangle,

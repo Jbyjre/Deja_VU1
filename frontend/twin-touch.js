@@ -1,4 +1,4 @@
-/* twin-touch.js: touch a part of the twin and a small glass card opens beside it with the part's live readings and the one to four actions that make sense (TWIN.3).
+/* twin-touch.js: touch a part of the twin and a small glass card opens beside it with the part's live readings and the one to four actions that make sense.
  *
  * Two halves. The first is pure and runs in Node (tests/test_twin_touch.py): view() says what a card shows and which controls it holds, and
  * plan() says what a control sends. Every control is judged from the printer's own state: a dropped link, an error, or a print in progress

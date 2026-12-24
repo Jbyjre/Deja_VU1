@@ -1,4 +1,4 @@
-/* file-folders.js: folders in the file library (FILES.1).
+/* file-folders.js: folders in the file library.
  *
  * A folder is a label on a file. The files stay where they are on the shelf, so no name that the print queue, the print
  * record or a saved project remembers ever changes (backend/file_library.py keeps the labels and the empty folders).

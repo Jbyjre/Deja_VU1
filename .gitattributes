@@ -4,3 +4,7 @@
 frontend/demo/** linguist-generated=true
 # Written by tools/tester-sample-report.py from made-up figures for the online demo.
 frontend/tester-report-sample.html linguist-generated=true
+# Written by tools/build_ai_docs.py from the guides and the code.
+docs/ai/generated/** linguist-generated=true
+docs/ai/all-pages-in-one-file.txt linguist-generated=true
+frontend/llms.txt linguist-generated=true

@@ -2,7 +2,7 @@
 slicer_colours.py
 =================
 
-Colours the Slicer asks the engine for beyond one head per object (COLOUR.3, COLOUR.4 and COLOUR.5):
+Colours the Slicer asks the engine for beyond one head per object:
 
 - **changes by height**: at a height, switch every object to another head, or pause so a spool can be swapped by hand;
 - **blends**: two heads taking turns layer by layer in a set pattern (A A B, A B, ...), which reads as a new colour from a

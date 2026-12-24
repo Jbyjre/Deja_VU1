@@ -1,14 +1,5 @@
-/* workshop-part1.js: part 1 of 5 of workshop.js, the live connection, fleet, files, automations and Liquid Glass
- * 2.0. Split out of the one closure workshop.js was (18 November 2026), one area to a file.
- * Loaded before workshop.js, after the scripts before it; it hands its names on through WorkshopPart1. Holds:
- * BUCKETS, EASE_RATE, PHONE, REDUCED, SOON_HOURS, SPRING_W, STATE_COLOR, STATE_HEX, STATE_WORD, TAB_LABEL, WF,
- * applyTwinOptions, attention, attentionItems, attentionSummary, attrs, badge, boxSolid, demoNeeded, describeProbe,
- * dockX, downloadDrawing, drawDims, ease, empty, enc, findPrinters, fmtHours, frame, headSolid, hull, hullOf,
- * isLive, live, loadRegistry, markView, money, pathOf, printerName, prismSolid, projector, qs, qsa,
- * refreshAttentionQueues, renderAttention, renderChip, renderChips, renderPick, renderSync, ringSVG, setPath,
- * showTest, since, smooth, sortEdges, springStep, syncTwinPrint, tintRoom, tween, twin, twinAnchor, twinFx, twinPickAt,
- * twinMoveTo, wsState
- */
+/* workshop-part1.js: the printer chips in the top bar, the list of what needs attention, and the shapes and movement the flat
+ * twin is drawn from. Loads before the other workshop files, which take its functions from WorkshopPart1. */
 'use strict';
 const WorkshopPart1 = (() => {
   /* State the parts of this file share (one object, so every file sees the same values). */

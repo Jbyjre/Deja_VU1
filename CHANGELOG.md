@@ -14,6 +14,7 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 
 - **Get help from the AI you already use.** [Docs for your AI assistant](docs/ai/README.md) now opens with a few lines to paste into ChatGPT, Claude or
   Gemini, so it can help you install Deja Vu1, connect your printer or fix a problem from the project's own pages.
+- **Those pages are in one folder now.** The list of pages and the version that holds everything in one file are both in `docs/ai/`.
 - **Asking an AI to change the code?** The page for that now says, area by area, where things are, what usually goes wrong and which tests to run.
 - **Installed with git or GitHub Desktop before 23 December?** The project's history was rewritten that day to tidy old notes and names, with every file the
   same. Your copy needs [one step, once](docs/getting-started.md#installed-with-git-or-github-desktop-before-the-history-rewrite). Zip installs update as usual.
@@ -321,7 +322,7 @@ Checked with new tests for the STEP conversion against a stand-in engine (19), t
 - **The Find bar keeps its results while you type.** The same slip was in the search box in the toolbar: clicking away and straight back closed the results a moment later. It now closes them only when the box really lost the keyboard.
 - **Painting and several plates in your language.** The 73 texts of the painting tools and the several-plate projects are translated into Spanish, German, French and Simplified Chinese, and the painting head buttons are named as one sentence ("Paint with head T1"). The translations are machine made and no native speaker has read them.
 
-Checked with a new browser check of the offer, the builder, the Photo studio, the connection orb's button and the contrast of the Slicer's buttons and the plate drawing (`tools/shell8-check.js`, 34 checks at 1366 and 390 px, light and dark, `tests/test_shell8_browser.py`); the text audit with its new contrast finding over 200 screens in light and dark at both widths (0 findings; its first runs found the Slicer's buttons and the plate drawing's numbers); the painting check (42 of 42); the settings check on 31 views at 1366 and 390 px (63 and 62 settings, 47 typed fields, 0 findings); and the button sweep at 1366 and 390 px (508 and 544 presses, 0 script errors). The sweeps listed 7 buttons. Pressed by hand, 6 work (a menu that opens, a star that toggles and re-sorts the list, a printer picture that opens the printer, a 3D camera view the sweep cannot see) and one did nothing, the connection orb's Connection settings button, which is fixed: it now opens Settings. The translation check (`tools/i18n-check.js`: 32 loader scenarios and 19 screens in English and in pseudo, no differences) had one example pointing at a sentence the Slicer no longer has; it uses one it has. The whole suite ran three times (3,453, 3,454 and 3,455 tests, 12 December 2026): the first run found two real failures, the console's command list closing under what was typed and the tester's walk tapping the old offer's button, both fixed; the next two passed except for one check of the colour checker setup window's browser test each time, a different one in each run, which failed on the loaded computer and passed on its own (`docs/testing.md`). Not checked: the new texts by a native speaker, the offer from a real phone, a real printer, and the screens that still scroll (Farm desk, Upkeep, Models, Library and Settings' Look & layout).
+Checked with a new browser check of the offer, the builder, the Photo studio, the connection orb's button and the contrast of the Slicer's buttons and the plate drawing (`tools/screen-polish-check.js`, 34 checks at 1366 and 390 px, light and dark, `tests/test_shell8_browser.py`); the text audit with its new contrast finding over 200 screens in light and dark at both widths (0 findings; its first runs found the Slicer's buttons and the plate drawing's numbers); the painting check (42 of 42); the settings check on 31 views at 1366 and 390 px (63 and 62 settings, 47 typed fields, 0 findings); and the button sweep at 1366 and 390 px (508 and 544 presses, 0 script errors). The sweeps listed 7 buttons. Pressed by hand, 6 work (a menu that opens, a star that toggles and re-sorts the list, a printer picture that opens the printer, a 3D camera view the sweep cannot see) and one did nothing, the connection orb's Connection settings button, which is fixed: it now opens Settings. The translation check (`tools/i18n-check.js`: 32 loader scenarios and 19 screens in English and in pseudo, no differences) had one example pointing at a sentence the Slicer no longer has; it uses one it has. The whole suite ran three times (3,453, 3,454 and 3,455 tests, 12 December 2026): the first run found two real failures, the console's command list closing under what was typed and the tester's walk tapping the old offer's button, both fixed; the next two passed except for one check of the colour checker setup window's browser test each time, a different one in each run, which failed on the loaded computer and passed on its own (`docs/testing.md`). Not checked: the new texts by a native speaker, the offer from a real phone, a real printer, and the screens that still scroll (Farm desk, Upkeep, Models, Library and Settings' Look & layout).
 
 **12 December 2026, paint colours and supports in the Slicer, and projects with several plates.** Four changes.
 
@@ -1371,7 +1372,7 @@ version found my U1 on what looked like another network most likely because the
 two networks were one home network under two Wi-Fi names, where the printer's mDNS
 announcement still reaches the computer; this is not verified.
 
-**The twin that didn't move.** The owner's U1, joined mid-print, showed a twin that
+**The twin that didn't move.** My U1, joined mid-print, showed a twin that
 didn't move. A stand-in U1 replaying a real G-code file mid-print through the real
 connection code followed correctly ("In step with the printer, within 0.1 mm" in
 Chromium), so the cause is something a physical U1 does differently, not yet seen. Three
@@ -1452,7 +1453,7 @@ Snapmaker's published one.
 - A button whose answer is lost says it isn't known whether the printer got the command, so you check before sending it again.
 - Settings, Version & updates, Copy a report for help: version, how Deja Vu1 started, the checks, the printer link and recent notes, ready to paste. Keys and passwords are left out.
 
-**What went wrong, and the evidence.** The owner reported (2 November 2026) that
+**What went wrong, and the evidence.** On my own computer (2 November 2026),
 after pasting the Start block the dashboard loaded, but moving or homing "didn't go
 through", connecting kept asking whether the dashboard server was on, and a reload
 showed the offline page. The 0.14.0 background start runs the server with

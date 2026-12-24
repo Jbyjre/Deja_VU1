@@ -1,5 +1,5 @@
 """
-firmware_commands.py: does the printer know the commands a file calls? (SLICER.9; pure, no printer I/O.)
+firmware_commands.py: does the printer know the commands a file calls? (pure, no printer I/O.)
 
 A sliced file calls the printer's own commands (PRINT_START, a pause for a colour change, a timelapse hook and so on). Klipper answers a command
 it has no handler for with an "Unknown command" note and carries on with the next line: nothing stops, and whatever the command should have done

@@ -308,7 +308,7 @@ def summary(filename, printer_state=None):
              if row.get("measured", {}).get("advice", {}).get("level") == "info"]
     bond = _bond_notes(rows, state)
     info += bond["notes"]
-    # Glue, the plate's own limit and a file sliced for another plate, from Snapmaker's plate tables (plate_advice.py, COLOUR.7).
+    # Glue, the plate's own limit and a file sliced for another plate, from Snapmaker's plate tables (plate_advice.py).
     plate = control_safety.get_plate(state.get("printer_id"))
     plate_info, plate_warn = plate_advice.gate_lines(plate, bond["materials"], analysis["meta"].get("bed_type"))
     info += plate_info

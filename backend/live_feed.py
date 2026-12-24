@@ -334,7 +334,7 @@ def _record_print(printer_id, name, state, finish_event, payload, simulated):
             entry = print_record.started(printer_id, mock_moonraker.printer_name(printer_id), state, job, simulated)
             if entry.get("file"):
                 recall.start_in_background(entry["id"], entry["file"])   # the file's fingerprint, off the 250 ms tick
-            print_track.begin(printer_id, entry["id"], time.time())       # the trace a replay plays back (RECALL.2)
+            print_track.begin(printer_id, entry["id"], time.time())       # the trace a replay plays back
             return entry["id"]
         print_track.end(printer_id, state, time.time(), timelapse.frames_taken(printer_id))
         job = (finish_event or {}).get("job") if name == "finished" else None

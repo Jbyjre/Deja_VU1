@@ -190,7 +190,7 @@ def _fil(n, colour, name, used=True, painted=0, kind="PLA"):
 
 
 class TestWhatSharingAHeadCosts(unittest.TestCase):
-    """COLOUR.6: when colours share a head, say how different the colour that changes looks, in words."""
+    """When colours share a head, say how different the colour that changes looks, in words."""
 
     def test_the_level_follows_the_bands(self):
         self.assertEqual(colour_map.merge_level(0.0), "close")
@@ -246,7 +246,7 @@ class TestWhatSharingAHeadCosts(unittest.TestCase):
 
 
 class TestHowWellAHeadFits(unittest.TestCase):
-    """COLOUR.1: how close each loaded head is to a colour, in bands, and whose colour it was."""
+    """How close each loaded head is to a colour, in bands, and whose colour it was."""
 
     def fil(self):
         return [{"n": 1, "colour": "#E02020", "type": "PLA", "used": True},

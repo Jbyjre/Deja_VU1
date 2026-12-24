@@ -1,11 +1,9 @@
-/* twin3d-part2.js: part 2 of 3 of twin3d.js, the print on the plate and the live scene. Split out of create(), the one
- * function that builds each twin (12 December 2026), one area to a file. Loaded after
- * twin3d-part1.js and before twin3d.js. create() calls Twin3DPart2.install(shared) once per twin, at the place this code
- * used to sit: `shared` hands over what create() set up, and its own changing values (state, print, labels, ...) as
- * accessors, so both files read and write the same variable. Holds: setPrint (the print's layers and meshes), follow and
- * following (the G-code playhead), click (the dock sound), stepFx (moving filament, spools and heads), placeOf (a head's
- * place between dock and carriage), liveScene (everything that moves, drawn each frame) and screenUpdate (the touchscreen).
- */
+/* twin3d-part2.js: the print on the plate and everything that moves in the 3D twin.
+ *
+ * create() in twin3d.js calls Twin3DPart2.install(shared) once per twin. `shared` hands over what create() set up, with the
+ * values that change (state, print, labels) as accessors, so both files read and write the same variable.
+ * setPrint builds the print's layers, follow keeps the G-code playhead, liveScene draws each frame, and screenUpdate paints the
+ * touchscreen. Loads after twin3d-part1.js and before twin3d.js. */
 'use strict';
 
 const Twin3DPart2 = (() => {

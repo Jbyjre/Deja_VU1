@@ -587,7 +587,7 @@ def build(body):
             project['mixed_filament_definitions'] = slicer_colours.mixed_definitions(colours)
         target.writestr('Metadata/project_settings.config', json.dumps(project))
         if colours:
-            # COLOUR.3 and COLOUR.4: the engine's own part for changes by height, so its window shows them too, and the plan itself.
+            # The engine's own part for changes by height, so its window shows them too, and the plan itself.
             xml = slicer_colours.layer_xml(colours, colours['heads'], palette)
             if xml:
                 target.writestr(slicer_colours.LAYER_PART, xml)

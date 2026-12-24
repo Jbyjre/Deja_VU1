@@ -148,7 +148,7 @@ class TestGate(GateCase):
 
 
 class TestFixes(GateCase):
-    """Each refusal comes with its way out (FLOW.1): a place to go, never a start."""
+    """Each refusal comes with its way out: a place to go, never a start."""
 
     def kinds(self, gate):
         return [f["kind"] for f in gate["fixes"]]

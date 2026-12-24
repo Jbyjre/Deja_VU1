@@ -1,5 +1,4 @@
-// Renders the README explainer boards and the link-preview card from the HTML
-// in this folder. The campaign cards are kept elsewhere. Needs Playwright with a Chromium (not a dependency of
+// Renders the README explainer boards from the HTML in this folder. Needs Playwright with a Chromium (not a dependency of
 // Deja Vu1 itself). Run from the repository root:
 //   node tools/readme-images/render.js
 // Writes PNGs into tools/readme-images/out/; resize and copy them as
@@ -26,7 +25,6 @@ const out = path.join(here, 'out');
     });
     return context.newPage();
   }
-  if(!process.argv.includes('--card')){
   const page = await localPage({ width: 1200, height: 900 },4/3);
   await page.goto(origin+'/tools/readme-images/boards.html');
   await page.evaluate(() => document.fonts.ready);
@@ -41,13 +39,5 @@ const out = path.join(here, 'out');
     await page.locator('#b-features').screenshot({path:path.join(out,'palette-'+type+'.png')});
   }
   await vision.send('Emulation.setEmulatedVisionDeficiency',{type:'none'});
-  }
-  for (const [w, h] of [[1200, 630], [1280, 640]]) {
-    const card = await localPage({ width: w, height: h });
-    await card.goto(origin+'/tools/readme-images/card.html'+`?w=${w}&h=${h}`);
-    await card.waitForFunction(()=>window.cardReady===true);
-    await card.screenshot({ path: path.join(out, `card-${w}x${h}.png`) });
-    console.log(`wrote card-${w}x${h}.png`);
-  }
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

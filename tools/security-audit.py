@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-The "reading changes nothing" audit (SECURITY.1).
+The "reading changes nothing" audit.
 
 A web page you visit can make your browser ask this dashboard for an address (an image tag is enough). The Origin check only
 covers POST, so the promise is that no GET route changes anything you set. This tool proves it: it starts the real server in a

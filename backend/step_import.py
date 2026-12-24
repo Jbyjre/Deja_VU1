@@ -1,5 +1,5 @@
 """
-STEP models into the Slicer (SLICER.2, 14 December 2026).
+STEP models into the Slicer (14 December 2026).
 
 A STEP file (.step or .stp) is the exact shape a design program keeps, made of curved faces rather than triangles, so the
 browser cannot draw it. The slicing engine reads STEP itself (its model loader turns a .step or .stp file into a mesh) and its

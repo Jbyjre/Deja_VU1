@@ -1,7 +1,6 @@
 """
-moonraker_client_part2.py: part 2 of 2 split out of moonraker_client.py (talking to a real printer through Moonraker)
-on 19 November 2026: the printer state and job translation (job_from_metadata, _toolheads, _count, translate_state).
-moonraker_client.py imports these back, so `moonraker_client.<name>` works as before.
+moonraker_client_part2.py: turns what Moonraker reports about a printer and its job into the dictionaries the dashboard uses.
+moonraker_client.py imports these, so callers only need that one.
 """
 
 import machines

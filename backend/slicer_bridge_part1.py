@@ -1,16 +1,6 @@
 """
-slicer_bridge_part1.py: part 1 of 1 split out of slicer_bridge.py (the slicing engine: finding it, profiles,
-jobs and slice reports) on 19 November 2026, one area to a file. slicer_bridge.py imports
-every name here back, so `slicer_bridge.<name>` works as before. Holds: CHECK_TIMEOUT, DEFAULT_TIMEOUT,
-ENV_PATH, EngineStartFailed, MAX_FOUND, MAX_JOBS_KEPT, MAX_PRESET_BYTES, MAX_PROFILES, ORCA_ERRORS,
-STOCK_COLOURS, SliceCancelled, SliceFailed, _DATA_DIR, _MAX_LISTED, _PATH, _RECEIPTS, _TAIL, _app_facts,
-_app_from_name, _cancellations, _capabilities, _check_program, _could_be_program, _defaults, _explain,
-_free_name, _job_update, _jobs, _listing, _load_receipts, _lock, _looks_like_orca, _mark_interrupted,
-_mode_facts, _now, _operation, _order, _persist_locked, _plain, _previous_output, _profile, _profile_facts,
-_program_files, _program_identity, _run_lock, _save, _search_places, _settings_file_is_orca, _shown_command,
-_stock_heads, _tail, _traces, any_active, cancel_all, cancel_job, command_for, diagnose, engine_capabilities,
-engine_changed, find_slicers, get_job, get_settings, installed_catalog, jobs, public_settings, read_preset,
-remove_profile, reset, slicer_path, wait.
+slicer_bridge_part1.py: finds the slicing engine, asks it what it can do, keeps the profiles and the list of jobs, and
+explains a failed slice. slicer_bridge.py runs the slices and imports everything here.
 """
 
 from datetime import datetime
@@ -537,7 +527,7 @@ def command_for(slicer, profile, model_path, outdir, keep_placement=False, datad
     if datadir:
         cmd += ["--datadir", datadir]
     if custom_gcodes:
-        # COLOUR.3: the plate's changes by height (slicer_colours.custom_gcodes), the engine's own --load-custom-gcodes file.
+        # The plate's changes by height (slicer_colours.custom_gcodes), the engine's own --load-custom-gcodes file.
         cmd += ["--load-custom-gcodes", custom_gcodes]
     return cmd + ["--load-settings", f"{profile['machine']};{profile['process']}",
                   "--load-filaments", ";".join(profile["filaments"]),

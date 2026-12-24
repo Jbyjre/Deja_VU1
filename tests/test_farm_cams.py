@@ -1,5 +1,5 @@
 """
-The printers' pictures on Printer > All printers (frontend/farm-cams.js, COCKPIT.2) and the heads and spools each card shows.
+The printers' pictures on Printer > All printers (frontend/farm-cams.js) and the heads and spools each card shows.
 The file's first half is pure, so it runs here in Node: when to ask whom, the words under a picture and the words for a failure.
 The page half is checked in a browser by tools/farm-cams-check.js (tests/test_farm_cams_browser.py).
 """

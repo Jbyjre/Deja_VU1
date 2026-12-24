@@ -1,4 +1,4 @@
-/* The Slicer, part 3g: colours by height, blends and the prime tower (COLOUR.3, COLOUR.4, COLOUR.5). A card from the toolbar's Tune group with three parts:
+/* The Slicer, part 3g: colours by height, blends and the prime tower. A card from the toolbar's Tune group with three parts:
  *   By height: at a height (typed in millimetres or as a layer), every object switches to another head, or the print pauses so a spool can be swapped by
  *     hand. The engine switches heads by height only while every object prints with one head; pauses work with any plate.
  *   Blends: two heads taking turns layer by layer in a pattern (A B, A A B, ...), offered like a fifth head for the selected objects, with the colour it

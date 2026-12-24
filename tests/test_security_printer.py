@@ -1,5 +1,5 @@
 """
-SECURITY.4 and SECURITY.6: the printer's side, and keys.
+The printer's side, and keys.
 
   FirmwareSettingScan    a print file that rewrites the printer's own settings is listed before it prints
   ConsoleFromOtherDevice another device may not send a settings command through the Console

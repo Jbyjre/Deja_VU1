@@ -1,4 +1,4 @@
-/* linkorb.js: the connection orb (COCKPIT.4).
+/* linkorb.js: the connection orb.
  *
  * A small floating pill that says how the link to the selected printer is doing, from every screen: a dot (green connected, amber slow, quiet or
  * reconnecting, red offline, grey for a practice printer or demo data) and the delay in milliseconds. The delay is measured by the server

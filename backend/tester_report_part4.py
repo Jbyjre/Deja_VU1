@@ -1,5 +1,5 @@
 """
-tester_report_part4.py: part 4 of the tester report builder (added 19 November 2026 for the "fix first" report).
+tester_report_part4.py: the working behind the report's "fix first" list.
 
 What the ranked findings are made of when many things go wrong at the same moment, and where to look in the code:
 

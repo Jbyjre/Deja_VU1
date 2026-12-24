@@ -1,5 +1,5 @@
 """
-control_safety.py: controls that are safe by design (CARE.5).
+control_safety.py: controls that are safe by design.
 
 One place for the rules behind the Printer screen's hands-on controls, so the buttons, the server and the assistant agree and every refusal
 says why:
@@ -47,7 +47,7 @@ BED_TABLE = {
 # What the printer or a spool may call a table row. "PA (Nylon)" is the guide's own name for PA.
 ALIASES = {"NYLON": "PA", "PA NYLON": "PA", "PA (NYLON)": "PA", "PA6": "PA", "PLA+": "PLA", "PETG+": "PETG"}
 
-# The plates and their names live with Snapmaker's plate tables (plate_advice.py, COLOUR.7).
+# The plates and their names live with Snapmaker's plate tables (plate_advice.py).
 TEXTURED = plate_advice.TEXTURED
 OTHER = plate_advice.OTHER
 PLATES = plate_advice.PLATES
@@ -298,7 +298,7 @@ def bed_advice(state, plate=None, ceiling=None):
            "state": "none", "why": "", "glue": []}
     loaded = [info.get("filament_material") for _, info in sorted(((state or {}).get("toolheads") or {}).items())
               if isinstance(info, dict) and info.get("filament_loaded") is not False and info.get("filament_material")]
-    # Glue and plate limits from Snapmaker's plate tables, for every plate they cover (COLOUR.7).
+    # Glue and plate limits from Snapmaker's plate tables, for every plate they cover.
     out["glue"] = plate_advice.advice(plate, loaded)
     if not state or not state.get("state"):
         out["why"] = "Waiting for the printer to answer"

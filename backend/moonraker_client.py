@@ -76,7 +76,7 @@ import machines
 import printer_extras
 import printer_problems
 import websocket as ws
-from moonraker_client_part1 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
+from moonraker_client_part1 import (  # noqa: F401  (callers use these names from here)
     CLIENT_VERSION, COMMAND_TIMEOUT, CONNECT_TIMEOUT, ComputerWoke, DEAD_AFTER, EXTRA_LIMIT, Endpoint,
     FACTORY_NAMES, FILAMENT_REQUERY, GCODE_TIMEOUT, HISTORY_MAX_JOBS, HISTORY_PAGE, HOME_TIMEOUT, HttpTransport,
     KLIPPY_RETRY, LOG_LINES, MACRO_LIMIT, MAX_RESPONSE, PING_INTERVAL, PrinterCommandError, PrinterRefused,
@@ -88,7 +88,7 @@ from moonraker_client_part1 import (  # noqa: F401  (split out 19 November 2026;
     multipart, packages_from_update_status, placeholder_state, plate_objects, print_sync, refused_words, toolhead_for,
     translate_history_job, tuning_from,
 )
-from moonraker_client_part2 import _count, _toolheads, job_from_metadata, translate_state  # noqa: F401  (split out)
+from moonraker_client_part2 import _count, _toolheads, job_from_metadata, translate_state  # noqa: F401
 
 # Notifications moonraker_announce.py keeps (see printer_announcements.py for what each carries).
 ANNOUNCED = ("notify_update_refreshed", "notify_update_response", "notify_cpu_throttled", "notify_announcement_update",

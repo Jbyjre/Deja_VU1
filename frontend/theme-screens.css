@@ -322,7 +322,7 @@ html.setup-full-open body > *:not(.bg):not(dialog):not(script) { visibility: hid
   .glass-dialog.setup-dialog.is-full[open]:not(.is-morph-target) { background: var(--paper-solid); }
 }
 
-/* Background picker, second round: the Constellation preview, the Reaction
+/* Background picker: the Constellation preview, the Reaction
    buttons and the surprises switch. */
 .bp-thumb-constellation { background:
   linear-gradient(32deg, transparent 47%, color-mix(in srgb, var(--bp-glow) 45%, transparent) 48% 49%, transparent 50%) 40% 40% / 60% 60% no-repeat,
@@ -534,7 +534,7 @@ p.pr-pic { display: grid; place-items: center; padding: 14px; box-sizing: border
   .recall, .recall-fact { background: var(--paper-solid, #fff); box-shadow: none; }
 }
 
-/* RECALL.2 (replay.js): an ended print replayed on the 3D twin. The twin and the time-lapse frame side by side (stacked on a
+/* replay.js: an ended print replayed on the 3D twin. The twin and the time-lapse frame side by side (stacked on a
  * phone), the readings at the chosen layer, the temperatures by layer with a mark at each event, the scrub bar and the
  * events as buttons that jump to their layer. */
 #replay-dialog .dialog-panel { display: grid; gap: 10px; }

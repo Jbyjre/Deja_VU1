@@ -1,4 +1,4 @@
-// README pictures for 0.16.0: the calmer printer cards, the Printer page's new readings
+// README pictures: the printer cards, the Printer page's new readings
 // (temperature chart, fans, lights and sensors, bed mesh), the grouped Modules card and Overview.
 // Run with the app on PORT (default 8791):  PORT=8791 python3 backend/app.py  then  node this-file.js
 // Writes JPGs into docs/img/ (needs Playwright and ffmpeg). Simulated farm; no printer connected.

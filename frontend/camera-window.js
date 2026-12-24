@@ -1,4 +1,4 @@
-/* One camera window you control (FLOW.3).
+/* One camera window you control.
  *
  * Every camera view in the app (the Printer page, Overview, the Printer room's tile) has a "pop out" button. It opens
  * this one floating window with the same live picture: drag it by its title bar (or move it with the arrow keys), drag

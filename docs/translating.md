@@ -3,17 +3,17 @@
 Deja Vu1 comes in ten languages. English is the original, and every other language is a file of translated words next to
 the English list. If a text has no translation yet, you see it in English, so a language can grow a bit at a time.
 
-If you speak one of these as your first language, **please read it and tell me what sounds wrong**. An AI wrote them and no
-native speaker has read them yet, so treat them as first drafts. A correction as [an issue](https://github.com/Jbyjre/Deja_VU1/issues)
+If you speak one of these as your first language, **please read it and tell me what sounds wrong**. They are machine
+translated and no native speaker has read them yet, so treat them as first drafts. A correction as [an issue](https://github.com/Jbyjre/Deja_VU1/issues)
 is enough, and you don't need to know any code.
 
 | Language | Added | How it was made |
 |---|---|---|
-| Spanish | 23 November 2026 | By an AI, from the English |
-| German | 9 December 2026 | By an AI, from the English |
-| French, Simplified Chinese | 11 December 2026 | By an AI, from the English |
+| Spanish | 23 November 2026 | Machine translated from the English |
+| German | 9 December 2026 | Machine translated from the English |
+| French, Simplified Chinese | 11 December 2026 | Machine translated from the English |
 | Traditional Chinese | 14 December 2026 | Converted from the Simplified Chinese with OpenCC's Taiwan phrase table (`s2twp`, from the `opencc-python-reimplemented` package, Apache 2.0, not shipped with the app), with three changes: 質量 to 品質, 實時 to 即時 and Chinese quotation marks to 「」 |
-| Italian, Brazilian Portuguese, Japanese, Korean | 14 December 2026 | By an AI, from the English with the earlier languages next to it. Informal "tu" for Italian, "você" for Portuguese, and the polite forms for Japanese and Korean |
+| Italian, Brazilian Portuguese, Japanese, Korean | 14 December 2026 | Machine translated from the English, with the earlier languages next to it. Informal "tu" for Italian, "você" for Portuguese, and the polite forms for Japanese and Korean |
 
 I'm stopping at ten for now. The rest of this page is for whoever runs a round of translation: how it works, how to run one, and what to check. [What was checked](#what-was-checked) says what's known about the result.
 
@@ -118,7 +118,7 @@ A maintainer reviews it before it merges.**
    python3 tools/i18n.py meta --stamp
    ```
 
-   If another AI is the translator:
+   If someone or something else translates:
 
    ```bash
    python3 tools/i18n.py todo de --out /tmp/todo-de.json
@@ -149,8 +149,7 @@ A maintainer reviews it before it merges.**
    pull request titled for what an owner gets ("Deja Vu1 in German, French and Spanish"). Say in the
    body which languages, how many texts each, how many were refused, and what the checks found.
 
-A first round is large: about 6,200 texts, roughly 61,000 tokens of English per language, so about
-1.2 million tokens in and as many out for 20 languages. Later rounds send only what changed.
+A first round is large: about 6,200 texts for each language. Later rounds send only what changed.
 
 ### Reviewing a round
 

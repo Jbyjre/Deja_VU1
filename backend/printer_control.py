@@ -462,7 +462,7 @@ def run_macro(name, params=None):
 
 
 # ---------------------------------------------------------------------------
-# Calibration helpers (CARE.3): a heater tuning and the vibration compensation. Both are the printer's own commands, sent only when the printer
+# Calibration helpers: a heater tuning and the vibration compensation. Both are the printer's own commands, sent only when the printer
 # lists them; a value is checked against what the printer reports about itself (its heaters, their limits, its accelerometer). Neither writes a
 # settings file from here: on a U1 the printer keeps the result itself (calibrate_read.py says how, and where that was read).
 # ---------------------------------------------------------------------------

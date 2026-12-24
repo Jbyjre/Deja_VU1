@@ -1,5 +1,5 @@
 """
-control_view.py: what the Printer screen's controls may do right now (CARE.5).
+control_view.py: what the Printer screen's controls may do right now.
 
 Reads the printer's state and the printer's own limits and answers `GET /api/printer/safety`: which controls are locked and why, the
 highest target each heater takes, the lowest the nozzle goes by hand, and a bed temperature suggestion for the plate and the loaded

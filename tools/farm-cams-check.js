@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Browser check for the printers' pictures and the wall on Printer > All printers (COCKPIT.2; frontend/farm-cams.js).
+/* Browser check for the printers' pictures and the wall on Printer > All printers (frontend/farm-cams.js).
  *
  * Runs on demo data (simulated printers whose camera gives the server's own labelled drawing), so nothing here reaches a printer. It
  * checks that every card gets a picture of its own with the heads and spools under it, that pictures are asked for one at a time and

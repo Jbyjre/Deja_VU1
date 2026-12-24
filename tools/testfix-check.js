@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The tester fix release's page bugs, in a real browser, one scenario each (the owner's own tester report found them).
+/* The tester fix release's page bugs, in a real browser, one scenario each. A tester report from a real U1 found them.
  *
  *   node tools/testfix-check.js                 every scenario
  *   node tools/testfix-check.js --only gauge,lost   some of them (gauge, timelapse, keep, aiwidth, camera, lost, limit, freeze, report)

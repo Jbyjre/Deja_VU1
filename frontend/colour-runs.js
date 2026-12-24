@@ -1,4 +1,4 @@
-/* colour-runs.js: the colours a file prints, by height, in Confirm Print (COLOUR.3, the reading half).
+/* colour-runs.js: the colours a file prints, by height, in Confirm Print (the reading half).
  *
  * A file whose colours change with height, or that asks the printer to pause, says so under the filament list: the colours in order with the
  * layer and height where each ends, and any pause the file contains. It is read from the file itself (GET /api/print/colours, backend/colour_runs.py)

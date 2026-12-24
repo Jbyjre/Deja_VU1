@@ -86,7 +86,7 @@ const SlicerEstimates = (() => {
       : `${f.printer_name} finishes ${-f.percent} % sooner than its estimates (${f.count} prints).`;
   }
 
-  /* ---- bed temperature against Snapmaker's table (SLICER.7) ---------------------------------------------------------------------- */
+  /* ---- bed temperature against Snapmaker's table ---------------------------------------------------------------------- */
   /* The bed range Snapmaker's multi-colour printing guide gives for the textured PEI plate, row by row: the same table backend/control_safety.py
    * keeps (tests/test_slicer_estimates.py compares the two). A material with no row gets no warning. */
   const BED_TABLE = {

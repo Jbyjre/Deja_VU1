@@ -1,4 +1,4 @@
-/* safe-controls.js: why a control is locked, and a bed temperature to start from (CARE.5).
+/* safe-controls.js: why a control is locked, and a bed temperature to start from.
  *
  * Two small parts of the Printer screen, both drawn from /api/printer/safety (backend/control_view.py, backend/control_safety.py):
  *   - a line in the Move card that says which controls are locked now and why (a running print, a lost link, a calibration, a printer that has

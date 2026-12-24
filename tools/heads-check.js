@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * CARE.1 in a real browser: the Head care sheet (what each head has done, the two care jobs, Done, your own tool change limit, the twin's care
+ * In a real browser: the Head care sheet (what each head has done, the two care jobs, Done, your own tool change limit, the twin's care
  * notes) and the Heads across your printers card on the Farm desk.
  *
  * Runs on demo data (simulated printers), so nothing here reaches a printer. It opens the Head care sheet and checks: four heads with the

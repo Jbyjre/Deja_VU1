@@ -1,4 +1,4 @@
-"""The time-lapse player (frontend/player.js, FLOW.5): checks that need no browser.
+"""The time-lapse player (frontend/player.js): checks that need no browser.
 
 A time-lapse used to loop for ever and the printer's own videos opened in a new tab. Now one player plays both,
 stops at the last frame unless Loop is on, and has frame steps, speed, full screen and a download. The browser walk

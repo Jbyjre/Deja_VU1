@@ -1,5 +1,5 @@
 """
-Controls that are safe by design (CARE.5): what is locked during a print and why, the nozzle kept off the bed, a heater held to the limit its
+Controls that are safe by design: what is locked during a print and why, the nozzle kept off the bed, a heater held to the limit its
 own printer reports, one motion at a time, and a bed temperature suggestion taken only from Snapmaker's published table.
 The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
     python3 -m unittest tests.test_control_safety

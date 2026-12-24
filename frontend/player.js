@@ -1,4 +1,4 @@
-/* Deja Vu1 - one time-lapse player (FLOW.5).
+/* Deja Vu1 - one time-lapse player.
  *
  * Deja Vu1's own flipbooks (frames kept during a print) and the printer's own videos play here, in one window that
  * behaves the same for both: play and pause, a scrub bar, a frame back and forward, speed, full screen and a Loop

@@ -1,4 +1,4 @@
-/* twin-layers.css: the layer slider on the twin (TWIN.2; frontend/twin-layers.js). A small glass strip (tier 3: a control floating over the
+/* twin-layers.css: the layer slider on the twin (frontend/twin-layers.js). A small glass strip (tier 3: a control floating over the
  * picture) above the twin's one quiet line. It is a plain range input with its own words beside it, so the keyboard, touch and a screen
  * reader work as they do for any slider. Loaded after twin-touch.css, before glass.css. */
 

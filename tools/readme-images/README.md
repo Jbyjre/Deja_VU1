@@ -25,30 +25,30 @@ below identifies their source. For farm captures:
 3. Capture each panel as its own element, then save as JPG, at most 1600 px
    wide (phone shots 760 px).
 
-`capture-round-five.js` retakes `fleet`, `farm-desk`, `telemetry`, `twin-health-chamber`,
+`capture-tour-and-phone.js` retakes `fleet`, `farm-desk`, `telemetry`, `twin-health-chamber`,
 `twin-detail`, `overview`, `phone`, `tour` and `confirm-print-refused` (the demo printers' new
 names and the nine-stop tour) and adds `phone-connect` and `help-note`.
 
 | File | What to open |
 |---|---|
 | `overview.jpg` | Overview: the top 640 px of a 1100 px-wide window at 1.45x (header, tabs, ribbon, tab sentence, Needs you) |
-| `fleet.jpg` | Printers: the "Your printers" card (`capture-round-six.js`) |
-| `control.jpg` | The Printer page from Temperatures (with its chart) to Bed mesh (`capture-round-six.js`) |
+| `fleet.jpg` | Printers: the "Your printers" card (`capture-printer-page.js`) |
+| `control.jpg` | The Printer page from Temperatures (with its chart) to Bed mesh (`capture-printer-page.js`) |
 | `files.jpg` | Files → Add sample files: library and queue |
 | `file-detail.jpg` | Current workspace → Preview, using a verified local-engine result |
 | `confirm-print-refused.jpg` | Files → `unsafe_example_purge_past_bed.gcode` → Print… |
 | `automations.jpg` | Automations → "Tell me when a print finishes" |
 | `care.jpg` | Care: the Maintenance card |
 | `dock-rings.jpg` | The "Dock status rings" card (`#rings`) |
-| `modules.jpg` | Settings: the Optional extras card, grouped (`capture-round-six.js`) |
+| `modules.jpg` | Settings: the Optional extras card, grouped (`capture-printer-page.js`) |
 | `photo-studio.jpg` | Photo studio → Try a test pattern |
 | `twin-health-chamber.jpg` | Overview: the twin row (`.now-row`: 3D model, Printer control, Print health), printer Lenny (called Demo printer 1 when this was taken); hide `.topbar` and `.live-pill` first so they don't overlap |
 | `skip-object.jpg` | Control: the "Objects on the plate" card, with one object picked |
 | `twin-detail.jpg` | Overview: the digital twin (`#twin-card`) in 3D model mode, the T0 chip clicked so its details show |
-| `layer-planner.jpg` | Files: the Layer stack card (`.lp-card`) → Try a detail + speed example (`capture-round-four.js`) |
+| `layer-planner.jpg` | Files: the Layer stack card (`.lp-card`) → Try a detail + speed example (`capture-file-tools.js`) |
 | `add-printer.jpg` | Fleet → Add a printer, with the address of a running `tests/fake_moonraker.py` stand-in, then Test |
-| `converter.jpg` | Files: the converter card (`#convert-card`) → Try the 3-plate MakerWorld sample, with its report (`capture-round-four.js`) |
-| `farm-desk.jpg`, `telemetry.jpg`, `process-settings.jpg` | Printers → Farm desk (`#tab-desk`, three files queued); Overview → Telemetry (`#telemetry`); Files → Process profile → Find installed U1 profiles → Speed tab (`#np-settings`). All made by `capture-round-four.js` |
+| `converter.jpg` | Files: the converter card (`#convert-card`) → Try the 3-plate MakerWorld sample, with its report (`capture-file-tools.js`) |
+| `farm-desk.jpg`, `telemetry.jpg`, `process-settings.jpg` | Printers → Farm desk (`#tab-desk`, three files queued); Overview → Telemetry (`#telemetry`); Files → Process profile → Find installed U1 profiles → Speed tab (`#np-settings`). All made by `capture-file-tools.js` |
 | `sandbox.jpg`, `sandbox-farm.jpg` | Fleet → farm sandbox: add 6 printers, load "Jam mid-print", step 660 s |
 | `games.jpg` | Games → Pac-Man, before Start (the `#tab-games` card) |
 | `appearance.jpg` | Settings → Appearance (`#appearance-card`) |
@@ -57,9 +57,9 @@ names and the nine-stop tour) and adds `phone-connect` and `help-note`.
 | `version-history.jpg` | Settings → Version & updates (`#version-card`), with the server started through `start.py` so it reads as a launcher copy; 800 px wide at 2x in a 2600 px tall window (no scrolling, so the sticky bar stays clear), Update with a command opened; the floating orb, live pill and handoff bar hidden; cropped to the top 1640 px |
 | `desktop-app.jpg` | Settings → Desktop app (`#desktop-card`), floating pieces hidden |
 | `whats-new.jpg` | `Versions.tour('0.8.0')`: the opening card, 800 × 900 at 2x |
-| `tour.jpg` | `Guide.everything({ startAt: 2 })`: the quick tour's 3D twin stop (its glass callout and beacon), 1280 × 860 at 2x (`capture-round-five.js`) |
-| `help-note.jpg` | Overview → the ⓘ on the Digital twin card, with its word “heads” opened (`capture-round-five.js`) |
-| `phone-connect.jpg` | Overview → Connect your phone: the sheet with its QR code, opened under the example address `http://192.168.1.23:8000` rerouted to the local app (`capture-round-five.js`) |
+| `tour.jpg` | `Guide.everything({ startAt: 2 })`: the quick tour's 3D twin stop (its glass callout and beacon), 1280 × 860 at 2x (`capture-tour-and-phone.js`) |
+| `help-note.jpg` | Overview → the ⓘ on the Digital twin card, with its word “heads” opened (`capture-tour-and-phone.js`) |
+| `phone-connect.jpg` | Overview → Connect your phone: the sheet with its QR code, opened under the example address `http://192.168.1.23:8000` rerouted to the local app (`capture-tour-and-phone.js`) |
 | `orb.jpg` | Three example messages sent with `toast()` on the Overview; the bottom-right 420 × 400 of an 800 × 760 window at 2x. Use truthful example wording (no versions that don't exist) |
 | `phone.jpg` | Overview at 390 × 844 |
 
@@ -83,19 +83,16 @@ ffmpeg -ss 3 -t 8.5 -i video.webm -vf "crop=1100:560:0:0,fps=8,scale=880:-1:flag
 
 Reset the sandbox afterwards (`POST /api/sandbox/reset?demo=1`).
 
-## Explainers and the social card
+## Explainers
 
 `boards.html` holds the five explainer boards (one `<section>` each).
-`card.html`, `card.css`, `card.js` and `card.json` draw the link-preview card,
-using `img/fleet-cards.jpg` and `img/brand-loop.png`. The latter is conceptual
-brand art; it is not hardware evidence. Every fact on them comes from the code: the
+Every fact on them comes from the code: the
 dock states from `backend/led_status.py`, the seven checks from
 `backend/print_gate.py`, the counts from the README tables and the test
 runner. Change them when the code changes.
 
 ```bash
-node tools/readme-images/render.js          # boards and the link-preview card
-node tools/readme-images/render.js --card   # the link-preview card only
+node tools/readme-images/render.js
 ```
 
 It writes PNGs and 1600 px-wide, quality-90 JPG boards into
@@ -188,8 +185,7 @@ refusal, test-pattern preview and sandbox scenario are actual UI interactions.
 Element captures hide the unrelated sticky header; viewport captures retain the
 normal layout. Phone images are browser viewports, not physical-phone evidence.
 
-`sync.py` copies the captures to matching names in `docs/img/`, `twin-model.jpg`, `needs-you.jpg` and
-`fleet-cards.jpg` into `tools/readme-images/img/`, and the boards into `docs/img/`. It no longer writes
+`sync.py` copies the captures to matching names in `docs/img/`, `twin-model.jpg` and `needs-you.jpg` into `tools/readme-images/img/`, and the boards into `docs/img/`. It no longer writes
 `frontend/img/`: the product page pictures and the 1200 × 630 link-preview card come from
 `tools/marketing-images` (`python3 tools/marketing-images/export.py`).
 
@@ -201,10 +197,6 @@ The core app still requires no media packages. These authoring tools require
 Node, Playwright and Chromium; the copy script uses Python’s standard library.
 Boards render directly at 1600 px and quality 90. Share images remain PNG at
 their native sizes.
-
-`img/brand-loop.png` is AI-generated conceptual brand artwork. It is
-deliberately separate from actual app screenshots and is never evidence of a
-physical print or add-on.
 
 The campaign cards and the launch films moved out of this repository on
 27 October 2026.

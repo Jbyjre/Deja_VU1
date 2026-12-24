@@ -1,9 +1,5 @@
-/* assistant-part2.js: part 2 of 2 of assistant.js, the AI assistant's panel, chat, cards, print watch and
- * settings. Split out of the one closure assistant.js was (18 November 2026), one area to a file. Loaded before assistant.js, after assistant-part1.js; it hands its names on through AssistantPart2. Holds:
- * afterDisconnect, applyProposal, build, decorate, demoAdd, demoAsk, demoPaint, demoSay, demoSend, demoStep,
- * demoStop, drawIdeas, feature, goTo, handoff, newChat, openChat, openFile, openForm, openInSlicer, paint, paintPlan, poll, refresh,
- * ruleMaker, runPlan, showPart, stopPlan, saveWatch, send, settle, showChat, showConnect, take, toggle, whoMenu, wirePage
- */
+/* assistant-part2.js: what the AI assistant does: sends a message, follows the answer, runs the steps it hands over, and answers from
+ * a script in the online demo. Loads after assistant-part1.js and before assistant.js, which takes its functions from AssistantPart2. */
 const AssistantPart2 = (() => {
   const { FEATURES, I, ICON, KEY, KEY_NOTE, OPENS, PHONE, REDUCED, SPOTS, aiState, closePop, costSoon, demo,
     demoWatch, drawAttached, drawPage, el, glow, greet, head, hintsLevel, ideas, isDemo, lists, mark, modelField, modelValue,
@@ -514,7 +510,7 @@ function goTo(place, spot) {
     }, 280);
   }
 
-  /* A Slicer plan's button (CREATE.2): the steps run in this browser, in the Slicer, and each one marks itself on the card as it goes. */
+  /* A Slicer plan's button: the steps run in this browser, in the Slicer, and each one marks itself on the card as it goes. */
 function paintPlan(n) {
     const m = proposals.get(n), old = document.querySelector(`.ai-plan[data-plan="${n}"]`);
     if (!m || !old) return;
@@ -680,7 +676,7 @@ async function saveWatch(host) {
     if (res.ok) take(res.body); else toast(res.body.error || 'That was not saved', 'bad');
   }
 
-/* A rehearsal: frames taken from a time-lapse video in the browser, each judged by the AI with the owner's policy (AI.1).
+/* A rehearsal: frames taken from a time-lapse video in the browser, each judged by the AI with the owner's policy.
  * Frames go one at a time as JPEG pictures of at most 1280 px, so each stays well under the server's request limit. */
 async function rehearse(host, file) {
     const out = host.querySelector('#ai-rehearse-state');

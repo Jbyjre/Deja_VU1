@@ -1,12 +1,5 @@
-/* farm-part1.js: part 1 of 2 of farm.js, the printers list, farm desk, practice farm and print pipeline. Split
- * out of the one closure farm.js was (18 November 2026), one area to a file. Loaded before
- * farm.js, after the scripts before it; it hands its names on through FarmPart1. Holds: OUTCOME, PARAMS, SLICERS,
- * STATE_HEX, ap, bindCause, broadcast, busy, causeHtml, clock, cmd, copyReport, disarmCancel, drawChart, enc,
- * eventOptions, failureHtml, fileName, foundList, hist, initCommand, initHistory, initSandbox, loadFileStrip,
- * loadHistory, loadQueues, loadSandbox, name, niceMax, onFleet, paramFields, pct, qs, qsa, readParams, readySteps,
- * renderBar, renderDraft, renderHistory, renderQueues, renderReady, renderSandbox, route, row, sb, sbPost, setHTML,
- * shortDate, startPolling, stopPolling, syncDraft, targetOptions, visible
- */
+/* farm-part1.js: print history, queues, commands to several printers at once, and the practice printers.
+ * Loads before farm-part2.js and farm.js, which take its functions from FarmPart1. */
 'use strict';
 const FarmPart1 = (() => {
 const qs = (sel, root = document) => root.querySelector(sel);

@@ -1,12 +1,6 @@
 """
-mock_moonraker_part1.py: part 1 of 1 split out of mock_moonraker.py (one interface for simulated and real
-printers) on 19 November 2026, one area to a file. mock_moonraker.py imports every name
-here back, so `mock_moonraker.<name>` works as before. Holds: AMBIENT_C, BUILD_VOLUME_MM, DEFAULT_PRINTER_ID,
-DEMO_MACROS, FILAMENT_COLORS, MAX_SANDBOX_PRINTERS, PrinterCommandError, PrinterRefused, TOOLHEADS, _FLEET_SPEC, _JOB_NAMES,
-_REAL, _TUNE_TIMEOUTS, _approach, _build_print_history, _demo_objects, _demo_tuning, _fleet_lock, _plate,
-_point_on_rectangle, _record_failed_job, _selected, _stop_with_error, any_connected, attach_real_printer,
-detach_real_printer, diagnostics, is_sandbox_printer, printer_ids, real_printer, real_printer_ids,
-selection_only, simulated_printer_ids, starting_scenario.
+mock_moonraker_part1.py: the made-up printers (their heads, plate, history and jobs) and the list of printers that are attached.
+mock_moonraker.py imports everything here, so callers only need that one.
 """
 
 from contextlib import contextmanager

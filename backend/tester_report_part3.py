@@ -1,7 +1,6 @@
 """
-tester_report_part3.py: part 3 of 3 split out of tester_report.py (the tester report's numbers, findings and
-zip) on 19 November 2026, one area to a file. tester_report.py imports every name here
-back, so `tester_report.<name>` works as before. Holds: build_html, cached_report.
+tester_report_part3.py: builds the report and keeps it for half a minute, or until something new is recorded.
+tester_report.py imports it.
 """
 
 from tester_report_render import render_html

@@ -1,13 +1,5 @@
-/* twin3d-part1.js: part 1 of 3 of twin3d.js, the twin's shapes, materials, maths and drawing helpers. Split out
- * of the one closure twin3d.js was (18 November 2026), one area to a file. Loaded before
- * twin3d.js, after the scripts before it; it hands its names on through Twin3DPart1. Holds: BED, BG_FS, BODY, DOCK,
- * ENVELOPE, FEED_LOAD_S, FEED_MM_S, FEED_UNLOAD_S, FONT, FS, GANTRY_DY, GB_FS, HEAD, HUB, ID_FS, INK_FS, LEAD_S,
- * MAT, NOMINAL_PRINT_MM_S, NO_LAMP, PLATE, POST_VS, RAIL_Z, SHADOW_FS, SHADOW_VS, SPOOL_R_MM, TIP, VIEWS, VS,
- * activeSpeed, advance, annulus, below, beltRun, box, buildTrack, canvasOf, carriageArt, circle, extrudingAt,
- * feedEvent, feedLength, feedSpeed, feederArt, flowAlpha, geo, headArt, labelArt, lampOf, lathe, lin, logoArt,
- * lookAt, mul, nearest, newFollow, norm, ortho, panel, perspective, plateArt, portsArt, posAt, prism, quadV, rrect,
- * screenArt, sideArt, slab, spoolTurn, srgb, syncFrom, timeAtByte, tri, tube, vert
- */
+/* twin3d-part1.js: the 3D twin's shapes, materials, shaders and maths, and how fast filament moves through the printer.
+ * Loads before the other twin files, which take its functions from Twin3DPart1. */
 'use strict';
 const Twin3DPart1 = (() => {
   /* ---- the machine, in millimetres ---------------------------------- */
@@ -225,7 +217,7 @@ const labelArt = () => canvasOf(1024, 64, (x, w, h) => {
    * plate's name with its materials and a hot-surface sign at the front. Back edge at the top. */
   /* The plate's centre in bed millimetres, as twin3d-scene.js places it (`bc`): the canvas is 2 px a millimetre, the back edge at the top. */
 const PLATE_AT = [135, 135.5];
-  /* A measured bed mesh painted under the markings (CARE.2): one pixel a point, stretched over the area the printer probed so the colours blend between
+  /* A measured bed mesh painted under the markings: one pixel a point, stretched over the area the printer probed so the colours blend between
    * points, each point's centre where the printer measured it. `colour(height, lowest, highest)` is the card's own ramp, so the twin and the map agree.
    * Without the area it covers there is nothing honest to draw. */
   /* The twin's light is strong: a flat colour laid on the plate comes out pale, however dark it is (measured on 10 December 2026 with the case off, from above: a plate colour of 40 of 255 shows as 174, one of

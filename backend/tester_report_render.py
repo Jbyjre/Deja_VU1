@@ -3,8 +3,7 @@ tester_report_render.py
 =======================
 
 The tester report's pages: report.html (one page, no scripts, nothing loaded from outside) and findings.md, plus the
-README.txt that goes in the zip. Split out of tester_report.py (18 November 2026) so how the report looks
-sits in one file. tester_report.py builds the numbers (Aggregator, the findings) and the zip, and
+README.txt that goes in the zip. How the report looks is decided here. tester_report.py builds the numbers (Aggregator, the findings) and the zip, and
 imports README, render_html and render_findings from here; nothing here imports tester_report.
 """
 
@@ -486,7 +485,7 @@ def render_html(report, theme=None, sample=False):
 
 
 def render_findings(report):
-    """findings.md: what to fix first, as plain text a developer can read or paste into a work session."""
+    """findings.md: what to fix first, as plain text to read or paste into an issue."""
     server = (report["setup"].get("server") or {})
     lines = ["# Deja Vu1 tester findings", "",
              "Report written %s. Deja Vu1 %s on %s, Python %s." % (

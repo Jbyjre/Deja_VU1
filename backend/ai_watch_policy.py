@@ -2,7 +2,7 @@
 ai_watch_policy.py
 ==================
 
-What print watch does with what it sees (AI.1). The owner sets a policy for each kind of problem: a cosmetic flaw, a
+What print watch does with what it sees. The owner sets a policy for each kind of problem: a cosmetic flaw, a
 fixable problem, a failing print and a crash risk can each be noted, sent as an alert, paused (and the owner asked),
 or left to the AI to decide. The AI answers with what it saw, how bad it is, its reasoning in two or three sentences,
 how sure it is and, where the policy leaves it to the AI, what it would do. Whatever the policy, the watch may pause a

@@ -61,7 +61,7 @@ import storage
 import timelapse
 import update_hold
 import watch_only
-from ai_assistant_part1 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
+from ai_assistant_part1 import (  # noqa: F401  (callers use these names from here)
     CHARS_PER_TOKEN, DEFAULT_MODE, HIGH_STAKES, JUMPS, LIMITS, MAX_ACTIONS, MAX_MODEL_BYTES, MAX_RESULT,
     MAX_ROUNDS, MAX_SAVED_CHATS, MAX_TEXT, MAX_THREADS, MODES, OLD_PLACES, PLACES, Refused, SLICE_WAIT_S,
     STATE_CHARS, TALK, HINTS, JOBS, JOBS_FOR_CHAT, WATCH_CONFIRM_S, WATCH_DEFAULT_LOOKS, WATCH_LOOKS, WATCH_MINUTES, WATCH_SENSITIVITY, _CHATS_DIR,
@@ -74,11 +74,11 @@ from ai_assistant_part1 import (  # noqa: F401  (split out 19 November 2026; nam
     _threads, _timelapse_keep, _timelapses, _tokens, _tool, _tour, _triangles, _ui, _watch, _watch_due,
     _watch_log, _watch_settings, _watch_system, _watch_verdict, _z_floor, watch_picture,
 )
-from ai_assistant_part2 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
+from ai_assistant_part2 import (  # noqa: F401  (callers use these names from here)
     _ACTION, _GATES, _HEX, _PICTURE, _add, _card, _chat_path, _ctx, _drop_chat_file, _load_chat, _neg, _picture,
     _results_text, _save_chat, _thread, _touch, chats, clear, parse, reset, stop, view,
 )
-from ai_assistant_part3 import (  # noqa: F401  (split out 19 November 2026; names kept here for callers)
+from ai_assistant_part3 import (  # noqa: F401  (callers use these names from here)
     TOOLS, _NEEDS_PRINTER, _WRITES_PRINTER, _advance, _carry_out, _check_allowed, _count_usage, _label,
     _needs_yes, _other_ais, _price_row, _print_watch, _run, _settings, _start, _system, _waits_for_a_yes, _watch_ask, _watch_one, budget, chat,
     decide, estimate, forget, retry, select, signin, status, test, watch_loop, watch_now, watch_once_for_rule,

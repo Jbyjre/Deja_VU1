@@ -97,7 +97,7 @@
     }
     on(q('#sl-file'), 'change', e => { addFiles([...e.target.files]); e.target.value = ''; });
     bindDrop();
-    // SHELL.7: the object list floats as a window over the plate (float-pane.js) and goes back to the dock; remembered across a reload
+    // The object list floats as a window over the plate (float-pane.js) and goes back to the dock; remembered across a reload
     const floatObjects = focus => window.FloatPane && FloatPane.float('objects', q('#sl-blk-objects'), { title: 'Objects', screen: 'slicer',
       container: host, home: () => q('#sl-dock'), width: 300, height: 380, minW: 240, minH: 160, focus });
     on(q('#sl-obj-float'), 'click', () => floatObjects(true));
@@ -489,7 +489,7 @@
     });
   }
 
-  /* ---- the colour an object should be, and the head that fits it (COLOUR.1) ---- */
+  /* ---- the colour an object should be, and the head that fits it ---- */
   const colourName = hex => (typeof colourWords === 'function' ? colourWords(hex) : hex);
   function colourRow(o) {
     if (!SL.colours) return '';

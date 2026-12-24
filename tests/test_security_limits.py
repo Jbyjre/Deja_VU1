@@ -1,5 +1,5 @@
 """
-SECURITY.1, the two parts the first audit left out: how the G-code readers hold up against a hostile print file, and what the
+Two limits: how the G-code readers hold up against a hostile print file, and what the
 assistant's tools do with hostile arguments (paths outside the data folder, a second command smuggled into a name, values far
 out of range, wrong types). Nothing here talks to a real printer: the tools run against a practice printer.
 """

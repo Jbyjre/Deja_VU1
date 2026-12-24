@@ -1,4 +1,4 @@
-"""Tests for backend/colour_split.py: more colours than heads (COLOUR.6), as fewest jobs or one print with hand swaps."""
+"""Tests for backend/colour_split.py: more colours than heads, as fewest jobs or one print with hand swaps."""
 
 import io
 import json

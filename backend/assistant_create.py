@@ -1,5 +1,5 @@
 """
-The assistant's tools for parts and for the Slicer (the CREATE cluster).
+The assistant's tools for parts and for the Slicer.
 
 parts / part_check / part_use: what has been made, how each version measures, and which version the next change
 builds on. All of it lives in `part_versions` and `part_check`; these functions only put it in the assistant's words.
@@ -165,7 +165,7 @@ def slicer_plan(steps, why=""):
 
 def plugin_draft(plugin, why=""):
     """
-    A plugin of Confirm Print checks drafted from the owner's words (AI.4, PLUGINS.1), checked by the same rules as a plugin.json
+    A plugin of Confirm Print checks drafted from the owner's words, checked by the same rules as a plugin.json
     from a folder, and handed back as a card. Nothing is installed here: the owner's press installs it, and a new plugin starts off.
     A drafted plugin holds checks only: a pane runs a script and an action sends G-code, so those are written by a person.
     """

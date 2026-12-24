@@ -1,16 +1,6 @@
 """
-moonraker_client_part1.py: part 1 of 1 split out of moonraker_client.py (talking to a real printer through
-Moonraker) on 19 November 2026, one area to a file. moonraker_client.py imports every
-name here back, so `moonraker_client.<name>` works as before. Holds: CLIENT_VERSION, COMMAND_TIMEOUT,
-CONNECT_TIMEOUT, ComputerWoke, DEAD_AFTER, EXTRA_LIMIT, Endpoint, FACTORY_NAMES, FILAMENT_REQUERY,
-GCODE_TIMEOUT, HISTORY_MAX_JOBS, HISTORY_PAGE, HOME_TIMEOUT, HttpTransport, KLIPPY_RETRY, LOG_LINES,
-MACRO_LIMIT, MAX_RESPONSE, PING_INTERVAL, PrinterCommandError, PrinterRefused, PrinterUnreachable,
-QUIET_PRINTING, READ_TIMEOUT, RECONNECT_MAX, SLEEP_JUMP, START_WAIT, STATE_WAIT, STATUS_CHECK, VERBOSE,
-WS_MAX_MESSAGE, WebSocketClient, _BASE_OBJECTS, _CHAMBER_RE, _EXTRA_FAN_TYPES, _EXTRUDER_FIELDS, _HEX6,
-_LED_TYPES, _PRINT_STATES, _RUNOUT_TYPES, _TOOL_RE, _at, _grams_used, _hex, _iso, _num, _obj, _pretty, _short,
-_slept_between, _split, _str, _summary, clean_error, device_name_from, exclude_refusal, extras_from,
-extruder_for, filament_from_metadata, heads_named, live_or_commanded, mm_to_grams, multipart, packages_from_update_status,
-placeholder_state, plate_objects, print_sync, refused_words, toolhead_for, translate_history_job, tuning_from.
+moonraker_client_part1.py: the ground floor of the printer connection: the timeouts, HTTP and WebSocket transport, the errors a
+printer can raise, and the small functions that read Moonraker's values. moonraker_client.py imports everything here.
 """
 
 from datetime import datetime

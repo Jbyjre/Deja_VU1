@@ -16,7 +16,7 @@ MIN_FILAMENT_MM = 0.5      # a tool that pushed less than this through its nozzl
 MAX_BANDS = 400            # the list sent to a page; the count of changes stays exact
 SENTENCE_BANDS = 6         # how many bands one sentence names before saying "and N more"
 PAUSE_COMMANDS = ("M600", "M601", "PAUSE")
-SWAP_NOTE = "Deja Vu1 hand swap"   # the comment colour_split writes above each hand-swap pause (COLOUR.6), without its ";"
+SWAP_NOTE = "Deja Vu1 hand swap"   # the comment colour_split writes above each hand-swap pause, without its ";"
 MAX_NOTE = 240
 
 

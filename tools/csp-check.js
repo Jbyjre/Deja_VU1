@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * The page policy check (SECURITY.3): does the real app run under its own Content-Security-Policy?
+ * The page policy check: does the real app run under its own Content-Security-Policy?
  *
  *   node tools/csp-check.js                starts its own server (demo data on) and checks
  *   node tools/csp-check.js --base URL     checks a server that is already running

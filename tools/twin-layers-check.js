@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Browser check for the layer slider on the 3D twin (TWIN.2; frontend/twin-layers.js). Runs on demo data (a simulated printer printing a sample
+/* Browser check for the layer slider on the 3D twin (frontend/twin-layers.js). Runs on demo data (a simulated printer printing a sample
  * file whose layers the server reads from its own G-code), so nothing here reaches a printer.
  *
  *   node tools/twin-layers-check.js [--only desktop|"dark desktop"|phone] [--shots <folder>]

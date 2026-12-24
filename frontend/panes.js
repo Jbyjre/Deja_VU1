@@ -119,7 +119,7 @@
     return el;
   }
 
-  /* ---- the docked side pane (SHELL.1, 13 December 2026) ----
+  /* ---- the docked side pane (13 December 2026) ----
    * A host holds a main pane (.dock-main) and a side pane (.dock-side); side() puts one named divider between them and marks the host
    * .side-docked, so shell-panes.css lays them side by side (each scrolls by itself, the side pane's width is --dock-side). The divider is made
    * once per name and kept, so a host whose panes are drawn again (the AI screen) gets the same divider back with its size, and Reset

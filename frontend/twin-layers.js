@@ -1,4 +1,4 @@
-/* twin-layers.js: the layer slider on the 3D twin (TWIN.2). While a print runs the twin follows the printer; the slider lets the
+/* twin-layers.js: the layer slider on the 3D twin. While a print runs the twin follows the printer; the slider lets the
  * person look at the print as it stood after any layer, then hands the view back ("Back to live"). The first half is pure (what
  * the slider reads and says) and runs in Node in tests/test_twin_layers.py; the second half is the control (#twin-layers, built
  * in index.html beside the twin's one quiet line). It never changes the printer, it only changes what the picture shows.

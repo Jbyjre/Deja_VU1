@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * CARE.2 in a real browser: the Bed mesh card's notes, the guided measure, the kept meshes and the mesh on the twin's bed.
+ * In a real browser: the Bed mesh card's notes, the guided measure, the kept meshes and the mesh on the twin's bed.
  *
  * Runs on demo data (a simulated printer), so nothing here reaches a printer. It opens the Bed mesh sheet on the idle demo printer and checks:
  * the shape of the mesh in words and the one thing to do, the layer height remembered, Keep it, the guided measure (the checkbox that must be

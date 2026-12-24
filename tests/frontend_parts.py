@@ -1,7 +1,6 @@
 """The frontend files that were split into parts, and a reader that gives a test the whole file again.
 
-The big frontend files were each split into area-sized parts (18 and 19 November 2026), one area to a
-file. The parts load in order (index.html for the scripts and styles; GAME_PARTS in
+Each big frontend file is several files, one for each area. The parts load in order (index.html for the scripts and styles; GAME_PARTS in
 app-extras.js for the arcade) and share one scope, so a test that looks for a piece of code reads the whole family:
 it keeps working whichever part the code lives in.
 """

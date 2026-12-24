@@ -288,7 +288,7 @@ def build_lines(lines, bounded=False, progress=None):
                 any_tags = True
                 current = None
             elif low.startswith(colour_runs.SWAP_NOTE):
-                swap_note = low                    # COLOUR.6: the line Deja Vu1 writes above a hand-swap pause says what to swap
+                swap_note = low                    # The line Deja Vu1 writes above a hand-swap pause says what to swap
             continue
         cmd, params, _line = gcode_tools.klipper_command(raw)
         if not cmd:

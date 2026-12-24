@@ -1,5 +1,5 @@
 """
-head_wear.py (CARE.1)
+head_wear.py
 =====================
 
 What each toolhead of the printer has been through, and the care Snapmaker's own guide asks for.

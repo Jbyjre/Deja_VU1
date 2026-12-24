@@ -1,5 +1,5 @@
 """
-COCKPIT.3: what the Console sends and what it shows.
+What the Console sends and what it shows.
 
   MotionWhilePrinting   the Console will not send a command that moves the head, homes or probes it, or changes how the print's moves
                         are read while a print is running or paused (the buttons already refuse the same things); heating, fans,

@@ -36,7 +36,7 @@ STRINGS = os.path.join(ROOT, "frontend", "strings")
 EN = os.path.join(STRINGS, "en.json")
 LANGUAGES = os.path.join(STRINGS, "languages.json")
 META = os.path.join(STRINGS, "meta.json")
-DUE_AFTER_MERGES = 5            # the owner's rhythm: translate again every 5 to 10 merges
+DUE_AFTER_MERGES = 5            # translate again every 5 to 10 merges
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import i18n_scan  # noqa: E402

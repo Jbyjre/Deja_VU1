@@ -1,7 +1,6 @@
-"""The AI assistant's abilities, the third round, key storage and safety, model lists and routes.
+"""The AI assistant's tools, saved chats, key storage and safety, model lists and routes.
 
-Split out of test_ai_assistant.py on 19 November 2026, one area to a file; the shared helpers
-(Base, act, the fake servers) stay there and are imported from it.
+The shared helpers (Base, act, the fake servers) come from test_ai_assistant.py.
 """
 
 import base64
@@ -216,7 +215,7 @@ class TestAbilities(Base):
             self.assertIn(words, system)
         # 12,000 until 21 November 2026; the error code tool (explain_error and its jump) added about 280 characters.
         # 12,300 until 10 December 2026; the parts tools and the Slicer plan (CREATE) added about 700.
-        # 13,000 until 14 December 2026; the helper's plugin drafts (AI.4, plugin_draft) added about 270.
+        # 13,000 until 14 December 2026; the helper's plugin drafts (plugin_draft) added about 270.
         self.assertLess(len(system), 13300)
 
 
@@ -252,7 +251,7 @@ FAKE_KEYRING = textwrap.dedent('''\
 
 @unittest.skipIf(os.name != "posix", "the stand-in keyrings are scripts")
 class TestRound3(Base):
-    """Saved conversations, photos, places, cards and the new steps (12 November, round 3)."""
+    """Saved conversations, photos, places, cards and the new steps."""
 
     def setUp(self):
         super().setUp()

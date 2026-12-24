@@ -1,4 +1,4 @@
-/* head-care.js: what each head has done, and when it was last cleaned (CARE.1).
+/* head-care.js: what each head has done, and when it was last cleaned.
  *
  * The Head care sheet on the Printer screen. Every figure and sentence comes from /api/printer/heads (backend/head_wear.py): the printer's own
  * count of tool changes, retries and errors per head, print hours only from prints whose file names its heads, the two care jobs Snapmaker's

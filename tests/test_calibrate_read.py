@@ -1,5 +1,5 @@
 """
-How the calibration helpers (CARE.3) read what a printer says: heater tuning replies, a vibration run, the shaper now in use, the
+How the calibration helpers read what a printer says: heater tuning replies, a vibration run, the shaper now in use, the
 printer's configuration and the card's reading. The sample lines are the shapes the printer's published software prints; nothing here ran on a real U1.
     python3 -m unittest tests.test_calibrate_read
 """

@@ -1,5 +1,5 @@
 """
-The records the calibration helpers (CARE.3) keep for each printer: heater tunings, vibration compensation and copies of the head offsets.
+The records the calibration helpers keep for each printer: heater tunings, vibration compensation and copies of the head offsets.
     python3 -m unittest tests.test_calibrate_records
 """
 import os

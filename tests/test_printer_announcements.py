@@ -1,5 +1,5 @@
 """
-What a printer's Moonraker announces (CARE.6): `printer_announcements.py` turns each notification into words, `moonraker_announce.py` keeps them in
+What a printer's Moonraker announces: `printer_announcements.py` turns each notification into words, `moonraker_announce.py` keeps them in
 the printer's list of messages and queues a notice for the two an owner acts on. The first class feeds the parsers what Moonraker's documentation shows
 and what a hostile or broken printer might send; the later ones run a real client against `tests/fake_moonraker.py`, over HTTP and the live feed.
 """

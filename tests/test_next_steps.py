@@ -1,4 +1,4 @@
-"""The next step after each step (FLOW.1): checks that need no browser.
+"""The next step after each step: checks that need no browser.
 
 Confirm Print offers a fix for each reason it holds a print, a started print lands on the Printer page, the finished-
 print summary leads to the record, a second print and the next file in the queue, and one tray in the top bar lists

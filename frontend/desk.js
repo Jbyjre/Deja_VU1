@@ -279,7 +279,7 @@ window.FarmDesk = (() => {
       <p class="dk-note">From the slicer's per-head figures for each queued file${unknown ? `; ${unknown} file${unknown > 1 ? 's' : ''} had none and ${unknown > 1 ? 'are' : 'is'} left out` : ''}. Spools are matched by material and a close colour. Track spools in Maintenance → Filament inventory.</p>`;
   }
 
-  /* ---- Heads across your printers (CARE.1): the printer's own tool change counts side by side, with the care you recorded ---- */
+  /* ---- Heads across your printers: the printer's own tool change counts side by side, with the care you recorded ---- */
   const CARE_WORDS = { ok: 'Up to date', due_soon: 'Due soon', overdue: 'Overdue', unrecorded: 'Not recorded' };
   let headsAll = false;
   function careDay(iso) {

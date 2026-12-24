@@ -1,14 +1,5 @@
-/* workshop-part3.js: part 3 of 5 of workshop.js, the live connection, fleet, files, automations and Liquid Glass
- * 2.0. Split out of the one closure workshop.js was (18 November 2026), one area to a file.
- * Loaded before workshop.js, after workshop-part2.js; it hands its names on through WorkshopPart3. Holds: ACTIONS,
- * DEVICE_KEY, HEAD_COUNT, PRESETS, PRESSABLE, SPRING, TRIGGERS, aiOn, cam, closeFile, closeMenu, closePeer,
- * conversionReport, currentTab, deviceId, deviceName, flipbookVideo, gmenu, initBlobResize, initCameraForm,
- * initDemoTools, initDockStack, initGlassMenu, initHoldToCancel, initPressGlow, initScrollEdge, initSwap, lerp,
- * loadCamera, loadForecast, loadPrinterVideos, loadRuleLog, loadSideBySide, localLines, morph, moveTabBlob,
- * openMenu, placeBlob, plateSummary, playWebRTC, pulseRefraction, renderGate, renderQuickActions, reportView,
- * sensorLine, sentence, setCamMode, showMjpeg, springCurve, startCamera, stopCamera, streamProblem, syncNav,
- * tlForget, tlKeep, tlReset, watchCamera, within
- */
+/* workshop-part3.js: the camera, automations, saved time-lapses, and how glass menus, tabs and presses move.
+ * Loads after workshop-part2.js; workshop.js takes its functions from WorkshopPart3. */
 'use strict';
 const WorkshopPart3 = (() => {
   const { REDUCED, empty, enc, fmtHours, money, printerName, qs, qsa, since } = WorkshopPart1;

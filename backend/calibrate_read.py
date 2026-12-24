@@ -2,7 +2,7 @@
 calibrate_read.py
 =================
 
-What the calibration helpers (CARE.3) read from the printer and how they read what it says back. Pure functions: no network, no files.
+What the calibration helpers read from the printer and how they read what it says back. Pure functions: no network, no files.
 
 Everything here was written from Klipper's documentation (G-Codes.md, Config_checks.md, Measuring_Resonances.md) and from what the U1's published
 printer software says it prints and reports (read 11 December 2026). The facts the helpers rest on:

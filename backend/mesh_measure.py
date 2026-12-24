@@ -2,7 +2,7 @@
 mesh_measure.py
 ===============
 
-The guided bed measure (CARE.2): the bed is clear, heat it, let it settle, probe it, keep
+The guided bed measure: the bed is clear, heat it, let it settle, probe it, keep
 the result. It runs here on the server, not in the page, so a phone that falls asleep
 halfway cannot stall it.
 
