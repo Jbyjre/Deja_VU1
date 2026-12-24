@@ -131,7 +131,8 @@ class TestReal(unittest.TestCase):
                 "mesh_max": [267.0, 267.0],
                 "profiles": {"default": {}},
             },
-            # Names and kinds from Snapmaker's published U1 config (u1-klipper lava/printer.cfg)
+            # Names and kinds from Snapmaker's published U1 config (u1-klipper
+            # lava/printer.cfg)
             "fan_generic cavity_fan": {"speed": 0.0, "rpm": 0},
             "heater_fan e1_nozzle_fan": {"speed": 1.0},
             "led cavity_led": {"color_data": [[0.0, 0.0, 0.0, 1.0]]},

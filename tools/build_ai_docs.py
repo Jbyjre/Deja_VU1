@@ -39,7 +39,8 @@ REPO = "Jbyjre/Deja_VU1"
 BLOB = "https://github.com/" + REPO + "/blob/main/"
 RAW = "https://raw.githubusercontent.com/" + REPO + "/main/"
 
-# The hand-written AI docs, in reading order. Each starts with a line that says when to read it.
+# The hand-written AI docs, in reading order. Each starts with a line that says
+# when to read it.
 AI_DOCS = [
     "README", "overview", "install", "connect-printer", "run-and-update", "troubleshooting",
     "slicing", "configuration", "safety-and-limits", "status-and-evidence", "architecture",
@@ -48,7 +49,8 @@ AI_DOCS = [
 GENERATED = ["routes", "code-map", "switches"]
 PAGE_LIST = "docs/ai/page-list.md"
 ONE_FILE = "docs/ai/all-pages-in-one-file.txt"
-# The guides the one-file edition holds after the AI docs: what an assistant needs to install, run, explain and judge the app.
+# The guides the one-file edition holds after the AI docs: what an assistant
+# needs to install, run, explain and judge the app.
 GUIDES = [
     "README.md", "docs/getting-started.md", "docs/first-connection.md", "docs/real-printer.md",
     "docs/how-it-runs.md", "docs/remote-access.md", "docs/backup-and-recovery.md",
@@ -91,7 +93,8 @@ def sentence(text, limit=170):
 
 
 def first_paragraph(raw, name):
-    """The first block of real words in a doc or comment: skips rules, the file's own name and a bare title."""
+    """The first block of real words in a doc or comment: skips rules, the file's
+    own name and a bare title."""
     stem = re.escape(pathlib.PurePosixPath(name).stem)
     lines = []
     for line in raw.splitlines():
@@ -170,7 +173,8 @@ def api_strings(node):
 
 
 def table_routes(tree):
-    """{table name: [(route, module switch or '')]} for the module-level dicts and sets of routes in app_shared.py."""
+    """{table name: [(route, module switch or '')]} for the module-level dicts and
+    sets of routes in app_shared.py."""
     tables = {}
     for node in tree.body:
         if not (isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)):
@@ -196,7 +200,8 @@ def table_routes(tree):
 
 
 def compared_routes(path):
-    """Routes a handler compares the request path with, and the prefixes it tests with startswith."""
+    """Routes a handler compares the request path with, and the prefixes it tests
+    with startswith."""
     tree = ast.parse(read(path), filename=path)
     exact = []
     prefixes = []
@@ -353,10 +358,12 @@ def code_map_md():
     return "\n".join(out) + "\n"
 
 
-# ---------------------------------------------------------------- switches, settings, languages
+# ---------------------------------------------------------------- switches,
+# settings, languages
 
 def literal(node, names):
-    """ast.literal_eval that also reads a name set earlier in the file to a plain value (TESTER_ALWAYS_ON = False)."""
+    """ast.literal_eval that also reads a name set earlier in the file to a plain
+    value (TESTER_ALWAYS_ON = False)."""
     if isinstance(node, ast.Constant):
         return node.value
     if isinstance(node, ast.Name):
@@ -383,7 +390,8 @@ def registry():
 
 
 def module_kinds():
-    """(extras, settings): the ids with a switch in Settings, Advanced, Optional extras, and the ids with a switch in their own card."""
+    """(extras, settings): the ids with a switch in Settings, Advanced, Optional
+    extras, and the ids with a switch in their own card."""
     found = {}
     for node in ast.parse(read("backend/modules.py")).body:
         if (isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
@@ -579,7 +587,8 @@ def fenced(path):
 
 
 def block_problems():
-    """The paste blocks in the AI docs must be the ones in docs/getting-started.md, character for character."""
+    """The paste blocks in the AI docs must be the ones in
+    docs/getting-started.md, character for character."""
     bad = []
     guide = fenced("docs/getting-started.md")
     for path, kinds in (("docs/ai/install.md", ("install", )), ("docs/ai/run-and-update.md",

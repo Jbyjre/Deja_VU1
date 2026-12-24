@@ -55,7 +55,8 @@ class TestTimelapse(unittest.TestCase):
 
 
 class TestFramesByTimeAsWellAsByLayer(unittest.TestCase):
-    """A 34-minute two-colour print kept one frame (22 November 2026): the layers stopped counting, the clock must not."""
+    """A 34-minute two-colour print kept one frame (22 November 2026): the layers
+    stopped counting, the clock must not."""
 
     PID = "u1-workshop"
 

@@ -281,7 +281,8 @@ PROVIDERS = [
 _BY_ID = {p["id"]: p for p in PROVIDERS}
 DEFAULT_MODELS = {"anthropic": "claude-opus-5-5"}
 
-# Claude Code's own short names: each always means the newest model of that family (`claude --help`).
+# Claude Code's own short names: each always means the newest model of that
+# family (`claude --help`).
 CLAUDE_ALIASES = [("fable", "Fable: the most capable, where your plan includes it"),
                   ("opus", "Opus: the newest Opus"),
                   ("sonnet", "Sonnet: quicker, uses less of your plan"),
@@ -669,7 +670,8 @@ _NOT_CHAT_TYPES = {
     "embedding", "embeddings", "image", "video", "audio", "rerank", "moderation", "tts", "stt",
     "speech"
 }
-# Smaller, older-preview or special-purpose variants: fine to pick, but not the starting suggestion.
+# Smaller, older-preview or special-purpose variants: fine to pick, but not the
+# starting suggestion.
 _LESSER = re.compile(
     r"(?<![a-z])(mini|nano|lite|small|tiny|flash|haiku|instant|\d+b|distill|preview|exp|beta|"
     r"latest|vision|search|research|codex|safeguard|legacy|free|turbo|fast|batch)(?![a-z])",
@@ -678,7 +680,8 @@ _LESSER = re.compile(
 
 
 def _stamp(value):
-    """A model's release moment as a number, from the forms services use (seconds, or an ISO date)."""
+    """A model's release moment as a number, from the forms services use (seconds,
+    or an ISO date)."""
     if isinstance(value, (int, float)) and value > 0:
         return float(value if value < 1e11 else value / 1000)
     if isinstance(value, str) and value[:4].isdigit():
@@ -729,7 +732,8 @@ def _model_rows(p, body):
             row["in_per_million"] = _per_million(price.get("prompt", price.get("input")))
             row["out_per_million"] = _per_million(price.get("completion", price.get("output")))
         out.append(row)
-    # Dates count only when they tell models apart: some services stamp every row with one moment.
+    # Dates count only when they tell models apart: some services stamp every
+    # row with one moment.
     dated = len({r["created"] for r in out if r["created"]})
     if dated > max(3, len(out) // 4):
         out.sort(key=lambda r: (-r["created"], r["id"]))
@@ -783,7 +787,8 @@ def _codex_models(p):
 
 
 def reported_price(pid, model):
-    """The service's own list price for a model, from its last model list: (in, out) dollars per million tokens."""
+    """The service's own list price for a model, from its last model list: (in,
+    out) dollars per million tokens."""
     rows = ((_models.get(pid) or {}).get("body") or {}).get("rows") or []
     for r in rows:
         if r.get("id") == model and isinstance(r.get("in_per_million"), (int, float)) \
@@ -850,8 +855,9 @@ def _ask_anthropic(pid, model, system, messages):
                  for mime, b64 in m.get("images") or []]
         parts.append({"type": "text", "text": m["text"] or "(nothing)"})
         content.append({"role": m["role"], "content": parts})
-    # cache_control: the service keeps the unchanged start of the request (the instructions and earlier
-    # messages) and charges far less to reuse it on the next step.
+    # cache_control: the service keeps the unchanged start of the request (the
+    # instructions and earlier messages) and charges far less to reuse it on
+    # the next step.
     payload = {"model": model, "max_tokens": MAX_TOKENS, "system": system, "messages": content,
                "cache_control": {"type": "ephemeral"}}
     headers = _auth(pid)
@@ -1133,7 +1139,8 @@ def _chatgpt_input(messages):
 
 
 def _ask_chatgpt(model, system, messages):
-    """One answer through the Responses API, streamed as OpenAI requires for plan use (store off)."""
+    """One answer through the Responses API, streamed as OpenAI requires for plan
+    use (store off)."""
     # the service's own first choice for this account
     if not model:
         listed = list_models("chatgpt").get("models") or []
@@ -1210,7 +1217,8 @@ def ask(pid, model, system, messages):
 
 
 def test(pid, model=""):
-    """Send one tiny request, so a wrong key or a missing sign-in shows up now and in plain words."""
+    """Send one tiny request, so a wrong key or a missing sign-in shows up now and
+    in plain words."""
     answer = ask(pid, model, "You are a connection check. Answer with the single word: ready",
                  [{"role": "user", "text": "Are you there?"}])
     return {"ok": True, "answer": re.sub(r"\s+", " ", answer).strip()[:80]}

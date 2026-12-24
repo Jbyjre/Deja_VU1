@@ -73,7 +73,8 @@ def _count(value):
 
 
 def counters(state):
-    """{head: {tool_changes, retries, errors}} from the printer's state; a figure the printer does not give is None."""
+    """{head: {tool_changes, retries, errors}} from the printer's state; a figure
+    the printer does not give is None."""
     out = {}
     heads = (state or {}).get("toolheads")
     if not isinstance(heads, dict):

@@ -1,20 +1,20 @@
-/* tester.js: Tester mode in the browser.
- *
- * Two jobs, and only while the person has switched Tester mode on in Settings (it is off until then; the server decides:
- * with it off, /api/tester answers 403 and this file stops, and in the online demo or without a server it never starts):
- *
- *   1. The recorder. It watches how the app is used (screens, every press and how it was made, what was changed,
- *      the setup and the tour, requests, errors, slow spots, how fast the app opens, how smoothly the 3D twin and
- *      the G-code preview draw) and sends small batches to POST /api/tester/events. Everything stays on this
- *      computer: the server keeps it in its data folder and nothing leaves unless the tester saves the zip and
- *      attaches it to a message.
- *   2. The Settings card (counts, View report, Save tester report, Delete tester data). Nothing of Tester mode shows on
- *      any other screen. tester-study.js adds the 22 questions on top of it.
- *
- * It never records what is typed into a field, a file's name, a picture, or an address. A control is named by its
- * id or an action word (data-tab, data-act...); a button's own words are used only when it has neither, and
- * the server hides anything that looks private before it is written.
- */
+// Tester mode in the browser. It runs only while Tester mode is switched on in
+// Settings: otherwise /api/tester answers 403 and this file stops, and it
+// doesn't start in the online demo or without a server.
+//
+// - The recorder watches how the app is used (screens, presses, changes, the
+//   setup and the tour, requests, errors, slow spots, how fast the app opens,
+//   how smoothly the 3D twin and the G-code preview draw) and sends small
+//   batches to POST /api/tester/events. The server keeps them in its data
+//   folder; they leave the computer only if the tester saves the zip and
+//   attaches it to a message.
+// - The Settings card has the counts, View report, Save tester report and
+//   Delete tester data. tester-study.js adds the 22 questions.
+//
+// Not recorded: what is typed into a field, file names, pictures, addresses. A
+// control is named by its id or an action word (data-tab, data-act...), or by
+// its text if it has neither. The server hides anything that looks private
+// before it writes.
 (() => {
   'use strict';
   const EVENTS_URL = '/api/tester/events';
@@ -38,7 +38,8 @@
     }
   };
 
-  // Read now, before launchpad.js marks the setup as seen: is this the first time this browser opens the app?
+  // Read now, before launchpad.js marks the setup as seen: is this the first
+  // time this browser opens the app?
   const firstRun = !lsGet('dejavu1.setup-seen');
 
   let on = false,
@@ -82,12 +83,14 @@
       .split('?')[0]
       .slice(0, 48);
 
-  /* ---- is it on? ------------------------------------------------------------------------------ */
+  // is it on?
 
   function wanted() {
     if (inDemo() || (typeof serverMissing === 'function' && serverMissing())) return false;
-    if (!ready) return false; // the server check has not finished: the demo has not been ruled out yet
-    // The module list says whether the server has Tester mode on for this run; until it has arrived, nothing starts.
+    // the server check has not finished: the demo has not been ruled out yet
+    if (!ready) return false;
+    // The module list says whether the server has Tester mode on for this run;
+    // until it has arrived, nothing starts.
     return typeof modGate !== 'undefined' && modGate.at > 0 && !modGate.off.has('tester');
   }
 
@@ -123,7 +126,8 @@
     watchLongTasks();
     watchOnboarding();
     clearTimeout(firstSample);
-    firstSample = setTimeout(sample, 6000); // a first smoothness sample soon after recording starts, then every 20 s
+    // a first smoothness sample soon after recording starts, then every 20 s
+    firstSample = setTimeout(sample, 6000);
     clearInterval(flushTimer);
     flushTimer = setInterval(() => {
       aggFlush(false);
@@ -135,7 +139,8 @@
   }
 
   function stop() {
-    // Turning it off stops the recording at once: what is waiting here is thrown away, not sent.
+    // Turning it off stops the recording at once, and what is waiting here is
+    // thrown away.
     on = false;
     queue = [];
     agg.clear();
@@ -212,11 +217,13 @@
     };
   }
 
-  /* ---- hiding what is private ------------------------------------------------------------------ */
+  // hiding what is private
 
-  // Addresses, keys, Wi-Fi names, serial numbers, folders with a user name and file names are replaced here, before an
-  // event is queued, and the server hides the same things again before it writes. The patterns are built from strings
-  // inside try/catch: a browser without lookbehind skips those and the server still masks them.
+  // Addresses, keys, Wi-Fi names, serial numbers, folders with a user name and
+  // file names are replaced here before an event is queued, and again on the
+  // server. The patterns are built from strings inside try/catch, because a
+  // browser without lookbehind would fail on them; there the server's masking
+  // has to do.
   const OCT = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
   const HIDE = [
     [
@@ -293,7 +300,7 @@
     return event;
   }
 
-  /* ---- sending -------------------------------------------------------------------------------- */
+  // sending
 
   function push(event) {
     if (!on) return;
@@ -332,13 +339,12 @@
         refreshCard(true);
       } // the server has Tester mode off for this run
     } catch (_) {
-      queue.unshift(...batch.slice(0, 200)); // the server is busy or restarting: try again next time
+      // the server is busy or restarting: try again next time
+      queue.unshift(...batch.slice(0, 200));
     } finally {
       sending = false;
     }
   }
-
-  /* ---- screens -------------------------------------------------------------------------------- */
 
   function screenNow() {
     const first = location.hash.replace(/^#\/?/, '').split('/')[0].split('?')[0];
@@ -368,7 +374,8 @@
     screenName = next;
     screenSince = now;
 
-    // How they got here: the control pressed in the last moment, else the address (a link, the back button, a shortcut).
+    // How they got here: the control pressed in the last moment, else the
+    // address (a link, the back button, a shortcut).
     screenVia = lastClick && now - lastClick.t0 < 1500 ? lastClick.ctl : 'address';
     lastActionAt = now;
     remember('open ' + next);
@@ -379,13 +386,14 @@
     if (actions.length > 10) actions.shift();
   }
 
-  /* ---- presses ---------------------------------------------------------------------------------- */
+  // presses
 
   const INTERACTIVE =
     'button, a[href], summary, select, input[type=checkbox], input[type=radio], input[type=range], input[type=file], ' +
     'input[type=color], [role=button], [role=tab], [role=switch], [role=menuitem], [role=option], [data-tab], .btn, .navtab';
 
-  // Action words: what a control does, never a name someone typed (no data-file, data-id, data-printer...).
+  // What a control does. Attributes that can hold a typed name (data-file,
+  // data-id, data-printer...) aren't used.
   const ACTION_ATTRS = [
     'data-tab',
     'data-act',
@@ -471,8 +479,9 @@
     return name.slice(0, 90);
   }
 
-  /* One press: how it was made (mouse, touch, pen or the keyboard), which button, which keys were held, whether it was the
-   * second of a double press, where on the screen it landed, and how long since the last thing they did. */
+  // One press: mouse, touch, pen or keyboard, which button, which keys were
+  // held, whether it was the second of a double press, where on the screen it
+  // landed, and how long since the last one.
   function press(e, button) {
     if (!on || !e.isTrusted) return;
     const target = e.target && e.target.closest ? e.target.closest(INTERACTIVE) : null;
@@ -525,7 +534,8 @@
     remember('click ' + rec.ctl);
     markOnboardingPress(target);
 
-    // The next paint: a task queued from inside the animation frame runs after the browser has drawn it.
+    // The next paint: a task queued from inside the animation frame runs after
+    // the browser has drawn it.
     requestAnimationFrame(() =>
       setTimeout(() => {
         rec.paint = Math.round(performance.now() - t0);
@@ -568,7 +578,8 @@
     push(event);
   }
 
-  /* What a press changed: a switch, a slider, a choice in a list, a file picked. Never the words typed into a field. */
+  // What a press changed: a switch, a slider, a choice in a list, a file
+  // picked. Not the text typed into a field.
   const TYPED =
     'textarea, input[type=text], input[type=search], input[type=password], input[type=email], input[type=url], input[type=tel], input[type=number], input:not([type])';
 
@@ -603,7 +614,8 @@
     push(event);
   }
 
-  /* Keyboard shortcuts and chords, not typing: Escape, a lone letter or / when no field has focus, and Ctrl, Alt or Cmd chords. */
+  // Shortcuts, not typing: Escape, a lone letter or / when no field has focus,
+  // and Ctrl, Alt or Cmd chords.
   function onKey(e) {
     if (
       !on ||
@@ -653,7 +665,7 @@
     push({ k: 'key', combo, screen: screenNow() });
   }
 
-  /* ---- requests --------------------------------------------------------------------------------- */
+  // requests
 
   function routeOf(url) {
     let path = String(url || '')
@@ -767,9 +779,10 @@
     );
   };
 
-  /* ---- errors, toasts and slow spots -------------------------------------------------------------- */
+  // errors, toasts and slow spots
 
-  // The lines of an error's call stack as "function file.js:line:column": names from the app's own code, never an address.
+  // The lines of an error's call stack as "function file.js:line:column",
+  // without addresses.
   function frames(stack) {
     return String(stack || '')
       .split('\n')
@@ -811,7 +824,8 @@
       online: navigator.onLine === false ? false : undefined,
       age: Math.round(performance.now() / 1000)
     });
-    // A lost server is recorded (the report groups it) but is not something to tell the tester about: the page reconnects by itself.
+    // A lost server is recorded for the report, but the tester isn't told: the
+    // page reconnects by itself.
   }
 
   window.addEventListener(
@@ -819,8 +833,9 @@
     e => {
       if (e.target && e.target !== window) {
         const src = e.target.src || e.target.href || '';
-        // The camera picture tries the saved address, then the live stream, then still pictures, and says which is showing (printer-page.js):
-        // an image that does not load from either stream route is that fallback working, not a fault to report.
+        // The camera tries the saved address, then the live stream, then still
+        // pictures (printer-page.js). An image that doesn't load from either
+        // stream route is that fallback working.
         if (e.target.tagName === 'IMG' && /\/api\/camera\/(live|stream)\b/.test(src)) return;
         if (
           /^(SCRIPT|LINK|IMG|VIDEO|AUDIO|SOURCE)$/.test(e.target.tagName) &&
@@ -845,8 +860,8 @@
   );
   window.addEventListener('unhandledrejection', e => {
     const r = e.reason;
-    // The page's own "the server went away" (ServerLost, a lost network): app-demo.js handles it quietly and the
-    // lost requests are recorded as such, so it is not a script error.
+    // ServerLost or a lost network: app-demo.js handles it, and the lost
+    // requests are recorded, so it isn't a script error.
     if (r && r.quiet === true) return;
     pushError(
       'promise',
@@ -889,7 +904,7 @@
         pushError('console', text);
       }
     } catch (_) {
-      /* recording never changes what the app does */
+      // recording must not change what the app does
     }
 
     return nativeConsoleError.apply(this, arguments);
@@ -913,9 +928,7 @@
             if (sent) push({ k: 'printer', ev: 'sent', what: sent[1].slice(0, 60), ms: +sent[2] });
           }
         }
-      } catch (_) {
-        /* recording never changes what the app does */
-      }
+      } catch (_) {}
 
       return toastNow.apply(this, arguments);
     };
@@ -957,7 +970,7 @@
     }
   }
 
-  /* ---- how fast it opens, how much memory it holds ------------------------------------------------- */
+  // how fast it opens, how much memory it holds
 
   function bootPerf() {
     if (!on || bootSent) return;
@@ -1030,7 +1043,7 @@
     longSince = longCount;
   }
 
-  /* ---- the connection ----------------------------------------------------------------------------- */
+  // the connection
 
   window.addEventListener('offline', () => {
     offlineAt = Date.now();
@@ -1043,7 +1056,8 @@
   const NativeSocket = window.WebSocket;
 
   if (typeof NativeSocket === 'function') {
-    // The live link to the server (readings, camera status). A subclass, so everything else about it stays as it was.
+    // The live link to the server (readings, camera status). A subclass, so
+    // everything else about it stays as it was.
     window.WebSocket = class extends NativeSocket {
       constructor(...args) {
         super(...args);
@@ -1055,14 +1069,12 @@
             if (++wsClosed.n <= 60)
               push({ k: 'net', ev: 'ws_close', code: ev.code, clean: false, screen: screenNow() });
           });
-        } catch (_) {
-          /* recording never changes what the app does */
-        }
+        } catch (_) {}
       }
     };
   }
 
-  /* ---- smoothness ---------------------------------------------------------------------------------- */
+  // smoothness
 
   window.addEventListener('dv-state', e => {
     const st = e.detail;
@@ -1122,7 +1134,7 @@
 
   setInterval(sample, SAMPLE_EVERY);
 
-  /* ---- the session ------------------------------------------------------------------------------------ */
+  // the session
 
   function visibleMs() {
     return Math.round(visTotal + (visSince ? performance.now() - visSince : 0));
@@ -1182,10 +1194,9 @@
 
   sizeClass = window.innerWidth <= 720 ? 'phone' : window.innerWidth <= 1100 ? 'tablet' : 'desk';
 
-  /* ---- the setup and the tour ------------------------------------------------------------------------ */
-
-  // launchpad.js (setup) and guide.js (the tour) are watched from outside: the dialog opening, the step line changing, the
-  // tour's class on <html>. Nothing in them is changed. Each step is reported when it is left, with how long it stayed.
+  // launchpad.js (setup) and guide.js (the tour) are watched from outside: the
+  // dialog opening, the step line changing, the tour's class on <html>. Each
+  // step is reported when it is left, with how long it stayed.
   const wz = {
     open: false,
     step: 0,
@@ -1407,14 +1418,15 @@
     tourTick();
   }
 
-  /* ---- the Settings card ------------------------------------------------------------------------------- */
+  // the Settings card
 
   const $t = id => document.getElementById(id);
   let sure = 0,
     statusAt = 0,
     lastInfo = null;
 
-  // The online demo's made-up figures. They match the sample report page (tools/tester-sample-report.py; a test keeps them in step).
+  // The online demo's made-up figures. They match the sample report page
+  // (tools/tester-sample-report.py; a test keeps them in step).
   const SAMPLE = { days: 6, actions: 459, errors: 2, slow: 26, since: 'sample', last: 'sample' };
 
   const when = iso => (iso ? iso.replace('T', ' ').slice(0, 16) : '');
@@ -1457,7 +1469,8 @@
   async function refreshCard(force) {
     const card = $t('tester-card');
     const demo = inDemo();
-    if (!card || (!demo && !card.offsetParent && !force)) return; // the card is not on screen: nothing to draw
+    // the card is not on screen: nothing to draw
+    if (!card || (!demo && !card.offsetParent && !force)) return;
     card.classList.toggle('is-demo', demo);
     const note = $t('tester-demo-note');
     if (note) note.hidden = !demo;
@@ -1502,7 +1515,8 @@
     if (!dialog || !host) return;
     const dark = document.documentElement.dataset.theme === 'dark';
 
-    // The frame exists only while the report is open: a sandboxed frame has no scripts and no access to this page.
+    // The frame exists only while the report is open: a sandboxed frame has no
+    // scripts and no access to this page.
     const frame = document.createElement('iframe');
 
     frame.id = 'tester-frame';
@@ -1522,7 +1536,8 @@
     push({ k: 'study', ev: 'report_viewed' });
   }
 
-  /* Build the zip on the server and hand it to the browser as a download. Resolves { ok, name, size, error }. */
+  // Build the zip on the server and hand it to the browser as a download.
+  // Resolves { ok, name, size, error }.
   async function downloadReport() {
     try {
       const res = await nativeFetch('/api/tester/report.zip');
@@ -1634,8 +1649,9 @@
     true
   );
 
-  // The app calls syncModuleBodies() right after it learns whether a module is on: when the list is read at
-  // start-up and every 20 s. Following it makes the recorder follow the server's answer (it stops if Tester mode is off for this run).
+  // The app calls syncModuleBodies() right after it learns whether a module is
+  // on, at start-up and every 20 s, so the recorder follows the server's
+  // answer from there.
   const syncBodies = window.syncModuleBodies;
 
   if (typeof syncBodies === 'function') {
@@ -1653,7 +1669,8 @@
     if (!document.hidden) refreshCard();
   }, 10000);
 
-  // Start once the app knows whether a server is here (the online demo has none and is never recorded).
+  // Start once the app knows whether there is a server; the online demo has
+  // none.
   const gate = typeof serverReady === 'function' ? serverReady() : Promise.resolve(true);
 
   Promise.resolve(gate).then(

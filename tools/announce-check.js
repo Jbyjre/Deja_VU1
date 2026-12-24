@@ -1,15 +1,12 @@
 #!/usr/bin/env node
-/*
- * In a real browser: "What the printer said lately" showing what a printer announces.
- *
- * The page asks /api/printer/problems for the printer's messages; this check answers that one route itself (a printer's list with an update waiting,
- * a throttled processor, an announcement with a link, a power device, an update's progress and a problem), opens the Maintenance screen on demo
- * data and reads the list. It checks the words and kinds, that a link opens only when it is https and carries rel="noopener noreferrer", that a
- * hostile line is shown as text and never as markup, that nothing runs outside the card on a phone, and that a `printer_notice` event from the live
- * feed shows as a message and refreshes the list. Light, dark and a phone. It never contacts a printer.
- *
- *   node tools/announce-check.js [--shots <folder>]
- */
+// "What the printer said lately" in a real browser, on demo data. This check
+// answers /api/printer/problems itself, with an update, a throttled processor,
+// a link, a hostile line and more. A link opens only if it is https (with
+// rel="noopener noreferrer"), a hostile line shows as text, and a
+// `printer_notice` event from the live feed shows as a message and refreshes
+// the list.
+//
+//     node tools/announce-check.js [--shots <folder>]
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

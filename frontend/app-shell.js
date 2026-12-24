@@ -1,16 +1,13 @@
-/* Deja Vu1 dashboard, part 3 of 7: saved settings, first-visit hints, which printer the dashboard shows,
- * announcements, honest commands, temperature units, the browser tab title, accent colour, connection state, the
- * browser-only preview, tabs, sections and the status ribbon.
- * Loaded right after app-demo.js (index.html keeps the order). The parts share one global scope: names from
- * earlier parts are used here as is, and code that runs at load only calls what is already defined above.
- */
-/* localStorage can throw (private browsing in some browsers, or site data
- * blocked). Remembered choices are a convenience, so a failure here must
- * never stop the dashboard loading. */
-/* This browser's memory. A browser that blocks saved site data (strict privacy settings, some private windows) makes
- * localStorage throw, so a value then goes to the tab's own memory (sessionStorage), and failing that to the page, so
- * the setup screen and the chosen screen at least hold until the tab closes or reloads. set() says whether the value
- * will outlive the tab. */
+// Saved settings, first-visit hints, which printer the dashboard shows,
+// announcements, sending commands, temperature units, the browser tab title,
+// accent colour, connection state, the preview without a server, tabs and
+// sections. Loaded after app-demo.js and shares its global names.
+// localStorage can throw (private browsing in some browsers, or site data
+// blocked), and that must not stop the dashboard loading.
+// What this browser remembers. If localStorage throws, a value goes to the
+// tab's sessionStorage, and failing that to the page, so the setup and the
+// chosen screen hold until the tab closes or reloads. set() returns whether
+// the value will outlive the tab.
 const store = (() => {
   const page = new Map();
   const tries = [() => localStorage, () => sessionStorage];
@@ -55,9 +52,10 @@ const store = (() => {
   };
 })();
 
-/* Familiar: once someone has opened the app a few times and used a few screens, the beginner help
- * steps aside: the "Show me this screen" buttons and each screen's intro line. They come back with
- * Preferences → "Show beginner tips again" (or Ctrl+K, "tips"). Remembered in this browser only. */
+// Once someone has opened the app a few times and used a few screens, the
+// "Show me this screen" buttons and each screen's intro line go away.
+// Preferences → "Show beginner tips again" (or Ctrl+K, "tips") brings them
+// back. Remembered in this browser.
 window.Familiar = (() => {
   const OPENS = 'dejavu1.opens',
     USED = 'dejavu1.used',
@@ -137,16 +135,15 @@ window.Familiar = (() => {
 const STORE_KEY = 'dejavu1.demo';
 let demoOn = store.get(STORE_KEY) === '1';
 
-/* A real printer (added by address) with its connection open. Live figures
- * come from either source: demo data, or a connected printer. */
+// A real printer with its connection open. Live figures come from there or
+// from demo data.
 let realOn = false;
 
 function liveData() {
   return demoOn || realOn;
 }
 
-/* Which printer the whole dashboard is looking at. Every request carries
- * ?printer=<id>, and the server answers every module for that printer. */
+// Which printer the whole dashboard looks at. Every request has ?printer=<id>.
 const PRINTER_KEY = 'dejavu1.printer';
 let currentPrinter = store.get(PRINTER_KEY) || '';
 
@@ -157,13 +154,12 @@ function api(path) {
   return params.length ? path + (path.includes('?') ? '&' : '?') + params.join('&') : path;
 }
 
-/* ---- announcements --------------------------------------------------------
- * One polite live region for toasts, so screen-reader users hear the same
- * "Paused - confirmed" or "Pause failed" a sighted user sees. */
+// One polite live region for toasts, so screen-reader users hear "Paused -
+// confirmed" or "Pause failed" too.
 
-/* Copy text for a bug report. navigator.clipboard only exists on https://
- * and localhost, and a phone on the LAN reaches this over plain http, so
- * fall back to the old select-and-copy - and say so if both are refused. */
+// Copy text for a bug report. navigator.clipboard only exists on https:// and
+// localhost, and a phone on the LAN gets this over plain http, so fall back to
+// select-and-copy.
 async function copyText(text) {
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -212,14 +208,9 @@ function toast(message, kind = 'info', ms = 4200, options) {
   }, ms);
 }
 
-/* ---- honest commands --------------------------------------------------------
- * Every control action follows the same three steps, and never skips one:
- *   1. the button says what is being sent, straight away ("Pausing…")
- *   2. the server sends the command, then re-reads the printer
- *   3. the button shows what the printer now actually reports - or the
- *      failure, in words, if the printer refused or the request failed.
- * The UI never flips to "Paused" because the button was pressed; only
- * because the printer said so. */
+// Sending a command: the button says so at once ("Pausing…"), the server sends
+// it and reads the printer again, and the button shows what the printer now
+// reports, or why it failed. It doesn't say "Paused" before the printer does.
 
 async function runCommand(button, path, body, labels) {
   const original = button ? button.textContent : '';
@@ -277,8 +268,8 @@ async function runCommand(button, path, body, labels) {
     setTimeout(() => delete button.dataset.phase, 1600);
   }
 
-  // "Confirmed by the printer" only when the printer's own state was read
-  // back and checked - saving a rule or a queue entry is not a printer act.
+  // "Confirmed by the printer" only when the printer's state was read back.
+  // Saving a rule or a queue entry isn't a printer act.
   if (confirmed && labels.expect && state)
     toast(`${labels.done}: confirmed by the printer in ${ms} ms`, 'ok');
   else if (confirmed) toast(`${labels.done} (${ms} ms)`, 'ok');
@@ -292,10 +283,9 @@ async function runCommand(button, path, body, labels) {
   return { ok: true, result, confirmed };
 }
 
-/* One part of the screen that can't draw must never blank the others: the
- * live update draws the ribbon, the cards, the twin and the controls in turn,
- * and an error in one used to skip every part after it. The failure is said
- * once per part, in words a person can pass on, and logged in full. */
+// The live update draws the cards, the twin and the controls in turn, and an
+// error in one used to skip every part after it. Each failure is reported once
+// per part and logged in full.
 const drawFailed = new Set();
 
 function drawSafely(part, fn) {
@@ -317,8 +307,9 @@ function drawSafely(part, fn) {
   }
 }
 
-// A reply that only carries an error (a server fault, a refusal, a body that would not parse) is not data: a loader that
-// took it for data read a list it did not have ("reading 'filter'" in a tester's record).
+// A reply with only an error (a server fault, a refusal, a body that didn't
+// parse) isn't data. A loader that took it for data read a list it didn't have
+// ("reading 'filter'" in a tester's record).
 const ERROR_ONLY_KEYS = new Set([
   'error',
   'module_disabled',
@@ -339,8 +330,8 @@ function isModuleDisabled(payload) {
   return Boolean(payload && payload.module_disabled);
 }
 
-/* Every switched-off panel, old or new, reads the same way: which module,
- * where its switch lives, and the switch itself. */
+// Every switched-off panel reads the same way: which module, where its switch
+// is, and the switch itself.
 function moduleDisabledEmpty(name) {
   const id = modGate.idOf[name];
   return `
@@ -381,12 +372,11 @@ function stagger(nodes, step = 45) {
   });
 }
 
-/* Panels on the five-second refresh used to rebuild their rows every time,
- * so each row replayed its entrance animation and the panel visibly
- * flickered. paint() leaves an unchanged panel alone, and once a panel has
- * shown its rows it marks itself settled, which turns the entrance
- * animation off for later updates (style.css, .is-settled). Returns true
- * when it painted for the first time, so callers stagger only then. */
+// Panels on the five-second refresh used to rebuild their rows every time,
+// which replayed each row's entrance animation and made the panel flicker.
+// paint() leaves an unchanged panel alone, and marks one that has shown its
+// rows as settled, which turns that animation off (style.css, .is-settled).
+// Returns true on the first paint, so callers stagger only then.
 const painted = new WeakMap();
 
 function paint(host, html) {
@@ -399,7 +389,8 @@ function paint(host, html) {
 }
 
 const EMPTY = (title, sub) => {
-  // Every "No printer connected" card names an added printer that isn't answering instead.
+  // Every "No printer connected" card names an added printer that isn't
+  // answering instead.
   const away = title === 'No printer connected' && unreachablePrinter();
   if (away) [title, sub] = unreachableWords(away);
   return `
@@ -410,9 +401,8 @@ const EMPTY = (title, sub) => {
   </div>`;
 };
 
-/* ---- temperature units --------------------------------------------------
- * A real user-facing preference: stored per-viewer, used everywhere a
- * temperature is displayed. */
+// temperature units. A real user-facing preference: stored per-viewer, used
+// everywhere a temperature is displayed.
 
 const UNIT_KEY = 'dejavu1.units';
 let tempUnit = store.get(UNIT_KEY) === 'F' ? 'F' : 'C';
@@ -423,10 +413,9 @@ function formatTemp(celsius) {
   return `${value.toFixed(0)}°${tempUnit}`;
 }
 
-/* When a print should finish, as a time on the clock rather than a duration:
- * "4:12 PM", "tomorrow 1:05 AM", or "Sat 9:40 AM" further out. Empty when
- * there is no estimate. The estimate is the one used everywhere else here
- * (elapsed time scaled by progress), so it is only as good as that. */
+// When a print should finish, on the clock: "4:12 PM", "tomorrow 1:05 AM", or
+// "Sat 9:40 AM" further out. Empty without an estimate. It is as good as the
+// time left it is made from.
 function doneAt(hoursLeft) {
   if (hoursLeft == null || !isFinite(hoursLeft) || hoursLeft < 0) return '';
   const at = new Date(Date.now() + hoursLeft * 3600e3);
@@ -438,9 +427,10 @@ function doneAt(hoursLeft) {
   return `${at.toLocaleDateString([], { weekday: 'short' })} ${clock}`;
 }
 
-/* Time left from a printer state: the server's one estimate (backend/print_eta.py: the file's own estimate, how this print is running
- * against it, and a truer share than bytes where the file or the printer gives one), the same one the fleet rows, the rules and the
- * phone use. Without it (the static online demo's recording) it falls back to elapsed time scaled by progress. Null when there isn't one. */
+// Time left, from the server's estimate (backend/print_eta.py), which the
+// fleet rows, the rules and the phone use too. Without one (the online demo's
+// recording) it is elapsed time scaled by progress. Null when there is
+// neither.
 function hoursLeft(state) {
   const eta = state && state.eta;
   if (state && state.state === 'printing' && eta && eta.remaining_hours != null)
@@ -452,17 +442,16 @@ function hoursLeft(state) {
     : null;
 }
 
-/* One short line saying where the estimate comes from, for beside a time ("" when there is none). */
+// One short line saying where the estimate comes from, for beside a time (""
+// when there is none).
 function etaWords(state) {
   const eta = state && state.eta;
   return eta && eta.words ? eta.words : '';
 }
 
-/* ---- the browser tab mirrors the print -------------------------------------
- * With the dashboard in a background tab, its title and icon still say how
- * the print is going: "46% · Lenny", "Paused · …", "Finished · …".
- * The icon draws the same progress ring. Both change only when what they
- * show changes, not on every live update. */
+// With the dashboard in a background tab, its title and icon show the print:
+// "46% · Lenny", "Paused · …", "Finished · …", and the same progress ring.
+// Both change only when what they show changes.
 const BASE_TITLE = document.title;
 const tabMirror = { title: null, icon: null };
 
@@ -483,7 +472,7 @@ function mirrorInTab(data) {
     tabMirror.title = title;
   }
 
-  // Redrawn per whole percent, not per live update.
+  // redrawn per whole percent
   const key = `${s}|${pct}|${document.documentElement.style.getPropertyValue('--accent')}|${document.documentElement.dataset.states || ''}`;
   if (key === tabMirror.icon) return;
   tabMirror.icon = key;
@@ -507,19 +496,19 @@ function mirrorInTab(data) {
   if (link) link.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-/* A status colour from the stylesheet (--ok, --warn, --bad), so the tab icon, the fleet rings and the print check follow
- * Settings › Appearance › Status colours. fallback is used before the stylesheet has loaded. */
+// A status colour from the stylesheet (--ok, --warn, --bad), so the tab icon,
+// the fleet rings and the print check follow Settings › Appearance › Status
+// colours. `fallback` is for before the stylesheet has loaded.
 function stateColour(name, fallback) {
   const v = getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
   return v || fallback;
 }
 
-/* ---- accent colour -------------------------------------------------------
- * A real user-facing preference: swaps the CSS custom properties every
- * accent-coloured element already reads from. */
+// The accent colour swaps the CSS custom properties every accent-coloured
+// element reads.
 
-// Blue is the default. Each accent carries its own text-on-fill colour
-// ("on") and text colour, measured for WCAG AA against it.
+// Blue is the default. Each accent has its own text-on-fill colour ("on") and
+// text colour, measured for WCAG AA.
 const ACCENTS = [
   // darkText: the accent as text on the dark theme's panels (#18212d), 7:1 or better.
   {
@@ -560,18 +549,19 @@ const ACCENTS = [
   }
 ];
 
-// Only a colour you picked is remembered. (The old key was written on every
-// load, so every browser had "orange" stored whether or not it was chosen;
-// a deliberate red or green there is still honoured.)
+// Only a colour you picked is remembered. The old key was written on every
+// load, so every browser had "orange" stored; a red or green there was a
+// choice and still counts.
 const ACCENT_KEY = 'dejavu1.accent-choice';
 const OLD_ACCENT_KEY = 'dejavu1.accent';
 
-/* ---- the spool accent ------------------------------------------------------
- * "Spool" takes the accent from the filament on the selected printer's toolhead. The spool's colour is moved into OKLCH and its
- * lightness and strength are clamped, so buttons stay readable whatever is loaded: the fill sits between 56 and 70 per cent
- * lightness, the text on it is white or near black (whichever reads better), and the accent as text is darkened for light
- * panels and lightened for dark ones until it meets 4.5:1 and 7:1. A white, black or grey spool (too little colour to tint
- * with) keeps Sky Blue, and so does a printer with no head on the toolhead and no spool seen yet in this browser. */
+// "Spool" takes the accent from the filament on the selected printer's
+// toolhead. The colour goes into OKLCH with its lightness and strength
+// clamped, so buttons stay readable: the fill between 56 and 70 per cent
+// lightness with white or near-black text, and the accent as text darkened for
+// light panels and lightened for dark ones until it meets 4.5:1 and 7:1. A
+// white, black or grey spool has too little colour and keeps Sky Blue, as does
+// a printer with no spool seen yet in this browser.
 const SPOOL_KEY = 'dejavu1.accent-spool-last';
 const spoolAccent = { hex: null, head: null };
 
@@ -596,7 +586,8 @@ function hexToOklch(hex) {
   return { l: L, c: Math.hypot(A, B), h: Math.atan2(B, A) };
 }
 
-/* OKLCH back to #rrggbb; out-of-range colours lose strength (chroma) until they fit, so the hue stays the spool's. */
+// OKLCH back to #rrggbb; out-of-range colours lose strength (chroma) until
+// they fit, so the hue stays the spool's.
 function oklchToHex(L, C, h) {
   for (let c = C; c >= 0; c -= 0.005) {
     const A = c * Math.cos(h),
@@ -637,7 +628,8 @@ function contrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
-/* The accent set for a spool colour, or null when the spool has too little colour to tint with. */
+// The accent set for a spool colour, or null when the spool has too little
+// colour to tint with.
 function accentFromSpool(hex) {
   const o = hexToOklch(hex);
   if (!o || o.c < 0.04) return null;
@@ -658,7 +650,8 @@ function accentFromSpool(hex) {
   if (!fill || !light || !text || !darkText) return null;
   const on = contrast(fill, '#ffffff') >= contrast(fill, '#0b0f14') ? '#ffffff' : '#0b0f14';
 
-  // The words on a button need 4.5:1: move the fill away from the text colour until they have it.
+  // The words on a button need 4.5:1: move the fill away from the text colour
+  // until they have it.
   for (let i = 0; i < 20 && contrast(fill, on) < 4.5; i++) {
     fillL += on === '#ffffff' ? -0.01 : 0.01;
     fill = oklchToHex(fillL, Math.min(o.c, 0.17), o.h) || fill;
@@ -668,7 +661,8 @@ function accentFromSpool(hex) {
   return { id: 'spool', label: 'The spool on the toolhead', hex: fill, light, on, text, darkText };
 }
 
-/* Called with every live state: remembers the colour on the toolhead and re-tints when it changed. */
+// Called with every live state: remembers the colour on the toolhead and
+// re-tints when it changed.
 function followSpool(state) {
   const head =
     state && state.active_toolhead && state.toolheads
@@ -681,7 +675,8 @@ function followSpool(state) {
   if (!hex || (hex === spoolAccent.hex && state.active_toolhead === spoolAccent.head)) return;
   spoolAccent.hex = hex;
   spoolAccent.head = state.active_toolhead;
-  if (!demoOn && !state.demo) store.set(SPOOL_KEY, hex); // demo colours are not kept for a real printer's visit
+  // demo colours are not kept for a real printer's visit
+  if (!demoOn && !state.demo) store.set(SPOOL_KEY, hex);
   if (
     document.documentElement.dataset.accent === 'spool' ||
     document.documentElement.dataset.accentChoice === 'spool'
@@ -776,7 +771,8 @@ function initPreferences() {
 
   showTheme();
 
-  // Glass (the default) / Workbench / Control room (theme-boot.js applies it before the page is drawn).
+  // Glass (the default) / Workbench / Control room (theme-boot.js applies it
+  // before the page is drawn).
   const showLook = () => {
     const look = window.DVTheme ? DVTheme.look() : 'glass';
     document
@@ -808,7 +804,8 @@ function initPreferences() {
   window.addEventListener('dv-density', showDensity);
   showDensity();
 
-  // Status colours and the Glass room's colour (theme-boot.js applies both before the page is drawn).
+  // Status colours and the Glass room's colour (theme-boot.js applies both
+  // before the page is drawn).
   [
     ['states', 'statesChoice', 'dv-states', 'setStates'],
     ['room', 'roomChoice', 'dv-room', 'setRoom']
@@ -849,7 +846,7 @@ function initPreferences() {
   setUnits(tempUnit);
 }
 
-/* ---- connection state ---------------------------------------------------*/
+// connection state
 
 async function loadConnection() {
   const data = await getJSON('/api/connection');
@@ -860,11 +857,11 @@ async function loadConnection() {
 
   realOn = !!data.connected || (data.printers || []).some(p => p.connected);
 
-  // With a real printer, demo data is a Settings choice (Advanced), not a switch on the screen.
+  // with a real printer, demo data is a switch in Settings, Advanced
   document.body.classList.toggle('has-printer', realOn);
 
-  // A printer connecting (or dropping) while the page is open: open or
-  // close the live connection to match, without waiting for a reload.
+  // A printer that connects or drops while the page is open: open or close the
+  // live connection to match.
   if (wasReal !== realOn && window.Workshop) setTimeout(() => Workshop.reconnect(), 0);
 
   pill.classList.toggle('is-live', !!data.connected);
@@ -884,19 +881,18 @@ async function loadConnection() {
       : 'No printer connected. Nothing is contacted.';
   }
 
-  // Demo data stays labelled: the chip says Simulated, the switch beside it is on, and this is the whole sentence.
+  // Demo data stays labelled: the chip says Simulated, the switch beside it is
+  // on, and this is the whole sentence.
   pill.title =
     demoOn && !data.connected
       ? 'Demo data: no printer is connected, so every figure is simulated.'
       : '';
 }
 
-/* ---- no server: a browser-only preview ----------------------------------
- * One banner says what's missing and what still works. Every card that
- * needs the server keeps its heading (so you can see what the dashboard
- * does) and says so in one line, instead of an empty box or an offer of
- * demo data that can't run. Demo data is switched off, not hidden: the
- * simulated printers live on the server too. */
+// Without a server: a banner says what is missing and what still works, and
+// every card that needs the server keeps its heading and says so in one line.
+// The demo data switch is off, because the practice printers are on the server
+// too.
 const RUN_IT_URL = 'https://github.com/Jbyjre/Deja_VU1#install';
 const BROWSER_ONLY =
   '[data-browser-only], [data-module-off], #sb-off, #ap-off, #demo-tools-card, #file-detail';
@@ -916,12 +912,12 @@ function needsServerEmpty(what) {
   </div>`;
 }
 
-/* Printers added by address, from the dashboard's own list (/api/fleet/registry,
- * loaded by workshop.js): names and link words, never printer figures. */
+// Printers added by address (/api/fleet/registry, loaded by workshop.js):
+// names and connection state, no figures.
 let addedPrinters = [];
 
-/* The added printer this screen is waiting for, when none of them answers. With
- * demo data off, "No printer connected" would read as if it had been removed. */
+// The added printer this screen is waiting for when none of them answers. With
+// demo data off, "No printer connected" would read as if it had been removed.
 function unreachablePrinter() {
   if (demoOn || serverMissing() || !addedPrinters.length || addedPrinters.some(p => p.connected))
     return null;
@@ -942,7 +938,8 @@ function unreachableWords(p) {
     return [`Connecting to ${p.name}…`, 'This takes a few seconds once it is switched on.'];
   }
 
-  // When the two addresses show they are on different networks, that is the likely reason, so it is said first.
+  // When the two addresses show they are on different networks, that is the
+  // likely reason, so it is said first.
   const hint = p.network_hint && (p.network_hint.short || p.network_hint.words);
 
   return [
@@ -1021,12 +1018,12 @@ function initServerBanner() {
   });
 }
 
-/* ---- tabs -----------------------------------------------------------------*/
+// tabs
 
 const TAB_KEY = 'dejavu1.tab';
 
-/* One plain sentence per tab, behind the ? button (held in the toolbar edge's hidden holder, pagebar.js), so a first-time
-   visitor knows what each section is for before reading it. */
+// What each screen is for, behind the ? button (kept in the toolbar's hidden
+// holder, pagebar.js).
 const TAB_NAMES = {
   overview: 'Overview',
   fleet: 'Printers',
@@ -1069,13 +1066,11 @@ const TAB_INTROS = {
     "Put Deja Vu1's screen on the U1's own touch screen in four steps, and get Snapmaker's screen back whenever you like."
 };
 
-/* ---- sections: one part of a busy screen at a time -------------------------
-   Screens with many cards open on their first part, with a row of buttons
-   for the others and "Everything" for the old long page. Cards are sorted
-   by their title (or id), so a card another script adds later lands in its
-   part; a card no rule names joins the first part, so nothing is ever lost.
-   Anything that scrolls to a card in a hidden part (search, tours, "Slice…"
-   buttons) opens that part first. */
+// Screens with many cards open on their first part, with buttons for the
+// others and "Everything". Cards are sorted by title or id, so one that
+// another script adds later lands in its part, and one no rule names joins the
+// first. Whatever scrolls to a card in a hidden part (search, tours, "Slice…")
+// opens that part first.
 const SECTIONS = {
   control: [
     [
@@ -1128,8 +1123,9 @@ const SECTIONS = {
     ['upkeep', 'Maintenance', ['maintenance', '#error-codes', '#logbook', 'swapped a nozzle']],
     ['filament', 'Filament', ['#tab-filament']]
   ],
-  // Settings (Preferences is folded in): the groups of the SHELL plan. A card no rule names joins the first group.
-  // #fleet-add-card (find, test and add a printer) lives in All printers and settings.js lends it to this group while Settings is open.
+  // Settings' groups. A card no rule names joins the first. #fleet-add-card
+  // (find, test and add a printer) lives in All printers, and settings.js
+  // moves it here while Settings is open.
   modules: [
     [
       'connection',
@@ -1230,7 +1226,7 @@ window.Sections = (() => {
         )
       );
 
-    // The row of parts lives in the page bar (#pb-tabs), not inside the panel.
+    // the row of parts is in the page bar (#pb-tabs)
     const bar = $(SECTION_BAR_IDS[tab]);
 
     if (bar)
@@ -1249,7 +1245,7 @@ window.Sections = (() => {
     apply(tab);
     window.dispatchEvent(new CustomEvent('dv-section', { detail: { tab, key } }));
 
-    // Only the cards that just appeared fade in; the 5-second refresh never replays it.
+    // fade in the cards that just appeared, and not on the 5-second refresh
     unitsOf(panel)
       .filter(u => was.has(u) && !u.classList.contains('sec-off'))
       .forEach(u => {
@@ -1286,7 +1282,8 @@ window.Sections = (() => {
       if (!panel) continue;
       const saved = store.get(SECTION_KEY + tab);
 
-      // "Everything" is gone from the parts row, so a remembered "all" opens the first part.
+      // "Everything" is gone from the parts row, so a remembered "all" opens
+      // the first part.
       chosen[tab] = SECTIONS[tab].some(([k]) => k === saved) ? saved : SECTIONS[tab][0][0];
       const bar = document.createElement('nav');
 
@@ -1308,7 +1305,8 @@ window.Sections = (() => {
         b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       });
 
-      const home = $('pb-tabs'); // the slim bar at the top; the panel itself only if the page has none
+      // the slim bar at the top; the panel itself only if the page has none
+      const home = $('pb-tabs');
 
       if (home) home.append(bar);
       else {
@@ -1318,7 +1316,8 @@ window.Sections = (() => {
 
       apply(tab);
 
-      // Cards drawn later (telemetry, logbook, the farm desk…) are sorted as they arrive.
+      // Cards drawn later (telemetry, logbook, the farm desk…) are sorted as
+      // they arrive.
       let queued = 0;
 
       new MutationObserver(records => {
@@ -1335,7 +1334,8 @@ window.Sections = (() => {
       }).observe(panel, { childList: true, subtree: true });
     }
 
-    // Every way of jumping to a card (search, tours, links) goes through scrollIntoView.
+    // Every way of jumping to a card (search, tours, links) goes through
+    // scrollIntoView.
     const scrollTo = Element.prototype.scrollIntoView;
 
     Element.prototype.scrollIntoView = function (...args) {
@@ -1356,9 +1356,8 @@ function initTabs() {
   const tabs = document.querySelectorAll('.navtab[data-tab]');
   const panels = document.querySelectorAll('.tab-panel');
 
-  // Sections folded into another tab: their old names (a remembered tab,
-  // a "Slice…" button, another device's handoff) open the parent tab and
-  // scroll to the section.
+  // Old names of screens that became a section (a remembered tab, a "Slice…"
+  // button, another device's handoff) open the parent tab and scroll there.
   const FOLDED = {
     sandbox: 'fleet',
     autoprint: 'slicer',
@@ -1377,11 +1376,13 @@ function initTabs() {
     panels.forEach(p => {
       p.hidden = p.id !== `tab-${name}`;
     });
-    if (!window.DVDemoOnly) store.set(TAB_KEY, name); // the Slicer alone on the product page changes nothing in the whole demo
+    // the Slicer alone on the product page changes nothing in the whole demo
+    if (!window.DVDemoOnly) store.set(TAB_KEY, name);
     document.body.dataset.tab = name;
 
-    // The top of the page: the banner on Overview, the slim bar with this screen's parts elsewhere. The first call
-    // only repeats what theme-boot.js chose from the link; pagebar.js settles it once the sidebar has opened the screen.
+    // The top of the page: the banner on Overview, the slim bar with this
+    // screen's parts elsewhere. theme-boot.js already chose from the link;
+    // pagebar.js settles it once the sidebar has opened the screen.
     if (!initial) document.documentElement.dataset.page = name === 'overview' ? 'overview' : 'page';
     document.querySelectorAll('#pb-tabs > .sec-bar').forEach(b => {
       b.hidden = b.dataset.tab !== name;
@@ -1400,8 +1401,8 @@ function initTabs() {
     if (window.Workshop) Workshop.onTab(name);
     window.dispatchEvent(new CustomEvent('dv-tab', { detail: { tab: name } }));
 
-    // A folded section's old name opens its part; after a short wait (the
-    // cards above it fill in first) it scrolls there, so it doesn't slide away.
+    // Open the part, wait until the cards above have filled in, then scroll,
+    // or the section slides away.
     if (FOLDED[requested]) {
       Sections.reveal($(`tab-${requested}`)?.querySelector('h2') || $(`tab-${requested}`));
       setTimeout(() => $(`tab-${requested}`)?.scrollIntoView({ block: 'start' }), 350);
@@ -1416,10 +1417,11 @@ function initTabs() {
   // Preferences → Open on: a fixed screen, or the one used last.
   const opening = store.get('dejavu1.pref.start');
 
-  show(opening && opening !== 'last' ? opening : store.get(TAB_KEY) || 'control', true); // the Printer screen is where a first start lands
+  // the Printer screen is where a first start lands
+  show(opening && opening !== 'last' ? opening : store.get(TAB_KEY) || 'control', true);
 }
 
-/* ---- status ribbon (always visible) --------------------------------------*/
+// status ribbon (always visible)
 
 let lastPrinterState = null;
 
@@ -1427,9 +1429,8 @@ async function loadStatusRibbon() {
   renderStatusRibbon(await getJSON(api('/api/printer')));
 }
 
-/* The printer chip (held in the toolbar edge's hidden holder; the strip shows the same) carries the state the old strip under the
- * tabs did: a word, the progress and the finish time, so it's never out of
- * sight on any tab. */
+// The printer chip (kept in the toolbar's hidden holder; the strip shows the
+// same): the state, the progress and the finish time.
 function renderChipStatus(data) {
   const chip = $('printer-chip'),
     status = $('pc-status'),
@@ -1509,8 +1510,8 @@ function renderStatusRibbon(data) {
     bar.hidden = false;
     pct.hidden = false;
 
-    // Eases like the other progress visuals (Workshop.tween: each frame
-    // closes a fixed fraction of the gap), so switching printers glides.
+    // Eases like the other progress visuals (Workshop.tween: each frame closes
+    // a fixed fraction of the gap), so switching printers glides.
     const setFill = v => {
       fill.style.width = `${(v * 100).toFixed(2)}%`;
     };
@@ -1528,10 +1529,11 @@ function renderStatusRibbon(data) {
   drawSafely('The Control screen', () => renderControlTab(data));
 }
 
-/* ---- which floating parts are showing, for the stylesheets ---------------
- * body[data-shown~="quick"] and the like. The stylesheets once asked body:has(.quick-actions:not([hidden])) themselves, and the browser then
- * checked the whole page again whenever any reading changed: on a phone that took most of its time. So no rule asks :has() of html or
- * body (tests/test_dark_theme.py). The names change before the next picture is drawn. */
+// Which floating parts are showing, for stylesheet rules such as
+// body[data-shown~="quick"]. With body:has(.quick-actions:not([hidden])) the
+// browser checked the whole page again on every changed reading, which took
+// most of a phone's time, so no rule asks :has() of html or body
+// (tests/test_dark_theme.py). The names change before the next frame.
 (() => {
   const PARTS = {
     quick: '#quick-actions',
@@ -1559,6 +1561,7 @@ function renderStatusRibbon(data) {
     attributeFilter: ['hidden', 'class']
   });
 
-  window.addEventListener('resize', mark); // a narrow window moves the pill and turns a part's card into a sheet
+  // a narrow window moves the pill and turns a part's card into a sheet
+  window.addEventListener('resize', mark);
   mark();
 })();

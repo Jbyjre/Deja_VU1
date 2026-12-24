@@ -118,7 +118,8 @@ class TestColorCheckJob(unittest.TestCase):
         self.assertEqual(len(self.data["checks"]), len(expected))
 
     def test_the_simulated_sensor_objects_only_to_a_wrong_spool(self):
-        # The demo printers are loaded with what their files ask for, so nothing is wrong until someone swaps a spool.
+        # The demo printers are loaded with what their files ask for, so
+        # nothing is wrong until someone swaps a spool.
         self.assertEqual({c["verdict"] for c in self.data["checks"]}, {"match"})
         self.addCleanup(mock_moonraker.reset_all)
         with mock_moonraker.use_printer("u1-workshop"):

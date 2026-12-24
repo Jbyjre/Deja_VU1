@@ -226,7 +226,8 @@ _found_lock = threading.Lock()
 
 
 def _pick(paths):
-    """The program to use from those found: Snapmaker's own build first, since it carries the U1's profiles."""
+    """The program to use from those found: Snapmaker's own build first, since it
+    carries the U1's profiles."""
     usable = [p for p in paths if os.access(p, os.X_OK)]
     return next((p for p in usable if "snapmaker" in p.lower()), usable[0] if usable else "")
 
@@ -499,7 +500,8 @@ STOCK_COLOURS = ("#f2f2f2", "#1b1b1b", "#d6402f", "#2f6fd6")
 
 
 def _stock_heads():
-    """Four 0.4 mm heads for the stock presets, with the materials and colours the printer reports where it can."""
+    """Four 0.4 mm heads for the stock presets, with the materials and colours the
+    printer reports where it can."""
     state = {}
     try:
         state = mock_moonraker.get_printer_state() or {}
@@ -532,7 +534,8 @@ def _tail(data):
 
 
 def _settings_file_is_orca(schema):
-    """The file OrcaSlicer's `--export-settings` writes: a version, then every print option by name."""
+    """The file OrcaSlicer's `--export-settings` writes: a version, then every
+    print option by name."""
     return (isinstance(schema.get("version"), str) and bool(schema["version"].strip())
             and "layer_height" in schema and "nozzle_diameter" in schema)
 
@@ -578,7 +581,8 @@ def command_for(
     if datadir:
         cmd += ["--datadir", datadir]
     if custom_gcodes:
-        # The plate's changes by height (slicer_colours.custom_gcodes), the engine's own --load-custom-gcodes file.
+        # The plate's changes by height (slicer_colours.custom_gcodes), the
+        # engine's own --load-custom-gcodes file.
         cmd += ["--load-custom-gcodes", custom_gcodes]
     return cmd + ["--load-settings", f"{profile['machine']};{profile['process']}",
                   "--load-filaments", ";".join(profile["filaments"]),
@@ -596,7 +600,8 @@ def _free_name(stem, plate, plates):
 
 
 def _orca_number(code, result_json):
-    """Orca's own error number: from result.json (written on Linux only), else from how the program ended."""
+    """Orca's own error number: from result.json (written on Linux only), else
+    from how the program ended."""
     rc = result_json.get("return_code") if isinstance(result_json, dict) else None
     return rc if rc is not None else slice_diagnosis.orca_code(code)
 
@@ -670,7 +675,8 @@ def _app_facts():
 
 
 def _mode_facts(printer_id=None):
-    """How Deja Vu1 was running: always the local server (the hosted demo has no engine), and which printer."""
+    """How Deja Vu1 was running: always the local server (the hosted demo has no
+    engine), and which printer."""
     import watch_only
     pid = printer_id or mock_moonraker.selected_printer_id()
     return {"where": "local Deja Vu1 server", "launcher": os.environ.get("DEJAVU_LAUNCHER") == "1",
@@ -702,7 +708,8 @@ def _persist_locked():
     report that explains a failure. The caller holds _lock."""
     try:
         rows = [{"job": _jobs[j], "trace": _traces.get(j) or {}} for j in _order if j in _jobs]
-        # Round-trip through JSON text so anything odd in a trace becomes text instead of an error.
+        # Round-trip through JSON text so anything odd in a trace becomes text
+        # instead of an error.
         rows = json.loads(json.dumps(rows, default=str))
         storage.save_json(_RECEIPTS, {"version": 1, "saved_at": _now(), "jobs": rows})
     except (OSError, TypeError, ValueError):
@@ -710,7 +717,8 @@ def _persist_locked():
 
 
 def _mark_interrupted(job, trace):
-    """A slice that was waiting or running when the program stopped did not finish; say so instead of leaving it running."""
+    """A slice that was waiting or running when the program stopped did not
+    finish; say so instead of leaving it running."""
     was = "running" if job.get("status") == "running" else "waiting"
     stage = (trace or {}).get("stage")
     message = (
@@ -804,7 +812,8 @@ def jobs():
 
 
 def any_active():
-    """Is a slice waiting or running for any printer? (An update gives it a little time to finish.)"""
+    """Is a slice waiting or running for any printer? (An update gives it a little
+    time to finish.)"""
     with _lock:
         return any(job.get('status') in ('waiting', 'running') for job in _jobs.values())
 

@@ -1,9 +1,10 @@
-/* bench-check.js: drives the colour bench test page (frontend/bench.html) in Chromium against the real server, with the real
- * sensor program running as a stand-in Pico (tools/colour_pico_sim.py) down a fake USB port. Not run on a real sensor.
- *
- *   node tools/bench-check.js                 # every check
- *   node tools/bench-check.js --shots <dir>   # and pictures at 1366 and 390 px, light and dark
- *   node tools/bench-check.js --probe         # exit 0 when Chromium can start (used by the test) */
+// The colour bench test page (frontend/bench.html) in Chromium against the
+// real server, with the real sensor program running as a stand-in Pico
+// (tools/colour_pico_sim.py) on a fake USB port.
+//
+//     node tools/bench-check.js                 # every check
+//     node tools/bench-check.js --shots <dir>   # and pictures at 1366 and 390 px, light and dark
+//     node tools/bench-check.js --probe         # exit 0 when Chromium can start (used by the test)
 'use strict';
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -126,7 +127,8 @@ function startPico(onLine) {
   };
 }
 
-/* A fake USB port: what the page writes goes to the stand-in Pico, its lines come back. */
+// A fake USB port: what the page writes goes to the stand-in Pico, its lines
+// come back.
 async function fakePort(page, pico) {
   await page.addInitScript(() => {
     window.__queue = [];
@@ -211,7 +213,8 @@ async function main() {
       });
     }
 
-    // The server is stopped and started again half way, so refused connections are expected then. A busy computer says reset instead.
+    // The server is stopped and started again half way, so refused connections
+    // are expected then. A busy computer says reset instead.
     let serverDown = false;
 
     page.on('console', m => {
@@ -464,7 +467,8 @@ async function main() {
 
     await page.click('#tab-test');
 
-    /* A reload picks the cable up again by itself, and another Deja Vu1 page gets out of the way while this one tests. */
+    // After a reload the page picks the cable up again, and another Deja Vu1
+    // page lets go while this one tests.
     await page.reload({ waitUntil: 'load' });
     await until(
       () => ColourBridge.state.status === 'reading',
@@ -509,7 +513,8 @@ async function main() {
       'so are the notes and tags'
     );
 
-    /* The program stops answering as a note is typed and the page is closed: the words are sent later, not lost. */
+    // The program stops answering while a note is typed, and the page is
+    // closed. The text is sent later.
     await page.route('**/api/benchtest/note', route => route.abort('connectionrefused'));
     await page.locator('#list button[data-spool="R1"]').click();
     await page.fill('#note', 'Typed while it was not answering.');

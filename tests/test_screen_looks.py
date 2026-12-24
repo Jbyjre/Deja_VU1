@@ -154,7 +154,8 @@ class SendingCase(RealPrinterAPI):
             self.request("/api/screen-looks/printer?printer=" + self.pid)[1]["files"], [])
 
     def test_a_look_on_an_unlocked_printer_from_an_older_copy_is_listed_and_removed(self):
-        # Extended firmware or Fluidd's flag unlocks the settings folder; an older Deja Vu1 put looks there as files.
+        # Extended firmware or Fluidd's flag unlocks the settings folder; an
+        # older Deja Vu1 put looks there as files.
         self.fake.config_writable = True
         self.fake.config_files["dejavu1/looks/old.json"] = b"{}"
         status, listed = self.request("/api/screen-looks/printer?printer=" + self.pid)
@@ -198,7 +199,8 @@ class NoPrinterCase(TempFolder):
 
 
 class InstallCase(unittest.TestCase):
-    """The Install button opens a window that runs onprinter/install-from-computer.py; ssh asks the password there."""
+    """The Install button opens a window that runs
+    onprinter/install-from-computer.py; ssh asks the password there."""
 
     def setUp(self):
         self.calls = []

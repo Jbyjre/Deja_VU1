@@ -15,7 +15,8 @@ import zlib
 
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "twin_frames.bin")
 PERIOD = 10.0            # seconds for one swing from the left end to the right end and back
-# where in the swing the start-up begins: side-on, turning through the three-quarter view
+# where in the swing the start-up begins: side-on, turning through the
+# three-quarter view
 PHASE = -0.9
 KEEP = 6                 # pictures kept open at once (the swing moves one step at a time)
 _INFO = {}
@@ -81,7 +82,8 @@ def forget():
 
 
 def position(t, moving=True, steps=None):
-    """Which picture shows `t` seconds in: a smooth swing there and back, or the three-quarter view when still."""
+    """Which picture shows `t` seconds in: a smooth swing there and back, or the
+    three-quarter view when still."""
     n = steps or count()
     if n < 2:
         return 0

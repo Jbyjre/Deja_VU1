@@ -345,7 +345,8 @@ STOPPED = "stopped-on-purpose.json"
 
 
 def _boot_time():
-    """When this computer last started, from the clock that counts since start-up (Windows counts sleep too)."""
+    """When this computer last started, from the clock that counts since start-up
+    (Windows counts sleep too)."""
     return time.time() - time.monotonic()
 
 

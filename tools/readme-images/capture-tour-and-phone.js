@@ -1,6 +1,9 @@
-// README pictures of the tour, Connect your phone and the screens that show the demo printers' names.
-// Run with the app on PORT (default 8791):  PORT=8791 python3 backend/app.py  then  node this-file.js
-// Writes JPGs into docs/img/ (needs Playwright and ffmpeg). Simulated farm; no printer connected.
+// Pictures of the tour, Connect your phone and the screens with the demo
+// printers' names, written as JPGs into docs/img/. Needs Playwright and
+// ffmpeg, and the app running:
+//
+//     PORT=8791 python3 backend/app.py
+//     node tools/readme-images/capture-tour-and-phone.js
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const { execFileSync } = require('child_process');
 const path = require('path');
@@ -10,9 +13,9 @@ const base = `http://127.0.0.1:${port}`;
 const out = path.resolve(__dirname, '../../docs/img');
 const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dv-shots5-'));
 
-// The phone sheet shows the address a phone would open. This machine may have none, so the
-// browser opens the app under an example home address and its requests are sent here (the same
-// `alias` trick the launch film's filming script uses).
+// The phone sheet shows the address a phone would open. This machine may have
+// none, so the browser opens the app under an example home address and its
+// requests are sent here.
 const HOME = 'http://192.168.1.23:8000';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -119,7 +122,8 @@ const hideFloating = page =>
   ])
     await post('/api/fleet/route?demo=1', { filename: f, to });
 
-  // Panels, as elements (the floating pill and orb hidden; the top bar too, so it can't overlap).
+  // Panels, as elements (the floating pill and orb hidden; the top bar too, so
+  // it can't overlap).
   const panels = [
     ['fleet.jpg', 'fleet', () => document.getElementById('fleet-grid').closest('section')],
     ['farm-desk.jpg', 'fleet', () => document.getElementById('tab-desk')],
@@ -157,7 +161,8 @@ const hideFloating = page =>
     await page.context().close();
   }
 
-  // Overview: the top 640 px of an 1100 px window at 1.45x (header, tabs, ribbon, Needs you).
+  // Overview: the top 640 px of an 1100 px window at 1.45x (header, tabs,
+  // ribbon, Needs you).
   {
     const page = await open(browser, { width: 1100, height: 640, scale: 1.45 });
     await hideFloating(page);
@@ -180,7 +185,8 @@ const hideFloating = page =>
     await page.context().close();
   }
 
-  // The quick tour, at its 3D twin stop: 1280 x 860 at 2x (wide enough for the callout to sit beside it).
+  // The quick tour, at its 3D twin stop: 1280 x 860 at 2x (wide enough for the
+  // callout to sit beside it).
   {
     const page = await open(browser, { width: 1280, height: 860 });
     await hideFloating(page);
@@ -214,7 +220,8 @@ const hideFloating = page =>
     await page.context().close();
   }
 
-  // New: Connect your phone, the sheet with its QR code, under the example home address.
+  // New: Connect your phone, the sheet with its QR code, under the example
+  // home address.
   {
     const page = await open(browser, {
       width: 1100,

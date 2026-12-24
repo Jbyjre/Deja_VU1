@@ -12,7 +12,8 @@ from .ui_tools import Tools
 
 # Your own changes to a look. "Look's" (None) keeps what the look says.
 ACCENTS = (None, "#0A84FF", "#30D158", "#FF9F0A", "#FF375F", "#BF5AF2", "#64D2FF")
-# The shade each pick takes on a dark look and on a light one, so words in it stay readable (4.5:1 or better).
+# The shade each pick takes on a dark look and on a light one, so words in it
+# stay readable (4.5:1 or better).
 ACCENT_SHADES = {
     "#0A84FF": ("#6DADFF", "#0961BB"),
     "#30D158": ("#5BC56C", "#007829"),
@@ -24,7 +25,8 @@ ACCENT_SHADES = {
 
 
 def accent_shade(value, look):
-    """The shade of a picked highlight that suits this look: lighter on dark walls, deeper on light ones."""
+    """The shade of a picked highlight that suits this look: lighter on dark
+    walls, deeper on light ones."""
     if value not in ACCENT_SHADES:
         return value
     light = luminance(rgb(look.get("wall_bottom") or "#000000")) > 0.5
@@ -38,7 +40,8 @@ TWEAK_ROWS = (
 )
 TWEAK_KEYS = ("accent",) + tuple(k for k, _l, _c in TWEAK_ROWS)
 
-# Events that can be switched off one by one, and the ones that can flash the printer's light.
+# Events that can be switched off one by one, and the ones that can flash the
+# printer's light.
 EVENT_WORDS = (("start", "Start"), ("done", "Finish"), ("needs", "Needs you"),
                ("problem", "Problem"), ("file", "New file"), ("soon", "Stop soon"), ("warm",
                                                                                      "Heated"))
@@ -74,7 +77,8 @@ class Plus(Tools):
         return clean_tweaks(self.settings.get("tweaks"))
 
     def tuned(self, lk):
-        """The look with your own changes laid over it. Cached, since the look is read for every colour."""
+        """The look with your own changes laid over it. Cached, since the look is
+        read for every colour."""
         tw = self.tweaks()
         if not tw:
             return lk
@@ -167,7 +171,8 @@ class Plus(Tools):
 
     # sound and the light
     def notify(self, event):
-        """A printer event: its tune when a speaker and the settings allow it, and a light flash when switched on."""
+        """A printer event: its tune when a speaker and the settings allow it, and
+        a light flash when switched on."""
         muted = self.settings.get("muted_events") or []
         if event in muted:
             return None
@@ -249,7 +254,8 @@ class Plus(Tools):
         self.settings.set("queue", [p for p in self.queue() if p != name])
 
     def queue_offer(self, old, new):
-        """When a print finishes and a file waits, show the up-next card. Called on every state change."""
+        """When a print finishes and a file waits, show the up-next card. Called
+        on every state change."""
         if new.get("state") == "complete" and old.get("state") != "complete" and self.queue():
             if self.overlay is None:
                 self.overlay = "up_next"

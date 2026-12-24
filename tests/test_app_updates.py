@@ -126,7 +126,8 @@ class AppUpdates(unittest.TestCase):
         self.assertEqual((where['channel'], where['commit'], where['title']),
                          ('latest', 'a' * 40, 'Something new'))
         self.assertIn("GitHub's own record", where['checked'])
-        # a release was installed, then a main-branch build over it under the same number: the build is what runs
+        # a release was installed, then a main-branch build over it under the
+        # same number: the build is what runs
         (self.root / 'update-origin.json').write_text(
             json.dumps({'channel': 'stable', 'version': '0.1.0', 'sha256': '0' * 64, 'at': 100}))
         (self.root / 'BUILD.json').write_text(json.dumps({'commit': 'a' * 40, 'installed_at': 200}))
@@ -209,7 +210,8 @@ class AppUpdates(unittest.TestCase):
         self.a_launcher_from_an_older_version_applies_it()
 
     def a_launcher_from_an_older_version_applies_it(self):
-        """The launcher stays open through updates, so its storage can be older than the app_updates it loads again."""
+        """The launcher stays open through updates, so its storage can be older
+        than the app_updates it loads again."""
         (self.root / 'backend/app.py').write_text('# old')
         self.stage()
         script = (
@@ -539,7 +541,8 @@ class UpdatesAndSlicing(unittest.TestCase):
         self.assertIn('Slice it again', self.bridge._jobs['j1']['step'])
 
     def test_a_broken_slicing_check_never_locks_out_the_fix(self):
-        # 0.8.0's Install button crashed in this check every time; a crash here now lets the update through.
+        # 0.8.0's Install button crashed in this check every time; a crash here
+        # now lets the update through.
         with patch.object(self.bridge, 'any_active', side_effect=AttributeError('boom')), \
                 patch('traceback.print_exc'):
             self.assertEqual(self.app._let_slices_finish(lambda name, **kw: None), 0)

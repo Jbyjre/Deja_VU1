@@ -1,7 +1,10 @@
-// README pictures: the printer cards, the Printer page's new readings
-// (temperature chart, fans, lights and sensors, bed mesh), the grouped Modules card and Overview.
-// Run with the app on PORT (default 8791):  PORT=8791 python3 backend/app.py  then  node this-file.js
-// Writes JPGs into docs/img/ (needs Playwright and ffmpeg). Simulated farm; no printer connected.
+// Pictures of the printer cards, the Printer page (temperature chart, fans,
+// lights and sensors, bed mesh), the grouped Modules card and Overview, on
+// demo data. Written as JPGs into docs/img/. Needs Playwright and ffmpeg, and
+// the app running:
+//
+//     PORT=8791 python3 backend/app.py
+//     node tools/readme-images/capture-printer-page.js
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const { execFileSync } = require('child_process');
 const path = require('path');
@@ -40,7 +43,8 @@ async function open(browser, { width = 1366, height = 1000, scale = 2 } = {}) {
 
   await page.goto(`${base}/?dashboard`, { waitUntil: 'load' });
 
-  // The "continue on another device" offer can appear at any moment; it is not part of these screens.
+  // The "continue on another device" offer can appear at any moment; it is not
+  // part of these screens.
   await page.addStyleTag({ content: '.handoff { display: none !important; }' });
   await wait(1500);
   await page.evaluate(() => {
@@ -94,8 +98,9 @@ const hideFloating = page =>
     await page.context().close();
   }
 
-  // The Printer page for the idle demo printer: temperatures with the chart, then fans, lights,
-  // sensors and the bed mesh (a saved mesh loaded first so the map shows).
+  // The Printer page for the idle demo printer: temperatures with the chart,
+  // then fans, lights, sensors and the bed mesh. A saved mesh is loaded first
+  // so the map shows.
   {
     const page = await open(browser);
     await page.evaluate(() => Workshop.selectPrinter('u1-garage'));

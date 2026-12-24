@@ -540,7 +540,8 @@ class EveryStockLookDrawsEveryScene(unittest.TestCase):
 
 
 class NoGradientsNoGlow(unittest.TestCase):
-    """The U1's own screen is flat cards on a plain wall, so the looks have no gradients and no glow."""
+    """The U1's own screen is flat cards on a plain wall, so the looks have no
+    gradients and no glow."""
 
     def test_every_look_is_a_flat_wall_with_flat_cards(self):
         for key in looks.ORDER:

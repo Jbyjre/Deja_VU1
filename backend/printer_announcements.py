@@ -147,7 +147,8 @@ def throttle(params):
 
 
 def announcements(params):
-    """`notify_announcement_update` -> a list of `{key, text, priority, link}` for the entries that are not dismissed."""
+    """`notify_announcement_update` -> a list of `{key, text, priority, link}` for
+    the entries that are not dismissed."""
     first = params[0] if isinstance(params, list) and params else params
     entries = first.get("entries") if isinstance(first, dict) else None
     if not isinstance(entries, list):
@@ -179,7 +180,8 @@ def dismissed(params):
 
 
 def power(params):
-    """`notify_power_changed` -> `{key, text, state}`, or None. A state the documentation does not list is not reported."""
+    """`notify_power_changed` -> `{key, text, state}`, or None. A state the
+    documentation does not list is not reported."""
     row = params[0] if isinstance(params, list) and params else params
     if not isinstance(row, dict):
         return None

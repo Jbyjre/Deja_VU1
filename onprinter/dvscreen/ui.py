@@ -66,7 +66,8 @@ def _split(v):
 
 
 def view_key(s):
-    """What the screen shows of a state, rounded the way it is drawn: a new frame only when this changes (CPU)."""
+    """What the screen shows of a state, rounded the way it is drawn: a new frame
+    only when this changes (CPU)."""
     heads = tuple((h.get("material"), h.get("color"), h.get("active"), h.get("loaded"),
                    round(h.get("temp") or 0), round(h.get("target") or 0))
                   for h in s.get("heads") or [])
@@ -84,7 +85,8 @@ def view_key(s):
 
 
 HISTORY_KEEP = 20          # problems remembered on the printer, newest first
-# the same code again within ten minutes is the same event (a restart of this screen, say)
+# the same code again within ten minutes is the same event (a restart of this
+# screen, say)
 HISTORY_GAP_S = 600
 
 
@@ -241,7 +243,8 @@ class App(Recovery, Private, Offline, Stock):
         def room(name, with_icon):
             return w - 22 - int(font(name).line * 0.8) if with_icon else w - 12
 
-        # Step down a size until the words fit beside the icon; if even the small size can't, the words win over the icon.
+        # Step down a size until the words fit beside the icon; if even the
+        # small size can't, the words win over the icon.
         sizes = [f] + [
             n for n in ("body", "small") if n != f and (n == "small" or f not in ("small", ))
         ]
@@ -430,7 +433,8 @@ class App(Recovery, Private, Offline, Stock):
                 # Settings opens on its menu, as Snapmaker's screen does
                 self.settings_tab = "menu"
                 self._once("wifi", self.read_wifi_state)
-                # A look sent from Deja Vu1 (a phone or the computer) shows the next time Settings opens, no restart
+                # A look sent from Deja Vu1 (a phone or the computer) shows the
+                # next time Settings opens, no restart
                 self.looks = looks.all_looks(self.custom_looks)
         elif action == "close":
             if self.overlay == "error" and self.overlay_arg:
@@ -535,7 +539,8 @@ class App(Recovery, Private, Offline, Stock):
                 self.dirty = False
                 return
             if self.overlay == "tube":
-                # A video fills the screen: draw only the player, a few times a second (ui_tube.py).
+                # A video fills the screen: draw only the player, a few times a
+                # second (ui_tube.py).
                 self.overlay_tube(cv)
                 self.draw_toast(cv, 50)
                 self.dirty = False
@@ -693,7 +698,8 @@ class App(Recovery, Private, Offline, Stock):
         getattr(self, "home_" + self.layout)(cv, x, y, w, h, busy)
 
     def fun_line(self, kind, fact=None):
-        """A rotating home line. While printing it takes turns with `fact` (the layer): 7 s of fact, 5 s of fun."""
+        """A rotating home line. While printing it takes turns with `fact` (the
+        layer): 7 s of fact, 5 s of fun."""
         if not self.settings.get("phrases"):
             return fact
         now = self.anim_clock()
@@ -1101,7 +1107,8 @@ class App(Recovery, Private, Offline, Stock):
         return pad + 12, pad + 10, self.w - 2 * pad - 24
 
     def fade_edges(self, cv, x, w, top, bottom, more_above, more_below, colour, depth=14):
-        """Words that run on past a scrolling area's edge fade into the sheet instead of ending in a cut line."""
+        """Words that run on past a scrolling area's edge fade into the sheet
+        instead of ending in a cut line."""
         for i in range(depth):
             a = (i + 1) / float(depth)
             if more_below:
@@ -1168,7 +1175,8 @@ class App(Recovery, Private, Offline, Stock):
         if self.state.get("state") == "paused":
             self.button(cv, x, by, bw, 40, "Resume", "resume", None, "accent")
         elif self.state.get("state") == "error":
-            # Klipper has shut down or failed to start: a firmware restart is the usual way back.
+            # Klipper has shut down or failed to start: a firmware restart is
+            # the usual way back.
             self.button(cv,
                         x,
                         by,
@@ -1281,7 +1289,8 @@ class App(Recovery, Private, Offline, Stock):
         return notes
 
     def finish_if_now(self, meta):
-        """(clock time, at night?) for a start right now, or None without an estimate or while busy."""
+        """(clock time, at night?) for a start right now, or None without an
+        estimate or while busy."""
         if self.state.get("state") in ("printing", "paused"):
             return None
         try:
@@ -1439,7 +1448,8 @@ class App(Recovery, Private, Offline, Stock):
         x, y, w = self.sheet(cv)
         links = self.overlay_arg if isinstance(self.overlay_arg, list) else []
         if links:
-            # A problem's help: the video first, then the guide, or a search when Snapmaker has no video for it.
+            # A problem's help: the video first, then the guide, or a search
+            # when Snapmaker has no video for it.
             kind, _word, target, what = links[max(0, min(self.phone_pick, len(links) - 1))]
             title = {"video": "Watch it on your phone", "guide": "Read the guide on your phone",
                      "search": "Find a video on your phone"}.get(kind, "Help on your phone")
@@ -1480,7 +1490,8 @@ class App(Recovery, Private, Offline, Stock):
 
             yy = y + font(f["t"]).line + 8
             if kind == "search":
-                # A long search address is no use to type: give the words to search for instead.
+                # A long search address is no use to type: give the words to
+                # search for instead.
                 words = target.split("search_query=", 1)[-1]
                 words = " ".join(unquote_plus(words).split())
                 yy = say(
@@ -1522,7 +1533,8 @@ class App(Recovery, Private, Offline, Stock):
             self.button(cv, 24, self.h - 62, max(96, bx - 24), 42, "Play here", "tube_play", links,
                         "accent")
         elif target and IP_URL.match(str(target)):
-            # The phone page's own address: out of sight unless asked for (ui_private.py).
+            # The phone page's own address: out of sight unless asked for
+            # (ui_private.py).
             shown = self.net_shown()
             self.button(cv, 24, self.h - 62, 150, 42, "Hide address" if shown else "Show address",
                         "hide_net" if shown else "reveal_net", fontname=f["s"])

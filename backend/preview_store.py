@@ -13,7 +13,8 @@ from array import array
 
 
 def thin(points, tol):
-    """Drop points that sit on the line between their neighbours (within tol). Points are (x, y, ...)."""
+    """Drop points that sit on the line between their neighbours (within tol).
+    Points are (x, y, ...)."""
     if len(points) <= 2:
         return points
     out = [points[0]]
@@ -32,7 +33,8 @@ def thin(points, tol):
 
 
 class Kept:
-    """The paths of one kind, as flat arrays. Each path is a head row (tool, layer, object, first point, points) and its points."""
+    """The paths of one kind, as flat arrays. Each path is a head row (tool,
+    layer, object, first point, points) and its points."""
 
     HEAD = 5
 
@@ -42,11 +44,13 @@ class Kept:
         self.heads = array("q")
         self.pts = array("d")
         self.points = 0
-        # only the paths of every step-th layer (by the order the layers were met) are kept
+        # only the paths of every step-th layer (by the order the layers were
+        # met) are kept
         self.step = 1
 
     def add(self, tool, layer, obj, pts):
-        """Keep one finished path. A path thinned down to a single point is dropped: nothing can be drawn from it."""
+        """Keep one finished path. A path thinned down to a single point is
+        dropped: nothing can be drawn from it."""
         if self.step > 1 and layer % self.step:
             return
         if self.tol is not None:

@@ -1,4 +1,5 @@
-/* Local image decoding; only a small pixel grid reaches the standard-library backend. */
+// Pictures are decoded in the browser, and only a small pixel grid goes to the
+// backend.
 'use strict';
 (() => {
   const host = document.createElement('section');

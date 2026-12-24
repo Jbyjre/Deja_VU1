@@ -1,14 +1,14 @@
-#!/usr/bin/env node
-// Takes the clean, raw screenshots every marketing picture starts from.
+// /usr/bin/env node Takes the raw screenshots the marketing pictures start
+// from, into out/shots/.
 //
-//   node tools/marketing-images/shots.js                 every shot, dark and light
-//   node tools/marketing-images/shots.js --only slicer   one shot (comma list)
-//   node tools/marketing-images/shots.js --theme dark    one theme
-//   node tools/marketing-images/shots.js --force         take it again even if the file exists
+//     node tools/marketing-images/shots.js                 every shot, dark and light
+//     node tools/marketing-images/shots.js --only slicer   one shot (comma list)
+//     node tools/marketing-images/shots.js --theme dark    one theme
+//     node tools/marketing-images/shots.js --force         take it again even if the file exists
 //
-// The app runs on its sample printers, renamed in memory (app_for_pictures.py), with the words "demo", "simulated" and
-// "practice" hidden and the camera pictures left out, so a picture looks like the app does when a printer is connected.
-// Desktop shots are 1440 x 900 at two pixels per point; phone shots are 390 x 844 at two. Files go to out/shots/.
+// The app runs on its sample printers (app_for_pictures.py), with "demo",
+// "simulated" and "practice" hidden and the camera pictures left out. Desktop
+// shots are 1440 x 900 at two pixels per point, phone shots 390 x 844 at two.
 const fs = require('fs');
 const path = require('path');
 const L = require('./lib.js');
@@ -35,7 +35,8 @@ const quiet = '#ai-launch,.tester-note,#tester-note-btn{display:none!important}'
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
-// Each shot: a name, the screen size, and what to do on the page before the picture. `clip` names an element to cut out.
+// Each shot: a name, the screen size, and what to do on the page before the
+// picture. `clip` names an element to cut out.
 const SHOTS = [
   {
     name: 'overview',
@@ -135,7 +136,8 @@ const SHOTS = [
   {
     name: 'layer',
     run: async page => {
-      // The printer that is printing the two benchies, with the swapped-spool fault: what the check is for.
+      // The printer that is printing the two benchies, with the swapped-spool
+      // fault: what the check is for.
       await page.evaluate(async () => {
         await Workshop.selectPrinter('u1-workshop', null, true);
       });
@@ -145,7 +147,8 @@ const SHOTS = [
         Cockpit.open('layer');
       });
 
-      // Pressed from the script: the row it sits in is folded on a screen that already shows a check.
+      // Pressed from the script: the row it sits in is folded on a screen that
+      // already shows a check.
       await page.locator('#pp-layer-body [data-lck="swap"]').evaluate(b => b.click());
       await page.locator('#pp-layer-body image').waitFor();
       await L.wait(2000);
@@ -197,7 +200,8 @@ const SHOTS = [
     name: 'slicer',
     engine: true,
     run: async page => {
-      // The sample files carry the 3DBenchy; they are added first so this picture does not depend on which shots ran before it.
+      // The sample files carry the 3DBenchy; they are added first so this
+      // picture does not depend on which shots ran before it.
       await L.go(page, '#/library', 2500);
       await page.locator('#file-samples').click();
       await page.waitForFunction(() => !document.getElementById('file-samples').disabled, null, {
@@ -210,7 +214,8 @@ const SHOTS = [
       });
       await L.wait(5000);
 
-      // The engine here is a stand-in whose version number is made up, so the chip that shows it is not drawn.
+      // The engine here is a stand-in whose version number is made up, so the
+      // chip that shows it is not drawn.
       await page.evaluate(() => {
         for (const el of document.querySelectorAll('button, span, div, a')) {
           if (el.children.length <= 3 && /^\s*Engine\s+\d[\d.]*\s*$/.test(el.textContent))
@@ -220,7 +225,8 @@ const SHOTS = [
     }
   },
   {
-    // The same plate with three heads' colours painted on: the brush and the fill at work.
+    // The same plate with three heads' colours painted on: the brush and the
+    // fill at work.
     name: 'slicer-paint',
     engine: true,
     run: async page => {
@@ -312,8 +318,9 @@ const SHOTS = [
     }
   },
   {
-    // "Your changes" at work: mine/ holds a style.css and a script.js like the ones an AI writes into the person's folder.
-    // The app loads them the usual way, through /api/your-changes. Taken last on the desktop, and taken out again after.
+    // "Your changes" at work: mine/ holds a style.css and a script.js, which
+    // the app loads through /api/your-changes. Taken last on the desktop, and
+    // removed again after.
     name: 'mine',
     run: async (page, app) => {
       const post = body => page.evaluate(b => postJSON('/api/your-changes', b), body);
@@ -339,7 +346,8 @@ const SHOTS = [
       await L.go(page, '#/printer', 5000);
       await page.locator('.mine-heads p').first().waitFor();
 
-      // The same moment without the card, in the app's own blue and in orange: the product page's "it changes the app" animation goes from one to the other.
+      // The same moment without the card, in the app's own blue and in orange,
+      // for the product page's "it changes the app" animation.
       const dress = await page.addStyleTag({
         content: '.mine-heads { display: none !important } html { --accent: #4a8fff !important }'
       });
@@ -429,7 +437,8 @@ const SHOTS = [
         );
         if (!jobs.length) continue;
 
-        // `confirm` opens a file the sample files make, so those are made first when only `confirm` was asked for.
+        // `confirm` opens a file the sample files make, so those are made
+        // first when only `confirm` was asked for.
         if (jobs.some(j => j.s.name === 'confirm') && !jobs.some(j => j.s.name === 'gcode')) {
           jobs.unshift({ s: SHOTS.find(x => x.name === 'gcode'), t: theme, file: null });
         }
@@ -449,8 +458,9 @@ const SHOTS = [
         for (const job of jobs) {
           const started = Date.now();
 
-          // A shot that fails gets one more try on a new page, because an earlier shot can leave a screen open. After that the
-          // rest still run, and the failures are listed at the end.
+          // A shot that fails gets one more try on a new page, because an
+          // earlier one can leave a screen open. After that the rest still
+          // run, and the failures are listed at the end.
           let failure = null;
 
           for (let attempt = 0; attempt < 2; attempt++) {

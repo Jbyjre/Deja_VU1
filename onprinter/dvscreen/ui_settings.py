@@ -23,7 +23,8 @@ SETTINGS_POLL_S = 5.0          # how often an open page asks the printer again
 WIFI_POLL_S = 10.0
 LIVE_TABS = ("calibrate", "maint", "prefs", "detect")
 
-# (tab, words, icon), in the order Snapmaker's Settings list them; None opens Snapmaker's screen
+# (tab, words, icon), in the order Snapmaker's Settings list them; None opens
+# Snapmaker's screen
 MENU = (
     ("wifi", "Wi-Fi", "wifi"),
     ("calibrate", "Calibration", "target"),
@@ -71,7 +72,8 @@ class SettingsPages(TubePlayer):
     def settings_init(self):
         self.settings_tab = "menu"
         self._settings_last = {"stock": 0.0, "wifi": 0.0}
-        # made on first use, so the simulator and the tests can put a stand-in here first
+        # made on first use, so the simulator and the tests can put a stand-in
+        # here first
         self.wifi_link = None
 
     def wifi_tool(self):
@@ -169,7 +171,8 @@ class SettingsPages(TubePlayer):
         return None
 
     def settings_menu(self, cv, y, w, h):
-        """Two columns of rows, in Snapmaker's order down the left, then Deja Vu1's own pages and Snapmaker's screen."""
+        """Two columns of rows, in Snapmaker's order down the left, then Deja
+        Vu1's own pages and Snapmaker's screen."""
         gap = 6
         rows = -(-len(MENU) // 2)
         rh = min(52, (h - 8 - gap * (rows - 1)) / rows)
@@ -365,7 +368,8 @@ class SettingsPages(TubePlayer):
         cv.text(
             10, 6, "Password for %s" % kb.get("ssid", ""), self.c("text"), "body", maxw=self.w - 20
         )
-        # the field: dots unless Show is on; the end shows when it is longer than the field
+        # the field: dots unless Show is on; the end shows when it is longer
+        # than the field
         fy, fh = 30, 34
         cv.rrect(10,
                  fy,
@@ -453,7 +457,8 @@ class SettingsPages(TubePlayer):
         self.switch_rows(cv, 10, sy, w - 20, y + h - sy, rows, "pref_set", cols=1)
 
     def switch_rows(self, cv, x, y, w, h, rows, action, cols=2, row_h=None):
-        """Cards with a switch: (key, words, True | False | None). None reads 'Not reported' and a press turns it on."""
+        """Cards with a switch: (key, words, True | False | None). None reads 'Not
+        reported' and a press turns it on."""
         n = len(rows)
         lines = -(-n // cols)
         gap = 6
@@ -801,7 +806,8 @@ class SettingsPages(TubePlayer):
         self._async(join)
 
     def stock_switch(self, script, where, value):
-        """Show the new value at once, send the command, and put the old value back if the printer refuses it."""
+        """Show the new value at once, send the command, and put the old value
+        back if the printer refuses it."""
         status = self.printer_settings if isinstance(self.printer_settings, dict) else {}
         self.printer_settings = status
         node = status

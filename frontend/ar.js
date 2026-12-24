@@ -1,16 +1,14 @@
-/* View on your desk: an STL/3MF model placed at real size through the
- * phone's camera, with WebXR (immersive-ar + hit-test).
- *
- * Uses the same parsed geometry as the 3D viewer (DV3D.parseModel output:
- * millimetres, Z up) and turns it into metres, Y up, as WebXR expects.
- * Raw WebGL, no libraries. Works on Android/WebXR browsers; iOS Safari has
- * no equivalent, and WebXR only runs on a secure (https) address.
- */
+// View on your desk: an STL/3MF model at real size through the phone's camera,
+// with WebXR (immersive-ar + hit-test). Raw WebGL.
+//
+// Uses the 3D viewer's geometry (DV3D.parseModel: millimetres, Z up), turned
+// into WebXR's metres, Y up. Works in Android browsers with WebXR on a secure
+// (https) address. iOS Safari has nothing like it.
 const DVAR = (() => {
   const MODE = 'immersive-ar';
   const UNSUPPORTED_NOTE = 'Works on Android/WebXR browsers; iOS Safari has no equivalent.';
 
-  /* What this browser can do, in words for the page. */
+  // What this browser can do, as a sentence.
   async function support() {
     if (
       !('xr' in navigator) ||
@@ -34,9 +32,8 @@ const DVAR = (() => {
     }
   }
 
-  /* mm, Z up  ->  metres, Y up, centred on X/Z with the base at y = 0.
-   * (x, y, z) -> (x, z, -y) is a proper rotation, so triangle winding and
-   * normals stay correct. */
+  // mm, Z up -> metres, Y up, centred on X/Z with the base at y = 0. (x, y, z)
+  // -> (x, z, -y) is a proper rotation, so winding and normals stay right.
   function toARGeometry(mesh) {
     const b = mesh.bounds,
       src = mesh.positions,
@@ -128,9 +125,9 @@ const DVAR = (() => {
     return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
   }
 
-  /* Starts AR. Must be called from a tap (browsers require a user gesture).
-   * opts: { color, overlay (element for dom-overlay), onStatus(text, state), onEnd() }
-   * Resolves to { end() } once the session is running. */
+  // Starts AR, from a tap (browsers require one). opts: { color, overlay
+  // (element for dom-overlay), onStatus(text, state), onEnd() }. Resolves to {
+  // end() } once the session runs.
   async function start(mesh, opts = {}) {
     const say = (text, state) => {
       if (text === state_.text) return;

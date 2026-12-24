@@ -1,12 +1,12 @@
-/* parts.js: the Parts card on the AI screen.
- *
- * What the assistant has made, every version of it with its size, its weight if solid and whether it is a closed shell a slicer can print,
- * a 3D view of the version you pick (the same viewer Files uses), the way back to an earlier version, and the way on: Open in Slicer, Download,
- * or a change asked for in your own words. The facts come from the server (backend/part_versions.py: GET /api/parts, POST /api/parts/*); this
- * file only shows them and never works a figure out beyond volume times density for the material you pick.
- *
- * The card is one node that outlives the AI screen's redraws (assistant-view.js draws the page again whenever something changes), so the 3D view
- * is not rebuilt each time and the WebGL canvas keeps its context. Parts.node() is what the page puts in its slot. */
+// The Parts card on the AI screen: what the assistant has made, every version
+// with its size, its weight if solid and whether it is a closed shell, a 3D
+// view, and Open in Slicer, Download or a change in your own words. The facts
+// come from the server (backend/part_versions.py: GET /api/parts, POST
+// /api/parts/*).
+//
+// assistant-view.js draws the AI screen again whenever something changes. The
+// card is one node that outlives that, so the 3D view keeps its WebGL context.
+// Parts.node() is what the page puts in its slot.
 'use strict';
 (() => {
   const MATERIAL_KEY = 'dejavu1.parts.material';
@@ -52,7 +52,8 @@
     return { name, value: table[name] || 1.24 };
   }
 
-  /* One badge for what the check found: the words the server wrote stay in the sentence under the figures. */
+  // One badge for what the check found: the words the server wrote stay in the
+  // sentence under the figures.
   function shell(check) {
     if (!check || check.checked === false) return { kind: 'dim', label: 'Not checked' };
     if (check.open_edges || check.non_manifold_edges)
@@ -271,7 +272,6 @@
       <button type="button" class="btn small" data-rename>Rename</button><button type="button" class="btn small" data-forget>Forget this part</button>`;
   }
 
-  /* ---- the 3D view -------------------------------------------------------------------------------------------------------------------- */
   async function loadView() {
     const p = current(),
       v = versionOf(p, st.version);
@@ -341,7 +341,7 @@
     if (thumb) thumb.hidden = true;
   }
 
-  /* ---- doing things ---------------------------------------------------------------------------------------------------------------------- */
+  // doing things
   async function call(verb, body) {
     if (st.busy) return null;
     st.busy = true;
@@ -444,7 +444,8 @@
     }
   }
 
-  /* A model from this computer goes into the library under a name no file has (keep=1: the server never replaces one), then becomes version 1 of a new part. */
+  // A model from this computer goes into the library under a free name
+  // (keep=1), then becomes version 1 of a new part.
   async function addModel(file) {
     const input = q('pt-upload');
     if (input) input.value = '';
@@ -511,10 +512,11 @@
     );
   }
 
-  /* The card counts as shown only while it is on a screen the person can see. */
+  // shown only while it is on a visible screen
   const onScreen = () => !!root && root.isConnected && root.offsetParent !== null;
 
-  /* What the assistant is told when you send a message while this card shows a part, so "make it taller" means this one. */
+  // What the assistant is told when you send a message while this card shows a
+  // part, so "make it taller" means this one.
   function context() {
     const p = current(),
       v = versionOf(p, st.version);
@@ -522,7 +524,8 @@
     return `The Parts card shows the part ${p.name}, version ${v.n} (file ${v.file}); the next change builds on version ${p.current}.`;
   }
 
-  /* Parts.attach(slot): the page put the card in its slot. The page redraws often, so the list is asked for again only when the last answer is a few seconds old. */
+  // The page put the card in its slot. It redraws often, so the list is asked
+  // for again only when the last answer is a few seconds old.
   let fetchedAt = 0;
 
   function attach(slot) {
@@ -535,7 +538,8 @@
     refresh();
   }
 
-  /* Parts.show(part, version) brings that version up; the chat's cards use it, so a new version appears as soon as it is made. */
+  // Parts.show(part, version) brings that version up; the chat's cards use it,
+  // so a new version appears as soon as it is made.
   function show(part, version) {
     fetchedAt = Date.now();
     return refresh({ part, version });

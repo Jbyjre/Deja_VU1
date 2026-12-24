@@ -29,7 +29,8 @@ PLA4 = ["PLA", "PLA", "PLA", "PLA"]
 
 
 def gcode_with(changes=(), tools_by_layer=None, top=20.0, height=0.2):
-    """A small layered file: T0 throughout, with a pause or a head change at the layers named, or a tool per layer."""
+    """A small layered file: T0 throughout, with a pause or a head change at the
+    layers named, or a tool per layer."""
     lines = ["; fake", "G28", "G90", "M83", "T0"]
     n = int(round(top / height))
     for i in range(1, n + 1):
@@ -162,7 +163,8 @@ class WhatTheEngineReads(unittest.TestCase):
 
 class TheTower(unittest.TestCase):
     def test_a_head_that_bonds_with_all_is_suggested(self):
-        # In Snapmaker's table PLA and PC bond strongly, PLA and PETG only weakly, PETG and PC strongly.
+        # In Snapmaker's table PLA and PC bond strongly, PLA and PETG only
+        # weakly, PETG and PC strongly.
         self.assertEqual(material_bond.level("PLA", "PC"), "strong")
         self.assertEqual(material_bond.level("PETG", "PC"), "strong")
         self.assertEqual(material_bond.level("PLA", "PETG"), "bondable")

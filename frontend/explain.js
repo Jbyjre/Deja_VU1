@@ -1,14 +1,14 @@
-/* Plain-language help, on every card.
-   Each card title gets a small ⓘ. Pressing it, or the title itself, opens a short glass note:
-   what the card is, how you use it, and sometimes one tip. Words that need explaining are
-   underlined in the note; pressing one shows what it means, right there. Settings › Help
-   has the whole word list. Nothing here talks to the server.
-   HELP is keyed by the card's title (lower case, letters and digits only); a test checks that
-   every key still matches a card (tests/test_explain.py). [[word]] links a GLOSS entry. */
+// The small ⓘ on every card title. Pressing it or the title opens a short
+// note: what the card is, how to use it, and sometimes a tip. Underlined terms
+// in it open their meaning, and Settings › Help has the whole list.
+//
+// HELP is keyed by the card's title (lower case, letters and digits only);
+// tests/test_explain.py checks that every key still matches a card. [[word]]
+// links a GLOSS entry.
 'use strict';
 window.Explain = (() => {
   const HELP = {
-    // ---- Overview
+    // Overview
     'needs you': [
       'Everything that wants you right now, from every printer: jams, errors, finished prints and maintenance that is due.',
       'The most urgent item sits on top. Each row has a button that takes you where you can deal with it.'
@@ -100,7 +100,6 @@ window.Explain = (() => {
       'Live readings from the printer you picked: temperatures, position, the active head, and how often readings arrive.',
       'Each head’s line shows its last few readings, so you can spot a temperature that wanders.'
     ],
-    // ---- Printers
     'your printers': [
       'One card per printer, with progress, its four colours, temperatures and health.',
       'Tick a few to pause, preheat or cancel them together. Open one to point the whole dashboard at it.',
@@ -152,7 +151,7 @@ window.Explain = (() => {
       'Cost per piece and what each printer hour earns, for files you sell.',
       'A file name ending in x24 means 24 pieces on one plate.'
     ],
-    // ---- Control
+    // Control
     'objects on the plate': [
       'When a print has several separate objects, you can stop the one that failed and keep the rest going.',
       'Pick the failed one on the bed map and press Skip. The printer needs to know the objects’ names, which most slicers add.'
@@ -161,7 +160,7 @@ window.Explain = (() => {
       'Type commands straight to the printer, in [[G-code]].',
       'For people who know the commands. The printer’s replies show underneath.'
     ],
-    // ---- Files
+    // Files
     'turn bambu studio and other slicer profiles into snapmaker u1 profiles': [
       'Turn a project made for another printer into one the U1 can print: from MakerWorld, Printables, Bambu Studio, OrcaSlicer, Creality Print, Elegoo, QIDI or PrusaSlicer.',
       'Choose the [[3MF]] file. You get a U1 copy and a report of every change. Your original stays as it was.',
@@ -208,7 +207,7 @@ window.Explain = (() => {
       'Bring in your recent projects and your own settings from OrcaSlicer or Snapmaker Orca on this computer.',
       'Nothing in the slicer changes. Deja Vu1 makes copies.'
     ],
-    // ---- Photo studio
+    // Photo studio
     'photo to print': [
       'A small extra: turn a photo into a print made of coloured layers, using the filaments you have loaded.',
       'It opens the Photo studio. Nothing is sent to a printer until you choose to.'
@@ -221,7 +220,7 @@ window.Explain = (() => {
       'Make colour tiles, a measured layer print, or a raised relief from a picture.',
       'Your saved head colours go into the [[3MF]], so the slicer knows which colour goes where.'
     ],
-    // ---- Automations
+    // Automations
     'new rule': [
       'Make a “when this happens, do that” rule. For example: when a print finishes, send a message to my phone.',
       'Pick an event, then an action. Ready-made rules fill this in for you.'
@@ -234,7 +233,7 @@ window.Explain = (() => {
       'Your rules. Switch each one on or off, test it, or delete it.',
       'Rules run on this computer, with no cloud. The computer needs to stay on.'
     ],
-    // ---- Care
+    // Care
     'swapped a nozzle or hotend': [
       'Tell Deja Vu1 when you change a [[nozzle]] or hotend.',
       'It then asks you to recalibrate, until you mark that done.'
@@ -263,7 +262,7 @@ window.Explain = (() => {
       'A diary per printer: problems, what fixed them, and the print hours at the time.',
       'Failed prints and pauses add themselves. Add your own notes too.'
     ],
-    // ---- Settings
+    // Settings
     'your space': [
       'Help when you want it: the quick tour, setup again, and the meaning of the words used here.',
       ''

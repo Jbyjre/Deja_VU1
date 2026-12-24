@@ -151,7 +151,8 @@ def current_session(printer_id):
 
 
 def frames_taken(printer_id):
-    """How many frames the running time-lapse holds so far, or None when none is recording (print_track.py keeps it per point)."""
+    """How many frames the running time-lapse holds so far, or None when none is
+    recording (print_track.py keeps it per point)."""
     info = _active.get(printer_id)
     return info.get("frames") if info else None
 
@@ -295,7 +296,8 @@ def simulated_frame(state, job):
         f'x="{head_x - 16:.1f}" y="{head_y - 26:.1f}" width="32" height="30" rx="5" '
         f'fill="#d9dee8"/><polygon points="{head_x - 5:.1f},{head_y + 4:.1f} '
         f'{head_x + 5:.1f},{head_y + 4:.1f} {head_x:.1f},{head_y + 12:.1f}" fill="#d9dee8"/>'
-        # A line down from the top edge: the page lays its own labels (the picture's kind, a button) along the top corners.
+        # A line down from the top edge: the page lays its own labels (the
+        # picture's kind, a button) along the top corners.
         '<text x="14" y="46" font-family="monospace" font-size="13" fill="#ffb37a">SIMULATED '
         'FRAME</text><text x="386" y="46" font-family="monospace" font-size="13" fill="#9aa6bb" '
         f'text-anchor="end">layer {layer}/{total}</text></svg>').encode("utf-8")
@@ -408,7 +410,8 @@ def _run_keep(key, job, copy):
 
 
 def keep_jobs(printer_id):
-    """The copies for one printer, newest first: running ones with their progress, and how the finished ones ended."""
+    """The copies for one printer, newest first: running ones with their progress,
+    and how the finished ones ended."""
     with _lock:
         rows = [
             dict(_keeps[k]) for k in reversed(_keep_order) if k in _keeps and k[0] == printer_id

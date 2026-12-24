@@ -1,13 +1,14 @@
-/* colour-runs.js: the colours a file prints, by height, in Confirm Print (the reading half).
- *
- * A file whose colours change with height, or that asks the printer to pause, says so under the filament list: the colours in order with the
- * layer and height where each ends, and any pause the file contains. It is read from the file itself (GET /api/print/colours, backend/colour_runs.py)
- * after Confirm Print has drawn, so the dialog never waits for it. The twin's layer slider marks the same changes (twin-layers.js).
- * Changing a file's colours by height is not here: that waits for the slicing engine.
- */
+// The colours a file prints, by height, in Confirm Print: under the filament
+// list, the colours in order with the layer and height where each ends, and
+// any pause in the file. Comes from GET /api/print/colours
+// (backend/colour_runs.py) after Confirm Print has drawn, so the dialog
+// doesn't wait for it. The twin's layer slider marks the same changes
+// (twin-layers.js).
 'use strict';
 window.ColourRuns = (() => {
-  const kept = new Map(); // file -> { at, answer }, for a short while: a redraw of the same dialog asks nothing again
+  // file -> { at, answer }, for a short while: a redraw of the same dialog
+  // asks nothing again
+  const kept = new Map();
   const FRESH_MS = 20000;
 
   async function fetchFor(file) {
@@ -21,7 +22,8 @@ window.ColourRuns = (() => {
     return answer;
   }
 
-  /* Adds the sentences under the filament heading of a freshly drawn Confirm Print. Called by renderGate after every draw. */
+  // Adds the sentences under the filament heading of a freshly drawn Confirm
+  // Print. Called by renderGate after every draw.
   async function into(body, gate) {
     if (!body || !gate || !gate.filename) return;
     const answer = await fetchFor(gate.filename);

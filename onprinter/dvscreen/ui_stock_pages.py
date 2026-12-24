@@ -76,7 +76,8 @@ class StockPages(More):
         return self.state.get("light") is not None or "light" in (self._pend or {})
 
     def heat_tag(self, reading, target=None):
-        """('Heating' | 'Cooling' | None, colour key) for a heater: the words that say what its number is doing now."""
+        """('Heating' | 'Cooling' | None, colour key) for a heater: the words that
+        say what its number is doing now."""
         t = reading.get("temp")
         target = reading.get("target") or 0 if target is None else target
         if t is None:
@@ -93,7 +94,8 @@ class StockPages(More):
         return self.stock_dim() if self.state.get("stale") else (colour or self.c("text"))
 
     def stock_dim(self):
-        """What a reading with nothing behind it looks like: the muted colour, one step into the wall."""
+        """What a reading with nothing behind it looks like: the muted colour, one
+        step into the wall."""
         return mix(self.c("wall_top"), self.c("muted"), 0.55)
 
     def fit_font(self, text, maxw, names=("big", "title", "body", "small")):
@@ -103,7 +105,8 @@ class StockPages(More):
         return names[-1]
 
     def pending(self, key, real, hold=4.0):
-        """A value just asked for shows at once and is replaced by the printer's own once it agrees or `hold` ends."""
+        """A value just asked for shows at once and is replaced by the printer's
+        own once it agrees or `hold` ends."""
         got = (self._pend or {}).get(key)
         if got is not None:
             if self.clock() - got[1] > hold or (real is not None and abs(real - got[0]) < 0.011):
@@ -226,7 +229,8 @@ class StockPages(More):
                                               for v in getattr(self, "_glides", {}).values()))
 
     def st_card(self, cv, x, y, w, h, action=None, arg=None, kind="card", r=None):
-        """A card of the stock screen. kind: card (the panel), accent (filled with the highlight) or selected."""
+        """A card of the stock screen. kind: card (the panel), accent (filled with
+        the highlight) or selected."""
         lk = self.look
         r = int(min(lk["radius"] if r is None else r, h // 2))
         fill = None
@@ -266,7 +270,8 @@ class StockPages(More):
                 icon=None,
                 enabled=True,
                 fontname=None):
-        """A pill button: accent (the one main thing), normal (a step lighter than the card), danger (soft red)."""
+        """A pill button: accent (the one main thing), normal (a step lighter than
+        the card), danger (soft red)."""
         if kind == "accent":
             fill, fg = self.c("accent"), self.c("accent_text")
         elif kind == "danger":
@@ -294,7 +299,8 @@ class StockPages(More):
             self.hits.append((int(x), int(y), int(w), int(h), action, arg))
 
     def on_colour(self, col):
-        """Dark or white words for a number sitting on a filament colour: whichever reads better on it."""
+        """Dark or white words for a number sitting on a filament colour:
+        whichever reads better on it."""
         def lum(c):
             v = [x / 255.0 for x in c[:3]]
             v = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in v]
@@ -416,7 +422,8 @@ class StockPages(More):
                   tag=None):
         self.st_card(cv, x, y, w, h, action, arg)
         if centred:
-            # a short card: the words and the number in the middle, a chevron to show it opens
+            # a short card: the words and the number in the middle, a chevron
+            # to show it opens
             f = self.fit_font(value, w - 40, ("big", "title", "body"))
             block = font("small").line + 4 + font(f).line
             top = y + (h - block) / 2
@@ -507,7 +514,8 @@ class StockPages(More):
         sel = self.sel_head if self.sel_head is not None else 0
         hd = next((d for d in heads if d.get("index") == sel), None) or {"index": sel}
         listw = 120
-        # the list of heads: the chosen one filled, a green dot on the one that is on the printer
+        # the list of heads: the chosen one filled, a green dot on the one that
+        # is on the printer
         self.st_card(cv, MARGIN, top, listw, bot - top)
         n = max(4, len(heads))
         rh = (bot - top - 8) / n
@@ -1000,7 +1008,8 @@ class StockPages(More):
 
     # Loading and Unloading
     def unload_macro(self):
-        """(name, head setting or None) from the printer's own macros by the app's rule, or None when none is listed."""
+        """(name, head setting or None) from the printer's own macros by the app's
+        rule, or None when none is listed."""
         names = [n for n in (self.macros or {}) if "UNLOAD" in n]
         if not names:
             return None
@@ -1016,7 +1025,8 @@ class StockPages(More):
         return name, next((p for p in found if HEAD_PARAM.match(p)), None)
 
     def run_busy(self, title, script, note=None, wait=300, colour=None, steps=None):
-        """Run a long script with a sheet that shows it working and says plainly what the printer answered."""
+        """Run a long script with a sheet that shows it working and says plainly
+        what the printer answered."""
         job = {
             "title": title, "started": self.clock(), "done": None, "said": "", "note": note,
             "colour": colour, "steps": steps
@@ -1131,7 +1141,8 @@ class StockPages(More):
 
     # taps
     def act_stock(self, action, arg):
-        """Returns True when the action was one of these. Only the stock layout uses most of them."""
+        """Returns True when the action was one of these. Only the stock layout
+        uses most of them."""
         s = self.state
         if action == "back":
             if self.page == "settings" and self.settings_tab != "menu":

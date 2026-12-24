@@ -72,7 +72,8 @@ def _num(value):
 
 
 def _heads(state, job, printer_id):
-    """Each head the file uses, with what the printer reported loaded on it and the roll assigned to it."""
+    """Each head the file uses, with what the printer reported loaded on it and
+    the roll assigned to it."""
     required = (job or {}).get("required_filament") or []
     used = [r.get("toolhead") for r in required if r.get("toolhead")]
     spools = {}
@@ -117,7 +118,8 @@ def _heads(state, job, printer_id):
 
 
 def started(printer_id, printer_name, state, job, demo):
-    """A print began: open its entry. Returns the entry. A print already open on this printer is closed as ended unknown."""
+    """A print began: open its entry. Returns the entry. A print already open on
+    this printer is closed as ended unknown."""
     filename = state.get("current_file") or (job or {}).get("filename") or "(unknown file)"
     entry = {
         "id": uuid.uuid4().hex[:12],
@@ -212,7 +214,8 @@ def _layer(state):
 
 
 def set_identity(entry_id, fingerprint, sliced_from=None, model_fingerprint=None):
-    """What recall.py worked out about the print's file in the background: its fingerprint and the model it came from."""
+    """What recall.py worked out about the print's file in the background: its
+    fingerprint and the model it came from."""
     with _lock:
         data = _load()
         for e in data["prints"]:
@@ -231,7 +234,8 @@ WATCH_NOTES_KEPT = 5
 
 
 def add_watch_note(printer_id, why, verdict, layer=None):
-    """The AI watch worried about the running print, or saw it fail: keep its words on the entry (the last few)."""
+    """The AI watch worried about the running print, or saw it fail: keep its
+    words on the entry (the last few)."""
     if not why:
         return
     with _lock:
@@ -265,7 +269,8 @@ def running_entry(printer_id):
 
 
 def keep_picture(entry_id, data, content_type):
-    """The camera picture from the end of a print. A JPEG from a real camera, or the demo's drawn SVG."""
+    """The camera picture from the end of a print. A JPEG from a real camera, or
+    the demo's drawn SVG."""
     kind = ("svg"
             if "svg" in (content_type or "") else "jpg" if "jpeg" in (content_type or "") else None)
     if not kind or not data:
@@ -345,7 +350,8 @@ def set_settings(keep_days):
 
 
 def _prune(data):
-    """Drop entries older than the chosen time (running prints always stay) and keep at most MAX_ENTRIES. Returns how many went."""
+    """Drop entries older than the chosen time (running prints always stay) and
+    keep at most MAX_ENTRIES. Returns how many went."""
     keep_days = data["settings"].get("keep_days", DEFAULT_KEEP_DAYS)
     before = list(data["prints"])
     if keep_days:
@@ -461,7 +467,8 @@ _SLICED_FROM = re.compile(r'^Sliced from (.+?) with "')
 
 
 def _with_files(rows):
-    """Say whether each print's file is still in Files (Reprint) and which model it was sliced from (Open in Slicer)."""
+    """Say whether each print's file is still in Files (Reprint) and which model
+    it was sliced from (Open in Slicer)."""
     try:
         files = file_library.origins()
     except Exception:

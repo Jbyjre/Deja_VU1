@@ -175,7 +175,8 @@ class EveryMergeIsARelease(unittest.TestCase):
         self.assertIn("store.set(PUT_BACK, String(last.at))", source)
 
     def test_release_notes_take_the_pull_requests_title_and_never_a_sign_off_line(self):
-        """0.20.71 to .73 and .79 to .80 were named "Co-Authored-By: ..." because the title sat on the merge's first line."""
+        """0.20.71 to .73 and .79 to .80 were named "Co-Authored-By: ..." because
+        the title sat on the merge's first line."""
         import importlib.util
         import shutil
         import subprocess
@@ -204,7 +205,8 @@ class EveryMergeIsARelease(unittest.TestCase):
                 'Merge pull request #13 from me/other' + trailers)
             git('commit', '-q', '--allow-empty', '-m', 'Measure the bed mesh (#153)' + trailers)
             found = nr.titles('v0', root=tmp)
-            # A tag on a copy of an older commit (same files, another number) still marks the same place.
+            # A tag on a copy of an older commit (same files, another number)
+            # still marks the same place.
             Path(tmp, 'VERSION').write_text('1\n')
             git('add', 'VERSION')
             git('commit', '-q', '-m', 'Release 1')

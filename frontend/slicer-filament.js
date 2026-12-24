@@ -1,9 +1,12 @@
-/* The Slicer, part 3c: choosing the filament for a head. Press a head's dot and name in the Heads block and this opens beside it:
- * what the printer reports for that head (one press uses it), the spools you own (one press uses one), the material, the engine's own
- * filament presets for that material, and the colour. Every change is the head's saved record (the same one Tools & filaments keeps) and goes
- * into the next slice's profile. Set on the printer sends the head's material and colour to the printer (the Printer screen's own route,
- * read back before it says so); nothing else here writes to the printer. A head holds one of the twenty material types in
- * tool_setup.MATERIALS (the U1 firmware's table and the engine's U1 profiles). */
+// Choosing the filament for a head in the Slicer. A press on a head's dot and
+// name opens this: what the printer reports for the head, your spools, the
+// material, the engine's presets for it, and the colour. A change goes into
+// the head's saved record, which Tools & filaments shares, and into the next
+// slice's profile. Set on the printer sends the material and colour to the
+// printer; nothing else here writes to it.
+//
+// A head holds one of the twenty material types in tool_setup.MATERIALS (the
+// U1 firmware's table and the engine's U1 profiles).
 'use strict';
 (() => {
   const { state, ic, q, qa, on, esc, fmt, say } = SL;
@@ -46,7 +49,8 @@
   ];
   const HEX = /^#[0-9a-f]{6}$/i;
 
-  /* [the engine's name, the words, the unit]: what Snapmaker Orca's Filament tab sets, for the plate the U1 comes with (the textured one) */
+  // [the engine's name, the words, the unit]: what Snapmaker Orca's Filament
+  // tab sets, for the plate the U1 comes with (the textured one)
   const TUNE = [
     ['nozzle_temperature', 'Nozzle', '°C'],
     ['nozzle_temperature_initial_layer', 'First layer nozzle', '°C'],
@@ -67,7 +71,8 @@
     spools = null,
     spoolsAt = 0;
 
-  // the head's button is drawn again whenever the Heads block is, so it is looked up each time rather than kept
+  // the head's button is drawn again whenever the Heads block is, so it is
+  // looked up each time rather than kept
   const anchorOf = () => q(`.sl-hpick[data-pick="${shown}"]`);
   const W = () => SL.settings.w;
 
@@ -126,7 +131,8 @@
           );
       if (!row || row.material !== String(h.material || '').toUpperCase())
         state.preset.filaments[i] = '';
-      if (change.material !== undefined) state.preset.tune[i] = {}; // another material starts from its own numbers
+      // another material starts from its own numbers
+      if (change.material !== undefined) state.preset.tune[i] = {};
     }
 
     SL.settings.headsChanged();
@@ -299,8 +305,9 @@
     place();
   }
 
-  /* Set on the printer: the head's material and colour, sent the way the Printer screen sends them. Only when they differ from what the
-   * printer reports, the filament is loaded and both are known; the printer refuses while it prints and for a tagged Snapmaker spool. */
+  // Set on the printer, by the Printer screen's route. Only when they differ
+  // from what the printer reports, the filament is loaded and both are known.
+  // The printer refuses during a print and for a tagged Snapmaker spool.
   function sendRow(i, h, mat, liveHex, liveMat, live) {
     const hex = String(h.hex || '').toLowerCase();
     if (!HEX.test(hex) || hex === '#9aa3ae' || !MATERIALS.includes(mat)) return '';
@@ -330,7 +337,8 @@
     if (r && r.ok && window.Workshop && Workshop.refreshPrinter) Workshop.refreshPrinter();
   }
 
-  /* beside the dock, level with the head that was pressed, and always inside the screen */
+  // beside the dock, level with the head that was pressed, and always inside
+  // the screen
   function place() {
     const box = q('#sl-fil'),
       root = SL.root().getBoundingClientRect(),
@@ -362,7 +370,8 @@
     if (first) first.focus();
   }
 
-  /* what a head's slice will use: the filament's own numbers with the typed ones over them (the Calibration card reads its starting points from here) */
+  // What a head's slice will use: the filament's numbers with the typed ones
+  // over them. The Calibration card takes its starting points from here.
   function current(i) {
     const h = state.heads[i];
     if (!h) return {};
@@ -380,11 +389,12 @@
 
   SL.filament = { open, close, COLOURS, MATERIALS, current, repaint };
 
-  /* ---- a head per object, by colour ------------------------------------------------------------------------------------
-   * An object can carry the colour it should be: set in its panel, or read from the model's own painted colours (the colour covering the most
-   * of it). Each head's colour comes from the best source there is: the colour checker's fresh reading, then what the printer reports is
-   * loaded, then the filament set for that head here. The closest head wins by OKLab distance, the same measure and the same bands the
-   * server's colour plan uses (0.08 and under looks the same, over 0.18 clearly different). Nothing is sent to the printer. */
+  // A head per object, by colour. An object can carry the colour it should be:
+  // set in its panel, or the painted colour that covers most of the model. A
+  // head's colour is the colour checker's fresh reading, else what the printer
+  // reports, else the filament set here. The closest head wins by OKLab
+  // distance, with the server's bands (0.08 and under looks the same, over
+  // 0.18 clearly different). Nothing is sent to the printer.
   const CLOSE = 0.08,
     FAR = 0.18;
   const measured = { at: 0, heads: {}, asking: null };
@@ -411,7 +421,8 @@
     return x && y ? Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) : Infinity;
   }
 
-  /* the colour covering the most of a model with painted colours (per-corner colours from a 3MF), or null */
+  // the colour covering the most of a model with painted colours (per-corner
+  // colours from a 3MF), or null
   function paintedColour(mesh) {
     if (!mesh || !mesh.colours) return null;
     if (mesh._dominant !== undefined) return mesh._dominant;
@@ -449,14 +460,16 @@
     return hex;
   }
 
-  /* the colour an object should be, and where that came from: 'set' (its panel) or 'painted' (the model's own colours) */
+  // the colour an object should be, and where that came from: 'set' (its
+  // panel) or 'painted' (the model's own colours)
   function wantedColour(o) {
     if (o && HEX.test(o.colour || '')) return { hex: o.colour.toLowerCase(), from: 'set' };
     const painted = o && o.keepColour !== false ? paintedColour(o.mesh) : null;
     return painted ? { hex: painted, from: 'painted' } : null;
   }
 
-  /* The colour checker's fresh readings, asked for at most every 20 seconds (a module that is off answers 403 and is simply not used). */
+  // The colour checker's fresh readings, asked for at most every 20 seconds.
+  // If the module is off (403) they aren't used.
   function askMeasured(then) {
     if (demoOn || Date.now() - measured.at < 20000) return;
     if (measured.asking) return;
@@ -504,7 +517,8 @@
         };
       }
 
-      // '#9aa3ae' is the Heads block's grey for "no colour known" (slicer-settings.js), never a spool's colour
+      // '#9aa3ae' is the Heads block's grey for "no colour known"
+      // (slicer-settings.js)
       const known = HEX.test(set.hex || '') && (set.saved || set.hex.toLowerCase() !== '#9aa3ae');
 
       return known
@@ -513,7 +527,8 @@
     });
   }
 
-  /* the closest head for a colour: { head, hex, source, distance, level } or null when no head has a known colour */
+  // the closest head for a colour: { head, hex, source, distance, level } or
+  // null when no head has a known colour
   function bestHead(hex, heads = headColours()) {
     let best = null;
     for (const h of heads) {
@@ -556,9 +571,12 @@
     );
   }
 
-  /* The head for each of several colours, chosen for all of them together, the way the server's colour plan does (colour_map.match_heads):
-   * a combination costs how far each colour is from its head's spool, plus how different two colours that share a head should look. Every
-   * combination is scored for up to six colours; with more, the closest heads are the start and single moves are made while they help. */
+  // The head for each of several colours, chosen together, like the server's
+  // colour plan (colour_map.match_heads). A combination costs how far each
+  // colour is from its head's spool, plus how different two colours that share
+  // a head should look. Up to six colours are scored in every combination;
+  // with more, start from the closest heads and make single moves while they
+  // help.
   function matchSet(hexes, heads = headColours()) {
     const known = heads.filter(h => h.hex);
     if (!known.length) return hexes.map(() => null);
@@ -609,7 +627,8 @@
     }));
   }
 
-  /* Gives every object on the plate that has a colour the head that fits it, in one step that Undo takes back. Returns what it did. */
+  // Gives every object with a colour the head that fits it, in one step for
+  // Undo. Returns what it did.
   function matchAll(model) {
     const heads = headColours(),
       rows = model.onPlate(),

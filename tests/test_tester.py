@@ -501,7 +501,8 @@ class TestHooks(TesterBase):
                          {"verdict": "clear", "blocking": [], "warnings": [], "info": []}, 10)
         page = tester_report.build_html()
         self.assertIn('class="wide"', page)
-        # A frame that scrolls sideways must be reachable with the keyboard and have a name (axe: scrollable-region-focusable)
+        # A frame that scrolls sideways must be reachable with the keyboard and
+        # have a name (axe: scrollable-region-focusable)
         self.assertIn('class="scroll" tabindex="0" role="region" aria-label="', page)
         self.assertNotIn('<div class="scroll"><table', page)
 
@@ -811,7 +812,8 @@ class TestTheReport(TesterBase):
 
 
 class TestAWeekOfEvents(TesterBase):
-    """A week of busy use, far past the 20 MB the report keeps raw, still saves under the forum's 25 MB."""
+    """A week of busy use, far past the 20 MB the report keeps raw, still saves
+    under the forum's 25 MB."""
 
     def write_week(self, megabytes):
         os.makedirs(tester.folder(), exist_ok=True)
@@ -899,7 +901,8 @@ class TestAWeekOfEvents(TesterBase):
         kept = [json.loads(line) for line in raw.decode().splitlines()]
         self.assertEqual(sum(1 for e in kept if e["k"] == "err"), made["errors"])
         self.assertEqual(sum(1 for e in kept if e["k"] == "click" and e.get("slow")), made["slow"])
-        # The oldest routine clicks went first: what is left of them is newer than what was summed up
+        # The oldest routine clicks went first: what is left of them is newer
+        # than what was summed up
         summed = [e for e in kept if e["k"] == "thinned" and e["of"] == "click"]
         self.assertTrue(summed)
         self.assertEqual(sum(e["dropped"] for e in kept if e["k"] == "thinned"),
@@ -945,7 +948,8 @@ class TestAWeekOfEvents(TesterBase):
         }
 
         def slow_thin(paths, out, limit):
-            # Mid-way, a note stamped 30 hours ago arrives: its day's file is one of the finished days being summed up.
+            # Mid-way, a note stamped 30 hours ago arrives: its day's file is
+            # one of the finished days being summed up.
             tester.ingest({"events": [old_event]})
             return real(paths, out, limit)
 
@@ -972,7 +976,8 @@ class TestAWeekOfEvents(TesterBase):
 
 
 class TestTheOnlineDemoSample(unittest.TestCase):
-    """The demo's Settings card shows made-up figures and opens a made-up report; both must say so and agree."""
+    """The demo's Settings card shows made-up figures and opens a made-up report;
+    both must say so and agree."""
 
     @classmethod
     def setUpClass(cls):
@@ -1052,7 +1057,8 @@ class TestTheGuide(unittest.TestCase):
                           name)
 
     def test_no_tester_button_sits_on_the_other_screens(self):
-        # Tester mode is one switch in Settings: no note button on every screen, no tick in the setup steps.
+        # Tester mode is one switch in Settings: no note button on every
+        # screen, no tick in the setup steps.
         page = self.page + self.read_more("frontend", "launchpad.js") + self.read_more(
             "frontend", "finder.js")
         for gone in ("Something felt off", "tester-felt", "tester-dock", "Alt + Shift + N",

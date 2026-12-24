@@ -21,7 +21,8 @@ def kind(root="/"):
 
 
 def other_screen(root="/"):
-    """The name of another screen program that is running, or None. Our own launcher is named gui, like Snapmaker's."""
+    """The name of another screen program that is running, or None. Our own
+    launcher is named gui, like Snapmaker's."""
     proc = os.path.join(root, "proc")
     try:
         pids = [p for p in os.listdir(proc) if p.isdigit()]
@@ -69,7 +70,8 @@ def words(info):
 
 
 def read(client=None, root="/"):
-    """Everything this module can tell, in one dict. Moonraker is asked once; a missing answer leaves blanks."""
+    """Everything this module can tell, in one dict. Moonraker is asked once; a
+    missing answer leaves blanks."""
     info = {"kind": kind(root), "other_screen": other_screen(root)}
     if client is not None and hasattr(client, "info"):
         got = client.info() or {}

@@ -1,7 +1,9 @@
-/* The Slicer's settings sheet: every one of the engine's print settings (backend/process_settings.py), grouped the way Snapmaker Orca groups them
- * (Quality, Strength, Speed, Support, Multi-material, Others), with Simple and Advanced, a search that looks in the names and the help, the
- * value the preset has under each box, the settings you changed marked and one press to put each back, and a plain-words note beside every
- * one (slicer-help.js). Nothing is written unless you typed it: a blank box means "use the preset". */
+// The Slicer's settings sheet: every print setting of the engine
+// (backend/process_settings.py), grouped as in Snapmaker Orca (Quality,
+// Strength, Speed, Support, Multi-material, Others), with Simple and Advanced,
+// a search over names and help, the preset's value under each box, changed
+// settings marked with a way back, and a note beside each (slicer-help.js). A
+// blank box means "use the preset".
 'use strict';
 (() => {
   const { state, ic, q, qa, on, esc, fmt } = SL;

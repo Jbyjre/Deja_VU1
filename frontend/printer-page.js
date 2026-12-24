@@ -1,22 +1,16 @@
-/* Printer page and Overview cards.
- *
- * The Printer tab (data-tab "control") is one printer's own page: the twin with
- * the camera and the movement pad beside it, then temperatures, extruding,
- * tuning, the printer's own buttons and the console. Overview is a page of
- * cards about what is happening now. Both draw from the live state that
- * workshop.js hands out (dv-state for the selected printer, dv-fleet for all).
- *
- * Every control goes through runCommand (app.js): the button says what is being
- * sent, the server checks the values and sends standard Klipper G-code, and the
- * printer's own answer (or refusal, in words) is what the page then shows.
- */
+// The Printer tab (data-tab "control") and the Overview cards: the camera,
+// moving, temperatures, extruding, tuning, the printer's own buttons and the
+// console. Both draw from the live state workshop.js hands out (dv-state for
+// the selected printer, dv-fleet for all). Controls go through runCommand
+// (app-shell.js): the server checks the values, sends Klipper G-code, and the
+// page shows the printer's answer or refusal.
 'use strict';
 window.PrinterPage = (() => {
   const PRESET_KEY = 'dejavu1.presets';
   const STEP_KEY = 'dejavu1.jogstep';
 
-  // Starting points people can change in Preferences: the usual nozzle and bed
-  // temperatures printed on most spools of these materials.
+  // the usual nozzle and bed temperatures on most spools of these materials,
+  // which Preferences can change
   const DEFAULT_PRESETS = [
     { name: 'PLA', nozzle: 210, bed: 60 },
     { name: 'PETG', nozzle: 240, bed: 80 },
@@ -56,12 +50,11 @@ window.PrinterPage = (() => {
     return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
   }
 
-  /* ---- the camera view ------------------------------------------------------
-   * One small player per place (Overview card, beside the twin). The printer's own camera is the default and needs nothing set up:
-   * the Extended Firmware's WebRTC where the printer offers it, else the live stream Deja Vu1 builds from the printer's pictures,
-   * else one picture after another, as soon as the last has arrived. A saved camera address is tried first when there is one. Whatever
-   * does not answer is skipped by itself, in that order, and the note under the picture says in a few words which one is showing. It
-   * runs only while it can be seen, and stops when the tab or the browser is hidden. */
+  // The camera view, one small player per place. It tries a saved camera
+  // address first, then the Extended Firmware's WebRTC, then the live stream
+  // Deja Vu1 builds from the printer's pictures, then one picture after
+  // another. Whatever doesn't answer is skipped, and the note under the
+  // picture says which one is showing. It runs only while it can be seen.
   const cams = [];
 
   function initCam(host) {
@@ -90,7 +83,8 @@ window.PrinterPage = (() => {
     cam.frame = host.querySelector('.pcam-frame');
     cam.img = host.querySelector('.pcam-img');
 
-    // The window takes the picture's own shape (the first picture or video says what it is), so the whole of it shows: nothing cropped, no bars.
+    // The window takes the picture's own shape, so nothing is cropped and
+    // there are no bars.
     const shape = e => {
       const el = e.target,
         w = el.naturalWidth || el.videoWidth,
@@ -113,7 +107,8 @@ window.PrinterPage = (() => {
       if (window.CameraWindow) CameraWindow.open();
     });
     cam.toggle.addEventListener('click', () => {
-      // While the camera window is open the other views wait; turning one on brings the picture back here instead.
+      // While the camera window is open the other views wait; turning one on
+      // brings the picture back here instead.
       if (!cam.on || shared(cam)) {
         if (shared(cam)) CameraWindow.close();
         cam.on = true;
@@ -132,14 +127,17 @@ window.PrinterPage = (() => {
     return cam;
   }
 
-  // Shown on screen now (a floating window has no offsetParent, so this asks for its boxes instead).
+  // Shown on screen now (a floating window has no offsetParent, so this asks
+  // for its boxes instead).
   const visible = el => !!el && !document.hidden && el.getClientRects().length > 0;
 
-  // The camera window shows the picture; the other views wait so the camera sends one stream, not two.
+  // While the camera window is open the other views wait, so the camera sends
+  // one stream.
   const shared = cam =>
     cam.host.dataset.cam !== 'window' && !!window.CameraWindow && CameraWindow.isOpen();
 
-  /* What the picture fell back from, in a few words (each is remembered per printer until the page is reloaded). */
+  // What the picture fell back from, in a few words (each is remembered per
+  // printer until the page is reloaded).
   const pkey = () => String(currentPrinter || 'none');
 
   const fellBack = cam => {
@@ -154,10 +152,11 @@ window.PrinterPage = (() => {
     return '';
   };
 
-  /* WebRTC, where the printer's camera offers it (the Extended Firmware's does: backend/webrtc_relay.py).
-   * The three signalling messages pass through Deja Vu1; the video comes straight from the printer.
-   * No outside server is asked for help connecting (no STUN), so it works where the browser can
-   * reach the printer directly; elsewhere the picture stream below takes over after 8 seconds. */
+  // WebRTC, where the printer's camera offers it (backend/webrtc_relay.py).
+  // The three signalling messages pass through Deja Vu1 and the video comes
+  // straight from the printer. There is no STUN server, so it works where the
+  // browser can reach the printer directly; elsewhere the picture stream below
+  // takes over after 8 seconds.
   const rtcSend = body =>
     postJSON(api('/api/camera/webrtc'), body).then(r => {
       if (!r.ok) throw new Error(r.body.error || `HTTP ${r.status}`);
@@ -297,7 +296,8 @@ window.PrinterPage = (() => {
     setText(cam.host.querySelector('.pcam-empty'), 'Connecting…');
     note(cam, '');
 
-    // The online demo has no camera: it shows a labelled drawing of the practice printer, one still picture at a time.
+    // The online demo has no camera: it shows a labelled drawing of the
+    // practice printer, one still picture at a time.
     const drawn = tourOn();
     const settings = drawn ? null : await getJSON('/api/camera/settings').catch(() => null);
     if (run !== cam.run) return;
@@ -332,7 +332,7 @@ window.PrinterPage = (() => {
           return;
         } // it was working: ask again
 
-        cam.noStream = pkey(); // it never answered: the printer's own camera, by itself
+        cam.noStream = pkey(); // it didn't answer: use the printer's own camera
         cam.frame.dataset.mode = 'off';
         startCam(cam);
       };
@@ -357,9 +357,10 @@ window.PrinterPage = (() => {
 
     cam.frame.dataset.mode = 'pictures';
 
-    // A real printer's built-in camera comes as one live stream (Deja Vu1 fetches each new
-    // picture as soon as the last arrived). Demo data, or a stream that won't start, uses
-    // single pictures below, which also show the reason when the camera can't start.
+    // A real printer's built-in camera as one live stream, which Deja Vu1
+    // makes from single pictures. Demo data, or a stream that won't start,
+    // uses the single pictures below, which also show why the camera can't
+    // start.
     if (!demoOn && !drawn && cam.noLive !== pkey()) {
       let live = false;
       note(cam, fellBack(cam));
@@ -447,8 +448,8 @@ window.PrinterPage = (() => {
             : fellBack(cam)
         );
 
-        // Ask again as soon as this one is up: at most five a second, so a fast
-        // printer camera can't flood the Wi-Fi.
+        // Ask again as soon as this one is up, at most five a second to go
+        // easy on the Wi-Fi.
         cam.timer = setTimeout(
           next,
           Math.max(0, (drawn ? 1000 : 200) - (performance.now() - asked))
@@ -456,7 +457,7 @@ window.PrinterPage = (() => {
       } catch (e) {
         if (run !== cam.run) return;
         if (e && e.noPrinter) {
-          // Nothing to show yet is not a camera fault: say what is missing, not that the camera failed.
+          // nothing to show yet isn't a camera fault, so say what is missing
           stopCam(cam, 'No printer connected');
           note(
             cam,
@@ -496,7 +497,7 @@ window.PrinterPage = (() => {
 
   const syncCams = () => cams.forEach(syncCam);
 
-  /* ---- Overview cards ----------------------------------------------------- */
+  // Overview cards
   function renderNow(s) {
     const body = $('ov-now-body');
     if (!body) return;
@@ -516,7 +517,8 @@ window.PrinterPage = (() => {
     const pct = Math.round((s.progress || 0) * 100);
     const left = hoursLeft(s);
 
-    // Each figure is put in the reader's language on its own: the line they make together matches no sentence.
+    // Each figure is put in the reader's language on its own: the line they
+    // make together matches no sentence.
     const facts = [];
 
     if (left != null && s.state !== 'complete') {
@@ -544,8 +546,10 @@ window.PrinterPage = (() => {
     );
   }
 
-  /* When the running print next stops for you (a filament change or a pause in its file) and roughly when, from
-     GET /api/print/next-stop (backend/attention.py). Asked at most every 30 seconds, and again when the file changes. */
+  // When the running print next stops for you (a filament change or a pause in
+  // its file) and roughly when, from GET /api/print/next-stop
+  // (backend/attention.py). Asked at most every 30 seconds, and again when the
+  // file changes.
   let stopAsk = { at: 0, file: '', words: '' };
 
   function nextStopLine(s) {
@@ -571,7 +575,8 @@ window.PrinterPage = (() => {
     return stopAsk.words ? `<p class="ov-stop">${esc(stopAsk.words)}</p>` : '';
   }
 
-  /* Deja Vu1 running on the U1 itself (onprinter/): which screen the touchscreen shows, switched from the phone too. */
+  // Deja Vu1 running on the U1 itself (onprinter/): which screen the
+  // touchscreen shows, switched from the phone too.
   let onPrinter = null;
 
   function screenCard() {
@@ -587,7 +592,7 @@ window.PrinterPage = (() => {
   }
 
   async function readOnPrinter() {
-    if (window.DVStaticHost) return; // the public copy has no server, so it never runs on a printer
+    if (window.DVStaticHost) return; // the public copy has no server
     try {
       const r = await fetch('/api/on-printer');
       onPrinter = r.ok ? await r.json() : null;
@@ -617,8 +622,10 @@ window.PrinterPage = (() => {
     if (state) drawSafely('Right now', () => renderNow(state));
   }
 
-  /* After a Halt or a power cut the U1 keeps the print it was on and can restart it by itself, onto whatever is on the bed now
-     (seen on firmware 2.1.2). Confirm Print refuses another start until this is decided: discard it here, or restore it on the printer. */
+  // After a Halt or a power cut the U1 keeps its print and can restart it onto
+  // whatever is on the bed now (seen on firmware 2.1.2). Confirm Print refuses
+  // another start until this is decided: discard it here, or restore it on the
+  // printer.
   function resumeCard(s) {
     if (!s.resume_saved || s.link_lost) return '';
     return `<div class="eh-strip is-warning rs-card" role="status"><span class="eh-level is-warning">Saved print</span>
@@ -627,7 +634,8 @@ window.PrinterPage = (() => {
       <button class="btn small" type="button" data-resume-discard>Discard the halted print</button></div>`;
   }
 
-  /* Discarding can't be undone, so the first press only arms the button, like Cancel. */
+  // Discarding can't be undone, so the first press only arms the button, like
+  // Cancel.
   function discardSaved(button) {
     if (button.dataset.armed) {
       clearTimeout(Number(button.dataset.armed));
@@ -661,8 +669,8 @@ window.PrinterPage = (() => {
     );
   }
 
-  /* The figures someone glances at: the head and bed against their targets, speed,
-     fan and flow as the printer reports them. A figure it doesn't report is left out. */
+  // The head and bed against their targets, speed, fan and flow, as the
+  // printer reports them. One it doesn't report is left out.
   function nowFigures(s, head) {
     const t = s.tuning || {};
     const pct = v => (v == null ? null : `${Math.round(v * 100)}%`);
@@ -754,7 +762,7 @@ window.PrinterPage = (() => {
     );
   }
 
-  /* ---- Printer page ------------------------------------------------------- */
+  // Printer page
   function renderHead(s) {
     setText($('pp-name'), (s && s.printer_name) || 'Printer');
     const estop = $('pp-estop');
@@ -1057,7 +1065,7 @@ window.PrinterPage = (() => {
         setText($(`${r.id}-out`), r.value);
       });
 
-      // Sent when you let go, not on every pixel of the drag.
+      // sent on letting go
       r.addEventListener('change', () => {
         runCommand(
           null,
@@ -1476,8 +1484,8 @@ window.PrinterPage = (() => {
     window.addEventListener('dv-section', () => setTimeout(syncCams, 0));
     document.addEventListener('visibilitychange', syncCams);
 
-    // A camera that failed waits for the next screen change. Switching demo data or the printer is a new
-    // source, so ask again at once instead of keeping "Camera not answering" from the old one.
+    // A camera that failed waits for the next screen change. Demo data or
+    // another printer is a new source, so ask again at once.
     const restartCams = () => {
       cams.forEach(c => {
         if (c.on) stopCam(c, 'Connecting…');
@@ -1499,7 +1507,8 @@ window.PrinterPage = (() => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
-  /* A player somebody else made (the AI page's print watch). The caller keeps the node and puts it back after it redraws. */
+  // A player somebody else made (the AI page's print watch). The caller keeps
+  // the node and puts it back after it redraws.
   function attachCam(host) {
     if (!host.dataset.cam) host.dataset.cam = 'extra';
     const cam = initCam(host);
@@ -1507,7 +1516,8 @@ window.PrinterPage = (() => {
     return cam;
   }
 
-  // What the Printer screen (cockpit.js) shows under This print: the halted print the U1 still holds.
+  // What the Printer screen (cockpit.js) shows under This print: the halted
+  // print the U1 still holds.
   const notes = s => (s ? resumeCard(s) : '');
 
   return { presets, DEFAULT_PRESETS, PRESET_KEY, hoursWords, syncCams, attachCam, notes };

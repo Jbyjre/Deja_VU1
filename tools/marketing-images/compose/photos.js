@@ -1,8 +1,9 @@
 'use strict';
 
-// The pictures the README, the link cards and the posts use. They match the product page and the bench chart (bench-chart.js): a pale
-// page, one short line that says what the feature does, and the real thing beside it. A photo or a window of the app is shown whole,
-// never cut to fill a box, and nothing is drawn on top of it. Coordinates are CSS pixels on the canvas. render.js checks the words.
+// The pictures for the README, the link cards and the posts, in the style of
+// the product page and the bench chart: a pale page, one short line, and the
+// real thing beside it. A photo or a window of the app is shown whole, with
+// nothing drawn on it. Coordinates are CSS pixels. render.js checks the text.
 const path = require('path');
 const K = require('./kit.js');
 
@@ -32,7 +33,8 @@ i.n { font: 780 92px/1 "Bricolage", sans-serif; font-stretch: 84%; letter-spacin
 .side .h1, .side .sub { position: static; }
 </style>`;
 
-// A picture in a white frame, whole: the frame takes the picture's own shape. `size` is the picture's width and height.
+// A picture in a white frame, whole: the frame takes the picture's own shape.
+// `size` is the picture's width and height.
 const frame = (url, size, x, y, w, style = '') =>
   `<div class="shown" style="left:${x}px;top:${y}px;width:${w}px;height:${Math.round((w * size[1]) / size[0])}px;${style}"><img src="${url}" style="width:100%;height:100%"></div>`;
 const SHOT = [2880, 1800],
@@ -163,7 +165,8 @@ module.exports = [
       )
   },
   {
-    // A real conversation with a Claude plan, on the app connected to a U1 (19 December 2026).
+    // A real conversation with a Claude plan, on the app connected to a U1 (19
+    // December 2026).
     ...big,
     name: 'ai-design',
     body: () =>

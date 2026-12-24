@@ -1,5 +1,5 @@
-/* workshop-twin.js: the flat twin, the AR preview, printer health and the chamber chart.
- * Loads after workshop-status.js; workshop.js takes its functions from WorkshopTwin. */
+// The flat twin, the AR preview, printer health and the chamber chart. Loads
+// after workshop-status.js.
 'use strict';
 const WorkshopTwin = (() => {
   const {
@@ -273,14 +273,13 @@ const WorkshopTwin = (() => {
       }
     });
 
-    // The drawing works in CSS pixels (so its labels stay a readable size
-    // on a phone), which means it is redrawn when the card changes width.
+    // The drawing works in CSS pixels, so its labels stay readable on a phone,
+    // and is redrawn when the card changes width.
     if (window.ResizeObserver) new ResizeObserver(() => drawTwin(true)).observe($('wf'));
 
-    // Draw only while the twin can be seen. A print moves the heads about 30 times a second, and
-    // drawing the 3D model each time cost a whole CPU core in software WebGL even on another
-    // screen or scrolled out of view. Readings that arrive meanwhile are kept, and the twin
-    // catches up the moment it comes back into view.
+    // Draw only while the twin can be seen. A print moves the heads about 30
+    // times a second, and in software WebGL that cost a whole CPU core even on
+    // another screen. Readings that arrive meanwhile are kept.
     if (window.IntersectionObserver && !twin.watch) {
       twin.watch = new IntersectionObserver(entries => {
         twin.visible = entries.some(e => e.isIntersecting);
@@ -299,8 +298,8 @@ const WorkshopTwin = (() => {
   }
 
   /* Model or drawing. The model needs WebGL; without it the drawing stays. */
-  /* Both modes are drawn by twin3d.js (WebGL 2) from one detailed model;
-   * without WebGL 2 the SVG line drawing below takes over. */
+  // twin3d.js draws both modes. Without WebGL 2 the SVG line drawing below
+  // takes over.
   function setTwinMode(mode) {
     if (!twin.model && twin.built && typeof Twin3D !== 'undefined') {
       twin.model = Twin3D.create($('twin-model'), { onPick: (id, how) => choose(id, how) });
@@ -369,7 +368,7 @@ const WorkshopTwin = (() => {
       return;
     }
 
-    // Take the short way round, so 3D -> Front turns 34 degrees, not 326.
+    // take the short way round, so 3D -> Front turns 34 degrees and not 326
     const start = yaw + ((((twin.yaw - yaw) % 360) + 540) % 360) - 180;
 
     smooth.set('wf-view', {
@@ -384,18 +383,19 @@ const WorkshopTwin = (() => {
     });
   }
 
-  /* Readings arriving together (position, view) draw once, after them,
-   * at most about 30 times a second: smooth for a machine moving at
-   * printing speed, and it leaves the rest of the page its frames
-   * (measured: drawing every frame cost the Overview ~2 fps more on a
-   * slowed CPU). Dragging draws straight away (setView). */
-  /* "Show on the printer": the Slicer hands over its plate (each object's triangles in printer millimetres and its head's colour) and the
-   * twin draws it on the bed until the person takes it off or a print starts. Nothing is sent to the printer. */
+  // Readings that arrive together (position, view) draw once, about 30 times a
+  // second at most. Drawing every frame cost the Overview about 2 fps more on
+  // a slowed CPU. Dragging draws straight away (setView).
+  // "Show on the printer": the Slicer hands over its plate (each object's
+  // triangles in printer millimetres and its head's colour), and the twin
+  // draws it on the bed until it is taken off or a print starts. Nothing is
+  // sent to the printer.
   function showSlicerPlate(objects) {
     twin.slicerPlate = Array.isArray(objects) && objects.length ? objects : null;
     if (twin.model) twin.model.setSlicerPlate(twin.slicerPlate);
 
-    // A closed case hides the bed: make it see-through once, with the twin's own button, so the person sees what they asked to see.
+    // a closed case hides the bed, so make it see-through once, with the
+    // twin's own button
     const closed = document.querySelector('#twin-case [data-case="closed"].active'),
       glass = document.querySelector('#twin-case [data-case="glass"]');
 
@@ -409,7 +409,8 @@ const WorkshopTwin = (() => {
       twin.plateOpenedCase = true;
     }
 
-    // From the front the gantry stands between the eye and the bed, so the plate is shown from above (the view buttons turn it back).
+    // From the front the gantry stands between the eye and the bed, so the
+    // plate is shown from above.
     const above = document.querySelector('#wf-views [data-view="top"]');
     if (twin.slicerPlate && above) above.click();
     twin.sig = null;
@@ -426,14 +427,14 @@ const WorkshopTwin = (() => {
     if (twin.queued) return;
     twin.queued = true;
 
-    // Whole display frames are skipped until 30 ms have passed since the last drawing: every
-    // other frame on a 60 Hz screen. (A 32 ms timer before the frame usually overshot to the
-    // third frame, so a print moved the heads about 20 times a second, unevenly.)
-    // Following a print's G-code the twin draws every frame where the model costs little to draw
-    // (a real graphics card). Where it costs more (software drawing) it leaves the page most of the
-    // time: a 40 ms drawing waits 120 ms before the next, and a slow one waits two and a half times its
-    // own cost (up to three seconds), so the page keeps at least 70% of the time however slow drawing is.
-    // (The wait used to shrink again above 750 ms, which left a page with one-second drawings frozen three quarters of the time.)
+    // Skip display frames until 30 ms have passed since the last drawing:
+    // every other frame on a 60 Hz screen. (A 32 ms timer usually overshot to
+    // the third frame, and the heads moved about 20 times a second, unevenly.)
+    // While following a print's G-code, a cheap drawing runs every frame. An
+    // expensive one waits: a 40 ms drawing 120 ms, a slow one two and a half
+    // times its own cost, up to three seconds, so the page keeps at least 70%
+    // of the time. (The wait used to shrink again above 750 ms, which froze a
+    // page with one-second drawings three quarters of the time.)
     const draw = () => {
       const cost = twin.model ? twin.model.drawCost() : 0;
       const gap = cost < 8 ? 0 : cost < 100 ? Math.max(30, cost * 3) : Math.min(cost * 2.5, 3000);
@@ -444,9 +445,11 @@ const WorkshopTwin = (() => {
       }
       twin.queued = false;
       if (twin.model) {
-        // A reading arrives four times a second, so an idle printer was drawn again and again with nothing new to show. Where drawing
-        // is slow (a browser with graphics acceleration off) each of those drawings froze the page for up to a second. Draw again only
-        // when something the picture shows has changed, or while it follows a print or something is moving.
+        // A reading arrives four times a second, so an idle printer was drawn
+        // again and again with nothing new, and without graphics acceleration
+        // each drawing froze the page for up to a second. Draw again only when
+        // something in the picture has changed, or while it follows a print or
+        // something moves.
         const sig = twinSignature(twin.state, twin.pos);
         if (sig === twin.sig && !twin.model.moving() && !twin.model.syncInfo()) {
           renderChips();
@@ -456,7 +459,8 @@ const WorkshopTwin = (() => {
 
         twin.sig = sig;
 
-        // The drawing itself happens a frame later and takes `cost`: count the gap from its end.
+        // The drawing itself happens a frame later and takes `cost`: count the
+        // gap from its end.
         twin.drawnAt = performance.now() + cost;
         twin.model.update(twin.state, twin.pos, { pos: twin.posKind });
         renderChips();
@@ -474,9 +478,10 @@ const WorkshopTwin = (() => {
     requestAnimationFrame(draw);
   }
 
-  /* What the 3D twin shows that comes from the printer's reading: where the head is (to half a millimetre), the state and progress,
-   * the heads' colours, materials and temperatures (as the touchscreen shows them) and the bed. When none of it differs from the last
-   * drawing there is nothing new to draw. */
+  // What the 3D twin shows from the printer's reading: where the head is (to
+  // half a millimetre), the state and progress, the heads' colours, materials
+  // and temperatures (as on the touchscreen) and the bed. If none of it
+  // changed, don't draw.
   function twinSignature(state, pos) {
     const st = state || {};
     const heads = Object.entries(st.toolheads || {}).map(([k, d]) => [
@@ -664,9 +669,8 @@ const WorkshopTwin = (() => {
     drawTags(P, { x, y, z, heads, active, s });
   }
 
-  /* Balloons name the toolheads, the drafting way: a circle with the
-   * item's name, a leader to the part, a swatch of its filament. Then the
-   * sheet's border and title block. */
+  // Balloons name the toolheads: a circle with the name, a leader to the part,
+  // a swatch of its filament. Then the sheet's border and title block.
   function drawTags(P, { x, y, z, heads, active, s }) {
     const st = twin.state,
       T = WF.TOP,
@@ -674,8 +678,8 @@ const WorkshopTwin = (() => {
       pick = twin.pick || '';
     const tags = [];
 
-    // Close together (a phone, or the docks seen end-on), each filament
-    // swatch moves under its balloon instead of beside it.
+    // Close together (a phone, or the docks seen end-on), each swatch moves
+    // under its balloon.
     const spots = heads.map((_, i) =>
       P(dockX(i, heads.length), WF.DOCK_Y + 30, T + WF.HEAD.cone + 70)
     );
@@ -717,11 +721,10 @@ const WorkshopTwin = (() => {
 
     setHTML($('wf-tags'), tags.join(''));
 
-    // The head on the carriage moves every frame, so its leader, balloon
-    // and figure are kept as elements and updated in place: rebuilt each
-    // frame, a click could land on one just as it was replaced. The leader
-    // runs from the nozzle tip down and to the left (the Z dimension owns
-    // the right).
+    // The head on the carriage moves every frame, so its leader, balloon and
+    // figure are updated in place; rebuilt each frame, a click could land on
+    // one just as it was replaced. The leader runs from the nozzle tip down
+    // and to the left, because the Z dimension has the right.
     const tip = P(x, y, T);
 
     attrs($('wf-tip'), { cx: tip[0], cy: tip[1] });
@@ -813,9 +816,10 @@ const WorkshopTwin = (() => {
     }
   }
 
-  /* ---- picking a part ---------------------------------------------- */
-  /* What the touch card (twin-touch.js) reads from this page: the picture it sits on, the printer's latest reading, what the print
-   needs, the person's temperature unit, and the two ways out (a sheet of the Printer screen, another part). */
+  // picking a part
+  // What the touch card (twin-touch.js) reads from this page: the picture it
+  // sits on, the latest reading, what the print needs, the temperature unit,
+  // and the two ways out (a sheet of the Printer screen, another part).
   const touchContext = {
     get model() {
       return twin.model;
@@ -839,7 +843,8 @@ const WorkshopTwin = (() => {
     pick: (id, how) => choose(id, how)
   };
 
-  /* The printer's own buttons, for a head card's Unload (twin-touch.js finds the unload macro by name): read when a head is touched, kept 30 s per printer. */
+  // The printer's own buttons, for a head card's Unload. Read when a head is
+  // touched, kept 30 s per printer.
   async function touchMacros() {
     const now = Date.now(),
       have = twin.macros;
@@ -863,7 +868,8 @@ const WorkshopTwin = (() => {
     twin.pick = id || null;
     if (twin.model) twin.model.select(twin.pick);
 
-    // A touched part opens its card beside it (twin-touch.js); the 3D picture owns the card, the line drawing keeps the details box under it.
+    // A touched part opens its card beside it (twin-touch.js) on the 3D
+    // picture. The line drawing has the details box under it.
     if (typeof TwinTouch !== 'undefined') {
       if (id && twin.model) TwinTouch.show(id, touchContext, how || {});
       else TwinTouch.hide();
@@ -882,7 +888,9 @@ const WorkshopTwin = (() => {
         .catch(() => {});
     }
 
-    // The colour checker's readings, for the spool's card: only a real printer's sensors, read again at most every 10 s while a head or spool is open.
+    // The colour checker's readings for the spool's card, from a real
+    // printer's sensors, read again at most every 10 s while a head or spool
+    // is open.
     if (
       id &&
       id.startsWith('spool:') &&
@@ -978,7 +986,8 @@ const WorkshopTwin = (() => {
     );
     queueTwin();
 
-    // The twin is a U1. Any other printer gets what it said about itself instead of the wrong machine.
+    // The twin is a U1. Any other printer gets what it said about itself
+    // instead of the wrong machine.
     const m = state.machine,
       other = !!(m && !m.reference);
 
@@ -1003,11 +1012,12 @@ const WorkshopTwin = (() => {
     );
     const layer = state.layer || { current: 0, total: 0 };
 
-    // Non-breaking spaces inside each reading, so a narrow card wraps
-    // between readings ("Z 33.20 mm") and never inside one.
+    // Non-breaking spaces inside each reading, so a narrow card wraps between
+    // readings and not inside "Z 33.20 mm".
     const nb = ' ';
 
-    // The printer's own numbers only once it has homed: before that Klipper reports a position it made up.
+    // The printer's own numbers only once it has homed: before that Klipper
+    // reports a position it made up.
     const where =
       twin.posKind === 'exact'
         ? `X${nb}${x.toFixed(1)} · Y${nb}${y.toFixed(1)} · Z${nb}${twin.zKnown ? z.toFixed(2) + nb + 'mm' : 'not homed'}`
@@ -1025,7 +1035,8 @@ const WorkshopTwin = (() => {
         (running && layer.total ? ` · layer${nb}${layer.current}/${layer.total}` : '')
     );
 
-    // What else the printer reports that the model shows: the chamber light, the fans and the homed axes.
+    // What else the printer reports that the model shows: the chamber light,
+    // the fans and the homed axes.
     const tune = state.tuning || {},
       pct = v => `${Math.round(v * 100)}%`;
     const led =
@@ -1047,11 +1058,11 @@ const WorkshopTwin = (() => {
 
     setText($('twin-extras'), parts.join(' · '));
 
-    // A real printer that hasn't homed doesn't know where its head is, and a dropped link
-    // means the drawing shows the last reading: both said in words, never drawn as live.
+    // A real printer that hasn't homed doesn't know where its head is, and
+    // with a dropped link the drawing shows the last reading. Say both.
     const unhomed = typeof state.homed_axes === 'string' && state.homed_axes.length < 3;
 
-    // A real printer's reading can go quiet with the link still open: say it, never draw it as live.
+    // a reading can go quiet with the link still open
     const age = state.reading_age_s,
       quiet = typeof age === 'number' && age >= 5 && state.state === 'printing';
 
@@ -1070,12 +1081,12 @@ const WorkshopTwin = (() => {
     );
   }
 
-  /* Where the twin draws the head. While an axis homes, Klipper reports a
-   * position it has made up for that axis (homing sets one before the move),
-   * so a homing head was drawn flying out of the machine. An axis that isn't
-   * homed holds where it was last drawn, and every axis stays inside the
-   * printer's reported limits; once homed, the spring glides it to the real
-   * place. The readout under the twin still shows the printer's own numbers. */
+  // Where the twin draws the head. While an axis homes, Klipper reports a
+  // made-up position for it, and the head was drawn flying out of the machine.
+  // So an axis that isn't homed holds where it was last drawn, every axis
+  // stays inside the reported limits, and once homed the spring glides it to
+  // the real place. The readout under the twin shows the printer's own
+  // numbers.
   function drawnPosition(state, raw) {
     const m = state.machine || {};
     const lo = Array.isArray(m.min_mm) && m.min_mm.length === 3 ? m.min_mm : [0, 0, 0];
@@ -1083,9 +1094,10 @@ const WorkshopTwin = (() => {
     const homed = typeof state.homed_axes === 'string' ? state.homed_axes : 'xyz';
     const pid = state.printer_id || '';
 
-    // Not homed, the printer doesn't know where its head is, and nor does Klipper. The head is drawn where it
-    // was last really seen (kept in this browser per printer, so a reload doesn't throw it to the middle of
-    // the bed); only a printer never seen homed gets a placeholder, and the tag says so.
+    // Not homed: the head is drawn where it was last seen, kept in this
+    // browser per printer so a reload doesn't throw it to the middle of the
+    // bed. A printer that hasn't been seen homed gets a placeholder, and the
+    // tag says so.
     if (!twin.held) {
       const last = lastSeenHead(pid);
       twin.held = last ? last.slice() : [null, null, null];
@@ -1095,7 +1107,8 @@ const WorkshopTwin = (() => {
     const held = twin.held,
       seen = twin.seen;
 
-    // While an axis homes, its reading is a made-up frame: follow the real motion from where it was instead.
+    // While an axis homes, its reading is a made-up frame: follow the real
+    // motion from where it was instead.
     const H = typeof Twin3D !== 'undefined' && Twin3D.homing;
     const hm = H
       ? H.followHoming(
@@ -1121,7 +1134,8 @@ const WorkshopTwin = (() => {
       return held[i];
     });
 
-    // The head's place on the bed needs X and Y; Z (the bed's height) homes last and is only a number.
+    // The head's place on the bed needs X and Y; Z (the bed's height) homes
+    // last and is only a number.
     const flat =
       homed.includes('x') &&
       homed.includes('y') &&
@@ -1161,8 +1175,9 @@ const WorkshopTwin = (() => {
     }
   }
 
-  /* Ready to print: one calm ring. It says how ready the printer is for its next print in a few kind words and lists what would help, as
-   * gains rather than penalties. The score is the same one Confirm Print uses (backend/print_gate.py); a refused start is still said plainly. */
+  // Ready to print: a ring that says how ready the printer is for its next
+  // print, and what would help. The score is Confirm Print's
+  // (backend/print_gate.py), and a refused start is said.
   function gaugeSVG() {
     return `<svg class="gauge rdy-ring" viewBox="0 0 120 120" aria-hidden="true">
       <circle class="g-track" cx="60" cy="60" r="50"/>
@@ -1183,8 +1198,9 @@ const WorkshopTwin = (() => {
     if (!host) return;
     const data = await getJSON(api('/api/health')).catch(() => null);
 
-    // One failed or empty answer replaces the ring with a note. Its animation must stop with it: it looks up the knob on every frame,
-    // and with the knob gone that was a script error (the page lost the server, and the next frame threw).
+    // A failed or empty answer replaces the ring with a note. Its animation
+    // has to stop too: it looks up the knob on every frame, which threw a
+    // script error once the knob was gone.
     if (!data || !hasData(data) || data.score == null) {
       smooth.delete('gauge');
       host.innerHTML = demoNeeded('whether this printer is ready to print');
@@ -1204,7 +1220,7 @@ const WorkshopTwin = (() => {
 
     fill.style.strokeDasharray = `${circ}`;
 
-    // A refused start is amber-to-red whatever the number: the score never overrules Confirm Print. Everything else stays calm.
+    // A refused start is amber to red whatever the number.
     const color =
       data.band === 'good' ? 'var(--ok)' : data.band === 'blocked' ? 'var(--bad)' : 'var(--warn)';
 
@@ -1229,13 +1245,14 @@ const WorkshopTwin = (() => {
         ? line
         : 'Confirm Print will check the file you pick.';
     $('g-deductions').innerHTML = (data.deductions || []).length
-      ? data.deductions.map(d => `<li><b>+${Math.abs(d.points)}</b> ${esc(d.reason)}</li>`).join('') // the server's points are negative: shown as what each would add
+      ? // the server's points are negative: shown as what each would add
+        data.deductions.map(d => `<li><b>+${Math.abs(d.points)}</b> ${esc(d.reason)}</li>`).join('')
       : '';
   }
 
   /* Chamber climate: a read-only reading, where Klipper reports one. */
-  // The first 5 seconds of a recording are left out: right after the link to the
-  // printer opens, the first readings can be off and pulled the graph out of shape.
+  // The first 5 seconds of a recording are left out: right after the link
+  // opens, the first readings can be off and pulled the graph out of shape.
   const SETTLE_S = 5;
   const pageStart = Date.now() / 1000;
   const settled = list => (list.length ? list.filter(s => s.t >= list[0].t + SETTLE_S) : list);
@@ -1319,8 +1336,8 @@ const WorkshopTwin = (() => {
     svg.innerHTML = `<path class="sp-b" d="${path('b')}"/><path class="sp-c" d="${path('c')}"/>`;
     $('ch-range').textContent = `${formatTemp(lo)} – ${formatTemp(hi)}`;
 
-    // Say how much the line actually covers: right after opening the page
-    // it holds a few minutes, not the 30 the window grows to.
+    // Say how much the line covers: right after opening the page it holds a
+    // few minutes and not the 30 the window grows to.
     const mins = Math.round((t1 - t0) / 60);
 
     $('ch-sub').textContent =
@@ -1375,10 +1392,6 @@ const WorkshopTwin = (() => {
     setText($('qa-status-text'), `${title} · ${sub}`);
   }
 
-  /* ================================================================
-   * 6. files
-   * ================================================================ */
-
   const files = {
     list: [],
     local: [],
@@ -1389,9 +1402,9 @@ const WorkshopTwin = (() => {
     selectedLine: null
   };
 
-  /* Without the server there's no library, but a file from this device can
-   * still be looked at: it's read here, in the browser, and never sent
-   * anywhere. The same 64 MB limit as the library (file_library.MAX_BYTES). */
+  // A file from this device can be looked at without the server: it is read in
+  // the browser and not sent anywhere. The same 64 MB limit as the library
+  // (file_library.MAX_BYTES).
   const LOCAL_MAX_BYTES = 64 * 1024 * 1024;
 
   const kindOf = name =>
@@ -1421,9 +1434,8 @@ const WorkshopTwin = (() => {
       .join('')}</ul>`;
   }
 
-  /* View on your desk (AR). The button appears only where the browser
-   * says it can place things in AR; everywhere else, one plain line
-   * says why. */
+  // View on your desk (AR). The button appears where the browser can place
+  // things in AR; elsewhere a line says why not.
   const ar = { handle: null };
 
   async function setupAR(entry, mesh) {
@@ -1431,8 +1443,8 @@ const WorkshopTwin = (() => {
       note = $('fd-ar-note');
     if (!slot || typeof DVAR === 'undefined') return;
 
-    // Without the server there's no module switch to read; AR runs in the
-    // browser alone, so it's offered on the same terms as anything else here.
+    // AR runs in the browser alone, so without a server, and its module
+    // switch, it is still offered.
     const mods = await getJSON('/api/modules').catch(() => null);
 
     if (
@@ -1485,8 +1497,10 @@ const WorkshopTwin = (() => {
   }
 
   function modelTools(entry, original, viewer, side) {
-    // The plate, its tools and slicing live in the Slicer screen. This panel shows the model, on the U1's plate, and hands it over:
-    // "Open in Slicer" (farm-autoprint.js) for a file in the library, and the button below for one read only in this browser.
+    // The plate and slicing are in the Slicer. This panel shows the model on
+    // the U1's plate and hands it over: "Open in Slicer" (farm-autoprint.js)
+    // for a file in the library, and the button below for one read in this
+    // browser.
     const slot = side && side.querySelector('#fd-ar-slot');
     if (entry.local && slot && window.Slicer && !side.querySelector('#fd-open-local')) {
       const b = document.createElement('button');

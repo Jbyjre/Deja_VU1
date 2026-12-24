@@ -51,7 +51,8 @@ def linux_entry(here=HERE, python=None):
 
 
 def _set_default(mimeapps, entry):
-    """Put x-scheme-handler/deja-vu1=entry under [Default Applications], keeping every other line."""
+    """Put x-scheme-handler/deja-vu1=entry under [Default Applications], keeping
+    every other line."""
     key = f"x-scheme-handler/{SCHEME}"
     lines = []
     if os.path.exists(mimeapps):
@@ -120,7 +121,8 @@ def where(platform=None, env=None):
 
 
 def register(platform=None, env=None, here=HERE, python=None, winreg=None, run=None):
-    """Make deja-vu1:// start this copy. Returns where it was registered; raises OSError when it can't be."""
+    """Make deja-vu1:// start this copy. Returns where it was registered; raises
+    OSError when it can't be."""
     env = os.environ if env is None else env
     kind = _kind(platform)
     place = where(platform, env)

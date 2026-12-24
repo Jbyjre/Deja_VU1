@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deja Vu1 for the Snapmaker U1</title>
-<!-- Link previews. On the public static copy, a shared link to "/" is read by
-     crawlers from this file (they don't run app.js, which hands over to
-     welcome.html), so it carries the same card as the product page. -->
+<!-- Link previews. Crawlers read a shared link to "/" from this file on the public copy (they
+     don't run app.js, which hands over to welcome.html), so it carries the product page's
+     card. -->
 <meta name="description" content="A free, open-source app for the Snapmaker U1. It reads each spool’s colour with a sensor you build, connects your own AI to the printer, puts a custom UI on the touchscreen and has a full slicer built in.">
 <meta property="og:title" content="Deja Vu1: a feature-packed app for the Snapmaker U1">
 <meta property="og:description" content="It reads each spool’s colour with a sensor you build, connects your own AI to the printer, puts a custom UI on the touchscreen and has a full slicer built in. Free and open source.">
@@ -69,8 +69,9 @@
 </head>
 <body>
 
-<!-- The online demo's loading screen (theme-boot.js sets html.demo-boot on the public copy with ?demo; intro.js lifts it once the
-     demo printers are drawn, straight into the opening scene). Hidden everywhere else. -->
+<!-- The online demo's loading screen. theme-boot.js sets html.demo-boot on the public copy
+     with ?demo, and intro.js lifts it once the demo printers are drawn, straight into the
+     opening scene. -->
 <div id="boot-cover" class="boot-cover" role="status" aria-live="polite">
   <div class="boot-card">
     <svg class="boot-printer" viewBox="0 0 200 170" aria-hidden="true">
@@ -91,9 +92,8 @@
   </div>
 </div>
 
-<!-- Edge-refraction filter for the glass material. Chromium applies it
-     inside backdrop-filter; everywhere else the CSS falls back to plain
-     blur, which still looks fine. -->
+<!-- Edge-refraction filter for the glass. Chromium applies it inside backdrop-filter;
+     elsewhere the CSS falls back to plain blur. -->
 <svg class="lg-defs" width="0" height="0" aria-hidden="true">
   <defs>
     <filter id="lg-distort" x="-20%" y="-20%" width="140%" height="140%"
@@ -104,13 +104,10 @@
                          xChannelSelector="R" yChannelSelector="G"/>
       <feGaussianBlur stdDeviation="0.6"/>
     </filter>
-    <!-- Liquid Glass 2.0. "live" bends a little harder and is used only on
-         a few hero surfaces. It used to "breathe" with an SVG animation,
-         but an animated filter has to be re-run under those surfaces on
-         every frame forever, which made the whole page stutter. "deep" bends
-         harder and wider, for glass that sits on top of other glass
-         (dialogs), so the layer underneath visibly refracts more than the
-         background does. The morph animation drives the scale of both. -->
+    <!-- "live" bends a little harder and is for a few hero surfaces. It used to "breathe" with
+         an SVG animation, but an animated filter runs again under those surfaces on every
+         frame, and the whole page stuttered. "deep" bends harder and wider, for glass on top
+         of other glass (dialogs). The morph animation drives the scale of both. -->
     <filter id="lg-distort-live" x="-20%" y="-20%" width="140%" height="140%"
             color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.009 0.012"
@@ -119,10 +116,9 @@
                          xChannelSelector="R" yChannelSelector="G"/>
       <feGaussianBlur stdDeviation="0.6"/>
     </filter>
-    <!-- "clear": for glass that only ever sits over the background (the
-         tab bar, the status ribbon). One slow octave of noise, no blur, so
-         the background's layer lines stay lines and visibly shift where
-         the glass bends them, instead of being scrambled into haze. -->
+    <!-- "clear": for glass that only sits over the background (the tab bar, the status
+         ribbon). One slow octave of noise and no blur, so the background's layer lines stay
+         lines and visibly shift where the glass bends them. -->
     <filter id="lg-lens-clear" x="0" y="0" width="100%" height="100%"
             color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.009"
@@ -153,10 +149,9 @@
 
 
 
-<!-- The toolbar edge: the top of the working surface, not a bar across the page. It holds the place's name, its parts
-     (pagebar.js puts them in #pb-tabs), that place's own buttons and the search. Everything the old banner carried
-     lives somewhere else now: the printers, the connection, the orb and Halt in the strip at the bottom, the demo
-     switch in Settings. The hidden holder keeps the elements other scripts write to by id. -->
+<!-- The toolbar: the place's name, its parts (pagebar.js puts them in #pb-tabs), its own
+     buttons and the search. The hidden holder keeps the elements that other scripts write to
+     by id. -->
 <main class="wrap" id="main">
   <header class="topbar" id="topbar">
     <div class="pb-page">
@@ -165,8 +160,8 @@
       <span class="pb-sub" id="pb-sub" hidden></span>
     </div>
     <div class="pb-parts" id="pb-parts" role="tablist" aria-label="Parts of this place" hidden></div>
-    <!-- Holds app.js Sections' own part buttons, which the parts row above replaces. Kept so tours and code that look
-         them up by id still find them. -->
+    <!-- Sections' own part buttons (app-shell.js), which the parts row above replaces. Kept
+         for the tours and code that look them up by id. -->
     <div class="pb-tabs" id="pb-tabs" hidden></div>
     <div class="topbar-right">
       <div class="pb-actions" id="pb-actions"></div>
@@ -222,9 +217,8 @@
     <button class="navtab" data-tab="games">Games</button>
   </nav>
 
-  <!-- The printer's state now rides in the printer button in the top bar
-       (always visible); this strip stays in the page, hidden, for the code
-       and tests that read its words. -->
+  <!-- The printer's state, hidden: the printer button in the top bar shows it, and other code
+       and tests read this text. -->
   <div class="status-ribbon liquid-glass" id="status-ribbon" hidden>
     <span class="rb-dot" aria-hidden="true"></span>
     <span class="rb-text" id="rb-text">No printer connected.</span>
@@ -236,15 +230,16 @@
     </span>
   </div>
 
-  <!-- What the open tab is for, in one sentence (app.js TAB_INTROS). It opens from the ? button in the top bar
-       (pagebar.js) as a small card, and holds the "Show me this screen" button. -->
+  <!-- What the open tab is for, in one sentence (app-shell.js TAB_INTROS). The ? button in the
+       top bar (pagebar.js) opens it as a small card with the "Show me this screen" button. -->
   <p class="tab-intro" id="tab-intro" role="region" aria-label="About this screen"><strong>Overview</strong> What is happening now: what needs you, the selected printer, its camera and temperatures, and your printers.</p>
 
   <!-- ============================================================ -->
   <!-- FLEET                                                         -->
   <!-- ============================================================ -->
   <section id="tab-fleet" class="tab-panel" hidden>
-    <!-- The printers in a main pane that scrolls by itself, Add a printer docked beside it (Panes.side in panes.js). -->
+    <!-- The printers in a main pane that scrolls by itself, with Add a printer docked beside
+         it (Panes.side in panes.js). -->
     <div class="dock-fill" id="fleet-dock">
       <div class="pane dock-main" id="fleet-main" role="region" aria-label="Your printers">
       <section class="card liquid-glass">
@@ -421,10 +416,9 @@
   <!-- OVERVIEW                                                      -->
   <!-- ============================================================ -->
   <section id="tab-overview" class="tab-panel">
-    <!-- Every printer, ranked by what wants a person: faults first, then
-         paused and finished prints, idle printers with work waiting,
-         maintenance, and prints about to finish. Built from the live fleet
-         feed (workshop.js, renderAttention). -->
+    <!-- Every printer, ranked by what wants a person: faults, then paused and finished prints,
+         idle printers with work waiting, maintenance, and prints about to finish. From the
+         live fleet feed (renderAttention in workshop-status.js). -->
     <section class="card liquid-glass attention" id="attention" aria-labelledby="attention-title" hidden>
       <div class="card-head">
         <div><h2 id="attention-title">Needs you</h2><p class="card-sub" id="attention-sub">Across every printer, most urgent first</p></div>
@@ -433,8 +427,8 @@
       <ol class="att-list" id="attention-list"></ol>
     </section>
 
-    <!-- Overview: one card per kind of thing happening now (printer-page.js fills the ov- cards).
-         The twin, the controls and the history live on each printer's own page (Printer tab). -->
+    <!-- Overview: one card per kind of thing happening now (printer-page.js fills the ov-
+         cards). The twin, the controls and the history are on each printer's own page. -->
     <div class="ov-grid">
       <section class="card liquid-glass ov-card ov-now" id="ov-now" aria-labelledby="ov-now-title">
         <div class="card-head"><div><h2 id="ov-now-title">Right now</h2><p class="card-sub" id="ov-now-sub">The selected printer</p></div>
@@ -926,7 +920,8 @@
     </div>
   </section>
 
-  <!-- The first slicing screens, kept out of sight until the Slicer has taken over every job they did (scripts still look for their ids). -->
+  <!-- The first slicing screens, hidden now that the Slicer does their jobs. Scripts still
+       look for their ids. -->
   <div id="legacy-slicing" hidden>
     <!-- Folded into this tab so every section is always in the tab bar. -->
     <section id="tab-autoprint" class="tab-sub" aria-labelledby="sub-autoprint-title">
@@ -2083,9 +2078,9 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 
 </main>
 
-<!-- The floating dock (strip.js): the notification orb with its messages (the "continue here" offer is one of them), the Ask button, and a word about the link
-     only when something is off (demo data, watch-only, no answer). There is no bar along the bottom: the printers are in the sidebar, Find is
-     in the toolbar, and Halt sits on the Printer screen, where the printer is. -->
+<!-- The floating dock (strip.js): the notification orb with its messages (the "continue here"
+     offer is one of them), the Ask button, and a word about the link when something is off
+     (demo data, watch-only, no answer). -->
 <footer class="strip float-dock" id="strip" aria-label="Notifications and connection">
   <div class="strip-end">
     <button class="wo-pill" id="watch-only-pill" type="button" hidden
@@ -2130,8 +2125,8 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
   </span>
 </button>
 
-<!-- One small glass menu, shared by the tab bar's "More" and the printer
-     chip. Glass over glass, so it takes the deep refraction too. -->
+<!-- One small glass menu, shared by the tab bar's "More" and the printer chip. Glass over
+     glass, so it takes the deep refraction. -->
 <div class="glass-menu liquid-glass deep" id="glass-menu" role="menu" hidden></div>
 
 
@@ -2139,8 +2134,8 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
      the bottom of the screen, where a thumb reaches without shifting grip. -->
 <div class="thumb-dock" id="thumb-dock">
   <div class="quick-actions liquid-glass" id="quick-actions" hidden>
-    <!-- On a phone this line stands in for the floating print pill, so the
-         print's progress and its controls share one pane of glass. -->
+    <!-- On a phone this line stands in for the floating print pill, so the print's progress
+         and its controls share one pane of glass. -->
     <button class="qa-status" id="qa-status" type="button">
       <span class="qa-status-text" id="qa-status-text"></span>
       <span class="qa-status-bar" aria-hidden="true"><span id="qa-status-fill"></span></span>

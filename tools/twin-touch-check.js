@@ -1,17 +1,15 @@
 #!/usr/bin/env node
-/*
- * In a real browser: touching the twin.
- *
- * Runs on demo data (a simulated printer), so nothing here reaches a printer. It presses real parts of the picture with a real pointer (each part is
- * found by asking the twin what a press at its anchor would pick), the tags on the machine with the mouse and with the keyboard, and checks:
- * the card opens beside the part with its readings and a ring where it points, the Printer screen does not also open a sheet, a press on bare
- * picture still opens the twin and a press that only closes a card does nothing more, the readings follow the printer while what is being typed is
- * left alone, a target outside what the printer takes is explained and never sent, what each control sends, a dropped link and a print in progress
- * switch the controls that cannot work off and say why in words, Escape closes it and puts the keyboard back on the tag, and that it fits at 1366 and
- * 390 px in light and dark.
- *
- *   node tools/twin-touch-check.js [--shots <folder>] [--probe]
- */
+// Touching the twin, in a real browser on demo data. It presses real parts of
+// the picture (found by asking the twin what a press there would pick) and the
+// tags, with the mouse and the keyboard. 1366 and 390 px, light and dark.
+//
+//     node tools/twin-touch-check.js [--shots <folder>] [--probe]
+//
+// The card opens beside the part with its readings, without the sheet that a
+// press on bare picture opens. The readings follow the printer and leave typed
+// text alone. A target outside what the printer takes is explained and not
+// sent. A dropped link or a running print switches off what can't work and
+// says why. Escape closes the card and puts the focus back on the tag.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -141,7 +139,9 @@ async function main() {
 
       await page.goto(base + '/?nointro#/printer', { waitUntil: 'load' });
       await sleep(1200);
-      await page.mouse.move(Math.round(width / 2), 450); // a pointer at the window's left edge opens the sidebar over what is being pressed
+      // a pointer at the window's left edge opens the sidebar over what is
+      // being pressed
+      await page.mouse.move(Math.round(width / 2), 450);
       await page.evaluate(() => document.querySelector('label[for=demo-toggle]').click());
       await page.waitForSelector('.t3-tag', { state: 'attached', timeout: 40000 });
       await waitFor(
@@ -250,8 +250,10 @@ async function main() {
           return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
         }, id);
 
-      // The tags move as the heads do: press where a tag is now, and say so when something else is over it.
-      // Where the tag is and what is over it are read in one go: two reads apart let a moving head's tag slip away from the point between them.
+      // The tags move with the heads, so press where a tag is now, and say so
+      // when something else is over it. Its place and what is over it are read
+      // together: between two reads a moving head's tag slipped away from the
+      // point.
       const pressTag = async id => {
         const at = await page.evaluate(i => {
           const t = document.querySelector(`.t3-tag[data-id="${i}"]`);
@@ -335,7 +337,7 @@ async function main() {
           mutate.toString().replace(/^[^{]*\{|\}\s*$/g, '')
         );
 
-      // ---- the tags are buttons the keyboard reaches ----
+      // the tags are buttons the keyboard reaches
       const tags = await page.evaluate(() =>
         [...document.querySelectorAll('.t3-tag')].map(t => ({
           id: t.dataset.id,
@@ -357,7 +359,7 @@ async function main() {
         `${label}: the readings are not hidden from screen readers`
       );
 
-      // ---- a press on bare picture opens the twin, as before ----
+      // a press on bare picture opens the twin, as before
       if (!phone) {
         const bare = await page.evaluate(() => {
           const c = document.querySelector('.twin3d-canvas').getBoundingClientRect();
@@ -379,7 +381,6 @@ async function main() {
         await closeSheet();
       }
 
-      // ---- a head: by its tag ----
       const pressed = await pressTag('head:T0');
 
       check(pressed === true, `${label}: the head's tag is on top and can be pressed (${pressed})`);
@@ -433,7 +434,7 @@ async function main() {
           path: path.join(shotsAt, `touch-head-${label.replace(/ /g, '-')}.png`)
         });
 
-      // ---- the readings follow the printer; what is being typed is left alone ----
+      // the readings follow the printer; what is being typed is left alone
       let fed = await feed(function (s) {
         s.toolheads.T0.temperature = 201.4;
         s.toolheads.T0.target_temperature = 205;
@@ -454,7 +455,7 @@ async function main() {
         `${label}: a reading that arrives while a target is being typed does not wipe it`
       );
 
-      // ---- a target outside what the printer takes is explained and never sent ----
+      // a target outside what the printer takes is explained and not sent
       posts.length = 0;
       await page.evaluate(() => {
         window.__toasts.length = 0;
@@ -477,7 +478,8 @@ async function main() {
         `${label}: 400 °C is explained in words and nothing is sent (${toasts.join(' | ').slice(0, 90)})`
       );
 
-      // ---- a good target is sent as typed, once, and the printer's answer is waited for ----
+      // a good target is sent as typed, once, and the printer's answer is
+      // waited for
       await page.locator('.tt-card input[data-c="heat"]').fill('215');
       await page.locator('.tt-card [data-set="heat"]').click();
       await waitFor(() => posts.length > 0, 8000);
@@ -489,7 +491,7 @@ async function main() {
       );
       await sleep(600);
 
-      // ---- a dropped link switches everything off and says so ----
+      // a dropped link switches everything off and says so
       fed = await feed(function (s) {
         s.link_lost = true;
       });
@@ -501,7 +503,7 @@ async function main() {
         s.link_lost = false;
       });
 
-      // ---- Escape closes it and clears the part ----
+      // Escape closes it and clears the part
       await page.locator('.tt-card input[data-c="heat"]').focus();
       await page.keyboard.press('Escape');
       await sleep(250);
@@ -510,7 +512,8 @@ async function main() {
         `${label}: Escape closes the card and clears the marked part`
       );
 
-      // ---- the keyboard: Tab to a tag, Enter opens, Escape closes and puts the focus back ----
+      // the keyboard: Tab to a tag, Enter opens, Escape closes and puts the
+      // focus back
       await page.evaluate(() => document.querySelector('.t3-tag[data-id="bed"]').focus());
       await page.keyboard.press('Enter');
       await sleep(300);
@@ -538,7 +541,8 @@ async function main() {
         `${label}: Escape gives the keyboard back to the tag it came from`
       );
 
-      // ---- the chamber: the light switch sends the printer's own light with every channel ----
+      // the chamber: the light switch sends the printer's own light with every
+      // channel
       await pressTag('chamber');
       c = await card();
       check(
@@ -577,7 +581,7 @@ async function main() {
         if (c && !c.hidden) c.querySelector('[data-close]').click();
       });
 
-      // ---- a spool, pressed on the picture itself ----
+      // a spool, pressed on the picture itself
       if (!phone) {
         const hit = await pressPart('spool:T0');
         c = await card();
@@ -625,8 +629,9 @@ async function main() {
         await closeSheet();
       }
 
-      // ---- the part is gone: a card for a head the printer no longer lists closes by itself ----
-      // The card gives way: with the pointer off it, it leaves a tag that a moving head slid under it, so the tag can be pressed.
+      // A card for a head the printer no longer lists closes by itself. With
+      // the pointer off it, a card moves off a tag that a moving head slid
+      // under it, so the tag can be pressed.
       await page.mouse.move(2, 2);
       await waitFor(
         () =>
@@ -661,7 +666,8 @@ async function main() {
         `${label}: when the printer stops listing a head its card closes and nothing stays marked`
       );
 
-      // ---- the Feed button sends its command and the picture waits for the printer: no animation starts until a reading changes ----
+      // the Feed button sends its command, and no animation starts until a
+      // reading changes
       if (label === 'desktop') {
         const feedPosts = [];
         await page.route(/\/api\/printer\/control\/feed/, route => {
@@ -691,7 +697,8 @@ async function main() {
         );
       }
 
-      // ---- the phone: the card is a sheet along the foot of the picture, inside the window ----
+      // the phone: the card is a sheet along the foot of the picture, inside
+      // the window
       if (phone) {
         await sleep(1500);
         await pressTag('head:T0');

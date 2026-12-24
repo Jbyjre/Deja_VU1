@@ -1,5 +1,5 @@
-// Check the shipped product page and recorded demo using files from this checkout.
-// No app server or external website is required.
+// Checks the product page and the recorded demo from this checkout's files,
+// without a server or a website.
 const { chromium } = require('playwright');
 const fs = require('fs'),
   path = require('path'),
@@ -67,7 +67,8 @@ const origin = 'http://127.0.0.1:8797';
       for (const hash of anchors)
         assert.equal(await p.locator(hash).count(), 1, 'Missing section ' + hash);
       for (const img of await p.locator('img[src]').all()) {
-        // An empty alternative is right only for a picture inside a control that already says its name, or hidden from screen readers.
+        // An empty alternative is right only for a picture inside a control
+        // that already says its name, or hidden from screen readers.
         const named = await img.evaluate(
           i =>
             !!i.closest('[aria-hidden="true"]') ||

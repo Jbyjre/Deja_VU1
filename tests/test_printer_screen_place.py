@@ -62,7 +62,8 @@ class PlaceCase(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("node"), "Node is not installed")
 class StartUpCase(unittest.TestCase):
-    """Runs the script in Node with a tiny stand-in page: nothing is asked of the server until the place opens."""
+    """Runs the script in Node with a tiny stand-in page: nothing is asked of the
+    server until the place opens."""
 
     RUNNER = r"""
 const fs = require('fs'), vm = require('vm');
@@ -188,7 +189,8 @@ const snap = () => ({
 
 @unittest.skipUnless(shutil.which("node"), "Node is not installed")
 class PlacesCase(unittest.TestCase):
-    """The page in the three places it can run: on the computer, on the printer itself, on another device."""
+    """The page in the three places it can run: on the computer, on the printer
+    itself, on another device."""
 
     def run_page(self, answers):
         got = subprocess.run(
@@ -289,7 +291,8 @@ class PlacesCase(unittest.TestCase):
         self.assertFalse(lost["start"]["banner"]["hidden"])
         self.assertIn("isn\u2019t running there now", lost["start"]["banner"]["text"])
         self.assertEqual(lost["start"]["try"]["text"], "Put it back on my printer")
-        # a page put there without the phone page cannot tell, so it says nothing it does not know
+        # a page put there without the phone page cannot tell, so it says
+        # nothing it does not know
         quiet = self.run_page({"/api/printer-screen": dict(base, phone_page=False, last={
             "now": "Deja Vu1's screen.", "after": "Deja Vu1's screen.", "phone": False})})
         self.assertTrue(quiet["start"]["banner"]["hidden"])

@@ -80,7 +80,8 @@ class TheRealBench(unittest.TestCase):
         self.assertEqual(
             (before["wrong"]["mismatch"], after["wrong"]["mismatch"], after["wrong"]["tried"]),
             (209, 208, 224))
-        # "Were the rules made to fit these spools?" in the same document, and what the tool prints for it.
+        # "Were the rules made to fit these spools?" in the same document, and
+        # what the tool prints for it.
         rows = [
             r for r in bench_score.readings_of(self.data,
                                                bench_score.runs(self.data)[0], "after")
@@ -128,7 +129,8 @@ class TheRealBench(unittest.TestCase):
         self.assertLess(with_it["f8"], without["f8"])
 
     def test_the_page_draws_what_the_file_says(self):
-        """`python3 tools/bench-score.py FILE --page frontend/benchmark/data.js` was run after the last change."""
+        """`python3 tools/bench-score.py FILE --page frontend/benchmark/data.js`
+        was run after the last change."""
         with tempfile.TemporaryDirectory() as folder:
             out = os.path.join(folder, "data.js")
             subprocess.run([

@@ -168,7 +168,8 @@ class ToolbarEdgeSource(unittest.TestCase):
         self.assertIn("200vmax", sheet)
         self.assertNotIn("focus-within::before", SHELL)
         self.assertIn(".topbar:has(.feature-finder:focus-within)", SHELL)
-        # On a phone the box sits in the More sheet: its results open below it, above the sheet's buttons.
+        # On a phone the box sits in the More sheet: its results open below it,
+        # above the sheet's buttons.
         self.assertIn("#more-sheet .ms-search:focus-within { z-index: 3; }", SHELL)
         self.assertIn("top: calc(100% + 6px); bottom: auto", SHELL)
         dock = read("frontend", "workshop-camera.js")

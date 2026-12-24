@@ -47,7 +47,8 @@ class WifiCase(RealPrinterAPI):
         ):
             patch.start()
             self.addCleanup(patch.stop)
-        # One timeline for the server and the Pico, so nothing waits for real: the server reads the rig's clock.
+        # One timeline for the server and the Pico, so nothing waits for real:
+        # the server reads the rig's clock.
         clock = mock.patch.object(sensor, "time")
         fake = clock.start()
         self.addCleanup(clock.stop)

@@ -39,7 +39,8 @@ def _now():
 
 
 def _plain_name(name):
-    """A file name safe inside a header: nothing that could end the quoted name or start a new header line."""
+    """A file name safe inside a header: nothing that could end the quoted name or
+    start a new header line."""
     return re.sub(r'[\x00-\x1f\x7f"\\/]', "_", str(name or ""))[:160] or "file"
 
 

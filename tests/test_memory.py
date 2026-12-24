@@ -34,7 +34,8 @@ class MemoryCase(unittest.TestCase):
 
 
 class TestBusyFile(MemoryCase):
-    """Windows can refuse to swap in a file while an antivirus holds the old one; the save tries again."""
+    """Windows can refuse to swap in a file while an antivirus holds the old one;
+    the save tries again."""
 
     def busy(self, times):
         real, left = os.replace, [times]

@@ -21,7 +21,8 @@ import uuid
 
 import screen_looks
 
-# one press of Watch keeps the picture coming this long; the page asks again while it is open
+# one press of Watch keeps the picture coming this long; the page asks again
+# while it is open
 WATCH_S = 180
 MAX_WATCH_S = 600
 BEAT_STALE_S = 12.0    # the screen rewrites its note every 3 s while watched
@@ -59,7 +60,8 @@ def check_look(key, choices=None):
 
 
 def builtin_looks():
-    """The looks every copy of the screen has, for picking one before the screen has sent its own list."""
+    """The looks every copy of the screen has, for picking one before the screen
+    has sent its own list."""
     if not screen_looks.screen_looks:
         return []
     labels = getattr(screen_looks.screen_looks, "BUILTIN", {})
@@ -68,7 +70,8 @@ def builtin_looks():
 
 
 def read_note(printer_id, raw):
-    """What the screen's note says, plus whether it is still live (its beat moved recently on this computer's clock)."""
+    """What the screen's note says, plus whether it is still live (its beat moved
+    recently on this computer's clock)."""
     now = time.monotonic()
     note = None
     if raw:
@@ -114,7 +117,8 @@ _STAMP = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (.*)$")
 
 
 def read_network_log(raw):
-    """{"found", "lines": [{"at", "words"}]} newest first; found is False when the printer has no log yet."""
+    """{"found", "lines": [{"at", "words"}]} newest first; found is False when the
+    printer has no log yet."""
     if raw is None:
         return {"found": False, "lines": []}
     text = raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
@@ -130,7 +134,8 @@ def read_network_log(raw):
 
 
 def demo_network_log():
-    """A made-up log for the practice printers, labelled demo, in the words the printer's helper writes."""
+    """A made-up log for the practice printers, labelled demo, in the words the
+    printer's helper writes."""
     rows = [
         "2026-12-19 09:02:11 Deja Vu1's screen is on, so Deja Vu1 now looks after the printer's "
         "Wi-Fi and SSH.",

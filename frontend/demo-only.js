@@ -1,5 +1,7 @@
-/* The Slicer by itself on the product page (?demo&only=slicer, welcome-parts.js puts it in a frame). Everything in the Slicer works as in the online demo. A press that
- * would open another screen stays here and says where that screen is, because this window has no way back from it. Loaded by app-demo.js only then. */
+// The Slicer alone on the product page (?demo&only=slicer, in a frame from
+// welcome-parts.js). It works as in the online demo. A press that would open
+// another screen stays here and says where that screen is, because this window
+// has no way back.
 (() => {
   'use strict';
 
@@ -29,8 +31,9 @@
     );
   });
 
-  /* The page's four buttons under the window. Each does what its words say, where it can be seen: the bigger model stays on the plate, the copy is
-   * arranged beside the first one, and Paint puts two other heads' colours on it (the paint tool opens, so it can go on by hand). */
+  // The page's four buttons under the window. The bigger model stays on the
+  // plate, the copy is arranged beside the first, and Paint puts two other
+  // heads' colours on it and leaves the paint tool open.
   function paint(m, o) {
     const PC = window.SlicerPaint,
       world = PC.placed(o.mesh.positions, o.transform),
@@ -48,7 +51,8 @@
     for (let t = 0; t < n; t++) {
       const z =
         ((world[t * 9 + 2] + world[t * 9 + 5] + world[t * 9 + 8]) / 3 - low) / (high - low || 1);
-      arr[t] = z > 0.82 ? 2 : z > 0.36 ? 3 : 0; // 0 keeps the model's own head, 2 is the second head, 3 the third
+      // 0 keeps the model's own head, 2 is the second head, 3 the third
+      arr[t] = z > 0.82 ? 2 : z > 0.36 ? 3 : 0;
     }
 
     o.paint = arr;

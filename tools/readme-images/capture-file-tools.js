@@ -1,6 +1,8 @@
-// Screenshots for the README pictures of the file tools (October 2026). Run with the app on PORT (default 8791) and Demo
-// data available:  PORT=8791 python3 backend/app.py  then  node this-file.js
-// Writes JPGs into docs/img/ (needs Playwright and ffmpeg for JPG output).
+// Pictures of the file tools (October 2026), written as JPGs into docs/img/.
+// Needs Playwright and ffmpeg, and the app running with demo data available:
+//
+//     PORT=8791 python3 backend/app.py
+//     node tools/readme-images/capture-file-tools.js
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const { execFileSync } = require('child_process');
 const path = require('path');
@@ -52,7 +54,8 @@ const shots = [
   });
   const base = `http://127.0.0.1:${port}`;
 
-  // Samples, every module on, and a few queued files so the Farm desk has a day to plan.
+  // Samples, every module on, and a few queued files so the Farm desk has a
+  // day to plan.
   const post = (p, body) =>
     fetch(base + p, {
       method: 'POST',

@@ -25,7 +25,8 @@ PERMISSIONS_POLICY = ", ".join([
     "serial=(self)", "fullscreen=(self)", "clipboard-write=(self)", "xr-spatial-tracking=(self)",
 ])
 
-# What every reply carries besides the two policies above (app.DejaVuHandler.end_headers).
+# What every reply carries besides the two policies above
+# (app.DejaVuHandler.end_headers).
 OTHER_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "SAMEORIGIN",
@@ -68,7 +69,8 @@ def page_policy(host=None, script_hashes=()):
 
 
 def inline_hashes(path):
-    """SHA-256 hashes (base64) of the page's inline scripts that run. A page that has none gives ()."""
+    """SHA-256 hashes (base64) of the page's inline scripts that run. A page that
+    has none gives ()."""
     try:
         info = os.stat(path)
     except (OSError, TypeError, ValueError):
@@ -102,7 +104,8 @@ def inline_hashes(path):
 
 
 def describe():
-    """What the server sends, for Settings and the tests. The live-connection host is shown as the page's own."""
+    """What the server sends, for Settings and the tests. The live-connection host
+    is shown as the page's own."""
     return {
         "content_security_policy": page_policy("localhost:8000"),
         "permissions_policy": PERMISSIONS_POLICY, "other": dict(OTHER_HEADERS)

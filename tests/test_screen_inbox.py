@@ -26,7 +26,8 @@ class Inbox(unittest.TestCase):
         self.clock = {"t": 1000.0}
 
     def app(self, state=None, look="enhanced"):
-        """A screen with a looks folder; it has looked once (what is there at start-up is not news)."""
+        """A screen with a looks folder; it has looked once (what is there at
+        start-up is not news)."""
         st = settings.Settings(None)
         st.set("look", look)
         st.set("welcomed", True)

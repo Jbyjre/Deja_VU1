@@ -1,8 +1,10 @@
-/* The Slicer, part 3d: saved sets of settings. A set is what the Process block and the settings sheet hold at a moment: the print preset, every
- * setting changed on top of it, the speed, and each head's filament choice and temperature, flow and cooling numbers. It is kept in this browser
- * under a name, can be switched to, renamed, deleted, written to a file and read back from one (a file from another computer works too). It never
- * holds the heads' colours or spools, which belong to the printer. A file is checked before it is used: a setting the engine's list does not
- * have, or a value of the wrong kind or size, is left out, and the person is told how many. */
+// Saved sets of settings in the Slicer: the print preset, every setting
+// changed on top of it, the speed, and each head's filament choice,
+// temperature, flow and cooling. Kept in this browser under a name, and can be
+// written to a file and read back, also on another computer. The heads'
+// colours and spools belong to the printer and aren't in a set. From a file, a
+// setting the engine's list doesn't have or a value of the wrong kind or size
+// is left out, and you are told how many.
 'use strict';
 (() => {
   const { state, ic, q, qa, on, esc, say } = SL;
@@ -44,7 +46,7 @@
 
   const W = () => SL.settings.w;
 
-  /* ---- what a set holds ------------------------------------------------------------------------------------------------------------------ */
+  // what a set holds
   function current() {
     const d = W().data,
       proc = d && d.processes && d.processes.find(p => p.id === state.preset.process);
@@ -77,7 +79,7 @@
     );
   }
 
-  /* ---- reading a file --------------------------------------------------------------------------------------------------------------------- */
+  // reading a file
   async function knownKeys() {
     if (schemaKeys) return schemaKeys;
     try {
@@ -201,7 +203,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
-  /* ---- the row in the Process block ------------------------------------------------------------------------------------------------------- */
+  // the row in the Process block
   function saveAs(name) {
     const clash = sets.find(s => s.name.toLowerCase() === name.toLowerCase()),
       now = current();

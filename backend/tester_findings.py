@@ -156,7 +156,8 @@ AREA_NAMES = {
 SEVERITY_RANK = {"high": 0, "medium": 1, "low": 2}
 
 
-# When no feature rule matches a request, its address still says which part of the app it belongs to.
+# When no feature rule matches a request, its address still says which part of
+# the app it belongs to.
 ROUTE_AREAS = (
     ("/api/printer/control/", "Printer page controls"),
     ("/api/print/", "Confirm Print"),
@@ -394,7 +395,8 @@ def _fresh_counts():
 
 
 def totals():
-    """Days, actions, errors and slow spots recorded so far. Files already counted are not read again."""
+    """Days, actions, errors and slow spots recorded so far. Files already counted
+    are not read again."""
     merged = _fresh_counts()
     for path in tester.event_files():
         try:
@@ -497,7 +499,8 @@ def _norm_message(text):
 
 
 def _feature_of(screens, routes, controls):
-    """The part of the app an error belongs to: from the request it came with, the control just pressed, or the screen."""
+    """The part of the app an error belongs to: from the request it came with, the
+    control just pressed, or the screen."""
     for route in routes:
         for _fid, name, _n, _section, rules in FEATURES:
             if any(r[0] == "route" and re.search(r[2], route) for r in rules):
@@ -537,7 +540,8 @@ def _job(x):
 
 
 def _stall_findings(stalls, add):
-    """One finding per cause: the stalls that had the same thing running, with how often and how long."""
+    """One finding per cause: the stalls that had the same thing running, with how
+    often and how long."""
     groups = {}
     for s in stalls:
         groups.setdefault(tuple((x["method"], x["route"]) for x in s["running"]) or ("?", ),
@@ -728,7 +732,8 @@ def _findings(r):
     for c in r["clicks"]["controls"]:
         slow = (c["slow_count"] or 0) - stalled_presses.get(c["control"], 0)
         if slow <= 0:
-            # these presses were slow because the server had stopped answering: see the stall
+            # these presses were slow because the server had stopped answering:
+            # see the stall
             continue
         severity = ("high" if (c["slowest_ms"] or 0) >= 5000 or slow >= 5 else
                     ("medium" if slow >= 2 or (c["slowest_ms"] or 0) >= 3000 else "low"))

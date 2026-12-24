@@ -41,7 +41,8 @@ HEADS = ("T0", "T1", "T2", "T3")
 BED_HEATER = "heater_bed"
 COMMANDS = ("PID_CALIBRATE", "SHAPER_CALIBRATE", "SET_INPUT_SHAPER")
 
-# The printer's machine state numbers (an enumeration in its software, so a JSON number).
+# The printer's machine state numbers (an enumeration in its software, so a
+# JSON number).
 MAIN_STATES = {
     0: "idle", 1: "printing", 2: "calibrating the head offsets", 3: "levelling the bed",
     4: "calibrating the flow", 5: "calibrating the vibration compensation",
@@ -61,7 +62,8 @@ def _num(value):
 
 
 def _clean(line):
-    """A line of the printer's own reply without Klipper's "// " (information) or "!! " (error) mark."""
+    """A line of the printer's own reply without Klipper's "// " (information) or
+    "!! " (error) mark."""
     text = str(line or "").strip()
     for mark in ("//", "!!"):
         if text.startswith(mark):
@@ -139,7 +141,8 @@ def parse_shaper(lines):
             axis["default_freq"] = float(m.group(2))
     for axis in axes.values():
         pick = axis.get("selected")
-        # A fit describes the vibrations left at its own frequency only: when the printer swapped in its default, none applies.
+        # A fit describes the vibrations left at its own frequency only: when
+        # the printer swapped in its default, none applies.
         axis["fit_for_selected"] = next(
             (f for f in axis["fits"]
              if pick and f["type"] == pick["type"] and abs(f["freq"] - pick["freq"]) < 0.06), None)
@@ -206,7 +209,8 @@ def pid_kept(heater_facts):
 
 
 def _pending(items, heater):
-    """The PID values a heater holds waiting for SAVE_CONFIG (configfile.save_config_pending_items), or None."""
+    """The PID values a heater holds waiting for SAVE_CONFIG
+    (configfile.save_config_pending_items), or None."""
     row = (items or {}).get(heater) if isinstance(items, dict) else None
     if not isinstance(row, dict):
         return None

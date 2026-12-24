@@ -81,7 +81,8 @@ def _load_edges():
 
 
 def _save_edges(rules):
-    """The rules of real printers that are true right now (a demo rule starts fresh with its simulation)."""
+    """The rules of real printers that are true right now (a demo rule starts
+    fresh with its simulation)."""
     demo = {r["id"] for r in rules if r.get("demo")}
     _save(_EDGE_PATH,
           {"true": sorted([k[0], k[1]] for k, v in _edge.items() if v and k[0] not in demo)})
@@ -376,7 +377,8 @@ def _trigger_now(rule, printer_id, state, events, cache):
 
 
 def _hours_left(state):
-    """The printer's own remaining time, else one estimated from the time so far and the progress."""
+    """The printer's own remaining time, else one estimated from the time so far
+    and the progress."""
     eta = state.get("eta") if isinstance(state.get("eta"), dict) else {}
     left = eta.get("remaining_hours")
     if not isinstance(left, (int, float)):

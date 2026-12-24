@@ -1,15 +1,16 @@
-/* errorhelp.js: what a printer's error code means, in Snapmaker's own words.
- *
- * One window (a dialog) explains a code: the four groups of its number as a readout, the title and details Snapmaker's wiki gives it
- * (quoted, with the page they came from and the day they were read), a video where Snapmaker has one, and the wiki's troubleshooting guide
- * on request. The guide is read by the server (backend/error_guides.py) and arrives as plain blocks, never as the wiki's own HTML, so
- * everything here goes through esc(). Videos wait behind a button: nothing from YouTube loads until it is pressed, and Snapmaker's own clips
- * (preload none) do not download until played.
- *
- * Anything with data-errhelp="0002-0523-0000-0000" opens the window, wherever it is drawn (the Printer screen, Overview, the Care logbook,
- * a notification, the assistant's chat). ErrorHelp.strip(problem) draws the one-line version those screens share. The Care tab also gets a
- * small lookup card, so a code read off the printer's screen can be searched without a printer connected.
- */
+// What a printer's error code means. A dialog shows the four groups of the
+// number, the title and details from Snapmaker's wiki (quoted, with the page
+// and the day they were read), a video if Snapmaker has one, and the wiki's
+// guide on request.
+//
+// The server reads the guide (backend/error_guides.py) and sends plain blocks,
+// which go through esc() here. Nothing from YouTube loads until its button is
+// pressed, and Snapmaker's clips don't download until played.
+//
+// Anything with data-errhelp="0002-0523-0000-0000" opens the dialog.
+// ErrorHelp.strip(problem) draws the one-line version for the Printer screen,
+// Overview, the Care logbook, notifications and the chat. Care also has a
+// lookup card, for a code read off the printer without a connection.
 'use strict';
 window.ErrorHelp = (() => {
   const SUPPORT = 'https://snapmaker.formcrafts.com/u1-troubleshooting-request';
@@ -44,13 +45,14 @@ window.ErrorHelp = (() => {
 
   const levelOf = p => LEVEL[p && p.level] || [(p && p.level_name) || 'Code', 'notice'];
 
-  /* ---- the pieces ------------------------------------------------------------------------------------------------ */
+  // the pieces
 
   function strip(p, printerId) {
     if (!p || !p.code) return '';
     const [word, kind] = levelOf(p);
 
-    // The U1 paused a print by itself with the words "detected dirty bed" (22 November 2026); say what to do about it.
+    // A U1 paused a print with "detected dirty bed" (22 November 2026), which
+    // has no code; say what to do about it.
     const hint =
       p.message && /dirty bed/i.test(p.message)
         ? '<span class="eh-hint">Take what is on the bed off, then press Resume.</span>'
@@ -159,7 +161,7 @@ window.ErrorHelp = (() => {
       <div class="eh-article">${(g.blocks || []).map(block).join('')}</div>`;
   }
 
-  /* ---- the window ------------------------------------------------------------------------------------------------ */
+  // the window
 
   function ensure() {
     if (dlg) return dlg;
@@ -211,7 +213,8 @@ window.ErrorHelp = (() => {
   }
 
   function failure(r, what) {
-    // The online demo holds only the lookups it recorded; say so rather than show a server-sounding error.
+    // The online demo holds only the lookups it recorded; say so rather than
+    // show a server-sounding error.
     const miss = r && /online demo/i.test(r.error || '');
     return `<div class="eh-empty"><h3>${esc(miss ? 'The online demo has only a few lookups' : what)}</h3>
       <p>${esc(miss ? 'Try “filament runout”, “tangled” or “0523”. The app itself looks up every code Snapmaker lists.' : (r && r.error) || 'Something went wrong.')}</p></div>`;
@@ -243,7 +246,7 @@ window.ErrorHelp = (() => {
     $('eh-body').scrollTop = 0;
   }
 
-  /* Where Snapmaker has no video for a code: a search, said plainly to be one, never a guessed video. */
+  // Where Snapmaker has no video for a code: a search, labelled as one.
   function searchFor(search) {
     const url = search && safeUrl(search.url);
     if (!url || !/^https:\/\/www\.youtube\.com\/results\?/.test(url)) return '';
@@ -410,7 +413,7 @@ window.ErrorHelp = (() => {
     }
   }
 
-  /* ---- the Care tab's lookup card and the places that open the window ------------------------------------------ */
+  // the Care tab's lookup card and the places that open the window
 
   function lookupCard() {
     const tab = $('tab-maintenance');
@@ -442,7 +445,8 @@ window.ErrorHelp = (() => {
     };
   }
 
-  // What the printer itself said that matters (backend/moonraker_client.py `messages`): problems with their codes, error replies, shutdown reasons.
+  // What the printer itself said that matters (backend/moonraker_client.py
+  // `messages`): problems with their codes, error replies, shutdown reasons.
   async function loadSaid() {
     const host = $('eh-card-said');
     if (!host) return;
@@ -488,17 +492,21 @@ window.ErrorHelp = (() => {
       : '';
   }
 
-  // A video's play button works wherever it is drawn (the window, the assistant's chat).
+  // A video's play button works wherever it is drawn (the window, the
+  // assistant's chat).
   document.addEventListener('click', e => {
     const b = e.target.closest('.eh-play');
     if (b && b.closest('.eh-video')) play(b.closest('.eh-video'));
   });
 
-  // Capture phase, and the press goes no further: a strip inside the print tile must not also open the tile's own sheet.
-  // The tile repaints every time the printer reports a new figure, and a repaint between pressing the mouse and letting go replaces the
-  // button: the browser then sends the click to the tile around it (its own sheet opened, seen on a real U1 on 22 November 2026) or sends
-  // none. So a press that began on an explain button and ended in the same place opens the explanation as the button comes up, and the
-  // click that may follow is dropped. A key press on the button still arrives as a click.
+  // In the capture phase, and the press goes no further, or a strip inside the
+  // print tile opens the tile's own sheet too. The tile repaints with every
+  // new figure, and a repaint between pressing the mouse and letting go
+  // replaces the button: the click then goes to the tile around it (seen on a
+  // real U1 on 22 November 2026) or nowhere. So a press that began on an
+  // explain button and ended in the same place opens the explanation on the
+  // way up, and the click that may follow is dropped. A key press on the
+  // button still arrives as a click.
   let pressed = null,
     handled = null;
 
@@ -546,8 +554,8 @@ window.ErrorHelp = (() => {
   document.addEventListener(
     'click',
     e => {
-      // Only the click that belongs to the press just handled is dropped: one click, at the same place, within 700 ms. A later press
-      // on something else (the window's own buttons) always arrives.
+      // Drops only the click of the press just handled: one, at the same
+      // place, within 700 ms.
       const h = handled;
       handled = null;
       if (

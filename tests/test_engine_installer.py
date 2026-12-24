@@ -190,7 +190,8 @@ class TestFindingTheRelease(InstallerTest):
 
     def test_a_pinned_release_is_checked_against_the_pin_even_if_the_release_list_says_otherwise(
             self):
-        # A list that has been tampered with (or a replaced file with a matching digest) cannot override what was hashed on 21 November.
+        # A list that has been tampered with (or a replaced file with a
+        # matching digest) cannot override what was hashed on 21 November.
         self.publish("2.4.1")
         state = inst.check_for_update()
         self.assertEqual(state["offer"]["verified"], "pinned")

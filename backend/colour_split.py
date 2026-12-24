@@ -81,7 +81,8 @@ def margins(config):
 
 
 def _read_part(stream, name):
-    """One model part: its objects (vertices, triangles, the paint states of painted triangles, components), build items, unit."""
+    """One model part: its objects (vertices, triangles, the paint states of
+    painted triangles, components), build items, unit."""
     objects, build = {}, []
     state = {"obj": None, "in_build": False, "unit": "millimeter", "tris": 0}
 
@@ -178,7 +179,8 @@ def _meta(xml):
 
 
 def _ranges(xml):
-    """layer_config_ranges.xml -> {object id: [(min_z, max_z, filament)]} for the ranges that set a filament."""
+    """layer_config_ranges.xml -> {object id: [(min_z, max_z, filament)]} for the
+    ranges that set a filament."""
     out = {}
     for m in re.finditer(rb'<object\s+id="([^"]+)"[^>]*>(.*?)</object>', xml or b"", re.S):
         rows = []
@@ -301,7 +303,8 @@ def read_layout(data):
 
 
 def _item_colours(load, object_id, transform, settings, scale):
-    """One build item -> (lowest z, highest z, {filament: [lo, hi]}) on the plate, or None when it has nothing printable."""
+    """One build item -> (lowest z, highest z, {filament: [lo, hi]}) on the plate,
+    or None when it has nothing printable."""
     lo_hi = [None, None]
     colours = {}
     obj_own = settings["extruder"] if settings["extruder"] > 0 else 1
@@ -356,7 +359,8 @@ def _item_colours(load, object_id, transform, settings, scale):
     visit(MAIN_MODEL, object_id, transform, object_id, 0)
     if lo_hi[0] is None:
         return None
-    # The slicing engine sets an object down on the plate; one sunk below it keeps its place and is cut at the plate.
+    # The slicing engine sets an object down on the plate; one sunk below it
+    # keeps its place and is cut at the plate.
     drop = lo_hi[0] if lo_hi[0] > 0 else 0.0
     lo, hi = max(0.0, lo_hi[0] - drop), lo_hi[1] - drop
     out = {}
@@ -381,7 +385,8 @@ def _label(f):
 
 
 def colour_heights(layout):
-    """{filament: [lo, hi]} over the whole plate; a colour with no height of its own spans the plate."""
+    """{filament: [lo, hi]} over the whole plate; a colour with no height of its
+    own spans the plate."""
     out = {}
     for o in layout["objects"]:
         for n, (a, b) in o["colours"].items():
@@ -394,7 +399,8 @@ def colour_heights(layout):
 
 
 def _busiest(heights):
-    """(count, lo, hi): the most colours in use at one height, and the stretch where that many are."""
+    """(count, lo, hi): the most colours in use at one height, and the stretch
+    where that many are."""
     events = sorted([(a, 1) for a, b in heights.values()] + [(b, -1) for a, b in heights.values()],
                     key=lambda e: (e[0], -e[1]))
     best, now, where = 0, 0, (0.0, 0.0)
@@ -429,7 +435,8 @@ def plan_swaps(layout, heads=HEADS):
         if len(chains) < heads:
             chains.append({"members": [n], "hi": hi, "material": material})
         elif free:
-            # The head that came free first: the widest window for its pause, so swaps more often share one stop.
+            # The head that came free first: the widest window for its pause,
+            # so swaps more often share one stop.
             best = min(free, key=lambda c: c["hi"])
             best["members"].append(n)
             best["hi"] = hi
@@ -581,7 +588,8 @@ def plan_jobs(layout, heads=HEADS):
 
 
 def options(data, heads=HEADS):
-    """Everything the Files panel shows for a project with more colours than heads (GET /api/colours/split)."""
+    """Everything the Files panel shows for a project with more colours than heads
+    (GET /api/colours/split)."""
     layout = read_layout(data)
     used = [f for f in layout["filaments"] if f.get("used")]
     over = colour_map.over_heads(layout["filaments"], heads)
@@ -655,7 +663,8 @@ def _for_u1(data, report):
 
 
 def make_jobs(data, heads=HEADS):
-    """[(bytes, report)] one copy per job, each with its own objects printing and its colours on heads 1 to `heads`."""
+    """[(bytes, report)] one copy per job, each with its own objects printing and
+    its colours on heads 1 to `heads`."""
     layout = read_layout(data)
     jobs = plan_jobs(layout, heads)
     if not jobs.get("possible"):
@@ -672,7 +681,8 @@ def make_jobs(data, heads=HEADS):
         for f in used:
             if f["n"] in mine:
                 continue
-            # A colour only the switched-off objects use still needs a head in the file; it prints nothing.
+            # A colour only the switched-off objects use still needs a head in
+            # the file; it prints nothing.
             near = min(mine,
                        key=lambda n:
                        (colour_map._material(_filament(layout, n)) != colour_map._material(f),
@@ -694,7 +704,8 @@ def make_jobs(data, heads=HEADS):
 
 
 def make_swaps(data, heads=HEADS):
-    """(bytes, report): one copy whose heads take their first colour, with the hand-swap plan written inside."""
+    """(bytes, report): one copy whose heads take their first colour, with the
+    hand-swap plan written inside."""
     layout = read_layout(data)
     plan = plan_swaps(layout, heads)
     if not plan.get("possible"):
@@ -727,7 +738,8 @@ def split_name(filename, what):
 # After slicing: the pauses go into the G-code
 
 def stored_plan(data):
-    """The hand-swap plan a copy carries, or None. A plan that can't be read raises SplitError (it must not be ignored)."""
+    """The hand-swap plan a copy carries, or None. A plan that can't be read
+    raises SplitError (it must not be ignored)."""
     try:
         archive = safe_zip.open_archive(data, "3MF project")
     except safe_zip.DamagedArchive:
@@ -774,7 +786,8 @@ def _plain(text):
 
 
 def layer_tops(text):
-    """[(line index of the layer marker, top z, middle z)] for each layer the file marks, lowest first as they come."""
+    """[(line index of the layer marker, top z, middle z)] for each layer the file
+    marks, lowest first as they come."""
     layers = []
     lines = text.split("\n")
     prev_top = 0.0

@@ -10,7 +10,8 @@ import slicer_profiles as profiles
 
 
 class SystemPresetFolders(unittest.TestCase):
-    """The slicer's data folder holds a copy of the system presets, used when the program folder has none."""
+    """The slicer's data folder holds a copy of the system presets, used when the
+    program folder has none."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -124,7 +125,8 @@ class InstalledProfiles(unittest.TestCase):
         self.assertEqual(len(result['presets']), 3)
 
     def test_the_catalogue_is_read_again_only_when_a_preset_changes(self):
-        # Reading every preset each time took about seven seconds on a tester's Windows computer (15 December 2026).
+        # Reading every preset each time took about seven seconds on a tester's
+        # Windows computer (15 December 2026).
         profiles._CATALOG.update(key=None, value=None)
         real = profiles._read
         reads = []
@@ -379,7 +381,8 @@ class StockMaterialsWithoutU1InTheirName(InstalledProfiles):
 
 
 class StockProfileEndToEnd(unittest.TestCase):
-    """use_stock_profile(): the heads are filled in when never set up, and the profile becomes the default."""
+    """use_stock_profile(): the heads are filled in when never set up, and the
+    profile becomes the default."""
 
     def setUp(self):
         import slicer_bridge

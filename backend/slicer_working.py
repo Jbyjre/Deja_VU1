@@ -43,7 +43,8 @@ def _speed_keys():
 
 
 def _process_rows(presets, machine):
-    """The process presets that fit this printer preset, with the values the screen needs to show what the profile says."""
+    """The process presets that fit this printer preset, with the values the
+    screen needs to show what the profile says."""
     out = []
     name = machine["name"]
     for r in presets:
@@ -98,7 +99,8 @@ def _filament_rows(presets, machine):
 
 
 def state():
-    """Everything the sidebar needs, with a plain `problem` when it cannot be built (no engine, no presets, mixed nozzles)."""
+    """Everything the sidebar needs, with a plain `problem` when it cannot be
+    built (no engine, no presets, mixed nozzles)."""
     settings = slicer_bridge.get_settings()
     path, source = slicer_bridge.slicer_path(settings)
     caps = slicer_bridge.engine_capabilities(settings)
@@ -155,7 +157,8 @@ def state():
 
 
 def sync_heads():
-    """Read the four heads again from what the printer reports and save them (the same record Tools & filaments keeps)."""
+    """Read the four heads again from what the printer reports and save them (the
+    same record Tools & filaments keeps)."""
     tool_setup.save({"heads": slicer_bridge._stock_heads()})
     return {"heads": tool_setup.get()["heads"]}
 

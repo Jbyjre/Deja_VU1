@@ -60,7 +60,8 @@ def _split(value):
 
 
 def read_ends(path):
-    """The head and tail of a file as text (one string if the file is small). '' when it can't be read."""
+    """The head and tail of a file as text (one string if the file is small). ''
+    when it can't be read."""
     try:
         size = os.path.getsize(path)
         with open(path, "rb") as fh:
@@ -75,7 +76,8 @@ def read_ends(path):
 
 
 def parse(text):
-    """The figures a slicer left in comment lines, under Moonraker's own key names where there is one."""
+    """The figures a slicer left in comment lines, under Moonraker's own key names
+    where there is one."""
     settings, pictures, slicer = {}, [], None
     current = None
     for raw in text.splitlines():
@@ -167,7 +169,8 @@ def read(path):
 
 
 def merge(moonraker, own):
-    """Moonraker's metadata with the gaps filled from the file itself. Moonraker's figures win where both exist."""
+    """Moonraker's metadata with the gaps filled from the file itself. Moonraker's
+    figures win where both exist."""
     out = dict(own or {})
     for k, v in (moonraker or {}).items():
         if v not in (None, "", [], 0):
@@ -176,7 +179,8 @@ def merge(moonraker, own):
 
 
 def for_another_printer(meta):
-    """The printer the file was sliced for, when it plainly isn't a U1. None otherwise (also when nothing says)."""
+    """The printer the file was sliced for, when it plainly isn't a U1. None
+    otherwise (also when nothing says)."""
     model = str((meta or {}).get("printer_model") or "").strip()
     if not model:
         return None
@@ -194,7 +198,8 @@ def slicer_words(meta):
 
 # preview pictures
 def best_picture(meta, want=96):
-    """The picture closest above `want` pixels wide (else the biggest), PNG or QOI. JPG can't be decoded here."""
+    """The picture closest above `want` pixels wide (else the biggest), PNG or
+    QOI. JPG can't be decoded here."""
     pics = [p for p in (meta or {}).get("_pictures", []) if p["kind"] in ("PNG", "QOI")]
     if not pics:
         return None
@@ -297,7 +302,8 @@ def decode_png(data):
 
 
 def decode_qoi(data):
-    """The 'Quite OK Image' format some slicers write for small screens. Returns (w, h, rgba bytes) or None."""
+    """The 'Quite OK Image' format some slicers write for small screens. Returns
+    (w, h, rgba bytes) or None."""
     if data[:4] != b"qoif" or len(data) < 22:
         return None
     w, h = struct.unpack(">II", data[4:12])
@@ -342,7 +348,8 @@ def decode_qoi(data):
 
 
 def fit(image, size, under):
-    """An RGBA picture scaled to fit a size x size square (nearest pixel) over the colour `under`: (w, h, rgb bytes)."""
+    """An RGBA picture scaled to fit a size x size square (nearest pixel) over the
+    colour `under`: (w, h, rgb bytes)."""
     w, h, rgba = image
     scale = min(size / float(w), size / float(h))
     ow, oh = max(1, int(w * scale)), max(1, int(h * scale))
@@ -378,7 +385,8 @@ def plates(path):
 
 
 def unpack_plate(path, member, folder):
-    """Write one plate's G-code next to the .3mf, as '<name>-plate<N>.gcode'. Returns the new file's name."""
+    """Write one plate's G-code next to the .3mf, as '<name>-plate<N>.gcode'.
+    Returns the new file's name."""
     base = os.path.basename(path)
     for ending in (".gcode.3mf", ".3mf"):
         if base.lower().endswith(ending):

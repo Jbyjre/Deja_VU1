@@ -12,7 +12,8 @@ import zlib
 
 import layer_check
 
-# Where the bed's corners (0,0), (270,0), (270,270), (0,270) appear, as fractions of the picture.
+# Where the bed's corners (0,0), (270,0), (270,270), (0,270) appear, as
+# fractions of the picture.
 BED_CORNERS = [(0, 0), (270, 0), (270, 270), (0, 270)]
 PICTURE_CORNERS = [(0.13, 0.93), (0.87, 0.93), (0.73, 0.2), (0.27, 0.2)]
 PLATE = (86, 80, 70)
@@ -70,7 +71,8 @@ def _faulty(fault, paint, colours, rng):
 
 
 def draw(first, colours, fault=None, width=480, height=270, seed=7, light=(1.0, 1.0, 1.0)):
-    """What the camera would see of `first` (`layer_check.read_first_layer`), in `colours` ({"T0": "#rrggbb"})."""
+    """What the camera would see of `first` (`layer_check.read_first_layer`), in
+    `colours` ({"T0": "#rrggbb"})."""
     rng = random.Random(seed)
     noise = [rng.choice((-4, -2, 0, 0, 2, 4)) for _ in range(4096)]
     paint = dict(first["paint"])

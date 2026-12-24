@@ -1,25 +1,25 @@
-/* rail.js: the sidebar of nine places and the page links behind it.
- *
- * A place is what the sidebar lists: Overview, Printer, Slicer, Files, Models, AI, Maintenance, Settings, and a small
- * "More" group (Automations, Photo studio, Games). A place is one or more screens (data-tab panels) and, where a screen
- * is in parts, one part of it (app.js SECTIONS). Nothing moves between screens, so remembered tabs, tours, search and
- * another device's handoff keep working. A place's parts are the row in the toolbar edge (pagebar.js); no place opens a
- * part of another place.
- *
- * Page links: every destination has its own address (#/slice, #/printer/<id> and so on). Moving around adds a step to
- * the browser's history, so Back and Forward move between screens, a refresh opens the same one, and a copied link
- * opens it on another browser. Old names (#/library, #/care, #/prepare) still resolve. G then a letter goes to a
- * destination, Alt+1 to 9 to the nine places, and ? lists every shortcut.
- *
- * Width: 60 px with icons only at rest, in every place. The pointer or the keyboard opens it to 212 px with labels over the
- * page, without moving anything, and it closes by itself after the pointer or the focus leaves it (see the timings below). The fold
- * button or the [ key keeps it open (remembered). At phone width
- * (720 px and less) the bottom bar and the More sheet take over.
- *
- * What the sidebar shows from the live fleet (the dv-fleet event): the selected printer, its state and progress in the
- * row under the brand (it opens a menu to pick another), a count on Overview of the printers that need you and on
- * Maintenance of the printers with upkeep due. Arrow keys, Home and End move between items.
- */
+// The sidebar and the page links behind it.
+//
+// The sidebar lists places: Overview, Printer, Slicer, Files, Models, AI,
+// Maintenance, Settings, and a "More" group (Automations, Photo studio,
+// Games). A place is one or more screens (data-tab panels) or one part of a
+// screen (app-shell.js SECTIONS); its parts are the tabs in the toolbar
+// (pagebar.js).
+//
+// Every destination has an address (#/slice, #/printer/<id> and so on), so
+// Back and Forward work, a refresh stays, and a copied link opens elsewhere.
+// Old names (#/library, #/care, #/prepare) still resolve. G then a letter goes
+// to a destination, Alt+1 to 9 to the first nine places, and ? lists every
+// shortcut.
+//
+// At rest it is 60 px of icons. The pointer or the keyboard opens it to 212 px
+// over the page, and it closes after they leave (timings below). The fold
+// button or the [ key keeps it open. At 720 px and less the bottom bar and the
+// More sheet take over.
+//
+// From the live fleet (dv-fleet) it shows the selected printer with its state
+// and progress in the row under the brand, a count of printers that need you
+// on Overview, and of printers with upkeep due on Maintenance.
 (() => {
   const ICON = {
     overview: 'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z',
@@ -57,8 +57,9 @@
   ];
   const placeById = Object.fromEntries(PLACES.map(p => [p.id, p]));
 
-  // Every address a link can name: [id, label, place, screen, part]. The first one of a place is its home; the rest
-  // are its parts, in the order the toolbar edge shows them. `sep` starts a new group in that row.
+  // Every address a link can name: [id, label, place, screen, part]. The first
+  // of a place is its home, the rest its parts in toolbar order. `sep` starts
+  // a new group.
   const DEST = [
     ['overview', 'Overview', 'overview', 'overview', null],
     ['printer', 'Control', 'printer', 'control', 'control'],
@@ -101,14 +102,15 @@
   const byId = Object.fromEntries(DEST.map(d => [d.id, d]));
   const homeOf = place => DEST.find(d => d.place === place);
 
-  // Practice printers (simulated printers and scripted problems) are for trying the dashboard out: the part and every way to it stay out of sight
-  // until Settings › Printers & connection switches them on.
+  // Practice printers stay out of sight until Settings › Printers & connection
+  // switches them on.
   const PRACTICE_KEY = 'dejavu1.pref.practice';
   const practiceOn = () => store.get(PRACTICE_KEY) === 'on';
   const shownDest = d => !(d.id === 'sandbox' && !practiceOn());
   const partsOf = place => DEST.filter(d => d.place === place && !d.hide && shownDest(d));
 
-  // Keyboard: G then a letter goes to a destination; Alt+1 to Alt+9 go to the nine places; ? lists them all.
+  // Keyboard: G then a letter goes to a destination; Alt+1 to Alt+9 go to the
+  // nine places; ? lists them all.
   const GO_KEYS = {
     o: 'overview',
     r: 'printer',
@@ -192,7 +194,8 @@
     const m = /^#\/([a-z-]+)(?:\/([^/?#]+))?/.exec(hash || '');
     if (!m) return null;
     let d = byId[m[1]] || byId[OLD[m[1]]];
-    if (d && !shownDest(d)) d = byId.printers; // a link to a part that is switched off opens the printers instead
+    // a link to a part that is switched off opens the printers instead
+    if (d && !shownDest(d)) d = byId.printers;
     return d ? { d, printer: m[2] ? decodeURIComponent(m[2]) : null } : null;
   }
 
@@ -206,17 +209,19 @@
     window.scrollTo({ top: 0 });
   }
 
-  /* ---- narrow or wide ---- */
+  // narrow or wide
   function chosenMode() {
     const m = store.get(MODE_KEY);
     if (m === 'wide' || m === 'narrow') return m;
-    const old = store.get(OLD_COLLAPSE_KEY); // the choice from before the places: '1' folded, '0' open
+    // the choice from before the places: '1' folded, '0' open
+    const old = store.get(OLD_COLLAPSE_KEY);
     return old === '1' ? 'narrow' : old === '0' ? 'wide' : null;
   }
 
   function applyNarrow() {
     const mode = chosenMode();
-    const narrow = mode ? mode === 'narrow' : true; // icons only at rest everywhere; wide only where someone kept it open
+    // icons only at rest everywhere; wide only where someone kept it open
+    const narrow = mode ? mode === 'narrow' : true;
 
     root.classList.toggle('rail-collapsed', narrow);
     root.dataset.rail = narrow ? 'narrow' : 'wide';
@@ -241,13 +246,14 @@
     applyNarrow();
   }
 
-  /* ---- the sidebar opens over the page and closes by itself ----
-     Icons only at rest. It opens when the pointer rests on the icons (INTENT_MS) or on a thin strip at the window's left edge (EDGE_MS), so a flick
-     to the edge is never missed, and it stays open while the pointer is on it or within SLACK_PX of it, so drifting out and back never makes it flap.
-     It closes LINGER_MS after the pointer left; sooner (FAR_MS) when the pointer is clearly somewhere else (over FAR_PX away, or out of the window);
-     almost at once (CLICK_MS) when you press anywhere outside it; and CHOSEN_MS after leaving once a place was chosen from it, so it does not sit
-     over the new screen. Never closed under you: an open printer menu and keyboard focus inside it keep it open (a mouse click leaves no focus ring,
-     so it never pins it). Escape closes it. A sidebar someone chose to keep open is just wide. */
+  // When the sidebar opens and closes. It opens when the pointer rests on the
+  // icons (INTENT_MS) or on a thin strip at the window's left edge (EDGE_MS),
+  // and stays while the pointer is on it or within SLACK_PX. It closes
+  // LINGER_MS after the pointer left, sooner (FAR_MS) when the pointer is over
+  // FAR_PX away or out of the window, almost at once (CLICK_MS) on a press
+  // outside, and CHOSEN_MS after leaving once a place was chosen. An open
+  // printer menu or keyboard focus keeps it open (a mouse click leaves no
+  // focus ring, so that doesn't count). Escape closes it.
   const LINGER_MS = 1500,
     FAR_MS = 450,
     CLICK_MS = 120,
@@ -276,7 +282,8 @@
     edge.id = 'rail-edge';
     edge.setAttribute('aria-hidden', 'true');
     document.body.append(edge);
-    const hover = () => root.classList.contains('rail-collapsed'); // a sidebar kept open has nothing to open or close
+    // a sidebar kept open has nothing to open or close
+    const hover = () => root.classList.contains('rail-collapsed');
     const isOpen = () => root.classList.contains('rail-open');
     const keyboardIn = () =>
       rail.contains(document.activeElement) && document.activeElement.matches(':focus-visible');
@@ -313,7 +320,7 @@
     };
 
     const closeIn = ms => {
-      // never lengthens a close that is already counting down
+      // a close already counting down isn't made longer
       const at = performance.now() + ms;
       if (closeTimer && closeAt <= at) return;
       clearTimeout(closeTimer);
@@ -350,7 +357,7 @@
     });
     edge.addEventListener('pointerleave', dropIntent);
 
-    // While it is open, how far the pointer has gone decides how soon it goes: near it, a grace period; far from it, no waiting.
+    // Near the sidebar the pointer gets a grace period, far from it none.
     document.addEventListener(
       'pointermove',
       e => {
@@ -388,7 +395,8 @@
       }
     });
 
-    // focus moved on to the page (Tab out of the sidebar): it has been left, so it gets out of the way of what the focus is now on
+    // the focus moved on to the page (Tab out of the sidebar), so get out of
+    // its way
     rail.addEventListener('focusout', e => {
       if (!rail.contains(e.relatedTarget) && isOpen() && hover() && !rail.matches(':hover'))
         closeIn(e.relatedTarget ? CLICK_MS * 2 : LINGER_MS);
@@ -420,7 +428,8 @@
         else a.removeAttribute('aria-current');
       });
 
-    // The phone's bottom bar: one button per place, and More lit for every place the bar does not list.
+    // The phone's bottom bar: one button per place, and More lit for every
+    // place the bar does not list.
     const dockPlaces = ['overview', 'printer', 'slicer', 'files'];
 
     document.querySelectorAll('.bottom-nav [data-dest]').forEach(b => {
@@ -453,7 +462,7 @@
     if (remember) store.set(MORE_KEY, open ? '1' : '0');
   }
 
-  /* ---- what the live fleet says ---- */
+  // what the live fleet says
   function shownPrinter() {
     const id = typeof currentPrinter !== 'undefined' && currentPrinter;
     return fleet.find(p => p.id === id) || fleet[0] || null;
@@ -502,12 +511,14 @@
     const el = item && item.querySelector('.rail-badge');
     if (!el) return '';
     el.hidden = !count;
-    el.dataset.count = count > 99 ? '99+' : String(count || ''); // drawn by CSS, so the item's visible text is only its label
+    // drawn by CSS, so the item's visible text is only its label
+    el.dataset.count = count > 99 ? '99+' : String(count || '');
     el.dataset.level = level || '';
     return count ? `, ${words}` : '';
   }
 
-  /* Redraws the live parts of the sidebar. Cheap when nothing changed: the fleet event comes often. */
+  // Redraws the live parts of the sidebar. Cheap when nothing changed: the
+  // fleet event comes often.
   function paintStatus(force) {
     const rail = document.getElementById('rail');
     if (!rail) return;
@@ -568,7 +579,7 @@
     if (menuOpen) drawMenu();
   }
 
-  /* ---- the printer menu ---- */
+  // the printer menu
   function drawMenu() {
     const menu = document.getElementById('rail-menu');
     if (!menu) return;
@@ -606,7 +617,7 @@
     if (refocus && row) row.focus();
   }
 
-  /* ---- keyboard: one tab stop, arrows inside ---- */
+  // keyboard: one tab stop, arrows inside
   const STOP = '#rail .rail-item, #rail #rail-switch, #rail .rail-fold, #rail .rail-collapse';
 
   const stops = () =>
@@ -635,7 +646,8 @@
     if (!el) return false;
     if (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName)) return true;
 
-    // A switch or a button with focus isn't typing, so the shortcuts still work after a click on one.
+    // A switch or a button with focus isn't typing, so the shortcuts still
+    // work after a click on one.
     return (
       el.tagName === 'INPUT' &&
       !/^(checkbox|radio|button|submit|reset|range|color)$/i.test(el.type || '')
@@ -682,7 +694,8 @@
     const shell = document.getElementById('shell') || document.body;
 
     shell.prepend(nav);
-    const chip = document.getElementById('ver-chip'); // the version chip lives at the foot of the sidebar
+    // the version chip lives at the foot of the sidebar
+    const chip = document.getElementById('ver-chip');
     if (chip) document.getElementById('rail-version').append(chip);
     const menu = document.createElement('div');
 
@@ -699,8 +712,10 @@
       go(byId.overview);
     });
     nav.addEventListener('click', e => {
-      const a = e.target.closest('.rail-item[data-place]'); // not <html>, which also carries data-place
-      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; // a new tab keeps its own link
+      // not <html>, which also carries data-place
+      const a = e.target.closest('.rail-item[data-place]');
+      // a new tab keeps its own link
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       e.preventDefault();
       go(byId[a.dataset.dest]);
     });
@@ -746,7 +761,8 @@
       roving(e.target.closest('.rail-item, #rail-switch, .rail-fold, .rail-collapse'));
     });
 
-    // The phone's bottom bar and More sheet name places too; workshop-live.js opens the screen, this picks the part.
+    // The phone's bottom bar and More sheet name places too; workshop-live.js
+    // opens the screen, this picks the part.
     document.addEventListener('click', e => {
       const b = e.target.closest('#thumb-dock [data-dest]');
       if (b && byId[b.dataset.dest]) go(byId[b.dataset.dest]);
@@ -886,7 +902,8 @@
       restoring = false;
     }
 
-    window.dispatchEvent(new CustomEvent('dv-rail')); // the toolbar edge (pagebar.js) can now ask for names and icons
+    // the toolbar edge (pagebar.js) can now ask for names and icons
+    window.dispatchEvent(new CustomEvent('dv-rail'));
   }
 
   window.Rail = {

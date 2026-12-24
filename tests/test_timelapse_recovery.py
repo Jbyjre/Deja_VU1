@@ -14,7 +14,8 @@ import timelapse
 
 
 class FakeHTTP:
-    """Answers Moonraker's file routes the way the U1's stock firmware is reported to: a read-only camera root."""
+    """Answers Moonraker's file routes the way the U1's stock firmware is reported
+    to: a read-only camera root."""
 
     def __init__(self, roots):
         self.roots, self.asked = roots, []

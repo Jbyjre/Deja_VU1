@@ -1,14 +1,15 @@
-/* The Slicer, the Cut tool and the files for shapes that were edited.
- *
- * Cut: a plane (flat, front or side, tilted if wanted) is placed with a height, the 3D view shows it and the line where it goes through the
- * model, and Cut makes the parts as objects of their own (slicer-model.js cutObject, the geometry is slicer-cut.js). The panel takes the place
- * of the object's numbers while the tool is on. The plane can also be dragged in the view: by the handle at its middle (an arrow along the way
- * it moves) or by its border, and only along the way it faces, so a drag never tilts it.
- *
- * Edited shapes: a cut or split piece holds a shape that is in no file, and a painted model holds paint its file does not have. Before the plate
- * is sliced, and before the project is remembered, each is saved to Files (cut-<code>.stl, or paint-<code>.3mf with its painting; the code
- * follows the bytes, so the same shape is one file) and the object points at it.
- * The engine then slices what is on the plate, not the model the piece came from. */
+// The Slicer's Cut tool, and the files for edited shapes.
+//
+// A plane (flat, front or side, tilted if wanted) is placed with a height, or
+// dragged in the view by the handle at its middle or its border. The 3D view
+// shows it and the line where it goes through the model, and Cut makes the
+// parts as objects of their own (slicer-model.js cutObject, slicer-cut.js).
+// The panel takes the place of the object's numbers meanwhile.
+//
+// A cut piece or a painted model holds a shape that is in no file. Before a
+// slice, and before the project is remembered, each is saved to Files
+// (cut-<code>.stl, or paint-<code>.3mf with its painting) and the object
+// points at it. The code follows the bytes, so the same shape is one file.
 'use strict';
 (() => {
   const { state, q, qa, on, esc, fmt, say, clamp } = SL;
@@ -17,11 +18,12 @@
   const P = () => state.model,
     S = () => state.view;
 
-  /* ---- edited shapes become files ----------------------------------------------------------------------------------------------- */
-  /* A shape with no painting is an STL; a painted one is a 3MF whose triangles carry the paint (slicer-paintcore.js), named by a code that
-     follows the shape and its paint, so the same thing is one file. */
+  // edited shapes become files
+  // Without painting an STL, with it a 3MF whose triangles carry the paint
+  // (slicer-paintcore.js). The name's code follows the shape and its paint.
   const files = new WeakMap(); // mesh -> the STL made for it, once
-  const painted = new WeakMap(); // object -> { paint, supports, file }: the 3MF made for this painting, once
+  // object -> { paint, supports, file }: the 3MF made for this painting, once
+  const painted = new WeakMap();
   const saved = new Map(); // key -> the name the library gave it, for this visit
   const P3 = () => window.SlicerPaint;
   const isPainted = o => !!P3() && (P3().has(o.paint) || P3().has(o.supports));
@@ -77,8 +79,9 @@
 
   SL.sources = { ensure, shapeFile };
 
-  /* ---- the Cut tool ------------------------------------------------------------------------------------------------------------- */
-  /* `up` is the part on the side the plane's normal points to. Every sentence is whole, one per case, so a translation can word each one. */
+  // the Cut tool
+  // `up` is the part on the side the plane's normal points to. One whole
+  // sentence per case, so it can be translated.
   const KINDS = {
     z: {
       label: 'Flat',
@@ -148,8 +151,9 @@
   };
   const PIN_LIMITS = { pinD: [2, 20], pinH: [2, 30], pinGap: [0, 1] };
 
-  /* Pins go on the part that stands with its cut face up, so they print upright; the part laid cut face down gets the sockets, which open
-   * onto the plate. With both parts kept and neither laid down, the bottom (left, front) part takes the pins. */
+  // Pins go on the part that stands with its cut face up, so they print
+  // upright, and the part laid cut face down gets the sockets. If neither is
+  // laid down, the bottom (left, front) part takes the pins.
   const pinSide = () => (prefs.placeLower && !prefs.placeUpper ? 'upper' : 'lower');
   const pinsDown = () => prefs.placeLower && prefs.placeUpper;
 
@@ -159,7 +163,9 @@
       : null;
 
   let cs = null,
-    registered = false; // the cut being set up: { id, mesh, world, box, kind, a, b, ratio, reach, quad, preview, stamp, timer }
+    // the cut being set up: { id, mesh, world, box, kind, a, b, ratio, reach,
+    // quad, preview, stamp, timer }
+    registered = false;
 
   const normal = () => C.normalFor(cs.kind, cs.a, cs.b);
   const plane = () => ({ n: normal(), d: cs.reach.lo + cs.ratio * (cs.reach.hi - cs.reach.lo) });
@@ -236,7 +242,7 @@
     };
   }
 
-  /* ---- drawing it into the plate view ------------------------------------------------------------------------------------------- */
+  // drawing it into the plate view
   const I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
     I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 
@@ -288,16 +294,19 @@
     const entry = { pos, nrm, col: null, count: 6 };
 
     gl.depthMask(false);
-    v.drawItem(u, entry, { model: I4, nmat: I3, base: v.accent, lit: 0, alpha: 0.24 }); // where the plane is in front of the model
+    // where the plane is in front of the model
+    v.drawItem(u, entry, { model: I4, nmat: I3, base: v.accent, lit: 0, alpha: 0.24 });
     gl.disable(gl.DEPTH_TEST);
-    v.drawItem(u, entry, { model: I4, nmat: I3, base: v.accent, lit: 0, alpha: 0.1 }); // and, fainter, where the model hides it
+    // and, fainter, where the model hides it
+    v.drawItem(u, entry, { model: I4, nmat: I3, base: v.accent, lit: 0, alpha: 0.1 });
     const c = cs.quad.corners,
       edge = [];
 
     for (let i = 0; i < 4; i++) edge.push(...c[i], ...c[(i + 1) % 4]);
     lines(v, m, edge, [...v.accent, 0.95]);
 
-    // the handle: a line along the way the plane moves with an arrowhead at each end, brighter while it is held or under the pointer
+    // the handle: a line along the way the plane moves with an arrowhead at
+    // each end, brighter while held or under the pointer
     const [a, b] = cs.quad.handle,
       U = cs.quad.u,
       N = cs.quad.n,
@@ -326,7 +335,7 @@
     gl.deleteBuffer(nrm);
   }
 
-  /* ---- dragging the plane in the view ------------------------------------------------------------------------------------------ */
+  // dragging the plane in the view
   const drag = { on: false, hover: false, pointer: 0, t0: 0, d0: 0 };
 
   const segDist = (p, a, b) => {
@@ -349,7 +358,8 @@
     return false;
   }
 
-  /* where the pointer's ray passes closest to the line through the plane's middle along its normal, as a distance along that line */
+  // where the pointer's ray passes closest to the line through the plane's
+  // middle along its normal, as a distance along that line
   function along(x, y) {
     const r = S().rayAt(x, y),
       c = cs.quad.c,
@@ -358,7 +368,8 @@
       b = n[0] * r.d[0] + n[1] * r.d[1] + n[2] * r.d[2];
     const dd = r.d[0] * r.d[0] + r.d[1] * r.d[1] + r.d[2] * r.d[2],
       den = dd - b * b;
-    if (Math.abs(den) < 1e-6 * dd) return null; // looking straight along the normal: no way to tell how far
+    // looking straight along the normal: no way to tell how far
+    if (Math.abs(den) < 1e-6 * dd) return null;
     const nw = n[0] * w[0] + n[1] * w[1] + n[2] * w[2],
       dw = r.d[0] * w[0] + r.d[1] * w[1] + r.d[2] * w[2];
     return (nw * dd - b * dw) / den;
@@ -437,7 +448,8 @@
     grab('pointercancel', stop);
   }
 
-  /* the exact line where the plane meets the model is worked out a moment after the plane stops moving */
+  // the exact line where the plane meets the model is worked out a moment
+  // after the plane stops moving
   function schedule() {
     clearTimeout(cs.timer);
     const stamp = cs.stamp,
@@ -464,7 +476,6 @@
     );
   }
 
-  /* ---- the panel ---------------------------------------------------------------------------------------------------------------- */
   function panel(box, o, kind) {
     if (!registered && S()) {
       S().overlays.push(drawPlane);
@@ -610,7 +621,8 @@
     on(q('#sl-cut-go', box), 'click', apply);
     on(q('#sl-cut-no', box), 'click', cancel);
     on(q('#sl-cut-x', box), 'click', cancel);
-    if (box.dataset.cutKeys) return; // the panel is rebuilt in the same box: its key handler is added once
+    // the panel is rebuilt in the same box: its key handler is added once
+    if (box.dataset.cutKeys) return;
     box.dataset.cutKeys = '1';
     on(box, 'keydown', e => {
       if (!cs || state.tool !== 'cut') return;
@@ -625,7 +637,8 @@
     });
   }
 
-  /* numbers, words and the plane in the view, from the cut being set up (`moving`: a field or the slider is being used, so leave it alone) */
+  // Numbers, text and the plane in the view, from the cut being set up.
+  // `moving`: a field or the slider is in use, so leave it alone.
   function update(moving) {
     if (!cs) return;
     const box = q('#sl-insp');

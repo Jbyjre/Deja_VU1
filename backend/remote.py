@@ -43,7 +43,8 @@ def cli():
     if found:
         return found
     places = [
-        # The Mac app keeps the command inside its bundle (version/prop.go: ".../Contents/MacOS/Tailscale").
+        # The Mac app keeps the command inside its bundle (version/prop.go:
+        # ".../Contents/MacOS/Tailscale").
         "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
         os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Tailscale",
                      "tailscale.exe"),
@@ -71,7 +72,8 @@ def _json(args):
 
 
 def points_here(target, port):
-    """Is a Serve proxy target this dashboard? ("http://127.0.0.1:8000", "localhost:8000", "8000")"""
+    """Is a Serve proxy target this dashboard? ("http://127.0.0.1:8000",
+    "localhost:8000", "8000")"""
     target = str(target or "").strip()
     if target.isdigit():
         return int(target) == port

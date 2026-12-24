@@ -50,7 +50,8 @@ def check(p):
         models_code, models_words = call(p["models"] if p["models"].startswith("http") else base
                                          + "/" + p["models"])
     gone = "decommission" in (chat_words + models_words).lower()
-    # A chat address that says "no such model" (404) is alive when the model list beside it answers.
+    # A chat address that says "no such model" (404) is alive when the model
+    # list beside it answers.
     ok = not gone and (chat_code in ALIVE or (chat_code == 404 and models_code in ALIVE))
     return p["id"], ok, chat_code, models_code, (chat_words or models_words)[:90]
 

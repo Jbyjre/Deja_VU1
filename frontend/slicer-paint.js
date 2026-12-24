@@ -1,11 +1,11 @@
-/* The Slicer, painting: colours (key N) and supports (key L) painted onto a model, as in Snapmaker Orca.
- *
- * Colours: a brush or a fill puts one of the four heads on part of a model; the rest prints with the object's own head. Supports: the same
- * tools mark where supports must go (green) and where they must not (red). The panel takes the place of the object's numbers while a painting
- * tool is on. Each stroke is one Ctrl Z. Shift and a drag erase; Alt and the wheel change the brush size.
- *
- * What is painted is kept per triangle (slicer-paintcore.js holds the maths) and saved with the shape as a 3MF whose triangles carry Orca's own
- * paint codes (slicer-cutui.js saves it), so the engine prints it painted. */
+// Painting in the Slicer: colours (key N) and supports (key L), as in
+// Snapmaker Orca. A brush or a fill puts one of the four heads on part of a
+// model, or marks where supports must go (green) and must not (red). Shift and
+// a drag erase, Alt and the wheel change the brush size, and each stroke is
+// one Ctrl Z. The panel takes the place of the object's numbers meanwhile.
+//
+// The paint is kept per triangle (slicer-paintcore.js) and saved with the
+// shape as a 3MF with Orca's paint codes (slicer-cutui.js).
 'use strict';
 (() => {
   const { state, q, qa, on, esc, say, ic, headColour } = SL;
@@ -13,8 +13,11 @@
   const P = () => state.model,
     S = () => state.view;
   const PAINT_TOOLS = ['paint', 'supports'];
-  const prefs = { head: 1, mode: 'brush', radius: 3, angle: 30, support: 1 }; // remembered from one object to the next, for this visit
-  const cache = new WeakMap(); // object -> { key, colours }: the view's colours are made again only when something they show changed
+  // remembered from one object to the next, for this visit
+  const prefs = { head: 1, mode: 'brush', radius: 3, angle: 30, support: 1 };
+  // object -> { key, colours }: the view's colours are made again only when
+  // something they show changed
+  const cache = new WeakMap();
   const adjacencies = new WeakMap(); // mesh -> triangles across each edge, for the fill
   let stroke = null,
     ring = null,
@@ -31,7 +34,7 @@
 
   const triangles = o => o.mesh.positions.length / 9;
 
-  /* ---- what the view shows ------------------------------------------------------------------------------------------------------- */
+  // what the view shows
   function coloursFor(o) {
     const n = triangles(o);
     if (state.tool === 'supports' && painting() && target() === o) {
@@ -74,7 +77,7 @@
     }
   }
 
-  /* ---- where the pointer is on the model ------------------------------------------------------------------------------------------ */
+  // where the pointer is on the model
   function hitOn(o, x, y, world) {
     const v = S();
     return PC.raycast(world || PC.placed(o.mesh.positions, o.transform), v.rayAt(x, y));
@@ -136,13 +139,15 @@
     if (ring) ring.hidden = true;
   }
 
-  /* ---- a stroke ------------------------------------------------------------------------------------------------------------------- */
+  // a stroke
   const layer = () => (state.tool === 'supports' ? 'supports' : 'paint');
 
   function begin(o, e) {
     const m = P(),
       key = layer();
-    m.checkpoint(); // the stroke is one undo step; the arrays are copied, so the step before keeps its own
+    // the stroke is one undo step; the arrays are copied, so the step before
+    // keeps its own
+    m.checkpoint();
     o[key] = o[key] ? o[key].slice() : new Uint8Array(triangles(o));
     stroke = {
       o,
@@ -193,7 +198,8 @@
       }
       setTris(PC.fill(stroke.world, adj, hit.tri, prefs.angle));
     } else {
-      // a quick drag leaves gaps between pointer events: brush along the line between them too
+      // a quick drag leaves gaps between pointer events: brush along the line
+      // between them too
       const r = prefs.radius,
         from = stroke.last || hit.point,
         d = Math.hypot(...hit.point.map((c, i) => c - from[i])),
@@ -230,21 +236,24 @@
     m.changed('paint', [o.id]);
   }
 
-  /* A painted object is no longer only its file: the shape is saved with its paint before it is sliced (slicer-cutui.js). */
+  // A painted object is saved with its paint as a file of its own before it is
+  // sliced (slicer-cutui.js).
   function markEdited(o) {
     o.edited = true;
     o.srcKey = null;
     o.item = null;
   }
 
-  /* ---- pointer handling: in front of the scene's own, only over the model being painted ---------------------------------------------- */
+  // pointer handling: in front of the scene's own, only over the model being
+  // painted
   function bind() {
     const v = S();
     if (!v || bind.done) return;
     bind.done = true;
     const host = v.canvas.parentElement || v.canvas;
 
-    // in front of the scene's own listeners on the canvas: SL.on has no options, so these are added here with capture
+    // in front of the scene's own listeners on the canvas: SL.on has no
+    // options, so these are added here with capture
     const grab = (ev, fn, opts) => host.addEventListener(ev, fn, opts || true);
 
     grab('pointerdown', e => {
@@ -348,7 +357,7 @@
     );
   }
 
-  /* ---- the panel ---------------------------------------------------------------------------------------------------------------------- */
+  // the panel
   function usedHeads(o) {
     const out = new Map();
     if (!o.paint) return out;
@@ -394,7 +403,8 @@
     });
   }
 
-  /* Supports painted on an object whose supports are off print nothing (Snapmaker Orca warns the same): a sentence and a button. */
+  // Supports painted on an object whose supports are off print nothing
+  // (Snapmaker Orca warns the same): a sentence and a button.
   function supportsNote(o) {
     if (state.tool !== 'supports' || !o.supports || !o.supports.includes(1)) return '';
     const own = o.settings.enable_support,
@@ -575,7 +585,8 @@
     if (stroke) end();
   }
 
-  /* The tool changed: the support marks show only while that tool is on, so every object's colours are worked out again. */
+  // The tool changed: the support marks show only while that tool is on, so
+  // every object's colours are worked out again.
   function toolChanged() {
     if (!painting()) hideRing();
     if (SL.prepare && SL.prepare.syncScene) SL.prepare.syncScene();

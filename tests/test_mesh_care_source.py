@@ -75,7 +75,8 @@ class TestTheScript(unittest.TestCase):
         self.assertIn("form.clear && !blocked", script)
 
     def test_the_old_class_names_are_not_reused(self):
-        # printer.css already uses mc-list, mc-label and others for the printer's own buttons.
+        # printer.css already uses mc-list, mc-label and others for the
+        # printer's own buttons.
         self.assertNotRegex(read("mesh-care.js"), r"['\"\s.#]mc-[a-z]")
 
 

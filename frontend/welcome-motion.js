@@ -1,6 +1,8 @@
-/* The product page's little film engine. A scene is a function of time, so it can be played, paused, stepped and checked frame by frame.
- *   Show.make(host, { beats, draw, onEnd })   beats: [{ at, hold, say }], seconds. `say` is the line above the picture, `hold` a moment that shows the beat finished.
- * Nothing plays before a press. With "reduce motion" on, a show is a row of stills that change by themselves and can be stepped. */
+// What the product page's animations run on. A scene is a function of time, so
+// it can be played, paused, stepped and checked frame by frame.
+// Show.make(host, { beats, draw, onEnd }) takes beats: [{ at, hold, say }] in
+// seconds; `say` is the line above the picture, `hold` a moment that shows the
+// beat finished. With "reduce motion" on, a show is a row of stills.
 window.Show = (() => {
   'use strict';
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,7 +33,8 @@ window.Show = (() => {
     return list[list.length - 1][1];
   };
 
-  /* Where an element is: x and y in % of itself, s its size, r its turn, o how much of it shows. Written only when it changed. */
+  // Where an element is: x and y in % of itself, s its size, r its turn, o its
+  // opacity. Written when it changed.
   function put(el, { x = 0, y = 0, s = 1, r = 0, o = 1 }) {
     const tf =
         x || y || s !== 1 || r
@@ -49,7 +52,8 @@ window.Show = (() => {
     }
   }
 
-  /* Moves a picture that fills its frame so that the box [left, top, width, height], in % of it, fills the frame instead. */
+  // Moves a picture that fills its frame so that the box [left, top, width,
+  // height], in % of it, fills the frame instead.
   function look(el, [x, y, w, h], max = 6) {
     const k = clamp(Math.min(100 / w, 100 / h), 1, max),
       go = (at, size) => clamp(50 - (at + size / 2) * k, 100 - 100 * k, 0),
@@ -62,7 +66,8 @@ window.Show = (() => {
     }
   }
 
-  /* Text that arrives a letter at a time, without the box growing: the rest is there and clear. */
+  // Text that arrives a letter at a time, without the box growing: the rest is
+  // there and clear.
   function type(el, text, u) {
     const n = Math.round(text.length * clamp(u));
     if (el._n === n && el._text === text) return;
@@ -173,8 +178,9 @@ window.Show = (() => {
   const icon = name =>
     `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[name]}" fill="currentColor"/></svg>`;
 
-  /* A show in a frame of its own: the line on top, the picture under it, one button, and a mark per beat to step to it.
-   *   box: .show > .show-view (the picture). Adds .show-line and .show-bar. */
+  // A show in a frame of its own: the line on top, the picture under it, one
+  // button, and a mark per beat to step to it. box: .show > .show-view (the
+  // picture). Adds .show-line and .show-bar.
   function frame(box, scene, { start = 'Show me', done = 'Play it again' } = {}) {
     const view = box.querySelector('.show-view'),
       line = box.querySelector('.show-line');

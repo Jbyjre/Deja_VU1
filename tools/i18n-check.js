@@ -1,26 +1,24 @@
-#!/usr/bin/env node
-/*
- * The translation check: opens every screen of the dashboard twice in Chromium, once in English and once in the pseudo language
- * (every catalogued text accented and about a third longer, frontend/i18n.js), and compares them.
- *
- *   node tools/i18n-check.js                 starts its own server (demo data on), checks and prints a summary
- *   node tools/i18n-check.js --base URL      checks a server that is already running
- *   node tools/i18n-check.js --json FILE     also writes everything it found
- *   node tools/i18n-check.js --widths 1366,390
- *   node tools/i18n-check.js --max-missing 40   exit 1 when more than 40 different visible texts are not in the catalogue
- *   node tools/i18n-check.js --runtime       only the small scenarios that prove the loader itself (a few seconds)
- *   node tools/i18n-check.js --probe         only says whether Playwright and a Chromium are available
- *
- * It reports, per screen:
- *   script    a script error on a page (always makes the exit code 1)
- *   shape     a screen that is built differently in the pseudo language than in English: some part of the page looked at its own English
- *             words to decide what to do (a heading it searched for, a card it sorted by title) and no longer finds them
- *   missing   a visible text that stayed English because it is not in frontend/strings/en.json: text built in a way the scanner
- *             cannot see (a sentence glued together from pieces, text sent by the server, drawn on a canvas) or a name or figure
- *             that was never a translatable text. The list is where to look when a language shows English words.
- *
- * Run `node tools/text-audit.js --lang pseudo` for the other half: text that no longer fits once it is longer.
- */
+// /usr/bin/env node Opens every screen in Chromium in English and in the
+// pseudo language (every catalogued text accented and about a third longer,
+// frontend/i18n.js), and compares them.
+//
+//     node tools/i18n-check.js                 starts its own server (demo data on), checks and prints a summary
+//     node tools/i18n-check.js --base URL      checks a server that is already running
+//     node tools/i18n-check.js --json FILE     also writes everything it found
+//     node tools/i18n-check.js --widths 1366,390
+//     node tools/i18n-check.js --max-missing 40   exit 1 when more than 40 different visible texts are not in the catalogue
+//     node tools/i18n-check.js --runtime       only the small scenarios for the loader itself (a few seconds)
+//     node tools/i18n-check.js --probe         only says whether Playwright and a Chromium are available
+//
+// Reported per screen:
+//
+//     script   a script error (always exit code 1)
+//     shape    built differently than in English: some code looks for its own English text (a heading, a card's title) and no longer finds it
+//     missing  a visible text that isn't in frontend/strings/en.json: glued together from pieces, sent by the server, drawn on a canvas,
+//              or a name or figure that isn't meant to be translated
+//
+// `node tools/text-audit.js --lang pseudo` finds text that no longer fits once
+// it is longer.
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -116,8 +114,10 @@ async function startServer() {
   throw new Error('The server did not start.');
 }
 
-// What one screen is made of, with the words taken away: the parts that code builds by looking at its own English words (which cards a
-// screen shows, which headings carry a help button, which part buttons the toolbar has). Anything that moves by itself is left out.
+// What one screen is made of without its text: which cards it shows, which
+// headings have a help button, which part buttons the toolbar has. These are
+// built by code that could be looking at English text. Anything that moves by
+// itself is left out.
 function shapeOf() {
   const shown = sel =>
     [...document.querySelectorAll(sel)].filter(
@@ -133,7 +133,8 @@ function shapeOf() {
   };
 }
 
-// The visible texts, and which of them the pseudo language reached. A reached text carries an accent the English never has.
+// The visible texts, and which of them the pseudo language reached. A reached
+// text has an accent that English doesn't use.
 function textsOf() {
   const SKIP =
     'script, style, pre, code, kbd, samp, textarea, [translate="no"], [data-no-i18n], svg, #twin-model';
@@ -217,7 +218,8 @@ async function visit(browser, base, width, lang) {
     screens[place] = { shape: await page.evaluate(shapeOf), texts: await page.evaluate(textsOf) };
   }
 
-  // The parts of each screen (Settings has eight groups, the Printer four): only one shows at a time, so each is opened in turn.
+  // A screen's parts (Settings has eight groups, the Printer four) show one at
+  // a time, so each is opened in turn.
   const parts = await page.evaluate(() =>
     typeof SECTIONS === 'object'
       ? Object.entries(SECTIONS).map(([tab, groups]) => [tab, groups.map(g => g[0])])
@@ -255,7 +257,8 @@ async function visit(browser, base, width, lang) {
   return { screens, errors, settingsLanguage };
 }
 
-// Elements that came or went between two runs of the same screen, ignoring figures that change by themselves.
+// Elements that came or went between two runs of the same screen, ignoring
+// figures that change by themselves.
 function shapeDiff(a, b) {
   const out = [];
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
@@ -267,7 +270,7 @@ function shapeDiff(a, b) {
   return out;
 }
 
-/* ---- the loader's own scenarios ---------------------------------------------------------------------------------------------------- */
+// the loader's own scenarios
 async function runtime(browser, base) {
   const results = [];
 
@@ -346,7 +349,8 @@ async function runtime(browser, base) {
     await context.close();
   }
 
-  // 2. The pseudo language reaches texts that arrive later, patterns, attributes and dialogs, and leaves code alone.
+  // 2. The pseudo language reaches texts that arrive later, patterns,
+  //    attributes and dialogs, and leaves code alone.
   {
     const { page, context } = await open('/?lang=pseudo');
     const accent = /[áéíóúýçñšž]/;
@@ -444,7 +448,8 @@ async function runtime(browser, base) {
     await context.close();
   }
 
-  // 3. A real language file: translations, reordered pieces, a text with no translation, the picker and the saved choice.
+  // 3. A real language file: translations, reordered pieces, a text with no
+  //    translation, the picker and the saved choice.
   {
     const lang = {};
     lang[keyOf('Temperatures')] = 'Temperaturen';
@@ -514,9 +519,10 @@ async function runtime(browser, base) {
     await context.close();
   }
 
-  // 4. A word the code makes plural with a glued "s" ("1 setting", "3 settings"): the empty piece matches too, the ending is
-  //    read before a slot that follows it ("{0} gate{1}{2}"), and a
-  //    translation chooses its words by the English piece ({1|=Einstellung|s=Einstellungen}, {2|it=es|them=sie}).
+  // 4. A plural with a glued "s" ("1 setting", "3 settings"): the empty piece
+  //    matches too, the ending is read before a slot that follows it ("{0}
+  //    gate{1}{2}"), and a translation chooses its text by the English piece
+  //    ({1|=Einstellung|s=Einstellungen}, {2|it=es|them=sie}).
   {
     const lang = {};
     lang[keyOf('{0} setting{1} changed')] = '{0} {1|=Einstellung|s=Einstellungen} geändert';
@@ -577,14 +583,16 @@ async function runtime(browser, base) {
       `${out.o1} / ${out.o2}`
     );
 
-    // A slot right after the ending must not take the "s" away from it ("3 Tors · best run of 5" before 9 December 2026).
+    // A slot right after the ending must not take the "s" ("3 Tors · best run
+    // of 5" before 9 December 2026).
     check(
       'plural-ending-then-piece',
       out.g3 === '3 Tore · best run of 5' && out.g1 === '1 Tor',
       `${out.g3} / ${out.g1}`
     );
 
-    // Two slots side by side: the one the translation chose words for is read as one of its English pieces (11 December 2026).
+    // Two slots side by side: the one the translation chose words for is read
+    // as one of its English pieces (11 December 2026).
     check(
       'side-by-side-choice',
       out.d5 === '5 Geräte sind gekoppelt: Pixel 8, Desk PC und weitere.',
@@ -602,7 +610,7 @@ async function runtime(browser, base) {
     await context.close();
   }
 
-  // 5. A language whose file is missing or broken never breaks the page: it stays English and the page is shown.
+  // 5. A missing or broken language file leaves the page in English.
   {
     const { page, context } = await open('/?lang=fr', async p => {
       await p.route('**/strings/fr.json', r => r.fulfill({ status: 404, body: 'no' }));

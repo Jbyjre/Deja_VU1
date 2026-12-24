@@ -98,12 +98,14 @@ def known(code):
 
 # checking a translation
 
-# A translation may choose words by the English piece a slot gets ({1|=Spule|s=Spulen}, see frontend/i18n.js): it counts as {1}.
+# A translation may choose words by the English piece a slot gets
+# ({1|=Spule|s=Spulen}, see frontend/i18n.js): it counts as {1}.
 CHOICE = re.compile(r"\{([A-Za-z0-9_]+)\|[^{}\n]*\}")
 
 
 def pieces(text):
-    """The parts that must come back exactly: placeholders, tags, code and links (see tools/translate.py)."""
+    """The parts that must come back exactly: placeholders, tags, code and links
+    (see tools/translate.py)."""
     return sorted(translate.protect(CHOICE.sub(r"{\1}", text))[1])
 
 
@@ -348,7 +350,8 @@ def cmd_check(args):
     return 1 if bad_total else 0
 
 
-# The letters each language is written in. A translation with letters and none of these is probably still English.
+# The letters each language is written in. A translation with letters and none
+# of these is probably still English.
 SCRIPTS = {
     "ru": "\u0400-\u04ff", "uk": "\u0400-\u04ff", "zh-CN": "\u4e00-\u9fff",
     "zh-TW": "\u4e00-\u9fff", "ja": "\u3040-\u30ff\u4e00-\u9fff", "ko": "\uac00-\ud7af",

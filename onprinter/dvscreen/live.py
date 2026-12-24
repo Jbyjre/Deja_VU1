@@ -40,7 +40,8 @@ GREY = (150, 150, 156)
 
 
 def fill_poly_aa(cv, pts, colour):
-    """Fill a convex polygon with smooth edges: four sub-rows a pixel row, the covered share of the edge pixels blended."""
+    """Fill a convex polygon with smooth edges: four sub-rows a pixel row, the
+    covered share of the edge pixels blended."""
     ys = [p[1] for p in pts]
     top, bottom = (
         max(cv.clip[1], int(math.floor(min(ys)))),
@@ -88,7 +89,8 @@ def fill_poly_aa(cv, pts, colour):
 
 
 def ink_line(cv, x0, y0, x1, y1, col, dash=None):
-    """A one-pixel line with smooth edges (Wu's method), optionally dashed: `dash` is on, off, on, off... in pixels."""
+    """A one-pixel line with smooth edges (Wu's method), optionally dashed: `dash`
+    is on, off, on, off... in pixels."""
     dx, dy = x1 - x0, y1 - y0
     if abs(dx) + abs(dy) < 0.5:
         return
@@ -136,7 +138,8 @@ class Live:
         self.box = None
         self.drawn = -1                 # the last piece of the track drawn into the sprite
         self.want = -1                  # the piece the print should be drawn up to
-        # a piece chosen on the layer slider: the print stops there (None follows the head)
+        # a piece chosen on the layer slider: the print stops there (None
+        # follows the head)
         self.cut = None
         self.pos = None                 # where the head is drawn
         self.goal = None                # where the printer says it is
@@ -158,7 +161,8 @@ class Live:
 
     # the camera
     def look(self, view, dyaw=0.0, dpitch=0.0):
-        """Point the camera: a preset angle (corner, front, side or top), turned by (dyaw, dpitch) radians."""
+        """Point the camera: a preset angle (corner, front, side or top), turned
+        by (dyaw, dpitch) radians."""
         view = view if view in VIEWS else "corner"
         key = (view, round(dyaw, 4), round(dpitch, 4))
         if key == self.cam_key:
@@ -190,7 +194,8 @@ class Live:
             self.clear_print()
 
     def _frame(self):
-        """The box the picture is fitted to: the whole case for the twin's own case, else the bed and what moves over it."""
+        """The box the picture is fitted to: the whole case for the twin's own
+        case, else the bed and what moves over it."""
         if self.style == "case":
             b = twin.BODY
             return b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z1"]
@@ -199,7 +204,8 @@ class Live:
                 twin.DOCK_Y + twin.HEAD["d"] / 2.0 + 14, NOZZLE_Z - FRAME_DOWN, twin.RAIL_Z + 8)
 
     def _fit(self):
-        """Scale so the box fits at every turn of the machine (a turning picture keeps one size), centred on the box."""
+        """Scale so the box fits at every turn of the machine (a turning picture
+        keeps one size), centred on the box."""
         x0, x1, y0, y1, z0, z1 = self._frame()
         centre = ((x0 + x1) / 2.0, (y0 + y1) / 2.0, (z0 + z1) / 2.0)
         best = 1e9
@@ -243,7 +249,8 @@ class Live:
         return out
 
     def _paper(self, colour, lit):
-        """A face in the ink drawing: paper a shade darker where the light is less. A filament marker keeps its colour."""
+        """A face in the ink drawing: paper a shade darker where the light is
+        less. A filament marker keeps its colour."""
         if colour in self.colours:
             return tuple(min(255, int(c * lit)) for c in colour)
         k = 0.90 + 0.10 * (lit - 0.55) / 0.45
@@ -376,7 +383,8 @@ class Live:
         fill_poly_aa(cv, [tip, (bx - dy * 2.6, by + dx * 2.6), (bx + dy * 2.6, by - dx * 2.6)], INK)
 
     def _dim(self, cv, a, b, off, label):
-        """A dimension: extension lines, a line with arrows and its figure, the way the app's drawing writes one."""
+        """A dimension: extension lines, a line with arrows and its figure, the
+        way the app's drawing writes one."""
         pa, pb = self.project(*a)[:2], self.project(*b)[:2]
         da = self.project(a[0] + off[0], a[1] + off[1], a[2] + off[2])[:2]
         db = self.project(b[0] + off[0], b[1] + off[1], b[2] + off[2])[:2]
@@ -541,7 +549,8 @@ class Live:
 
     # one frame
     def feed(self, state, track, now):
-        """Take the printer's latest reading: where the head is, which head, their colours, how far into the file."""
+        """Take the printer's latest reading: where the head is, which head, their
+        colours, how far into the file."""
         ready = bool(track is not None and track.ready())
         if state is self._fed and track is self.track and ready == self._ready:
             return

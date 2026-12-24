@@ -44,7 +44,8 @@ class ServerWithoutStreams(unittest.TestCase):
         port = free_port()
         with tempfile.TemporaryDirectory() as data:
             env = dict(os.environ, PORT=str(port), DEJAVU_DATA_DIR=data, DEJAVU_NO_BROWSER="1")
-            # stdin, stdout and stderr all closed: Python starts with sys.stdout and sys.stderr None.
+            # stdin, stdout and stderr all closed: Python starts with
+            # sys.stdout and sys.stderr None.
             proc = subprocess.Popen([sys.executable,
                                      str(ROOT / "backend" / "app.py")],
                                     cwd=ROOT,
@@ -104,7 +105,8 @@ class ConsoleStreams(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(data, "logs")))
 
     def test_a_paused_window_never_holds_up_the_caller(self):
-        # Windows Quick Edit: a click in the console window stops every write until a key is pressed.
+        # Windows Quick Edit: a click in the console window stops every write
+        # until a key is pressed.
         released = threading.Event()
 
         class Paused(io.StringIO):

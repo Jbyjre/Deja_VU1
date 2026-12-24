@@ -230,7 +230,8 @@ class CommandRateLimit(Served):
         self.assertIsNotNone(row)
         self.assertEqual(row["status"], 429)
         access_log.reset()
-        # the same address from this computer (the test client connects from one address) is held too, but not listed
+        # the same address from this computer (the test client connects from
+        # one address) is held too, but not listed
         self.assertEqual(self.call("/api/queue/clear-done?demo=1", {})[0], 429)
         time.sleep(0.3)
         self.assertEqual([r for r in access_log.recent(20) if r.get("reason") == "too_fast"], [])

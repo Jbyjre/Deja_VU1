@@ -1,7 +1,9 @@
-/* assistant-view.js: what the AI assistant draws: the panel, the cards in a chat, the cost, the Connect and settings cards, and
- * print watch's looks. Loads before assistant-chat.js and assistant.js, which take its functions from AssistantView. */
+// What the AI assistant draws: the panel, the cards in a chat, the cost, the
+// Connect and settings cards, and print watch's looks. Loads before
+// assistant-chat.js and assistant.js.
 const AssistantView = (() => {
-  /* State the parts of this file share (one object, so every file sees the same values). */
+  // State the parts of this file share (one object, so every file sees the
+  // same values).
   const aiState = {
     st: null,
     open: false,
@@ -22,9 +24,6 @@ const AssistantView = (() => {
   const GLOW_MS = 60000;
   const el = {};
 
-  // GET /api/assistant
-  // steps numbered above this arrived live, so their hand-offs (open a screen) run once
-  // a photo waiting to go with the next message: { data, name }
   const rows = new Map();
   const lists = {};
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -49,7 +48,8 @@ const AssistantView = (() => {
   const now = () =>
     (aiState.st && (aiState.st.connections || []).find(c => c.id === aiState.st.provider)) || null;
 
-  /* Where the AI's hints show (AI settings): all of them, only the ones that explain a problem, or none. */
+  // Where the AI's hints show (AI settings): all of them, only the ones that
+  // explain a problem, or none.
   const hintsLevel = () => (aiState.st && aiState.st.hints) || 'all';
 
   /* Model text is escaped first, then given the few marks people expect in a chat. */
@@ -133,7 +133,8 @@ const AssistantView = (() => {
     }
   }
 
-  /* The edge of the screen glows for a minute the first time an AI answers, then goes back to normal. */
+  // The edge of the screen glows for a minute the first time an AI answers,
+  // then goes back to normal.
   function glow() {
     if (hintsLevel() !== 'all') return;
     clearTimeout(aiState.glowing);
@@ -164,7 +165,7 @@ const AssistantView = (() => {
     if (chat) whoLabel();
   }
 
-  /* ---- photos: shrunk in the browser, so a phone picture is a few hundred KB, not several MB ---- */
+  // photos are shrunk in the browser, from several MB to a few hundred KB
 
   function pickPhoto(capture) {
     return new Promise(resolve => {
@@ -218,7 +219,7 @@ const AssistantView = (() => {
     });
   }
 
-  /* ---- connect ---------------------------------------------------------- */
+  // connect
 
   const provider = id => ((aiState.st && aiState.st.providers) || []).find(p => p.id === id);
 
@@ -311,7 +312,7 @@ const AssistantView = (() => {
     return res;
   }
 
-  /* ---- who answers: the AI and its model, behind one chip in the header ---- */
+  // who answers: the AI and its model, behind one chip in the header
 
   function whoLabel() {
     const c = now();
@@ -329,7 +330,7 @@ const AssistantView = (() => {
     el.who.setAttribute('aria-expanded', 'false');
   }
 
-  /* ---- chat ------------------------------------------------------------- */
+  // chat
 
   function ideas() {
     const out = [],
@@ -373,7 +374,8 @@ const AssistantView = (() => {
       ]
     );
     if (hintsLevel() === 'none') return [];
-    if (hintsLevel() === 'few') return aiState.lastTrouble ? out.slice(0, 1) : []; // only the one that explains a problem
+    // only the one that explains a problem
+    if (hintsLevel() === 'few') return aiState.lastTrouble ? out.slice(0, 1) : [];
 
     return out.slice(0, 4);
   }
@@ -414,7 +416,8 @@ const AssistantView = (() => {
   const paysPerMessage = () =>
     aiState.st && aiState.st.price && ['tokens', 'unknown'].includes(aiState.st.price.charge);
 
-  /* Before sending: what the next answer is likely to read and cost. Shown only where a message costs money. */
+  // Before sending: what the next answer is likely to read and cost. Shown
+  // only where a message costs money.
   function costSoon(wait = 450) {
     clearTimeout(aiState.costTimer);
     aiState.costTimer = setTimeout(drawCost, wait);
@@ -492,7 +495,8 @@ const AssistantView = (() => {
     '#tab-autoprint': 'Slice'
   };
 
-  /* A Slicer plan: what each step did so far is kept here by message number, so drawing the row again never loses it. */
+  // What each step of a Slicer plan did so far, by message number, so drawing
+  // the row again doesn't lose it.
   const planRuns = new Map();
   const PLAN_MARK = { wait: '○', doing: '…', done: '✓', failed: '✕' };
   const PLAN_STATE = {
@@ -530,7 +534,8 @@ const AssistantView = (() => {
       <div class="ai-approve">${button}</div><p class="ai-step-detail" role="status">${esc(note)}</p></div>`;
   }
 
-  /* A drafted plugin: its checks in words and one button. Nothing is installed until it is pressed, and a new plugin starts off. */
+  // A drafted plugin: its checks and one button. Nothing is installed until it
+  // is pressed.
   const pluginAdded = new Map();
 
   function pluginHTML(m) {
@@ -560,7 +565,7 @@ const AssistantView = (() => {
       <p class="ai-step-detail">Nothing changes until you save the profile there.</p></div>`;
   }
 
-  /* ---- result cards: a small picture of what a step found or made ---- */
+  // result cards: a small picture of what a step found or made
 
   const num = (v, d = 0) => (typeof v === 'number' && isFinite(v) ? v.toFixed(d) : '–');
 
@@ -642,7 +647,8 @@ const AssistantView = (() => {
       return `<div class="ai-approve"><button class="btn small" type="button" data-place="printer" data-part="#pp-camera-card">Open the camera</button></div>`;
     }
     if (c.kind === 'error') {
-      // explain_error (backend/assistant_chats.py _card): Snapmaker's own words for a code, its video, its guide. errorhelp.js draws the video.
+      // explain_error (backend/assistant_chats.py _card): Snapmaker's own
+      // words for a code, its video, its guide. errorhelp.js draws the video.
       const kind = { Notice: 'notice', Warning: 'warning', Error: 'error' }[c.level] || 'notice';
       const effect =
         {
@@ -667,7 +673,8 @@ const AssistantView = (() => {
       return `<div class="ai-msg is-user${m.sending ? ' is-sending' : ''}">${m.picture ? `<span class="ai-msg-photo">${m.preview ? `<img src="${esc(m.preview)}" alt="">` : ''}${I.camera}<span>Photo</span></span>` : ''}<p>${esc(m.text)}</p>${m.sending ? '<span class="sr-only">Sending</span>' : ''}</div>`;
     if (m.role === 'assistant') return `<div class="ai-msg is-assistant">${rich(m.text)}</div>`;
     if (m.role === 'error' || m.role === 'note') {
-      // After an error from the AI in use, the other AIs you have connected are one press away (the server lists them).
+      // After an error from the AI in use, the other AIs you have connected
+      // are one press away (the server lists them).
       const again =
         m.role === 'error' && Array.isArray(m.alternatives) && m.alternatives.length
           ? `<p class="ai-again">${m.alternatives.map(a => `<button class="btn small" type="button" data-retry="${esc(a.id)}">Ask again with ${esc(a.name)}</button>`).join(' ')}</p>`
@@ -752,7 +759,7 @@ const AssistantView = (() => {
     );
   }
 
-  /* ---- the AI screen: what it can do first, the set-up below ------------- */
+  // the AI screen: what it can do first, the set-up below
 
   const FEATURES = [
     {
@@ -810,7 +817,8 @@ const AssistantView = (() => {
 
   let watchCam = null;
 
-  /* The one live player the print watch card shows: made once, moved into each new drawing of the page. */
+  // The one live player the print watch card shows: made once, moved into each
+  // new drawing of the page.
   function watchCamHost() {
     if (!watchCam) {
       watchCam = document.createElement('div');
@@ -839,8 +847,9 @@ const AssistantView = (() => {
           <p class="ai-hint">${esc(TALK_HINT[t])}</p></details>`;
   }
 
-  /* AI settings: which AI and model does each job, and where the hints show. The other settings keep their own cards below; the
-   * jump buttons open them, so every choice has one front door. */
+  // AI settings: which AI and model does each job, and where the hints show.
+  // The other settings have their own cards below, and the jump buttons open
+  // them.
   const HINT_NAME = { all: 'All of them', few: 'Only when something is wrong', none: 'None' };
   const JOB_ROWS = [
     ['watch', 'Print watch', 'Each look through the camera'],
@@ -883,7 +892,8 @@ const AssistantView = (() => {
           <div class="ai-actions ai-jumps"><button class="btn small" type="button" data-ai-jump="ai-may">How much it may do</button><button class="btn small" type="button" data-ai-jump="ai-talk">How much it says</button><button class="btn small" type="button" data-ai-jump="ai-watch-more">Print watch: how often and what to do</button></div></details>`;
   }
 
-  /* Which connected AI does the looking: a cheaper or quicker one can watch while another answers chat. */
+  // Which connected AI does the looking: a cheaper or quicker one can watch
+  // while another answers chat.
   function watchAI(w) {
     const joined = aiState.st.connections || [];
     if (joined.length < 2) return '';
@@ -913,7 +923,8 @@ const AssistantView = (() => {
 
     host.innerHTML = ready() ? connectedPage() : introPage();
 
-    // The features and the set-up are docked panes with a divider (panes.js); each keeps its scroll through a redraw
+    // The features and the set-up are docked panes with a divider (panes.js);
+    // each keeps its scroll through a redraw
     host.classList.toggle('dock-fill', ready());
     if (window.Panes && Panes.side)
       Panes.side(host, { name: 'dock-ai', label: 'Resize the set-up pane', def: 340, min: 280 });
@@ -928,7 +939,8 @@ const AssistantView = (() => {
       if (window.PrinterPage && PrinterPage.syncCams) PrinterPage.syncCams();
     }
     const partsSlot = host.querySelector('#ai-parts-slot');
-    if (partsSlot && window.Parts) Parts.attach(partsSlot); // one card kept between drawings, like the camera
+    // one card kept between drawings, like the camera
+    if (partsSlot && window.Parts) Parts.attach(partsSlot);
     keepOpen.forEach(id => {
       const d = host.querySelector('#' + id);
       if (d) d.open = true;
@@ -943,7 +955,8 @@ const AssistantView = (() => {
     }
   }
 
-  /* With no AI: one card that says what it adds, and the ways to connect. Nothing greyed out. */
+  // With no AI: one card that says what it adds, and the ways to connect.
+  // Nothing greyed out.
   function introPage() {
     return `<section class="card liquid-glass ai-intro">
       <div class="ai-intro-text"><p class="ai-eyebrow">Optional</p><h2>Your own AI, inside Deja Vu1</h2>
@@ -1008,7 +1021,7 @@ const AssistantView = (() => {
       </form></details>`;
   }
 
-  /* ---- print watch: the headline feature -------------------------------- */
+  // print watch: the headline feature
 
   function demoWatch() {
     const w =
@@ -1139,7 +1152,8 @@ const AssistantView = (() => {
     };
     const last = (w.log || [])[0];
 
-    // What it last saw, kept as a small picture over the live view (a real printer only: the demo has no stored pictures).
+    // What it last saw, kept as a small picture over the live view (a real
+    // printer only: the demo has no stored pictures).
     const saw =
       last && (w.pictures || []).includes(last.printer) && !aiState.st.demo
         ? `<img class="ai-watch-saw" alt="What print watch saw at ${esc(when(last.at))}" title="What it saw at ${esc(when(last.at))}" src="/api/assistant/watch/picture?printer=${encodeURIComponent(last.printer)}&t=${Math.round(last.at)}">`
@@ -1306,10 +1320,9 @@ const AssistantView = (() => {
       ${judge}</div></li>`;
   }
 
-  /* ---- shortcuts around the app -------------------------------------------
-   * One small sparkle in the heading of a card the assistant can help with: just an icon, with its words on
-   * hover and focus, so it never crowds a card. They exist only while an AI is connected, so an app with no
-   * AI has nothing missing and nothing greyed out. Each sends what is on that card along with the question. */
+  // A small sparkle in the heading of a card the assistant can help with, with
+  // its text on hover and focus. There while an AI is connected. Each sends
+  // what is on that card along with the question.
   const words = sel => {
     const n = document.querySelector(sel);
     return n ? n.innerText.replace(/\s+\n/g, '\n').trim().slice(0, 3500) : '';
@@ -1392,9 +1405,9 @@ const AssistantView = (() => {
     ['#logbook .card-head', 'Diagnose from a photo', () => ['photo:doctor']]
   ];
 
-  /* ---- the online demo's scripted helper ----------------------------------
-   * No AI runs on the public demo page. This reads a few plain requests and sends the same simulated
-   * commands the demo's own buttons send, so the twin moves. It says what it is. */
+  // The online demo has no AI. This reads a few plain requests and sends the
+  // same simulated commands as the demo's buttons, so the twin moves, and it
+  // says what it is.
   const demo = { log: [], n: 0, wait: null };
 
   return {

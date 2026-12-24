@@ -1,19 +1,12 @@
 #!/usr/bin/env node
-/*
- * In a real browser: Confirm Print lets a colour print on another head, for one print.
- *
- * Runs on demo data (the practice printers), so nothing here reaches a printer. On the idle practice printer T0 holds white and T1 orange, and the
- * benchy wants orange on T0. It checks:
- *   - every colour row names what each head holds in its "Prints on" list, and the refusal offers the swap that clears it;
- *   - pressing the swap sends exactly one head change, the file is checked again against the heads that will really print and the start opens;
- *   - the list sends a change too, and Put back gives every colour its own head;
- *   - closing the dialog without starting puts back the map the printer held when it opened;
- *   - starting keeps the map for the print (nothing is put back), and a second Confirm Print on the busy printer shows the map but offers no change;
- *   - nothing runs outside the dialog on a phone, and every control is at least 24 px.
- * Light, dark and a phone.
- *
- *   node tools/head-swap-check.js [--shots <folder>]
- */
+// Sending a colour to another head in Confirm Print, in a real browser on demo
+// data. On the idle practice printer T0 holds white and T1 orange, and the
+// benchy wants orange on T0. A swap sends one head change and the file is
+// checked again; Put back undoes it; closing without starting puts back the
+// old map; a busy printer shows the map and offers no change. Light, dark and
+// a phone.
+//
+//     node tools/head-swap-check.js [--shots <folder>]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -219,7 +212,7 @@ async function main() {
         await sleep(600);
       };
 
-      // ---- the refusal, the lists and the offered swap ----
+      // the refusal, the lists and the offered swap
       await open();
       const lists = await page.$$eval('#confirm-body select[data-head-for]', s =>
         s.map(n => ({
@@ -240,7 +233,8 @@ async function main() {
         `${label}: the list names what every head holds`
       );
 
-      // Since Print anyway (16 December 2026) a wrong colour is advice: the start waits for a deliberate Print anyway
+      // since 16 December 2026 a wrong colour is advice, and the start waits
+      // for Print anyway
       check(
         /found problems\. You can still print/.test(await banner()) &&
           (await page.$eval('#confirm-go', n => n.textContent.trim())) === 'Print anyway',
@@ -268,7 +262,8 @@ async function main() {
         });
 
       if (!phone && !full && label === 'desktop') {
-        // The colours a file prints, by layer, read from the file itself: a three-colour sample says it mixes colours within layers.
+        // The colours a file prints, by layer, read from the file itself: a
+        // three-colour sample says it mixes colours within layers.
         await close();
         await page.evaluate(() => Workshop.openConfirm('hex_coaster_three_colour.gcode'));
         await page.waitForSelector('#confirm-body .gate-colours', { timeout: 20000 });
@@ -323,7 +318,7 @@ async function main() {
         continue;
       }
 
-      // ---- the full flow, on the desktop ----
+      // the full flow, on the desktop
       await page.click('#confirm-body [data-fix="head"]');
       await waitFor(async () => ((await table()) || {}).table && (await table()).table[0] === 1);
       await waitFor(() =>
@@ -381,7 +376,7 @@ async function main() {
         'flow: Put back sends a reset and every colour has its own head again'
       );
 
-      // ---- closing without starting gives the map back ----
+      // closing without starting gives the map back
       await page.click('#confirm-body [data-fix="head"]');
       await waitFor(async () => (await table()).table[0] === 1);
       const sentBefore = posts.length;
@@ -395,7 +390,7 @@ async function main() {
         'flow: closing without starting sends back the map the printer held when it opened'
       );
 
-      // ---- starting keeps the map for the print ----
+      // starting keeps the map for the print
       await open();
       await page.click('#confirm-body [data-fix="head"]');
       await waitFor(async () => (await table()).table[0] === 1);

@@ -259,7 +259,8 @@ def _surface(grid):
         for k in range(n[2]):
             if (row[k] < 0) != (row[k + 1] < 0):
                 quad([(i - 1, j - 1, k), (i, j - 1, k), (i, j, k), (i - 1, j, k)], row[k] < 0)
-        # Along X and Y, against the next row (and the previous one when that row is all outside).
+        # Along X and Y, against the next row (and the previous one when that
+        # row is all outside).
         for di, dj, axis in ((1, 0, 0), (0, 1, 1)):
             for nb, forward in (((i + di, j + dj), True), ((i - di, j - dj), False)):
                 other = has_inside.get(nb)
@@ -303,7 +304,8 @@ def carve(solids, cell=None, max_points=MAX_POINTS):
         lo = [min(lo[x], a[x]) for x in range(3)]
         hi = [max(hi[x], b[x]) for x in range(3)]
     if cell in (None, ""):
-        # 0.4 mm, or 250 cells along the longest side for a big part, which keeps the file a sensible size.
+        # 0.4 mm, or 250 cells along the longest side for a big part, which
+        # keeps the file a sensible size.
         cell = max(DEFAULT_CELL, max(hi[x] - lo[x] for x in range(3)) / 250)
     try:
         cell = float(cell)
@@ -341,7 +343,8 @@ def volume(triangles):
 
 
 def open_edges(triangles):
-    """How many edges are not matched by a neighbour running the other way (0 for a closed surface)."""
+    """How many edges are not matched by a neighbour running the other way (0 for
+    a closed surface)."""
     count = {}
     for t in triangles:
         for e in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):

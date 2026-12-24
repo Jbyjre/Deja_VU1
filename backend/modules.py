@@ -25,10 +25,12 @@ _lock = threading.Lock()
 
 _DATA_DIR = storage.DATA_DIR
 _STATE_PATH = os.path.join(_DATA_DIR, "modules.json")
-# Features that now run as built-in plugins (backend/plugins_builtin/): their switch shows in Settings, Plugins.
+# Features that now run as built-in plugins (backend/plugins_builtin/): their
+# switch shows in Settings, Plugins.
 _PLUGIN_OWNED = {"cost_calculator": "cost-calculator"}
 
-# While True, Tester mode is on from the first start and cannot be switched off from Settings. Off: people opt in.
+# While True, Tester mode is on from the first start and cannot be switched off
+# from Settings. Off: people opt in.
 TESTER_ALWAYS_ON = False
 _OFF_WORDS = ("0", "false", "no", "off")
 
@@ -392,7 +394,8 @@ def _save_state(state):
 
 
 def _tester_override():
-    """True or False when the tester build decides Tester mode regardless of the saved switch, else None."""
+    """True or False when the tester build decides Tester mode regardless of the
+    saved switch, else None."""
     if os.environ.get("DEJAVU_TESTER", "").strip().lower() in _OFF_WORDS:
         return False                      # a developer's off: this run stays out of the record
     return True if TESTER_ALWAYS_ON else None

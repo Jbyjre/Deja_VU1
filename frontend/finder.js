@@ -1,12 +1,8 @@
-/* Finder: one search box for every screen, setting, printer and file.
- *
- * Ctrl/Cmd+K or "/" focuses it. Results are grouped (Go to, Do, Printers,
- * Files), ranked by how well each word of the query matches a title, its
- * path or its synonyms (whole word, word start, inside a word, letters in
- * order, or one typo), and run with Enter or a click. With nothing typed
- * it shows recent picks and a few suggestions. Recent picks stay in this
- * browser only.
- */
+// The search box for every screen, setting, printer and file. Ctrl/Cmd+K or
+// "/" focuses it. Results are grouped (Go to, Do, Printers, Files) and ranked
+// by how well each word matches a title, its path or its synonyms (whole word,
+// word start, inside a word, letters in order, one typo). With nothing typed
+// it shows recent picks, kept in this browser, and a few suggestions.
 'use strict';
 window.Finder = (() => {
   const input = document.getElementById('feature-search');
@@ -15,8 +11,8 @@ window.Finder = (() => {
   const RECENT_KEY = 'dv-finder-recent';
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-  /* [title, path, synonyms, how to get there]. A string target is a card
-     heading; the finder opens its tab and scrolls to it. */
+  // [title, path, synonyms, how to get there]. A string target is a card
+  // heading; the finder opens its tab and scrolls to it.
   const PLACES = [
     ['Needs you', 'Overview', 'attention alerts problems errors jam warnings to do', 'Needs you'],
     [
@@ -738,9 +734,11 @@ window.Finder = (() => {
       run: () => go(target)
     }));
 
-    // Every place and every part of a place, with the keys that reach it (Rail is the one list of them).
+    // Every place and every part of a place, with the keys that reach it (Rail
+    // is the one list of them).
     const eight = window.Rail ? Rail.places.filter(p => p.group !== 'more') : [];
-    const allDests = window.Rail ? Rail.destinations : []; // one list: its entries are compared with each other below
+    // one list: its entries are compared with each other below
+    const allDests = window.Rail ? Rail.destinations : [];
     const dests = window.Rail
       ? allDests
           .filter(d => !d.hide)
@@ -854,7 +852,8 @@ window.Finder = (() => {
 
     let el = target.startsWith('#') ? document.querySelector(target) : null;
 
-    // A title's own words: without its ⓘ help button (explain.js) or screen-reader-only text.
+    // A title's own words: without its ⓘ help button (explain.js) or
+    // screen-reader-only text.
     const words = h => {
       const c = h.cloneNode(true);
       c.querySelectorAll('.xp-btn, .sr-only, .vc-badge').forEach(n => n.remove());
@@ -866,7 +865,8 @@ window.Finder = (() => {
         [...document.querySelectorAll('main h2, main h3')].find(h => words(h) === target) || null;
     const tab = el && el.closest('.tab-panel');
     if (tab) showTab(tab.id.replace(/^tab-/, ''));
-    if (el && el.tagName === 'DETAILS') el.open = true; // a folded block that was searched for opens
+    // a folded block that was searched for opens
+    if (el && el.tagName === 'DETAILS') el.open = true;
     if (!el) return;
     const card = el.closest('.card, .tab-sub') || el;
 
@@ -1034,7 +1034,8 @@ window.Finder = (() => {
     else render();
   });
 
-  // The delay lets a press on a result land first; a box that has the keyboard again by then keeps its list.
+  // The delay lets a press on a result land first; a box that has the keyboard
+  // again by then keeps its list.
   input.addEventListener('blur', () =>
     setTimeout(() => {
       if (document.activeElement !== input) close();

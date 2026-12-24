@@ -1,10 +1,9 @@
-/* layer-check.js: does each colour of the first layer show where the file puts it?
- *
- * The First layer sheet on the Printer screen, and a line on the "This print" card. Everything it says comes from
- * /api/layercheck (backend/layer_watch.py): the check runs on the computer, on the printer's own camera picture and
- * the print's own file, with no AI service. A real printer is set up once by printing four shapes and pressing them
- * in the picture; a practice printer gets a drawn picture, labelled as one.
- */
+// The First layer sheet on the Printer screen, and a line on the "This print"
+// card: does each colour of the first layer show where the file puts it? The
+// check runs on the computer (backend/layer_watch.py, /api/layercheck), on the
+// printer's camera picture and the print's own file, without an AI service. A
+// real printer is set up once by printing four shapes and pressing them in the
+// picture. A practice printer gets a drawn picture, labelled as one.
 'use strict';
 window.LayerCheck = (() => {
   const POLL_MS = 5000,
@@ -45,8 +44,8 @@ window.LayerCheck = (() => {
     return `${api(`/api/layercheck/picture?kind=${kind}`)}&v=${Math.round(at || 0)}`;
   }
 
-  /* ---------- the picture ---------- */
-  /* The part of the picture around the places that were looked at, in the same shape for every print, so a small part is not a speck. */
+  // The part of the picture around the places that were looked at, in the same
+  // shape for every print, so a small part isn't a speck.
   function crop(w, h) {
     const dots = data.dots || [];
     if (wide || !dots.length) return [0, 0, w, h];
@@ -120,7 +119,7 @@ window.LayerCheck = (() => {
       </div>`;
   }
 
-  /* ---------- the card ---------- */
+  // the card
   function verdictLine() {
     const last = data.last;
     if (busy === 'run' || data.checking)
@@ -247,7 +246,8 @@ window.LayerCheck = (() => {
     chip();
   }
 
-  // Questions are numbered: an answer older than what is on the screen (a slow computer, or a change made meanwhile) is dropped.
+  // Questions are numbered: an answer older than what is on the screen (a slow
+  // computer, or a change made meanwhile) is dropped.
   let asked = 0,
     shown = 0;
 
@@ -270,7 +270,7 @@ window.LayerCheck = (() => {
     draw();
   }
 
-  /* ---------- doing ---------- */
+  // doing
   async function post(verb, body) {
     busy = verb;
     draw();
@@ -384,7 +384,8 @@ window.LayerCheck = (() => {
     host.addEventListener('click', onClick);
     host.addEventListener('keydown', onKey);
 
-    // Opening the card reads at once rather than at the next poll, so it never sits on "Reading the printer…".
+    // Read at once on opening, or it sits on "Reading the printer…" until the
+    // next poll.
     document.addEventListener('click', e => {
       if (e.target.closest && e.target.closest('[data-open="layer"]')) load();
     });

@@ -1,5 +1,5 @@
-/* workshop-live.js: the Printers screen, time-lapses, the phone layout, the live connection to the server, and the start-up.
- * Loads after workshop-files.js and before workshop.js, which takes its functions from WorkshopLive. */
+// The Printers screen, time-lapses, the phone layout, the live connection to
+// the server, and the start-up. Loads after workshop-files.js.
 'use strict';
 const WorkshopLive = (() => {
   const {
@@ -102,16 +102,16 @@ const WorkshopLive = (() => {
       return;
     }
 
-    // The online demo plays a recording through the same requests polling
-    // makes (app.js, "the online demo"); there is no server to open a socket to.
+    // The online demo has no server for a socket; it plays its recording
+    // through the requests polling makes (app.js).
     if (!('WebSocket' in window) || tourOn() || window.DVStaticHost) {
       startPolling();
       return;
     }
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
 
-    // demo=1 only when demo data is on: a real printer's live feed must
-    // never be asked for (or labelled as) simulated data.
+    // demo=1 only with demo data on, or a real printer's feed would ask for
+    // simulated data.
     const params = demoOn ? ['demo=1', 'fleet=1'] : ['fleet=1'];
     if (currentPrinter) params.push(`printer=${enc(currentPrinter)}`);
     let ws;
@@ -184,16 +184,17 @@ const WorkshopLive = (() => {
     };
   }
 
-  /* A phone that was locked, a laptop that slept, Wi-Fi that came back: the socket is often dead
-   * without the page having been told. Come back to the front, or get the network back, and the live
-   * connection is opened again at once instead of at the next slow retry. */
+  // After a phone was locked, a laptop slept or Wi-Fi came back, the socket is
+  // often dead without the page having been told. Open the live connection
+  // again at once, not at the next slow retry.
   function nudgeLive() {
     if (!liveData() || tourOn() || document.hidden) return;
     if (live.mode !== 'ws' || performance.now() - live.lastAt > 5000) reconnect();
   }
 
-  /* A link can die without the page being told (a router that dropped it, a computer that changed networks). The server
-   * sends a line at least every 20 seconds, so a page that has heard nothing for 50 seconds opens a new link. */
+  // A link can also die silently (a router dropped it, the computer changed
+  // networks). The server sends a line at least every 20 seconds, so a page
+  // that has heard nothing for 50 opens a new one.
   const LIVE_SILENT_MS = 50000;
 
   function watchLive() {
@@ -201,9 +202,8 @@ const WorkshopLive = (() => {
     if (performance.now() - (live.heardAt || 0) > LIVE_SILENT_MS) reconnect();
   }
 
-  /* Fallback when a WebSocket can't be opened (an old proxy, a strict
-   * network): ask the same live cache once a second instead. Slower to
-   * notice changes, but the numbers are the same. */
+  // Fallback when a WebSocket can't be opened (an old proxy, a strict
+  // network): ask the same live cache once a second.
   function startPolling() {
     live.mode = 'poll';
     badge();
@@ -235,9 +235,9 @@ const WorkshopLive = (() => {
         if (fleet && fleet.printers) drawSafely('Your printers', () => renderFleet(fleet.printers));
       }
 
-      // Polling started because the WebSocket failed - often just a server
-      // restart or a Wi-Fi blip. Try it again every 10 s; if it opens, it
-      // stops this polling (ws.onopen).
+      // Polling started because the WebSocket failed, often just a server
+      // restart. Try it again every 10 s; when it opens it stops this polling
+      // (ws.onopen).
       if (tick % 10 === 0 && 'WebSocket' in window && !live.ws && !tourOn()) connect();
     };
 
@@ -265,7 +265,8 @@ const WorkshopLive = (() => {
           event.event === 'failed' ? 'bad' : 'info'
         );
 
-      // The roll a finished print was charged to, when there is something to check about it.
+      // The roll a finished print was charged to, when there is something to
+      // check about it.
       if (event.event === 'finished' && event.filament && event.filament.low) {
         toast(`${event.printer_name}: ${event.filament.low}`, 'warn', 12000);
       }
@@ -279,7 +280,8 @@ const WorkshopLive = (() => {
         loadTimelapse();
       }
     } else if (event.type === 'printer_problem') {
-      // backend/live_feed.py: the printer reported a problem (a code). Say what it is, and offer Snapmaker's explanation.
+      // backend/live_feed.py: the printer reported a problem (a code). Say
+      // what it is, and offer Snapmaker's explanation.
       const p = event.problem || {};
       const what = p.title ? `${p.title} (${p.code})` : `error ${p.code}`;
       const effect =
@@ -337,7 +339,9 @@ const WorkshopLive = (() => {
           : undefined
       );
     } else if (event.type === 'printer_notice') {
-      // backend/live_feed.py: the printer announced an update waiting or a throttled processor (the same words sit in "What the printer said lately").
+      // backend/live_feed.py: the printer announced an update waiting or a
+      // throttled processor (the same words sit in "What the printer said
+      // lately").
       toast(`${event.printer_name}: ${event.text}`, 'warn', 20000);
     } else if (event.type === 'automation') {
       toast(
@@ -348,7 +352,8 @@ const WorkshopLive = (() => {
       loadRuleLog();
       loadRules();
     } else if (event.type === 'ai_watch') {
-      // backend/ai_assistant.py watch_tick: the AI looked at the camera during a print and something looked wrong.
+      // backend/ai_assistant.py watch_tick: the AI looked at the camera during
+      // a print and something looked wrong.
       const what =
         event.verdict === 'failed'
           ? event.paused
@@ -361,7 +366,8 @@ const WorkshopLive = (() => {
         15000
       );
     } else if (event.type === 'printer_moved') {
-      // backend/refind.py: the same printer (same serial number) answered at another address.
+      // backend/refind.py: the same printer (same serial number) answered at
+      // another address.
       toast(
         `${event.printer_name} answered at a new address, ${event.to.replace(/^https?:\/\//, '')}. Deja Vu1 uses it now.`,
         'ok',
@@ -384,9 +390,8 @@ const WorkshopLive = (() => {
     }
   }
 
-  /* The chip's caret promised a list, so it opens one: every printer with
-   * its state, picked without leaving the tab you're on. With one printer
-   * (or none) there's nothing to choose, and it opens the Fleet tab. */
+  // Every printer with its state, to pick without leaving the tab. With one
+  // printer or none, the chip opens the Fleet tab.
   function openPrinterMenu(chip, fromKeyboard) {
     if (live.fleet.length < 2) {
       showTab('fleet');
@@ -427,8 +432,8 @@ const WorkshopLive = (() => {
     renderChip();
     qsa('.fleet-card').forEach(c => c.classList.toggle('is-selected', c.dataset.printer === id));
 
-    // From the chip's menu you stay where you were; the tab reloads for the
-    // printer you picked. From a fleet card you go to that printer's own page.
+    // From the chip's menu you stay on the tab, which reloads for that
+    // printer. From a fleet card you go to the printer's own page.
     if (stay) {
       refreshAll();
       onTab(currentTab());
@@ -452,8 +457,8 @@ const WorkshopLive = (() => {
     drawSafely('Needs you', () => renderAttention(live.fleet));
 
     // The remembered printer can be gone (removed, or a sandbox printer torn
-    // down). Every request would then ask for an unknown printer and every
-    // panel would say nothing is connected, so fall back to the default.
+    // down), and every request would then ask for an unknown one. Fall back to
+    // the default.
     if (currentPrinter && live.fleet.length && !live.fleet.some(p => p.id === currentPrinter)) {
       currentPrinter = '';
       store.set(PRINTER_KEY, '');
@@ -520,7 +525,7 @@ const WorkshopLive = (() => {
 
       card.classList.toggle('is-selected', p.id === (currentPrinter || live.fleet[0].id));
 
-      // Calm cards (no gradients, not colourful): the state is the dot and the ring.
+      // the state is the dot and the ring; the card itself has no colour
       card.dataset.state = p.link_lost ? 'lost' : p.state || '';
 
       // Any printer but a U1 says what it is, from its own report (machines.py).
@@ -538,7 +543,7 @@ const WorkshopLive = (() => {
       setVar(st, '--dot', STATE_COLOR[p.state] || '');
 
       // The ring is drawn once and then only its arc moves, so its CSS
-      // transition can glide between readings instead of jumping.
+      // transition can glide.
       const ring = f('ring'),
         progress = Math.max(0, Math.min(1, p.progress || 0));
 
@@ -549,7 +554,8 @@ const WorkshopLive = (() => {
 
       setVar(arc, 'stroke', STATE_HEX[p.state] || '#8e8e93');
 
-      // Ready draws a whole ring in ink: a printer waiting for work is up, never an empty grey circle.
+      // A ready printer gets a whole ring in ink, since an empty grey circle
+      // looked switched off.
       setVar(arc, 'stroke-dashoffset', String(p.state === 'ready' ? 0 : circ * (1 - progress)));
       setText(
         qs('.fc-pct', ring),
@@ -566,7 +572,8 @@ const WorkshopLive = (() => {
           : p.state_message || ''
       );
 
-      // Each head with the spool it holds: the colour, its name and material when the printer reports them, "empty" when no filament is loaded.
+      // Each head with its spool: the colour, its name and material when the
+      // printer reports them, "empty" without filament.
       setHTML(
         f('docks'),
         Object.entries(p.docks || {})
@@ -621,7 +628,8 @@ const WorkshopLive = (() => {
       btn.disabled = false;
       btn.textContent = 'Test';
 
-      // The address that answered (tidied, or on Moonraker's own port) is the one to add.
+      // The address that answered (tidied, or on Moonraker's own port) is the
+      // one to add.
       if (r.ok && r.body.url && (r.body.ok || r.body.needs_key))
         $('fleet-add-url').value = r.body.url;
       showTest(r.ok ? r.body : { ok: false, error: r.body.error });
@@ -667,8 +675,9 @@ const WorkshopLive = (() => {
         submit.textContent = 'Checking the address…';
       }
 
-      // Add the address that really answers (a pasted web-page address becomes Moonraker's).
-      // A printer that is switched off is still added; it connects when it comes on.
+      // Add the address that really answers (a pasted web-page address becomes
+      // Moonraker's). A printer that is switched off is still added, and
+      // connects when it comes on.
       const t = await postJSON('/api/printers/test', {
         moonraker_url: $('fleet-add-url').value,
         api_key: $('fleet-add-key').value
@@ -755,7 +764,8 @@ const WorkshopLive = (() => {
           label: 'Open Files'
         });
 
-      // A STEP file goes to the slicing engine, which turns it into an STL in the library (backend/step_import.py).
+      // A STEP file goes to the slicing engine, which turns it into an STL in
+      // the library (backend/step_import.py).
       const step = /\.(step|stp)$/i.test(file.name);
       const res = await fetch(
         step
@@ -782,7 +792,8 @@ const WorkshopLive = (() => {
     loadFiles();
   }
 
-  /* The converter card: upload (or take the sample), open it, convert it, show the report. */
+  // The converter card: upload (or take the sample), open it, convert it, show
+  // the report.
   async function convertFromCard(name, button) {
     await loadFiles();
     if (!files.list.some(f => f.name === name)) {
@@ -868,7 +879,7 @@ const WorkshopLive = (() => {
       loadFiles();
     });
 
-    // The whole Files screen takes a dropped file, not only the library's box.
+    // the whole Files screen takes a dropped file
     const lib = $('tab-files');
     const drop = $('file-drop');
     const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
@@ -941,7 +952,8 @@ const WorkshopLive = (() => {
       } else if (r.result.body.gate) renderGate(r.result.body.gate); // things changed: show why
     });
 
-    // Each refusal's fix (print_gate.py, "fixes") lands on the place that fixes it. None of them starts a print.
+    // Each refusal's fix (print_gate.py, "fixes") lands on the place that
+    // fixes it. None of them starts a print.
     $('confirm-body').addEventListener('click', async e => {
       const b = e.target.closest('[data-fix]');
       if (!b) return;
@@ -986,7 +998,8 @@ const WorkshopLive = (() => {
     });
   }
 
-  /* Goes to one of the rail's places (rail.js), or to the old tab where the rail isn't there. */
+  // Goes to one of the rail's places (rail.js), or to the old tab where the
+  // rail isn't there.
   function goPlace(id) {
     if (window.Rail && Rail.goDest) Rail.goDest(id);
     else
@@ -1273,8 +1286,9 @@ const WorkshopLive = (() => {
     );
   }
 
-  /* The time-lapse list: three boxes (a note, the flipbooks, the printer's videos) that are filled in place and replaced only when their
-   * content changed. A slow or failed answer, a refresh, or the Record time-lapses switch being flipped leaves the list where it is. */
+  // The time-lapse list: a note, the flipbooks and the printer's videos, each
+  // replaced only when its content changed, so a slow answer or the Record
+  // time-lapses switch leaves the list where it is.
   function bindTimelapse(host) {
     if (host.dataset.bound) return;
     host.dataset.bound = '1';
@@ -1354,7 +1368,8 @@ const WorkshopLive = (() => {
     loadPrinterVideos(host);
   }
 
-  /* Plays one flipbook in the time-lapse player (player.js): it stops at the last frame unless Loop is on. */
+  // Plays one flipbook in the time-lapse player (player.js): it stops at the
+  // last frame unless Loop is on.
   function playFlipbook(session, printer, title) {
     if (window.Player) return Player.frames(session, { printer: printer || undefined, title });
     toast('The time-lapse player did not load. Reload the page and try again.', 'warn');
@@ -1370,15 +1385,15 @@ const WorkshopLive = (() => {
       !offer.file;
     if (!offer || same || offer.at <= wsState.dismissedOffer || offer.seconds_ago > 600) return;
 
-    // In words: "Your iPhone was on Files · U1 Workshop · benchy.gcode".
+    // "Your iPhone was on Files · U1 Workshop · benchy.gcode"
     const tabName = (typeof TAB_NAMES !== 'undefined' && TAB_NAMES[offer.tab]) || offer.tab;
     const where = [tabName, offer.printer ? printerName(offer.printer) : null, offer.file]
       .filter(Boolean)
       .join(' · ');
     const text = `Your ${offer.device_name} was on ${where}. Open the same here?`;
 
-    // One look, one place: a message in the notification orb with the button in it. It is offered once (the orb keeps it in its list),
-    // waits while the pointer rests on it, and never joins the thumb dock on a phone.
+    // Offered once, as a message in the notification orb with the button in
+    // it. The orb keeps it in its list.
     wsState.dismissedOffer = offer.at;
 
     const go = async () => {
@@ -1423,8 +1438,8 @@ const WorkshopLive = (() => {
       }
     });
 
-    // The sheet's own tools: what the computer shows in the toolbar edge (search, the ? note)
-    // and beside it (Camera, Set up & help).
+    // The sheet's own tools: what the computer shows in the toolbar (search,
+    // the ? note) and beside it (Camera, Set up & help).
     sheet.addEventListener('click', e => {
       const b = e.target.closest('[data-more]');
       if (!b) return;
@@ -1467,10 +1482,9 @@ const WorkshopLive = (() => {
     });
   }
 
-  /* A finished print: the background dots celebrate and a message rises out of
-   * the orb, with See summary for the details. Nothing waits for a click, so a
-   * farm of printers finishing one after another never stacks up pop-ups, and
-   * the dots celebrate at most once every 10 seconds however many finish. */
+  // A finished print: the background dots ripple and a message rises out of
+  // the orb, with See summary. Nothing waits for a click, and the dots do this
+  // once every 10 seconds at most, however many printers finish.
   function celebrate(event) {
     if (wsState.lastCelebrated === event.id) return;
     wsState.lastCelebrated = event.id;
@@ -1511,7 +1525,7 @@ const WorkshopLive = (() => {
       else toast('No time-lapse was recorded for this print', 'warn');
     };
 
-    // The print's record, the same file again, and the next queued print: offered here, never started from here.
+    // the print's record, the same file again, and the next queued print
     $('celebrate-record').onclick = () => {
       dialog.close();
       goPlace('history');
@@ -1546,8 +1560,8 @@ const WorkshopLive = (() => {
     openDialog(dialog, pill && !pill.hidden ? pill : null);
   }
 
-  /* Ambient motion is CSS (workshop.css). SVG's own <animate> isn't covered
-   * by the CSS reduced-motion rule, so pause it here when asked. */
+  // Ambient motion is CSS (workshop.css). SVG's own <animate> isn't covered by
+  // the CSS reduced-motion rule, so it is paused here.
   function honourReducedMotion() {
     const svg = qs('svg.lg-defs');
 
@@ -1560,9 +1574,7 @@ const WorkshopLive = (() => {
     REDUCED.addEventListener?.('change', apply);
   }
 
-  /* ================================================================
-   * wiring
-   * ================================================================ */
+  // wiring
 
   function onTab(name) {
     syncNav(name);
@@ -1588,14 +1600,16 @@ const WorkshopLive = (() => {
     reportView();
   }
 
-  // The screen shown again for another printer (or at start), so its parts reload: the same signal as a switch, marked again.
+  // The screen shown again for another printer (or at start), so its parts
+  // reload: the same signal as a switch, marked again.
   const tabAgain = () =>
     window.dispatchEvent(new CustomEvent('dv-tab', { detail: { tab: currentTab(), again: true } }));
 
   async function refresh() {
     $('demo-tools-card').hidden = !demoOn;
 
-    // The empty cards name an added printer that isn't answering, so its list comes first.
+    // The empty cards name an added printer that isn't answering, so its list
+    // comes first.
     const reg = liveData() ? null : loadRegistry();
 
     if (!liveData()) {

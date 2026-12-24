@@ -1,4 +1,5 @@
-/* Restore is staged as a separate installation; it never overwrites active app data. */
+// Restore is staged as a separate installation and leaves the running app's
+// data alone.
 'use strict';
 (() => {
   const input = $('backup-upload'),

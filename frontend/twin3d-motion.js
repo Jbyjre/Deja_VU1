@@ -1,9 +1,9 @@
-/* twin3d-motion.js: the print on the plate and everything that moves in the 3D twin.
- *
- * create() in twin3d.js calls Twin3DMotion.install(shared) once per twin. `shared` hands over what create() set up, with the
- * values that change (state, print, labels) as accessors, so both files read and write the same variable.
- * setPrint builds the print's layers, follow keeps the G-code playhead, liveScene draws each frame, and screenUpdate paints the
- * touchscreen. Loads after twin3d-shapes.js and before twin3d.js. */
+// The print on the plate and everything that moves in the 3D twin. create() in
+// twin3d.js calls Twin3DMotion.install(shared) once per twin; `shared` has the
+// changing values (state, print, labels) as accessors, so both files read and
+// write the same ones. setPrint builds the print's layers, follow keeps the
+// G-code playhead, liveScene draws each frame, and screenUpdate paints the
+// touchscreen.
 'use strict';
 
 const Twin3DMotion = (() => {
@@ -43,15 +43,16 @@ const Twin3DMotion = (() => {
   function install(shared) {
     const { dyn, free, fx, queue, reducedMotion, screenCanvas, tex, texture, upload } = shared;
 
-    /* ---- the print: its own G-code's outside walls, supports and prime tower, per toolhead ----
-     * From /api/print/preview (backend/print_preview.py): each path is
-     * [layer, object, x0, y0, then steps] in hundredths of a millimetre.
-     * Walls become upright ribbons one layer tall; top surfaces lie flat.
-     * One mesh per toolhead and object, so each takes its head's colour
-     * and a skipped object can be greyed out. */
-    /* The Slicer's plate before it is sliced ("Show on the printer"): each object's triangles where it stands, in printer millimetres,
-     * the same frame as the G-code, so it lands on the bed where the print will. list: [{ name, positions, colour }] or nothing to take it off.
-     * At most MAX_PLATE_TRIANGLES in all, every nth triangle dropped past that (a picture only). Returns how many objects are shown. */
+    // The print's outside walls, supports and prime tower, per toolhead, from
+    // /api/print/preview (backend/print_preview.py). Each path is [layer,
+    // object, x0, y0, then steps] in hundredths of a millimetre. Walls become
+    // upright ribbons one layer tall; top surfaces lie flat. One mesh per
+    // toolhead and object, so each takes its head's colour and a skipped
+    // object can be greyed out.
+    // The Slicer's plate before it is sliced ("Show on the printer"). list: [{
+    // name, positions, colour }] with triangles in printer millimetres, or
+    // nothing to take it off. Past MAX_PLATE_TRIANGLES in all, every nth
+    // triangle is dropped. Returns how many objects are shown.
     const MAX_PLATE_TRIANGLES = 400000;
 
     function setSlicerPlate(list) {
@@ -131,13 +132,14 @@ const Twin3DMotion = (() => {
         if (y > y1) y1 = y;
       };
 
-      // The nozzle's way along the drawn paths, finer than the timeline's keyframes:
-      // [seconds, x, y, z] per point, merged with the track below.
+      // The nozzle's way along the drawn paths, finer than the timeline's
+      // keyframes: [seconds, x, y, z] per point, merged with the track below.
       const along = [];
       const timesOf = (list, i) => (Array.isArray(list) && Array.isArray(list[i]) ? list[i] : null);
 
       for (const [tool, sets] of Object.entries(data.tools)) {
-        // Walls, supports and the prime tower all stand up from the plate as ribbons one layer tall.
+        // Walls, supports and the prime tower all stand up from the plate as
+        // ribbons one layer tall.
         const ribbons = key =>
           (sets[key] || []).forEach((path, pi) => {
             const layer = L[path[0]];
@@ -253,8 +255,8 @@ const Twin3DMotion = (() => {
     const follow = newFollow();
     const following = () => follow.on && !!follow.track && !!shared.print;
 
-    /* ---- what moves: everything that depends on the printer's state ---- */
-    // A short click for a head docking or leaving its dock (synthesised; off until switched on in Show).
+    // A short click for a head docking or leaving its dock (synthesised; off
+    // until switched on in Show).
     function click(kind) {
       if (!shared.soundOn) return;
       try {
@@ -309,7 +311,8 @@ const Twin3DMotion = (() => {
       }
     }
 
-    /* Moves the filament, the spools and the docking heads on by the time since the last frame. */
+    // Moves the filament, the spools and the docking heads on by the time
+    // since the last frame.
     function stepFx(st, active, extruding, now) {
       const dt = fx.t ? Math.min(0.1, Math.max(0, (now - fx.t) / 1000)) : 0;
       fx.t = now;
@@ -348,8 +351,9 @@ const Twin3DMotion = (() => {
         if (Math.abs(v) > 0.01 && !still) busy = true;
       });
 
-      // A feed starts at speed zero and builds up, so it keeps the picture moving from its first moment.
-      // A head that reports a fault pulses its LED, so the picture keeps moving while one does.
+      // A feed starts at speed zero, so it keeps the picture moving from its
+      // first moment. A head that reports a fault pulses its LED, which does
+      // too.
       fx.pulse =
         !still && names.some(n => st.toolheads[n].status === 'error')
           ? 0.5 + 0.5 * Math.sin(now / 230)
@@ -357,7 +361,8 @@ const Twin3DMotion = (() => {
       fx.busy = busy || (!still && (Object.keys(fx.feed).length > 0 || fx.pulse !== 1));
     }
 
-    // Where a head is drawn: in its dock, on the carriage, or sliding between them while the carriage is at the dock.
+    // Where a head is drawn: in its dock, on the carriage, or sliding between
+    // them while the carriage is at the dock.
     function placeOf(name, i, on, x, y) {
       const dock = [DOCK.xs[i % 4], DOCK.y];
       let p = fx.place[name];
@@ -365,8 +370,9 @@ const Twin3DMotion = (() => {
       const target = on ? 1 : 0;
 
       if (p.t !== target) {
-        // The carriage is at the dock when a head is picked up or put down: only then does it slide. Anywhere else
-        // (the reading came late, a page just opened) it changes place at once rather than fly across the bed.
+        // The carriage slides only when a head is picked up or put down at the
+        // dock. Anywhere else (a late reading, a page just opened) it changes
+        // place at once and doesn't fly across the bed.
         const near = Math.hypot(x - dock[0], y - dock[1]) < 70;
         if (!near || !fx.dt || reducedMotion()) {
           p.t = target;
@@ -453,15 +459,16 @@ const Twin3DMotion = (() => {
         sel: bedSel
       });
 
-      // Gantry: the X rods, its two Y carriages, the carriage, all just in
-      // front of the head they carry (the nozzle itself is at x, y). In the
-      // Print view the rods and carriage turn to glass, like the head's body.
+      // Gantry: the X rods, its two Y carriages and the carriage, just in
+      // front of the head (the nozzle is at x, y). In the Print view they turn
+      // to glass, like the head's body.
       const gy = y + GANTRY_DY;
 
       add(dyn.xbeam.mesh, MAT.carbon, { t: [0, gy, 0], body: true });
       add(dyn.ycar.mesh, MAT.rail, { t: [0, gy, 0] });
 
-      // The belts run as the head moves: A is x + y and B is x - y (CoreXY). Stylised teeth, exact displacement.
+      // The belts run as the head moves: A is x + y and B is x - y (CoreXY).
+      // Stylised teeth, exact displacement.
       const run = beltRun(x, y);
 
       add(dyn.xbeltLo.mesh, MAT.belt, { t: [0, gy, 0], body: true, kind: 'belt', flow: run.a });
@@ -489,7 +496,8 @@ const Twin3DMotion = (() => {
       const plate = st.objects && Array.isArray(st.objects.list) ? st.objects : null;
       const finished = st.state === 'complete';
 
-      // The Slicer's plate shows only while nothing prints; a running or paused print always wins.
+      // The Slicer's plate shows only while nothing prints; a running or
+      // paused print always wins.
       const planned = !printing && shared.slicerMeshes.length > 0;
       const real =
         !planned && shared.print && shared.print.file === st.current_file && (printing || finished);
@@ -521,9 +529,9 @@ const Twin3DMotion = (() => {
         });
 
       if (real) {
-        // The real print: each head's walls in the colour loaded in it (the
-        // file's own colour if the head reports none), up to the layer being
-        // printed; the rest of the print faintly above, if asked for.
+        // Each head's walls in the colour loaded in it (the file's if the head
+        // reports none), up to the layer being printed, with the rest of the
+        // print faintly above if asked for.
         const L = shared.print.layers,
           cur = st.layer && st.layer.current ? Math.min(L.length, st.layer.current) : 0;
         const liveClip = finished
@@ -534,14 +542,15 @@ const Twin3DMotion = (() => {
               ? L[cur - 1].z + 0.001
               : Math.max(0.2, z) + 0.001;
 
-        // Layers laid so far, for the layer slider; and a layer the person chose to look at instead of following the printer.
+        // layers laid so far, and the layer chosen on the slider
         shared.layerLive = 0;
         while (shared.layerLive < L.length && L[shared.layerLive].z <= liveClip) shared.layerLive++;
         const viewing = shared.layerView !== null && L.length > 0;
         const clipZ = viewing ? L[Math.min(L.length, shared.layerView) - 1].z + 0.001 : liveClip;
         const play = !viewing && synced && !finished ? follow.play : null;
 
-        // A U1 can print a file's T1 on another head (extruder_map); colour by the head that prints it.
+        // A U1 can print a file's T1 on another head (extruder_map); colour by
+        // the head that prints it.
         const physical = tool => (st.extruder_map && st.extruder_map[tool]) || tool;
         const excluded = new Set((plate && plate.excluded) || []);
 
@@ -580,8 +589,8 @@ const Twin3DMotion = (() => {
               );
           });
       } else if (shared.partsMeshes.length) {
-        // The file's layers aren't known (yet): the objects' outlines stand in, see-through so nobody mistakes
-        // them for the print itself.
+        // The file's layers aren't known yet, so the objects' outlines stand
+        // in, see-through so they don't pass for the print.
         shared.pickNames = shared.partsMeshes.map(p => p.name);
         const excluded = new Set((plate && plate.excluded) || []),
           h = Math.max(0.6, Math.min(BED, z));
@@ -619,8 +628,9 @@ const Twin3DMotion = (() => {
         );
       }
 
-      // Is plastic coming out? The printer's own word when the file isn't being followed (or has left its path),
-      // otherwise the file's: that is the path being drawn. A running print with no word either way counts as laying.
+      // Is plastic coming out? The file's answer while it is followed,
+      // otherwise the printer's. A running print with neither counts as
+      // laying.
       let extruding = false;
 
       if (st.state === 'printing' && active) {
@@ -633,7 +643,8 @@ const Twin3DMotion = (() => {
       const note =
         st.state === 'printing' ? 'printing' : st.state === 'paused' ? 'paused' : 'on carriage';
 
-      // Filament, spools and docking heads move on; the chamber light is the printer's own LED.
+      // Filament, spools and docking heads move on; the chamber light is the
+      // printer's own LED.
       stepFx(st, active, extruding, performance.now());
       const lamp = lampOf(st);
       const printerSpeed = typeof st.extruder_velocity === 'number' ? st.extruder_velocity : 0;
@@ -679,13 +690,16 @@ const Twin3DMotion = (() => {
           { t, id, glow: hot ? Math.min(0.55, ((d.temperature || 0) - 60) / 300) : 0 }
         );
         if (on && extruding && !fault) {
-          // Plastic coming out of the nozzle: a bright bead at the tip, warmed from the filament's own colour.
+          // Plastic coming out of the nozzle: a bright bead at the tip, warmed
+          // from the filament's own colour.
           const warm = colour.map((v, k) => Math.min(1, v * 0.85 + [0.25, 0.12, 0.03][k]));
-          add(dyn.bead.mesh, { c: warm, r: 0.3, m: 0 }, { t, glow: 1, rest: true }); // rest: left out of the engineering drawing
+          // rest: left out of the engineering drawing
+          add(dyn.bead.mesh, { c: warm, r: 0.3, m: 0 }, { t, glow: 1, rest: true });
           add(dyn.halo.mesh, { c: warm, r: 0.5, m: 0, a: 0.26 }, { t, glow: 0.9, rest: true });
         }
 
-        // Tube loop: from the top of the head up and back down into the shelf at the back.
+        // Tube loop: from the top of the head up and back down into the shelf
+        // at the back.
         const lk = `${name}|${Math.round(hx)}|${Math.round(hy)}|${tipZ}|${d.filament_color_hex}`;
 
         if (!shared.loopMeshes[name] || shared.loopMeshes[name].key !== lk) {
@@ -694,10 +708,10 @@ const Twin3DMotion = (() => {
               free(shared.loopMeshes[name][k])
             );
 
-          // As in Snapmaker's photos: a black sleeve straight up from the head,
-          // then a beige filament tube and a black cable side by side, held by
-          // clips, in a tall loop (wider at the top) that turns back over the
-          // body and drops through a sleeve into the shelf above its dock.
+          // As in Snapmaker's photos: a black sleeve straight up from the
+          // head, then a beige filament tube and a black cable side by side,
+          // held by clips, in a tall loop that turns back over the body and
+          // drops through a sleeve into the shelf above its dock.
           const z0 = tipZ + HEAD.h + 2,
             top = 724,
             ex = DOCK.xs[i % 4],
@@ -745,13 +759,14 @@ const Twin3DMotion = (() => {
 
         const lm = shared.loopMeshes[name];
 
-        // The loops count as part of the case in the drawing: they would
-        // otherwise run off the top of a sheet sized for the mechanism.
+        // The loops count as part of the case in the drawing, or they run off
+        // the top of a sheet sized for the mechanism.
         add(lm.cable, MAT.cable, { id, lining: true, loop: true });
         add(lm.fil, { c: colour, r: 0.4, m: 0 }, { id, lining: true, loop: true });
 
-        // Filament on the move: bright dashes in this head's colour that run toward the nozzle while it feeds or
-        // prints, and back while it retracts or unloads, at the speed the printer reports.
+        // Filament on the move: bright dashes in this head's colour toward the
+        // nozzle while it feeds or prints, and back while it retracts or
+        // unloads, at the speed the printer reports.
         const fk = flowAlpha(fx.v[name] || 0);
 
         if (fk > 0) {
@@ -778,7 +793,8 @@ const Twin3DMotion = (() => {
             });
         }
 
-        // Plastic coming out of a nozzle that isn't printing is a purge: the printer's own extruder speed says so.
+        // Plastic coming out of a nozzle that isn't printing is a purge: the
+        // printer's own extruder speed says so.
         if (
           on &&
           !fault &&
@@ -795,7 +811,8 @@ const Twin3DMotion = (() => {
         const at =
           shared.style === 'drawing' ? [hx, hy, tipZ + HEAD.h + 14] : [hx, hy, tipZ + HEAD.h + 24];
 
-        // The working head's tag says what it is doing, or how sure the dashboard is of where it is.
+        // The working head's tag says what it is doing, or how sure the
+        // dashboard is of where it is.
         const say = !on
           ? ''
           : shared.posKind === 'unknown'
@@ -827,7 +844,8 @@ const Twin3DMotion = (() => {
         });
       });
 
-      // The bed and the chamber read on the machine itself, like the heads (the Printer screen is one room: its readings sit in it).
+      // The bed's and the chamber's readings are on the machine itself, like
+      // the heads'.
       if (typeof st.bed_temperature === 'number')
         shared.labels.push({
           id: 'bed',
@@ -864,8 +882,9 @@ const Twin3DMotion = (() => {
           if (!it.lining && !it.shell && !it.rest) it.lamp = lamp.rgb;
         });
 
-      // Spools on the side hubs, in the loaded colours: T0, T1 left (spools 1 and 2), T2, T3 right (3 and 4),
-      // the first of each pair on the upper hub, as Snapmaker numbers them. The filament runs to the feeder.
+      // Spools on the side hubs, in the loaded colours: T0, T1 left (spools 1
+      // and 2), T2, T3 right (3 and 4), the first of each pair on the upper
+      // hub, as Snapmaker numbers them. The filament runs to the feeder.
       heads.slice(0, 4).forEach(([name, d], i) => {
         const left = i < 2,
           hub = i % 2 ? HUB.lower : HUB.upper,

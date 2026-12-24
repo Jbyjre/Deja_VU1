@@ -413,7 +413,8 @@ def diagnostics(printer_id):
 
 
 def retry_link(printer_id):
-    """'Try again now' for a real printer's link: (True when it is up already). None for a simulated printer."""
+    """'Try again now' for a real printer's link: (True when it is up already).
+    None for a simulated printer."""
     printer = _REAL.get(printer_id)
     return printer.retry_now() if printer else None
 
@@ -446,7 +447,8 @@ def _record_failed_job(printer, message, status="error"):
 
 
 def _attach_problem(live, state_name, level, ident, index, number, message=None):
-    """A simulated problem in the shape a real U1 gives it: the code with Snapmaker's words, and a state line naming it."""
+    """A simulated problem in the shape a real U1 gives it: the code with
+    Snapmaker's words, and a state line naming it."""
     found = printer_problems.collect(
         state_name,
         {"level": level, "id": ident, "index": index, "code": number, "message": message})

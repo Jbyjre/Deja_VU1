@@ -1,16 +1,11 @@
-/* pagebar.js: the toolbar edge, the top of the working surface.
- *
- * It is not a bar across the page. It is the first row of the surface the place is drawn on, and it holds three things:
- * the place's name (the sidebar's own words and icon; the printer's name beside it on Printer), the place's parts as a
- * row of tabs (#pb-parts: Printer has Control, Readings, Camera & time-lapses, History and the All printers group;
- * a place with one part shows no row), and the place's own buttons (#pb-actions) next to the search. app.js Sections
- * still decides which cards show; the row only asks it through Rail.goDest.
- *
- * A button here never does more than the screen's own button: it presses that button, so Cancel still asks twice and
- * still says in words when the printer refuses. A mirrored button follows its source: its words, its disabled state and
- * whether it is shown at all (Pause and Cancel appear only while a print runs). Halt is not here: it sits on the Printer
- * screen (cockpit.js builds it, strip.js runs it), where the printer is.
- */
+// The first row of every screen: its name (the sidebar's words and icon, with
+// the printer's name on Printer), its parts as tabs (#pb-parts), and its own
+// buttons (#pb-actions) next to the search. Sections (app-shell.js) decides which
+// cards show; the row asks it through Rail.goDest.
+//
+// A button here presses the screen's own button and follows its text, its
+// disabled state and whether it shows, so Cancel still asks twice. Halt is on
+// the Printer screen (cockpit.js, strip.js).
 (() => {
   const $ = id => document.getElementById(id);
   let fleet = [];
@@ -38,25 +33,27 @@
     return id && window.Workshop && Workshop.printerName ? Workshop.printerName(id) || '' : '';
   }
 
-  /* ---- the place's own buttons ---- */
+  // the place's own buttons
   function openAddPrinter() {
     const form = $('add-printer-form'),
       name = $('fleet-add-name');
     if (form) form.open = true;
     if (!name) return;
-    name.scrollIntoView({ block: 'center' }); // opens the part and any fold it sits in (app.js Sections)
+    // opens the part and any fold it sits in (app.js Sections)
+    name.scrollIntoView({ block: 'center' });
     name.focus({ preventScroll: true });
   }
 
-  // Keyed by the part's address. `mirror` copies a control the screen already has (its words, its disabled state and
-  // whether it shows) and presses it.
+  // Keyed by the part's address. `mirror` copies one of the screen's controls
+  // and presses it.
   const ACTIONS = {
     printer: [
       { key: 'pause', mirror: 'ctrl-pause-resume', cls: 'primary' },
       { key: 'cancel', mirror: 'ctrl-cancel', cls: 'danger' }
     ],
     printers: [{ key: 'add-printer', label: 'Add printer', cls: 'primary', run: openAddPrinter }],
-    // The card's own button: its words follow the checker ("Set up the colour checker", then what each head sees).
+    // The card's own button: its words follow the checker ("Set up the colour
+    // checker", then what each head sees).
     filament: [
       {
         key: 'colour-bench',
@@ -138,7 +135,7 @@
     });
   }
 
-  /* ---- the parts row ---- */
+  // the parts row
   function paintParts(place, destId) {
     const row = $('pb-parts');
     if (!row) return;
@@ -183,7 +180,7 @@
     });
   }
 
-  /* ---- the place's name ---- */
+  // the place's name
   function render() {
     const d = here();
     const sub = d.place === 'printer' ? printerName() : '';
@@ -211,7 +208,7 @@
     if (placeChanged) paintActions(d.id);
   }
 
-  // Your changes (your-changes.js): a button of the person's own in a place's toolbar.
+  // your-changes.js: a button of your own in a screen's toolbar
   window.PageBar = {
     add(id, action) {
       const list = ACTIONS[id] || (ACTIONS[id] = []);

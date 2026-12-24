@@ -1,12 +1,9 @@
-/* Deja Vu1 - the parts of the Snapmaker U1 for the 3D twin (twin3d.js).
- *
- * Every shape, in the printer's millimetres (X right, Y back, Z up), laid
- * out as in Snapmaker's product photos of the production U1. Where a size
- * isn't published it is measured from those photos or estimated (see the
- * note at the top of twin3d.js). `build` returns two lists: the parts that
- * never move (`statics`) and the shapes that are moved by the live printer
- * state (`dynamic`), each built at its own origin.
- */
+// The parts of the Snapmaker U1 for the 3D twin (twin3d.js), in the printer's
+// millimetres (X right, Y back, Z up), laid out as in Snapmaker's product
+// photos. Sizes that aren't published are measured from the photos or
+// estimated (see the top of twin3d.js). `build` returns the parts that stand
+// still (`statics`) and the ones moved by the printer's state (`dynamic`),
+// each built at its own origin.
 'use strict';
 
 const Twin3DScene = (() => {
@@ -55,15 +52,15 @@ const Twin3DScene = (() => {
       RIGHTS = 4 * SEG + 3;
     const shift = (pts, dx, dy) => pts.map(p => [p[0] + dx, p[1] + dy, p[2], p[3]]);
 
-    /* How far back the body reaches at height z: the lower back, then a
-     * quarter-round curving out under the shelf, then the shelf. */
+    // How far back the body reaches at height z: the lower back, then a
+    // quarter-round curving out under the shelf, then the shelf.
     const fc = zs - rs;
     const backAt = z =>
       z <= fc ? y1 : z >= zs ? yb : yb - Math.sqrt(Math.max(0, rs * rs - (z - fc) * (z - fc)));
     const slope = z => (backAt(Math.min(zs, z + 0.05)) - backAt(Math.max(fc, z - 0.05))) / 0.1;
 
-    /* Turn a shape built flat (u across, v up, w out of the face) to face
-     * the front, a side or the top. */
+    // Turn a shape built flat (u across, v up, w out of the face) to face the
+    // front, a side or the top.
     function orient(g, c, U, V, Wv) {
       const out = geo(),
         v = g.v;
@@ -103,11 +100,11 @@ const Twin3DScene = (() => {
       return g;
     };
 
-    /* ---- the body: white shell, grey frame on top ---- */
+    // the body: white shell, grey frame on top
     {
-      /* Rings of the outline up the body, each band joined ring to ring.
-       * The front, the sides and the lower back are left out here and built
-       * flat below, with the door, the spool pockets and the back opening. */
+      // Rings of the outline up the body, each band joined ring to ring. The
+      // front, the sides and the lower back are built flat below, with the
+      // door, the spool pockets and the back opening.
       const g = geo();
 
       const ring = (z, k = 0, nr = 1, nz = 0, curved = false) => {
@@ -205,11 +202,10 @@ const Twin3DScene = (() => {
       add(j, 'bodyIn', { shell: true });
     }
 
-    /* ---- the sides: a recessed oval with the spools, vents, the feeder ----
-     * The flat side face is built as a ring of quads between its outline and
-     * the pocket's edge, along rays from the pocket's centre (both shapes are
-     * convex, so no ray crosses another), plus a strip where the side follows
-     * the shelf back. */
+    // The sides: a recessed oval with the spools, vents, the feeder. The flat
+    // face is a ring of quads between its outline and the pocket's edge, along
+    // rays from the pocket's centre (both shapes are convex, so no ray crosses
+    // another), plus a strip where the side follows the shelf back.
     const [uy, uz] = HUB.upper,
       [ly, lz] = HUB.lower,
       SR = HUB.R,
@@ -229,7 +225,8 @@ const Twin3DScene = (() => {
       return Math.hypot(y - a, z - b) <= SR;
     };
 
-    const inFace = (y, z) => z >= zb && z <= zt && y >= y0 + R && y <= y1 - R; // the part below the shelf's reach
+    // the part below the shelf's reach
+    const inFace = (y, z) => z >= zb && z <= zt && y >= y0 + R && y <= y1 - R;
 
     const edge = (inside, th) => {
       // bisect along the ray for the boundary
@@ -350,7 +347,7 @@ const Twin3DScene = (() => {
       });
     }
 
-    /* ---- the top: the grey frame with a screw in each corner ---- */
+    // the top: the grey frame with a screw in each corner
     {
       const D = yb - y0;
       add(
@@ -383,7 +380,8 @@ const Twin3DScene = (() => {
       );
     }
 
-    // Inside: a black lip under the frame, black walls with the door and the back opening, a floor.
+    // Inside: a black lip under the frame, black walls with the door and the
+    // back opening, a floor.
     const innerAt = shift(inner, -cx, -(y0 + y1) / 2),
       ic = [cx, (y0 + y1) / 2];
 
@@ -426,7 +424,8 @@ const Twin3DScene = (() => {
     }
     add(slab(geo(), innerAt, ic, 34, 40, { top: true, bottom: false }), 'bodyIn', { lining: true });
 
-    // Two light bars on the back wall, below the docked heads (as in Snapmaker's close-ups).
+    // Two light bars on the back wall, below the docked heads (as in
+    // Snapmaker's close-ups).
     for (const [a, b] of [
       [18, 112],
       [158, 252]
@@ -450,7 +449,7 @@ const Twin3DScene = (() => {
       });
     }
 
-    /* ---- the front: door, touchscreen, wordmark ---- */
+    // the front: door, touchscreen, wordmark
     const dc = [(DOOR.x0 + DOOR.x1) / 2, y0, (DOOR.z0 + DOOR.z1) / 2],
       dw = DOOR.x1 - DOOR.x0,
       dh = DOOR.z1 - DOOR.z0;
@@ -510,7 +509,7 @@ const Twin3DScene = (() => {
       shell: true
     });
 
-    /* ---- the back: the opening, the ports, the tubes down to the feeders ---- */
+    // the back: the opening, the ports, the tubes down to the feeders
     {
       const wc = [(WIN.x0 + WIN.x1) / 2, y1, (WIN.z0 + WIN.z1) / 2],
         ww = WIN.x1 - WIN.x0,
@@ -532,9 +531,9 @@ const Twin3DScene = (() => {
       });
     }
 
-    /* Each head's tube leaves the shelf's back face and hangs down, round
-     * the back corner, into its feeder's black end: heads 1 and 2 to the
-     * left feeder, 3 and 4 to the right (as numbered on the spools). */
+    // Each head's tube leaves the shelf's back face and hangs down, round the
+    // back corner, into its feeder's black end: heads 1 and 2 to the left
+    // feeder, 3 and 4 to the right, as numbered on the spools.
     DOCK.xs.forEach((hx, i) => {
       const s = i < 2 ? -1 : 1,
         fx = (s < 0 ? x0 : x1) + s * 18,
@@ -552,7 +551,7 @@ const Twin3DScene = (() => {
       add(tube(geo(), pts, 2.6, 10, 8), 'tube', { shell: true });
     });
 
-    /* ---- inside: rails, the Z column, guide rods, docks ---- */
+    // inside: rails, the Z column, guide rods, docks
     add(box(geo(), -64, -70, RAIL_Z - 9, -48, 326, RAIL_Z + 9, 2), 'rail');
     add(box(geo(), 318, -70, RAIL_Z - 9, 334, 326, RAIL_Z + 9, 2), 'rail');
     add(box(geo(), 116, 310, 40, 154, 328, 360, 3), 'rail');
@@ -576,12 +575,11 @@ const Twin3DScene = (() => {
       add(box(geo(), x - 24, 321, DOCK.tip + 62, x + 24, 326, DOCK.tip + 88, 1.5), 'cable')
     );
 
-    /* ---- the frame and drive, seen when the case is taken off ----
-     * Not in Snapmaker's photos (the case hides them), so their sizes are
-     * typical of a CoreXY machine this size, drawn where they must be for the
-     * parts above to work: posts in the corners, the two XY motors at the
-     * back, belts along both sides, idlers at the front, a lead screw and
-     * its motor behind the bed. Estimates, like the inside layout. */
+    // The frame and drive, seen with the case off. Snapmaker's photos don't
+    // show them, so these are estimates for a CoreXY machine this size, placed
+    // where the parts above need them: posts in the corners, the two XY motors
+    // at the back, belts along both sides, idlers at the front, a lead screw
+    // and its motor behind the bed.
     {
       const frame = g => add(g, 'extrusion', { frame: true });
       const post = (x, y) => frame(box(geo(), x - 10, y - 10, 40, x + 10, y + 10, z1 - 10, 1.5));
@@ -603,9 +601,10 @@ const Twin3DScene = (() => {
         }
       }
 
-      // A base plate the frame stands on. Its top stays 1.5 mm under the case's inside floor
-      // (34 to 40 mm): at the same height the two fought over every pixel, which showed as a
-      // jagged flicker under the bed, through the door, whenever the model turned.
+      // A base plate the frame stands on. Its top stays 1.5 mm under the
+      // case's inside floor (34 to 40 mm): at the same height the two fought
+      // over every pixel, a jagged flicker under the bed whenever the model
+      // turned.
       add(box(geo(), -80, -82, 22, 350, 340, 38.5, 2), 'alu', { frame: true });
 
       // CoreXY motors at the back corners, shafts up into the belt pulleys.
@@ -652,7 +651,8 @@ const Twin3DScene = (() => {
           'alu',
           { frame: true }
         );
-        // The two belt strands along each side move with the head (`sbelt`, placed by twin3d.js).
+        // The two belt strands along each side move with the head (`sbelt`,
+        // placed by twin3d.js).
       }
 
       // The lead screw behind the bed and its motor underneath.
@@ -688,7 +688,7 @@ const Twin3DScene = (() => {
       );
     }
 
-    /* ---- the shapes the printer state moves ---- */
+    // the shapes the printer state moves
     const dynamic = {};
 
     const dyn = (name, g) => {
@@ -707,7 +707,8 @@ const Twin3DScene = (() => {
       panel(geo(), [135, bc[1] - PLATE.d / 2 - 0.6, -2.6], [118, 0, 0], [0, 0, 2.4], [0, -1, 0])
     );
 
-    // The plate's own markings, laid 0.2 mm above its top (Snapmaker's photo of the U1 textured plate).
+    // The plate's own markings, laid 0.2 mm above its top (Snapmaker's photo
+    // of the U1 textured plate).
     dyn(
       'plateArt',
       panel(geo(), [bc[0], bc[1], 0.2], [PLATE.w / 2, 0, 0], [0, PLATE.d / 2, 0], [0, 0, 1])
@@ -782,7 +783,8 @@ const Twin3DScene = (() => {
         'z',
         20
       ); // the knob on top
-      box(g, -HEAD.w / 2 - 0.4, -HEAD.d / 2 - 0.5, 22, -HEAD.w / 2 + 3, -HEAD.d / 2 + 6, 92, 0.8); // the stripes down the front edges
+      // the stripes down the front edges
+      box(g, -HEAD.w / 2 - 0.4, -HEAD.d / 2 - 0.5, 22, -HEAD.w / 2 + 3, -HEAD.d / 2 + 6, 92, 0.8);
       box(g, HEAD.w / 2 - 3, -HEAD.d / 2 - 0.5, 22, HEAD.w / 2 + 0.4, -HEAD.d / 2 + 6, 92, 0.8);
       dyn('headYellow', g);
     }
@@ -895,8 +897,8 @@ const Twin3DScene = (() => {
       );
     });
 
-    // The molten tip while the nozzle extrudes: a small bright bead and a soft halo round it, in the head's
-    // filament colour. Origin at the nozzle tip, like the head.
+    // The molten tip while the nozzle extrudes: a small bright bead with a
+    // halo in the filament's colour. Origin at the nozzle tip, like the head.
     const ball = (r, z) =>
       Array.from({ length: 11 }, (_, i) => [
         r * Math.sin((Math.PI * i) / 10),
@@ -906,10 +908,12 @@ const Twin3DScene = (() => {
     dyn('bead', lathe(geo(), ball(2.2, 0.8), [0, 0, 0], 'z', 14));
     dyn('halo', lathe(geo(), ball(10, 1.5), [0, 0, 0], 'z', 20));
 
-    // One belt strand along a side of the machine (front to back), at the origin; twin3d.js places four of them.
+    // One belt strand along a side of the machine (front to back), at the
+    // origin; twin3d.js places four of them.
     dyn('sbelt', box(geo(), -0.8, -50, -3, 0.8, 299, 3, 0.4));
 
-    // Six dark windows on each flange of a spool, so its turning shows. Axis along X, origin at the hub.
+    // Six dark windows on each flange of a spool, so its turning shows. Axis
+    // along X, origin at the hub.
     {
       const g = geo();
       for (const side of [-1, 1]) {
@@ -930,7 +934,8 @@ const Twin3DScene = (() => {
       dyn('spoolMarks', g);
     }
 
-    // The filament where it runs from each spool to its feeder, for the moving dashes over it.
+    // The filament where it runs from each spool to its feeder, for the moving
+    // dashes over it.
     [0, 1, 2, 3].forEach(i => {
       const s = i < 2 ? -1 : 1,
         wx = s < 0 ? x0 : x1,
@@ -956,7 +961,8 @@ const Twin3DScene = (() => {
       );
     });
 
-    // Filament coming out of a nozzle that isn't printing (a purge): a strand hanging from the tip, a bead at its end.
+    // Filament coming out of a nozzle that isn't printing (a purge): a strand
+    // hanging from the tip, a bead at its end.
     {
       const g = tube(
         geo(),

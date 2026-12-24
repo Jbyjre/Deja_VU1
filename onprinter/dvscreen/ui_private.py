@@ -21,7 +21,8 @@ class Private:
         return self.clock() < self.reveal_until
 
     def hides(self, target):
-        """True when `target` is a web address on this network (an IP number) that should stay out of sight."""
+        """True when `target` is a web address on this network (an IP number) that
+        should stay out of sight."""
         return bool(IP_URL.match(str(target or ""))) and not self.net_shown()
 
     def masked(self, text):

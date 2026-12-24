@@ -1,11 +1,9 @@
-/* Open the dashboard on a phone.
-   One sheet shows a QR code of this computer's address with a fresh one-time
-   pairing code in it. The phone's camera opens the link, the page pairs the
-   phone by itself (?pair=, handled below) and this sheet says so. Typing
-   stays possible, with the one thing that goes wrong spelled out: a dot in
-   place of the colon, or no "http://", turns the address into a web search.
-   Opened from Overview ("Connect your phone"), Settings › Phone & away and
-   setup's phone step. Window.Phone so other scripts can open it. */
+// Open the dashboard on a phone. The sheet shows a QR code of this computer's
+// address with a new one-time pairing code; the phone opens the link and pairs
+// (?pair=, handled below), and this sheet says so. For typing it by hand it
+// points out what goes wrong: a dot in place of the colon, or a missing
+// "http://", turns the address into a web search. Opened from Overview,
+// Settings › Phone & away and setup.
 'use strict';
 window.Phone = (() => {
   let dialog = null,
@@ -95,7 +93,8 @@ window.Phone = (() => {
 
     link = data;
 
-    // The port and scheme of the address shown (a tunnel or proxy may differ from the server's own).
+    // The port and scheme of the address shown (a tunnel or proxy may differ
+    // from the server's own).
     const shown = new URL(data.origin),
       port = shown.port,
       scheme = shown.protocol.replace(':', '');
@@ -213,8 +212,8 @@ window.Phone = (() => {
     load();
   }
 
-  /* The phone's side: the QR link carries ?pair=123456. Redeem it once, take it
-     out of the address (so a reload or bookmark doesn't try it again), and say so. */
+  // The phone's side: the QR link carries ?pair=123456. Redeem it once and
+  // take it out of the address, so a reload or bookmark doesn't try it again.
   function deviceName() {
     const ua = navigator.userAgent;
     if (/iPhone/.test(ua)) return 'iPhone';
@@ -270,15 +269,14 @@ window.Phone = (() => {
     }
   }
 
-  /* ---- Installing on the phone itself ----------------------------------------
-     Chrome installs a web app only from a secure address: https with a valid
-     certificate, localhost, or an address on its "Insecure origins treated as
-     secure" list (Chromium: components/webapps/browser/installable/
-     installable_evaluator.cc IsContentSecure, and the
-     unsafely-treat-insecure-origin-as-secure flag in chrome://flags, which
-     fills that list on Android too). A phone opens this dashboard at
-     http://<computer>:8000, so without one of those Chrome offers only a
-     shortcut. This says which case the phone is in, and the steps for it. */
+  // Installing on the phone itself. Chrome installs a web app only from a
+  // secure address: https with a valid certificate, localhost, or one on its
+  // "Insecure origins treated as secure" list (Chromium:
+  // components/webapps/browser/installable/installable_evaluator.cc
+  // IsContentSecure, and the unsafely-treat-insecure-origin-as-secure flag in
+  // chrome://flags, on Android too). A phone opens this dashboard at
+  // http://<computer>:8000, so otherwise Chrome offers a shortcut. This shows
+  // which case the phone is in and the steps for it.
   const FLAG = 'chrome://flags/#unsafely-treat-insecure-origin-as-secure';
 
   function platform() {
@@ -384,11 +382,10 @@ window.Phone = (() => {
 
   addEventListener('appinstalled', () => setTimeout(refreshInstall, 50));
 
-  /* ---- Away from home (backend/remote.py) -----------------------------------
-     Tailscale on this computer and the phone gives the dashboard a private
-     https://….ts.net address that works on any network. Switching it on or
-     off changes this computer's settings, so the server only allows that
-     from the computer itself; elsewhere this card just shows the address. */
+  // Away from home (backend/remote.py). Tailscale on this computer and the
+  // phone gives the dashboard a private https://….ts.net address that works on
+  // any network. Switching it changes this computer's settings, so the server
+  // allows that only from here; elsewhere the card shows the address.
   const onThisComputer = () =>
     ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
   let remoteTimer = 0,

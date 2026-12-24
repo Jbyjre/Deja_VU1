@@ -185,7 +185,8 @@ def _head_suggestions(required, state, blocked_now):
 
 
 def _box(analysis):
-    """Where a file prints on the bed: [min x, min y, max x, max y] in mm, from the extruded moves."""
+    """Where a file prints on the bed: [min x, min y, max x, max y] in mm, from
+    the extruded moves."""
     bounds = (analysis or {}).get("bounds")
     if not bounds:
         return None
@@ -216,7 +217,8 @@ from print_record import _SLICED_FROM    # one pattern for the note Files keeps 
 
 
 def _model_of(filename):
-    """The model a G-code file was sliced from in Deja Vu1, while that model is still in the library (else None)."""
+    """The model a G-code file was sliced from in Deja Vu1, while that model is
+    still in the library (else None)."""
     note = (file_library.origins().get(filename) or {}).get("note") or ""
     m = _SLICED_FROM.match(note)
     return m.group(1) if m and file_library.exists(m.group(1)) else None
@@ -312,7 +314,8 @@ def summary(filename, printer_state=None):
              if row.get("measured", {}).get("advice", {}).get("level") == "info"]
     bond = _bond_notes(rows, state)
     info += bond["notes"]
-    # Glue, the plate's own limit and a file sliced for another plate, from Snapmaker's plate tables (plate_advice.py).
+    # Glue, the plate's own limit and a file sliced for another plate, from
+    # Snapmaker's plate tables (plate_advice.py).
     plate = control_safety.get_plate(state.get("printer_id"))
     plate_info, plate_warn = plate_advice.gate_lines(
         plate, bond["materials"], analysis["meta"].get("bed_type")
@@ -412,7 +415,8 @@ def summary(filename, printer_state=None):
         # can_override means the other reasons can be passed with one tap.
         "hard": hard,
         "can_override": bool(blocking) and not hard,
-        # What each refusal's fix is, as a place to go: the screen turns each one into a button.
+        # What each refusal's fix is, as a place to go: the screen turns each
+        # one into a button.
         "fixes": fixes,
         "warnings": warnings,
         "info": info,
@@ -427,11 +431,14 @@ def summary(filename, printer_state=None):
         "layers": analysis["layers"],
         "preflight": pre,
         "filament": rows,
-        # Which head prints which colour, and whether it may change now (None: the printer does not report its head map).
+        # Which head prints which colour, and whether it may change now (None:
+        # the printer does not report its head map).
         "head_map": _head_panel(state),
-        # Which of the plate's materials bond, from Snapmaker's table: advice only, the source named (material_bond.py).
+        # Which of the plate's materials bond, from Snapmaker's table: advice
+        # only, the source named (material_bond.py).
         "bonding": bond["bonding"],
-        # The file's commands against what the printer lists (state: checked, cannot_tell, practice, none), advice only (firmware_commands.py).
+        # The file's commands against what the printer lists (state: checked,
+        # cannot_tell, practice, none), advice only (firmware_commands.py).
         "commands": firmware,
         "nozzles": nozzles,
         "spools": spools,

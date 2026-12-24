@@ -80,7 +80,8 @@ class Stock(LiveTwin):
             self.dirty = True
 
     def note_chamber(self, state):
-        """Keep the last minute and a half of chamber readings, to tell whether the chamber is warming up."""
+        """Keep the last minute and a half of chamber readings, to tell whether
+        the chamber is warming up."""
         t = (state.get("chamber") or {}).get("temp")
         if t is None:
             return
@@ -133,7 +134,8 @@ class Stock(LiveTwin):
                     or (self.stocky() and (self.tab_moving() or self.fading() or self.tapping()
                                            or self.rising() or self.gliding() or self.rolling())))
 
-    # slides between pages: deeper slides in from the right, back slides in from the left
+    # slides between pages: deeper slides in from the right, back slides in
+    # from the left
     def begin_slide(self, old, new):
         """A new page does not slide: its cards rise into place one after another (see rise)."""
         if not self.stocky():
@@ -155,7 +157,8 @@ class Stock(LiveTwin):
         fh = font(f).line
         warm, text, dim = self.c("warn"), self.c("text"), self.stock_dim()
         live = bool(s.get("connected"))
-        # the printer has not answered for a few seconds: dim, so old numbers do not look new
+        # the printer has not answered for a few seconds: dim, so old numbers
+        # do not look new
         if s.get("stale"):
             warm = text = dim
         hd = self.active_head() if live else None
@@ -337,7 +340,8 @@ class Stock(LiveTwin):
                     self.c("text"),
                     f,
                     maxw=inner)
-        # what goes under the line takes the room that is left above the round buttons: two lines of it, or one
+        # what goes under the line takes the room that is left above the round
+        # buttons: two lines of it, or one
         sy = y + 14 + lines * font(f).line + 8
         room = by - 6 - sy
         sub = max(1, min(2, int(room // (font("small").line + 2))))
@@ -411,7 +415,8 @@ class Stock(LiveTwin):
             col = self.c("warn") if paused else self.c("accent")
             cv.rrect(x + pad, by, fill, 8, 4, col)
             if not paused and self.motion() != "off" and fill > 12:
-                # slanted stripes run along the filled part while the print runs: flat, and always moving
+                # slanted stripes run along the filled part while the print
+                # runs: flat, and always moving
                 stripe, pitch = mix(col, (255, 255, 255), 0.22), 18
                 lo, hi = x + pad + 3, x + pad + fill - 3
                 shift = int(self.phase(1.0) * pitch)

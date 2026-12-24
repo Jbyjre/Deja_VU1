@@ -1,21 +1,15 @@
-#!/usr/bin/env node
-/* The Slicer's calibration prints (frontend/slicer-calibrate.js, backend/calibration.py), in a real browser.
- *
- *   node tools/calibration-check.js                   every check
- *   node tools/calibration-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
- *   node tools/calibration-check.js --probe           only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 on a spare port in a temporary data folder with the stand-in engine (tools/stand-in-engine.py) and demo data, and drives the card the way
- * a person would. The real engine and a real printer are never needed. tests/test_calibration_browser.py runs it.
- *
- *   card       the toolbar opens the card; the five tests are listed; the printer's command list decides the "printer lists it" line
- *   tower      Put the tower on the plate: one object, on the chosen head; a second model blocks the slice, in words
- *   slice      the stand-in engine slices it; the saved file carries the tuning command before its first layer; the slice report says so
- *   isolation  nothing the test wants is saved into the person's own settings, and the server's working profile goes back to theirs
- *   result     the readings from the printed tower give the number, and Keep it writes it into that head's filament numbers
- *   stop       Stop the test removes the chip and the overlay
- *   phone      at 390 px the card fits and nothing scrolls sideways
- */
+// /usr/bin/env node The Slicer's calibration prints in a real browser
+// (frontend/slicer-calibrate.js, backend/calibration.py), with a stand-in
+// engine (tools/stand-in-engine.py) and demo data.
+// tests/test_calibration_browser.py runs it.
+//
+//     node tools/calibration-check.js                   every check
+//     node tools/calibration-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
+//     node tools/calibration-check.js --probe           only says whether Playwright and a Chromium are available
+//
+// It puts a tower on the plate, slices it, looks for the tuning command before
+// the first layer, enters the readings, keeps the number, and checks that
+// nothing the test wanted was saved into your settings.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -217,7 +211,6 @@ async function main() {
       height: 800
     });
 
-    /* ---- card ---- */
     await openCard(page);
     const tests = await page.$$eval('[data-cal-test]', b => b.map(x => x.textContent.trim()));
 
@@ -265,7 +258,7 @@ async function main() {
     );
     if (shots) await page.screenshot({ path: path.join(shots, 'calibration-1366-light.png') });
 
-    /* ---- tower ---- */
+    // tower
     await pickTest(page, 'pressure_advance');
     await page.click('#sl-cal-put');
     await page.waitForFunction(() => !!SL.state.calibration, null, { timeout: 20000 });
@@ -308,7 +301,7 @@ async function main() {
       SL.state.model.remove([o.id]);
     });
 
-    /* ---- slice ---- */
+    // slice
     const before = await page.evaluate(() => ({
       overrides: JSON.stringify(SL.state.overrides),
       tune: JSON.stringify(SL.state.preset.tune),
@@ -352,7 +345,7 @@ async function main() {
       );
     }
 
-    /* ---- isolation ---- */
+    // isolation
     const after = await page.evaluate(() => ({
       overrides: JSON.stringify(SL.state.overrides),
       tune: JSON.stringify(SL.state.preset.tune),
@@ -374,7 +367,7 @@ async function main() {
       "the server's working profile went back to the person's settings after the slice"
     );
 
-    /* ---- result ---- */
+    // result
     await page.click('#sl-t-calibrate').catch(() => {});
     if (!(await page.$('#sl-cal'))) await page.click('#sl-t-calibrate');
     await page.waitForSelector('#sl-cal-res [data-cal-r="height"]', { timeout: 10000 });
@@ -394,7 +387,6 @@ async function main() {
     if (shots)
       await page.screenshot({ path: path.join(shots, 'calibration-result-1366-light.png') });
 
-    /* ---- stop ---- */
     await page.click('#sl-cal-stop');
     await page.waitForFunction(() => !SL.state.calibration);
     check(!(await page.$('#sl-cal-chip')), 'Stop the test removes the chip from the slice bar');
@@ -404,7 +396,6 @@ async function main() {
     );
     await context.close();
 
-    /* ---- phone ---- */
     const phone = await open(browser, server.base, { width: 390, height: 800 });
 
     await openCard(phone.page);

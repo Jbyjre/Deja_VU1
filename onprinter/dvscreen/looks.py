@@ -83,7 +83,8 @@ def blend(under, over, alpha):
 
 
 def _on(accent, dark, light):
-    """Text for the highlight: whichever of the look's own near-black and near-white reads better on it."""
+    """Text for the highlight: whichever of the look's own near-black and
+    near-white reads better on it."""
     return dark if contrast(accent, dark) >= contrast(accent, light) else light
 
 
@@ -419,7 +420,8 @@ BUILTIN["night"]["sound_style"] = "soft"
 BUILTIN["blueprint"]["sound_style"] = "retro"
 BUILTIN["workshop"]["sound_style"] = "bright"
 for _look in BUILTIN.values():
-    # One flat surface everywhere: cards are plain fills on a plain wall, with no shading, glow or frosted glass.
+    # One flat surface everywhere: cards are plain fills on a plain wall, with
+    # no shading, glow or frosted glass.
     _look["material"], _look["rim"] = "flat", None
     if _look.get("wall") in (None, "gradient", "glow", "waves", "twin"):
         _look["wall"], _look["wall_bottom"] = "gradient", _look["wall_top"]

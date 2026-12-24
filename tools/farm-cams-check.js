@@ -1,15 +1,10 @@
-#!/usr/bin/env node
-/* Browser check for the printers' pictures and the wall on Printer > All printers (frontend/farm-cams.js).
- *
- * Runs on demo data (simulated printers whose camera gives the server's own labelled drawing), so nothing here reaches a printer. It
- * checks that every card gets a picture of its own with the heads and spools under it, that pictures are asked for one at a time and
- * only while the part is on screen, that Cards, Wall and "Live pictures" are remembered, that a press on a picture opens that printer,
- * that a picture that stops coming is dimmed and says why instead of vanishing, and that nothing runs off a phone's screen.
- *
- *   node tools/farm-cams-check.js [--only desktop|"dark desktop"|phone] [--shots <folder>]
- *
- * Exit code 0 when every check passes; skipped (exit 0, says so) where Playwright or Chromium is missing.
- */
+// /usr/bin/env node The printers' pictures and the wall on Printer > All
+// printers in a real browser (frontend/farm-cams.js), on demo data. Pictures
+// are asked for one at a time and only on screen, the layout is remembered, a
+// press opens the printer, and a picture that stops coming is dimmed and says
+// why. Skipped (exit 0) without Playwright or Chromium.
+//
+//     node tools/farm-cams-check.js [--only desktop|"dark desktop"|phone] [--shots <folder>]
 'use strict';
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -133,7 +128,9 @@ async function main() {
       const open = async () => {
         await page.goto(base + '/?nointro#/printers', { waitUntil: 'load' });
         await sleep(1000);
-        await page.mouse.move(Math.round(width / 2), 450); // a pointer at the window's left edge would open the sidebar over the cards
+        // a pointer at the window's left edge would open the sidebar over the
+        // cards
+        await page.mouse.move(Math.round(width / 2), 450);
         if (!(await page.evaluate(() => document.getElementById('demo-toggle').checked)))
           await page.evaluate(() => document.querySelector('label[for=demo-toggle]').click());
         await page.waitForSelector('.fleet-card', { state: 'attached', timeout: 40000 });
@@ -145,7 +142,7 @@ async function main() {
 
       check(cards >= 3, `${label}: the printers list has its cards (${cards})`);
 
-      // ---- a picture for every card on screen, labelled for what it is ----
+      // a picture for every card on screen, labelled for what it is
       const shown = await waitFor(
         () =>
           page.evaluate(() => {
@@ -194,7 +191,7 @@ async function main() {
           path: path.join(shotsAt, `cams-cards-${label.replace(/ /g, '-')}.png`)
         });
 
-      // ---- asked one at a time and not in a flood ----
+      // asked one at a time and not in a flood
       const t0 = Date.now(),
         a0 = await page.evaluate(() => FarmCams.asked());
 
@@ -217,7 +214,7 @@ async function main() {
         `${label}: no two pictures are asked for at once (${overlap} closer than 250 ms)`
       );
 
-      // ---- a press on a picture opens that printer ----
+      // a press on a picture opens that printer
       const second = await page.evaluate(() => {
         const c = document.querySelectorAll('.fleet-card')[1];
         return c ? c.dataset.printer : '';
@@ -242,7 +239,7 @@ async function main() {
         `${label}: pressing a card's picture opens that printer (${after.printer} ${after.hash})`
       );
 
-      // ---- nothing is asked for while the part is not on screen ----
+      // nothing is asked for while the part is not on screen
       await sleep(1500);
       const h0 = await page.evaluate(() => FarmCams.asked());
 
@@ -254,7 +251,7 @@ async function main() {
         `${label}: no pictures are asked for while the printers list is not shown (${h1 - h0})`
       );
 
-      // ---- the layout and "Live pictures" are remembered ----
+      // the layout and "Live pictures" are remembered
       await open();
       await page.evaluate(() => document.querySelector('#fc-layout [data-layout="wall"]').click());
       await sleep(400);
@@ -341,7 +338,7 @@ async function main() {
 
       check(!!back, `${label}: turning Live pictures on again brings the pictures back`);
 
-      // ---- a picture that stops coming is dimmed and says why; it does not vanish and nothing is invented ----
+      // a picture that stops coming is dimmed and says why
       await page.route(/\/api\/camera\/snapshot\?printer=/, route =>
         route.fulfill({
           status: 409,
@@ -375,7 +372,8 @@ async function main() {
       check(kept, `${label}: the last picture stays under the words`);
       await page.unroute(/\/api\/camera\/snapshot\?printer=/);
 
-      // ---- the card names its picture for a screen reader and the page keeps in the window ----
+      // the card names its picture for a screen reader and the page keeps in
+      // the window
       const names = await page.evaluate(() =>
         [...document.querySelectorAll('.fc-cam')].every(e =>
           /^Open printer \S/.test(e.getAttribute('aria-label') || '')

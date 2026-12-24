@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-/*
- * Settings, Security in a real browser: the three choices, the readouts, where the app can be reached, the paired devices, the list of
- * what other devices did, the restart notice and what protects it. It seeds a paired device, commands from "another device" and three
- * kinds of refusal through the real server (a Host label stands in for another device, as in tests/test_device_lock.py), then drives the
- * card: switches the choice, accepts the confirmation, checks that the server really turns another device away, unpairs every device,
- * clears the list, and measures the words' contrast (against the room's own gradient) and sideways scrolling in light, dark and
- * phone width. Needs Node, Playwright for Node and a Chromium. Add --shots <folder> for pictures of the card.
- */
+// Settings, Security in a real browser. Seeds a paired device, commands from
+// "another device" and three kinds of refusal through the real server (a Host
+// label stands in for another device, as in tests/test_device_lock.py). Then
+// it switches who may use the app and checks that the server turns another
+// device away, unpairs every device and clears the list. Contrast and sideways
+// scrolling in light, dark and phone width. --shots <folder> writes pictures
+// of the card.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -40,7 +39,8 @@ const freePort = () =>
     });
   });
 
-// One request to the real server. `host` is the Host label: localhost is this computer, anything else another device.
+// One request to the real server. `host` is the Host label: localhost is this
+// computer, anything else another device.
 const call = (port, method, route, { host = 'localhost', body, headers = {} } = {}) =>
   new Promise((resolve, reject) => {
     const data = body === undefined ? null : JSON.stringify(body);
@@ -81,7 +81,8 @@ const call = (port, method, route, { host = 'localhost', body, headers = {} } = 
     req.end();
   });
 
-// Press something the way a person does: with it in the middle of the screen, not flush against an edge.
+// Press it in the middle of the screen, as a person would, and not flush
+// against an edge.
 const press = async (page, selector) => {
   await page
     .locator(selector)
@@ -260,9 +261,10 @@ async function main() {
           .locator('#security-card')
           .screenshot({ path: path.join(shotsAt, `security-${label.replace(/ /g, '-')}.png`) });
 
-      // Switching, with the server as the judge.
-      // A press with the real mouse must not move the screen under the pointer (it did: a focus handler centred the whole scroll area, so
-      // the release landed elsewhere and the click was lost). Measured with the row in the middle of the screen.
+      // Switching, checked against the server. A press with the real mouse
+      // must not move the screen under the pointer: a focus handler once
+      // centred the whole scroll area, the release landed elsewhere and the
+      // click was lost. Measured with the row in the middle of the screen.
       await page
         .locator('.sec-choice[data-mode="paired"]')
         .evaluate(el => el.scrollIntoView({ block: 'center' }));
@@ -383,8 +385,9 @@ async function main() {
         `${label}: Clear empties the list`
       );
 
-      // Forget all keys: another device cannot press it, a cancelled question changes nothing, the real press removes the
-      // paired device and lists what went, and the key is gone from the server's own answer too.
+      // Forget all keys: another device can't press it, and a cancelled
+      // question changes nothing. The real press removes the paired device,
+      // lists what went, and the key is gone from the server's answer.
       await seed(port);
       await page.evaluate(() => window.SecurityCard.load());
       await page.locator('#sec-forget').waitFor({ state: 'visible', timeout: 10000 });

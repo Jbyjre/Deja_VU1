@@ -62,7 +62,8 @@ def refuse_if_running(printer_id=None, what="starting a print"):
 
 
 def refuse_control(route, printer_id=None):
-    """The Printer screen's control routes call this first: while a calibration runs every control but Halt and the firmware restart is refused."""
+    """The Printer screen's control routes call this first: while a calibration
+    runs every control but Halt and the firmware restart is refused."""
     if running(printer_id) and route not in ALLOWED_WHILE_RUNNING:
         raise ValueError(busy_words(printer_id))
 
@@ -120,7 +121,8 @@ def _begin(kind, **fields):
 
 
 def start_pid(heater, target_c):
-    """Begin tuning one heater on the selected printer. Everything is checked first; a refusal says why and starts nothing."""
+    """Begin tuning one heater on the selected printer. Everything is checked
+    first; a refusal says why and starts nothing."""
     plan = printer_control.pid_plan(heater, target_c)
     job = _begin("pid",
                  heater=plan["heater"],
@@ -193,7 +195,8 @@ def _has_shaper_state(lines):
 
 
 def _pid_from_reading(heater):
-    """The values a heater holds waiting for SAVE_CONFIG, read back from the printer: a second source when the replies were missed."""
+    """The values a heater holds waiting for SAVE_CONFIG, read back from the
+    printer: a second source when the replies were missed."""
     try:
         reading = mock_moonraker.printer_reading("calibration")
     except Exception:  # a second source only
@@ -310,7 +313,8 @@ def _run_shaper(job, plan):
 
 
 def read_shaper():
-    """Ask the printer which input shaper it uses now and keep that as a record (a bare SET_INPUT_SHAPER changes nothing). Returns the record."""
+    """Ask the printer which input shaper it uses now and keep that as a record (a
+    bare SET_INPUT_SHAPER changes nothing). Returns the record."""
     printer_id = _printer_id()
     if running(printer_id):
         raise ValueError(busy_words(printer_id))

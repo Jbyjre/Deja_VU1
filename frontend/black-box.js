@@ -1,9 +1,8 @@
-/* black-box.js: what a print looked like just before it stopped.
- *
- * The Black box sheet on the Printer screen. While a real printer prints, Deja Vu1 keeps the last 45 seconds of camera
- * pictures and readings; when the print stops they are saved (backend/black_box.py). This plays one back: the picture,
- * which head was in use, its temperature, and a strip you drag through time. Everything stays on the computer.
- */
+// The Black box sheet on the Printer screen: what a print looked like before
+// it stopped. While a real printer prints, Deja Vu1 keeps the last 45 seconds
+// of camera pictures and readings, and saves them when the print stops
+// (backend/black_box.py). This plays them back with a strip to drag through
+// time.
 'use strict';
 window.BlackBox = (() => {
   const POLL_MS = 5000,
@@ -50,7 +49,7 @@ window.BlackBox = (() => {
     return api(`/api/blackbox/frame?id=${encodeURIComponent(open.id)}&n=${n}`);
   }
 
-  /* ---------- the strip: which head, how hot, when it stopped ---------- */
+  // the strip: which head, how hot, when it stopped
   function strip() {
     const [a, b] = span(),
       rows = open.readings,
@@ -143,7 +142,7 @@ window.BlackBox = (() => {
       </div></div></div></div>`;
   }
 
-  /* ---------- the list ---------- */
+  // the list
   function tally() {
     const rows = Object.entries(data.by_head || {});
     if (!rows.length) return '';
@@ -220,7 +219,8 @@ window.BlackBox = (() => {
     if (open) show();
   }
 
-  // Questions are numbered: an answer older than what is on the screen (a slow computer, or a change made meanwhile) is dropped.
+  // Questions are numbered: an answer older than what is on the screen (a slow
+  // computer, or a change made meanwhile) is dropped.
   let asked = 0,
     shown = 0;
 
@@ -291,7 +291,7 @@ window.BlackBox = (() => {
     if (!open.drawn)
       open.frames.forEach((_, n) => {
         new Image().src = picture(n);
-      }); // so dragging never waits for a picture
+      }); // so dragging doesn't wait for a picture
     draw();
     const sheet = $('pp-box');
     if (sheet) sheet.scrollIntoView({ block: 'nearest' });

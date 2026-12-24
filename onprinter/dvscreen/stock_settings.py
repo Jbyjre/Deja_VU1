@@ -89,14 +89,16 @@ def _flag(v):
 
 
 def preferences(status, rows=PREFERENCES + CALIBRATE_FIRST):
-    """{field: True | False | None} for the print preferences; None when the printer does not report one."""
+    """{field: True | False | None} for the print preferences; None when the
+    printer does not report one."""
     ptc = (status or {}).get("print_task_config")
     ptc = ptc if isinstance(ptc, dict) else {}
     return {field: _flag(ptc.get(field)) for field, _word, _label in rows}
 
 
 def preference_gcode(field, on):
-    """The command Snapmaker's screen sends for one switch, or ValueError for one it doesn't have."""
+    """The command Snapmaker's screen sends for one switch, or ValueError for one
+    it doesn't have."""
     for f, word, _label in PREFERENCES + CALIBRATE_FIRST:
         if f == field:
             return "SET_PRINT_PREFERENCES %s=%d" % (word, 1 if on else 0)
@@ -116,7 +118,8 @@ def tangle_gcode(level):
 
 
 def detection(status):
-    """{key: True | False | None} for camera detection, plus "sensitivity" (low, medium, high or None)."""
+    """{key: True | False | None} for camera detection, plus "sensitivity" (low,
+    medium, high or None)."""
     dd = (status or {}).get("defect_detection")
     dd = dd if isinstance(dd, dict) else {}
     out = {"main_enable": _flag(dd.get("main_enable"))}
@@ -137,7 +140,8 @@ def detection_gcode(key, on):
 
 
 def detection_sensitivity_gcode(level):
-    """SENSITIVITY sets the bed check and the spaghetti check together, as Snapmaker's screen does."""
+    """SENSITIVITY sets the bed check and the spaghetti check together, as
+    Snapmaker's screen does."""
     if level not in SENSITIVITIES:
         raise ValueError("Pick low, medium or high")
     return "DEFECT_DETECTION_CONFIG SENSITIVITY=%s" % level
@@ -182,7 +186,8 @@ def root_switch(path=None):
 
 
 def ssh_listening(paths=PROC_TCP, port=22):
-    """True when something on the printer listens on the SSH port (read from the kernel's table; nothing is sent)."""
+    """True when something on the printer listens on the SSH port (read from the
+    kernel's table; nothing is sent)."""
     want = ":%04X" % port
     seen = False
     for path in paths:

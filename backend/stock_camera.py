@@ -163,7 +163,8 @@ class Monitor:
             self._close()
 
     def _get(self, host, port, tls, path, what, keep=False):
-        """One GET. keep=True reuses one open connection per address (pictures one after another)."""
+        """One GET. keep=True reuses one open connection per address (pictures one
+        after another)."""
         key = (host, port, tls)
         headers = {'Cache-Control': 'no-cache', 'Accept': 'image/jpeg, application/json'}
         if self.printer.api_key:
@@ -195,7 +196,8 @@ class Monitor:
         raise ValueError(f"Can't reach {what}")
 
     def _listed_webcam(self):
-        """The first enabled camera Moonraker lists with a picture address on this printer, or None."""
+        """The first enabled camera Moonraker lists with a picture address on this
+        printer, or None."""
         if self.listed_at and time.monotonic() - self.listed_at < LIST_SECONDS:
             return self.webcam_url
         self.listed_at = time.monotonic()
@@ -264,7 +266,8 @@ class Monitor:
         self.started = time.monotonic()
 
     def _reply_words(self):
-        """What the start reply said, once it has come: (picture address or None, problem or None)."""
+        """What the start reply said, once it has come: (picture address or None,
+        problem or None)."""
         slot = self.start_reply
         if not isinstance(slot, dict) or not slot['event'].is_set():
             return None, None
@@ -278,7 +281,8 @@ class Monitor:
         return (url if isinstance(url, str) and url else None), None
 
     def _targets(self):
-        """Where the monitor picture may be: the address the printer named, then Moonraker's port, then port 80."""
+        """Where the monitor picture may be: the address the printer named, then
+        Moonraker's port, then port 80."""
         ep = self.printer.endpoint
         found = []
         offered, _ = self._reply_words()
@@ -295,11 +299,13 @@ class Monitor:
                 found.append((ep.host, port, parsed.scheme == 'https',
                               (parsed.path or '/') + ('?' + parsed.query if parsed.query else '')))
         path = '/server/files/camera/monitor.jpg'
-        # Moonraker's own port first (the printer link already reaches it), then the web server on 80.
+        # Moonraker's own port first (the printer link already reaches it),
+        # then the web server on 80.
         for port, tls in ((ep.port, ep.tls), (80, False)):
             if (ep.host, port, tls, path) not in found:
                 found.append((ep.host, port, tls, path))
-        # The address the printer named comes first; otherwise whichever worked last time.
+        # The address the printer named comes first; otherwise whichever worked
+        # last time.
         named = bool(found) and offered is not None and len(found) > 2
         if self.target in found and not named:
             found.remove(self.target)

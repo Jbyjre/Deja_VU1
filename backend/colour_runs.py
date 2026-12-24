@@ -21,7 +21,8 @@ def _name(tool):
 
 
 def swap_fields(note):
-    """{"swap": what to swap} from the comment above a hand-swap pause, or {} for any other pause. Kept as plain text."""
+    """{"swap": what to swap} from the comment above a hand-swap pause, or {} for
+    any other pause. Kept as plain text."""
     if not note or not str(note).startswith(SWAP_NOTE):
         return {}
     text = str(note).split("mm:", 1)[1] if "mm:" in str(note) else ""

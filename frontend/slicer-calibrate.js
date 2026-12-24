@@ -1,8 +1,12 @@
-/* The Slicer, part 3e: calibration prints. A card from the toolbar: pick a test (temperature, flow, pressure advance, retraction, ringing), see the
- * numbers it will use and the one printer command it adds, put its tower on the plate, slice and print as usual, then enter what the printed tower
- * shows and keep the result in the head's filament numbers. The tuning command is added to the sliced file by the slice job itself (calibration.py),
- * and the settings the test wants (a speed, no infill, the top temperature) apply to this slice only: they are never saved into the person's own
- * settings. A slice made while a test is active must contain only its tower, so a plate that holds anything else is refused with the reason. */
+// The Slicer's calibration prints, a card from the toolbar: pick a test
+// (temperature, flow, pressure advance, retraction, ringing), see its numbers
+// and the one printer command it adds, slice and print its tower, then enter
+// what the tower shows and keep the result in the head's filament numbers.
+//
+// The slice job adds the tuning command to the file (calibration.py). The
+// settings a test wants (a speed, no infill, the top temperature) apply to
+// this slice and aren't saved into yours. While a test is active, a plate with
+// anything besides its tower is refused.
 'use strict';
 (() => {
   const { state, ic, q, qa, on, esc, say, fmt } = SL;
@@ -43,20 +47,24 @@
     token: 0
   };
 
-  state.calibration = null; // set while a test's tower is on the plate: { test, params, head, plan, file, known }
+  // set while a test's tower is on the plate: { test, params, head, plan,
+  // file, known }
+  state.calibration = null;
 
   const W = () => SL.settings && SL.settings.w;
   const P = () => state.model;
   const spec = () => (cal.tests || []).find(t => t.id === cal.test);
   const head = () => state.heads[cal.head] || state.heads[0] || { i: 0, nozzle: 0.4 };
 
-  /* ---- what the active test asks of the slice (read by slicer-settings.js and slicer-preview.js) ------------------------------------------ */
+  // what the active test asks of the slice (read by slicer-settings.js and
+  // slicer-preview.js)
   const process = () => (state.calibration ? state.calibration.plan.slice.process : {});
   const filament = i =>
     state.calibration && state.calibration.head === i ? state.calibration.plan.slice.filament : {};
   const machine = () => (state.calibration ? state.calibration.plan.slice.machine : {});
 
-  /* A plate that holds the tower and nothing else, the tower on the head the test was made for. Throws in words. */
+  // A plate with the tower and nothing else, on the head the test was made
+  // for. Throws a sentence.
   function forSlice() {
     const c = state.calibration;
     if (!c) return null;
@@ -96,7 +104,7 @@
     on(q('#sl-cal-chip', box), 'click', () => stop());
   }
 
-  /* ---- values ----------------------------------------------------------------------------------------------------------------------------- */
+  // values
   function ownNumber(key) {
     const f = SL.filament && SL.filament.current ? SL.filament.current(cal.head) : {};
     const n = parseFloat(f[key]);
@@ -165,7 +173,7 @@
     paintPlan();
   }
 
-  /* ---- the card --------------------------------------------------------------------------------------------------------------------------- */
+  // the card
   function open() {
     close();
     if (SL.order) SL.order.close();
@@ -275,7 +283,8 @@
     paintPlan();
   }
 
-  /* The public demo is a recording with no engine and no printer: the tests are described from the recorded list, and nothing is planned or sliced. */
+  // The public demo has no engine and no printer, so the tests are described
+  // from the recorded list and nothing is sliced.
   function paintDemo(card, t) {
     card.innerHTML = `
       <div class="sl-ch"><b>Calibration prints</b><button type="button" class="sl-ix" id="sl-cal-x" aria-label="Close">${ic('x')}</button></div>
@@ -370,7 +379,7 @@
     void t;
   }
 
-  /* ---- doing it --------------------------------------------------------------------------------------------------------------------------- */
+  // doing it
   async function put() {
     const p = cal.plan;
     if (!p) return;

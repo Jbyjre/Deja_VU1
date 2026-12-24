@@ -1,22 +1,12 @@
-#!/usr/bin/env node
-/* The error code window (frontend/errorhelp.js), in a real browser.
- *
- *   node tools/errorhelp-check.js            every check
- *   node tools/errorhelp-check.js --probe    only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder, turns on demo data and drives Big Bertha, the second practice printer, which is paused on one of
- * Snapmaker's codes (0002-0523-0000-0038). The wiki and YouTube are never asked: the guide is answered by this script (including a block that tries to
- * run script, which must show as plain text), and requests to YouTube are counted. Prints one line per check; exits 0 only when all passed.
- * tests/test_error_help_browser.py runs it.
- *
- *   strip      the print tile names the problem and carries a button; pressing it opens the window and not the tile's own sheet
- *   window     the code is shown as four groups, the details are Snapmaker's words as the server holds them, and the source is named
- *   guide      a guide's blocks appear, a picture from another host is dropped, and text that looks like markup stays text
- *   video      nothing from YouTube loads until the button is pressed; then one player opens with the start time and a referrer policy
- *   lookup     the search finds codes by words and by number and opens one
- *   care       the Maintenance tab has the lookup card and the logbook entry for the incident with its button
- *   phone      at 390 px the window has no sideways scroll
- */
+// /usr/bin/env node The error code window in a real browser
+// (frontend/errorhelp.js), on demo data: Big Bertha, the second practice
+// printer, is paused on 0002-0523-0000-0038. This script answers for the wiki,
+// with one block that tries to run a script and has to show as text, and
+// counts requests to YouTube, which may only come after the button.
+// tests/test_error_help_browser.py runs it.
+//
+//     node tools/errorhelp-check.js            every check
+//     node tools/errorhelp-check.js --probe    only says whether Playwright and a Chromium are available
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -224,7 +214,6 @@ async function main() {
       height: 800
     });
 
-    // strip
     const strip = await page.evaluate(() => {
       const b = document.querySelector('#tile-job-body .eh-strip');
       return b ? b.innerText.replace(/\s+/g, ' ') : '';
@@ -286,7 +275,6 @@ async function main() {
         ' video button(s) and has asked YouTube for nothing'
     );
 
-    // guide
     await page.locator('[data-guide]').first().click();
     await page.waitForSelector('.eh-article', { timeout: 8000 });
     const article = await page.evaluate(() => ({

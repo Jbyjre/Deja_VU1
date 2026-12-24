@@ -1,6 +1,7 @@
-/* Checks for frontend/slicer-cut.js, run in Node (tests/test_slicer_cut.py runs this file and fails when any line fails).
- * Every cut piece must be a closed solid (each edge shared by exactly two triangles, one each way) and the two pieces' volumes must add up to the
- * model's, however the plane goes through it. */
+// frontend/slicer-cut.js in Node (tests/test_slicer_model.py runs it). Every
+// cut piece must be a closed solid (each edge shared by exactly two triangles,
+// one each way), and the two volumes must add up to the model's, however the
+// plane goes through.
 'use strict';
 const assert = require('assert');
 const path = require('path');
@@ -23,7 +24,7 @@ function check(name, fn) {
 const near = (a, b, tol, what) =>
   assert.ok(Math.abs(a - b) <= tol, `${what || 'value'}: ${a} is not within ${tol} of ${b}`);
 
-/* ---- shapes, as flat triangles (counter-clockwise from outside) ---- */
+// shapes, as flat triangles (counter-clockwise from outside)
 function builder() {
   const pos = [];
   const tri = (a, b, c) => pos.push(...a, ...b, ...c);
@@ -48,7 +49,8 @@ function box(x0, y0, z0, x1, y1, z1, inward = false) {
   return b.pos;
 }
 
-/* an L-shaped block 20 wide, 20 deep, 30 high: three 10 mm squares, so it has a corner that bends inward */
+// an L-shaped block 20 wide, 20 deep, 30 high: three 10 mm squares, so it has
+// a corner that bends inward
 function lBlock() {
   const b = builder(),
     h = 30;
@@ -111,7 +113,8 @@ function sphere(r, seg, rings, at = [0, 0, 0]) {
   return b.pos;
 }
 
-/* a donut: tube radius r round a ring of radius R (a cut through its hole leaves a flat ring, an upright one two discs) */
+// A donut: tube radius r round a ring of radius R. A flat cut leaves a ring,
+// an upright one two discs.
 function torus(R, r, seg, tube) {
   const b = builder(),
     pt = (i, j) => {
@@ -130,7 +133,8 @@ function torus(R, r, seg, tube) {
   return b.pos;
 }
 
-/* a star-shaped block with many corners that bend inward, 12 high: a fan from the middle makes its top and bottom */
+// a star-shaped block with many corners that bend inward, 12 high: a fan from
+// the middle makes its top and bottom
 function starBlock(points, outer, inner, h) {
   const b = builder(),
     ring = [];
@@ -180,7 +184,8 @@ function manyCuts(name, positions, count, seed0) {
 const f32 = a => Float32Array.from(a);
 const flat = z => ({ n: [0, 0, 1], d: z });
 
-/* every directed edge must be matched by exactly one edge the other way: a closed solid with no gaps and no T-junctions */
+// every directed edge must be matched by exactly one edge the other way: a
+// closed solid with no gaps and no T-junctions
 function closed(positions) {
   const k = (p, i) => [0, 1, 2].map(c => Math.round(p[i + c] * 1e4)).join(',');
   const edges = new Map();
@@ -227,7 +232,7 @@ function sound(name, positions, plane, expected) {
   });
 }
 
-/* ---- the checks ---- */
+// the checks
 sound(
   'a flat cut through a box makes two closed solids with the right volumes',
   box(0, 0, 0, 10, 20, 30),
@@ -388,7 +393,8 @@ check(
   () => {
     const pos = box(0, 0, 0, 10, 10, 10),
       col = [];
-    for (let i = 0; i < pos.length; i += 3) col.push(pos[i + 2] / 10, 0, 1 - pos[i + 2] / 10); // red grows with height
+    // red grows with height
+    for (let i = 0; i < pos.length; i += 3) col.push(pos[i + 2] / 10, 0, 1 - pos[i + 2] / 10);
     const { r } = both(pos, flat(5), col);
 
     assert.strictEqual(r.upperColours.length, r.upper.length);
@@ -455,8 +461,7 @@ check('the STL bytes are a valid binary STL and the fingerprint follows the byte
   assert.match(a, /^[0-9a-f]{16}$/);
 });
 
-/* ---- pins and sockets (13 December 2026) ---- */
-// a 32-sided circle's area, which is what the pin's foot and the socket's mouth are
+// a 32-sided circle's area: the pin's foot and the socket's mouth
 const ngon = r => 0.5 * 32 * r * r * Math.sin((2 * Math.PI) / 32);
 
 function pinned(name, positions, plane, joints, expect) {

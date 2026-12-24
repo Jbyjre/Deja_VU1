@@ -1,10 +1,11 @@
-/* The Slicer, part 3b: the list of keys (press ? in the Slicer) and the camera options.
- *
- * The keys follow Snapmaker Orca's own shortcut list, so what a person knows from there works here: the mouse turns, pans and zooms the view
- * the same way, Ctrl 0 to 6 pick the views, 1 to 4 choose a head, A arranges, Q orients, and so on. slicer-prepare.js `onKey` and the scene act
- * on them; this file only says what they are, and keeps the four camera options (zoom to the pointer, swap the buttons, reverse the wheel,
- * orbit speed) that Orca's preferences have. A key Orca has and the Slicer does not (Boolean, seam and fuzzy-skin painting, Text) is listed as
- * not built yet, and pressing it says so. */
+// The Slicer's list of keys (press ? there) and the camera options.
+//
+// The keys follow Snapmaker Orca's shortcut list: the mouse turns, pans and
+// zooms the same way, Ctrl 0 to 6 pick the views, 1 to 4 choose a head, A
+// arranges, Q orients. slicer-prepare.js `onKey` and the scene act on them.
+// The camera options are Orca's four: zoom to the pointer, swap the buttons,
+// reverse the wheel, orbit speed. A key Orca has and the Slicer doesn't
+// (Boolean, seam and fuzzy-skin painting, Text) is listed as not built yet.
 'use strict';
 (() => {
   const { state, ic, q, on, esc, say } = SL;
@@ -150,7 +151,7 @@
     q('#sl-keys-x').focus();
   }
 
-  /* ---- the four camera options (the ones Snapmaker Orca's preferences have) ---------------------------------------------------------------- */
+  // the four camera options (the ones Snapmaker Orca's preferences have)
   const DEFAULTS = { zoomToMouse: true, swap: false, reverse: false, orbit: 1 };
   const prefs = { ...DEFAULTS };
 

@@ -47,7 +47,8 @@ def tune_for(event, look=None):
 
 
 def clean_tune(notes):
-    """A look's tune, kept only if every note is a sensible (Hz, ms) pair. Long tunes are cut to 3 s."""
+    """A look's tune, kept only if every note is a sensible (Hz, ms) pair. Long
+    tunes are cut to 3 s."""
     if not isinstance(notes, list) or not notes:
         return None
     out, total = [], 0
@@ -68,7 +69,8 @@ def clean_tune(notes):
 
 
 def samples(notes, style="soft", volume=0.6):
-    """16-bit mono samples for a tune. Each style is its own wave shape, with a short fade so nothing clicks."""
+    """16-bit mono samples for a tune. Each style is its own wave shape, with a
+    short fade so nothing clicks."""
     volume = max(0.0, min(1.0, float(volume)))
     out = bytearray()
     for hz, ms in notes:
@@ -83,18 +85,21 @@ def samples(notes, style="soft", volume=0.6):
                 if style == "retro":
                     v = 0.55 if ph < 0.5 else -0.55
                 elif style == "chime":
-                    # a small bell: the note, an off-key partial a bell has, and a long fade
+                    # a small bell: the note, an off-key partial a bell has,
+                    # and a long fade
                     v = (
                         math.sin(2 * math.pi * ph) * 0.6
                         + math.sin(2 * math.pi * ((t * hz * 2.76) % 1.0)) * 0.25
                         + math.sin(2 * math.pi * ((t * hz * 5.4) % 1.0)) * 0.08
                     ) * math.exp(-2.2 * i / max(n, 1))
                 elif style == "wood":
-                    # a struck wooden bar: the note and its fourth harmonic, both gone quickly
+                    # a struck wooden bar: the note and its fourth harmonic,
+                    # both gone quickly
                     v = (math.sin(2 * math.pi * ph) * 0.8 + math.sin(8 * math.pi * ph) * 0.2 *
                          math.exp(-30.0 * t)) * math.exp(-9.0 * t)
                 elif style == "toy":
-                    # a music box: a plucked comb tooth, its octave above, a quick fade and a little shimmer
+                    # a music box: a plucked comb tooth, its octave above, a
+                    # quick fade and a little shimmer
                     v = (math.sin(2 * math.pi * ph) * 0.65
                          + math.sin(4 * math.pi * ph) * 0.22 * math.exp(-12.0 * t)) * math.exp(
                              -5.0 * t) * (1.0 + 0.06 * math.sin(2 * math.pi * 7.0 * t))
@@ -124,7 +129,8 @@ PLAYERS = (["aplay", "-q"], ["ffplay", "-nodisp", "-autoexit", "-loglevel", "qui
 
 
 def player():
-    """The first program on this printer that can play a WAV file, or None. Which ones a firmware ships can differ."""
+    """The first program on this printer that can play a WAV file, or None. Which
+    ones a firmware ships can differ."""
     for cmd in PLAYERS:
         if shutil.which(cmd[0]):
             return cmd
@@ -181,7 +187,8 @@ class Sounds:
         return path
 
     def play(self, event, look=None, night=False):
-        """Play an event's tune if a speaker and the settings allow it. Returns the WAV path played, or None."""
+        """Play an event's tune if a speaker and the settings allow it. Returns
+        the WAV path played, or None."""
         if event not in EVENTS or not self.allowed(event, night):
             return None
         try:

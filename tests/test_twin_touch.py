@@ -440,7 +440,8 @@ class TwinTouchCards(unittest.TestCase):
             r'class="t3-tag[^`]*role="button" \$\{off\(l\) \? \'tabindex="-1" aria-hidden="true"\' : \'tabindex="0"\'\}'
         )
         self.assertIn("e.key !== 'Enter' && e.key !== ' '", src)
-        # a focusable tag may not sit inside a part of the page that is hidden from screen readers
+        # a focusable tag may not sit inside a part of the page that is hidden
+        # from screen readers
         self.assertNotIn('class="twin3d-tags" aria-hidden', src)
 
     def test_the_card_has_no_inline_handler_and_every_text_it_draws_is_escaped(self):

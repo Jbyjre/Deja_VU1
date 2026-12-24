@@ -1,15 +1,11 @@
 #!/usr/bin/env node
-/*
- * The connection orb in a real browser, against a stand-in printer that speaks Moonraker (tests/fake_moonraker_serve.py).
- *
- * It adds the stand-in as a printer and checks that the orb shows a measured delay and not a made-up one; that pressing it opens the
- * details with the printer's address, Halt and no Try again while the link is up; that it can be dragged, moved with the arrow keys, kept
- * inside the window, remembered after a reload and put back; that it reads Reconnecting with the reason in words and a Try again now
- * button when the printer goes away; that a practice printer and demo data show no delay at all; that it stays clear of the phone's
- * bottom dock; and that its words are readable in light and dark. Halt is pressed last. Needs Node, Playwright for Node and a Chromium.
- *
- *   node tools/linkorb-check.js [--shots <folder>]
- */
+// The connection orb in a real browser, against a stand-in printer
+// (tests/fake_moonraker_serve.py): the measured delay, the details, dragging
+// and the arrow keys, the place after a reload, Reconnecting with the reason
+// when the printer goes away, and no delay for a practice printer. Clear of
+// the phone's dock, readable in light and dark. Halt is pressed last.
+//
+//     node tools/linkorb-check.js [--shots <folder>]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -259,7 +255,7 @@ async function main() {
   const base = `http://localhost:${app.port}`;
 
   try {
-    // ---- a real (stand-in) printer ----
+    // a real (stand-in) printer
     const added = await call(app.port, 'POST', '/api/fleet/registry', {
       name: 'Kitchen U1',
       moonraker_url: printer.url
@@ -273,7 +269,8 @@ async function main() {
     check(!!up, 'the server measured a delay to the printer');
     const served = up ? up.latency.ms : null;
 
-    // The rules that turn a printer's state into a word, asked directly (the page's own function, no printer needed).
+    // The rules that turn a printer's state into a word, asked directly (the
+    // page's own function, no printer needed).
     {
       const { page, context } = await newPage(browser, base, { width: 1366, seen: errors });
       await page.goto(base + '/?nointro#/overview', { waitUntil: 'load' });
@@ -340,7 +337,9 @@ async function main() {
     ]) {
       const { page, context } = await newPage(browser, base, { width, theme, phone, seen: errors });
       await page.goto(base + '/?nointro#/printer', { waitUntil: 'load' });
-      await page.mouse.move(Math.round(width / 2), 450); // a pointer at the window's left edge opens the sidebar over what is being pressed
+      // a pointer at the window's left edge opens the sidebar over what is
+      // being pressed
+      await page.mouse.move(Math.round(width / 2), 450);
       const live = await waitFor(async () => {
         const i = await orbInfo(page);
         return i && !i.hidden && i.link === 'live' && /^\d+ ms$/.test(i.ms) ? i : null;
@@ -411,7 +410,8 @@ async function main() {
         `${label}: Halt is in the details`
       );
 
-      // The card redraws with each reading; on a busy computer the button can be mid-redraw (no colours yet): ask again.
+      // The card redraws with each reading; on a busy computer the button can
+      // be mid-redraw (no colours yet): ask again.
       let halt = ['', ''];
 
       for (let i = 0; i < 20 && !halt[0]; i++) {
@@ -550,7 +550,7 @@ async function main() {
       await context.close();
     }
 
-    // ---- practice printers and demo data show no delay ----
+    // practice printers and demo data show no delay
     {
       const { page, context } = await newPage(browser, `http://localhost:${bare.port}`, {
         width: 1366,
@@ -586,7 +586,7 @@ async function main() {
       await context.close();
     }
 
-    // ---- Halt, from the details (the stand-in printer is stopped) ----
+    // Halt, from the details (the stand-in printer is stopped)
     {
       const { page, context } = await newPage(browser, base, { width: 1366, seen: errors });
       await page.goto(base + '/?nointro#/overview', { waitUntil: 'load' });
@@ -610,7 +610,7 @@ async function main() {
       await context.close();
     }
 
-    // ---- the printer goes away ----
+    // the printer goes away
     const { page, context } = await newPage(browser, base, { width: 1366, seen: errors });
 
     await page.goto(base + '/?nointro#/printer', { waitUntil: 'load' });

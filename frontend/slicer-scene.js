@@ -1,15 +1,17 @@
-/* The Slicer's 3D scene: the plate with several objects on it, each with its own position, turn and size.
- *
- * It extends the shared viewer (viewer3d.js), which already draws the U1's plate, the room, the camera and the toolpath view, and adds
- * what a slicer needs on top:
- *   - items: every object has its own graphics buffers and a matrix, so moving one never rebuilds a mesh;
- *   - picking: the scene is drawn again in flat colours (one per object, one per handle) into a hidden picture and one pixel is read,
- *     so what is under the pointer is exact and costs the same for ten objects as for one;
- *   - drag to move on the plate, a ring to turn, a corner to scale, an arrow to move along one axis;
- *   - hover and selection (a clean outline, not a box), a red tint and a red footprint for anything outside the printable area,
- *     the overhang view, and the prime tower as a see-through block;
- *   - camera views (top, front, sides, the corner view) that glide.
- * It knows nothing about files or settings: the plate model (slicer-model.js) tells it what to draw and listens for gestures. */
+// The Slicer's 3D scene, on top of the shared viewer (viewer3d.js), which
+// draws the U1's plate, the room, the camera and the toolpath. slicer-model.js
+// tells it what to draw and listens for gestures. It adds:
+//
+// - items: every object has its own graphics buffers and a matrix, so moving
+//   one doesn't rebuild a mesh;
+// - picking: the scene is drawn again into a hidden picture, one flat colour
+//   per object and handle, and one pixel is read, which costs the same for ten
+//   objects as for one;
+// - drag to move, a ring to turn, a corner to scale, an arrow to move along
+//   one axis;
+// - an outline for hover and selection, red for anything outside the printable
+//   area, the overhang view, and the prime tower as a see-through block;
+// - camera views (top, front, sides, the corner view) that glide.
 'use strict';
 window.SliceScene = (() => {
   const TAU = Math.PI * 2;
@@ -30,10 +32,11 @@ window.SliceScene = (() => {
     }
   };
 
-  /* ---- matrices (column-major, as the graphics card wants them) ---------------------------------------------------------------- */
+  // matrices (column-major, as the graphics card wants them)
   const mat = {
     identity: () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-    /* an object's transform is 12 numbers, the way plate_project.py keeps it: three rows of the turn and scale, then the move */
+    // an object's transform is 12 numbers, the way plate_project.py keeps it:
+    // three rows of the turn and scale, then the move
     fromTransform(t) {
       return [t[0], t[1], t[2], 0, t[3], t[4], t[5], 0, t[6], t[7], t[8], 0, t[9], t[10], t[11], 1];
     },
@@ -63,7 +66,8 @@ window.SliceScene = (() => {
 
       return o;
     },
-    /* the matrix that turns normals: the inverse of the 3x3 part, turned over (so a mirrored or stretched object is still lit right) */
+    // the matrix that turns normals: the inverse of the 3x3 part, turned over
+    // (so a mirrored or stretched object is still lit right)
     normal(m) {
       const a = m[0],
         b = m[1],
@@ -124,7 +128,7 @@ window.SliceScene = (() => {
     }
   };
 
-  /* ---- the camera's own maths ---------------------------------------------------------------------------------------------------- */
+  // the camera's own maths
   function lookAt(eye, target, up) {
     const z = v3.norm(v3.sub(eye, target)),
       x = v3.norm(v3.cross(up, z)),
@@ -150,7 +154,8 @@ window.SliceScene = (() => {
     ];
   }
 
-  /* a lens with no perspective: parallel lines stay parallel, so a top view is a true plan */
+  // a lens with no perspective: parallel lines stay parallel, so a top view is
+  // a true plan
   function orthographic(halfW, halfH, near, far) {
     return [
       1 / halfW,
@@ -172,7 +177,8 @@ window.SliceScene = (() => {
     ];
   }
 
-  /* The camera sits on a ball round its target: yaw turns it round the vertical, pitch lifts it, dist is its distance. */
+  // The camera sits on a ball round its target: yaw turns it round the
+  // vertical, pitch lifts it, dist is its distance.
   const eyeOf = (target, dist, yaw, pitch) => [
     target[0] + dist * Math.cos(pitch) * Math.cos(yaw),
     target[1] + dist * Math.cos(pitch) * Math.sin(yaw),
@@ -191,12 +197,13 @@ window.SliceScene = (() => {
     return { f, right, up };
   }
 
-  const MAX_PITCH = 1.5533; // 89 degrees: straight above or below, without the up direction flipping
+  // 89 degrees: straight above or below, without the up direction flipping
+  const MAX_PITCH = 1.5533;
   const ORBIT_PER_PIXEL = (0.8 * Math.PI) / 180; // a turn per pixel of drag
   const ZOOM_STEP = 0.1; // one wheel notch changes the distance by a tenth
   const CAMERA_DEFAULTS = { zoomToMouse: true, swap: false, reverse: false, orbit: 1 };
 
-  /* ---- shapes for the handles --------------------------------------------------------------------------------------------------- */
+  // shapes for the handles
   function shape() {
     const pos = [],
       nrm = [];
@@ -309,8 +316,9 @@ window.SliceScene = (() => {
     varying vec3 vn; varying vec3 vw; varying vec3 vk;
     void main(){ vec3 nn = normalize(nmat * n); vec3 w = (model * vec4(p, 1.0)).xyz + nn * grow; vn = nn; vw = w; vk = k; gl_Position = vp * vec4(w, 1.0); }`;
 
-  /* Lit like the rest of the app's 3D: sky and bounce light, a key light with a soft glint and a cool rim. `lit` 0 is a flat colour (the
-     handles, the picking pass); `over` paints faces that hang over (steeper than 45 degrees) red, the overhang view. */
+  // Lit like the rest of the app's 3D: sky and bounce light, a key light and a
+  // cool rim. `lit` 0 is a flat colour (the handles, the picking pass); `over`
+  // paints faces steeper than 45 degrees red for the overhang view.
   const FS = `precision mediump float; varying vec3 vn; varying vec3 vw; varying vec3 vk;
     uniform vec3 base; uniform float colored; uniform vec3 tint; uniform float tintAmt; uniform float alpha; uniform vec3 eye; uniform vec3 l; uniform float lit; uniform float over;
     void main(){
@@ -327,10 +335,12 @@ window.SliceScene = (() => {
       float rim = pow(1.0 - max(dot(nn, v), 0.0), 3.0) * 0.2;
       gl_FragColor = vec4(col * (amb * 0.85 + diff * 0.8) + vec3(spec) + rim * vec3(0.55, 0.68, 0.9), alpha); }`;
 
-  /* The toolpath: one ribbon per move, drawn with instancing, coloured on the graphics card. Each move is an instance of a four-corner strip that
-     runs from its start to its end and is as wide as the line the slicer wrote. Hiding a layer, a line type or the moves after the slider is
-     one test in the vertex shader, so a print of a million moves still turns smoothly. c.z holds the move's object (0 outside every object):
-     mode 6 colours by object, `focus` fades every other object, and `under` fades everything above the first layer (the underside view). */
+  // The toolpath: one instanced ribbon per move, from its start to its end and
+  // as wide as the slicer's line. Hiding a layer, a line type or the moves
+  // after the slider is one test in the vertex shader, so a million moves
+  // still turn smoothly. c.z holds the move's object (0 outside every object):
+  // mode 6 colours by object, `focus` fades every other object, and `under`
+  // fades everything above the first layer.
   const PATH_VS = `attribute vec2 q; attribute vec3 p0; attribute vec3 p1; attribute vec4 a; attribute vec4 c;
     uniform mat4 vp; uniform float mode; uniform vec3 fcol[16]; uniform vec3 tcol[4]; uniform float fshow[16]; uniform vec2 rng; uniform float minL; uniform float maxL; uniform float limit; uniform float showTravel;
     uniform vec3 ocol[8]; uniform float focus; uniform float under; uniform vec3 fade;
@@ -383,7 +393,8 @@ window.SliceScene = (() => {
     [0.6, 0.6, 0.6]
   ];
 
-  // eight colours for "colour by object", far apart in hue; the ninth object takes the first again
+  // eight colours for "colour by object", far apart in hue; the ninth object
+  // takes the first again
   const OBJECT_COLOURS = [
     [0.95, 0.55, 0.2],
     [0.25, 0.6, 0.95],
@@ -415,7 +426,8 @@ window.SliceScene = (() => {
 
   class SliceScene extends DV3D.Viewer {
     bindInput() {
-      /* the scene has its own (bindScene), which tells an object from the empty plate */
+      // the scene has its own (bindScene), which tells an object from the
+      // empty plate
     }
 
     constructor(canvas) {
@@ -461,20 +473,26 @@ window.SliceScene = (() => {
       this.gesture = null;
       this.anim = null;
       this.cursorFor = '';
-      this.pickMode = false; // a click on a surface is reported (Lay on face, Measure) instead of starting a drag
+      // a click on a surface is reported (Lay on face, Measure) instead of
+      // starting a drag
+      this.pickMode = false;
       this.insets = { left: 0, right: 0, top: 0, bottom: 0 };
       this.free = null;
-      this.ortho = false; // the six flat views look through a lens with no perspective; any turn of the view brings the perspective one back
-      this.prefs = { ...CAMERA_DEFAULTS }; // zoom to the pointer, swap the buttons, reverse the wheel, orbit speed: Snapmaker Orca's four camera options
+      // the six flat views look through a lens with no perspective; any turn
+      // of the view brings the perspective one back
+      this.ortho = false;
+      // zoom to the pointer, swap the buttons, reverse the wheel, orbit speed:
+      // Snapmaker Orca's four camera options
+      this.prefs = { ...CAMERA_DEFAULTS };
       this.rubber = null; // the rectangle being dragged to select several objects
-      this.pointerFocused = false; // the 3D view has the keyboard because of a mouse press (never because Tab landed on it)
+      this.pointerFocused = false; // the 3D view has the keyboard from a mouse press, not from Tab
       this.bindScene();
       this.fitPlate(false);
       gl.bindBuffer(gl.ARRAY_BUFFER, null);
       this.draw();
     }
 
-    /* ---- events ----------------------------------------------------------------------------------------------------------------- */
+    // events
     on(name, fn) {
       (this.listeners[name] = this.listeners[name] || []).push(fn);
       return this;
@@ -483,8 +501,9 @@ window.SliceScene = (() => {
       for (const fn of this.listeners[name] || []) fn(detail);
     }
 
-    /* ---- items ------------------------------------------------------------------------------------------------------------------ */
-    /* item: { id (1 to 999), mesh: { positions, normals, colours?, bounds }, transform (12), color [r,g,b], keepColour, fixedSize } */
+    // items
+    // item: { id (1 to 999), mesh: { positions, normals, colours?, bounds },
+    // transform (12), color [r,g,b], keepColour, fixedSize }
     addItem(item) {
       this.removeItem(item.id);
       const m = item.mesh;
@@ -539,7 +558,8 @@ window.SliceScene = (() => {
       this.draw();
     }
 
-    /* the box round an object where it stands now, from the corners of its own box: never smaller than the object */
+    // The box round an object where it stands now, from the corners of its own
+    // box, so it can be larger than the object.
     boundsOf(it) {
       const { min, max } = it.local,
         m = it.model,
@@ -559,8 +579,9 @@ window.SliceScene = (() => {
       return { min: lo, max: hi };
     }
 
-    /* Colours of the object's own, one per corner (painted heads, support marks), in place of the file's; null puts the file's back.
-       The same array again does nothing, so this can be called on every redraw of the plate. */
+    // Colours of the object's own, one per corner (painted heads, support
+    // marks), in place of the file's; null puts the file's back. The same
+    // array again does nothing, so this can run on every redraw.
     setItemColours(id, colours) {
       const it = this.items.get(id);
       if (!it || it.colSrc === colours) return;
@@ -617,7 +638,7 @@ window.SliceScene = (() => {
       this.draw();
     }
 
-    /* ---- camera ----------------------------------------------------------------------------------------------------------------- */
+    // camera
     animateTo(to, ms = 320) {
       const from = {
         yaw: this.yaw,
@@ -647,8 +668,8 @@ window.SliceScene = (() => {
       this.anim = requestAnimationFrame(step);
     }
 
-    /* The corner view is the one a slicer opens on; the others look straight down, up or along an axis, through the flat lens, like Snapmaker
-       Orca's (its Top, Bottom, Front, Rear, Left and Right). The flat views look level, so a model's height reads true. */
+    // The corner view is what a slicer opens on. The others look straight
+    // down, up or along an axis through the flat lens, like Snapmaker Orca's.
     setView(name, at) {
       // at: { target, size } frames that box instead of the whole plate
       const c = at && at.target ? at.target : [BED / 2, BED / 2, 40];
@@ -672,12 +693,14 @@ window.SliceScene = (() => {
       });
     }
 
-    /* The window is the canvas, but panels float over its edges. The free area is what is left; the plate is centred in it and sized to it. */
+    // Panels float over the canvas's edges. The plate is centred in the free
+    // area that is left, and sized to it.
     applyInsets() {
       const c = this.canvas.getBoundingClientRect(),
         root = document.getElementById('sl-root');
 
-      // On a phone the picture is a block of its own at the top of the page: the whole canvas is free.
+      // On a phone the picture is a block of its own at the top of the page:
+      // the whole canvas is free.
       if (!root || !c.width || matchMedia('(max-width: 720px)').matches) {
         this.free = null;
         this.draw();
@@ -696,7 +719,8 @@ window.SliceScene = (() => {
       this.draw();
     }
 
-    /* the flat lens: the same size at the target as the perspective one, so changing lens does not make the plate jump */
+    // the flat lens: the same size at the target as the perspective one, so
+    // changing lens does not make the plate jump
     orthoMatrix() {
       const w = this.canvas.clientWidth || 1,
         h = this.canvas.clientHeight || 1;
@@ -778,7 +802,7 @@ window.SliceScene = (() => {
       });
     }
 
-    /* ---- the ray under the pointer ------------------------------------------------------------------------------------------------ */
+    // the ray under the pointer
     rayAt(clientX, clientY) {
       const r = this.canvas.getBoundingClientRect();
       const x = ((clientX - r.left) / r.width) * 2 - 1,
@@ -825,7 +849,8 @@ window.SliceScene = (() => {
       return v3.add(ray.o, v3.mul(ray.d, t0));
     }
 
-    /* how far along an axis line (through a, direction u) the pointer's ray comes nearest to it: the closest point between two lines */
+    // how far along an axis line (through a, direction u) the pointer's ray
+    // comes nearest to it: the closest point between two lines
     axisParam(ray, a, u) {
       const w0 = v3.sub(a, ray.o),
         b = v3.dot(u, ray.d),
@@ -836,7 +861,6 @@ window.SliceScene = (() => {
       return (b * e - d) / den;
     }
 
-    /* ---- handles ------------------------------------------------------------------------------------------------------------------ */
     buildHandles() {
       const g = {},
         make = fn => {
@@ -848,7 +872,8 @@ window.SliceScene = (() => {
       const gl = this.gl,
         up = s => ({ ...s, pos: this.buffer(s.pos), nrm: this.buffer(s.nrm) });
 
-      // an arrow of length 1 along +x, +y or +z; handles are drawn at a size that follows the distance to the camera
+      // an arrow of length 1 along +x, +y or +z; handles are drawn at a size
+      // that follows the distance to the camera
       for (const [axis, name] of [
         [0, 'moveX'],
         [1, 'moveY'],
@@ -881,7 +906,8 @@ window.SliceScene = (() => {
       return g;
     }
 
-    /* which handles show, where, and how big: bigger when the camera is far, so they stay the same size on screen */
+    // which handles show, where, and how big: bigger when the camera is far,
+    // so they stay the same size on screen
     handleSet() {
       if (
         this.mode !== 'prepare' ||
@@ -928,7 +954,7 @@ window.SliceScene = (() => {
       return out;
     }
 
-    /* ---- drawing ------------------------------------------------------------------------------------------------------------------ */
+    // drawing
     render() {
       super.render(); // the room, the plate, a toolpath if there is one
       const gl = this.gl,
@@ -947,7 +973,9 @@ window.SliceScene = (() => {
         this.drawItems(m, light, false);
         this.drawOutlines(m, light);
         this.drawHandles(m, light, false);
-        for (const draw of this.overlays) draw(this, m, light); // other parts draw into the plate view here (the cut plane, slicer-cutui.js)
+        // other parts draw into the plate view here (the cut plane,
+        // slicer-cutui.js)
+        for (const draw of this.overlays) draw(this, m, light);
       } else if (this.pathBuf) this.drawPath(m);
     }
 
@@ -1055,7 +1083,8 @@ window.SliceScene = (() => {
       gl.enable(gl.DEPTH_TEST);
     }
 
-    /* a red outline of the footprint under an object that is not wholly on the plate, and the faint shadow of every object */
+    // a red outline of the footprint under an object that is not wholly on the
+    // plate, and the faint shadow of every object
     drawFootprints(m) {
       const gl = this.gl;
       const lines = [],
@@ -1123,7 +1152,7 @@ window.SliceScene = (() => {
       gl.deleteBuffer(col);
     }
 
-    /* ---- picking ------------------------------------------------------------------------------------------------------------------ */
+    // picking
     idColour(id) {
       return [(id & 255) / 255, ((id >> 8) & 255) / 255, ((id >> 16) & 255) / 255];
     }
@@ -1158,7 +1187,7 @@ window.SliceScene = (() => {
       return this.pick;
     }
 
-    /* what is under the pointer: { kind: 'handle' | 'item' | 'none', id } */
+    // { kind: 'handle' | 'item' | 'none', id } under the pointer
     pickAt(clientX, clientY) {
       if (this.mode !== 'prepare') return { kind: 'none', id: 0 };
       const gl = this.gl,
@@ -1201,7 +1230,7 @@ window.SliceScene = (() => {
       return id >= PICK_BASE ? { kind: 'handle', id } : { kind: 'item', id };
     }
 
-    /* ---- the pointer ----------------------------------------------------------------------------------------------------------------- */
+    // the pointer
     bindScene() {
       const c = this.canvas,
         pointers = new Map();
@@ -1243,8 +1272,10 @@ window.SliceScene = (() => {
           return;
         } // two fingers: pinch to zoom, drag to pan
 
-        // Snapmaker Orca: the left button turns the view, the right and middle buttons pan it ("swap" exchanges them). An object under
-        // the left button is dragged instead; shift and a drag over the empty plate draws a box that selects what it touches.
+        // As in Snapmaker Orca: the left button turns the view, the right and
+        // middle buttons pan it ("swap" exchanges them). An object under the
+        // left button is dragged, and shift with a drag over the empty plate
+        // draws a selection box.
         const left = e.button === 0,
           swap = this.prefs.swap,
           prepare = this.mode === 'prepare';
@@ -1286,7 +1317,8 @@ window.SliceScene = (() => {
 
         if (last && Math.hypot(e.clientX - last.x, e.clientY - last.y) > 3) last.moved = true;
         if (pointers.size >= 2) {
-          // two fingers: the distance between them zooms, the point halfway between them pans
+          // two fingers: the distance between them zooms, the point halfway
+          // between them pans
           const mid = pts => ({ x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 });
           const before = [...pointers.values()],
             d0 = Math.hypot(before[0].x - before[1].x, before[0].y - before[1].y),
@@ -1346,8 +1378,9 @@ window.SliceScene = (() => {
         e => {
           e.preventDefault();
 
-          // One notch of a mouse wheel is one step; a trackpad sends many small ones, which add up to the same distance.
-          // A pinch on a trackpad arrives as a wheel with Ctrl held and small steps, so it counts for more.
+          // One notch of a mouse wheel is one step. A trackpad sends many
+          // small ones that add up to the same distance; its pinch arrives as
+          // a wheel with Ctrl held and small steps, so that counts for more.
           const notches =
             e.deltaMode === 1
               ? e.deltaY / 3
@@ -1360,12 +1393,13 @@ window.SliceScene = (() => {
       );
     }
 
-    /* ---- moving the camera, the way Snapmaker Orca does ---------------------------------------------------------------------------- */
+    // moving the camera, the way Snapmaker Orca does
     eyePosition() {
       return eyeOf(this.target, this.dist, this.yaw, this.pitch);
     }
 
-    /* where the view turns: the selected objects' middle, else the middle of every object on the plate, else the plate's middle */
+    // where the view turns: the selected objects' middle, else the middle of
+    // every object on the plate, else the plate's middle
     pivot() {
       if (this.mode !== 'prepare') return this.target.slice();
       const pick = [...this.selected]
@@ -1387,7 +1421,8 @@ window.SliceScene = (() => {
       return lo.map((v, k) => (v + hi[k]) / 2);
     }
 
-    /* Turn the view by a drag of dx, dy pixels about `pivot` (the screen's middle with Ctrl): the pivot stays where it is on the screen. */
+    // Turn the view by a drag of dx, dy pixels about `pivot` (the screen's
+    // middle with Ctrl), which stays where it is on the screen.
     orbitBy(dx, dy, aroundCentre) {
       const k = ORBIT_PER_PIXEL * (this.prefs.orbit > 0 ? this.prefs.orbit : 1);
       const pivot = aroundCentre ? this.target.slice() : this.pivot();
@@ -1408,7 +1443,8 @@ window.SliceScene = (() => {
       this.draw();
     }
 
-    /* the point on the plane through the target that faces the camera, under a pointer ray */
+    // the point on the plane through the target that faces the camera, under a
+    // pointer ray
     viewPoint(ray) {
       const f = basisOf(this.yaw, this.pitch).f,
         denom = v3.dot(ray.d, f);
@@ -1425,7 +1461,8 @@ window.SliceScene = (() => {
       this.draw();
     }
 
-    /* the camera's right and away directions along the plate: Ctrl and an arrow move a model the way the camera sees it */
+    // the camera's right and away directions along the plate: Ctrl and an
+    // arrow move a model the way the camera sees it
     planeAxes() {
       const b = basisOf(this.yaw, this.pitch),
         flat = a => {
@@ -1436,12 +1473,13 @@ window.SliceScene = (() => {
       return { right: flat(b.right), away: flat(b.f) };
     }
 
-    /* the target stays near the plate, so the view can never be lost */
+    // the target stays near the plate, so the view can't get lost
     keepTarget(t) {
       return t.map(v => Math.max(-BED, Math.min(2 * BED, v)));
     }
 
-    /* a new distance, keeping what is under the pointer where it is (or the screen's middle when no pointer is given) */
+    // a new distance, keeping what is under the pointer where it is (or the
+    // screen's middle when no pointer is given)
     zoomTo(dist, clientX, clientY) {
       const next = Math.max(30, Math.min(1500, dist));
       const follow = this.prefs.zoomToMouse && Number.isFinite(clientX);
@@ -1454,13 +1492,14 @@ window.SliceScene = (() => {
       this.draw();
     }
 
-    /* Orca's step: one notch in, a tenth closer; at most four notches in one go. Positive notches zoom in. */
+    // Orca's step: one notch in, a tenth closer; at most four notches in one
+    // go. Positive notches zoom in.
     zoomBy(notches, clientX, clientY) {
       const n = Math.max(-4, Math.min(4, notches));
       this.zoomTo(this.dist * (1 - n * ZOOM_STEP), clientX, clientY);
     }
 
-    /* ---- selecting with a box ------------------------------------------------------------------------------------------------------- */
+    // selecting with a box
     startRubber(e) {
       this.gesture = {
         kind: 'rubber',
@@ -1534,7 +1573,8 @@ window.SliceScene = (() => {
       this.emit('select', { ids, mode: g.remove ? 'remove' : g.add ? 'add' : 'replace' });
     }
 
-    /* the object is pressed: it is selected now, and dragging moves it across the plate */
+    // the object is pressed: it is selected now, and dragging moves it across
+    // the plate
     startDrag(id, e) {
       const it = this.items.get(id);
       if (!it) return;
@@ -1704,7 +1744,8 @@ window.SliceScene = (() => {
       this.canvas.style.cursor = this.cursorFor;
     }
 
-    /* the point on an object's surface under the pointer, from the triangles of the selected object (used by Lay on face and Measure) */
+    // the point on an object's surface under the pointer, from the triangles
+    // of the selected object (used by Lay on face and Measure)
     surfaceAt(clientX, clientY, id, mesh, transform) {
       const ray = this.rayAt(clientX, clientY),
         t = transform,
@@ -1751,8 +1792,9 @@ window.SliceScene = (() => {
       return best;
     }
 
-    /* ---- the toolpath ------------------------------------------------------------------------------------------------------------------- */
-    /* data: what slicer-gcode-worker.js returns (n, p, a, c). Takes the arrays; the caller must not keep using them. */
+    // the toolpath
+    // data: what slicer-gcode-worker.js returns (n, p, a, c). Takes the
+    // arrays; the caller must not keep using them.
     setPath(data) {
       this.clearPath();
       if (!this.inst)

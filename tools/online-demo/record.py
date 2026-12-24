@@ -36,9 +36,11 @@ import urllib.request
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "frontend", "demo")
 SECONDS = 150          # length of the loop
-# What the visitor can make happen (frontend/demo-controls.js), as the sandbox's own events, and the answers that change with it.
+# What the visitor can make happen (frontend/demo-controls.js), as the
+# sandbox's own events, and the answers that change with it.
 TROUBLE = ("jam", "runout", "network_drop")
-# The real spools a visitor can load: bench ids from frontend/benchmark/data.js, with the colour the sensor read from each.
+# The real spools a visitor can load: bench ids from
+# frontend/benchmark/data.js, with the colour the sensor read from each.
 SPOOLS = ("R4", "R5", "R7", "R8", "M5", "M7", "M8", "R1", "M4", "M2", "L1")
 TROUBLE_ANSWERS = ("/api/printer/problems", "/api/colorcheck", "/api/health")
 # seconds; the server keeps the farm's cards a little while, so ask after they are fresh
@@ -59,17 +61,21 @@ NOT_RECORDED = {
     # drawn one. The shared page is a download. The last one names this
     # computer's folders; the demo shows its card switched off (ai-apps.js).
     "/api/ai-bridge", "/api/ai-bridge/tools",
-    # The bench test needs a real sensor on this computer; its page says so on a static host (bench.js).
+    # The bench test needs a real sensor on this computer; its page says so on
+    # a static host (bench.js).
     "/api/benchtest", "/api/benchtest/results", "/api/blackbox/record", "/api/blackbox/frame",
     "/api/blackbox/share",
     # Progress of copying a real printer's video. Practice printers record no
     # videos.
     "/api/timelapse/jobs",
-    # Snapmaker's guides are their text, read from their wiki when asked; the demo points to the wiki instead (app.js tourGet).
+    # Snapmaker's guides are their text, read from their wiki when asked; the
+    # demo points to the wiki instead (app.js tourGet).
     "/api/errors/guide",
-    # Tester mode is off in the demo: its card shows labelled sample figures and a sample report page instead.
+    # Tester mode is off in the demo: its card shows labelled sample figures
+    # and a sample report page instead.
     "/api/tester/status", "/api/tester/report.html", "/api/tester/report.zip", "/api/tester/study",
-    # A plugin's pane: the demo holds only the built-in Print cost plugin, which has no pane.
+    # A plugin's pane: the demo holds only the built-in Print cost plugin,
+    # which has no pane.
     "/api/plugins/pane",
     # this computer's network addresses, for setting up a Wi-Fi colour checker
     "/api/colorcheck/connection",
@@ -77,17 +83,22 @@ NOT_RECORDED = {
     # did. Must not be published; the card says the demo has no computer behind
     # it.
     "/api/security",
-    # A plugin pane's own page: the demo holds only the built-in Print cost plugin, which has no pane.
+    # A plugin pane's own page: the demo holds only the built-in Print cost
+    # plugin, which has no pane.
     "/api/plugins/pane-frame",
-    # The picture Deja Vu1's screen on a printer copied: the demo keeps one, frontend/demo/screen-now.png.
+    # The picture Deja Vu1's screen on a printer copied: the demo keeps one,
+    # frontend/demo/screen-now.png.
     "/api/screen-remote/picture",
     # Bench readings of a real sensor's spools: the demo has no sensor.
     "/api/colorcheck/bench",
-    # Your changes live in a folder on the computer that runs Deja Vu1; the card says the demo has none.
+    # Your changes live in a folder on the computer that runs Deja Vu1; the
+    # card says the demo has none.
     "/api/your-changes",
-    # A day plan is clock times from the moment it is asked, in the visitor's time zone: a recording would be stale.
+    # A day plan is clock times from the moment it is asked, in the visitor's
+    # time zone: a recording would be stale.
     "/api/day-plan",
-    # The first layer check's pictures are written to demo/ as two files (record_layer_check).
+    # The first layer check's pictures are written to demo/ as two files
+    # (record_layer_check).
     "/api/layercheck/picture"
 }
 # Routes that need a file name, and the parameter it goes in.
@@ -100,7 +111,8 @@ PER_FILE = {
 # models and G-code alike
 EVERY_FILE = ("/api/files/plates", "/api/colours/plan", "/api/colours/split", "/api/prints/recall",
               "/api/prints/repeat")
-# Routes that need a print from the record: one answer for each ended G-code print in the demo history.
+# Routes that need a print from the record: one answer for each ended G-code
+# print in the demo history.
 PER_PRINT = ("/api/prints/replay", "/api/prints/replay/layers")
 # Parameters that don't change the answer, so they aren't part of the key.
 IGNORED = {"demo", "since", "v", "t", "_", "device"}
@@ -108,7 +120,8 @@ IGNORED = {"demo", "since", "v", "t", "_", "device"}
 VARIANTS = {
     "/api/fleet/history": [{"days": 7, "bucket": "day"}, {"days": 30, "bucket": "day"},
                            {"days": 90, "bucket": "week"}],
-    # Files > On the printer asks for the whole list; the Printer page asks without a limit.
+    # Files > On the printer asks for the whole list; the Printer page asks
+    # without a limit.
     "/api/printer/files": [{}, {"limit": 500}],
     # The Bed mesh card asks for its advice for the layer height chosen on it.
     "/api/printer/mesh/history": [{"layer": layer}
@@ -188,7 +201,8 @@ class Server:
                                      data=data,
                                      headers={"Content-Type": "application/json"} if data else {})
         try:
-            # Adding the twelve sample files builds and summarises each one: well over 20 s on a slow machine.
+            # Adding the twelve sample files builds and summarises each one:
+            # well over 20 s on a slow machine.
             with urllib.request.urlopen(req, timeout=180) as r:
                 return r.status, r.headers.get("Content-Type", ""), r.read()
         except urllib.error.HTTPError as e:
@@ -269,7 +283,8 @@ SAMPLE_TURNS = [
 
 
 def record_ai_sample(srv):
-    """Have the sample conversation with a stand-in AI on this computer, so the demo's AI screen shows the assistant designing a part."""
+    """Have the sample conversation with a stand-in AI on this computer, so the
+    demo's AI screen shows the assistant designing a part."""
     replies = []
 
     class StandInAI(http.server.BaseHTTPRequestHandler):
@@ -293,8 +308,8 @@ def record_ai_sample(srv):
         address = f"http://127.0.0.1:{stand_in.server_address[1]}/v1"
         srv.post("/api/assistant/key", {"provider": "ollama", "base_url": address})
         srv.post("/api/assistant/select", {"provider": "ollama", "model": "sample"})
-        # the connection test asks once; without a passed test the chat answers "Connect an AI
-        # first"
+        # the connection test asks once; without a passed test the chat answers
+        # "Connect an AI first"
         replies.append("OK")
         status, said = srv.post("/api/assistant/test", {"provider": "ollama", "model": "sample"})
         if status != 200 or not said.get("ok", True):
@@ -414,7 +429,8 @@ def record():
                 srv.post(f"/api/modules/{m['id']}/toggle", {"enabled": True})
         _, fleet = srv.get("/api/fleet", demo=1)
         printers = [p["id"] for p in fleet["printers"]]
-        # before the list of files is read, so the part it makes is one of the demo's files
+        # before the list of files is read, so the part it makes is one of the
+        # demo's files
         record_ai_sample(srv)
         _, files = srv.get("/api/files")
         names = [f["name"] for f in files["files"]]
@@ -597,7 +613,8 @@ def record():
                 frame["state"][pid] = snap["state"]
             for e in srv.get("/api/live/events", demo=1, since=seen)[1].get("events", []):
                 seen = max(seen, e["id"])
-                # the swap was run to record its answer: no visitor should be met by its warning
+                # the swap was run to record its answer: no visitor should be
+                # met by its warning
                 if e.get("type") != "layer_check":
                     events.append({"frame": i, "event": e})
             frames.append(frame)

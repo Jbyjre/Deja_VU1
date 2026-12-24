@@ -60,7 +60,8 @@ def _number(value, field, low, high):
 
 
 def _settings(value):
-    """How the companion had the sensor set (gain, light, integration): up to 16 named numbers or true/false."""
+    """How the companion had the sensor set (gain, light, integration): up to 16
+    named numbers or true/false."""
     if value is None:
         return None
     if not isinstance(value, dict) or len(value) > 16:
@@ -74,7 +75,8 @@ def _settings(value):
 
 
 def _small(value, name, text=False):
-    """A short list of named facts: up to 8 numbers, true/false and (when `text`) short plain strings."""
+    """A short list of named facts: up to 8 numbers, true/false and (when `text`)
+    short plain strings."""
     if value is None:
         return None
     if not isinstance(value, dict) or len(value) > 8:
@@ -146,7 +148,8 @@ def configure(body):
                     "That sensor channel is assigned to another printer; disconnect it there first")
         saved[pid] = bindings
         storage.save_json(_PATH, saved)
-        # A replaced chip, a moved channel or a removed assignment must not keep an old white reference.
+        # A replaced chip, a moved channel or a removed assignment must not
+        # keep an old white reference.
         sensor_calibration.reconcile(saved)
         for removed in set(_readings) - set(saved):
             _readings.pop(removed, None)
@@ -230,7 +233,8 @@ def ingest(body):
             )
         head = binding["toolhead"]
         if reading["calibrated"] is None:
-            # No colour from the companion: use this sensor's own white reference, if it has one.
+            # No colour from the companion: use this sensor's own white
+            # reference, if it has one.
             reading["calibrated"] = sensor_calibration.apply(
                 pid, head, identity, raw, settings, steady=not flags
             )
@@ -306,7 +310,8 @@ def _command_args(name, body):
 
 
 def queue_command(body):
-    """Queue one command for a head's sensor. It reaches the sensor in the reply to its next reading."""
+    """Queue one command for a head's sensor. It reaches the sensor in the reply
+    to its next reading."""
     if not isinstance(body, dict):
         raise ValueError("Send a command as a JSON object")
     pid = _printer()

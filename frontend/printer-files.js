@@ -1,14 +1,13 @@
-/* printer-files.js: the On the printer part of Files (#printer-files-card).
- *
- * The G-code files the selected printer holds in its own storage, as a list or a grid of the pictures slicers put in them
- * (GET /api/printer/files, GET /api/printer/files/thumb). Choose several to download, delete, or one to rename. The file the printer is
- * running or has paused is marked and cannot be chosen: the server refuses it too, and so does the printer. Print copies the file into
- * your Files, where Confirm Print checks it, then opens Confirm Print (POST /api/printer/files/fetch never replaces a file you added
- * yourself: a different file with the same name makes the copy `<name>-printer.gcode`).
- *
- * A practice printer keeps no files, so this part says so in words and shows nothing made up. The list refreshes by itself while the part is
- * on screen. Every text that reaches innerHTML goes through esc().
- */
+// The On the printer part of Files (#printer-files-card): the G-code files in
+// the selected printer's own storage, as a list or a grid of their thumbnails
+// (GET /api/printer/files, /thumb), to download, delete or rename. The file
+// the printer runs or has paused is marked and can't be chosen; the server and
+// the printer refuse it too.
+//
+// Print copies the file into your Files (POST /api/printer/files/fetch), where
+// Confirm Print checks it. A different file of yours with the same name isn't
+// replaced: the copy becomes `<name>-printer.gcode`. A practice printer keeps
+// no files, and this part says so.
 'use strict';
 (() => {
   const host = document.getElementById('printer-files-card');
@@ -75,7 +74,7 @@
   const byPath = path => state.files.find(f => f.path === path);
   const thumbUrl = f => api(`/api/printer/files/thumb?path=${enc(f.path)}&v=${f.modified}`);
 
-  /* ---- what is shown ------------------------------------------------------------------------------------------------------ */
+  // what is shown
   function shown() {
     const q = state.q.trim().toLowerCase();
     const list = state.files.filter(f => !q || f.path.toLowerCase().includes(q));
@@ -177,7 +176,7 @@
       state.kind === 'practice' || state.kind === 'none' || state.kind === 'off';
   }
 
-  /* ---- loading ------------------------------------------------------------------------------------------------------------- */
+  // loading
   async function load() {
     if (state.loading) return;
     state.loading = true;
@@ -233,7 +232,7 @@
     );
   };
 
-  /* ---- the small dialogs: rename and delete ------------------------------------------------------------------------------------ */
+  // the small dialogs: rename and delete
   function dialog() {
     let el = $id('prf-dialog');
     if (!el) {
@@ -316,7 +315,7 @@
     el.showModal();
   }
 
-  /* ---- what the buttons do ------------------------------------------------------------------------------------------------------ */
+  // what the buttons do
   async function doRename(path, name, el) {
     const go = $id('prf-rename-go');
 
@@ -430,7 +429,6 @@
     if (window.Workshop && Workshop.openConfirm) Workshop.openConfirm(copy, back);
   }
 
-  /* ---- events ------------------------------------------------------------------------------------------------------------------- */
   host.addEventListener('change', e => {
     const box = e.target.closest('[data-pick]');
     if (box) {
@@ -506,7 +504,8 @@
     render();
   });
 
-  // A print starting or ending changes what may be touched, and another printer has other files: read the list again at once.
+  // A print starting or ending changes what may be touched, and another
+  // printer has other files: read the list again at once.
   window.addEventListener('dv-state', e => {
     const s = e.detail;
     if (!s) return;

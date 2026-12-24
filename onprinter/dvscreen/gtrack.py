@@ -78,7 +78,8 @@ class Track:
         return self
 
     def parse(self, path, stop=None, pause=0.0):
-        """Read the whole file. Public so a test (or a caller that wants it done now) can run it in the foreground."""
+        """Read the whole file. Public so a test (or a caller that wants it done
+        now) can run it in the foreground."""
         x = y = z = e = 0.0
         absolute_e, tool, kind, keep = True, 0, "", False
         offset, lines = 0, 0
@@ -212,7 +213,8 @@ class Track:
             return levels, reach
 
     def layers(self):
-        """How many layers the file has: each distinct height, to a hundredth of a millimetre, counts once."""
+        """How many layers the file has: each distinct height, to a hundredth of a
+        millimetre, counts once."""
         return len(self._levels()[0])
 
     def layer_end(self, layer):
@@ -227,11 +229,13 @@ class Track:
         return max(0, bisect.bisect_right(reach, z + 0.005) - 1)
 
     def height_of(self, layer):
-        """How high the top of layer `layer` is, in millimetres, or None when nothing has been read."""
+        """How high the top of layer `layer` is, in millimetres, or None when
+        nothing has been read."""
         levels = self._levels()[0]
         return levels[max(1, min(len(levels), int(layer))) - 1] if levels else None
 
     def upto_position(self, position):
-        """The index of the last piece that starts before a byte position (the sure part of the print)."""
+        """The index of the last piece that starts before a byte position (the
+        sure part of the print)."""
         with self.lock:
             return bisect.bisect_right(self.at, position) - 1

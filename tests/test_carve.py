@@ -82,7 +82,8 @@ class TestCarve(unittest.TestCase):
         self.assertIn("isn't fully closed", report["warning"])
 
     def test_a_mesh_in_whole_millimetres_on_a_diagonal_still_comes_out_right(self):
-        # Box faces are split along their diagonals; the grid's offsets keep rays off those shared edges.
+        # Box faces are split along their diagonals; the grid's offsets keep
+        # rays off those shared edges.
         tris, _ = carve.carve([("add", box(10, 10, 10)), ("add", box(10, 10, 10, at=(10, 10, 0)))],
                               cell=1.0)
         self.assertEqual(carve.open_edges(tris), 0)

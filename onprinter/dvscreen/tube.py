@@ -71,7 +71,8 @@ def _exact(reply, n):
 
 
 class Stream:
-    """One open stream from the computer, read on a thread of its own. `take(i)` gives picture i when it is ready."""
+    """One open stream from the computer, read on a thread of its own. `take(i)`
+    gives picture i when it is ready."""
 
     def __init__(self, offer, vid, start=0.0, fps=RATES[0], opener=urlopen, run=True):
         self.offer, self.vid, self.start, self.fps = offer, vid, max(0.0, float(start)), int(fps)
@@ -180,7 +181,8 @@ class Stream:
             self.cond.notify_all()
 
     def take(self, index):
-        """The newest picture at or before `index`, or None when none is ready yet; older ones are dropped."""
+        """The newest picture at or before `index`, or None when none is ready
+        yet; older ones are dropped."""
         pick = None
         with self.cond:
             while self.frames and self.frames[0][0] <= index:

@@ -169,7 +169,8 @@ def flat_project(extra=()):
 
 
 def nested_project():
-    """Bambu Studio's and Orca's layout: the build item names an object that only lists components, and the mesh is in another part."""
+    """Bambu Studio's and Orca's layout: the build item names an object that only
+    lists components, and the mesh is in another part."""
     return _project({
         '3D/3dmodel.model': _model(
             '<object id="2" type="model"><components><component p:path="/3D/Objects/part.model" '
@@ -203,7 +204,8 @@ class SourceModelShapes(unittest.TestCase):
         return zipfile.ZipFile(io.BytesIO(data)).read('3D/3dmodel.model').decode()
 
     def test_a_container_object_is_replaced_by_the_mesh_parts_it_lists(self):
-        # The engine loads an object whose components are themselves containers as empty and then finds nothing inside the plate.
+        # The engine loads an object whose components are themselves containers
+        # as empty and then finds nothing inside the plate.
         self.sources['nested.3mf'] = nested_project()
         data = self.plate('nested.3mf', (10, 0, 0))
         main = self.main_model(data)
@@ -363,7 +365,8 @@ class WhatTheEngineIsGiven(unittest.TestCase):
         self.assertTrue(wide and 'counting every point its file stores' in wide[0], wide)
 
     def test_a_stray_point_below_the_bed_still_counts_when_it_is_outside_the_plate(self):
-        # Measured on the real engine: far outside the plate's width or depth fails with -50 at any height, even under the bed.
+        # Measured on the real engine: far outside the plate's width or depth
+        # fails with -50 at any height, even under the bed.
         self.sources['below.3mf'] = flat_project(extra=[(-250, 0, -50)])
         found = project_plates.volume_check(self.plate('below.3mf'), MACHINE)
         self.assertTrue(found and 'past the left edge' in found[0], found)
@@ -403,7 +406,8 @@ class SeveralPlates(unittest.TestCase):
         return plate.build(body)
 
     def test_columns_match_snapmaker_orca_for_every_count(self):
-        # compute_colum_count: the square root rounded half up, one more when the root is above the rounded value.
+        # compute_colum_count: the square root rounded half up, one more when
+        # the root is above the rounded value.
         expected = {
             1: 1, 2: 2, 3: 2, 4: 2, 5: 3, 6: 3, 7: 3, 8: 3, 9: 3, 10: 4, 12: 4, 13: 4, 16: 4, 17: 5,
             36: 6

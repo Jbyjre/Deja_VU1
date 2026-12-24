@@ -23,7 +23,8 @@ class TestDemoAddress(unittest.TestCase):
         names = {n for paths in seen.values() for n in paths}
         self.assertIn("README.md", names)
         self.assertIn("frontend/welcome.html", names)
-        # The first address still works: its Worker publishes one rule that sends every visitor to the same page here.
+        # The first address still works: its Worker publishes one rule that
+        # sends every visitor to the same page here.
         self.assertIn("tools/old-address/_redirects", names)
         rules = [
             r.split()
@@ -34,7 +35,8 @@ class TestDemoAddress(unittest.TestCase):
         self.assertEqual(rules, [["/*", f"https://{host}/:splat", "301"]])
         self.assertRegex((ROOT / "wrangler.jsonc").read_text(encoding="utf-8"),
                          r'"directory"\s*:\s*"\./tools/old-address"')
-        # The host sends 404.html for an address it does not have. Without that file it answers with the dashboard and "found".
+        # The host sends 404.html for an address it does not have. Without that
+        # file it answers with the dashboard and "found".
         self.assertTrue((ROOT / "frontend" / "404.html").is_file())
 
     def test_one_command_changes_every_copy(self):

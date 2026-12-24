@@ -116,7 +116,8 @@ def moonraker_port_variant(url):
 
 
 def web_port_variant(url):
-    """The same printer through its web server on port 80, for an address on Moonraker's port 7125 (else None)."""
+    """The same printer through its web server on port 80, for an address on
+    Moonraker's port 7125 (else None)."""
     url = str(url or "").rstrip("/")
     m = re.match(r"^(http://[^/]+?):7125$", url)
     return m.group(1) if m else None
@@ -187,7 +188,8 @@ def remember_serial(printer_id, serial):
 
 
 def move(printer_id, new_url):
-    """The same printer (same serial number) answered at another address: use that one from now on."""
+    """The same printer (same serial number) answered at another address: use that
+    one from now on."""
     url = normalise_url(new_url)
     check_url(url)
     with _lock:
@@ -285,7 +287,8 @@ def _alerts(state, maint):
     if state["state"] == "error" and not state.get("never_connected"):
         alerts.append({"level": "error", "text": state.get("state_message") or "Printer error"})
     if state["state"] == "paused":
-        # A pause the printer raised itself says why (its code with the wiki's title); one pressed by hand stays "Paused".
+        # A pause the printer raised itself says why (its code with the wiki's
+        # title); one pressed by hand stays "Paused".
         alerts.append({
             "level": "warning",
             "text": state.get("state_message") if state.get("problem") else "Paused"

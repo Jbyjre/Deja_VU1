@@ -55,7 +55,8 @@ def _skip(rel):
 
 
 def build_archive(root=ROOT):
-    """The files the printer needs, as a tar archive in memory (about 15 MB). Returns (bytes, file count)."""
+    """The files the printer needs, as a tar archive in memory (about 15 MB).
+    Returns (bytes, file count)."""
     buf = io.BytesIO()
     count = 0
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
@@ -102,7 +103,8 @@ UNPACK = ("import os,sys,tarfile\n"
 
 
 def remote_command(mode, phone=True):
-    """What runs on the printer. The printer's own python3 unpacks the files, so nothing else is needed there."""
+    """What runs on the printer. The printer's own python3 unpacks the files, so
+    nothing else is needed there."""
     unpack = 'python3 -c "%s" %s' % (UNPACK, TARGET)
     run = "sh %s/onprinter/scripts/install.sh %s%s" % (TARGET, mode, "" if phone else " nophone")
     if mode == "check":

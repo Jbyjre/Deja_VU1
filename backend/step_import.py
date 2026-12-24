@@ -50,7 +50,8 @@ def _engine():
 
 
 def _joined(folder):
-    """Every STL the engine wrote, in name order, joined into one binary STL. Returns (bytes, objects)."""
+    """Every STL the engine wrote, in name order, joined into one binary STL.
+    Returns (bytes, objects)."""
     names = sorted(n for n in os.listdir(folder)
                    if n.lower().endswith(".stl") and not n.startswith("."))
     if not names:

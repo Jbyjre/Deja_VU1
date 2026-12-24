@@ -1,15 +1,12 @@
-/* layout.js: two-column card grids without gaps.
- *
- * A plain grid lays cards in rows, and a row is as tall as its tallest card. A short card beside a long one
- * either sits above a hole (the next card waits below its neighbour) or is stretched with blank space inside.
- * Here every card asks for the height it needs, counted in 1 px rows, and the grid puts the next card in
- * the column that is shorter. Cards stay in the order they are written: none moves above one before it.
- *
- * Grids that follow each other directly (Printer: Extrude and Tune, Fans and Bed mesh, ...) are joined into
- * one run, so the cards of the next grid fill the space under a short card instead of starting below the
- * tall one. The grids and their cards stay where they are in the page; only a wrapper, .flow-run, is added.
- * Hidden cards (another part of a screen) take no space. Without ResizeObserver the grids stay as plain rows.
- */
+// Two-column card grids without gaps. In a plain grid a row is as tall as its
+// tallest card, so a short card beside a long one leaves a hole or is
+// stretched. Here every card asks for the height it needs, in 1 px rows, and
+// the grid puts the next card in the shorter column. The order stays.
+//
+// Grids that follow each other directly (Printer: Extrude and Tune, Fans and
+// Bed mesh, ...) are joined in a wrapper, .flow-run, so the next grid's cards
+// fill the space under a short card. Hidden cards take no space. Without
+// ResizeObserver the grids stay plain rows.
 (function () {
   'use strict';
   var BOXES = '.flow-run, .grid-2, .desk-grid';
@@ -70,10 +67,12 @@
     if (!box.isConnected) return;
     var style = getComputedStyle(box);
 
-    // The grid's own gap becomes part of each card's rows, so the spacing stays what the look chose.
+    // The grid's own gap becomes part of each card's rows, so the spacing
+    // stays what the look chose.
     var gap = parseFloat(style.columnGap) || 0;
 
-    // What the stylesheet gives the box, read again each time: a box can move to another container (Settings does) where its margin differs.
+    // What the stylesheet gives the box, read again each time: a box can move
+    // to another container (Settings does) where its margin differs.
     box.style.marginBottom = '';
     box.dataset.flowMargin = String(parseFloat(style.marginBottom) || 0);
     box.style.rowGap = '0px';
@@ -104,7 +103,8 @@
       if (isRun(box) && card.style.gridColumn) card.style.gridColumn = '';
     });
 
-    // One card left in a run (the other parts of the screen are hidden) takes the whole width.
+    // One card left in a run (the other parts of the screen are hidden) takes
+    // the whole width.
     if (isRun(box) && shown === 1) last.style.gridColumn = '1 / -1';
   }
 
@@ -150,7 +150,8 @@
       var prev = grid.previousElementSibling;
       if (!prev || !prev.matches('.grid-2')) return;
 
-      // `grid` follows a grid: start (or extend) the run at the first grid of this stretch.
+      // `grid` follows a grid: start (or extend) the run at the first grid of
+      // this stretch.
       var first = prev;
 
       while (

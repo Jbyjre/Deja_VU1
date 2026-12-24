@@ -12,7 +12,8 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEEPER = os.path.join(ROOT, "onprinter", "scripts", "net-keeper.sh")
 
-# A stand-in wpa_cli: the Wi-Fi service's answers come from a file the test writes; every call is noted.
+# A stand-in wpa_cli: the Wi-Fi service's answers come from a file the test
+# writes; every call is noted.
 WPA_CLI = r"""#!/bin/sh
 echo "wpa_cli $*" >> "$FAKE_CALLS"
 [ -f "$FAKE_WIFI" ] || exit 1
@@ -188,7 +189,8 @@ class NetKeeperCase(unittest.TestCase):
         self.write(self.gui_config, '{"system": {"open_root": 1, "language": "en"}}')
         self.round()
         self.assertIn("S50dropbear start --force", self.read(self.calls))
-        # The stand-in starts nothing real, so the keeper says SSH didn't start, and doesn't try again at once.
+        # The stand-in starts nothing real, so the keeper says SSH didn't
+        # start, and doesn't try again at once.
         self.assertIn("Root Access is on but SSH didn't start", self.read(self.log))
         self.round()
         self.assertEqual(self.read(self.calls).count("S50dropbear start"), 1)

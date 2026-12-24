@@ -1,6 +1,7 @@
-/* What the browser sweeps share: a Chromium, a server on a scratch data folder, the places in the sidebar and a
- * dashboard opened with demo data. Used by tools/button-sweep.js and tools/settings-check.js.
- * Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file if it is somewhere unusual). */
+// Shared by tools/button-sweep.js and tools/settings-check.js: a Chromium, a
+// server on a scratch data folder, the places in the sidebar and a dashboard
+// opened with demo data. Needs Playwright for Node and a Chromium
+// (DEJAVU_BROWSER names the file).
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -27,7 +28,8 @@ function findChromium(playwright) {
   return candidates.find(p => p && fs.existsSync(p)) || null;
 }
 
-/* The places in the sidebar, read from frontend/rail.js: id, words and the tab each opens. */
+// The places in the sidebar, read from frontend/rail.js: id, words and the tab
+// each opens.
 function readPlaces() {
   const src = fs.readFileSync(path.join(ROOT, 'frontend', 'rail.js'), 'utf8');
   const block = src.slice(
@@ -60,7 +62,8 @@ function healthy(url) {
   });
 }
 
-/* A server of its own on a free port and a scratch data folder, so a sweep never touches the person's settings. */
+// A server on a free port with a scratch data folder, so a sweep doesn't touch
+// your settings.
 async function startServer() {
   const port = await freePort();
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'dejavu-sweep-'));
@@ -122,7 +125,8 @@ async function openBrowser(playwright, width, extra = {}) {
   return { browser, context };
 }
 
-/* Open the dashboard and turn demo data on (the switch is remembered, so a reload keeps it). */
+// Open the dashboard and turn demo data on (the switch is remembered, so a
+// reload keeps it).
 async function openDashboard(page, base) {
   await page.goto(base + '/?dashboard', { waitUntil: 'load' });
   await page.waitForSelector('body[data-tab]', { timeout: 15000 });

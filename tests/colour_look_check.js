@@ -1,6 +1,7 @@
-/* The colour checker's shared drawings and words (frontend/colour-look.js) in Node: every state says something, the
- * colour's name comes from the server when it sends one, and text from a sensor or a file is escaped. Prints one line
- * per check ("ok ..." or "FAIL ..."); tests/test_colour_look.py runs it. */
+// The colour checker's drawings and text (frontend/colour-look.js) in Node:
+// every state says something, a colour's name comes from the server if it sent
+// one, and text from a sensor or a file is escaped. Prints one line per check
+// ("ok ..." or "FAIL ..."); tests/test_colour_look.py runs it.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');

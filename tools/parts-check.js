@@ -1,25 +1,17 @@
-#!/usr/bin/env node
-/* The Parts card on the AI screen (frontend/parts.js, backend/part_versions.py), in a real browser.
- *
- *   node tools/parts-check.js                   every check
- *   node tools/parts-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
- *   node tools/parts-check.js --probe           only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 on a spare port in a temporary data folder. A part is made the way the assistant makes one (its own shape, edit and hole
- * functions), a second part is a model with a gap in its shell, and a stand-in local AI is marked as connected, so the AI screen shows the card.
- * No AI is ever asked anything: the chat route is answered by the check. tests/test_parts_browser.py runs it.
- *
- *   card       the parts, the versions (newest first), the size, volume, weight and shell for each, the 3D view drawing the model
- *   weight     changing the material changes the weight by that material's density
- *   go back    "Build on this version" moves the mark and the server remembers it; nothing is deleted
- *   shell      a model with a gap says so, in the badge and in words
- *   ask        a change asked for on the card reaches the assistant with the part and version named, and the card travels as context
- *   slicer     Open in Slicer puts that version's file on the plate
- *   keep       Rename and Forget change the list only; the files stay in the library
- *   start      a library model becomes version 1 of a new part
- *   chat       the chat's model card names the version and offers See it in 3D and Open in Slicer
- *   phone      at 390 px the card fits and nothing scrolls sideways; light and dark are both readable
- */
+// /usr/bin/env node The Parts card on the AI screen in a real browser
+// (frontend/parts.js, backend/part_versions.py). One part is made with the
+// assistant's own shape, edit and hole functions, another has a gap in its
+// shell, and a stand-in local AI counts as connected; this check answers the
+// chat route. tests/test_parts_browser.py runs it.
+//
+//     node tools/parts-check.js                   every check
+//     node tools/parts-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
+//     node tools/parts-check.js --probe           only says whether Playwright and a Chromium are available
+//
+// It looks at the versions with their size, weight and shell, changes the
+// material, goes back to an older version, asks for a change, opens one in the
+// Slicer, renames and forgets a part (the files stay), and starts a part from
+// a library model.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -77,8 +69,9 @@ const get = url =>
 
 const getJSON = async url => JSON.parse((await get(url)).body);
 
-/* What the assistant would have left behind: a bracket made, made taller, then drilled (three versions of one part), a box with its lid missing
- * (a part whose shell has gaps) and a closed cube that is only a library file. Python, because the real functions make them. */
+// What the assistant would have left behind: a bracket made, made taller, then
+// drilled (three versions), a box with its lid missing, and a closed cube that
+// is only a library file. In Python, because the real functions make them.
 const SEED = `
 import os, sys, time
 sys.path.insert(0, os.path.join(sys.argv[1], 'backend'))
@@ -143,7 +136,8 @@ const check = (ok, what) => {
   else results.failed.push(what);
 };
 
-/* One browser window on the AI screen. `sent` collects what the page sends to the assistant; the assistant's route is answered here. */
+// One browser window on the AI screen. `sent` collects what the page sends to
+// the assistant; the assistant's route is answered here.
 async function openPage(browser, base, size, dark, thread) {
   const context = await browser.newContext({ viewport: size, serviceWorkers: 'block' });
   await context.addInitScript(d => {
@@ -238,7 +232,8 @@ const canvasShot = async page => {
   return page.locator('#pt-canvas').screenshot();
 };
 
-/* The ratio of each kind of text on the card to the room behind it (the card is translucent, so the colour of the room stands in for what is behind). */
+// The contrast of each kind of text on the card. The card is translucent, so
+// the room's colour stands in for what is behind it.
 function contrastProbe(room) {
   const probe = document.createElement('canvas').getContext('2d');
 
@@ -290,7 +285,8 @@ function contrastProbe(room) {
   return out;
 }
 
-/* A closed tetrahedron (4 triangles, all facing outward) as a binary STL: a different size from any seeded file, so a replacement would show. */
+// A closed tetrahedron (4 triangles, facing outward) as a binary STL. Its size
+// differs from every seeded file, so a replacement would show.
 function tetrahedronStl() {
   const A = [0, 0, 0],
     B = [10, 0, 0],
@@ -368,7 +364,7 @@ async function main() {
       'the newest part is the one shown'
     );
 
-    /* ---- the card ---- */
+    // the card
     let rows = await versions(page);
 
     check(
@@ -415,7 +411,7 @@ async function main() {
       `the 3D view drew the model (${shotV3.length} bytes of picture, a blank view is a few hundred)`
     );
 
-    /* ---- go back, weights by material ---- */
+    // go back, weights by material
     await page.click('#pt-list .pt-v[data-v="1"]');
     await page.waitForFunction(() =>
       document.querySelector('#pt-list .pt-v[data-v="1"]').classList.contains('is-on')
@@ -475,7 +471,7 @@ async function main() {
       'every file of every version is still in the library'
     );
 
-    /* ---- a model with a gap ---- */
+    // a model with a gap
     await page.click('#pt-parts .pt-chip:not(.is-on)');
     await page.waitForFunction(() =>
       /open box/.test(document.querySelector('#pt-parts .pt-chip.is-on').textContent)
@@ -502,7 +498,7 @@ async function main() {
       /bracket/.test(document.querySelector('#pt-parts .pt-chip.is-on').textContent)
     );
 
-    /* ---- ask for a change ---- */
+    // ask for a change
     await page.fill('#pt-ask-text', 'make it 5 mm taller');
     await page.click('#pt-ask button[type=submit]');
     await page
@@ -529,7 +525,7 @@ async function main() {
     check((await page.$eval('#pt-ask-text', t => t.value)) === '', 'the box is emptied');
     await page.keyboard.press('Escape');
 
-    /* ---- open in the Slicer, download ---- */
+    // open in the Slicer, download
     const href = await page.$eval('#pt-actions a[download]', a => a.getAttribute('href'));
 
     check(
@@ -566,7 +562,7 @@ async function main() {
       () => document.getElementById('pt-body') && document.querySelector('#pt-list .pt-v')
     );
 
-    /* ---- the chat's model card ---- */
+    // the chat's model card
     const sample = bracket.versions.find(v => v.n === 2);
     const card = {
       kind: 'model',
@@ -634,7 +630,7 @@ async function main() {
     );
     await chat.context.close();
 
-    /* ---- rename, forget, start ---- */
+    // rename, forget, start
     page.once('dialog', d => d.accept('Support clip'));
     await page.click('#pt-actions [data-rename]');
     await page.waitForFunction(() =>
@@ -688,7 +684,8 @@ async function main() {
     );
     check((await stat(page, 'Shell')).value.includes('Closed'), 'and it is measured on the way in');
 
-    /* a model from this computer: added under a name nothing has, never over a file the library already holds, then version 1 of a new part */
+    // A model from this computer: added under a free name, then version 1 of a
+    // new part.
     const rawSize = name =>
       page.evaluate(
         async n =>
@@ -752,7 +749,7 @@ async function main() {
     if (shots) await page.screenshot({ path: path.join(shots, 'parts-1366-light.png') });
     await context.close();
 
-    /* ---- phone and dark ---- */
+    // phone and dark
     const phone = await openPage(browser, server.base, { width: 390, height: 844 });
 
     await phone.page.evaluate(() => document.getElementById('ai-parts').scrollIntoView());

@@ -1,7 +1,10 @@
 'use strict';
 
-// The online demo with its control bar, for the README's "Borrow Lenny" picture. Serves frontend/ itself, the way the public site does.
-//   node tools/marketing-images/lenny.js      writes out/shots/lenny-light.png
+// The online demo with its control bar, for the README's "Borrow Lenny"
+// picture. Serves frontend/ as the public site does and writes
+// out/shots/lenny-light.png.
+//
+//     node tools/marketing-images/lenny.js
 const fs = require('fs');
 const http = require('http');
 const path = require('path');

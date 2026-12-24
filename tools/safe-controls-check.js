@@ -1,18 +1,16 @@
 #!/usr/bin/env node
-/*
- * In a real browser: the Printer screen's safe controls.
- *
- * Runs on demo data (the practice printers), so nothing here reaches a printer. It checks:
- *   - the bed suggestion on the idle practice printer (two spools, PLA and PETG, loaded through the app's own route first): the number, the
- *     range it comes from, the source link over https, and that nothing is sent to the printer until Set bed is pressed;
- *   - the plate choice: another plate gives no suggestion, and the choice comes back after a redraw;
- *   - the lock line in the Move card on a printing printer (which controls wait, which still work) and on a paused one (extruding is open);
- *   - the printer's own buttons and Motors off being off while a print runs and on again when the printer is idle;
- *   - that nothing runs outside its card on a phone and every control is at least 24 px.
- * Light, dark and a phone.
- *
- *   node tools/safe-controls-check.js [--shots <folder>]
- */
+// The Printer screen's safe controls in a real browser, on the practice
+// printers. Light, dark and a phone.
+//
+//     node tools/safe-controls-check.js [--shots <folder>]
+//
+// - The bed suggestion with a PLA and a PETG spool loaded: the number, its
+//   range, the source link, and nothing sent until Set bed is pressed. Another
+//   plate gives no suggestion, and the choice survives a redraw.
+// - The lock line in the Move card on a printing printer (which controls wait)
+//   and on a paused one (extruding is open).
+// - The printer's own buttons and Motors off, held while a print runs and open
+//   again when idle.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -121,7 +119,8 @@ async function main() {
   for (let i = 0; i < 100 && !(await probe(port)); i++) await sleep(200);
   const base = `http://localhost:${port}`;
 
-  // The idle practice printer holds a PLA and a PETG spool: Snapmaker's rows overlap at 60 to 65, so the suggestion is 63.
+  // The idle practice printer holds a PLA and a PETG spool: Snapmaker's rows
+  // overlap at 60 to 65, so the suggestion is 63.
   for (const [head, colour, material] of [
     ['T0', '#e03a3e', 'PLA'],
     ['T1', '#2c6fd6', 'PETG']
@@ -196,7 +195,8 @@ async function main() {
         await open(name).click();
       };
 
-      // ---- the idle printer: a suggestion, a source and nothing sent until a press ----
+      // the idle printer: a suggestion, a source and nothing sent until a
+      // press
       await openSheet('temps');
       const bed = page.locator('#pp-safe-bed');
 
@@ -284,7 +284,6 @@ async function main() {
         `${label}: choosing the textured plate again brings the suggestion back`
       );
 
-      // Fit.
       const fit = await page.evaluate(() => {
         const host = document.getElementById('pp-safe-bed');
         const h = host.getBoundingClientRect();
@@ -326,7 +325,7 @@ async function main() {
         `${label}: pressing Set bed sends exactly the suggested 63`
       );
 
-      // ---- the idle printer's own buttons are on ----
+      // the idle printer's own buttons are on
       await page.keyboard.press('Escape');
       await sleep(300);
       await openSheet('macros');
@@ -340,7 +339,7 @@ async function main() {
       await page.keyboard.press('Escape');
       await sleep(300);
 
-      // ---- a printing printer: the lock line and the printer's own buttons ----
+      // a printing printer: the lock line and the printer's own buttons
       await page.evaluate(() => Workshop.selectPrinter('u1-workshop'));
       const lock = '#pp-safe-lock';
 
@@ -398,7 +397,8 @@ async function main() {
       await page.keyboard.press('Escape');
       await sleep(300);
 
-      // ---- a paused printer: extruding is open (the printer is waiting for a filament change) ----
+      // a paused printer: extruding is open (the printer is waiting for a
+      // filament change)
       await page.evaluate(() => Workshop.selectPrinter('u1-studio'));
       await waitFor(async () => {
         const t = await text(lock);
@@ -417,7 +417,7 @@ async function main() {
         `${label}: a paused print keeps extruding open and moving shut`
       );
 
-      // ---- back to idle: the line goes ----
+      // back to idle: the line goes
       await page.evaluate(() => Workshop.selectPrinter('u1-garage'));
       await waitFor(async () => !/Locked while/.test(await text(lock)), 15000);
       check(

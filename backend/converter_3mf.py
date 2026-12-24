@@ -185,7 +185,8 @@ def detect_source(application, config, prusa=False):
 
 
 def source_label_for(source, application):
-    """The words for where a project came from (the report's source_label, and the Projects list)."""
+    """The words for where a project came from (the report's source_label, and the
+    Projects list)."""
     return {"makerworld": "MakerWorld (Bambu Studio)",
             "nexprint": "NexPrint (Elegoo Slicer)",
             "orca": "OrcaSlicer"}.get(source) or colour_map.source_label(

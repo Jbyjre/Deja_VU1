@@ -30,7 +30,8 @@ _lock = threading.RLock()
 _live = {}          # the newest reading from any colour checker
 _session = None     # the measurement or reference being collected
 _last = None        # what the last finished collection was, for the page to announce
-# when the bench page last asked: a new Wi-Fi sensor is given a head only while it is open
+# when the bench page last asked: a new Wi-Fi sensor is given a head only while
+# it is open
 _page_seen = [0.0]
 _finished = [0]
 
@@ -38,7 +39,8 @@ SKIP = 1              # the first reading after a press may still hold the scene
 DEFAULT_COUNT = 10
 REFERENCE_COUNT = 5
 MAX_COUNT = 30
-# no reading for this long: the page says so (the sensor sends one about every two seconds)
+# no reading for this long: the page says so (the sensor sends one about every
+# two seconds)
 QUIET_S = 8
 PAGE_OPEN_S = 30
 MAX_MEASUREMENTS = 3000
@@ -246,7 +248,8 @@ def mean_raw(readings):
 
 
 def _store_reference(session):
-    """White or black, averaged over its readings. It applies to every measurement, earlier ones too."""
+    """White or black, averaged over its readings. It applies to every
+    measurement, earlier ones too."""
     rows = session["readings"]
     settings = rows[-1]["settings"]
     same = [r for r in rows if sensor_calibration.same_settings(r["settings"], settings)]
@@ -291,7 +294,8 @@ def _reference_warnings(data, entry):
 
 
 def _share_with_heads(entry):
-    """The same references colour the dashboard's own card for every head this sensor is assigned to."""
+    """The same references colour the dashboard's own card for every head this
+    sensor is assigned to."""
     for printer_id, head in companion_sensor.bound_heads(entry["identity"]):
         try:
             sensor_calibration.record_reference(printer_id, head, entry["identity"], entry["kind"],
@@ -436,7 +440,8 @@ def measurement_view(data, entry, spool, corrected=True):
 
 
 def noise(data, readings, identity, mean_hex, black=None):
-    """The average difference (CIEDE2000) of each reading from the mean of them: how steady it was."""
+    """The average difference (CIEDE2000) of each reading from the mean of them:
+    how steady it was."""
     centre = bench_colour.lab(mean_hex)
     found = []
     for reading in readings:
@@ -705,7 +710,8 @@ def usb_reading(body):
 
 
 def command(body):
-    """Ask the Wi-Fi sensor to set or find its brightness. (Over USB the page sends commands down the cable itself.)"""
+    """Ask the Wi-Fi sensor to set or find its brightness. (Over USB the page
+    sends commands down the cable itself.)"""
     body = _object(body)
     with _lock:
         printer_id, identity = _live.get("printer_id"), _live.get("identity")

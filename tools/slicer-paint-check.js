@@ -1,23 +1,16 @@
-#!/usr/bin/env node
-/* The Slicer's painting and its projects with several plates, in a real browser.
- *
- *   node tools/slicer-paint-check.js                     every check
- *   node tools/slicer-paint-check.js --shots <folder>    also writes pictures at 1366 and 390 px, light and dark
- *   node tools/slicer-paint-check.js --probe             only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder with the stand-in engine (tools/stand-in-engine.py), turns on
- * demo data and drives the Slicer the way a person would. Nothing leaves this computer. Prints one line per check; exits 0 only when all
- * passed. tests/test_slicer_paint_browser.py runs it.
- *
- *   paint      N opens colour painting; a drag on the model paints it with the chosen head, Shift erases, undo takes a stroke back,
- *              Fill at 180 degrees paints the whole model, Finer triangles splits each triangle in four, the plate needs the painted head
- *   supports   L opens support painting; a green spot on an object with supports off says so and its button turns them on
- *   save       the painted model is saved to Files as a 3MF whose triangles carry the paint, and the plate slices with it
- *   plates     a second plate, a name typed on its tab, an object moved there, the whole project saved as one 3MF with both plates, and
- *              that file opened again on two plates with the same names
- *   import     a project made with three plates in another slicer opens with its objects on three plates
- *   phone      at 390 px, light and dark, the painting panel fits and nothing scrolls sideways
- */
+// /usr/bin/env node The Slicer's painting, and projects with several plates,
+// in a real browser with the stand-in engine (tools/stand-in-engine.py) and
+// demo data. tests/test_slicer_paint_browser.py runs it.
+//
+//     node tools/slicer-paint-check.js                     every check
+//     node tools/slicer-paint-check.js --shots <folder>    also writes pictures at 1366 and 390 px, light and dark
+//     node tools/slicer-paint-check.js --probe             only says whether Playwright and a Chromium are available
+//
+// Colour painting (N) with drag, Shift to erase, undo, Fill and Finer
+// triangles; support painting (L), which offers to turn supports on; a painted
+// model saved to Files as a 3MF and sliced. Then a second plate with a name of
+// its own, the whole project saved and opened again, and a three-plate project
+// from another slicer.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -173,7 +166,8 @@ async function open(browser, base, size, dark) {
   return { context, page, errors };
 }
 
-/* Where on the screen the model is: the middle of its box, checked to be on the model itself. */
+// Where on the screen the model is: the middle of its box, checked to be on
+// the model itself.
 const onModel = page =>
   page.evaluate(() => {
     const m = SL.state.model,
@@ -257,7 +251,7 @@ async function main() {
       await sleep(500);
     }
 
-    /* ---- paint ---- */
+    // paint
     const { context, page, errors } = await open(browser, server.base, {
       width: 1366,
       height: 800
@@ -350,7 +344,8 @@ async function main() {
       await page.waitForTimeout(300);
       const p3 = await painted(page);
 
-      // 180 degrees never stops at an edge, so the fill covers the whole surface it starts on (the Benchy's few loose triangles are apart)
+      // 180 degrees doesn't stop at an edge, so the fill covers the whole
+      // surface it starts on (the Benchy's few loose triangles are apart)
       check(
         p3.n >= p3.total * 0.99 && Object.keys(p3.counts).join() === '2',
         `Fill at 180 degrees paints the whole surface with T1: ${JSON.stringify(p3.counts)} of ${p3.total}`
@@ -378,7 +373,7 @@ async function main() {
       );
     }
 
-    /* ---- supports ---- */
+    // supports
     await page.keyboard.press('l');
     await page.waitForTimeout(300);
     const sup = await page.evaluate(() => ({
@@ -423,7 +418,7 @@ async function main() {
       `Turn supports on for this object turns them on and the warning goes: ${JSON.stringify(on)}`
     );
 
-    /* ---- save and slice ---- */
+    // save and slice
     await page.keyboard.press('m');
     await page.waitForTimeout(1200);
     check(
@@ -486,7 +481,7 @@ async function main() {
     );
     await context.close();
 
-    /* ---- plates ---- */
+    // plates
     {
       const c = await open(browser, server.base, { width: 1366, height: 800 });
       const p = c.page;
@@ -607,7 +602,7 @@ async function main() {
       await c.context.close();
     }
 
-    /* ---- import: a project with three plates from another slicer ---- */
+    // import: a project with three plates from another slicer
     {
       const made = path.join(server.tmp, 'three-plates.3mf');
       execFileSync('python3', [
@@ -651,7 +646,7 @@ async function main() {
       await c.context.close();
     }
 
-    /* ---- the phone, and dark ---- */
+    // the phone, and dark
     for (const [label, size, dark] of [
       ['1366-dark', { width: 1366, height: 800 }, true],
       ['390-light', { width: 390, height: 844 }, false],

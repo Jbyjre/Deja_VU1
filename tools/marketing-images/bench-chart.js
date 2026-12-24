@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-/* Takes the bench chart (frontend/benchmark/chart.js) as pictures: the README's, light and dark, and the benchmark page's link card.
-
-   node tools/marketing-images/bench-chart.js
-
-   Every figure comes from frontend/benchmark/data.js, which tools/bench-score.py writes from the bench file. */
+// Takes the bench chart (frontend/benchmark/chart.js) as pictures: the
+// README's, light and dark, and the benchmark page's link card. The figures
+// come from frontend/benchmark/data.js.
+//
+//     node tools/marketing-images/bench-chart.js
 const fs = require('fs'),
   path = require('path'),
   { chromium } = require('playwright');

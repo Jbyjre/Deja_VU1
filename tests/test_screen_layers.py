@@ -55,7 +55,8 @@ class TrackLayers(Folder):
         self.assertIsNone(none.height_of(3))
 
     def test_a_lower_piece_later_in_the_file_does_not_pull_a_layer_back(self):
-        # a second object printed after the first starts low again: the first object's layers still end where they did
+        # a second object printed after the first starts low again: the first
+        # object's layers still end where they did
         track = gtrack.Track(self.path)
         track._keep([(0, 0, 0, 1, 0, 0.2, 0), (10, 0, 0, 1, 0, 0.4, 0), (20, 0, 0, 1, 0, 0.6, 0),
                      (30, 5, 5, 6, 5, 0.2, 1), (40, 5, 5, 6, 5, 0.4, 1)])

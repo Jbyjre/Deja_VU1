@@ -242,7 +242,8 @@ def explain(code, message=None):
 
 
 def _clip(entry):
-    """The code's own video, else the first video in the guide it points to: only links Snapmaker's wiki gives."""
+    """The code's own video, else the first video in the guide it points to: only
+    links Snapmaker's wiki gives."""
     if entry.get("video"):
         return entry["video"]
     for clip in (table().get("articles", {}).get(entry.get("article") or "")
@@ -253,7 +254,8 @@ def _clip(entry):
 
 
 def help_links(info):
-    """What the phone sheet can open for a problem, best first: (kind, button word, address, what it is)."""
+    """What the phone sheet can open for a problem, best first: (kind, button
+    word, address, what it is)."""
     links = []
     if info.get("video"):
         links.append(("video", "Video", info["video"], info.get("video_title")

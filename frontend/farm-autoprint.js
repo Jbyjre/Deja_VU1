@@ -1,5 +1,5 @@
-/* farm-autoprint.js: slicing from the file list and automatic printing: models, jobs, profiles and the switches for them.
- * Loads after farm-fleet.js and before farm.js, which takes its functions from FarmAutoprint. */
+// Slicing from the file list and automatic printing: models, jobs, profiles
+// and their switches. Loads between farm-fleet.js and farm.js.
 'use strict';
 const FarmAutoprint = (() => {
   const {
@@ -66,7 +66,7 @@ const FarmAutoprint = (() => {
 
     body.hidden = false;
     off.hidden = true;
-    if (!Array.isArray(data.profiles)) data.profiles = []; // an error reply has no profile list: draw none, never a script error
+    if (!Array.isArray(data.profiles)) data.profiles = []; // an error reply has no profile list
     ap.settings = data;
     renderSlicer();
     await Promise.all([loadModels(), loadJobs()]);
@@ -100,7 +100,8 @@ const FarmAutoprint = (() => {
     }
 
     if (key === 'profile') {
-      // One press: Snapmaker's stock presets that fit the fitted heads, saved as the default; then a test slice.
+      // One press: Snapmaker's stock presets that fit the fitted heads, saved
+      // as the default; then a test slice.
       const r = await busy(btn, 'Setting up…', () => postJSON('/api/slicer/profiles/stock', {}));
       if (!r.ok) {
         ap.stockError = r.body.error || `HTTP ${r.status}`;
@@ -127,7 +128,8 @@ const FarmAutoprint = (() => {
     if (key === 'test') return testSlice();
   }
 
-  /* Check it all works: slice the sample 3DBenchy with the default profile and wait for the result. */
+  // Check it all works: slice the sample 3DBenchy with the default profile and
+  // wait for the result.
   async function testSlice() {
     if (ap.testing) return;
     ap.testing = 'Adding the sample models…';
@@ -496,9 +498,7 @@ const FarmAutoprint = (() => {
     $('ap-slice-queue').addEventListener('click', e => startSlice(true, e.currentTarget));
   }
 
-  /* ================================================================
-   * wiring
-   * ================================================================ */
+  // wiring
 
   function onTab(tab) {
     if (tab === 'fleet') {
@@ -546,8 +546,8 @@ const FarmAutoprint = (() => {
 
       if (ev.type === 'slicer') loadJobs();
 
-      // Sandbox events are the scenario talking - worth a word on any tab,
-      // since the point is to watch the rest of the dashboard react.
+      // Sandbox events get a toast on any tab, so you can watch the rest of
+      // the dashboard react.
       if (ev.type === 'sandbox' && ev.printer && !visible('tab-fleet')) {
         toast(`Sandbox: ${ev.printer_name}: ${ev.detail}`, ev.ok ? 'info' : 'warn', 5000);
       }

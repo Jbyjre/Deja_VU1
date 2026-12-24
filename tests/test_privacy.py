@@ -21,7 +21,8 @@ import privacy_doc
 BACKEND = os.path.join(ROOT, "backend")
 FRONTEND = os.path.join(ROOT, "frontend")
 
-# What opens a connection from this computer to another one (a server answering requests does not count).
+# What opens a connection from this computer to another one (a server answering
+# requests does not count).
 CLIENT_CALLS = re.compile(
     r"urlopen\(|build_opener\(|HTTPSConnection|HTTPConnection\(|create_connection\(|socket\.socket\("
 )
@@ -108,7 +109,8 @@ class TestTheListIsComplete(unittest.TestCase):
             + ", ".join(missing) + ". Add them to frontend/privacy.json first.")
 
     def test_the_servers_own_modules_only_listen(self):
-        # The web server and the WebSocket module answer connections; they are the one place a socket call is not a way out.
+        # The web server and the WebSocket module answer connections; they are
+        # the one place a socket call is not a way out.
         for name in ("app.py", "app_get.py", "app_post.py", "app_shared.py"):
             with open(os.path.join(BACKEND, name), encoding="utf-8") as fh:
                 text = fh.read()
@@ -137,7 +139,8 @@ class TestTheListIsComplete(unittest.TestCase):
             self.assertNotRegex(text, r"""fetch\(\s*['"`]https?://""", name)
             self.assertNotRegex(text, r"""\bimport\(\s*['"`]https?://""", name)
             self.assertNotRegex(text, r"""new\s+(?:WebSocket|EventSource)\(\s*['"`]wss?://""", name)
-            # Tester mode's beacon goes to this server only, so an absolute address is the thing to refuse.
+            # Tester mode's beacon goes to this server only, so an absolute
+            # address is the thing to refuse.
             self.assertNotRegex(text, r"""sendBeacon\(\s*['"`]https?://""", name)
         for name, text in source_files(FRONTEND, ".html"):
             if name == "welcome.html":

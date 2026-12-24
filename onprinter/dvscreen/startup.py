@@ -18,7 +18,8 @@ STEPS = (
 FILL = 0.55          # seconds a finished step takes to slide its share of the bar in
 STAGGER = 0.22       # steps found done together still fill one after another, so each one shows
 HOLD = 0.45          # a full bar stays this long before the home page
-# after this the screen stops waiting and shows the page for a printer that is not answering
+# after this the screen stops waiting and shows the page for a printer that is
+# not answering
 LONGEST = 20.0
 TWIN_STEPS = 64      # positions in one slow swing of the model
 TWIN_PERIOD = 8.0    # seconds for one swing
@@ -54,7 +55,8 @@ def mark(marks, state, now, start, moving=True):
 
 
 def progress(marks, now, moving=True):
-    """0 to 1: each finished step's share, slid in over FILL seconds (at once when animations are off)."""
+    """0 to 1: each finished step's share, slid in over FILL seconds (at once when
+    animations are off)."""
     total = 0.0
     for key, _done, _doing in STEPS:
         if key in marks:

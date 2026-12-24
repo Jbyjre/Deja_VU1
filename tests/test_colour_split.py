@@ -153,7 +153,8 @@ class TestWhereColoursAre(unittest.TestCase):
     def test_each_band_gets_its_heights_with_the_shell_margin(self):
         layout = colour_split.read_layout(project([banded()], 5))
         margin = layout["margin"]
-        # Top shells: the larger of 4 layers and the 1 mm thickness assumed when the project gives none, then one layer more.
+        # Top shells: the larger of 4 layers and the 1 mm thickness assumed
+        # when the project gives none, then one layer more.
         self.assertEqual(margin, {"below": 1.2, "above": round(3 * 0.2 + 0.2, 3), "layer": 0.2})
         colours = layout["objects"][0]["colours"]
         self.assertEqual(colours[1], [0.0, round(10 + margin["above"], 3)])
@@ -276,7 +277,8 @@ class TestHandSwaps(unittest.TestCase):
             zipfile.ZipFile(io.BytesIO(data)).read("Metadata/project_settings.config"))
         self.assertEqual(config["filament_colour"], COLOURS[:4])
         self.assertIn("Snapmaker U1", config["printer_settings_id"])
-        # The heights are the same in the copy (the plate layout moves things sideways only).
+        # The heights are the same in the copy (the plate layout moves things
+        # sideways only).
         before = colour_split.read_layout(project([banded(states=(0, 2, 3, 4, 5, 6))],
                                                   6))["objects"][0]["z"]
         self.assertEqual(colour_split.read_layout(data)["objects"][0]["z"], before)

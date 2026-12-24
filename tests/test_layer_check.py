@@ -39,7 +39,8 @@ def moving_head(frame, cx, cy, radius=60):
 
 class Colours(unittest.TestCase):
     def test_ciede2000_matches_the_published_test_pairs(self):
-        # Sharma, Wu and Dalal, "The CIEDE2000 color-difference formula", table 1, pairs 1 to 4.
+        # Sharma, Wu and Dalal, "The CIEDE2000 color-difference formula", table
+        # 1, pairs 1 to 4.
         pairs = [((50.0, 2.6772, -79.7751), (50.0, 0.0, -82.7485), 2.0425),
                  ((50.0, 3.1571, -77.2803), (50.0, 0.0, -82.7485), 2.8615),
                  ((50.0, 2.8361, -74.0200), (50.0, 0.0, -82.7485), 3.4412),
@@ -183,7 +184,8 @@ class Judging(unittest.TestCase):
                     self.judge(colours=colours, light=light)["verdict"], "look", (light, colours))
 
     def test_what_it_cannot_tell_it_does_not_call_right(self):
-        # Black plastic on a near black plate: nothing there looks the same as something there.
+        # Black plastic on a near black plate: nothing there looks the same as
+        # something there.
         plate = layer_picture.PLATE
         layer_picture.PLATE = (44, 44, 46)
         try:
@@ -201,7 +203,8 @@ class Judging(unittest.TestCase):
             moving_head(clean, 330, 190)
         ]
         self.assertEqual(self.judge(frames=frames)["verdict"], "ok")
-        # A head resting over one part hides it, so it is neither passed nor called missing; the other part is judged.
+        # A head resting over one part hides it, so it is neither passed nor
+        # called missing; the other part is judged.
         result = self.judge(fault="missing", heads_at=[[(128.0, 185.0)]])
         self.assertEqual(by_tool(result), {"T0": "ok", "T1": "hidden"}, result["heads"])
         self.assertEqual(result["verdict"], "cannot_tell")
@@ -219,7 +222,8 @@ class Judging(unittest.TestCase):
 
 
 def sliced_setup_shapes(shift=(4.0, -3.0)):
-    """G-code that fills the setup shapes line by line, moved as a slicer would when it centres the model."""
+    """G-code that fills the setup shapes line by line, moved as a slicer would
+    when it centres the model."""
     stl = layer_check.setup_stl()
     count = struct.unpack_from("<I", stl, 80)[0]
     tris = []

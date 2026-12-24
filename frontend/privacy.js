@@ -1,9 +1,8 @@
-/* privacy.js: Settings, Help, "What leaves this computer" (#privacy-card).
- *
- * Draws privacy.json, the one list of every connection Deja Vu1 can make: where, when, what is sent and how to stop it.
- * docs/privacy.md is made from the same file (tools/privacy_doc.py) and tests/test_privacy.py fails when the code can reach
- * an address the file does not name. The file is read once, the first time Settings opens. Everything goes through esc().
- */
+// Settings, Help, "What leaves this computer" (#privacy-card). Draws
+// privacy.json: every connection Deja Vu1 can make, with where, when, what is
+// sent and how to stop it. docs/privacy.md is made from the same file
+// (tools/privacy_doc.py), and tests/test_privacy.py fails when the code can
+// reach an address it doesn't name. Read the first time Settings opens.
 'use strict';
 (() => {
   const host = document.getElementById('privacy-card');

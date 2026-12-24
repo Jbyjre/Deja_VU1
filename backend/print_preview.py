@@ -26,14 +26,17 @@ MAX_WALL_POINTS = 160000
 MAX_FILL_POINTS = 60000
 MAX_SUPPORT_POINTS = 60000
 MAX_TOWER_POINTS = 50000
-# a printer's file up to this size is read in one request; a bigger one by a background job
+# a printer's file up to this size is read in one request; a bigger one by a
+# background job
 INLINE_FILE_BYTES = 32 * 1024 * 1024
 MAX_STREAM_BYTES = 8 * 1024 ** 3         # past this a file is not read at all (the reason says so)
 # a streamed read keeps at most this many times a kind's budget while it reads
 WORK_FACTOR = 8
-# the loosest tolerance a kind is thinned to, as a multiple of its first (three steps of 2.5)
+# the loosest tolerance a kind is thinned to, as a multiple of its first (three
+# steps of 2.5)
 LOOSEST = 2.5 ** 3
-# a kind too big at the loosest tolerance keeps every 2nd, 4th ... up to every 64th layer
+# a kind too big at the loosest tolerance keeps every 2nd, 4th ... up to every
+# 64th layer
 MAX_LAYER_STEP = 64
 # ... and this many times MAX_EXTRUSION_RUNS stretches of extrusion
 RUN_MERGE_FACTOR = 4
@@ -49,8 +52,9 @@ _UNIT = 100                      # coordinates are sent as hundredths of a milli
 _WALL_FEATURES = ("outer wall", "external perimeter", "overhang wall", "overhang perimeter",
                   "wall-outer")
 _FILL_FEATURES = ("top surface", "top solid infill", "solid infill", "ironing", "skin")
-# Orca ("Support", "Support interface", "Support transition"), PrusaSlicer ("Support material", "Support material interface"),
-# Cura (";TYPE:SUPPORT", "SUPPORT-INTERFACE").
+# Orca ("Support", "Support interface", "Support transition"), PrusaSlicer
+# ("Support material", "Support material interface"), Cura (";TYPE:SUPPORT",
+# "SUPPORT-INTERFACE").
 _SUPPORT_FEATURES = ("support",)
 # Orca ("Prime tower"), PrusaSlicer ("Wipe tower"), Cura (";TYPE:PRIME-TOWER").
 _TOWER_FEATURES = ("prime tower", "prime-tower", "wipe tower")
@@ -77,7 +81,8 @@ def _feature_kind(name):
 
 
 def _iter_lines(text):
-    """The lines of text one at a time, as split("\\n") gives them, without building the whole list."""
+    r"""The lines of text one at a time, as split("\n") gives them, without
+    building the whole list."""
     start = 0
     while True:
         end = text.find("\n", start)
@@ -99,12 +104,14 @@ def _merge_runs(runs, pause):
     return merged
 
 
-# a longer line than this is not G-code (a streamed read stops instead of growing without end)
+# a longer line than this is not G-code (a streamed read stops instead of
+# growing without end)
 MAX_LINE_BYTES = 4 * 1024 * 1024
 
 
 def _lines_from_chunks(chunks):
-    """The lines of a file that arrives as pieces of bytes, exactly as _iter_lines gives them (the last piece included, empty or not)."""
+    """The lines of a file that arrives as pieces of bytes, exactly as _iter_lines
+    gives them (the last piece included, empty or not)."""
     tail = b""
     for chunk in chunks:
         parts = (tail + chunk).split(b"\n")
@@ -220,7 +227,8 @@ def build_lines(lines, bounded=False, progress=None):
     runs = []                     # [start s, end s] of each stretch of extruding moves, any feature
     # layer index -> {tool: mm of filament}, the prime tower left out (colour_runs)
     used = {}
-    # [command, last layer index printed before it, line number, Deja Vu1's hand-swap note or None]
+    # [command, last layer index printed before it, line number, Deja Vu1's
+    # hand-swap note or None]
     pauses = []
     swap_note = None
     tool_changes = 0
@@ -454,7 +462,8 @@ def build_lines(lines, bounded=False, progress=None):
             store_k = kept[kind]
             key = _KEYS[kind]
             for tl, li, oi, pts in store_k.paths():
-                # A path already thinned this far (a bounded read does it as the path arrives) is not thinned again.
+                # A path already thinned this far (a bounded read does it as
+                # the path arrives) is not thinned again.
                 thin = (pts if store_k.tol is not None and tols[kind] <= store_k.tol else _thin(
                     pts, tols[kind]))
                 if len(thin) < 2:
@@ -462,7 +471,8 @@ def build_lines(lines, bounded=False, progress=None):
                 counts[kind] += len(thin)
                 entry = tools.setdefault(f"T{tl}",
                                          {"walls": [], "fill": [], "walls_t": [], "fill_t": []})
-                # [layer, object, x0, y0, then each next point as a step from the one before]
+                # [layer, object, x0, y0, then each next point as a step from
+                # the one before]
                 flat = [remap[li], oi]
                 times = []
                 px = py = pt = 0
@@ -583,7 +593,8 @@ def cached(source, name, version):
 
 
 def _library_text(name):
-    # surrogateescape keeps every byte, so line offsets match the printer's file_position exactly.
+    # surrogateescape keeps every byte, so line offsets match the printer's
+    # file_position exactly.
     import file_library
     if file_library.kind_of(name) != "gcode":
         raise ValueError("Only G-code files can be opened as text")
@@ -591,7 +602,8 @@ def _library_text(name):
 
 
 def for_library(name, allow_sample=False):
-    """The preview of a file in Files (or, when allowed, a built-in sample): a replay draws an ended print from it."""
+    """The preview of a file in Files (or, when allowed, a built-in sample): a
+    replay draws an ended print from it."""
     import os
     import file_library
     import sample_files
@@ -682,7 +694,8 @@ def for_current(file=None):
                 f"not be read ({reason})")
             return out
         except (ValueError, OSError, LookupError):
-            # The printer may answer in a moment (it was busy, or still reading the file): say when to ask again.
+            # The printer may answer in a moment (it was busy, or still reading
+            # the file): say when to ask again.
             return {
                 "file": name, "reason": f"The printer's copy of {name} could not be read: {reason}",
                 "retry_s": RETRY_SECONDS

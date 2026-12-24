@@ -1,17 +1,15 @@
-/* screen-setup.js: the Printer screen place in the sidebar. It puts Deja Vu1's screen on a U1 in a few steps that tick
- * themselves green: the printer answers, Root Access is on, this copy has the screen files, the password. One button then
- * copies the screen over and starts it, with a bar that follows the real bytes and the printer's own steps.
- *
- * The server side is backend/screen_setup.py (GET /api/printer-screen, GET /api/printer-screen/job,
- * POST /api/printer-screen/run and /forget-key). The password lives in the box on this page and in the one request that
- * starts a step; nothing here saves it. In the online demo and with demo data on, the steps run as a practice that sends
- * nothing anywhere. Nothing runs until the place is opened: no request at start-up.
- *
- * The page has three places to be in (data-mode on #tab-screen): on the computer Deja Vu1 runs on (the steps and the one
- * button), on the printer itself (the copy the printer serves: a box of real controls, no steps, no password) and on
- * another device (nothing to set up from there, but watching the screen and its log work). Where the printer and a
- * computer are both involved the page names the one that matters; it never says the printer needs a computer to run.
- */
+// Puts Deja Vu1's screen on a U1, on the Printer screen page. The steps tick
+// themselves: the printer answers, Root Access is on, this copy has the screen
+// files, the password. One button then copies the screen over and starts it,
+// with a bar that follows the bytes and the printer's steps
+// (backend/screen_setup.py: /api/printer-screen, /job, /run, /forget-key). The
+// password stays in its box and in the request that starts a step. With demo
+// data the steps are a practice. The page asks for nothing until it is opened.
+//
+// data-mode on #tab-screen says where it runs: on the computer with Deja Vu1
+// (the steps), on the printer itself (the copy the printer serves, with
+// controls and without steps), or on another device (watching and the log).
+// The text must not say that the printer needs a computer to run.
 window.ScreenSetup = (() => {
   const DISMISS_KEY = 'dejavu1.screen.prompt';
   const RECHECK_MS = 4000;
@@ -24,7 +22,9 @@ window.ScreenSetup = (() => {
   let poll = 0;
   let typing = 0;
   let practice = null;
-  let here = null; // GET /api/on-printer on the printer's own copy: which screen, what a restart does, why
+  // GET /api/on-printer on the printer's own copy: which screen, what a
+  // restart does, why
+  let here = null;
   let hereBusy = false;
   let offerAsked = false;
   const el = id => document.getElementById(id);
@@ -36,7 +36,7 @@ window.ScreenSetup = (() => {
 
   const visible = () => !el('tab-screen')?.hidden && document.visibilityState === 'visible';
 
-  /* ---- the four steps ------------------------------------------------------------------------------------------ */
+  // the four steps
   function mark(id, state, words) {
     const step = el(id);
     if (!step) return;
@@ -59,8 +59,9 @@ window.ScreenSetup = (() => {
     return 'computer';
   }
 
-  /* Deja Vu1 was put on this printer before, and its own page no longer answers there: a restart without the start-up
-   * file or a firmware update took it off again. Only said when that page was put there (the phone page is optional). */
+  // Deja Vu1 was put on this printer before and its page no longer answers: a
+  // restart without the start-up file, or a firmware update, took it off.
+  // Shown only if that page was put there, since the phone page is optional.
   const lostIt = s =>
     !!(
       s.last &&
@@ -188,7 +189,7 @@ window.ScreenSetup = (() => {
     }
   }
 
-  /* ---- the printer's own copy: the box of controls ------------------------------------------------------------ */
+  // the printer's own copy: the box of controls
   async function refreshHere() {
     let got = null;
     try {
@@ -317,7 +318,7 @@ window.ScreenSetup = (() => {
     }
   }
 
-  /* ---- reading the printer ------------------------------------------------------------------------------------- */
+  // reading the printer
   const address = () => (el('ps-address').value || '').trim();
 
   async function refresh() {
@@ -390,7 +391,7 @@ window.ScreenSetup = (() => {
       }, RECHECK_MS);
   }
 
-  /* ---- running a step ------------------------------------------------------------------------------------------ */
+  // running a step
   const STAGE = {
     connecting: 'Connecting to the printer',
     sending: 'Copying Deja Vu1\u2019s screen to the printer',
@@ -545,7 +546,8 @@ window.ScreenSetup = (() => {
     if (['try', 'keep', 'off', 'remove', 'check'].includes(what)) return run(what);
     if (what === 'again') return run(lastMode || job?.mode || 'keep');
     if (what === 'back') {
-      // After a visit to Snapmaker's screen, the watcher on the printer runs the same steps that put Deja Vu1's screen on.
+      // After a visit to Snapmaker's screen, the watcher on the printer runs
+      // the same steps that put Deja Vu1's screen on.
       const said = el('ps-back-said');
       said.textContent = t('Asking the printer…');
       const res = await postJSON(api('/api/screen-remote/back'), {});
@@ -605,7 +607,7 @@ window.ScreenSetup = (() => {
     }
   }
 
-  /* ---- the practice in the demo: nothing is sent ------------------------------------------------------------- */
+  // the practice in the demo: nothing is sent
   function practiceRun(mode) {
     let pc = 0;
     job = { state: 'running', mode, percent: 0, stage: 'connecting', sent: 0 };
@@ -648,7 +650,7 @@ window.ScreenSetup = (() => {
     poll = setTimeout(step, 260);
   }
 
-  /* ---- opening the place, and the one offer on Overview ------------------------------------------------------- */
+  // opening the place, and the one offer on Overview
   function open() {
     if (!opened) {
       opened = true;
@@ -691,8 +693,8 @@ window.ScreenSetup = (() => {
     document.addEventListener('visibilitychange', keepChecking);
   }
 
-  /* A real U1 that answers while the screen was never set up: one offer at the top of Overview, until it is used or
-   * set aside. It reads nothing from the server until then. */
+  // An offer at the top of Overview for a real U1 that answers and has no Deja
+  // Vu1 screen yet, until it is used or set aside.
   function offer(state) {
     if (
       !state ||
@@ -708,7 +710,8 @@ window.ScreenSetup = (() => {
     if (!home || el('ps-offer') || offerAsked) return;
     offerAsked = true;
 
-    // On the printer itself there is nothing to set up: the place holds the screen's controls instead.
+    // On the printer itself there is nothing to set up: the place holds the
+    // screen's controls instead.
     getJSON('/api/on-printer')
       .catch(() => null)
       .then(r => {

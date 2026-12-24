@@ -20,16 +20,21 @@ The result names what it is based on.
 import bisect
 import threading
 
-# How much of the print must be done before its own pace weighs as much as the file's estimate does.
+# How much of the print must be done before its own pace weighs as much as the
+# file's estimate does.
 PRIOR = 0.15
-# Under two minutes of printing the pace says nothing; under half a percent of the print likewise.
+# Under two minutes of printing the pace says nothing; under half a percent of
+# the print likewise.
 MIN_ELAPSED_H = 120.0 / 3600.0
 MIN_SHARE = 0.005
-# Without an estimate in the file, a pace needs at least this much of the print behind it.
+# Without an estimate in the file, a pace needs at least this much of the print
+# behind it.
 MIN_SHARE_NO_FILE = 0.02
-# The pace compared with the file's estimate is kept inside these limits so one odd stretch cannot swing the answer.
+# The pace compared with the file's estimate is kept inside these limits so one
+# odd stretch cannot swing the answer.
 PACE_LOW, PACE_HIGH = 0.25, 4.0
-# A byte-to-time track belongs to the file only while its length matches the file the printer reports (to 1 %).
+# A byte-to-time track belongs to the file only while its length matches the
+# file the printer reports (to 1 %).
 SIZE_TOLERANCE = 0.01
 # Klipper reports the share of bytes until an M73 has come, so the slicer's
 # progress counts only where it differs.
@@ -70,7 +75,8 @@ def forget(printer_id):
 
 
 def file_time_share(printer_id, name, position, size):
-    """The share of the file's own print time that comes before this byte, or None where there is no track for it."""
+    """The share of the file's own print time that comes before this byte, or None
+    where there is no track for it."""
     with _lock:
         tr = _tracks.get(printer_id)
     if (not tr or tr["name"] != name or not isinstance(position, (int, float))
@@ -146,7 +152,8 @@ def words(eta):
 
 
 def remaining_hours(state):
-    """Hours left for a printer state: the estimate when it has one, else None. Older callers' formula lives here too."""
+    """Hours left for a printer state: the estimate when it has one, else None.
+    Older callers' formula lives here too."""
     if not isinstance(state, dict) or state.get("state") != "printing":
         return None
     eta = state.get("eta")

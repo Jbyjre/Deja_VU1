@@ -1,8 +1,9 @@
-/* Never cache printer readings, API replies, control requests or the app shell.
-   Only a clearly offline explanation survives loss of the server. */
+// Caches only the offline page. Printer readings, API replies, control
+// requests and the app itself are not cached.
 const OFFLINE_CACHE = 'dejavu-offline-v8';
 self.addEventListener('install', event => {
-  // cache: 'reload' skips the browser's own cache, so an update always stores the new page.
+  // cache: 'reload' skips the browser's own cache, so an update always stores
+  // the new page.
   event.waitUntil(
     caches
       .open(OFFLINE_CACHE)
@@ -28,9 +29,9 @@ self.addEventListener('activate', event => {
 
 const pause = ms => new Promise(done => setTimeout(done, ms));
 
-// A refused connection comes back at once. Deja Vu1 restarting (an update, a crash it
-// recovers from, the computer waking) is usually back within a few seconds, so the page
-// is asked for again for about 4 seconds before the offline explanation is shown.
+// Deja Vu1 restarting (an update, a crash, the computer waking) is usually
+// back within a few seconds, and a refused connection comes back at once, so
+// ask again for about 4 seconds before showing the offline page.
 async function navigate(request) {
   for (let attempt = 0; attempt < 6; attempt++) {
     try {

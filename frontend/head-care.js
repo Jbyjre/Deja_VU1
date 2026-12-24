@@ -1,11 +1,12 @@
-/* head-care.js: what each head has done, and when it was last cleaned.
- *
- * The Head care sheet on the Printer screen. Every figure and sentence comes from /api/printer/heads (backend/head_wear.py): the printer's own
- * count of tool changes, retries and errors per head, print hours only from prints whose file names its heads, the two care jobs Snapmaker's
- * maintenance guide describes, and what was recorded and when. Deja Vu1 cannot see a pogo pin, so nothing here is measured wear: a job is
- * "due" by the calendar interval Snapmaker publishes, or by a tool change limit the owner types, and Done is pressed by a person.
- * The twin is handed a list of heads whose care is due (HeadCare.twin) and marks them.
- */
+// The Head care sheet on the Printer screen: what each head has done and when
+// it was last cleaned. Everything comes from /api/printer/heads
+// (backend/head_wear.py): the printer's count of tool changes, retries and
+// errors per head, print hours from files that name their heads, and the two
+// care jobs in Snapmaker's maintenance guide.
+//
+// No sensor sees a pogo pin, so a job is due by Snapmaker's interval or by a
+// tool change limit you type, and you press Done. The twin marks the heads
+// whose care is due (HeadCare.twin).
 'use strict';
 window.HeadCare = (() => {
   const WORDS = {
@@ -52,7 +53,7 @@ window.HeadCare = (() => {
       : d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
-  /* ---------- what to say ---------- */
+  // what to say
   function counts() {
     const c = { overdue: 0, due_soon: 0, unrecorded: 0, ok: 0 };
     ((data && data.heads) || []).forEach(h =>
@@ -102,7 +103,7 @@ window.HeadCare = (() => {
       ? 'No limit is set. Snapmaker publishes no number of tool changes between care jobs, so none is built in.'
       : `Your limit is ${figure(n)} tool changes since a job was recorded. A job shows as due soon at 80 percent of it and overdue at the limit.`;
 
-  /* ---------- drawing ---------- */
+  // drawing
   function taskHtml(head, t) {
     const open = askDay && askDay.head === head.head && askDay.task === t.id;
     const who = `${t.name}, ${head.head}`;
@@ -221,7 +222,7 @@ window.HeadCare = (() => {
     pushTwin();
   }
 
-  /* ---------- the twin ---------- */
+  // the twin
   function marks() {
     const out = {};
     if (!data || !data.u1) return out;
@@ -235,14 +236,14 @@ window.HeadCare = (() => {
     if (twinModel && typeof twinModel.setHeadCare === 'function') twinModel.setHeadCare(marks());
   }
 
-  /* The Workshop script owns the twin and hands its model over (as it does for the bed mesh), so this card never reaches for it. */
+  // workshop.js hands over the twin's model, as it does for the bed mesh.
   function twin(model) {
     if (model === twinModel) return;
     twinModel = model || null;
     pushTwin();
   }
 
-  /* ---------- loading ---------- */
+  // loading
   async function load() {
     const body = await read('/api/printer/heads');
     data = live(body) && Array.isArray(body.heads) ? body : null;
@@ -256,7 +257,7 @@ window.HeadCare = (() => {
     }, REFRESH_MS);
   }
 
-  /* ---------- actions ---------- */
+  // actions
   async function record(button, body) {
     const r = await runCommand(button, '/api/printer/heads/done', body, {
       sending: 'Saving…',

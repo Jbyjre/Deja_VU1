@@ -26,7 +26,8 @@ def parts():
 
 
 def part_check(name):
-    """Measure any library model: size, volume, weight if solid, whether it is a closed shell, how many pieces."""
+    """Measure any library model: size, volume, weight if solid, whether it is a
+    closed shell, how many pieces."""
     name = _lib_name(name)
     facts = part_versions.facts_of_file(name)
     out = {
@@ -73,7 +74,8 @@ def _model_file(step):
 
 
 def _ui_value(option, stored):
-    """A setting's value as the Slicer's settings sheet holds it: switches true/false, numbers as numbers."""
+    """A setting's value as the Slicer's settings sheet holds it: switches
+    true/false, numbers as numbers."""
     kind = option["type"]
     if kind == "bool":
         return stored == "1"

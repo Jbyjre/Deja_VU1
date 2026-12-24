@@ -1,17 +1,12 @@
 #!/usr/bin/env node
-/*
- * In a real browser: the Calibrate sheet (heater tuning, vibration compensation, head offsets, flow and pressure advance).
- *
- * Runs on demo data (simulated printers), so nothing here reaches a printer. It opens the Calibrate sheet on the idle practice printer and
- * checks: five heaters with their own readings, a heater tuning run from start to a kept record (its steps, the controls held while it runs,
- * the numbers kept with their date), a vibration compensation run that stays off until "The plate is clear" is ticked and ends with each axis
- * in words, reading the shaper in use, the head offsets read back and a copy kept (the same figures twice are one copy, forgetting asks twice),
- * pressure advance read per head, the way into the Slicer's calibration prints, the guide link opening safely and naming its source, buttons big
- * enough and named by their words, nothing wider than the screen. On the printing practice printer every run is held with the reason in words.
- * Light, dark and a phone.
- *
- *   node tools/calibrate-check.js [--shots <folder>]
- */
+// The Calibrate sheet in a real browser, on demo data: heater tuning,
+// vibration compensation, head offsets, flow and pressure advance. On the idle
+// practice printer it runs a heater tuning and a vibration calibration from
+// start to a kept record, reads the head offsets back and keeps a copy, and
+// follows the guide links. On the printing one every run is held with the
+// reason. Light, dark and a phone.
+//
+//     node tools/calibrate-check.js [--shots <folder>]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -96,8 +91,9 @@ async function main() {
   const errors = [];
 
   try {
-    // [width, label, theme, phone, printer, what to do]. u1-garage is the idle practice printer; u1-workshop is printing. What is recorded is kept per
-    // printer and the server keeps it between looks, so the first look makes the records and the others read them.
+    // [width, label, theme, phone, printer, what to do]. u1-garage is the idle
+    // practice printer, u1-workshop is printing. The server keeps the records
+    // between looks, so the first look makes them and the others read them.
     const looks = [
       [1366, 'desktop', 'light', false, 'u1-garage', 'full'],
       [1366, 'dark desktop', 'dark', false, 'u1-garage', 'kept'],
@@ -212,7 +208,8 @@ async function main() {
       check(small.length === 0, `${label}: every control is at least 24 px (${small.join(' | ')})`);
 
       if (mode === 'held') {
-        // A printing printer: every run is held, with the reason in words, and the readings still show.
+        // A printing printer: every run is held with the reason, and the
+        // readings still show.
         check(
           await page.locator('[data-ccal="pid-start"]').isDisabled(),
           `${label}: tuning a heater is held while it prints`
@@ -250,7 +247,7 @@ async function main() {
       }
 
       if (mode === 'full') {
-        // 3. Nothing tuned yet: said once, never a made-up date.
+        // 3. Nothing tuned yet, so no date.
         check(
           (await text('#ccal-heat')).split('Not tuned from here yet').length === 6,
           `${label}: every heater says it was not tuned from here yet`
@@ -409,7 +406,7 @@ async function main() {
           `${label}: a copy is kept again for the next looks`
         );
 
-        // 8. The record is on the server, not just on the page.
+        // 8. The record is on the server too.
         const rec = await page.evaluate(
           async p => (await fetch(`/api/printer/calibrate?demo=1&printer=${p}`)).json(),
           printer

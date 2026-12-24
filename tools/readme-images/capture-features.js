@@ -1,9 +1,13 @@
-// The README's pictures by task (README "What you can do"): connect, find, slice, many printers, care and colour, from the actual app
-// on an isolated simulated farm (demo data, no real printer is added). Watch and print reuse readme-printer.jpg and readme-confirm.jpg
-// from capture-readme.js.
-// node tools/readme-images/capture-features.js [output-directory]
-// Default look (Glass, light), 1366 by 860, deviceScaleFactor 2. The Slicer is told to use the stand-in engine (tools/stand-in-engine.py) so
-// its dock shows a ready engine; the Slicer picture is the Prepare page, before any slice, so no engine output is in it.
+// The README's pictures by task ("What you can do"): connect, find, slice,
+// many printers, care and colour. From the real app on demo data, in the
+// default look (Glass, light) at 1366 by 860, deviceScaleFactor 2. Watch and
+// print use readme-printer.jpg and readme-confirm.jpg from capture-readme.js.
+//
+//     node tools/readme-images/capture-features.js [output-directory]
+//
+// The Slicer gets the stand-in engine (tools/stand-in-engine.py) so its dock
+// shows a ready engine. Its picture is the Prepare page before any slice, so
+// no engine output is in it.
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs'),
@@ -83,7 +87,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
     await page.evaluate(() => document.fonts.ready);
 
-    // messages come and go, and the pointer starts in the corner that opens the sidebar: keep both out of the pictures
+    // messages come and go, and the pointer starts in the corner that opens
+    // the sidebar: keep both out of the pictures
     await page.addStyleTag({ content: '.orb-bubble-wrap,#toasts{visibility:hidden!important}' });
     await page.mouse.move(900, 500);
 
@@ -105,7 +110,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await go('#/fleet', 4000);
     await save('readme-printers.jpg');
 
-    // Connect: Settings › Printers & connection, where Find, test and add a printer is lent
+    // Connect: Settings › Printers & connection, where Find, test and add a
+    // printer is lent
     await page.evaluate(() => {
       showTab('modules');
       if (window.Sections) Sections.choose('modules', 'connection');
@@ -120,7 +126,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await wait(300);
     await save('readme-connect.jpg');
 
-    // Find: Files › Library with the sample files (Projects asks before it reads your slicers' folders)
+    // Find: Files › Library with the sample files (Projects asks before it
+    // reads your slicers' folders)
     await go('#/library', 2000);
     const samples = page.locator('#file-samples');
 
@@ -139,7 +146,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     }
 
     await go('#/files', 3000);
-    const row = page.locator('#projects-card .pj-item').first(); // the five-colour MakerWorld sample is the newest
+    // the five-colour MakerWorld sample is the newest
+    const row = page.locator('#projects-card .pj-item').first();
 
     if (await row.count()) {
       await row.click().catch(() => {});
@@ -149,14 +157,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
     await save('readme-files.jpg');
 
-    // Colour: a five-colour project on four heads in Files › Library, with the ways to keep every colour
+    // Colour: a five-colour project on four heads in Files › Library, with the
+    // ways to keep every colour
     await go('#/library', 1500);
     await page.evaluate(async () => {
       await Workshop.openFile('sample_makerworld_five_colours.3mf');
     });
     await wait(4000);
     await page.evaluate(() => {
-      // the coloured model and the heads' colours together: the viewer row at the top of the window
+      // the coloured model and the heads' colours together: the viewer row at
+      // the top of the window
       const h = document.getElementById('file-detail');
       if (!h) return;
       h.scrollIntoView({ block: 'start' });
@@ -201,7 +211,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await wait(400);
     await save('readme-slicer.jpg');
 
-    // Care: Maintenance with its readouts band and the task list beside the error codes and the logbook
+    // Care: Maintenance with its readouts band and the task list beside the
+    // error codes and the logbook
     await go('#/care', 3500);
     await save('readme-care.jpg');
   } finally {

@@ -45,7 +45,8 @@ class TestSetupWalk(unittest.TestCase):
 
 
 class SetupSource(unittest.TestCase):
-    """Source checks that run everywhere, without a browser (spacing in these tests does not matter)."""
+    """Source checks that run everywhere, without a browser (spacing in these
+    tests does not matter)."""
 
     def read(self, *parts):
         if len(parts) == 2 and parts[0] == "frontend":

@@ -50,7 +50,8 @@ def _text(value, field, required=True):
 
 
 def spool_key(spool):
-    """One spool's identity: its brand, material, colour name and label colour, case and spacing aside."""
+    """One spool's identity: its brand, material, colour name and label colour,
+    case and spacing aside."""
     parts = [str(spool.get(k, "")).strip().lower()
              for k in ("brand", "material", "name")] + [str(spool.get("hex", "")).lower()]
     return "|".join(re.sub(r"\s+", " ", part) for part in parts)
@@ -200,7 +201,8 @@ def _distance(a, b):
 
 
 def _lab(rgb):
-    """sRGB to CIE L*a*b* (D65), for a reading of how different two colours look. Delta E 76: the simple one."""
+    """sRGB to CIE L*a*b* (D65), for a reading of how different two colours look.
+    Delta E 76: the simple one."""
     def linear(c):
         c /= 255.0
         return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
@@ -244,7 +246,8 @@ def _share(hits, total):
 
 
 def analyse(samples, min_spools=MIN_SPOOLS, min_repeats=MIN_REPEATS):
-    """Everything the bench readings show, with what is missing for it to show more. Pure: it reads only `samples`."""
+    """Everything the bench readings show, with what is missing for it to show
+    more. Pure: it reads only `samples`."""
     spools = {}
     for sample in samples:
         spools.setdefault(spool_key(sample["spool"]), []).append(sample)
@@ -296,7 +299,8 @@ def analyse(samples, min_spools=MIN_SPOOLS, min_repeats=MIN_REPEATS):
         result["missing"].append(
             f"{min_spools - len(usable)} more spools with at least {min_repeats} readable readings "
             f"each (there are {len(usable)})")
-    # Which known colour is each reading nearest to? Rows are the real spool, columns what the readings said.
+    # Which known colour is each reading nearest to? Rows are the real spool,
+    # columns what the readings said.
     labels = sorted({r["hex"] for r in usable})
     matrix, readings, per_spool = {}, {"tune": [0, 0], "blind": [0, 0]}, {}
     for key, group in spools.items():
@@ -316,7 +320,8 @@ def analyse(samples, min_spools=MIN_SPOOLS, min_repeats=MIN_REPEATS):
             per_spool[key][1] += 1
             per_spool[key][0] += 1 if guess == row["hex"] else 0
     result["confusion"] = {"labels": labels, "matrix": matrix}
-    # Readings of one spool are not independent, so a spool counts once: it is right when most of its readings were.
+    # Readings of one spool are not independent, so a spool counts once: it is
+    # right when most of its readings were.
     by_spool = {"tune": [0, 0], "blind": [0, 0]}
     for key, (right, seen) in per_spool.items():
         part = "blind" if next(r for r in rows if r["key"] == key)["blind"] else "tune"
@@ -331,7 +336,8 @@ def analyse(samples, min_spools=MIN_SPOOLS, min_repeats=MIN_REPEATS):
         verdicts[part][1] += 1
         verdicts[part][0] += 1 if row["verdict"] == "match" else 0
     result["match_label"] = {part: _share(*vals) for part, vals in verdicts.items()}
-    # Near shades: pairs of label colours closer than the spread of the readings, which the checker cannot be expected to part.
+    # Near shades: pairs of label colours closer than the spread of the
+    # readings, which the checker cannot be expected to part.
     spreads = [r["repeat_p95"] for r in usable if r["repeat_p95"] is not None]
     result["repeat_p95"] = {"median": round(_percentile(spreads, 0.5), 1) if spreads else None,
                             "worst": round(max(spreads), 1) if spreads else None}

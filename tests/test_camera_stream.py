@@ -119,7 +119,8 @@ class TestFramesWithoutAViewer(unittest.TestCase):
 
 
 class TestFindPrinterCamera(unittest.TestCase):
-    """The camera Moonraker lists (moonraker/components/webcam.py), as the Extended Firmware publishes it."""
+    """The camera Moonraker lists (moonraker/components/webcam.py), as the
+    Extended Firmware publishes it."""
 
     def test_candidates_follow_the_listed_camera_and_stay_on_the_printer(self):
         cams = [

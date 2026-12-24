@@ -45,7 +45,8 @@ def starting_point(since, root=ROOT):
 
 
 def titles(since, root=ROOT):
-    """One line per change on main since the tag, newest first: the pull request title where there is one."""
+    """One line per change on main since the tag, newest first: the pull request
+    title where there is one."""
     out = subprocess.check_output([
         'git', 'log', '--first-parent', '--format=%s%x1f%b%x1e',
         f'{starting_point(since, root)}..HEAD'

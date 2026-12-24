@@ -1,26 +1,23 @@
-/* Deja Vu1 - 3D engine shared by the file viewer and the G-code inspector.
- *
- * Plain JavaScript and raw WebGL: no library, no build step.
- *   - parseSTL: binary or ASCII STL
- *   - parse3MF: unzips the 3MF with the browser's own DecompressionStream
- *     ("deflate-raw"), reads 3D/3dmodel.model and follows <component>s into
- *     3D/Objects/*.model parts (how Bambu Studio / Orca-family slicers store
- *     objects), applying every transform - the same rules as the server's
- *     backend/mesh_tools.py
- *   - Viewer: one small renderer for both triangle meshes and G-code
- *     toolpaths (coloured line segments), with the U1's own plate (u1-plate.js),
- *     orbit / zoom by mouse or touch, and a layer limit for scrubbing.
- */
+// The 3D engine of the file viewer and the G-code inspector, in raw WebGL.
+//
+// - parseSTL: binary or ASCII STL
+// - parse3MF: unzips the 3MF with the browser's DecompressionStream
+//   ("deflate-raw"), reads 3D/3dmodel.model and follows <component>s into
+//   3D/Objects/*.model parts, where Bambu Studio and Orca-family slicers store
+//   objects, with every transform; same rules as backend/mesh_tools.py
+// - Viewer: draws triangle meshes and G-code toolpaths (coloured line
+//   segments) with the U1's plate (u1-plate.js), orbit and zoom, and a layer
+//   limit for scrubbing
 'use strict';
 
 const DV3D = (() => {
   const BED = 270;
 
-  /* ---------------- parsing ---------------- */
+  // parsing
 
-  /* The same rules as the server's mesh_tools.py: a binary STL may carry a
-   * little padding after its triangles, a cut-short one says so, and a
-   * coordinate that isn't a number is refused rather than drawn as NaN. */
+  // As in the server's mesh_tools.py: a binary STL may have a little padding
+  // after its triangles, a cut-short one says so, and a coordinate that isn't
+  // a number is refused.
   const MAX_TRIANGLES = 2000000;
   const MAX_PART_BYTES = 512 * 1024 * 1024;
 
@@ -201,8 +198,8 @@ const DV3D = (() => {
       if (view.getUint32(f.local, true) !== 0x04034b50)
         throw new Error(`The 3MF is damaged (${f.name} has no header)`);
 
-      // Checked before unpacking: a small file that unpacks to gigabytes
-      // (a "zip bomb") must not fill the tab's memory.
+      // Checked before unpacking, because a small file can unpack to gigabytes
+      // (a "zip bomb").
       if (f.usize > limit)
         throw new Error(
           `The 3MF's ${f.name} would unpack to ${Math.round(f.usize / 1048576)} MB - refused`
@@ -280,9 +277,12 @@ const DV3D = (() => {
     return out;
   }
 
-  /* One painted triangle's code (Orca's TriangleSelector string): hex digits read from the end, 4 bits each. A digit whose low two bits are 0
-     is a whole triangle and its high two bits its state (3: the next digits hold the state less 3, F meaning 15 more); other digits split
-     the triangle into (low bits + 1) children that follow. Returns the state that covers most of the triangle and whether it was split. */
+  // One painted triangle's code (Orca's TriangleSelector string): hex digits
+  // read from the end, 4 bits each. A digit whose low two bits are 0 is a
+  // whole triangle with its state in the high two bits (3: the next digits
+  // hold the state less 3, F meaning 15 more). Other digits split the triangle
+  // into (low bits + 1) children that follow. Returns the state that covers
+  // most of the triangle, and whether it was split.
   function paintState(code) {
     const text = String(code || '').trim(),
       nib = [];
@@ -340,8 +340,9 @@ const DV3D = (() => {
     return { state: best, split };
   }
 
-  /* The plates a project names (Metadata/model_settings.config): how many, their names, and which build item is on which. Snapmaker Orca
-     reads every plate, empty ones too, and numbers them by plater_id. */
+  // The plates a project names (Metadata/model_settings.config): how many,
+  // their names, and which build item is on which. Snapmaker Orca reads every
+  // plate, empty ones too, and numbers them by plater_id.
   function readPlates(doc) {
     const nodes = [...doc.querySelectorAll('config>plate')];
     if (!nodes.length) return null;
@@ -370,8 +371,9 @@ const DV3D = (() => {
     return { count: nodes.length, names, member };
   }
 
-  /* The bed of the slicer that saved the project (printable_area), in whole millimetres as Snapmaker Orca counts it, and the plate grid's
-     step: a bed and a fifth (PartPlate.cpp). Without one, the U1's. */
+  // The bed of the slicer that saved the project (printable_area), in whole
+  // millimetres as Snapmaker Orca counts it, and the plate grid's step: a bed
+  // and a fifth (PartPlate.cpp). Without one, the U1's.
   function bedOf(area) {
     const pts = (Array.isArray(area) ? area : String(area || '').split(','))
       .map(p => String(p).toLowerCase().split('x').map(Number))
@@ -631,7 +633,8 @@ const DV3D = (() => {
           getAttribute: k => (k === 'objectid' ? id : null)
         }));
 
-    // Each printable build item's triangles, so the Slicer can make an object of each and put it on the plate it stands on.
+    // Each printable build item's triangles, so the Slicer can make an object
+    // of each and put it on the plate it stands on.
     const itemRanges = [],
       occurrence = {};
 
@@ -687,7 +690,9 @@ const DV3D = (() => {
       const stateBytes = await zip.read('DejaVu/plate.json', 1024 * 1024);
       if (stateBytes) {
         const state = JSON.parse(new TextDecoder().decode(stateBytes));
-        // version 1: one plate, the source of row i in DejaVu/Sources/i/; version 2: rows name their plate and their source (`src`), each file is kept once
+        // version 1: one plate, the source of row i in DejaVu/Sources/i/;
+        // version 2: rows name their plate and their source (`src`), and each
+        // file is kept once
         const v2 = state.version === 2;
 
         if (
@@ -724,7 +729,8 @@ const DV3D = (() => {
     const plates = plateList && plateList.count > 1 ? { ...plateList, bed: bedOf(bedArea) } : null;
     const generated = !!(await zip.read('DejaVu/generation.json', 4096).catch(() => null));
 
-    // the settings a plate was saved or sliced with (DejaVu/settings.json, a saved set's shape); the Slicer checks every value before it uses one
+    // the settings a plate was saved or sliced with (DejaVu/settings.json, a
+    // saved set's shape); the Slicer checks every value before it uses one
     let keptSettings = null;
 
     if (plateSource) {
@@ -739,7 +745,8 @@ const DV3D = (() => {
       }
     }
 
-    // a plate's colour changes by height and blends (DejaVu/colours.json, slicer_colours.py); the Slicer checks each row again
+    // a plate's colour changes by height and blends (DejaVu/colours.json,
+    // slicer_colours.py); the Slicer checks each row again
     let colourPlan = null;
 
     if (plateSource) {
@@ -829,7 +836,7 @@ const DV3D = (() => {
       if (lower.endsWith('.stl')) return parseSTL(buffer);
       if (lower.endsWith('.3mf')) return await parse3MF(buffer);
     } catch (e) {
-      // A header pointing past the end of the file: say it's damaged, not "Offset is outside the bounds".
+      // a header pointing past the end of the file means it is damaged
       if (e instanceof RangeError)
         throw new Error("The file is damaged or cut short - it can't be read");
       throw e;
@@ -838,7 +845,7 @@ const DV3D = (() => {
     throw new Error('Only STL, 3MF and triangulated OBJ models can be shown');
   }
 
-  /* ---------------- tiny matrix helpers ---------------- */
+  // tiny matrix helpers
 
   function perspective(fovy, aspect, near, far) {
     const f = 1 / Math.tan(fovy / 2),
@@ -919,16 +926,15 @@ const DV3D = (() => {
     return o;
   }
 
-  /* ---------------- the renderer ---------------- */
+  // the renderer
 
   const MESH_VS = `attribute vec3 p; attribute vec3 n; attribute vec3 k; uniform mat4 m; varying vec3 vn; varying vec3 vk; varying float vz; varying vec3 vw;
     void main(){ vn = n; vk=k; vz = p.z; vw = p; gl_Position = m * vec4(p, 1.0); }`;
 
-  /* Optional height bands (the Photo-to-Print Studio): up to four colours,
-     each from its start height upward - which filament prints where.
-     Lit like a product shot: light from the sky and a darker bounce from
-     below, a key light with a soft highlight, and a cool rim on the edges.
-     kind 1 is the build plate: textured PEI, a fine grain in its surface. */
+  // Optional height bands (the Photo-to-Print Studio): up to four colours,
+  // each from its start height upward. Lit from the sky with a darker bounce
+  // from below, a key light and a cool rim. kind 1 is the build plate:
+  // textured PEI with a fine grain.
   const MESH_FS = `precision mediump float; varying vec3 vn; varying vec3 vk; varying float vz; varying vec3 vw; uniform vec3 c; uniform vec3 l; uniform vec3 eye; uniform bool colored; uniform int kind;
     uniform vec3 bc[4]; uniform float bz[4]; uniform int nb;
     float hash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
@@ -947,17 +953,17 @@ const DV3D = (() => {
       vec3 outc = col * (amb * 0.85 + diff * 0.8) + vec3(spec) + rim * vec3(0.55, 0.68, 0.9);
       gl_FragColor = vec4(outc, 1.0); }`;
 
-  /* The studio backdrop: a soft graphite sweep, lighter above, with a
-     gentle vignette - drawn in the canvas, so there is no floor running
-     off to a hard edge. */
+  // The studio backdrop, a graphite sweep drawn in the canvas, so no floor
+  // runs off to a hard edge.
   const BG_VS = `attribute vec2 a; varying vec2 q; void main(){ q = a * 0.5 + 0.5; gl_Position = vec4(a, 0.9999, 1.0); }`;
   const BG_FS = `precision mediump float; varying vec2 q; uniform vec3 top; uniform vec3 bottom;
     void main(){ vec3 col = mix(bottom, top, smoothstep(0.0, 1.0, q.y));
       col *= 1.0 - 0.22 * smoothstep(0.35, 1.05, length((q - vec2(0.5, 0.58)) * vec2(1.0, 0.9)));
       gl_FragColor = vec4(col, 1.0); }`;
 
-  /* The U1's plate (u1-plate.js): a dark textured sheet. The drawn texture carries the printable area, the ruler and the name; this
-     adds the light on it: a soft broad glint where the key light bounces, and a cool edge where the sheet turns away. */
+  // The U1's plate (u1-plate.js). Its texture has the printable area, the
+  // ruler and the name; this adds a broad glint where the key light bounces
+  // and a cool edge where the sheet turns away.
   const PLATE_VS = `attribute vec3 p; attribute vec3 n; attribute vec2 a; uniform mat4 m; varying vec3 vn; varying vec3 vw; varying vec2 vuv;
     void main(){ vn = n; vw = p; vuv = a; gl_Position = m * vec4(p, 1.0); }`;
   const PLATE_FS = `precision mediump float; varying vec3 vn; varying vec3 vw; varying vec2 vuv; uniform sampler2D tex; uniform vec3 l; uniform vec3 eye; uniform float lit;
@@ -1012,12 +1018,14 @@ const DV3D = (() => {
       this.shadowProg = this.program(SHADOW_VS, SHADOW_FS);
       this.plateProg = this.program(PLATE_VS, PLATE_FS);
       this.bgQuad = this.buffer(new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]));
-      this.showVolume = false; // the faint box that shows the printer's height (the Slicer turns it on)
+      // the faint box that shows the printer's height (the Slicer turns it on)
+      this.showVolume = false;
       this.bed = this.buildBed();
       this.plate = this.buildPlate();
       this.plateTex = this.uploadPlateTexture();
 
-      // The drawn plate gets its lettering when the fonts arrive, and the room changes with the look.
+      // The drawn plate gets its lettering when the fonts arrive, and the room
+      // changes with the look.
       this.onPlate = () => {
         this.uploadPlateTexture();
         this.draw();
@@ -1059,8 +1067,8 @@ const DV3D = (() => {
       return b;
     }
 
-    /* The printer's height, felt and not caged: a bracket at the foot and the head of each corner post, and the top frame, very faint.
-     * Drawn only when showVolume is on (the Slicer). The ruler and the printable area's edge are on the plate's own texture. */
+    // The printer's height: a bracket at the foot and the head of each corner
+    // post, and a faint top frame. Drawn when showVolume is on (the Slicer).
     buildBed() {
       const seg = U1Plate.volumeLines(),
         col = new Float32Array((seg.length / 3) * 4);
@@ -1068,7 +1076,8 @@ const DV3D = (() => {
       return { pos: this.buffer(seg), col: this.buffer(col), count: seg.length / 3 };
     }
 
-    /* The U1's build plate (u1-plate.js): its measured outline, a 0.5 mm sheet with its top at Z 0. */
+    // The U1's build plate (u1-plate.js): its measured outline, a 0.5 mm sheet
+    // with its top at Z 0.
     buildPlate() {
       const g = U1Plate.geometry();
       return {
@@ -1079,7 +1088,8 @@ const DV3D = (() => {
       };
     }
 
-    /* The plate's drawing goes to the graphics card as a texture, with mip levels so it stays clean when the plate is small. */
+    // The plate's drawing goes to the graphics card as a texture, with mip
+    // levels so it stays clean when the plate is small.
     uploadPlateTexture() {
       const gl = this.gl;
       const tex = this.plateTex || gl.createTexture();
@@ -1206,8 +1216,8 @@ const DV3D = (() => {
       const pos = new Float32Array(n * 6),
         col = new Float32Array(n * 8);
 
-      // Very dark filament (black) would vanish against the dark viewer, so
-      // on screen only it is lifted toward grey; the file is untouched.
+      // Black filament would vanish against the dark viewer, so it is lifted
+      // toward grey on screen.
       const visible = c => {
         const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
         return l < 0.22 ? c.map(v => v + (0.42 - l)) : c;
@@ -1458,7 +1468,7 @@ const DV3D = (() => {
       gl.disable(gl.DEPTH_TEST);
       gl.depthMask(false);
       gl.useProgram(this.bgProg);
-      const room = U1Plate.roomColours(); // the app's own room (light or dark), so the picture never sits in a blue box of its own
+      const room = U1Plate.roomColours(); // the app's own background, light or dark
 
       gl.uniform3fv(gl.getUniformLocation(this.bgProg, 'top'), room.top);
       gl.uniform3fv(gl.getUniformLocation(this.bgProg, 'bottom'), room.bottom);
@@ -1619,9 +1629,9 @@ const DV3D = (() => {
       }
     }
 
-    /* Orbit and zoom. The canvas has touch-action:none (see workshop.css) and
-       the release listeners are on the document, so a finger sliding off the
-       canvas mid-drag can never leave it stuck in "dragging". */
+    // Orbit and zoom. The canvas has touch-action:none (workshop.css) and the
+    // release listeners are on the document, so a finger sliding off can't
+    // leave it stuck in "dragging".
     bindInput() {
       const c = this.canvas;
       const pointers = new Map();
@@ -1677,7 +1687,8 @@ const DV3D = (() => {
         { passive: false }
       );
       c.addEventListener('keydown', e => {
-        if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return; // Shift + arrows move a plate object (the Slicer's own keys)
+        // Shift + arrows move a plate object (the Slicer's own keys)
+        if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
         const step = {
           ArrowLeft: [-0.12, 0],
           ArrowRight: [0.12, 0],
@@ -1715,14 +1726,12 @@ const DV3D = (() => {
     }
   }
 
-  /* A G-code toolpath read in the browser, for viewing a file from this
-   * device when the dashboard server isn't there to analyse it. Only what the
-   * viewer needs: moves (G0/G1, and G2/G3 arcs by I/J as Klipper runs them),
-   * absolute/relative positioning and extrusion, G92, and T0-T3. It is not
-   * the pre-flight check (backend/gcode_tools.py) and doesn't claim to be:
-   * no time, weight or safety verdict comes from here. Segments are
-   * [x0, y0, z0, x1, y1, z1, tool, extruding] like the server's, and at
-   * most MAX_SEGMENTS are kept, spread evenly through the file. */
+  // A G-code toolpath read in the browser, for a file from this device when
+  // there is no server. Reads moves (G0/G1, and G2/G3 arcs by I/J as Klipper
+  // runs them), absolute/relative positioning and extrusion, G92, and T0-T3;
+  // time, weight and safety are the server's (backend/gcode_tools.py).
+  // Segments are [x0, y0, z0, x1, y1, z1, tool, extruding] like the server's,
+  // at most MAX_SEGMENTS, spread evenly through the file.
   const MAX_SEGMENTS = 60000;
 
   function parseGcode(text) {

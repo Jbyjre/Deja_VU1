@@ -122,7 +122,8 @@ class OneOddFileIsLeftOut(unittest.TestCase):
         self.assertNotIn('f5', many)
 
     def test_the_package_rule_is_unchanged(self):
-        """What a package holds and Newest files downloads is still the narrow list; only receiving widened."""
+        """What a package holds and Newest files downloads is still the narrow
+        list; only receiving widened."""
         self.assertFalse(updates.allowed_path('newpart/screen.py'))
         self.assertFalse(updates.allowed_path('tests/test_api.py'))
         self.assertTrue(updates.release_path('newpart/screen.py'))

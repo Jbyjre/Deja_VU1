@@ -1,17 +1,16 @@
-/* cockpit.js: the Printer screen as a stage with glance tiles around it and sheets that open from them.
- *
- * The printer in 3D is the room: it fills the window behind the sidebar and the toolbar, and everything else floats in it as glass. The heads, the
- * bed and the chamber carry their own temperatures (tags drawn on the machine by twin3d.js); a card top left says how the print stands, the camera
- * is a window top right, and a dock of buttons along the bottom opens the rest. Nothing scrolls: a press opens a sheet (deck.js) with the deep
- * controls. A sheet is made smart by what it brings along: Move, Extrude, Tune and the printer's buttons dock the 3D
- * printer and the camera beside the controls, so the effect of every press is in view.
- *
- * The cards that already exist (#pp-move, #pp-heaters, #pp-extrude and the rest) are moved, not rebuilt. The twin and the camera are one
- * shared instance each: a sheet that wants them takes them from the stage and the camera tile and hands them back when it closes.
- *
- * Halt (strip.js owns what it does) sits on the stage, and only here: it is on screen while you are looking at the printer, and not on
- * Overview, in the Slicer or anywhere else. The twin turns by itself while the Printer screen is open and stops under the pointer.
- */
+// The Printer screen: the 3D printer fills the window, with tiles around it
+// and sheets that open from them.
+//
+// The heads, the bed and the chamber carry their own temperatures (tags from
+// twin3d.js). A card top left shows the print, the camera is a window top
+// right, and a dock of buttons along the bottom opens the sheets (deck.js).
+// Move, Extrude, Tune and the printer's buttons bring the 3D printer and the
+// camera along, so the effect of a press is in view.
+//
+// The existing cards (#pp-move, #pp-heaters, #pp-extrude and the rest) are
+// moved into the sheets. There is one twin and one camera: a sheet borrows
+// them from the stage and gives them back when it closes. Halt (strip.js) is
+// on this screen only.
 (() => {
   const $ = id => document.getElementById(id);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -93,7 +92,7 @@
     return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
   };
 
-  /* ---- building the screen ---- */
+  // building the screen
   function build() {
     const panel = $('tab-control');
     if (!panel || panel.dataset.cockpit) return;
@@ -137,7 +136,8 @@
     if (head) head.after(grid);
     else panel.prepend(grid);
 
-    // The tool palette keeps below the cards above it: say where they end (the palette's height is capped by it, cockpit.css).
+    // The tool palette keeps below the cards above it: say where they end (the
+    // palette's height is capped by it, cockpit.css).
     const left = $('cp-left');
 
     const clearBelowCards = () => {
@@ -154,12 +154,14 @@
     const hold = $('cp-hold'),
       stage = $('p-stage');
 
-    // The state line (dot, name, state) moves out of the old head card; its buttons move into the "This print" sheet.
+    // The state line (dot, name, state) moves out of the old head card; its
+    // buttons move into the "This print" sheet.
     const who = head && head.querySelector('.pp-who');
     if (who) $('cp-who').append(who);
     if (head) head.classList.add('cp-head-spent');
 
-    // The panel the "This print" sheet shows; the old head's Pause, Cancel and Print buttons live in it.
+    // The panel the "This print" sheet shows; the old head's Pause, Cancel and
+    // Print buttons live in it.
     const job = document.createElement('section');
 
     job.className = 'card cp-job';
@@ -220,8 +222,9 @@
     floatConsoleWiring();
   }
 
-  /* The G-code console floats as a small window (float-pane.js) that can be pinned over every screen. Unpinned it shows on the
-   * Printer screen only; Put back returns it to the holder its sheet takes it from. Floating is remembered, so a reload floats it again. */
+  // The G-code console can float as a small window (float-pane.js) and be
+  // pinned over every screen; unpinned it shows on the Printer screen only.
+  // Put back returns it to its sheet. Floating is remembered over a reload.
   function floatConsole(focus) {
     const card = $('pp-console');
     if (!window.FloatPane || !card) return;
@@ -240,7 +243,8 @@
     });
   }
 
-  /* A first float opens in the free space between the left cards and Halt with the camera, never over them (Halt is the emergency stop). */
+  // It first opens in the free space between the left cards and Halt with the
+  // camera, so it doesn't cover the emergency stop.
   function clearOfHalt(area, width) {
     const edge = (id, side) => {
       const e = $(id);
@@ -263,8 +267,9 @@
     if (window.FloatPane && FloatPane.wasOpen('console')) floatConsole(false);
   }
 
-  /* The camera window can be dragged anywhere over the room by its grip (computer widths only; on a phone it is a card in the page).
-   * Kept as fractions of the free room in this browser under the layout keys, so Settings › Reset layout puts it back too. */
+  // On a computer the camera window can be dragged by its grip. Its place is
+  // kept as fractions of the free room under the layout keys, so Settings ›
+  // Reset layout puts it back too.
   const CAM_KEY = 'dejavu1.layout.cockpit-cam';
 
   function camMover() {
@@ -398,8 +403,9 @@
     place();
   }
 
-  /* A computer that draws 3D in software (no graphics acceleration): the twin turning by itself would keep the page busy all the time, so there
-   * it stays still until it is moved. Read from the twin's own drawing context; decided once there is a canvas to ask. */
+  // Without graphics acceleration a turning twin would keep the page busy all
+  // the time, so there it stands still until it is moved. Read from the twin's
+  // own drawing context, once there is a canvas.
   let soft = null;
 
   function software() {
@@ -419,7 +425,7 @@
     return soft;
   }
 
-  /* ---- the stage: the twin turns by itself, stops under the pointer, and a press opens it ---- */
+  // the twin turns, stops under the pointer, and a press opens it
   let spunByUs = false,
     autoOn = false;
 
@@ -449,8 +455,10 @@
     if (store.get('dejavu1.cockpit.hinted')) grid.classList.add('twin-hinted');
     let down = null;
 
-    // Touching a part of the printer (a head, a spool, the bed, the chamber light, an object, or its tag) opens that part's card (twin-touch.js);
-    // that card's "All temperatures" opens the sheet. A press on bare picture opens the twin's sheet, and a press that only closes a card does nothing more.
+    // A press on a part of the printer or its tag opens that part's card
+    // (twin-touch.js), whose "All temperatures" opens the sheet. A press on
+    // bare picture opens the twin's sheet, and one that closes a card does
+    // nothing more.
     stage.addEventListener('pointerdown', e => {
       down = { x: e.clientX, y: e.clientY, t: Date.now(), card: cardOpen() };
     });
@@ -482,7 +490,8 @@
       if (e.target.closest('#twin-card')) open('twin', stage);
     });
 
-    // The picture holds still while a hand is on it or a card is beside a part: a part that moves away from the pointer cannot be pressed.
+    // The picture holds still while a hand is on it or a card is beside a
+    // part, because a part that moves away can't be pressed.
     const hold = () => {
       if (!isOpen() && spinning()) {
         spunByUs = true;
@@ -515,7 +524,8 @@
     autoSpin();
   }
 
-  // It turns only on the Printer screen: leaving it stops the turning this file started, so every other place stays still and cheap.
+  // It turns only on the Printer screen: leaving it stops the turning this
+  // file started, so every other place stays still and cheap.
   function autoSpin() {
     if (document.body.dataset.tab !== 'control') {
       if (isOpen()) close();
@@ -544,7 +554,7 @@
     }, 900);
   }
 
-  /* ---- the tiles ---- */
+  // the tiles
   const fill = (body, html) => {
     if (body && body.dataset.sig !== html) {
       body.dataset.sig = html;
@@ -563,13 +573,15 @@
     );
   }
 
-  // The printer's own code for what is wrong (backend/printer_problems.py): one line and a button that opens its explanation (errorhelp.js).
+  // The printer's own code for what is wrong (backend/printer_problems.py):
+  // one line and a button that opens its explanation (errorhelp.js).
   function problemStrip(s) {
     return s && s.problem && window.ErrorHelp ? ErrorHelp.strip(s.problem, s.printer_id) : '';
   }
 
-  /* Resume took 13 to 26 s on a real U1 with nothing on screen (22 November 2026): the printer heats back up and cleans the nozzle first. The tile says what the
-     printer reports while that happens, in its own figures: a head or the bed more than 8 degrees under its target. */
+  // Resume took 13 to 26 s on a real U1 with nothing on screen (22 November
+  // 2026): the printer heats up and cleans the nozzle first. The tile now
+  // shows a head or the bed that is more than 8 degrees under its target.
   function heatingParts(s) {
     const parts = [];
     Object.entries(s.toolheads || {}).forEach(([name, h]) => {
@@ -590,7 +602,8 @@
     return parts;
   }
 
-  // Each figure sits in its own element so the page can put it in the reader's language as a text of its own.
+  // Each figure sits in its own element so the page can put it in the reader's
+  // language as a text of its own.
   function heatingHtml(s) {
     const parts = heatingParts(s);
     return parts.length
@@ -631,7 +644,8 @@
     if (deck && deck.current() === 'job') fill($('cp-job-body'), jobHtml(s, true));
   }
 
-  // A halted print the printer still holds, or a pause for a dirty bed (printer-page.js builds the cards).
+  // A halted print the printer still holds, or a pause for a dirty bed
+  // (printer-page.js builds the cards).
   function paintSaved(s) {
     const host = $('cp-saved');
     if (!host) return;

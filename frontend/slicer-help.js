@@ -1,6 +1,7 @@
-/* Plain-words help for every print setting the Slicer offers: what it does, and when to change it. One sentence or two, no jargon left
- * unexplained. The names and choices come from the engine's option table (backend/process_settings.py); these words are Deja Vu1's own.
- * Where a line says something about Snapmaker's U1 presets, it was checked in their version 2.4.1 profile files. */
+// Help for every print setting the Slicer offers: what it does, and when to
+// change it. The names and choices come from the engine's option table
+// (backend/process_settings.py). Lines about Snapmaker's U1 presets were
+// checked in their version 2.4.1 profile files.
 'use strict';
 window.SLHELP = (() => {
   const HELP = {

@@ -209,7 +209,8 @@ class TheFailureIsToldInWords(unittest.TestCase):
 
     @unittest.skipIf(os.name == 'nt', 'POSIX process cleanup')
     def test_the_launcher_records_why_a_new_version_did_not_start(self):
-        """A new version whose app.py fails on an import: the note says which file, and what to do next."""
+        """A new version whose app.py fails on an import: the note says which
+        file, and what to do next."""
         source = (ROOT / 'backend/app.py').read_text(encoding='utf-8')
         hook = source[source.index('import os as _os'):source.index('\nimport errno')]
         broken = hook + '\nimport a_folder_this_copy_lacks\n'
@@ -262,7 +263,8 @@ class TheFailureIsToldInWords(unittest.TestCase):
 
 class TheLauncherNamesWhatWasLeftOut(unittest.TestCase):
     def test_an_update_with_a_file_left_out_installs_and_says_which(self):
-        """A release whose one odd file was left out still installs, and the note names that file."""
+        """A release whose one odd file was left out still installs, and the note
+        names that file."""
         launcher = ('app_updates.py', 'storage.py', 'readiness.py', 'paste_blocks.py', 'console.py',
                     'autostart.py', 'launch_link.py')
         with tempfile.TemporaryDirectory() as folder:

@@ -1,5 +1,6 @@
-/* The colour checker's benchmark page: draws benchmark/data.js (written by tools/bench-score.py from the bench file).
- * No figure is typed in here; what the page says in numbers comes from that file or is checked against it (tests/test_bench_score.py). */
+// Draws the colour checker's benchmark page from benchmark/data.js, which
+// tools/bench-score.py writes from the bench file. The figures in the page's
+// text are checked against it (tests/test_bench_score.py).
 (() => {
   'use strict';
   const B = window.BENCHMARK,
@@ -30,7 +31,7 @@
     return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#15181d' : '#fff';
   };
 
-  /* ---- the tooltip, on hover, keyboard focus and tap ---- */
+  // the tooltip, on hover, keyboard focus and tap
   const tip = $('tip');
 
   const showTip = el => {
@@ -73,7 +74,7 @@
 
   const WORDS = { 2: 'Two', 3: 'Three', 4: 'Four' };
 
-  /* ---- the chart ---- */
+  // the chart
   const day = new Date(B.date + 'T12:00').toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'long',
@@ -84,7 +85,7 @@
   $('grid-source').textContent =
     `Measured on ${day} with one sensor. The first two rows use the ${main.after.spools} solid spools with a published colour, and every possible load of four was counted.`;
 
-  /* ---- load the printer yourself ---- */
+  // load the printer yourself
   let loaded = ['R7', 'M8', 'R4', 'R1'],
     version = 'after';
   const readOf = s => s.reads[s.reads.length - 1];
@@ -176,7 +177,7 @@
   });
   drawHeads();
 
-  /* ---- every reading against every spool ---- */
+  // every reading against every spool
   const matrix = $('matrix'),
     out = $('readout');
 
@@ -290,7 +291,7 @@
   );
   drawMatrix();
 
-  /* ---- what changed: three spools that show it ---- */
+  // what changed: three spools that show it
   const green = spool.get('R1'),
     black = spool.get('L1'),
     lavender = spool.get('M5');
@@ -332,7 +333,7 @@
       `<li><div><h3>${esc(title)}<span class="tag fix">Fixed</span></h3><p>${esc(text)}</p></div><div class="steps">${chips.map(c => chip(...c)).join('')}</div></li>`
   ).join('');
 
-  /* ---- the table ---- */
+  // the table
   const from = { maker: 'the maker', measured: 'a colour meter', estimate: 'our estimate' };
   const swatch = hex =>
     `<span class="hex"><i style="background:${esc(hex)}"></i>${esc(hex)}</span>`;

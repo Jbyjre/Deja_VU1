@@ -1,10 +1,14 @@
-/* bench.js: the colour checker's bench test page (bench.html). Pick the spool in your hand, press Measure, write what you
- * noticed. The server keeps every raw reading (backend/bench_test.py); this page draws what it says and passes on what the
- * sensor sends down the cable. Nothing here waits on the light being right: the sensor's flags are shown, never enforced.
- *
- * Buttons and text boxes stay in place and only their words change, so a press is never lost to a redraw and typing is
- * never interrupted. English only on purpose: it is a testing tool. */
-var currentPrinter = ''; // colour-bridge.js reads these two; with no printer chosen it never posts a reading itself
+// The colour checker's bench test page (bench.html): pick a spool, press
+// Measure, write what you noticed. The server keeps every raw reading
+// (backend/bench_test.py); this page draws them and passes on what the sensor
+// sends down the cable. The sensor's light flags are shown and block nothing.
+//
+// Buttons and text boxes stay in place and only their text changes, so a
+// redraw can't swallow a press or interrupt typing. English only, because it
+// is a testing tool.
+// colour-bridge.js reads these two; with no printer chosen it doesn't post a
+// reading itself
+var currentPrinter = '';
 var demoOn = false;
 
 (() => {
@@ -64,7 +68,8 @@ var demoOn = false;
   let asking = false;
   let askAgain = false;
 
-  // Words typed and not yet saved are kept in the browser too, so a closed page or a stopped server loses none of them.
+  // Unsaved text is kept in the browser too, so a closed page or a stopped
+  // server doesn't lose it.
   const kept = key => {
     try {
       return JSON.parse(store.get(key, ''));
@@ -77,12 +82,15 @@ var demoOn = false;
     Object.entries(kept('unsaved') || {}) // spool id -> {note, tags}
       .filter(([, n]) => n && typeof n.note === 'string' && Array.isArray(n.tags))
   );
-  const justSaved = new Map(); // spool id -> {note, tags, at}: an answer asked for before the save still has the old words
+  // spool id -> {note, tags, at}: an answer asked for before the save still
+  // has the old words
+  const justSaved = new Map();
   const warned = new Set();
   let noteSending = Promise.resolve();
   let noteFor = ''; // whose note is in the box
   let noteTimer = 0;
-  let generalDraft = typeof kept('general') === 'string' ? kept('general') : null; // the session note, until it is saved
+  // the session note, until it is saved
+  let generalDraft = typeof kept('general') === 'string' ? kept('general') : null;
   let generalTimer = 0;
   let resultsFor = null;
   let setupOpen = null; // null: open until there is a white reference
@@ -92,9 +100,9 @@ var demoOn = false;
   let usbRefused = '';
   let moduleOff = false;
   let offline = '';
-  let editing = null; // the dialog: {spool} or {add: true}
+  let editing = null; // {spool} or {add: true}
 
-  /* -- asking the server ------------------------------------------------------------------------------------------- */
+  // asking the server
   async function request(url, body, keepalive) {
     try {
       const response = await fetch(
@@ -163,7 +171,7 @@ var demoOn = false;
     if (!window.DVStaticHost) pollTimer = setTimeout(refresh, offline ? 4000 : wait);
   }
 
-  /* -- small helpers ------------------------------------------------------------------------------------------------ */
+  // small helpers
   function paint(node, html) {
     if (node._html !== html) {
       node.innerHTML = html;
@@ -232,7 +240,7 @@ var demoOn = false;
     }
   }
 
-  /* -- spools and their order ----------------------------------------------------------------------------------------- */
+  // spools and their order
   function ordered() {
     const list = S ? S.spools.slice() : [];
     const mode = $('order').value;
@@ -285,7 +293,7 @@ var demoOn = false;
     choose(list[(at + delta + list.length) % list.length].id);
   }
 
-  /* -- the top bar and the setup ----------------------------------------------------------------------------------- */
+  // the top bar and the setup
   const usbState = () => (window.ColourBridge ? ColourBridge.state : { status: 'off' });
   const usbOn = () => ['connected', 'reading', 'trouble', 'opening'].includes(usbState().status);
 
@@ -351,7 +359,8 @@ var demoOn = false;
   function renderSetup() {
     const refs = (S && S.references) || {};
 
-    // Open by itself until both cards are recorded or the first spool is measured, so black never vanishes after white.
+    // Open until both cards are recorded or the first spool is measured, or
+    // black disappears after white.
     const open =
       setupOpen === null ? !(refs.white && refs.dark) && !(S && S.counts.measurements) : setupOpen;
 
@@ -443,7 +452,7 @@ var demoOn = false;
     return `Reading ${session.got} of ${session.want} (${what})`;
   }
 
-  /* -- the spool in hand ------------------------------------------------------------------------------------------ */
+  // the spool in hand
   function direction(compare) {
     if (compare.de <= 3) return 'Looks the same.';
     const parts = [];
@@ -566,7 +575,7 @@ var demoOn = false;
     say($('spool-note'), `${spool.edited ? 'Corrected by you. ' : ''}${spool.note || ''}`);
   }
 
-  /* -- what the sensor sees right now ------------------------------------------------------------------------------ */
+  // what the sensor sees right now
   function buildSpectrum() {
     $('spectrum').innerHTML = BANDS.map(
       ([key, nm, paintColour]) =>
@@ -615,7 +624,7 @@ var demoOn = false;
     $('bright-note').hidden = !(live && live.brightness_matches === false && S.references.white);
   }
 
-  /* -- this spool's readings --------------------------------------------------------------------------------------- */
+  // this spool's readings
   function renderHistory() {
     const spool = current();
     if (!spool) return;
@@ -648,7 +657,7 @@ var demoOn = false;
     );
   }
 
-  /* -- notes ---------------------------------------------------------------------------------------------------------- */
+  // notes
   const noteNow = spool => unsaved.get(spool.id) || { note: spool.my_note, tags: spool.tags };
   const keepUnsaved = () => store.set('unsaved', JSON.stringify(Object.fromEntries(unsaved)));
 
@@ -698,7 +707,8 @@ var demoOn = false;
     renderSide();
   }
 
-  // One save after another, so an older one never lands after a newer one. A page that is closing sends at once.
+  // One save after another, so an older one can't land after a newer one. A
+  // page that is closing sends at once.
   function flushNotes(closing) {
     if (closing === true) return sendNotes(true);
     noteSending = noteSending.then(() => sendNotes(false)).catch(err => console.error(err));
@@ -736,14 +746,14 @@ var demoOn = false;
       else if (!warned.has(spool))
         toast(`A note for ${spool} is not saved yet: ${why}`, { bad: true });
       warned.add(spool);
-      if (reply.status !== 400) again = true; // refused words stay here to be changed; anything else is tried again
+      // refused words stay here to be changed; anything else is tried again
+      if (reply.status !== 400) again = true;
     });
 
     keepUnsaved();
     if (again) noteTimer = setTimeout(flushNotes, 3000);
   }
 
-  /* -- every number ------------------------------------------------------------------------------------------------ */
   function renderNumbers() {
     if (!$('numbers').open) return;
     const spool = current();
@@ -775,7 +785,7 @@ var demoOn = false;
     );
   }
 
-  /* -- the stacks and the list --------------------------------------------------------------------------------------- */
+  // the stacks and the list
   function renderSide() {
     if (!S) return;
     const photo = $('photo');
@@ -843,7 +853,7 @@ var demoOn = false;
     }
   }
 
-  /* -- results ------------------------------------------------------------------------------------------------------- */
+  // results
   const share = (part, whole) => (whole ? `${Math.round((100 * part) / whole)}%` : 'n/a');
   const number = value => (value === null || value === undefined ? 'n/a' : String(value));
   const spoolsWord = n => (n === 1 ? '1 spool' : `${n} spools`);
@@ -999,10 +1009,11 @@ var demoOn = false;
     render();
   }
 
-  /* -- what finished -------------------------------------------------------------------------------------------------- */
+  // what finished
   function announce() {
     const last = S.last;
-    const key = last ? `${last.seq}:${last.id}` : ''; // the count starts again when the server does; the id does not
+    // the count starts again when the server does; the id does not
+    const key = last ? `${last.seq}:${last.id}` : '';
 
     if (lastSeq === null) {
       lastSeq = key;
@@ -1050,7 +1061,6 @@ var demoOn = false;
     renderResults();
   }
 
-  /* -- measuring ------------------------------------------------------------------------------------------------------ */
   async function measure(kind) {
     unlockAudio();
     if (S && S.session && kind === 'spool' && S.session.kind !== 'spool') return;
@@ -1071,7 +1081,7 @@ var demoOn = false;
     await refresh();
   }
 
-  /* -- brightness --------------------------------------------------------------------------------------------------- */
+  // brightness
   function ledNow() {
     const set = (S && S.live && S.live.settings) || (usbState().lastReading || {}).settings || {};
     return set.led_ma || 10;
@@ -1148,7 +1158,8 @@ var demoOn = false;
     else if (dimmer !== null) {
       brightBusy = true;
       await sendWifi({ cmd: 'set', led_ma: dimmer });
-      await new Promise(resolve => setTimeout(resolve, 3000)); // one reading carries the change before the next command
+      // one reading carries the change before the next command
+      await new Promise(resolve => setTimeout(resolve, 3000));
       const queued = await sendWifi({ cmd: 'autogain' });
       if (queued) wifiWait = { id: queued.id, led: dimmer, since: Date.now() };
       brightBusy = false;
@@ -1174,8 +1185,7 @@ var demoOn = false;
     refresh();
   }
 
-  /* -- the cable ------------------------------------------------------------------------------------------------------- */
-  // One at a time and in order, so a slow moment never loses a reading or sends two out of turn.
+  // Readings from the cable go out one at a time and in order.
   let sending = Promise.resolve();
 
   function fromCable(reading) {
@@ -1184,7 +1194,8 @@ var demoOn = false;
 
   async function passOn(r) {
     const live = S && S.live;
-    if (ColourBridge.viaWifi() && live && live.source === 'wifi' && live.age_s < 6) return; // it is already arriving
+    // it is already arriving
+    if (ColourBridge.viaWifi() && live && live.source === 'wifi' && live.age_s < 6) return;
     const reply = await request('api/benchtest/reading', {
       version: 1,
       simulated: false,
@@ -1204,7 +1215,7 @@ var demoOn = false;
     refresh();
   }
 
-  /* -- correcting and adding spools -------------------------------------------------------------------------------- */
+  // correcting and adding spools
   function openEditor(adding) {
     const spool = adding ? null : current();
     editing = adding ? { add: true } : { spool: spool.id };
@@ -1263,7 +1274,7 @@ var demoOn = false;
     refresh();
   }
 
-  /* -- the page's own listeners ------------------------------------------------------------------------------------- */
+  // the page's own listeners
   function wire() {
     $('tab-test').addEventListener('click', () => showTab('test'));
     $('tab-results').addEventListener('click', () => showTab('results'));
@@ -1429,7 +1440,8 @@ var demoOn = false;
       e.preventDefault();
       step(1);
     } else if (e.key === ' ' || e.key === 'Enter') {
-      // Someone tabbing through the page presses what they focused; after a mouse click, Space still measures.
+      // Someone tabbing through the page presses what they focused; after a
+      // mouse click, Space still measures.
       const on = e.target.closest && e.target.closest('button,a,summary');
       if (on && (e.key === 'Enter' || on.matches(':focus-visible'))) return;
       e.preventDefault();
@@ -1442,7 +1454,8 @@ var demoOn = false;
     }
   }
 
-  /* A clicked button still has the focus and would answer Space itself: without this, Space after "Next" would press it again. */
+  // A clicked button still has the focus and would answer Space itself:
+  // without this, Space after "Next" would press it again.
   document.addEventListener(
     'keyup',
     e => {
@@ -1455,7 +1468,8 @@ var demoOn = false;
   buildSpectrum();
   wire();
   if (window.ColourBridge) {
-    ColourBridge.on(() => render()); // the link changing (connected, unplugged, another page taking the cable)
+    // the link changing (connected, unplugged, another page taking the cable)
+    ColourBridge.on(() => render());
     ColourBridge.onReading(fromCable);
     if (ColourBridge.take) ColourBridge.take(); // another Deja Vu1 page may be holding the cable
   }

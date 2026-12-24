@@ -1,21 +1,17 @@
-#!/usr/bin/env node
-/* The Slicer's Colours by height and blends card (frontend/slicer-colours.js), in a real browser.
- *
- *   node tools/slicer-colours-check.js                   every check
- *   node tools/slicer-colours-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
- *   node tools/slicer-colours-check.js --probe           only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 on a spare port in a temporary data folder with the stand-in engine (tools/stand-in-engine.py, which writes a pause and a head
- * change where the engine's JSON asks) and demo data, puts the sample model on the plate and drives the card the way a person would.
- * tests/test_slicer_colours_browser.py runs it.
- *
- *   open       the toolbar opens a named dialog with three parts
- *   height     a change is added, typed in millimetres or layers, turned into a head change; a second head on the plate stops the slice in words
- *   slice      the plate saved for the slice carries the plan, the stand-in engine slices it and the server reads both changes back from the file
- *   blend      a blend of two heads shows its predicted colour, is given to the selected object and travels with the plate
- *   tower      the tower's place, its walls' head and Beam interlocking go to the engine's settings; mixed materials get Snapmaker's bonding advice
- *   phone      at 390 px the card fits and nothing scrolls sideways
- */
+// /usr/bin/env node The Slicer's Colours by height and blends card in a real
+// browser (frontend/slicer-colours.js), with demo data and a stand-in engine
+// that writes a pause and a head change where the engine's JSON asks
+// (tools/stand-in-engine.py). tests/test_slicer_colours_browser.py runs it.
+//
+//     node tools/slicer-colours-check.js                   every check
+//     node tools/slicer-colours-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
+//     node tools/slicer-colours-check.js --probe           only says whether Playwright and a Chromium are available
+//
+// A change typed in millimetres or layers becomes a head change, the slice
+// carries the plan and the server reads both changes back from the file. A
+// blend shows its predicted colour and travels with the plate. The tower's
+// place, its walls' head and Beam interlocking go to the engine's settings,
+// and mixed materials get Snapmaker's bonding advice.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -261,7 +257,7 @@ async function main() {
       }
     });
 
-    /* ---- open ---- */
+    // open
     await benchies(page, [0]);
     await page.click('#sl-t-mix');
     await page.waitForSelector('#sl-mix #sl-mix-add');
@@ -285,7 +281,7 @@ async function main() {
       'a new plate has no changes and no blends'
     );
 
-    /* ---- height ---- */
+    // height
     await page.click('#sl-mix-add');
     await page.waitForSelector('[data-mix-z="0"]');
     check(
@@ -369,7 +365,7 @@ async function main() {
     );
     if (shots) await page.screenshot({ path: path.join(shots, 'colours-1366-light.png') });
 
-    /* ---- slice ---- */
+    // slice
     sent.plates.length = 0;
     await page.click('#sl-slice');
     await page.waitForFunction(() => ['done', 'failed'].includes(SL.state.slice.state), null, {
@@ -394,7 +390,7 @@ async function main() {
       `the stand-in engine slices it and the server finds the pause and the head change in the file: ${JSON.stringify(rows)}`
     );
 
-    /* ---- blend ---- */
+    // blend
     await page.evaluate(() => {
       SL.preview.onPage && SL.state.page !== 'prepare' && SL.ui && SL.ui.page
         ? SL.ui.page('prepare')
@@ -450,7 +446,7 @@ async function main() {
       `the blend travels with the plate and the object names it, and the plate slices: ${JSON.stringify(sb && sb.colours)}`
     );
 
-    /* ---- tower ---- */
+    // tower
     await page.evaluate(() => {
       SL.state.heads[1].material = 'PETG';
       SL.mix.open();
@@ -519,7 +515,6 @@ async function main() {
 
     await context.close();
 
-    /* ---- phone ---- */
     const phone = await open(browser, server.base, { width: 390, height: 800 });
 
     await benchies(phone.page, [0]);

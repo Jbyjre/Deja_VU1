@@ -1,6 +1,8 @@
-/* The Slicer, part 2 of 5: the Prepare page. The plate toolbar, the object list, the inspector for the selected object, the problems shown on
- * the plate, the plate tabs, getting models in (the library, a file, a drop, the sample) and the keys. The plate model (slicer-model.js)
- * holds the truth; this part draws it into the scene (slicer-scene.js) and turns presses and gestures into model changes. */
+// The Slicer's Prepare page: the plate toolbar, the object list, the panel for
+// the selected object, the problems on the plate, the plate tabs, getting
+// models in (the library, a file, a drop, the sample) and the keys.
+// slicer-model.js holds the plate; this draws it into the scene
+// (slicer-scene.js) and turns presses and gestures into changes.
 'use strict';
 (() => {
   const { state, ic, q, qa, on, esc, fmt, say, headColour, clamp } = SL;
@@ -53,7 +55,7 @@
     ['right', 'Right view', 'Ctrl 6', 'Rgt']
   ];
 
-  /* ---- the page ------------------------------------------------------------------------------------------------------------------ */
+  // the page
   function build() {
     const host = document.getElementById('sl-prepare');
     const tools = TOOLS.map(
@@ -102,13 +104,16 @@
     on(q('#sl-cam-btn'), 'click', () => SL.keys && SL.keys.toggleCamera());
     on(q('#sl-keys-btn'), 'click', () => SL.keys && SL.keys.toggle());
 
-    // The view bar is as wide as its words in the reader's language. The plate tabs sit beside it, clear of the floating dock in the
-    // bottom right corner; where both do not fit, the tabs move up onto the view bar (.sl-plates-up). Both are measured, never guessed.
+    // The view bar is as wide as its words in the chosen language. The plate
+    // tabs sit beside it, clear of the dock in the bottom right corner; if
+    // both don't fit, the tabs move up onto the view bar (.sl-plates-up).
     const views = q('#sl-views');
     const plates = q('#sl-plates');
 
     if (views && plates && window.ResizeObserver) {
-      const CORNER = 280; // the floating dock's column (Simulated, Ask, the orb) and a margin; slicer.css keeps the same
+      // the floating dock's column (Simulated, Ask, the orb) and a margin;
+      // slicer.css keeps the same
+      const CORNER = 280;
 
       const place = () => {
         host.style.setProperty('--sl-views-w', `${Math.ceil(views.offsetWidth)}px`);
@@ -133,7 +138,8 @@
     });
     bindDrop();
 
-    // The object list floats as a window over the plate (float-pane.js) and goes back to the dock; remembered across a reload
+    // The object list floats as a window over the plate (float-pane.js) and
+    // goes back to the dock; remembered across a reload
     const floatObjects = focus =>
       window.FloatPane &&
       FloatPane.float('objects', q('#sl-blk-objects'), {
@@ -157,7 +163,7 @@
       floatObjects(false);
   }
 
-  /* ---- tools --------------------------------------------------------------------------------------------------------------------- */
+  // tools
   function setTool(id) {
     state.tool = state.tool === id && id !== 'move' ? 'move' : id;
     const v = S();
@@ -174,16 +180,18 @@
           ? 'Click two points on a model to measure between them.'
           : ''
     );
-    if (SL.paint) SL.paint.toolChanged(); // the painting tools show their own colours and take the pointer over a model
+    // the painting tools show their own colours and take the pointer over a
+    // model
+    if (SL.paint) SL.paint.toolChanged();
     if (paintWaits && !painting()) saveProject();
     refreshTools();
     renderInspector('tool'); // the Cut tool puts its own panel where the object's numbers are
     if (S()) S().draw();
   }
 
-  /* "Show on the printer": the plate's objects, where they stand and in their heads' colours, drawn on the bed of the 3D printer on the
-     Printer screen, to scale, before slicing. The Slicer's plate and the printer's bed share one frame (printer millimetres), so each object
-     lands where the print will. Nothing is sent to the printer. */
+  // "Show on the printer": the plate's objects on the bed of the 3D printer on
+  // the Printer screen, to scale and in their heads' colours, before slicing.
+  // Both use printer millimetres. Nothing is sent to the printer.
   function showOnPrinter() {
     const objs = P()
       .onPlate()
@@ -270,7 +278,8 @@
     }
   }
 
-  /* The quick arrangement, or the engine's when it is installed (slicer-preview.js asks the engine first). */
+  // The quick arrangement, or the engine's when it is installed
+  // (slicer-preview.js asks the engine first).
   SL.arrange = async function () {
     const m = P();
     const ids = m.selected.size > 1 ? [...m.selected] : undefined;
@@ -280,7 +289,8 @@
       if (done) return;
     }
 
-    // What does not fit goes on the next plates (new ones where needed), as Snapmaker Orca's arranging does; Ctrl Z takes all of it back.
+    // What doesn't fit goes on the next plates, new ones where needed, like
+    // Snapmaker Orca's arranging. Ctrl Z takes all of it back.
     const res = ids ? m.arrange({ ids }) : m.arrangeSpill();
     const moved = res.moved || [];
 
@@ -323,7 +333,8 @@
       );
   };
 
-  /* Q turns the selected models; with none selected (or with Shift) it turns every model on the plate, as in Snapmaker Orca. */
+  // Q turns the selected models; with none selected (or with Shift) it turns
+  // every model on the plate, as in Snapmaker Orca.
   SL.orient = async function (everyModel) {
     const m = P(),
       ids = m.selected.size && !everyModel ? [...m.selected] : m.onPlate().map(o => o.id);
@@ -347,7 +358,7 @@
     );
   };
 
-  /* ---- the scene follows the model ------------------------------------------------------------------------------------------------ */
+  // the scene follows the model
   const TOWER_ID = 990;
 
   function syncScene(ids) {
@@ -360,7 +371,8 @@
     for (const o of m.objects) {
       const mine = o.plate === m.current;
 
-      // a new shape (finer triangles for painting, an undo of that) needs new buffers; nothing else rebuilds them
+      // a new shape (finer triangles for painting, an undo of that) needs new
+      // buffers; nothing else rebuilds them
       if (!v.items.has(o.id) || v.items.get(o.id).mesh !== o.mesh)
         v.addItem({
           id: o.id,
@@ -375,7 +387,8 @@
       v.setItemTransform(o.id, o.transform, { min: b.min, max: b.max });
       v.setItemColor(o.id, headColour(o.tool));
       const it = v.items.get(o.id);
-      const painted = mine && SL.paint ? SL.paint.coloursFor(o) : null; // painted heads, or the support marks while that tool is on
+      // painted heads, or the support marks while that tool is on
+      const painted = mine && SL.paint ? SL.paint.coloursFor(o) : null;
 
       if (painted) v.setItemColours(o.id, painted);
       else {
@@ -403,20 +416,22 @@
     renderPlates();
     renderEmpty();
     refreshTools();
-    if (SL.preview && SL.preview.renderGo) SL.preview.renderGo(); // whether the plate can be sliced may have changed
+    // whether the plate can be sliced may have changed
+    if (SL.preview && SL.preview.renderGo) SL.preview.renderGo();
     if (SL.onPlateChanged) SL.onPlateChanged(kind, ids);
     if (kind !== 'init') saveProject();
     const v = S();
 
-    // The view is the person's: it is framed again only for the first model on a plate, a new plate and an emptied one (Snapmaker Orca
-    // does not move the camera when models are arranged, copied or deleted).
+    // The view is framed again only for the first model on a plate, a new
+    // plate and an emptied one. Snapmaker Orca doesn't move the camera for
+    // other changes either.
     if (v && ['add', 'clear', 'plate', 'plates'].includes(kind)) {
       if (kind === 'add' && m.onPlate().length === 1) v.fitSelection();
       else if (kind !== 'add') v.fitAll();
     }
   }
 
-  /* ---- gestures from the scene ------------------------------------------------------------------------------------------------------ */
+  // gestures from the scene
   let drag = null;
 
   function bindScene() {
@@ -424,7 +439,8 @@
     v.on('select', ({ id, additive, ids, mode }) => {
       const m = P();
       if (ids) {
-        // a box dragged on the plate: it replaces the selection, adds to it (Ctrl) or takes away from it (Alt)
+        // a box dragged on the plate: it replaces the selection, adds to it
+        // (Ctrl) or takes away from it (Alt)
         const found = ids.filter(i => m.get(i));
         m.selected =
           mode === 'add'
@@ -535,7 +551,7 @@
     }
   }
 
-  /* ---- the object list ----------------------------------------------------------------------------------------------------------------- */
+  // the object list
   function renderObjects() {
     const m = P(),
       list = q('#sl-objs'),
@@ -620,7 +636,7 @@
     });
   }
 
-  /* ---- the inspector --------------------------------------------------------------------------------------------------------------- */
+  // the inspector
   const FIELD = (id, label) =>
     `<label class="sl-f"><span>${label}</span><input type="number" step="any" id="sl-i-${id}" aria-label="${label || id}"></label>`;
 
@@ -648,7 +664,8 @@
 
     if (SL.paint) SL.paint.leave();
 
-    // Only the numbers changed (a move, a turn, a size): update them where they stand, so a field being typed in keeps its focus and its text.
+    // Only the numbers changed (a move, a turn, a size), so update them in
+    // place and a field being typed in keeps its focus.
     if (
       kind === 'transform' &&
       ids.length === 1 &&
@@ -727,8 +744,9 @@
     setInsets();
   }
 
-  /* ---- a temperature for one object: the engine keeps the nozzle temperature per filament (per head), never per object, so the way to give
-     one object its own temperature is to print it with a head nothing else on the plate uses, then set that head's temperature ---- */
+  // A temperature for one object. The engine keeps nozzle temperature per
+  // filament, so the object goes to a head nothing else on the plate uses, and
+  // that head gets the temperature.
   function freeHeadFor(o) {
     const m = P(),
       used = new Set();
@@ -775,7 +793,7 @@
     });
   }
 
-  /* ---- which plate: with more than one plate, a selection can be moved to another ---- */
+  // which plate: with more than one plate, a selection can be moved to another
   function plateRow(ids) {
     const m = P();
     if (m.plates < 2) return '';
@@ -804,7 +822,7 @@
     });
   }
 
-  /* ---- the colour an object should be, and the head that fits it ---- */
+  // the colour an object should be, and the head that fits it
   const colourName = hex => (typeof colourWords === 'function' ? colourWords(hex) : hex);
 
   function colourRow(o) {
@@ -836,13 +854,15 @@
     const use = q('#sl-i-colour-use');
     if (use) on(use, 'click', () => P().setTool([o.id], Number(use.dataset.head)));
 
-    // a fresh colour checker reading may change the answer: ask once, then draw the panel again if it is still this object's
+    // a fresh colour checker reading may change the answer: ask once, then
+    // draw the panel again if it is still this object's
     SL.colours.askMeasured(() => {
       if (q('#sl-insp').dataset.obj === String(o.id)) renderInspector();
     });
   }
 
-  /* Match colours: every object with a colour (or the chosen ones) to the head that fits it, one Undo for all of it, and a sentence on what happened. */
+  // Match colours: every object with a colour (or the chosen ones) to the head
+  // that fits it, with one Undo for all.
   function matchColours(ids) {
     const m = P();
     const scope = ids
@@ -1045,7 +1065,6 @@
     m.changed('transform', [id]);
   }
 
-  /* ---- problems ------------------------------------------------------------------------------------------------------------------- */
   function renderProblems() {
     const box = q('#sl-problems'),
       list = state.problems.filter(p => p.level !== 'info' || state.showInfo);
@@ -1126,7 +1145,6 @@
     }
   }
 
-  /* ---- plates ---------------------------------------------------------------------------------------------------------------------- */
   function plateLabel(m, i) {
     return m.plateName(i) || I18n.t('Plate {n}', { n: i + 1 });
   }
@@ -1177,7 +1195,8 @@
     });
   }
 
-  /* A plate's name, typed in place of its tab: Enter or leaving the field keeps it, Escape keeps the old one, an empty name goes back to "Plate n". */
+  // A plate's name, typed in place of its tab. Enter or leaving the field
+  // keeps it, Escape keeps the old one, an empty name goes back to "Plate n".
   function namePlate(i) {
     const m = P(),
       tab = q(`#sl-plates [data-plate="${i}"]`);
@@ -1210,7 +1229,7 @@
     on(field, 'blur', () => finish(true));
   }
 
-  /* ---- the empty plate ------------------------------------------------------------------------------------------------------------- */
+  // the empty plate
   async function loadRecent() {
     try {
       const data = await getJSON('/api/files');
@@ -1247,9 +1266,9 @@
     for (const b of qa('[data-open]', box)) on(b, 'click', () => openFromLibrary(b.dataset.open));
   }
 
-  /* ---- getting models in ------------------------------------------------------------------------------------------------------------ */
-  /* One build item of a parsed 3MF as a mesh of its own (its triangles where the file puts them), with its painting; null when the file has
-     no such item. */
+  // getting models in
+  // One build item of a parsed 3MF as a mesh of its own, where the file puts
+  // it, with its painting; null when the file has no such item.
   function itemMesh(mesh, index) {
     const r = (mesh.items || []).find(x => x.index === index);
     if (!r) return null;
@@ -1273,10 +1292,13 @@
 
   SL.itemMesh = itemMesh;
 
-  /* A project with several objects or plates (Snapmaker Orca, Bambu Studio, OrcaSlicer): an object for each build item, on the plate it stands
-     on. Those slicers lay plates out in a grid a bed and a fifth apart and decide an object's plate by where it stands, so the plate is worked
-     out the same way (the plate list in the file decides only when the position says nothing), and each plate's objects are moved by the
-     same amount onto the U1's plate, centred as on the source bed. Returns false to add the file as one object instead. */
+  // A project with several objects or plates (Snapmaker Orca, Bambu Studio,
+  // OrcaSlicer): an object for each build item, on the plate it stands on.
+  // Those slicers lay plates out in a grid a bed and a fifth apart and go by
+  // where an object stands, so the plate is worked out the same way, and the
+  // plate list in the file decides only when the position says nothing. Each
+  // plate's objects are moved together onto the U1's plate, centred as on the
+  // source bed. Returns false to add the file as one object instead.
   function addItems(name, mesh, extra) {
     const m = P(),
       items = mesh.items || [],
@@ -1329,7 +1351,8 @@
     }
 
     if (pieces.length < 2 && !(pieces.length === 1 && pieces[0].plate > 0)) return false;
-    const first = m.objects.length ? m.plates : 0; // a project added to a plate that has models goes on plates after them
+    // a project added to a plate that has models goes on plates after them
+    const first = m.objects.length ? m.plates : 0;
     const beyond = pieces.filter(p => first + p.plate >= M.MAX_PLATES);
     const kept = pieces.filter(p => first + p.plate < M.MAX_PLATES);
     const perPlate = new Map();
@@ -1421,8 +1444,9 @@
     return true;
   }
 
-  /* A project keeps the settings it was saved or sliced with. Opening it offers them, and they are used only on a press, because they replace
-   * the settings on screen; every value is checked against the engine's own list first (SL.sets.clean). */
+  // A project keeps the settings it was saved or sliced with. They replace the
+  // ones on screen, so opening it only offers them. Each value is checked
+  // against the engine's list first (SL.sets.clean).
   function offerSettings(name, raw) {
     const use = async () => {
       try {
@@ -1453,7 +1477,8 @@
     const m = P();
 
     if (mesh.plateSource) {
-      // A plate saved by this app: its objects come back where they were, from the source files it kept, on the plates they were on.
+      // A plate saved by this app: its objects come back where they were, on
+      // their plates, from the source files it kept.
       const st = mesh.plateSource.state,
         rows = st.objects,
         v2 = st.version === 2,
@@ -1573,7 +1598,8 @@
           (await res.json().catch(() => ({}))).error || `The server said ${res.status}`
         );
       await addMesh(name, await res.arrayBuffer(), { sourceName: name });
-      if (window.Recall) Recall.intoSlicer(name, text => note(text, 15000)); // printed before: how it went
+      // printed before: how it went
+      if (window.Recall) Recall.intoSlicer(name, text => note(text, 15000));
     } catch (e) {
       say(`Could not open ${name}: ${e.message}`, 'warn');
     }
@@ -1581,8 +1607,9 @@
 
   SL.openFromLibrary = openFromLibrary;
 
-  // A STEP file is a design program's exact shape, which the browser cannot draw: the slicing engine on the computer running
-  // Deja Vu1 turns it into an STL in the library (POST /api/slicer/step, backend/step_import.py), and that opens on the plate.
+  // The browser can't draw a STEP file. The engine on the computer running
+  // Deja Vu1 turns it into an STL in the library (POST /api/slicer/step,
+  // backend/step_import.py), and that opens on the plate.
   async function addStep(f) {
     if (typeof tourOn === 'function' && tourOn()) {
       say(
@@ -1677,7 +1704,8 @@
     });
   }
 
-  /* ---- the clipboard: Ctrl C and Ctrl X keep what is needed to put the models back, Ctrl V places copies in a free spot (like Snapmaker Orca) ---- */
+  // Ctrl C and Ctrl X keep what is needed to put the models back, and Ctrl V
+  // places copies in a free spot.
   let clip = [];
 
   function copySelected(cut) {
@@ -1761,10 +1789,11 @@
     return d ? Number(d[1]) : null;
   };
 
-  /* ---- keys ----------------------------------------------------------------------------------------------------------------------- */
-  /* Snapmaker Orca's keys (the list the Slicer shows on ? is slicer-keys.js). A key acts only while a field is not being typed in and no
-     sheet is open; Escape closes a sheet first. Tab flips Prepare and Preview only while the 3D view has the focus from a mouse press, so a
-     person moving round the controls with the keyboard is never caught by it. */
+  // Snapmaker Orca's keys (slicer-keys.js lists them). They act only when no
+  // field is being typed in and no sheet is open; Escape closes a sheet first.
+  // Tab flips Prepare and Preview only while the 3D view has the focus from a
+  // mouse press, so it doesn't catch someone moving through the controls with
+  // the keyboard.
   function typing(e) {
     const t = e.target;
     return (
@@ -1807,7 +1836,7 @@
         my = a.right[1] * dx + a.away[1] * dy;
       }
 
-      if (!e.repeat) m.checkpoint(); // holding a key is one step to undo, not one for every repeat
+      if (!e.repeat) m.checkpoint(); // holding a key is one step to undo
       for (const id of ids) m.moveBy(id, [mx * step, my * step, dz * step], { checkpoint: false });
       return true;
     };
@@ -1857,7 +1886,8 @@
     else if (k === 'o') v.zoomBy(-1);
     else if (k === 'z') v.fitSelection();
     else if (k === 'tab') {
-      // only when the mouse gave the 3D view the focus: a keyboard user who tabbed onto it must be able to tab on
+      // only when the mouse gave the 3D view the focus: a keyboard user who
+      // tabbed onto it must be able to tab on
       if (e.target !== v.canvas || !v.pointerFocused) handled = false;
       else if (shift) togglePanels();
       else if (window.Sections)
@@ -1903,8 +1933,9 @@
     if (handled) e.preventDefault();
   }
 
-  /* Ctrl K is "Find anything" everywhere else in the app. In the Slicer it clones the selected models, as in Snapmaker Orca, and it keeps finding when
-     nothing is selected (the / key and the search box always find). It must run before the app's own handler, so slicer.js binds it first. */
+  // Ctrl K is "Find anything" everywhere else. Here it clones the selected
+  // models, as in Snapmaker Orca, and finds when nothing is selected. It has
+  // to run before the app's own handler, so slicer.js binds it first.
   function onKeyFirst(e) {
     if (
       document.body.dataset.tab !== 'slicer' ||
@@ -1930,7 +1961,8 @@
     m.duplicate([...m.selected], 1);
   }
 
-  /* what the camera must leave clear: the dock, the inspector, the toolbar and the bottom row */
+  // what the camera must leave clear: the dock, the inspector, the toolbar and
+  // the bottom row
   function setInsets() {
     const v = S();
     if (!v) return;
@@ -1959,15 +1991,18 @@
 
   SL.setInsets = setInsets;
 
-  /* ---- the project keeps itself --------------------------------------------------------------------------------------------------------- */
-  /* Objects that came from the library are remembered where they stand (their heads, settings and plates too) and put back when the Slicer
-     opens again. An object that was only read from a file on this computer has no copy to come back to, so it is left out. */
+  // the project keeps itself
+  // Objects from the library are remembered with their places, heads, settings
+  // and plates, and put back when the Slicer opens again. One that was only
+  // read from a file on this computer has no copy to come back to and is left
+  // out.
   const PKEY = 'dejavu1.slicer.project';
   let saveTimer = 0;
 
-  /* A cut or split piece has no file until it is saved to the library (slicer-cutui.js); the project is written once that is done. While a
-     painting tool is on, a painted model is saved when the tool is left (or the page is closed), not after every stroke, so a pause between
-     strokes does not leave a new file in the library each time. */
+  // A cut or split piece has no file until slicer-cutui.js has saved it, and
+  // the project is written after that. A painted model is saved when the tool
+  // is left or the page closed, or every pause between strokes would leave a
+  // new file in the library.
   const painting = () => state.tool === 'paint' || state.tool === 'supports';
   let paintWaits = false;
 
@@ -2027,7 +2062,8 @@
     saveTimer = setTimeout(writeProject, 400);
   }
 
-  // A reload or a closed tab right after a change must not lose it, so a waiting save is written the moment the page is left.
+  // Write a waiting save as the page is left, or a reload right after a change
+  // loses it.
   const flushProject = () => {
     if (saveTimer || paintWaits) {
       clearTimeout(saveTimer);

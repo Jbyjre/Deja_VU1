@@ -375,7 +375,8 @@ def command(link, words, options, say=print, ink=None):
 # The full screen
 
 class Screen:
-    """What is on the screen, as plain data; `lines()` draws it, so a test can read it without a terminal."""
+    """What is on the screen, as plain data; `lines()` draws it, so a test can
+    read it without a terminal."""
 
     def __init__(self, link, ink):
         self.link, self.ink = link, ink
@@ -460,7 +461,8 @@ class Screen:
         wide = min(cols - 2, int(tall * pic.width / pic.height))
         tall = min(tall, int(wide * pic.height / pic.width)) // 2 * 2
         out = []
-        # one character shows two dots: the upper half in one colour, the lower in the other
+        # one character shows two dots: the upper half in one colour, the lower
+        # in the other
         for y in range(0, tall, 2):
             cells, last = [" "], None
             for x in range(wide):
@@ -702,7 +704,9 @@ class Keys:
 
     def __enter__(self):
         if os.name == "nt":
-            os.system("")  # nosec B605 B607: an empty command, the documented way to switch a Windows console's colours on
+            # nosec B605 B607: an empty command, the documented way to switch a
+            # Windows console's colours on
+            os.system("")
         else:
             import termios
             import tty

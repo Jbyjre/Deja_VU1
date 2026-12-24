@@ -165,7 +165,8 @@ class WhatTheCheckLineSays(unittest.TestCase):
 
 @unittest.skipUnless(HAS_SH, "the installer is a printer shell script")
 class WhereItRuns(unittest.TestCase):
-    """The start-up file and the install check, with the real install.sh against a temporary folder."""
+    """The start-up file and the install check, with the real install.sh against a
+    temporary folder."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()

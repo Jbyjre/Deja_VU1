@@ -1,32 +1,27 @@
-#!/usr/bin/env node
-/* Walk Deja Vu1 in a real browser the way a person would, and fail on what a person would notice.
- *
- *   node tools/browser-walk.js                 starts its own server, walks, runs the workflows, prints a table
- *   node tools/browser-walk.js --url http://localhost:8000   uses a server that is already running
- *   node tools/browser-walk.js --out DIR       keeps a screenshot per place and the report in DIR
- *   node tools/browser-walk.js --quick         one width (1366 px) and demo data only
- *   node tools/browser-walk.js --probe         only says whether Playwright and a Chromium are available
- *   --places-only, --flows-only, --flow "text" pick a part (a workflow whose title has that text)
- *   --axe                                     also run axe-core (WCAG 2.2 AA and best practice) on every place;
- *                                             needs `npm install axe-core` where Node can find it
- *
- * Places: every place in the sidebar (read from frontend/rail.js, so a new place is walked by itself) at
- * 1366 px and 390 px, in light and dark, with demo data and with none. For each visit it checks:
- *   - the screen opens (the page's data-tab matches the place)
- *   - no uncaught script error and no console error
- *   - no request answered with a server error (500 and up) or dropped
- *   - the page does not scroll sideways
- *   - no stray "undefined", "NaN" or "[object Object]" in the visible text
- *   - with no demo data, no data route invents a connected printer
- * Workflows (demo data, both widths): import a file through the file picker; open every sample G-code file
- * in Confirm Print and check the verdict is complete and that "blocked" really disables Start; a slow answer
- * for an earlier file must not replace the one on screen; add to and remove from the queue; open a model;
- * the Slicer and its Engine button; the phone pairing sheet; the colour sensor on a stand-in printer (tools/stand-in-printer.py):
- * assign it, record a white reference with the real button, and see the sensor beside the file's and the printer's
- * colours in Confirm Print; text from files, printers, spools and notes shows as plain text (script payloads are
- * planted in each, after a control that proves the check can see an injection).
- * Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file if it is somewhere unusual).
- * Exit code 0 only when every check passed; the cause of each failure is printed. */
+// /usr/bin/env node Walks Deja Vu1 in a real browser and fails on what a
+// person would notice. Needs Playwright for Node and a Chromium
+// (DEJAVU_BROWSER names the file). Exit code 0 only when every check passed.
+//
+//     node tools/browser-walk.js                 starts its own server, walks, runs the workflows, prints a table
+//     node tools/browser-walk.js --url http://localhost:8000   uses a server that is already running
+//     node tools/browser-walk.js --out DIR       keeps a screenshot per place and the report in DIR
+//     node tools/browser-walk.js --quick         one width (1366 px) and demo data only
+//     node tools/browser-walk.js --probe         only says whether Playwright and a Chromium are available
+//     --places-only, --flows-only, --flow "text" pick a part (a workflow whose title has that text)
+//     --axe                                      also run axe-core (WCAG 2.2 AA and best practice) on every place;
+//                                                needs `npm install axe-core` where Node can find it
+//
+// Places: every one in the sidebar (read from frontend/rail.js) at 1366 and
+// 390 px, light and dark, with demo data and without. The right screen opens;
+// there is no script error, console error, dropped request or answer of 500
+// and up; the page doesn't scroll sideways; no "undefined", "NaN" or "[object
+// Object]" shows; and without demo data no route reports a connected printer.
+//
+// Workflows, on demo data at both widths: import a file, check every sample in
+// Confirm Print, the queue, a model, the Slicer and its Engine button, phone
+// pairing, the colour sensor on a stand-in printer
+// (tools/stand-in-printer.py), and script payloads planted in files, printers,
+// spools and notes, which must show as plain text.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -59,7 +54,8 @@ function findChromium(playwright) {
   return candidates.find(p => p && fs.existsSync(p)) || null;
 }
 
-/* The places, read from the sidebar's own table so the walk can't drift from the app. */
+// The places, read from the sidebar's own table so the walk can't drift from
+// the app.
 function readPlaces() {
   const src = fs.readFileSync(path.join(ROOT, 'frontend', 'rail.js'), 'utf8');
   const block = src.slice(
@@ -129,13 +125,14 @@ async function startServer() {
 
 const BAD_TEXT = /\bundefined\b|\bNaN\b|\[object Object\]/;
 
-/* Console errors that come from the sandbox, not from the app. */
+// console errors from the sandbox, not from the app
 const IGNORED_CONSOLE = [
   /favicon/i,
   /Failed to load resource: the server responded with a status of 40[134]/
 ];
 
-/* One browser window with the listeners every check needs. `where` names what is being done, for the report. */
+// One browser window with the listeners every check needs. `where` names what
+// is being done, for the report.
 async function openSession(browser, base, cfg) {
   const { width, demo, theme } = cfg;
   const context = await browser.newContext({
@@ -161,13 +158,15 @@ async function openSession(browser, base, cfg) {
     )
   );
 
-  /* A stand-in printer answers only part of Moonraker: its 502s for features it lacks are not the app's fault. */
+  // A stand-in printer answers only part of Moonraker: its 502s for features
+  // it lacks are not the app's fault.
   const ignored = cfg.standIn ? IGNORED_CONSOLE.concat([/status of 502/]) : IGNORED_CONSOLE;
 
   page.on('console', m => {
     if (m.type() === 'error' && !ignored.some(re => re.test(m.text()))) {
-      // The injection flow plants one payload itself, to prove its detector can see an injection. The page policy refuses that payload's
-      // handler and the browser says so in the console: expected there (and counted), a failure anywhere else.
+      // The injection flow plants one payload to prove its detector works. The
+      // page policy refuses that payload's handler and the browser says so in
+      // the console, which is expected there and counted.
       if (
         page.__expectPolicyRefusal &&
         /Executing inline event handler violates the following Content Security Policy/.test(
@@ -221,7 +220,8 @@ async function openSession(browser, base, cfg) {
   }
 
   await page.evaluate(t => {
-    // The app's own switch, so the accent and everything else that listens for dv-theme follows, as it does for a person.
+    // through the app's own switch, so everything that listens for dv-theme
+    // follows
     if (window.DVTheme) DVTheme.set(t);
     else document.documentElement.dataset.theme = t;
   }, theme);
@@ -265,7 +265,9 @@ async function walkPlaces(browser, base, places, cfg, out, results) {
     }
 
     if (axeSource) {
-      await page.waitForTimeout(1200); // colour transitions after a theme switch must finish before contrast is measured
+      // colour transitions after a theme switch must finish before contrast is
+      // measured
+      await page.waitForTimeout(1200);
       await page.addScriptTag({ content: axeSource });
       const found = await page.evaluate(async () => {
         const r = await axe.run(document, {
@@ -312,7 +314,7 @@ async function walkPlaces(browser, base, places, cfg, out, results) {
   results.checked += places.length;
 }
 
-/* ---- Workflows ---- */
+// Workflows
 
 async function loadSamples(page) {
   await page.evaluate(async () => {
@@ -438,8 +440,9 @@ const FLOWS = [
       const { page } = s;
       const [a, b] = ['3dbenchy_pla.gcode', 'hex_coaster_three_colour.gcode'];
 
-      // Lines join the dialog after its verdict (colours by height, the day plan, the file's history). Read it once their
-      // answers are in and its words have stopped changing, or a busy computer compares a half-drawn dialog.
+      // Lines join the dialog after its verdict (colours by height, the day
+      // plan, the file's history). Read it once they are in and its text has
+      // stopped changing.
       const asked = new Set();
       const forDialog = r => /\/api\/(print\/|prints\/|day-plan)/.test(r.url());
       const sent = r => forDialog(r) && asked.add(r);
@@ -617,7 +620,8 @@ const FLOWS = [
         if (e && window.Sections && Sections.reveal) Sections.reveal(e);
       });
       const button = page.locator('#phone-connect-btn');
-      if (!(await button.isVisible().catch(() => false))) return; // the phone layout hides it; the phone has its own install card
+      // the phone layout hides it; the phone has its own install card
+      if (!(await button.isVisible().catch(() => false))) return;
       await button.click();
       await page.waitForTimeout(1500);
       const sheet = await page.evaluate(() => {
@@ -640,7 +644,8 @@ const FLOWS = [
   ]
 ];
 
-/* The colour sensor on a stand-in printer: calibrate with the real button, see it in Confirm Print. */
+// The colour sensor on a stand-in printer: calibrate with the real button, see
+// it in Confirm Print.
 async function sensorFlow(s, standIn) {
   const { page } = s;
 
@@ -778,7 +783,8 @@ async function sensorFlow(s, standIn) {
   }
 }
 
-/* Text from files, printers, spools and notes must show as text. Plants script payloads, walks every place. */
+// Text from files, printers, spools and notes must show as text. Plants script
+// payloads, walks every place.
 const PAYLOADS = [
   '<img src=x onerror="window.__xss=(window.__xss||0)+1">',
   '"><svg onload=window.__xss=(window.__xss||0)+100>',
@@ -803,7 +809,8 @@ async function injectionFlow(s, places, standIns) {
       ).slice(0, 120)
     }));
 
-  // Control: the detector must see a payload that really is injected, or its silence means nothing.
+  // Control: the detector must see a payload that really is injected, or its
+  // silence means nothing.
   page.__expectPolicyRefusal = true;
   await page.evaluate(p => document.body.insertAdjacentHTML('beforeend', p), PAYLOADS[0]);
   await page.waitForTimeout(300);
@@ -815,7 +822,8 @@ async function injectionFlow(s, places, standIns) {
     'the injection check cannot see a payload it planted itself'
   );
 
-  // Under the page policy (backend/security_headers.py) the planted payload's handler must not run, and the browser must say it refused it.
+  // Under the page policy (backend/security_headers.py) the planted payload's
+  // handler must not run, and the browser must say it refused it.
   s.check(
     control.ran === 0 && (page.__policyRefusals || 0) > 0,
     'the page policy refused the handler of the payload the check planted itself (' +
@@ -862,7 +870,8 @@ async function injectionFlow(s, places, standIns) {
       weight_source: 'estimated'
     });
 
-    // Two connected stand-ins, so the fleet cards, the header chip and the sidebar's printer menu all draw names.
+    // Two connected stand-ins, so the fleet cards, the header chip and the
+    // sidebar's printer menu all draw names.
     for (const [name, url] of [
       [p1, standIns[0]],
       [p2, standIns[1]]

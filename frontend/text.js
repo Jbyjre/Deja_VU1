@@ -1,23 +1,21 @@
-/* text.js: text that does not fit.
- *
- * Three small jobs for the whole app, done once here so no screen has to remember them:
- *
- *   1. Cut text can be read. When the pointer rests on, or the keyboard focuses, anything that ends in an ellipsis, its title becomes its full
- *      text (and goes again when the text fits). A title someone wrote is never replaced.
- *   2. A file name that is laid out to be cut is cut in the middle: the start gives way and the end, which is where the version and the extension
- *      are, stays. ("two_benchies_two_c…olours_v2.gcode".) The text stays one piece for a screen reader; the split is two spans (text.css `.mt`).
- *      The cut falls between words (_ - space) where one is near the end, as a name should not be cut inside an identifier.
- *
- *   3. A long name inside a sentence that wraps breaks at its joints (after _ - . /) through <wbr> hints, so it never splits in the middle of a word
- *      or of its extension. The copied text is the same.
- *
- * Screens that draw names do not call anything: a MutationObserver looks at what was added or changed, once a frame. */
+// Text that doesn't fit, for the whole app. A MutationObserver looks at what
+// was added or changed, once a frame, so screens don't call anything.
+//
+// - Cut text can be read: when the pointer or the keyboard is on something
+//   that ends in an ellipsis, its title becomes the full text. A title someone
+//   wrote stays.
+// - A file name that has to be cut is cut in the middle, because the version
+//   and the extension are at the end ("two_benchies_two_c…olours_v2.gcode"),
+//   and between words (_ - space) if one is near. It is two spans (text.css
+//   `.mt`), and one text for a screen reader.
+// - A long name in a sentence that wraps breaks after _ - . or / through <wbr>
+//   hints. The copied text is the same.
 (() => {
   const FILE = /\.(gcode|bgcode|3mf|stl|obj|ufp|step|stp|png|jpe?g|mp4|webm)$/i;
   const KEEP = 18; // the most of the name's end that is kept whole, extension included
   const SKIP = '#twin-model, .tester-ui, [data-no-mid], textarea, input, script, style';
 
-  /* ---- 1. the full text on hover and focus ---- */
+  // 1. the full text on hover and focus
   const cutOf = el => {
     for (let e = el, i = 0; e && e !== document.body && i < 5; e = e.parentElement, i++) {
       const cs = getComputedStyle(e);
@@ -54,12 +52,13 @@
   );
   document.addEventListener('focusin', e => fullText(e.target), true);
 
-  /* ---- 2. file names are cut in the middle ---- */
+  // 2. file names are cut in the middle
   function split(text) {
     const ext = (FILE.exec(text) || [''])[0];
     const stem = text.slice(0, text.length - ext.length);
 
-    // the longest end (at most KEEP characters, extension included) that starts at a word break
+    // the longest end (at most KEEP characters, extension included) that
+    // starts at a word break
     let at = -1;
 
     for (let i = Math.max(1, stem.length - (KEEP - ext.length)); i < stem.length - 2; i++)
@@ -68,7 +67,8 @@
         break;
       }
 
-    if (at < 1) at = Math.max(1, stem.length - Math.max(4, KEEP - ext.length - 4)); // no break near the end: a fixed tail
+    // no break near the end: a fixed tail
+    if (at < 1) at = Math.max(1, stem.length - Math.max(4, KEEP - ext.length - 4));
     return [text.slice(0, at), text.slice(at)];
   }
 
@@ -84,7 +84,8 @@
     if (el.childNodes.length !== 1 || el.firstChild.nodeType !== 3) return;
     const text = el.firstChild.nodeValue.trim();
     if (text.length < 16 || !FILE.test(text)) return;
-    if (getComputedStyle(el).textOverflow !== 'ellipsis') return; // only names that are laid out to be cut
+    // only names that are laid out to be cut
+    if (getComputedStyle(el).textOverflow !== 'ellipsis') return;
     const [a, b] = split(text);
     if (!a || !b) return;
     const sa = document.createElement('span'),
@@ -99,7 +100,7 @@
     el.append(sa, sb);
   }
 
-  /* ---- 3. a long name inside a sentence breaks at its joints ---- */
+  // 3. a long name inside a sentence breaks at its joints
   const LONG = /[^\s]{20,}/;
   const NO_BREAK_TAGS = new Set([
     'CODE',
@@ -129,7 +130,8 @@
         continue;
 
       const ws = getComputedStyle(el).whiteSpace;
-      if (ws === 'nowrap' || ws === 'pre' || ws === 'pre-wrap') continue; // names laid out on one line are cut, not broken
+      // names on one line are cut, not broken
+      if (ws === 'nowrap' || ws === 'pre' || ws === 'pre-wrap') continue;
       hits.push(n);
     }
 

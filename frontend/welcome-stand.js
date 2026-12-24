@@ -1,6 +1,8 @@
-/* The phone stand on the product page, in 3D: put together piece by piece, turned with a finger or the arrow keys, and changed when somebody asks.
- * Every piece is an outline with rounded corners pushed to a thickness, which is how the app's AI builds its parts too. Plain WebGL, no library.
- *   Stand.mount(canvas) answers { build(u), shape(name), turn, sizes(), ... } or null when the browser has no 3D. */
+// The phone stand on the product page, in plain WebGL: put together piece by
+// piece, and turned with a finger or the arrow keys. Every piece is an outline
+// with rounded corners pushed to a thickness, which is how the app's AI builds
+// its parts. Stand.mount(canvas) returns { build(u), shape(name), turn,
+// sizes(), ... }, or null without 3D.
 window.Stand = (() => {
   'use strict';
   const SHAPES = {
@@ -9,8 +11,9 @@ window.Stand = (() => {
     back: { w: 78, h: 82, lean: 0.72 }
   };
 
-  /* ---- outlines and pieces ---------------------------------------------------------------------------- */
-  /* A polygon [x, y, radius] (anticlockwise) as points with the direction they face, corners rounded. */
+  // outlines and pieces
+  // A polygon [x, y, radius] (anticlockwise) as points with the direction they
+  // face, corners rounded.
   function outline(poly, steps = 6) {
     const out = [],
       n = poly.length;
@@ -102,7 +105,8 @@ window.Stand = (() => {
     return tris;
   }
 
-  /* The outline from z0 to z1 with its edges rounded by `e`. `place` turns (x, y, z) of the drawing into the stand's own directions. */
+  // The outline from z0 to z1 with its edges rounded by `e`. `place` turns (x,
+  // y, z) of the drawing into the stand's directions.
   function piece(poly, z0, z1, e, place, mesh, id) {
     const o = outline(poly),
       n = o.length,
@@ -154,7 +158,8 @@ window.Stand = (() => {
     }
   }
 
-  /* The stand, in millimetres: x to the back, y up, z across. Pieces: 0 base, 1 and 2 the lip, 3 the back, 4 and 5 the braces. */
+  // In millimetres: x to the back, y up, z across. Pieces: 0 base, 1 and 2 the
+  // lip, 3 the back, 4 and 5 the braces.
   function meshOf({ w, h, lean }) {
     const m = { pos: [], nor: [], idx: [], of: [] },
       side = (x, y, z) => [x, y, z],
@@ -242,7 +247,7 @@ window.Stand = (() => {
     };
   }
 
-  /* ---- a little matrix maths -------------------------------------------------------------------------- */
+  // a little matrix maths
   const mul = (a, b) => {
     const o = new Float32Array(16);
     for (let c = 0; c < 4; c++)
@@ -479,7 +484,8 @@ window.Stand = (() => {
       gl.uniformMatrix4fv(uni(body, 'vp'), false, vp);
       gl.uniform3fv(uni(body, 'eye'), eye);
       gl.uniform3f(uni(body, 'tint'), 0.055, 0.27, 0.86);
-      gl.uniform1f(uni(body, 'set'), S.ramp(u, 0.72, 1, 'lin')); // the baked shade belongs to the finished part
+      // the baked shade belongs to the finished part
+      gl.uniform1f(uni(body, 'set'), S.ramp(u, 0.72, 1, 'lin'));
       gl.uniform2f(uni(body, 'swing'), (1 - S.ramp(u, 0.42, 0.72, 'io')) * 1.12, 0);
       gl.uniform4fv(
         uni(body, 'move'),

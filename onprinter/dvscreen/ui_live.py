@@ -56,7 +56,8 @@ class LiveTwin(Inbox):
         return self.track
 
     def live_picture(self, cv, x, y, w, h):
-        """Draw the machine into the box (x, y, w, h) and return the renderer. One renderer per box size."""
+        """Draw the machine into the box (x, y, w, h) and return the renderer. One
+        renderer per box size."""
         order = getattr(cv, "order", "bgrx")
         key = (w, h, order)
         view = self.settings.get("live_view")
@@ -89,7 +90,8 @@ class LiveTwin(Inbox):
                     and self.state.get("connected"))
 
     def live_busy(self):
-        """True while the machine on screen has a print to follow, so the printer is asked four times a second."""
+        """True while the machine on screen has a print to follow, so the printer
+        is asked four times a second."""
         if self.overlay == "live":
             return True
         return self.live_showing() and self.state.get("state") in ("printing", "paused")
@@ -113,7 +115,8 @@ class LiveTwin(Inbox):
 
     # the layer slider (full-screen view)
     def scrub_layers(self):
-        """How many layers the slider spans, or 0 when it has nothing to show: no print, or the file is not read yet."""
+        """How many layers the slider spans, or 0 when it has nothing to show: no
+        print, or the file is not read yet."""
         tr = self.track
         if (self.overlay != "live" or self.state.get("state") not in ("printing", "paused")
                 or tr is None or not tr.ready()):
@@ -132,7 +135,8 @@ class LiveTwin(Inbox):
         return bx - 8 <= x < bx + bw + 8 and by - 8 <= y < by + bh + 8
 
     def scene_accent(self):
-        """The look's accent, lightened so it reads on the machine's dark scene in every look (Daylight's is deep green)."""
+        """The look's accent, lightened so it reads on the machine's dark scene in
+        every look (Daylight's is deep green)."""
         return mix(self.c("accent"), (255, 255, 255), 0.45)
 
     def live_layer_now(self, n):
@@ -144,7 +148,8 @@ class LiveTwin(Inbox):
         return max(1, min(n, 1 + int((self.state.get("progress") or 0.0) * (n - 1))))
 
     def scrub_to(self, y):
-        """Put the slider where a finger is: the top of the strip is the last layer, the bottom the first."""
+        """Put the slider where a finger is: the top of the strip is the last
+        layer, the bottom the first."""
         n = self.scrub_layers()
         if not n:
             return
@@ -272,7 +277,8 @@ class LiveTwin(Inbox):
         self.pill(cv, x + 164, y, 52, "Spin", "live_spin", bool(self.settings.get("live_spin")))
 
     def live_side(self, cv, x0, w):
-        """The column beside the machine: how far, how long, which layer, how hot. Everything comes from the printer."""
+        """The column beside the machine: how far, how long, which layer, how hot.
+        Everything comes from the printer."""
         s = self.state
         stale = bool(s.get("stale"))
         ink = DIM if stale else INK
@@ -424,7 +430,8 @@ class LiveTwin(Inbox):
             self.touched_at = self.anim_clock()
             return True
         if action == "live_layer":
-            # a tap on the slider: the finger already put it there, and a tap must not leave
+            # a tap on the slider: the finger already put it there, and a tap
+            # must not leave
             return True
         if action == "live_follow":
             self.scrub = None

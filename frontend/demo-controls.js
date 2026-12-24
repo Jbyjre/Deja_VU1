@@ -1,6 +1,8 @@
-/* The online demo's "You run it" bar: a print as something you play, drag and speed up, spools you can swap, and trouble you can cause.
- * Only the public demo loads it (app-demo.js loadDemoParts). It changes what the recording says about a practice printer and nothing else;
- * the words the app shows for each trouble are the real server's, recorded by tools/online-demo/record.py. */
+// The online demo's "You run it" bar: a print you can play, drag and speed up,
+// spools to swap, and trouble to cause. app-demo.js (loadDemoParts) loads it
+// on the public demo. It changes the recorded state of a practice printer; the
+// app's text for each trouble was recorded from the real server by
+// tools/online-demo/record.py.
 window.DemoDeck = (() => {
   'use strict';
   const SPEEDS = [
@@ -14,7 +16,8 @@ window.DemoDeck = (() => {
     ['benchy_gear_vase_skip_one.gcode', 'Benchy, gear and vase']
   ];
 
-  /* Which head prints each boat: one colour up to the deck (layer 75), the other above it. */
+  // Which head prints each boat: one colour up to the deck (layer 75), the
+  // other above it.
   const PLANS = {
     'two_benchies_two_colours.gcode': [
       ['T0', 'T1', 75],
@@ -73,7 +76,7 @@ window.DemoDeck = (() => {
     draw();
   };
 
-  /* ---- what the visitor set, laid over the recording ------------------------------------------------ */
+  // what the visitor set, laid over the recording
   function previewOf(file) {
     if (!file) return null;
     if (!previews.has(file)) {
@@ -99,7 +102,8 @@ window.DemoDeck = (() => {
   const wants = file =>
     ((previewOf(file) || {}).file_colours || []).map(h => String(h).toLowerCase());
 
-  /* Where the head is: round the outline of the part it is on, and on to the next part every few seconds. */
+  // Where the head is: round the outline of the part it is on, and on to the
+  // next part every few seconds.
   function move(st, sim) {
     const layer = st.layer.current,
       left = (sim.objects || []).filter(o => !(sim.excluded || []).includes(o.name));
@@ -168,7 +172,8 @@ window.DemoDeck = (() => {
       move(st, sim);
       if (sim.began)
         st.bed_temperature =
-          Math.round(Math.min(60, 24 + ((now() - sim.began) / 7000) * 36) * 10) / 10; // the plate warms up while you watch
+          // the plate warms up while you watch
+          Math.round(Math.min(60, 24 + ((now() - sim.began) / 7000) * 36) * 10) / 10;
       const left = Math.max(0, sim.totalHours * (1 - st.progress));
       st.eta = {
         ...(st.eta || {}),
@@ -232,7 +237,8 @@ window.DemoDeck = (() => {
     return out;
   }
 
-  /* What the colour checker says about each head of the file on the plate: the spool the visitor loaded, as the real sensor read it. */
+  // What the colour checker says about each head of the file on the plate: the
+  // visitor's spool as the real sensor read it.
   function checks(pid) {
     const st = tourState(pid),
       sim = simOf(pid) || {};
@@ -306,7 +312,7 @@ window.DemoDeck = (() => {
     });
   }
 
-  /* ---- what the bar does --------------------------------------------------------------------------- */
+  // what the bar does
   /* Take over a print the recording is showing, from exactly where it is. */
   function adopt(pid) {
     const live = tourState(pid),
@@ -444,7 +450,7 @@ window.DemoDeck = (() => {
     told = '';
   }
 
-  /* ---- drawing it ----------------------------------------------------------------------------------- */
+  // drawing it
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>';
   const PAUSE =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>';
@@ -505,7 +511,8 @@ window.DemoDeck = (() => {
       if (!document.hidden && !dragging) draw();
     }, 500);
 
-    // Open on the Printer screen, where the print is; a small pill on every other screen and on a phone, until the visitor folds it either way.
+    // Open on the Printer screen, where the print is; a small pill on other
+    // screens and on a phone, until the visitor folds it either way.
     const small = matchMedia('(max-width: 980px)').matches;
 
     const tidy = tab => {
@@ -660,7 +667,8 @@ window.DemoDeck = (() => {
   };
 
   function pick(pid) {
-    if (window.Workshop && Workshop.selectPrinter) Workshop.selectPrinter(pid, null, true); // stay on the screen the visitor is on
+    // stay on the screen the visitor is on
+    if (window.Workshop && Workshop.selectPrinter) Workshop.selectPrinter(pid, null, true);
     setTimeout(refresh, 60);
   }
 

@@ -1,18 +1,17 @@
-#!/usr/bin/env node
-/* How long Deja Vu1 takes to start and to open, and how much the page downloads.
- *
- *   node tools/load-time.js            the server's start, then the dashboard on this computer and on a phone-like link
- *   node tools/load-time.js --json     the numbers as data
- *
- * It starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder and counts the time until it answers. Then it
- * opens the dashboard in Chromium three ways: straight (this computer), slowed to a home Wi-Fi link (30 Mbit/s, 30 ms each way,
- * the way a phone reaches it) with nothing cached, and the same link again with the browser's cache (a second visit). The phone runs
- * use this computer's network address rather than localhost, as a phone would, since the server compresses files only for another
- * device (with no network address they fall back to localhost and say so). For each it
- * gives the number of requests, the bytes sent over the wire, when the page could be used (DOMContentLoaded), when every file had
- * arrived (load) and when the live feed first answered. A software-rendered browser is slower than a real one, so compare runs
- * of this tool with each other, not with a person's own computer.
- */
+// /usr/bin/env node How long Deja Vu1 takes to start and to open, and how much
+// the page downloads.
+//
+//     node tools/load-time.js            the server's start, then the dashboard on this computer and on a phone-like link
+//     node tools/load-time.js --json     the numbers as data
+//
+// It opens the dashboard three ways: straight, slowed to a home Wi-Fi link (30
+// Mbit/s, 30 ms each way) with nothing cached, and the same link with the
+// browser's cache. The slow runs use this computer's network address, because
+// the server compresses files only for another device; without one they use
+// localhost and say so. For each it prints the requests, the bytes on the
+// wire, DOMContentLoaded, load, and when the live feed first answered. A
+// browser without a graphics card is slower than a normal one, so compare runs
+// of this tool with each other.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

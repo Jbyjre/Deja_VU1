@@ -77,7 +77,8 @@ FIRMWARE_SETTING = {
 
 
 def firmware_setting(command):
-    """Why this one command changes the printer's settings or drive (a sentence), or None. Reads it as Klipper does."""
+    """Why this one command changes the printer's settings or drive (a sentence),
+    or None. Reads it as Klipper does."""
     head = klipper_command(str(command or ""))[0]
     # the other forbidden ones are the Console's emergency tools
     if head == "SAVE_CONFIG":
@@ -144,7 +145,8 @@ def parse_metadata(text):
     if "filament_type" in settings:
         meta["filament_types"] = _split_list(settings["filament_type"])
     if settings.get("curr_bed_type"):
-        # The plate the file was sliced for (Smooth PEI Plate, Textured PEI Plate...): plugin checks read it.
+        # The plate the file was sliced for (Smooth PEI Plate, Textured PEI
+        # Plate...): plugin checks read it.
         meta["bed_type"] = str(settings["curr_bed_type"])[:60]
     for key in ("filament_colour", "filament_color", "extruder_colour"):
         if key in settings:
@@ -206,7 +208,8 @@ _ARGS_R = re.compile(r"([A-Z_]+|[A-Z*/])")
 _OTHER_BREAKS = ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")
 _EXT_PARAM = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(\S+)")
 MAX_BED_C = 120
-# Snapmaker's U1 specifications give 100 °C as the bed's maximum (snapmaker.com/snapmaker-u1/specs, read 22 December 2026).
+# Snapmaker's U1 specifications give 100 °C as the bed's maximum
+# (snapmaker.com/snapmaker-u1/specs, read 22 December 2026).
 U1_BED_C = 100
 
 
@@ -690,7 +693,8 @@ def analyze(text, want_toolpath=True, machine=None):
         "objects": objects,
         "filament_mm": {f"T{t}": round(v, 1) for t, v in filament_mm.items()},
         "filament_grams_by_tool": grams_by_tool,
-        # What printing several colours costs: how often it swaps heads and the plastic that goes into the prime tower.
+        # What printing several colours costs: how often it swaps heads and the
+        # plastic that goes into the prime tower.
         "colour_changes": colour_changes,
         "filament_grams": meta.get("filament_grams") or round(sum(grams_by_tool.values()), 2),
         "filament_grams_source": "slicer"

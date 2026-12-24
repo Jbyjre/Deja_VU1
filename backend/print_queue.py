@@ -367,7 +367,8 @@ LATE_S = 30 * 60  # a planned start this late waits for someone
 
 
 def start_due(now=None):
-    """Start every planned item whose time has come, on a printer that isn't printing. Returns what happened."""
+    """Start every planned item whose time has come, on a printer that isn't
+    printing. Returns what happened."""
     import modules
     if not modules.is_enabled("print_queue"):
         return []  # the queue is off

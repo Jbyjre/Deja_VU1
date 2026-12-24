@@ -1,4 +1,4 @@
-/* Verify the recorded demo from disk, without starting an app server. */
+// Checks the recorded demo from disk, without an app server.
 const { chromium } = require('playwright'),
   fs = require('fs'),
   path = require('path'),

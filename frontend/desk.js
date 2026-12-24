@@ -1,19 +1,15 @@
-/* Farm desk (Printers tab): the planning tools a busy farm needs.
- *
- *  - Dispatch: every printer's running job and queue on one 24-hour
- *    timeline, with your hours shaded and finishes that wait for you marked.
- *  - Best printer: rank the printers for a file by what is loaded (material
- *    first, colour second), the nozzles and when each is free, with reasons.
- *  - Print right now: library files an idle printer can start as loaded.
- *  - Filament outlook: grams the running and queued jobs still need, per
- *    material and colour, against the spools you track.
- *  - Worth printing: filament and electricity cost of a file, per piece, and
- *    what it earns per printer hour at the price you sell it for.
- *
- * Everything is worked out from readings the dashboard already has; nothing
- * is guessed. Unknown figures are shown as unknown. Your hours and prices
- * are remembered in this browser only.
- */
+// Farm desk (Printers tab), for planning with several printers. Your hours and
+// prices stay in this browser.
+//
+// - Dispatch: every printer's running job and queue on a 24-hour timeline,
+//   with your hours shaded and finishes that wait for you marked.
+// - Best printer: ranks the printers for a file by what is loaded (material
+//   first, colour second), the nozzles and when each is free.
+// - Print right now: files an idle printer can start as loaded.
+// - Filament outlook: grams the running and queued jobs still need, per
+//   material and colour, against your spools.
+// - Worth printing: what a file costs per piece in filament and electricity,
+//   and what it earns per printer hour.
 'use strict';
 window.FarmDesk = (() => {
   const fleetTab = document.getElementById('tab-fleet');
@@ -111,7 +107,8 @@ window.FarmDesk = (() => {
   const clock = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const money = n => (n == null || !isFinite(n) ? '—' : (Math.round(n * 100) / 100).toFixed(2));
 
-  /* Colour difference in CIE Lab (dE 1976): under 12 reads as the same colour, under 30 as close. */
+  // Colour difference in CIE Lab (dE 1976): under 12 reads as the same colour,
+  // under 30 as close.
   function lab(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
     if (!m) return null;
@@ -277,7 +274,7 @@ window.FarmDesk = (() => {
     renderWorth();
   }
 
-  /* ---- Dispatch timeline ---- */
+  // Dispatch timeline
   function renderTimeline() {
     const now = new Date(),
       span = 24,
@@ -330,7 +327,8 @@ window.FarmDesk = (() => {
             .map(c => `<em style="background:${esc(c)}"></em>`)
             .join('');
 
-          // A bar too short for its own words (under about an hour and a half) is labelled just after it, when the lane has room there.
+          // A bar too short for its text (under about an hour and a half) has
+          // it just after, when the lane has room.
           const narrow = width < 7;
 
           starts.push(left);
@@ -349,7 +347,8 @@ window.FarmDesk = (() => {
         };
 
         if (p.state === 'printing' || p.state === 'paused') {
-          // Without a reported remaining time, estimate it from progress and time spent so far.
+          // Without a reported remaining time, estimate it from progress and
+          // time spent so far.
           const d = p.detail,
             est =
               p.remaining_hours ??
@@ -409,7 +408,7 @@ window.FarmDesk = (() => {
       : `<p class="log-empty">No printers yet. Add one below, or turn on Demo data to see the simulated farm.</p>`;
   }
 
-  /* ---- Best printer ---- */
+  // Best printer
   function fileOptions(sel, current) {
     sel.innerHTML = data.files.length
       ? data.files
@@ -480,7 +479,7 @@ window.FarmDesk = (() => {
       );
   }
 
-  /* ---- Print right now ---- */
+  // Print right now
   function renderNow() {
     const idle = data.printers.filter(p => freeIn(p) === 0);
     if (!idle.length) {
@@ -526,7 +525,7 @@ window.FarmDesk = (() => {
       );
   }
 
-  /* ---- Filament outlook ---- */
+  // Filament outlook
   function renderFilament() {
     const need = {};
 
@@ -582,7 +581,8 @@ window.FarmDesk = (() => {
                 )
               : null;
 
-          // A spool with no known weight is left out of the sum and named, never counted as 0 g.
+          // A spool with no known weight is left out of the sum and named,
+          // because 0 g would be wrong.
           const unknownW = match ? match.filter(s => s.grams_remaining == null).length : 0;
           const have = match
             ? match.reduce((t, s) => t + (s.grams_remaining == null ? 0 : s.grams_remaining), 0)
@@ -598,7 +598,8 @@ window.FarmDesk = (() => {
       <p class="dk-note">From the slicer's per-head figures for each queued file${unknown ? `; ${unknown} file${unknown > 1 ? 's' : ''} had none and ${unknown > 1 ? 'are' : 'is'} left out` : ''}. Spools are matched by material and a close colour. Track spools in Maintenance → Filament inventory.</p>`;
   }
 
-  /* ---- Heads across your printers: the printer's own tool change counts side by side, with the care you recorded ---- */
+  // Heads across your printers: their tool change counts side by side, with
+  // the care you recorded.
   const CARE_WORDS = {
     ok: 'Up to date',
     due_soon: 'Due soon',
@@ -618,9 +619,11 @@ window.FarmDesk = (() => {
       : '';
   }
 
-  // Four heads at rest (one U1's worth) keep the desk on one screen at 1366 by 900: 12 made it scroll 1,231 px with Farm history
-  // under it. Show all sits beside the card's title, so the list does not grow a row for it. The cards are written Best, Now,
-  // Heads, Worth, Filament so that in three columns the short ones share a column (layout.js fills the shorter column first).
+  // Four heads at rest keep the desk on one screen at 1366 by 900; with 12 it
+  // scrolled 1,231 px. Show all sits beside the card's title, so the list
+  // doesn't grow a row for it. The order Best, Now, Heads, Worth, Filament
+  // puts the short cards into one of three columns (layout.js fills the
+  // shorter column first).
   const HEADS_SHOWN = 4;
 
   function renderHeads() {
@@ -664,7 +667,7 @@ window.FarmDesk = (() => {
       });
   }
 
-  /* ---- Worth printing ---- */
+  // Worth printing
   function piecesFrom(name) {
     const m =
       /(?:^|[\s_\-([])(?:x\s?|×)(\d{1,3})(?=$|[\s_\-)\].])|(?:^|[\s_\-([])(\d{1,3})x(?=$|[\s_\-)\].])/i.exec(

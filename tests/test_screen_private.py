@@ -122,7 +122,8 @@ class NoAddressUntilAsked(unittest.TestCase):
         self.assertNotRegex(words, NUMBER_ADDRESS)
 
     def test_help_links_to_the_internet_are_not_hidden(self):
-        # A video or guide address on the internet is not the printer's address, and a phone has to be able to type it.
+        # A video or guide address on the internet is not the printer's
+        # address, and a phone has to be able to type it.
         _app, cv = scene("help-video")
         self.assertTrue([s for s in cv.said if s.startswith("http")] or cv.said)
 

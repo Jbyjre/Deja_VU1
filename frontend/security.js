@@ -1,11 +1,9 @@
-/* security.js: Settings, Security (#security-card).
- *
- * Who may use Deja Vu1 (any device, paired devices, only this computer), where it can be reached right now, how many devices are
- * paired, what other devices asked it to do lately and what protects it. Everything comes from GET /api/security (backend/app_get.py,
- * which reads pairing.py, access_log.py and security_headers.py), so what this card says is what the server does. The choice is
- * changed with POST /api/pairing/mode. Every text from the server goes through esc(). The online demo has no server behind it, so the
- * card says so there.
- */
+// Settings, Security (#security-card): who may use Deja Vu1 (any device,
+// paired devices, only this computer), where it can be reached, how many
+// devices are paired, what other devices asked lately, and what protects it.
+// Comes from GET /api/security (backend/app_get.py, with pairing.py,
+// access_log.py and security_headers.py); POST /api/pairing/mode changes the
+// choice. In the online demo the card says there is no server.
 'use strict';
 (() => {
   const host = document.getElementById('security-card');
@@ -355,7 +353,8 @@
     const link = e.target.closest('[data-sec-open]');
     if (!link) return;
     e.preventDefault();
-    // The connection orb offers this link on every screen: go to Settings first, then pick the group.
+    // The connection orb offers this link on every screen: go to Settings
+    // first, then pick the group.
     if (document.body.dataset.tab !== 'modules' && window.Rail && Rail.goDest)
       Rail.goDest('settings');
     if (window.Sections) Sections.choose('modules', link.dataset.secOpen || 'security');

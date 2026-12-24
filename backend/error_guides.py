@@ -39,7 +39,8 @@ _failed_at = {}                 # slug -> (monotonic time, the failure's answer)
 
 
 class _SameHost(urllib.request.HTTPRedirectHandler):
-    """Follows a redirect only when it stays on the wiki over https (the wiki moves pages and keeps short links)."""
+    """Follows a redirect only when it stays on the wiki over https (the wiki
+    moves pages and keeps short links)."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         parts = urllib.parse.urlsplit(newurl)

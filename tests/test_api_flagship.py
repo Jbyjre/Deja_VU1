@@ -113,7 +113,8 @@ class TestGating(FlagshipAPI):
             modules.set_enabled(module_id, True)
 
     def test_slicing_is_on_from_the_start_and_runs_nothing_until_a_slicer_is_chosen(self):
-        # On by default since November 2026 (modules.DEFAULTS_ON); its set-up asks for the slicer.
+        # On by default since November 2026 (modules.DEFAULTS_ON); its set-up
+        # asks for the slicer.
         with mock.patch("slicer_bridge.subprocess.Popen") as started:
             status, body = self.request("/api/slicer/settings")
         self.assertEqual(status, 200)

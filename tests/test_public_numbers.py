@@ -60,7 +60,8 @@ class PublicNumbers(unittest.TestCase):
         picture = one(r"!\[By the numbers: ([^\]]*)\]", text("docs", "technical-overview.md"),
                       "overview picture")
         key_services = sum(1 for row in ai_providers.PROVIDERS if row["kind"] == "key")
-        # A U1 with its four heads, a bed and a chamber sensor, as the bridge publishes them (no extras).
+        # A U1 with its four heads, a bed and a chamber sensor, as the bridge
+        # publishes them (no extras).
         head = {
             "temperature": 200.0, "target_temperature": 210.0, "status": "ready",
             "filament_loaded": True, "filament_color_name": "Black", "filament_color_hex": "#101010"

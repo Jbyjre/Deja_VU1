@@ -19,11 +19,13 @@ OUT = os.path.join(os.path.dirname(__file__), 'out')
 SHOTS = os.path.join(OUT, 'shots')
 IMG = os.path.join(OUT, 'img')
 
-# The pictures the guides and the forum entry use by name (compose/photos.js). The README shows the photos and app windows themselves.
+# The pictures the guides and the forum entry use by name (compose/photos.js).
+# The README shows the photos and app windows themselves.
 README_SET = ['hero', 'print-watch', 'printer-screen', 'layer-check']
 
 
-# The printer screen's looks on the product page: the picture printer_screens.py makes, and the name the page uses.
+# The printer screen's looks on the product page: the picture
+# printer_screens.py makes, and the name the page uses.
 LOOKS = {
     'enhanced-home-printing': 'enhanced', 'dashboard-home-printing': 'dashboard',
     'halo-home-printing': 'halo', 'daylight-home-printing': 'daylight',
@@ -35,7 +37,8 @@ LOOKS = {
     'my-carbon-home-printing': 'my-carbon'
 }
 
-# The printer screen's pages in the Custom UI card's animation (welcome-reel.js): the page's name, and the picture printer_screens.py makes.
+# The printer screen's pages in the Custom UI card's animation
+# (welcome-reel.js): the page's name, and the picture printer_screens.py makes.
 REEL = {
     'home': 'enhanced-home-printing', 'files': 'enhanced-files', 'spool': 'enhanced-filament',
     'trouble': 'enhanced-error-message'
@@ -95,7 +98,8 @@ def product_page():
 
 
 def real_photos():
-    """Photos of the real printer for the product page, from docs/img/u1/. Each one is shown whole."""
+    """Photos of the real printer for the product page, from docs/img/u1/. Each
+    one is shown whole."""
     photos = os.path.join(ROOT, 'docs', 'img', 'u1')
     for name, width in (('strand', 1600), ('ui-dark', 1500), ('ui-light', 1500), ('ui-temps', 1500),
                         ('checker-wired', 1800), ('checker-sensor', 720), ('checker-strand', 780),
@@ -132,7 +136,8 @@ def readme_and_previews():
 
 
 def library(folder):
-    """Every picture at 1920 x 1080 for posting. The two link-preview cards stay PNG at their own sizes."""
+    """Every picture at 1920 x 1080 for posting. The two link-preview cards stay
+    PNG at their own sizes."""
     os.makedirs(folder, exist_ok=True)
     count = 0
     for file in sorted(os.listdir(IMG)):
@@ -156,7 +161,8 @@ if __name__ == '__main__':
     if '--library' in sys.argv:
         library(sys.argv[sys.argv.index('--library') + 1])
     else:
-        # One part alone: --only pictures (README and link cards), page, photos or looks.
+        # One part alone: --only pictures (README and link cards), page, photos
+        # or looks.
         parts = {
             'page': product_page, 'photos': real_photos, 'looks': screen_looks,
             'pictures': readme_and_previews

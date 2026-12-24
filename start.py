@@ -110,7 +110,8 @@ def log_since(path, offset, lines=25):
 
 
 def log(message):
-    """A dated line in <data>/logs/launcher.log, so what happened during an update can be read later."""
+    """A dated line in <data>/logs/launcher.log, so what happened during an update
+    can be read later."""
     try:
         folder = os.path.join(DATA_DIR, "logs")
         os.makedirs(folder, exist_ok=True)
@@ -235,7 +236,8 @@ def already_running(timeout=3.0):
 # "ready and fully working"
 
 def port_holder():
-    """Whether something other than Deja Vu1 holds the port (it accepts connections but isn't Deja Vu1)."""
+    """Whether something other than Deja Vu1 holds the port (it accepts
+    connections but isn't Deja Vu1)."""
     try:
         with socket.create_connection(("127.0.0.1", PORT), timeout=0.5):
             return True
@@ -283,7 +285,8 @@ def ready_report():
         rep = json.loads(local("/api/app/ready", body={}, timeout=20)[1])
         checks = rep.get("checks") or []
     except HTTPError as exc:
-        # 404: a version from before this check (an older copy, or one put back after a failed update).
+        # 404: a version from before this check (an older copy, or one put back
+        # after a failed update).
         found = info() or {}
         checks = ([
             readiness._check(
@@ -367,7 +370,8 @@ def supervise(ensure=False):
     if running and ensure:
         return 0
     if running:
-        # A second launcher can't take the port; check and open the one that is running instead.
+        # A second launcher can't take the port; check and open the one that is
+        # running instead.
         print(f"Deja Vu1 {running} is already running at http://localhost:{PORT}.", flush=True)
         print("To start this copy instead, close the other Deja Vu1 window first.", flush=True)
         show_ready()
@@ -639,7 +643,8 @@ def start_in_background():
             if os.name == "nt":
                 quiet = os.path.join(os.path.dirname(python), "pythonw.exe")
                 python = quiet if os.path.exists(quiet) else python
-                # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW: no console to close.
+                # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP |
+                # CREATE_NO_WINDOW: no console to close.
                 kwargs["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000
             else:
                 kwargs["start_new_session"] = True

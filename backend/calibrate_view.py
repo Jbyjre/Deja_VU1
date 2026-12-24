@@ -9,7 +9,8 @@ import mock_moonraker
 GUIDE_URL = "https://forum.snapmaker.com/t/snapmaker-u1-official-video-guides/39977"
 GUIDE_NAME = "Snapmaker's official U1 video guides (September 2025)"
 
-# Each line below is Snapmaker's own text from those guides, shortened; nothing else is added.
+# Each line below is Snapmaker's own text from those guides, shortened; nothing
+# else is added.
 GUIDANCE = {
     "offsets": {
         "title": "Head offsets",

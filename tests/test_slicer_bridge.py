@@ -229,7 +229,8 @@ class TestSettings(SlicerBridgeTest):
 
 
 class TestTheEngineRunsBelowNormalPriority(unittest.TestCase):
-    """The engine takes every core while it slices; at normal priority the dashboard stopped answering (22 November 2026)."""
+    """The engine takes every core while it slices; at normal priority the
+    dashboard stopped answering (22 November 2026)."""
 
     @unittest.skipUnless(os.name == "posix" and hasattr(os, "setpriority"), "nice values exist on "
                                                                             "Linux and macOS")
@@ -475,7 +476,8 @@ class TestFindSlicers(SlicerBridgeTest):
             self.assertEqual(look.call_count, 2)
 
     def test_an_old_look_answers_at_once_and_looks_again_beside_it(self):
-        # A tester's Windows computer held the engine check about two seconds each time the look ran out of date.
+        # A tester's Windows computer held the engine check about two seconds
+        # each time the look ran out of date.
         places = [(os.path.join(self.tmp, "places", "Downloads"), "Downloads")]
         with patch("slicer_engine._search_places", return_value=places):
             self.assertEqual(slicer_bridge.found_elsewhere(fresh=True), "")
@@ -621,7 +623,8 @@ class TestSlicing(SlicerBridgeTest):
         os.environ["FAKE_ORCA_MODE"] = "slicing_error_no_result"
         job = slicer_bridge.wait(slicer_bridge.start_job("spur_gear_24t.stl")["id"])
         self.assertEqual(job["status"], "failed")
-        # The job reads "failed" a moment before the slicing thread hands the engine's output to Tester mode, so wait for the event.
+        # The job reads "failed" a moment before the slicing thread hands the
+        # engine's output to Tester mode, so wait for the event.
         event = None
         for _ in range(200):
             event = next(
@@ -819,7 +822,8 @@ class TestWhyItFailed(SlicerBridgeTest):
         return slicer_bridge.wait(job["id"], timeout=20)
 
     def test_an_engine_check_names_the_missing_library_not_no_output(self):
-        # The research session's real engine check: the engine printed one loader line on stderr and exited 127.
+        # The research session's real engine check: the engine printed one
+        # loader line on stderr and exited 127.
         self.configure()
         os.environ["FAKE_ORCA_MODE"] = "missing_library"
         result = slicer_bridge.check()

@@ -23,7 +23,8 @@ from tests.test_real_printer import dv_app
 
 
 def lan_address():
-    """The address this computer uses to reach another network, or None when it only has loopback."""
+    """The address this computer uses to reach another network, or None when it
+    only has loopback."""
     probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         probe.connect(("192.0.2.1", 9))  # a documentation address: nothing is sent by a UDP connect
@@ -75,7 +76,8 @@ class WithTheLockOn(LanCase):
         pairing.set_lock(True)  # from this computer, which the lock always lets in
 
     def test_the_lock_really_refuses_a_caller_that_is_not_this_computer(self):
-        # Guards the other tests: if the address used here were treated as this computer, they would prove nothing.
+        # Guards the other tests: if the address used here were treated as this
+        # computer, they would prove nothing.
         rig = self.pico_on_lan()
         self.assign()
         self.step()
@@ -106,7 +108,8 @@ class WithTheLockOn(LanCase):
         self.assertEqual(first.checker.link.state, "ok")
         memory = first.nvm
         first.close()
-        # The Pico is unplugged and plugged in again: same non-volatile memory, same settings.toml (code still in it).
+        # The Pico is unplugged and plugged in again: same non-volatile memory,
+        # same settings.toml (code still in it).
         second = self.pico_on_lan(code=code, nvm=memory)
         self.step(2)
         link = second.checker.link

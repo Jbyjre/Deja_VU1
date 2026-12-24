@@ -1,9 +1,8 @@
-/* finish-print.js: print only what is missing from a stopped print.
- *
- * One dialog, opened from a sliced file in Files and from a black box recording. It asks how much of the part is good,
- * draws which layers are kept and which are printed again, says what that saves, and saves the rest as a new file
- * (backend/finish_job.py). Nothing is started here: the new file goes through Confirm Print like any other.
- */
+// Prints only what is missing from a stopped print. The dialog opens from a
+// sliced file in Files or a black box recording, asks how much of the part is
+// good, shows which layers are kept, and saves the rest as a new file
+// (backend/finish_job.py). That file goes through Confirm Print like any
+// other.
 'use strict';
 window.FinishPrint = (() => {
   let offer = null,
@@ -38,7 +37,8 @@ window.FinishPrint = (() => {
     };
   }
 
-  /* The print from the side: each strip is as wide as the plastic of those layers reaches. */
+  // The print from the side: each strip is as wide as the plastic of those
+  // layers reaches.
   function shape(f) {
     const rows = offer.layers,
       widest = Math.max(...rows.map(r => Math.sqrt(r[4] || 0))) || 1,

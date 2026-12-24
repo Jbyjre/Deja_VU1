@@ -1,8 +1,9 @@
-/* workshop-status.js: the printer chips in the top bar, the list of what needs attention, and the shapes and movement the flat
- * twin is drawn from. Loads before the other workshop files, which take its functions from WorkshopStatus. */
+// The printer chips in the top bar, the list of what needs attention, and the
+// shapes and movement of the flat twin. Loads before the other workshop files.
 'use strict';
 const WorkshopStatus = (() => {
-  /* State the parts of this file share (one object, so every file sees the same values). */
+  // State the parts of this file share (one object, so every file sees the
+  // same values).
   const wsState = {
     animating: false,
     lastFrame: 0,
@@ -19,9 +20,7 @@ const WorkshopStatus = (() => {
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
   const PHONE = window.matchMedia('(max-width: 720px)');
 
-  /* ================================================================
-   * 1. helpers
-   * ================================================================ */
+  // 1. helpers
 
   const qs = (sel, root = document) => root.querySelector(sel);
   const qsa = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -44,7 +43,7 @@ const WorkshopStatus = (() => {
     return `${Math.round(s / 86400)} d ago`;
   };
 
-  // A ready printer is "on and waiting", drawn in the page's own ink, never a dim grey.
+  // ready means on and waiting, so it gets the page's ink and not a dim grey
   const STATE_COLOR = {
     printing: 'var(--ok)',
     paused: 'var(--warn)',
@@ -53,8 +52,9 @@ const WorkshopStatus = (() => {
     ready: 'var(--ink-ready)'
   };
 
-  // The fleet's state colours come from the stylesheet's --ok, --warn and --bad, so Settings › Appearance › Status colours
-  // reaches the rings and dots drawn here too ("Easier to tell apart" turns printing blue and finished sky blue).
+  // The state colours come from the stylesheet's --ok, --warn and --bad, so
+  // Settings › Appearance › Status colours reaches the rings and dots drawn
+  // here.
   const STATE_FALLBACK = {
     printing: '#34c759',
     paused: '#ffcc00',
@@ -81,11 +81,9 @@ const WorkshopStatus = (() => {
     ready: 'Ready'
   };
 
-  /* Continuous visuals ease toward each new reading instead of jumping.
-   * This is the easing Block World already uses for movement (initBeacon
-   * in app.js: each frame, velocity closes a fixed fraction - ACCEL = 0.18
-   * - of the gap to its target), made frame-rate independent so a 120 Hz
-   * screen and a 60 Hz one move at the same speed. */
+  // Visuals ease toward each new reading. Each frame closes a fixed fraction
+  // (0.18) of the gap, adjusted for the frame rate, so 60 and 120 Hz screens
+  // move at the same speed.
   const EASE_RATE = 0.18;
 
   function ease(current, target, dt) {
@@ -94,14 +92,11 @@ const WorkshopStatus = (() => {
     return current + (target - current) * k;
   }
 
-  /* The twin's nozzle gets a critically damped spring instead: readings
-   * come four times a second (Klipper's 250 ms status timer), and plain
-   * easing reaches each one in about 80 ms and waits, so a moving head
-   * stepped. The spring keeps position and speed continuous, trails the
-   * printer by about 2/SPRING_W seconds at a steady speed, and never runs
-   * past the reading (a critically damped follower doesn't overshoot when
-   * the head stops). Solved exactly per frame, so a long frame can't make it
-   * unstable. */
+  // The twin's nozzle gets a critically damped spring. Readings come four
+  // times a second (Klipper's 250 ms status timer), and plain easing reached
+  // each one in about 80 ms and waited, so a moving head stepped. The spring
+  // trails the printer by about 2/SPRING_W seconds and doesn't overshoot.
+  // Solved exactly per frame, so a long frame can't make it unstable.
   const SPRING_W = 7;
 
   function springStep(e, dt) {
@@ -188,9 +183,7 @@ const WorkshopStatus = (() => {
         );
   }
 
-  /* ================================================================
-   * 2. the live connection
-   * ================================================================ */
+  // 2. the live connection
 
   const live = {
     ws: null,
@@ -217,11 +210,10 @@ const WorkshopStatus = (() => {
     el.dataset.mode = live.mode;
   }
 
-  /* The light behind the glass takes the colours of the filament loaded on
-   * the printer you're looking at (theme.css, --fil-a / --fil-b): the active
-   * toolhead's first, then the most colourful of the rest. Black, white and
-   * greys have no colour to give, so they're skipped, and with nothing
-   * colourful loaded the room keeps its default light. */
+  // The light behind the glass takes the colours of the loaded filament
+  // (theme.css, --fil-a / --fil-b): the active toolhead's first, then the most
+  // colourful of the rest. Black, white and greys are skipped, and with
+  // nothing colourful loaded the default light stays.
   function tintRoom(state) {
     const chroma = hex => {
       const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
@@ -250,9 +242,7 @@ const WorkshopStatus = (() => {
     else root.removeProperty('--fil-b');
   }
 
-  /* ================================================================
-   * 3. printers: selection, fleet overview, chip
-   * ================================================================ */
+  // 3. printers: selection, fleet overview, chip
 
   function printerName(id) {
     const hit = live.fleet.find(p => p.id === id);
@@ -288,13 +278,8 @@ const WorkshopStatus = (() => {
     </svg>`;
   }
 
-  /* ================================================================
-   * Needs you: the whole farm, ranked by what wants a person
-   * ================================================================
-   * Read straight from the fleet rows the server already sends (their
-   * alerts, state and time left) plus each printer's queue. Nothing here
-   * is inferred beyond that: a fault is a fault the printer reported, a
-   * queue is files really waiting. */
+  // Needs you: the whole farm, ranked by what wants a person, from the fleet
+  // rows (their alerts, state and time left) and each printer's queue.
 
   const attention = { queues: {}, queuesAt: 0, queueOff: false };
   const TAB_LABEL = { control: 'Printer', files: 'Files', maintenance: 'Maintenance' };
@@ -314,8 +299,9 @@ const WorkshopStatus = (() => {
       const add = (rank, level, title, sub, go) =>
         items.push({ rank, level, title, sub, go, id: p.id, name: p.name });
 
-      // A printer's name leads most lines, so each line is one whole sentence with the name filled in afterwards: put in the
-      // reader's language as written, a name such as "Big Bertha" could otherwise be read as the start of another sentence.
+      // A printer's name starts most lines, so each is one whole sentence with
+      // the name filled in after translation. Otherwise a name such as "Big
+      // Bertha" could be read as the start of another sentence.
       const name = p.name;
 
       // Faults the printer reported: dock errors, a printer error, lost link.
@@ -338,7 +324,8 @@ const WorkshopStatus = (() => {
         });
 
       if (p.resume_saved) {
-        // After a Halt or a power cut the U1 keeps the print and can restart it by itself, onto whatever is on the bed.
+        // After a Halt or a power cut the U1 keeps the print and can restart
+        // it onto whatever is on the bed.
         add(
           0,
           'error',
@@ -349,7 +336,8 @@ const WorkshopStatus = (() => {
       }
 
       if (p.state === 'paused') {
-        // A pause the printer raised itself names what is wrong (its code and Snapmaker's title for it); one pressed by hand does not.
+        // A pause the printer raised itself names what is wrong (its code and
+        // Snapmaker's title for it); one pressed by hand does not.
         const why = p.problem ? p.problem.title || I18n.t(`printer error ${p.problem.code}`) : '';
         const done = I18n.t(`${Math.round(p.progress * 100)}% done`);
         add(
@@ -445,7 +433,8 @@ const WorkshopStatus = (() => {
       .sort((a, b) => a.remaining_hours - b.remaining_hours)[0];
     const parts = [];
 
-    // Each piece is put in the reader's language on its own before the pieces are joined: the joined line matches no sentence.
+    // Each piece is put in the reader's language on its own before the pieces
+    // are joined: the joined line matches no sentence.
     if (printing.length) parts.push(I18n.t(`${printing.length} printing`));
     const idle = printers.filter(p => p.state === 'ready').length;
     if (idle) parts.push(I18n.t(`${idle} ready`));
@@ -521,7 +510,8 @@ const WorkshopStatus = (() => {
     wsState.registry = data.printers || [];
     addedPrinters = wsState.registry;
 
-    // The add form stays folded until asked for (Add a printer stays small and expandable).
+    // The add form stays folded until asked for (Add a printer stays small and
+    // expandable).
     const form = $('add-printer-form');
 
     if (form)
@@ -530,8 +520,10 @@ const WorkshopStatus = (() => {
         wsState.registry.length ? 'Add another printer' : 'Add your printer'
       );
 
-    // The link's words are a state and, when it is down, the reason ("Not connected: 192.168.1.50:7125 refused..."): the state is
-    // the short label and the reason a sentence under it, because a label stays on one line and a reason ran off the card.
+    // The link's text is a state and, when it is down, a reason ("Not
+    // connected: 192.168.1.50:7125 refused..."). The state is the short label
+    // and the reason goes under it, because a label stays on one line and a
+    // reason ran off the card.
     const linkWords = p => {
       const text = p.link || (p.connected ? 'Connected' : 'Not connected');
       const cut = p.connected ? -1 : text.indexOf(': ');
@@ -596,7 +588,8 @@ const WorkshopStatus = (() => {
       })
     );
 
-    // The same "Try again now" as the connection orb: ends the wait before the next attempt and changes nothing saved.
+    // The same "Try again now" as the connection orb: ends the wait before the
+    // next attempt and changes nothing saved.
     qsa('[data-reg-retry]', host).forEach(b =>
       b.addEventListener('click', async () => {
         b.disabled = true;
@@ -624,7 +617,7 @@ const WorkshopStatus = (() => {
     renderChip();
   }
 
-  /* ---- finding and testing printers (backend/discovery.py) ---- */
+  // finding and testing printers (backend/discovery.py)
   function describeProbe(r) {
     if (r.ok && !r.error)
       return `Moonraker ${r.moonraker_version || ''} answered, Klipper is ready${r.u1 ? ", and it reports Snapmaker's U1 objects" : ''}${r.toolheads ? ` · ${r.toolheads} toolhead${r.toolheads === 1 ? '' : 's'}` : ''}.`;
@@ -692,41 +685,35 @@ const WorkshopStatus = (() => {
     out.className = `test-result ${r.ok && !r.error ? 'is-ok' : 'is-warn'}`;
     out.textContent = describeProbe(r);
 
-    // A printer behind a web-page sign-in: offer that sign-in instead of
-    // asking for an API key the user has never seen.
+    // A printer behind a web-page sign-in: offer that sign-in, not an API key
+    // nobody has seen.
     $('fleet-login').hidden = !r.needs_key;
     if (r.url) $('fleet-add-url').value = r.url;
   }
 
-  /* ================================================================
-   * 4. overview: digital twin, health gauge, chamber
-   * ================================================================ */
+  // 4. overview: digital twin, health gauge, chamber
 
-  /* The digital twin is a live engineering drawing: one ink, ISO line
-   * weights, hidden edges dashed, real dimensions, a sheet border and a
-   * title block, projected from the printer's own millimetres and redrawn
-   * as it moves. Click (or tap) a toolhead, a balloon, a part or the bed
-   * for its details.
-   *
-   * Where each fact comes from:
-   * - The 270 x 270 x 270 mm build volume (Snapmaker's spec page), drawn
-   *   as a phantom line - the drafting symbol for a travel limit.
-   * - The bed DROPS as Z rises and the toolhead stays at the top. The U1's
-   *   bed rides a timing belt (Snapmaker's wiki: removing the transport
-   *   screws "releases the tension between the timing belt and the heated
-   *   bed"), so Z is the bed going down, as on most enclosed CoreXY printers.
-   * - CoreXY: the X beam slides along two Y rails; the head rides the beam.
-   * - Four docks on the rear beam (Snapmaker's wiki: the docking bracket
-   *   "is located on the rear beam"). Klipper keeps each dock's exact
-   *   position in the printer's own config, not in anything Moonraker
-   *   reports, so the docks are spread evenly across the width: right
-   *   order and side, approximate spacing.
-   * - The parts are the file's own object outlines (Klipper's
-   *   exclude_object, the same data as Skip one object), extruded from the
-   *   bed to the nozzle. Skipped ones stop growing and are crossed out.
-   * - Nozzle size and the swap counters in a toolhead's details come from
-   *   the U1's firmware (u1-klipper extruder.get_status), when it reports
-   *   them. */
+  // The flat twin: a live engineering drawing with ISO line weights, hidden
+  // edges dashed, real dimensions and a title block, projected from the
+  // printer's millimetres. A click on a toolhead, a balloon, a part or the bed
+  // shows its details.
+  //
+  // - The 270 x 270 x 270 mm build volume (Snapmaker's spec page) is a phantom
+  //   line, the drafting symbol for a travel limit.
+  // - The bed drops as Z rises and the toolhead stays at the top. The U1's bed
+  //   rides a timing belt (Snapmaker's wiki: removing the transport screws
+  //   "releases the tension between the timing belt and the heated bed").
+  // - CoreXY: the X beam slides along two Y rails, and the head rides the
+  //   beam.
+  // - Four docks on the rear beam (Snapmaker's wiki: the docking bracket "is
+  //   located on the rear beam"). Klipper keeps each dock's position in the
+  //   printer's config and Moonraker doesn't report it, so they are spread
+  //   evenly: right order and side, approximate spacing.
+  // - The parts are the file's object outlines (Klipper's exclude_object),
+  //   extruded from the bed to the nozzle. Skipped ones stop growing and are
+  //   crossed out.
+  // - A toolhead's nozzle size and swap counters come from the U1's firmware
+  //   (u1-klipper extruder.get_status), when it reports them.
   const WF = {
     BED: 270, // build volume, mm, each way
     TOP: 270, // world height of the nozzle tip
@@ -734,9 +721,9 @@ const WorkshopStatus = (() => {
     HEAD: { w: 42, d: 44, h: 54, cone: 9 },
     VIEWS: { iso: [-34, 27], front: [0, 0], top: [0, 90], print: [-30, 32] },
     VIEW_WORD: { iso: 'Angled', front: 'Front', top: 'Top', print: 'Print' },
-    // The whole machine (Snapmaker's published outer size, 584 x 499 x 730 mm),
-    // in the drawing's frame: the nozzle tip is at Z 270 here and 600 mm
-    // above the floor on the real printer, so the floor is at Z -330.
+    // The whole machine (Snapmaker's outer size, 584 x 499 x 730 mm) in the
+    // drawing's frame: the nozzle tip is at Z 270 here and 600 mm above the
+    // floor on the real printer, so the floor is at Z -330.
     OUTER: { x0: -157, x1: 427, y0: -95, y1: 404, z0: -330, z1: 400 },
     PX_PER_MM: 96 / 25.4 // CSS pixels in a millimetre
   };
@@ -760,8 +747,8 @@ const WorkshopStatus = (() => {
     paths: {},
     pick: null,
     slicerPlate: null,
-    // Shaded model or engineering drawing (kept in this browser), the
-    // drawing's zoom and pan, and whether it shows the outer size.
+    // shaded model or engineering drawing, the drawing's zoom and pan, and
+    // whether it shows the outer size; kept in this browser
     mode: (() => {
       try {
         return localStorage.getItem('dejavu1.twin-mode') === 'drawing' ? 'drawing' : 'model';
@@ -774,8 +761,8 @@ const WorkshopStatus = (() => {
     panY: 0,
     outer: false,
     model: null,
-    // The 3D model's options (kept in this browser): case on, see-through or
-    // off; the print; what's left of it; head labels; a slow turntable.
+    // the 3D model's options, kept in this browser: case on, see-through or
+    // off; the print; what is left of it; head labels; a slow turntable
     view3d: (() => {
       const d = { case: 'closed', print: true, rest: true, tags: true, spin: false, sound: false };
       try {
@@ -793,7 +780,8 @@ const WorkshopStatus = (() => {
     layersWhy: '',
     layersSimplified: false,
     lastLiveAt: 0,
-    // How well the head's place is known: exact (homed), last (drawn where it was last seen), unknown.
+    // How well the head's place is known: exact (homed), last (drawn where it
+    // was last seen), unknown.
     posKind: 'exact',
     seen: null
   };
@@ -889,12 +877,13 @@ const WorkshopStatus = (() => {
     }
   }
 
-  /* What is moving on the twin now (for the card's note and for tests). The twin moves only from the printer's readings. */
+  // What is moving on the twin now (for the card's note and for tests). The
+  // twin moves only from the printer's readings.
   function twinFx() {
     return twin.model && twin.model.fxInfo ? twin.model.fxInfo() : null;
   }
 
-  /* What a press at a point of the picture would pick (the browser checks find each part this way, then press it with a real pointer). */
+  // What a press at a point of the picture would pick, for the browser checks.
   function twinPickAt(x, y) {
     return twin.model && twin.model.pickAt ? twin.model.pickAt(x, y) : null;
   }
@@ -903,9 +892,9 @@ const WorkshopStatus = (() => {
     return twin.model && twin.model.anchorOf ? twin.model.anchorOf(id) : null;
   }
 
-  /* The print on the plate, from its own G-code (backend/print_preview.py),
-   * fetched once per printer and file. Without it the twin falls back to the
-   * objects' outlines. */
+  // The print on the plate from its own G-code (backend/print_preview.py),
+  // fetched once per printer and file. Without it the twin uses the objects'
+  // outlines.
   async function syncTwinPrint(state) {
     const on =
       state && ['printing', 'paused', 'complete'].includes(state.state) && state.current_file;
@@ -928,8 +917,9 @@ const WorkshopStatus = (() => {
     twin.layersWhy = '';
     twin.layersSimplified = false;
 
-    // A read that failed may work in a moment (the printer was busy, or still reading a big file):
-    // ask again after 5 s, then a little longer each time, never more than a minute apart.
+    // A read that failed may work in a moment (the printer was busy, or still
+    // reading a big file). Ask again after 5 s, then a little longer each
+    // time, up to a minute.
     const retry = secs => {
       const wait = Math.min(
         60,
@@ -967,7 +957,9 @@ const WorkshopStatus = (() => {
         twin.layers = data && data.retry_s ? 'loading' : 'outline';
         twin.layersWhy = why;
         if (data && data.retry_s) {
-          if (data.reading) twin.printTries = 0; // a big file is read in the background: ask at a steady pace while it advances
+          // a big file is read in the background: ask at a steady pace while
+          // it advances
+          if (data.reading) twin.printTries = 0;
           retry(data.retry_s);
         }
       }
@@ -992,8 +984,8 @@ const WorkshopStatus = (() => {
     });
   }
 
-  /* The drawing as a stand-alone SVG file, with its line styles inlined
-   * (they normally come from workshop.css). */
+  // The drawing as a stand-alone SVG file, with the line styles it normally
+  // gets from workshop.css.
   function downloadDrawing() {
     const svg = $('wf-svg');
     if (!svg) return;
@@ -1049,8 +1041,9 @@ const WorkshopStatus = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
-  /* One quiet line under the twin: where what it draws comes from, and how old the reading is (twin-sure.js says it). Updated twice a second. */
-  /* What the quiet line says while the Slicer's plate is on the bed ("Show on the printer"), or null. Whole sentences per case. */
+  // The line under the twin (twin-sure.js), updated twice a second.
+  // What the quiet line says while the Slicer's plate is on the bed ("Show on
+  // the printer"), or null. Whole sentences per case.
   function plateWords(st) {
     const n = twin.slicerPlate ? twin.slicerPlate.length : 0;
     if (!n || !st) return null;
@@ -1096,11 +1089,9 @@ const WorkshopStatus = (() => {
     if (t.textContent !== say.text) t.textContent = say.text;
   }
 
-  /* ---- solids, in printer millimetres (X right, Y back, Z up) ----------
-   * Each solid is a list of edges, and each edge knows the outward normals
-   * of the two faces it joins. From the view direction, an edge between
-   * two faces turned away from you is hidden: drawn thin and dashed, the
-   * way a drawing shows the far side of a part. */
+  // Solids, in printer millimetres (X right, Y back, Z up). Each is a list of
+  // edges, and each edge knows the outward normals of the two faces it joins.
+  // An edge between two faces turned away from you is hidden: thin and dashed.
   function boxSolid(x0, y0, z0, x1, y1, z1) {
     const X = [
         [-1, 0, 0],
@@ -1199,7 +1190,7 @@ const WorkshopStatus = (() => {
     return (WF.BED * (i + 0.5)) / n;
   }
 
-  /* ---- projection: orthographic, turned by yaw, tipped by pitch ---- */
+  // projection: orthographic, turned by yaw, tipped by pitch
   function projector() {
     const yaw = (twin.yaw * Math.PI) / 180,
       pitch = (twin.pitch * Math.PI) / 180;
@@ -1219,7 +1210,7 @@ const WorkshopStatus = (() => {
     };
 
     // Fit the machine (build volume, rails, docks, balloons) to the sheet,
-    // leaving the bottom strip for the title block.
+    // with the bottom strip left for the title block.
     const pts = [],
       O = WF.OUTER;
 
@@ -1330,10 +1321,9 @@ const WorkshopStatus = (() => {
     }
   }
 
-  /* Dimensions, drawn the drafting way: extension lines with a gap at the
-   * part, a thin dimension line with filled arrowheads, the figure upright
-   * (unidirectional) beside it. Z in 3D; X and Z from the front; X and Y
-   * from the top. */
+  // Dimensions: extension lines with a gap at the part, a thin dimension line
+  // with filled arrowheads, the figure upright beside it. Z in 3D; X and Z
+  // from the front; X and Y from the top.
   function drawDims(P, { x, y, z, bedZ }) {
     const T = WF.TOP,
       B = WF.BED,
@@ -1391,8 +1381,8 @@ const WorkshopStatus = (() => {
     setHTML($('wf-dims'), dims.join(''));
   }
 
-  /* The buttons under the twin (the keyboard and screen-reader way to
-   * pick), and the details of whatever is picked. Shared by both modes. */
+  // The buttons under the twin, for picking with the keyboard or a screen
+  // reader, and the details of whatever is picked. Both modes use them.
   function renderChips() {
     const st = twin.state,
       pick = twin.pick || '';
@@ -1423,7 +1413,8 @@ const WorkshopStatus = (() => {
       st = twin.state;
     if (!box || !st) return;
 
-    // With the 3D picture a touched part opens its own card on it (twin-touch.js); this box is for the line drawing.
+    // With the 3D picture a touched part opens its own card on it
+    // (twin-touch.js); this box is for the line drawing.
     if (twin.model && typeof TwinTouch !== 'undefined') {
       if (!box.hidden) box.hidden = true;
       return;
@@ -1495,7 +1486,7 @@ const WorkshopStatus = (() => {
         ? `${(Math.max(...xs) - Math.min(...xs)).toFixed(1)} × ${(Math.max(...ys) - Math.min(...ys)).toFixed(1)} mm`
         : '—';
 
-      // Klipper upper-cases names; show them the way a person would write them.
+      // Klipper upper-cases names
       const plain = name
         .replace(/_ID_(\d+)_COPY_(\d+)$/i, '')
         .replace(/\.(STL|3MF|STEP|OBJ)$/i, '')

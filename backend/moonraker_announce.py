@@ -78,7 +78,8 @@ class PrinterAnnouncements:
             self._queue_notice("throttled", ",".join(reading["now"]), reading["text"])
 
     def _read_updates(self):
-        """The update manager's status once per connection. A missing manager or a refusal says nothing: it is not a failed connection."""
+        """The update manager's status once per connection. A missing manager or a
+        refusal says nothing: it is not a failed connection."""
         try:
             result = self.http.request("GET", "/machine/update/status", expected=(404,))
         except Exception:  # no update manager (404), an older Moonraker, a slow answer

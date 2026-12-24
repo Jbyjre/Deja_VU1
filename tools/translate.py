@@ -242,7 +242,8 @@ _FENCE = re.compile(r"^(```|~~~)")
 
 
 def _blocks(text):
-    """Split Markdown into (kind, text): 'code' for fenced blocks, 'blank', or 'words' paragraphs."""
+    """Split Markdown into (kind, text): 'code' for fenced blocks, 'blank', or
+    'words' paragraphs."""
     blocks, para, fence = [], [], None
     for line in text.split("\n"):
         if fence:
@@ -283,7 +284,8 @@ def translate_markdown(text, lang, ask, glossary):
 
 
 def connected_ask():
-    """The AI in use on Deja Vu1's AI screen, with its model. Reads the same data folder as the app."""
+    """The AI in use on Deja Vu1's AI screen, with its model. Reads the same data
+    folder as the app."""
     sys.path.insert(0, os.path.join(ROOT, "backend"))
     import ai_assistant
     import ai_providers

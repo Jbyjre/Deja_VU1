@@ -77,7 +77,8 @@ class TestGate(GateCase):
                                                 confirmed=True,
                                                 override=True)
             self.assertEqual(state["state"], "printing")
-            # The file's own object labels arrive as the printer's plate, ready to skip one.
+            # The file's own object labels arrive as the printer's plate, ready
+            # to skip one.
             self.assertEqual(len(state["objects"]["list"]), 3)
             skipped = printer_control.exclude_object("SPUR_GEAR.STL_ID_1_COPY_0")
             self.assertEqual(skipped["objects"]["excluded"], ["SPUR_GEAR.STL_ID_1_COPY_0"])

@@ -144,7 +144,8 @@ class TestQueue(unittest.TestCase):
 
 
 class TestConfirmPrintWaitsForTheBedTick(unittest.TestCase):
-    """A print that ended on the bed may still be there: the start waits for the screen's tick (22 November 2026 live run)."""
+    """A print that ended on the bed may still be there: the start waits for the
+    screen's tick (22 November 2026 live run)."""
 
     def setUp(self):
         mock_moonraker.reset_all()

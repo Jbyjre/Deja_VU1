@@ -58,7 +58,8 @@ class DeviceLock(unittest.TestCase):
         # this computer, as localhost
         self.assertEqual(self.call("/api/printer?demo=1")[0], 200)
         self.assertEqual(self.call("/api/printer?demo=1", host="127.0.0.1")[0], 200)
-        # A tunnel's domain counts as another device, even though cloudflared runs on this machine.
+        # A tunnel's domain counts as another device, even though cloudflared
+        # runs on this machine.
         from unittest.mock import patch
         with patch.object(dv_app, "EXTRA_HOSTS", {"printer.example.com"}):
             self.assertEqual(self.call("/api/printer?demo=1", host="printer.example.com")[0], 401)

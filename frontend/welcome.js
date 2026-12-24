@@ -1,9 +1,12 @@
-/* The product page's own script: the printer's screen and its tour, the glass highlight and the Copy buttons. welcome-parts.js has the other shows,
- * welcome-reel.js the four cards, welcome-motion.js what they run on, and film.js the film. */
+// The product page's printer screen and its tour, the glass highlight and the
+// Copy buttons. welcome-parts.js has the other shows, welcome-reel.js the four
+// cards, film.js the film.
 (() => {
   'use strict';
 
-  /* The printer's screen: its own pages (demo-screen.js), loaded when the section comes near. "Show me around" goes through them; pressing the screen or a look stops that. */
+  // The printer's screen (demo-screen.js), loaded when the section comes near.
+  // "Show me around" goes through its pages; pressing the screen or a look
+  // stops that.
   const looks = document.getElementById('looks');
 
   if (looks) {
@@ -18,7 +21,8 @@
       wall.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.look === id)));
     const nameOf = id => wall.find(b => b.dataset.look === id).textContent.trim();
 
-    // A look as a picture over the screen: the ones somebody designed exist only as that.
+    // A look as a picture over the screen: the ones somebody designed exist
+    // only as that.
     const cover = id => {
       picture.src = `img/looks/${id}.webp`;
       picture.alt = `The ${nameOf(id)} look during a print.`;
@@ -84,7 +88,7 @@
       picture.hidden = true;
     };
 
-    /* ---- the tour ---- */
+    // the tour
     const tap = Object.assign(document.createElement('span'), { className: 'tap' });
 
     panel.append(tap);
@@ -162,7 +166,8 @@
           else go(b.tap);
         },
         draw(t, i) {
-          // The button that leads to the next page lights up, as it does under a finger, just before the page opens.
+          // The button that leads to the next page lights up, as it does under
+          // a finger, just before the page opens.
           const next = beats[i + 1],
             u = next && next.tap && screen ? clamp((t - next.at + 0.75) / 0.75) : 0;
           if (u > 0 && !spot) spot = screen.where(next.tap);
@@ -196,8 +201,9 @@
       if (tour.playing && !film) tour.pause();
     });
 
-    // Nobody should have to work to see it: it starts by itself once most of the screen is in view, waits when the screen leaves and goes on when it
-    // comes back. A press on the screen, a look or the buttons means somebody is using it, and from then on it only does what it is told.
+    // Starts once most of the screen is in view, waits when it leaves and goes
+    // on when it comes back. After a press on the screen, a look or the
+    // buttons it no longer starts on its own.
     let mine = true,
       waiting = false;
 

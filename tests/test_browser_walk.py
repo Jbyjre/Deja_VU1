@@ -34,7 +34,8 @@ class TestBrowserWalk(unittest.TestCase):
         self.assertIn("PASSED", out)
 
     def test_the_walk_reads_the_places_from_the_sidebar_itself(self):
-        # A place added to rail.js is walked without touching the tool: the tool must find its table.
+        # A place added to rail.js is walked without touching the tool: the
+        # tool must find its table.
         with open(os.path.join(ROOT, "frontend", "rail.js"), encoding="utf-8") as f:
             source = f.read()
         self.assertIn("const DEST = [", source)

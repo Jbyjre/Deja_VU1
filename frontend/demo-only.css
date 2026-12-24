@@ -1,7 +1,25 @@
-/* The Slicer by itself, inside the product page (demo-only.js, ?demo&only=slicer): the sidebar, the search, the helper and the
- * connection pill are left out, so the window holds the plate and its tools. theme-boot.js adds this before anything is drawn. */
-html.demo-only.has-shell { --rail-w: 0px; }
-html.demo-only #rail, html.demo-only .rail-edge, html.demo-only #link-orb, html.demo-only .demo-pill, html.demo-only .feature-finder, html.demo-only #assistant-launch,
-html.demo-only .strip-end, html.demo-only #act-btn, html.demo-only .skip-link, html.demo-only #pwatch, html.demo-only #thumb-dock { display: none !important; }
-html.demo-only { --dock-h: 0px; }
-html.demo-only .shell { gap: 0; }
+/* The Slicer inside the product page (demo-only.js, ?demo&only=slicer): the
+   sidebar, the search, the helper and the connection pill are left out.
+   theme-boot.js adds this before anything is drawn. */
+html.demo-only.has-shell {
+  --rail-w: 0px;
+}
+html.demo-only #rail,
+html.demo-only .rail-edge,
+html.demo-only #link-orb,
+html.demo-only .demo-pill,
+html.demo-only .feature-finder,
+html.demo-only #assistant-launch,
+html.demo-only .strip-end,
+html.demo-only #act-btn,
+html.demo-only .skip-link,
+html.demo-only #pwatch,
+html.demo-only #thumb-dock {
+  display: none !important;
+}
+html.demo-only {
+  --dock-h: 0px;
+}
+html.demo-only .shell {
+  gap: 0;
+}

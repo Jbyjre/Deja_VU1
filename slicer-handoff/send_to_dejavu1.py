@@ -24,7 +24,8 @@ DEFAULT = os.environ.get("DEJAVU_URL", "http://localhost:8000")
 
 
 def parse(argv):
-    """(address, open_after, path) from the command line; the path is the last word, as the slicer adds it."""
+    """(address, open_after, path) from the command line; the path is the last
+    word, as the slicer adds it."""
     address, open_after, rest = DEFAULT, False, []
     words = list(argv)
     while words:
@@ -39,7 +40,8 @@ def parse(argv):
 
 
 def file_name(path):
-    """The name the file gets in Deja Vu1: the slicer's final name when it says it, else the file's own."""
+    """The name the file gets in Deja Vu1: the slicer's final name when it says
+    it, else the file's own."""
     final = os.environ.get("SLIC3R_PP_OUTPUT_NAME") or path
     name = os.path.basename(final.replace("\\", "/"))
     if not name.lower().endswith(".gcode"):

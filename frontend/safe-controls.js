@@ -1,12 +1,10 @@
-/* safe-controls.js: why a control is locked, and a bed temperature to start from.
- *
- * Two small parts of the Printer screen, both drawn from /api/printer/safety (backend/control_view.py, backend/control_safety.py):
- *   - a line in the Move card that says which controls are locked now and why (a running print, a lost link, a calibration, a printer that has
- *     not said it is homed), and which still work;
- *   - under the bed temperature, a suggestion for the plate and the materials in the heads, taken only from Snapmaker's published table, with a
- *     button that sets the bed when it is pressed. Nothing is sent to the printer until then.
- * The server refuses the same things whatever this page shows: this page only says it first, in words, so nobody has to press to find out.
- */
+// Two parts of the Printer screen, from /api/printer/safety
+// (backend/control_view.py, control_safety.py): a line in the Move card that
+// says which controls are locked and why (a running print, a lost link, a
+// calibration, a printer that isn't homed), and under the bed temperature a
+// suggestion for the plate and the materials in the heads, from Snapmaker's
+// published table, with a button that sets it. The server refuses the same
+// things.
 'use strict';
 window.SafeControls = (() => {
   const NAMES = {
@@ -38,7 +36,8 @@ window.SafeControls = (() => {
   const range = r => `${formatTemp(r[0])} to ${formatTemp(r[1])}`;
   const unique = list => list.filter((x, i) => list.indexOf(x) === i);
 
-  /* What the page sees of the printer that decides the answer: when it changes the answer is asked for again. */
+  // What the page sees of the printer that decides the answer: when it changes
+  // the answer is asked for again.
   function signature(s) {
     if (!s) return '';
     const heads = Object.keys(s.toolheads || {})
@@ -58,13 +57,14 @@ window.SafeControls = (() => {
     ].join('|');
   }
 
-  /* ---------- the line in the Move card ---------- */
+  // the line in the Move card
   function lockSentence() {
     const locks = data && data.locks;
     if (!locks) return '';
     const printing = state && busy(state) && !state.link_lost;
 
-    // Away from a print this line sits in the Move card, so it speaks only of what moves the head; extruding says its own reason on its own card.
+    // Outside a print this line stands in the Move card and is about moving
+    // the head. Extruding gives its reason on its own card.
     const shut = Object.keys(NAMES).filter(
       k => (printing || MOVES.includes(k)) && locks[k] && !locks[k].ok
     );
@@ -91,7 +91,7 @@ window.SafeControls = (() => {
     setText(host, text);
   }
 
-  /* ---------- the bed suggestion ---------- */
+  // the bed suggestion
   function adviceTitle(a) {
     if (a.state === 'ok') return `Suggested bed: ${formatTemp(a.suggested_c)}`;
     if (a.state === 'conflict') return 'These materials want different beds';
@@ -160,7 +160,7 @@ window.SafeControls = (() => {
     );
   }
 
-  /* ---------- reading ---------- */
+  // reading
   async function load() {
     if (running) {
       again = true;

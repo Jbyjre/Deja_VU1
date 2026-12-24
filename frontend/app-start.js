@@ -1,17 +1,13 @@
-/* Deja Vu1 dashboard, part 7 of 7: start-up and the "program stopped answering" notice.
- * Loaded right after app-extras.js (index.html keeps the order). The parts share one global scope: names from
- * earlier parts are used here as is, and code that runs at load only calls what is already defined above.
- */
-/* ---- start up ------------------------------------------------------------*/
+// Start-up, the 5-second refresh and the "program stopped answering" notice.
+// The last of the app-*.js files; shares the global names of the ones before
+// it.
+// start up
 
-/* These same files are also published as a plain website (Cloudflare Pages),
- * with no Python server behind them. There the dashboard has
- * nothing to show, so it hands over to the product page. Only a 404 for
- * /api/modules means "no Deja Vu1 server here" (a static host answers
- * that for any file it doesn't have); a server that is down or unreachable
- * keeps the dashboard and its "Could not reach the backend" message.
- * ?demo (the online demo: a recording of the simulated farm, see "the
- * online demo" above) and ?dashboard skip the hand-over. */
+// These files are also published as a plain website (Cloudflare Pages) without
+// a Python server. The dashboard has nothing to show there, so it hands over
+// to the product page. Only a 404 for /api/modules means that; a server that
+// is down or unreachable keeps the dashboard and "Could not reach the
+// backend". ?demo and ?dashboard skip the hand-over.
 if (!['dashboard', 'demo'].some(k => new URLSearchParams(location.search).has(k))) {
   fetch('/api/modules', { cache: 'no-store' })
     .then(r => {
@@ -20,10 +16,10 @@ if (!['dashboard', 'demo'].some(k => new URLSearchParams(location.search).has(k)
     .catch(() => {});
 }
 
-/* The time at the bottom of the page is when the dashboard last heard from the
- * printer. It used to be written only on a full refresh, so it sat still (3:50:28
- * at 4:02) while live readings kept arriving. Now every live reading moves it, at
- * most once a second, and the 5-second refresh keeps it going without a printer. */
+// The time at the bottom is when the printer was last heard from. It used to
+// change only on a full refresh and sat at 3:50:28 at 4:02 while readings kept
+// arriving. Now every live reading moves it, at most once a second, and the
+// 5-second refresh keeps it going without a printer.
 let stampAt = 0;
 
 function stampNow() {
@@ -39,8 +35,9 @@ function stampNow() {
 
 window.addEventListener('dv-state', stampNow);
 
-/* The cards draw with names from files further down the page. On a slow computer an answer can arrive before the last file has,
- * so the first refresh asks straight away and draws once every file is in. */
+// The cards draw with names from files further down the page, and on a slow
+// computer an answer can arrive before the last file. So the first refresh
+// asks straight away and draws once every file is in.
 const filesIn =
   document.readyState === 'loading'
     ? new Promise(done => document.addEventListener('DOMContentLoaded', done, { once: true }))
@@ -70,19 +67,21 @@ async function refreshAll() {
     if (window.Workshop) await Workshop.refresh();
     stampNow();
   } catch (err) {
-    // A lost server is shown by watchServer's strip; only a real fault in a screen's code is logged.
+    // A lost server is shown by watchServer's strip; only a real fault in a
+    // screen's code is logged.
     if (err && err.quiet === true) return;
     console.error('Dashboard failed to load:', err);
     $('foot-state').textContent = 'Could not reach the backend.';
   }
 }
 
-/* Segmented controls mark the chosen option with .active; screen readers
- * need that as aria-pressed. One observer keeps the two in step for every
- * .pill-toggle, whichever code changed it. */
+// Segmented controls mark the chosen option with .active, and screen readers
+// need aria-pressed. One observer keeps the two in step for every
+// .pill-toggle.
 function initPressedSync() {
   const sync = b => {
-    // A radio reports its choice with aria-checked (set where it is chosen); aria-pressed is not allowed on it.
+    // A radio reports its choice with aria-checked (set where it is chosen);
+    // aria-pressed is not allowed on it.
     if (b.getAttribute('role') === 'radio') b.removeAttribute('aria-pressed');
     else b.setAttribute('aria-pressed', String(b.classList.contains('active')));
   };
@@ -102,7 +101,8 @@ function initPressedSync() {
 function initDemoToggle() {
   const toggle = $('demo-toggle');
 
-  // ?demo on your own copy shows the sample printers for this visit, without changing the saved choice.
+  // ?demo on your own copy shows the sample printers for this visit, without
+  // changing the saved choice.
   if (new URLSearchParams(location.search).has('demo')) demoOn = true;
   toggle.checked = demoOn;
   const mirror = $('demo-setting');
@@ -146,12 +146,12 @@ trackHighlights();
 refreshAll();
 loadNotificationSettings();
 
-// Printer state itself arrives live (workshop.js, every 250 ms over the
-// WebSocket). These slower panels only need a periodic refresh.
-/* An update can come from anywhere: Install on another page or the phone,
- * automatic updates, or the one-paste command. A page left open would keep
- * running the old dashboard against the new server, so each page notices the
- * new version and reloads (or offers to, while something is being typed). */
+// The printer's state arrives live (workshop.js, every 250 ms over the
+// WebSocket). These panels are slower.
+// An update can come from another page, a phone, automatic updates or the
+// one-paste command, and an open page would go on running the old dashboard
+// against the new server. So each page notices the new version and reloads, or
+// offers to while something is being typed.
 const updateWatch = { version: null, offered: false };
 
 async function watchForUpdate() {
@@ -168,7 +168,8 @@ async function watchForUpdate() {
   const v = info && info.version;
   if (!v) return;
 
-  // The build changes too on the "newest builds" channel, where the number can stay the same.
+  // The build changes too on the "newest builds" channel, where the number can
+  // stay the same.
   const key = `${v}|${info.build || ''}`;
 
   if (!updateWatch.version) {
@@ -193,13 +194,14 @@ async function watchForUpdate() {
 
 let updateTicks = 0;
 
-/* ---- the program stopped answering ----------------------------------------
- * A page left open when Deja Vu1 stops (its window closed, an update
- * restarting, the computer asleep) used to sit there with stale figures. Now
- * it says so in a strip at the top, keeps trying every 4 seconds, and after
- * 20 seconds offers the page with the paste-in fix. When the program answers
- * again the strip goes, and a restarted program reloads the page. */
-const QUIET_MS = 10000; // how long the server must stay silent before the page says anything: a restart or a wake-up from sleep is over by then
+// When Deja Vu1 stops (its window closed, an update restarting, the computer
+// asleep), an open page used to keep its old figures. Now a strip at the top
+// says so, retries every 4 seconds, and after 20 seconds offers the page with
+// the paste-in fix. When the program answers again the strip goes; if it
+// restarted, the page reloads.
+// how long the server must stay silent before the page says anything: a
+// restart or a wake-up from sleep is over by then
+const QUIET_MS = 10000;
 const serverWatch = { fails: 0, since: 0, pid: null, el: null, shown: false };
 
 function serverStrip(text, help, longGone = false) {
@@ -223,9 +225,9 @@ function serverStrip(text, help, longGone = false) {
   serverWatch.el.hidden = false;
 }
 
-/* Who answers on this address. /api/app/alive does no slow work, so a busy moment on the server
- * (a GitHub check, the Windows Task Scheduler) can't make a healthy Deja Vu1 look stopped; an older
- * server without it is asked the long way. */
+// Who answers on this address. /api/app/alive is quick even while the server
+// is busy with GitHub or the Windows Task Scheduler. An older server without
+// it is asked the long way.
 async function aliveInfo(signal) {
   for (const route of ['/api/app/alive', '/api/app/info']) {
     const r = await fetch(route, { cache: 'no-store', signal });
@@ -262,7 +264,8 @@ async function watchServer() {
       if (restarted && !typing && !document.querySelector('dialog[open]')) {
         toast('Deja Vu1 is back. Reloading this page…', 'ok', 3000);
         setTimeout(() => location.reload(), 1200);
-      } else if (serverWatch.shown) toast('Deja Vu1 is answering again.', 'ok'); // only if the page had said it stopped
+        // only if the page had said it stopped
+      } else if (serverWatch.shown) toast('Deja Vu1 is answering again.', 'ok');
     }
 
     serverWatch.shown = false;
@@ -272,7 +275,9 @@ async function watchServer() {
   }
 
   if (++serverWatch.fails === 1) serverWatch.since = Date.now();
-  if (Date.now() - serverWatch.since < QUIET_MS) return; // a short loss is carried through quietly (reads that fail ask for an early check, so this counts time, not checks)
+  // a short loss passes without a word (failed reads ask for an early check,
+  // so this counts time)
+  if (Date.now() - serverWatch.since < QUIET_MS) return;
   serverWatch.shown = true;
   let updating = 0;
 

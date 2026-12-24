@@ -1,11 +1,12 @@
-/* your-changes.js: Your changes (backend/your_changes.py). Loads the person's own style.css and script.js from the
- * folder on their computer, after everything else, and gives that script a few stable calls (YourChanges below).
- * The files are written on the computer itself, by hand or by an AI the person runs there; nothing in the page writes
- * them. Settings, Your changes shows the folder, the switch and a prompt to hand to an AI.
- *
- * ?mine=0 (or ?safe=1) opens one visit without them. On this computer a saved style.css shows within a few seconds:
- * the server's 4-second "alive" answer carries a stamp that changes with the files (watchServer, app-start.js).
- */
+// Your changes (backend/your_changes.py): loads your own style.css and
+// script.js from their folder, after everything else, and gives the script a
+// few stable calls (YourChanges below). The files are written on the computer,
+// by you or an AI there; the page can't write them. Settings, Your changes
+// shows the folder, the switch and a prompt for an AI.
+//
+// ?mine=0 (or ?safe=1) opens one visit without them. A saved style.css shows
+// within a few seconds, because the server's 4-second "alive" answer has a
+// stamp that changes with the files (watchServer, app-start.js).
 const YourChanges = (() => {
   const $ = id => document.getElementById(id);
   const BASE = '/api/your-changes/';
@@ -18,9 +19,10 @@ const YourChanges = (() => {
   let isReady = false;
   let lastPlace = '';
 
-  /* ---- what a script in the folder may call ---------------------------------------------------------------- */
+  // what a script in the folder may call
 
-  // A mistake in the person's own code must never stop the app: each call runs on its own and a failure is reported once.
+  // A mistake in your code must not stop the app: each call runs on its own,
+  // and a failure is reported once.
   const reported = new Set();
 
   function report(where, err) {
@@ -117,7 +119,7 @@ const YourChanges = (() => {
     fire('place', now);
   }
 
-  /* ---- loading the files ----------------------------------------------------------------------------------- */
+  // loading the files
 
   const fileOf = name => ((info && info.files) || []).find(f => f.name === name);
 
@@ -137,7 +139,8 @@ const YourChanges = (() => {
     const href = stamped('style.css');
     if (link && link.getAttribute('href') === href) return;
 
-    // The new sheet goes in before the old one leaves, so nothing flashes back to the app's own look in between.
+    // The new sheet goes in before the old one leaves, so nothing flashes back
+    // to the app's own look in between.
     const next = document.createElement('link');
 
     next.rel = 'stylesheet';
@@ -185,7 +188,7 @@ const YourChanges = (() => {
     loaded.script = fileOf('script.js').changed;
   }
 
-  // An error thrown at the top of the person's script (not inside a call above) arrives here.
+  // an error at the top of the script, outside the calls above, arrives here
   window.addEventListener('error', e => {
     if (e.filename && e.filename.indexOf(BASE + 'script.js') !== -1)
       report(`script.js, line ${e.lineno}`, e.error || e.message);
@@ -230,8 +233,9 @@ const YourChanges = (() => {
     else settle();
   }
 
-  /* The stamp from /api/app/alive (every 4 s). A changed style.css is swapped in place; a changed script needs a reload,
-   * which is offered, never forced (a form being filled in would be lost). */
+  // The stamp from /api/app/alive (every 4 s). A changed style.css is swapped
+  // in place. A changed script needs a reload, which is only offered, because
+  // a form being filled in would be lost.
   async function noteStamp(value) {
     if (value == null || skipped) return;
     if (stamp === null) {
@@ -266,7 +270,7 @@ const YourChanges = (() => {
     location.href = url.toString();
   }
 
-  /* ---- Settings, Your changes ----------------------------------------------------------------------------- */
+  // Settings, Your changes
 
   function ago(seconds) {
     const s = Math.max(0, Date.now() / 1000 - seconds);
@@ -298,7 +302,8 @@ const YourChanges = (() => {
         sw.disabled = true;
       }
 
-      // The online demo has no folder, so it shows how it works and plays one example change in this page only.
+      // The online demo has no folder, so it shows how it works and plays one
+      // example change in this page only.
       const demo = tourOn()
         ? `<ol class="yrs-steps">
           <li>${esc('Set up your folder. It sits with your Deja Vu1 data on this computer, outside the app, so updates never touch it.')}</li>
@@ -366,8 +371,8 @@ const YourChanges = (() => {
       <p class="field-hint keep">${esc('If a change ever stops Deja Vu1 from opening, add ?mine=0 to the end of the address to open it without your changes once.')}</p>`;
   }
 
-  /* The online demo's example: the kind of style.css a person's AI writes for "make Deja Vu1 orange", put on this page
-   * and taken off again. Nothing is saved. */
+  // The online demo's example, on and off: the kind of style.css an AI writes
+  // for "make Deja Vu1 orange".
   let example = false;
   const EXAMPLE_CSS =
     ':root, html[data-theme] { --accent: #e8730c !important; --accent-text: #c25e05 !important; }\n' +

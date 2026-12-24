@@ -21,7 +21,8 @@ VALID = re.compile(r"^[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)*\.(?:workers|page
 SUFFIXES = {".md", ".json", ".html", ".py", ".js", ".txt", ".yml", ".yaml", ".jsonc"}
 NAMES = {"_redirects"}                       # files without an ending that hold the address
 SKIP_DIRS = {".git", "node_modules", "__pycache__", "demo", "data"}
-# Past releases keep the address they were published with; this tool and its test name the format only.
+# Past releases keep the address they were published with; this tool and its
+# test name the format only.
 SKIP_FILES = {"CHANGELOG.md", "demo-address.py", "test_demo_address.py"}
 
 

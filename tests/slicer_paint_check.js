@@ -1,6 +1,7 @@
-/* Checks for the Slicer's painting and plates, run in Node (tests/test_slicer_model.py runs this file and fails when any line fails):
- * frontend/slicer-paintcore.js (the paint codes, the brush, the fill, finer triangles, the painted 3MF), the paint and plate parts of
- * frontend/slicer-model.js, and the 3MF reader's paint decoding and plate grid in frontend/viewer3d.js. */
+// The Slicer's painting and plates in Node (tests/test_slicer_model.py runs
+// it): slicer-paintcore.js (the paint codes, the brush, the fill, finer
+// triangles, the painted 3MF), the paint and plate parts of slicer-model.js,
+// and the 3MF reader's paint decoding and plate grid in viewer3d.js.
 'use strict';
 const assert = require('assert');
 const path = require('path');
@@ -13,7 +14,8 @@ const PC = require(path.join(FRONT, 'slicer-paintcore.js'));
 const M = require(path.join(FRONT, 'slicer-model.js'));
 const { PlateModel } = M;
 
-// the 3MF reader is a browser script: run it in a context of its own and take its result out
+// the 3MF reader is a browser script: run it in a context of its own and take
+// its result out
 const ctx = { console, TextDecoder, TextEncoder, window: {}, document: {}, navigator: {} };
 
 vm.createContext(ctx);
@@ -76,8 +78,9 @@ function volume(p) {
 
 const ID = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
 
-/* A painted triangle written the way Orca's TriangleSelector::serialize writes it (bits pushed lowest first, four to a hex digit, the digits
-   written last first), from a tree { state } or { sides, special, children }, so the reader is checked against the writer's own rules. */
+// A painted triangle as Orca's TriangleSelector::serialize writes it (bits
+// pushed lowest first, four to a hex digit, the last digit first), from a tree
+// { state } or { sides, special, children }.
 function serialize(tree) {
   const bits = [];
 
@@ -141,7 +144,7 @@ function randomTree(depth) {
   };
 }
 
-/* ---- the paint codes ---------------------------------------------------------------------------------------------------------------- */
+// the paint codes
 check(
   'a whole triangle in states 0 to 40 is written as Orca writes it and read back the same',
   () => {
@@ -161,7 +164,8 @@ check('a split triangle reads as the state that covers most of it, and says it w
     const tree = randomTree(0);
     if (!tree.children) continue;
     const want = [...cover(tree).entries()].sort((a, b) => b[1] - a[1]);
-    if (want.length > 1 && Math.abs(want[0][1] - want[1][1]) < 1e-9) continue; // a tie: either answer is right
+    // a tie: either answer is right
+    if (want.length > 1 && Math.abs(want[0][1] - want[1][1]) < 1e-9) continue;
     const got = D.paintState(serialize(tree));
     assert.strictEqual(got.split, true);
     assert.strictEqual(got.state, want[0][0], serialize(tree));
@@ -176,7 +180,7 @@ check('a damaged code reads as unpainted', () => {
     assert.deepStrictEqual({ ...D.paintState(bad) }, { state: 0, split: false }, bad);
 });
 
-/* ---- where the pointer meets the model, the brush and the fill ---------------------------------------------------------------------- */
+// where the pointer meets the model, the brush and the fill
 check('every triangle of a closed box has three neighbours', () => {
   const adj = PC.adjacency(boxMesh(10, 10, 10).positions);
   assert.strictEqual(adj.length, 36);
@@ -209,7 +213,6 @@ check('the fill stops at sharp edges and takes the whole piece at 180 degrees', 
   assert.strictEqual(PC.fill(world, adj, 0, 95).length, 12);
 });
 
-/* ---- finer triangles -------------------------------------------------------------------------------------------------------------- */
 check('finer triangles keep the shape closed and the same, and the painting follows', () => {
   const box = boxMesh(10, 20, 30),
     paint = new Uint8Array(12),
@@ -244,7 +247,7 @@ check('finer triangles refuse a model that would grow too large', () => {
   assert.strictEqual(PC.subdivide(big, [null]), null);
 });
 
-/* ---- what the view shows ---------------------------------------------------------------------------------------------------------- */
+// what the view shows
 check("painted triangles show their head, the rest the object's own head", () => {
   const heads = [
       [1, 0, 0],
@@ -262,7 +265,6 @@ check("painted triangles show their head, the rest the object's own head", () =>
   assert.ok(s[1] > s[0] && s[9] > s[10], 'green, then red');
 });
 
-/* ---- the painted 3MF -------------------------------------------------------------------------------------------------------------- */
 check("the painted model part shares corners and carries Orca's paint attributes", () => {
   const box = boxMesh(10, 10, 10),
     paint = new Uint8Array(12),
@@ -312,7 +314,7 @@ asyncChecks.push([
   }
 ]);
 
-/* ---- the plate model: painted heads, plates, arranging across plates ---------------------------------------------------------------- */
+// the plate model: painted heads, plates, arranging across plates
 check(
   "a plate's heads include the heads painted on its objects, and hidden objects count for nothing",
   () => {
@@ -438,7 +440,7 @@ check(
   }
 );
 
-/* ---- the plate grid of a project ------------------------------------------------------------------------------------------------------ */
+// the plate grid of a project
 check("a project's bed and plate step are read as Snapmaker Orca reads them", () => {
   const u1 = D.bedOf(['0.5x1', '270.5x1', '270.5x271', '0.5x271']);
   assert.deepStrictEqual([u1.width, u1.depth, u1.strideX], [270, 270, 324]);

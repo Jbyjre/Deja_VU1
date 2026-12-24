@@ -285,7 +285,8 @@ def _row_for_file(entry, budget, links_by_name):
 
 
 def listing():
-    """Everything Files can open, newest first. Reads at most a few uncached projects per call (see pending)."""
+    """Everything Files can open, newest first. Reads at most a few uncached
+    projects per call (see pending)."""
     index = file_library.list_files()
     links = _links()
     by_name = dict(links)
@@ -293,7 +294,8 @@ def listing():
         "left": DETAILS_PER_REQUEST, "until": time.monotonic() + DETAILS_SECONDS, "pending": 0
     }
     entries = {f["name"]: f for f in index["files"]}
-    # A raw copy whose U1 copy exists is shown as one row: the U1 copy, with the original beside it.
+    # A raw copy whose U1 copy exists is shown as one row: the U1 copy, with
+    # the original beside it.
     hidden = {name for name, link in links.items()
               if link.get("u1_copy") and link["u1_copy"] in entries and name in entries}
     rows = [_row_for_file(f, budget, by_name) for f in index["files"] if f["name"] not in hidden]
@@ -408,7 +410,8 @@ def _keep_earlier(name, earlier, replacement):
 
 
 def says(report, info, name):
-    """The short list, in plain words, of what happened to a converted project (no setting names)."""
+    """The short list, in plain words, of what happened to a converted project (no
+    setting names)."""
     words = [f"Made in {info['source_label']}. It is set up for the Snapmaker U1 now."]
     original = report.get("original_printer")
     if original and report.get("source") != "prusa":
@@ -523,7 +526,8 @@ def _open_project(key, plan, loaded, again, convert):
                 except converter_3mf.ConversionError as exc:
                     result["problem"] = exc.as_dict()
                 except (ValueError, KeyError, TypeError, OSError) as exc:
-                    # Anything else the converter trips on still leaves the project in Files, as it came.
+                    # Anything else the converter trips on still leaves the
+                    # project in Files, as it came.
                     result["problem"] = {
                         "error": f"This project could not be set up for the U1 ({exc}). It came in "
                         "as it is.",
@@ -596,7 +600,8 @@ def slicer_app():
 
 
 def _open_in(program, path):
-    """Start the slicer with the project. On a Mac the app is opened by its bundle (open -a), as Finder does."""
+    """Start the slicer with the project. On a Mac the app is opened by its bundle
+    (open -a), as Finder does."""
     lower = program.lower()
     if sys.platform == "darwin" and ".app/" in lower:
         bundle = program[:lower.index(".app/") + 4]

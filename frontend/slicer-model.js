@@ -1,12 +1,14 @@
-/* The plate model behind the Slicer: the objects on a plate, where each stands, how it is turned and scaled, which head prints it, and
- * every check that says what is wrong with the plate before it is sliced. No graphics and no network here, so it can be tested alone
- * (tests/test_slicer_model.py runs it in Node).
- *
- * An object's transform is 12 numbers, as the server's plate_project.py keeps it: three rows (the turn and size) and a
- * move, applied as  point' = point x rows + move. Moves and turns are made about the middle of the object's box.
- *
- * What it does not do: slicing, and the engine's own arranging and orienting (the server asks the engine for those). The packing
- * here is the quick arrangement used until the engine is installed or when it cannot answer, and it says so. */
+// The plate model behind the Slicer: the objects on a plate, where each
+// stands, how it is turned and scaled, which head prints it, and the checks
+// before slicing. Runs in Node too (tests/test_slicer_model.py).
+//
+// An object's transform is 12 numbers, as in the server's plate_project.py:
+// three rows (the turn and size) and a move, applied as point' = point x rows
+// + move. Moves and turns are about the middle of the object's box.
+//
+// The engine does the slicing, arranging and orienting, through the server.
+// The packing here is the quick arrangement for when there is no engine or it
+// can't answer.
 'use strict';
 (function (root) {
   const DEFAULT_AREA = { x0: 0.5, y0: 1, x1: 270.5, y1: 271, z1: 270.05 };
@@ -16,7 +18,7 @@
   const MAX_PLATES = 16; // the server's limit for one project (plate_project.py)
   const MAX_UNDO = 60;
 
-  /* ---- maths on the 12 numbers ------------------------------------------------------------------------------------------------- */
+  // maths on the 12 numbers
   function compose(a, b) {
     const out = [];
     for (let r = 0; r < 4; r++)
@@ -113,7 +115,8 @@
     ];
   }
 
-  /* the box round an object where it stands: exact, from its vertices (cached for the transform it was worked out for) */
+  // the box round an object where it stands: exact, from its vertices (cached
+  // for the transform it was worked out for)
   function boundsOf(o) {
     const key = o.transform.join(',');
     if (o._b && o._b.key === key) return o._b.value;
@@ -141,8 +144,9 @@
     return value;
   }
 
-  /* how much of the surface faces down more than 45 degrees, where the object stands, and the lowest such face above the plate:
-     the signal that supports may be needed. Weighted by area, from the triangles. */
+  // How much of the surface faces down more than 45 degrees where the object
+  // stands, by area, and the lowest such face above the plate. Shows that
+  // supports may be needed.
   function overhangShare(o) {
     const key = o.transform.join(',');
     if (o._o && o._o.key === key) return o._o.value;
@@ -163,7 +167,8 @@
       if (area2 < 1e-12) continue;
       total += area2;
       const highest = Math.max(a[2], bb[2], c[2]);
-      if (n[2] / area2 < -0.7071 && highest > b.min[2] + 0.4) down += area2; // a face lying on the plate is not an overhang
+      // a face lying on the plate is not an overhang
+      if (n[2] / area2 < -0.7071 && highest > b.min[2] + 0.4) down += area2;
     }
 
     const value = total ? down / total : 0;
@@ -173,8 +178,9 @@
     return value;
   }
 
-  /* How good is standing the object this way? The share of its surface that hangs out (steeper than 45 degrees, off the plate), the share
-     that lies flat on the plate, and how tall it is. Computed for a transform without changing the object. */
+  // How good is standing the object this way? The share of its surface that
+  // hangs out (steeper than 45 degrees, off the plate), the share that lies
+  // flat on the plate, and its height. The object isn't changed.
   function orientationScore(o, transform) {
     const p = o.mesh.positions,
       m = transform;
@@ -220,7 +226,7 @@
     };
   }
 
-  /* ---- packing: the quick arrangement (MaxRects, best short side) ------------------------------------------------------------------ */
+  // packing: the quick arrangement (MaxRects, best short side)
   function pack(items, width, depth, gap, blocked) {
     let free = [{ x: 0, y: 0, w: width, h: depth }];
 
@@ -296,7 +302,8 @@
     return { placed, failed };
   }
 
-  /* The flat faces of an object, as the directions they face (in the world, where it stands now), largest first. */
+  // The flat faces of an object, as the directions they face (in the world,
+  // where it stands now), largest first.
   function flatFaces(o, limit = 12) {
     const p = o.mesh.positions,
       m = o.transform,
@@ -322,18 +329,21 @@
     return [...planes.values()].sort((x, y) => y.area - x.area).slice(0, limit);
   }
 
-  /* ---- the plate ---------------------------------------------------------------------------------------------------------------- */
   class PlateModel {
     constructor(opts = {}) {
       this.objects = [];
       this.selected = new Set();
       this.plates = 1;
-      this.names = ['']; // a name per plate ('' shows as "Plate n"); kept from a project's own plate names
+      // a name per plate ('' shows as "Plate n"); kept from a project's own
+      // plate names
+      this.names = [''];
       this.current = 0;
       this.nextId = 1;
       this.undoStack = [];
       this.redoStack = [];
-      this.tower = null; // { x, y, w, d } where the prime tower stands (in mm), when two or more heads are used
+      // { x, y, w, d } where the prime tower stands (in mm), when two or more
+      // heads are used
+      this.tower = null;
       this.onChange = opts.onChange || (() => {});
       this.version = 0;
     }
@@ -349,7 +359,8 @@
     onPlate(n = this.current) {
       return this.objects.filter(o => o.plate === n && !o.aside);
     }
-    /* the heads the plate prints with: each object's own head and every head painted on it */
+    // the heads the plate prints with: each object's own head and every head
+    // painted on it
     heads() {
       const used = new Set();
       const plan = (this.colourPlans || [])[this.current];
@@ -357,7 +368,8 @@
       for (const o of this.onPlate()) {
         if (o.hidden) continue;
         used.add(o.tool);
-        const blend = plan && Number.isInteger(o.blend) ? plan.blends[o.blend] : null; // a blend prints with both of its heads
+        // a blend prints with both of its heads
+        const blend = plan && Number.isInteger(o.blend) ? plan.blends[o.blend] : null;
         if (blend) {
           used.add(blend.a - 1);
           used.add(blend.b - 1);
@@ -367,7 +379,8 @@
       }
 
       if (plan && used.size)
-        for (const c of plan.changes) if (c.kind === 'head') used.add(c.head - 1); // a head change by height prints with that head too
+        // a head change by height prints with that head too
+        for (const c of plan.changes) if (c.kind === 'head') used.add(c.head - 1);
 
       return [...used].filter(h => h >= 0 && h < 4).sort();
     }
@@ -375,7 +388,7 @@
       return this.heads().length > 1;
     }
 
-    /* ---- undo ---------------------------------------------------------------------------------------------------------------- */
+    // undo
     snapshot() {
       return {
         objects: this.objects.map(o => ({
@@ -426,10 +439,13 @@
       return true;
     }
 
-    /* ---- adding and removing ----------------------------------------------------------------------------------------------------- */
-    /* row: { name, label?, sourceName?, local?, mesh, tool?, transform?, settings?, keepColour?, colour?, item?, paint?, supports? }. Returns the object.
-       colour is the colour the object should be (#rrggbb), used to pick its head by colour; null when none was set. item: which build item of a
-       3MF the object is (from 0), when the file holds several. paint and supports: one state per triangle (slicer-paintcore.js), or null. */
+    // adding and removing
+    // row: { name, label?, sourceName?, local?, mesh, tool?, transform?,
+    // settings?, keepColour?, colour?, item?, paint?, supports? }. Returns the
+    // object. colour: the colour it should be (#rrggbb), for picking its head,
+    // or null. item: which build item of a 3MF it is, from 0, when the file
+    // holds several. paint and supports: one state per triangle
+    // (slicer-paintcore.js), or null.
     add(row, opts = {}) {
       if (this.onPlate().length >= MAX_PER_PLATE)
         throw new Error(
@@ -518,7 +534,7 @@
       return made;
     }
 
-    /* ---- placing --------------------------------------------------------------------------------------------------------------------- */
+    // placing
     centre(o, x, y) {
       const a = area(),
         b = boundsOf(o);
@@ -546,7 +562,8 @@
       o._o = null;
     }
 
-    /* the nearest free place for an object, trying the middle first and spiralling out; falls back to the middle */
+    // the nearest free place for an object, trying the middle first and
+    // spiralling out; falls back to the middle
     placeInFreeSpot(o) {
       const a = area(),
         others = this.onPlate(o.plate).filter(q => q !== o && !q.hidden),
@@ -597,8 +614,9 @@
       return Math.abs(x - t.x) < (size[0] + t.w) / 2 && Math.abs(y - t.y) < (size[1] + t.d) / 2;
     }
 
-    /* The quick arrangement: every object on the plate, packed with a gap, centred. Turns objects a quarter turn about Z when that fits better.
-       `ids` limits it to some objects (the rest stay where they are and are kept clear of). */
+    // The quick arrangement: every object packed with a gap and centred,
+    // turned a quarter turn about Z when that fits better. `ids` limits it to
+    // some objects; the rest stay and are kept clear of.
     arrange(opts = {}) {
       const a = area(),
         gap = opts.gap === undefined ? 6 : opts.gap,
@@ -641,7 +659,8 @@
       if (!placed.length && !failed.length) return { placed: 0, failed: [] };
       if (opts.checkpoint !== false) this.checkpoint();
 
-      // centre what was packed (when nothing else is fixed), so the arrangement sits in the middle of the plate
+      // centre what was packed (when nothing else is fixed), so the
+      // arrangement sits in the middle of the plate
       let dx = 0,
         dy = 0;
 
@@ -674,7 +693,7 @@
       return { placed: placed.length, failed };
     }
 
-    /* ---- changing one object ---------------------------------------------------------------------------------------------------- */
+    // changing one object
     setTransform(id, t, opts = {}) {
       const o = this.get(id);
       if (!o) return;
@@ -696,7 +715,8 @@
       this.changed('transform', [id]);
     }
 
-    /* put an object's middle (x, y) and its underside (z) at exact values, the way the number boxes do */
+    // put an object's middle (x, y) and its underside (z) at exact values, the
+    // way the number boxes do
     place(id, p, opts = {}) {
       const o = this.get(id);
       if (!o) return;
@@ -732,7 +752,8 @@
       this.changed('transform', [id]);
     }
 
-    /* set the size in mm along the plate's axes (for a model that was turned, this scales its box) */
+    // set the size in mm along the plate's axes (for a model that was turned,
+    // this scales its box)
     sizeTo(id, size, lock = true) {
       const o = this.get(id);
       if (!o) return;
@@ -768,7 +789,8 @@
       this.changed('transform', [id]);
     }
 
-    /* turn an object so a face with this outward normal (in the world, where it stands now) lies flat on the plate */
+    // Turn an object so that a face with this outward normal, as it stands
+    // now, lies flat on the plate.
     layOnFace(id, normal) {
       const o = this.get(id);
       if (!o) return;
@@ -822,8 +844,9 @@
       this.layOnFace(id, best);
     }
 
-    /* Stand the object the way that needs the least support: tries each large flat face and each of the six directions as the one that goes
-       down, scores them (the share of the surface that hangs out, rewarded for a big flat base, a little for being low) and keeps the best. */
+    // Stand the object the way that needs the least support. Tries each large
+    // flat face and the six directions as the one that goes down, and scores
+    // the share that hangs out, a big flat base, and a little for being low.
     autoOrient(id) {
       const o = this.get(id);
       if (!o) return null;
@@ -954,7 +977,8 @@
       }
     }
 
-    /* split an object into the separate pieces it is made of: each becomes an object of its own, where it stands */
+    // split an object into the separate pieces it is made of: each becomes an
+    // object of its own, where it stands
     splitParts(id) {
       const o = this.get(id);
       if (!o) return [];
@@ -964,8 +988,8 @@
       const made = [];
       const index = this.objects.indexOf(o);
 
-      // A piece has a shape of its own now, so it is no longer the file it came from: the engine gets it as a file of its own (slicer-cutui.js).
-      // Painting made in the Slicer (or read from the file) stays with each piece: a piece is saved with its paint (slicer-cutui.js).
+      // A piece is no longer the file it came from, so the engine gets it as a
+      // file of its own, with its painting (slicer-cutui.js).
       const pick = (arr, tris) => (arr ? Uint8Array.from(tris, t => arr[t]) : null);
       const pieces = parts.map((mesh, i) => ({
         ...o,
@@ -1000,16 +1024,20 @@
       return made;
     }
 
-    /* Cut an object with a plane (in the world, as slicer-cut.js takes it: `n` points to the upper side, the points p with n . p = d are on it).
-       spec: { plane, keep: { upper, lower }, place: { upper, lower } }. A part that is kept becomes an object of its own whose shape is the cut shape
-       where it stands (its transform is the identity); `place` turns that part so its flat cut face lies on the plate. Returns null when the plane
-       does not go through the object, else { made: [ids], capArea, issues, shifted, volumes }. One undo step. */
+    // Cut an object with a plane in the world, as slicer-cut.js takes it: `n`
+    // points to the upper side, and the points p with n . p = d are on it.
+    // spec: { plane, keep: { upper, lower }, place: { upper, lower } }. A kept
+    // part becomes an object whose shape is the cut shape where it stands (its
+    // transform is the identity); `place` turns it so the cut face lies on the
+    // plate. Returns null when the plane misses the object, else { made:
+    // [ids], capArea, issues, shifted, volumes }. One undo step.
     cutObject(id, spec) {
       const o = this.get(id),
         Cut = root.SlicerCut;
       if (!o || !Cut) return null;
 
-      // A part is saved as a plain STL, which holds no painted colours, so the parts carry none either: what the view shows is what prints.
+      // A part is saved as a plain STL without painted colours, so the parts
+      // show none.
       const world = worldShape(o),
         r = Cut.cut(world.positions, null, spec.plane),
         hadColour = !!o.mesh.colours || !!(o.paint && o.paint.some(v => v));
@@ -1049,7 +1077,8 @@
         };
 
         if (spec.place && spec.place[side]) {
-          // the flat cut face looks along -n on the upper part and +n on the lower: turn that to face down, then stand it on the plate
+          // The flat cut face looks along -n on the upper part and +n on the
+          // lower. Turn it to face down, then stand it on the plate.
           this.around(piece, between(side === 'upper' ? n.map(v => -v) : n, [0, 0, -1]));
           piece.transform[11] -= boundsOf(piece).min[2];
           piece._b = null;
@@ -1062,7 +1091,8 @@
       const index = this.objects.indexOf(o);
 
       this.objects.splice(index, 1, ...pieces);
-      if (pieces.length > 1) for (const p of turned) this.placeInFreeSpot(p); // a turned part moves off its twin instead of landing on it
+      // a turned part moves off its twin instead of landing on it
+      if (pieces.length > 1) for (const p of turned) this.placeInFreeSpot(p);
       this.selected = new Set(pieces.map(p => p.id));
       this.changed(
         'cut',
@@ -1080,7 +1110,6 @@
       };
     }
 
-    /* ---- plates ------------------------------------------------------------------------------------------------------------------ */
     addPlate() {
       if (this.plates >= MAX_PLATES)
         throw new Error(`A project holds at most ${MAX_PLATES} plates`);
@@ -1144,8 +1173,10 @@
       this.changed('plates', ids);
     }
 
-    /* Arrange the plate, and put what does not fit on the next plates (new ones where needed, up to the limit), arranging each: one undo
-       step. Returns { placed, moved: [{ id, plate }], failed } where failed is what fitted nowhere (it stays where it was). */
+    // Arrange the plate and put what doesn't fit on the next plates, new ones
+    // up to the limit, arranging each. One undo step. Returns { placed, moved:
+    // [{ id, plate }], failed }, where failed fitted nowhere and stays where
+    // it was.
     arrangeSpill(opts = {}) {
       const first = opts.plate === undefined ? this.current : opts.plate;
       this.checkpoint();
@@ -1175,7 +1206,8 @@
           this.names.pop();
         }
         left = left.filter(id => !moved.some(m => m.id === id));
-        if (stuck.size === going.length && this.onPlate(plate).length === 0) break; // too big for an empty plate: no plate will take it
+        // too big for an empty plate: no plate will take it
+        if (stuck.size === going.length && this.onPlate(plate).length === 0) break;
       }
 
       this.changed(
@@ -1186,8 +1218,9 @@
       return { placed: res.placed, moved, failed: left };
     }
 
-    /* ---- what is wrong with the plate ------------------------------------------------------------------------------------------------- */
-    /* [{ kind, level: 'error' | 'warn' | 'info', ids, text, fix? }] for the plate being shown */
+    // what is wrong with the plate
+    // [{ kind, level: 'error' | 'warn' | 'info', ids, text, fix? }] for the
+    // plate being shown
     problems(opts = {}) {
       const a = area(),
         out = [],
@@ -1323,10 +1356,12 @@
       return this.onPlate().length > 0 && !this.onPlate().some(o => !o.hidden && this.isOutside(o));
     }
 
-    /* what the server needs to save this plate as a project: one row per object (see plate_project.py) */
+    // what the server needs to save this plate as a project: one row per
+    // object (see plate_project.py)
     rows(plate = this.current, opts = {}) {
-      // An edited shape (a cut or split piece) has no file until slicer-cutui.js has saved it: no name, never the file it came from.
-      // item: which build item of a several-object 3MF the object is; an edited object is a file of its own, so it has none.
+      // An edited shape has no name until slicer-cutui.js has saved it. item:
+      // which build item of a 3MF with several objects this is; an edited
+      // object has none.
       return this.onPlate(plate)
         .filter(o => !(opts.visibleOnly && o.hidden))
         .map(o => {
@@ -1344,8 +1379,9 @@
     }
   }
 
-  /* an object's triangles where it stands (the transform applied) with their colours; a mirrored object has its triangles turned back so they
-     still face outward */
+  // An object's triangles where it stands (the transform applied), with their
+  // colours. A mirrored object has its triangles turned back, so they still
+  // face outward.
   function worldShape(o) {
     const p = o.mesh.positions,
       m = o.transform,
@@ -1387,7 +1423,8 @@
     return { positions: out, colours };
   }
 
-  /* the separate shells of a mesh: triangles that share a corner belong together. Returns a mesh for each shell (positions, normals, bounds). */
+  // the separate shells of a mesh: triangles that share a corner belong
+  // together. Returns a mesh for each shell (positions, normals, bounds).
   function connectedParts(mesh) {
     const p = mesh.positions,
       n = p.length / 9,
@@ -1448,7 +1485,8 @@
           hi[k] = Math.max(hi[k], pos[i + k]);
         }
 
-      // tris: which of the original triangles the piece holds, in its order (its painting follows them)
+      // tris: which of the original triangles the piece holds, in its order
+      // (its painting follows them)
       return {
         positions: pos,
         normals: nrm,

@@ -112,7 +112,8 @@ def find_codes(text):
 
 
 def code_from_numbers(level, ident, index, number):
-    """The code string the printer's own numbers make (level, id, index, code), or None when any is out of range."""
+    """The code string the printer's own numbers make (level, id, index, code), or
+    None when any is out of range."""
     try:
         parts = [int(level), int(ident), int(index), int(number)]
     except (TypeError, ValueError):
@@ -231,7 +232,8 @@ def describe(code, message=None):
 
 
 def level_row(level):
-    """The wiki's own cells for one severity level (what it risks, what it does to the print, what you must do)."""
+    """The wiki's own cells for one severity level (what it risks, what it does to
+    the print, what you must do)."""
     return dict(_table()["levels"].get(str(level)) or {})
 
 
@@ -286,7 +288,8 @@ def search(query, limit=40):
 
 
 def reference():
-    """How to read a code, and the table's size and source, for the dashboard's "how codes work" panel."""
+    """How to read a code, and the table's size and source, for the dashboard's
+    "how codes work" panel."""
     table = _table()
     codes = table["codes"]
     return {

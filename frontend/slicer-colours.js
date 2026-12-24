@@ -1,12 +1,25 @@
-/* The Slicer, part 3g: colours by height, blends and the prime tower. A card from the toolbar's Tune group with three parts:
- *   By height: at a height (typed in millimetres or as a layer), every object switches to another head, or the print pauses so a spool can be swapped by
- *     hand. The engine switches heads by height only while every object prints with one head; pauses work with any plate.
- *   Blends: two heads taking turns layer by layer in a pattern (A B, A A B, ...), offered like a fifth head for the selected objects, with the colour it
- *     should read as (a prediction: the two colours mixed in proportion to their layers, in linear light). Snapmaker advises blending the same kind of filament.
- *   Prime tower: where it stands (the engine's wipe_tower_x and wipe_tower_y), which head prints its walls (wipe_tower_filament), with the head Snapmaker's
- *     bonding table suggests when the plate mixes materials, and Beam interlocking where two materials bond weakly.
- * The plan is kept per plate on the plate model (`colourPlans`), sent with the plate when it is saved for a slice (`forSave`, slicer-preview.js), written into
- * the 3MF by plate_project.py and handed to the engine by slicer_bridge.py, which reads the G-code back; `afterSlice` says what the engine did with each. */
+// The Slicer's colours by height, blends and prime tower, a card from the
+// toolbar's Tune group.
+//
+// By height: at a height (millimetres or a layer) every object switches to
+// another head, or the print pauses for swapping a spool by hand. The engine
+// switches heads by height only while every object prints with one head;
+// pauses work with any plate.
+//
+// Blends: two heads taking turns layer by layer in a pattern (A B, A A B,
+// ...), offered like a fifth head, with a predicted colour (the two mixed in
+// linear light in proportion to their layers). Snapmaker advises blending the
+// same kind of filament.
+//
+// Prime tower: where it stands (wipe_tower_x, wipe_tower_y), which head prints
+// its walls (wipe_tower_filament, with a suggestion from Snapmaker's bonding
+// table when the plate mixes materials), and Beam interlocking where two
+// materials bond weakly.
+//
+// The plan is kept per plate (`colourPlans`), saved with it for a slice
+// (`forSave`, slicer-preview.js), written into the 3MF by plate_project.py and
+// handed to the engine by slicer_bridge.py, which reads the G-code back.
+// `afterSlice` says what the engine did with each.
 'use strict';
 (() => {
   const { state, ic, q, qa, on, esc, say, fmt } = SL;
@@ -22,10 +35,11 @@
   const MAX_CHANGES = 32,
     MAX_BLENDS = 6,
     MAX_Z = 270;
-  const warnOnly = '\u200b'; // marks a problem that warns without blocking (a change above the plate's objects)
+  // marks a problem that warns without blocking (a change above the plate's
+  // objects)
+  const warnOnly = '\u200b';
   let unit = 'mm'; // how heights are typed: 'mm' or 'layer'
 
-  /* ---- the plan of a plate ------------------------------------------------------------------------------------------------------------- */
   function plan(plate) {
     const m = P(),
       n = Number.isInteger(plate) ? plate : m.current;
@@ -49,7 +63,8 @@
     };
   }
 
-  /* a project opened again brings its plan back (viewer3d.js reads DejaVu/colours.json) */
+  // a project opened again brings its plan back (viewer3d.js reads
+  // DejaVu/colours.json)
   function restore(plate, raw) {
     if (!raw || typeof raw !== 'object') return;
     const p = plan(plate),
@@ -84,7 +99,7 @@
     paint();
   }
 
-  /* ---- heights: millimetres and layers ------------------------------------------------------------------------------------------------- */
+  // heights: millimetres and layers
   const opt = key => {
     const v = state.overrides[key] ?? (SL.baseOpt ? SL.baseOpt(key) : undefined);
     const n = parseFloat(v);
@@ -102,7 +117,7 @@
       .filter(o => !o.hidden)
       .reduce((h, o) => Math.max(h, SlicerModel.boundsOf(o).max[2]), 0);
 
-  /* ---- the rules, the same words the server uses ----------------------------------------------------------------------------------------- */
+  // the rules, the same words the server uses
   function ownHeads() {
     return [
       ...new Set(
@@ -184,7 +199,7 @@
     );
   }
 
-  /* ---- colours: a blend's predicted look --------------------------------------------------------------------------------------------- */
+  // colours: a blend's predicted look
   const lin = c => {
     c /= 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -220,7 +235,8 @@
     return `T${h - 1}${x.material ? ' · ' + x.material : ''}`;
   };
 
-  /* ---- the prime tower's filament: Snapmaker's bonding table, served with the working profile -------------------------------------------- */
+  // the prime tower's filament: Snapmaker's bonding table, served with the
+  // working profile
   function bond(a, b) {
     const t =
       SL.settings && SL.settings.w && SL.settings.w.data ? SL.settings.w.data.bonding : null;
@@ -265,7 +281,7 @@
     return { head, material: head ? mats[head] : '', weak };
   }
 
-  /* ---- the card ------------------------------------------------------------------------------------------------------------------------ */
+  // the card
   function open() {
     close();
     if (SL.calibrate) SL.calibrate.close();
@@ -556,7 +572,8 @@
     });
   }
 
-  /* what blocks a slice: the same rules the server applies, shown with the plate's other problems */
+  // what blocks a slice: the same rules the server applies, shown with the
+  // plate's other problems
   function plateProblems() {
     const p = plan();
     if (isEmpty(p)) return [];
@@ -569,13 +586,15 @@
     }));
   }
 
-  /* the first problem that stops a slice, or '' (the Slice bar shows it and Slice plate waits) */
+  // the first problem that stops a slice, or '' (the Slice bar shows it and
+  // Slice plate waits)
   const blocking = () => (plateProblems().find(p => p.level === 'error') || {}).text || '';
   const earlierProblems = SL.towerProblems;
 
   SL.towerProblems = () => (earlierProblems ? earlierProblems() : []).concat(plateProblems());
 
-  /* after a slice: what the engine did with each change and blend, read back from the G-code by the server */
+  // after a slice: what the engine did with each change and blend, read back
+  // from the G-code by the server
   function afterSlice(report) {
     const rows = report && Array.isArray(report.colours) ? report.colours : [];
     if (!rows.length) return;

@@ -23,8 +23,8 @@ CHOICES = {
     "night_sound",
     # phone_pick: the help sheet's Video, Guide, Search
     "animations", "tweak", "live_after", "phone_pick",
-    # the layer slider: a finger moves it (tests/test_screen_layers.py); a tap on it must
-    # only not leave
+    # the layer slider: a finger moves it (tests/test_screen_layers.py); a tap
+    # on it must only not leave
     "live_layer"
 }
 

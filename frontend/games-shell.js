@@ -1,13 +1,8 @@
-/* Deja Vu1 arcade, part 4 of 7: the arcade shell and picker, Asteroids, Pong and Minesweeper.
- * Loaded right after games-arcade.js by app.js loadGames(); the parts share one global scope.
- */
-/* ==========================================================================
-   While You Wait: six fresh offline arcade games
-
-   Rebuilt from the rules of Asteroids, Pong, Minesweeper, Guideline Tetris,
-   Pac-Man, and Klondike. This section owns every game timer and listener;
-   it never reads printer state and never calls the network.
-   ========================================================================== */
+// The arcade's shell and picker, Asteroids, Pong and Minesweeper. Loaded after
+// games-arcade.js (app.js loadGames) and shares the arcade's global names.
+// While You Wait: Asteroids, Pong, Minesweeper, Tetris, Pac-Man and Klondike.
+// Every game timer and listener is registered here, so stopping a game cleans
+// up after it.
 let activeGame = null;
 let gameStop = () => {};
 
@@ -135,11 +130,11 @@ function newAsteroids() {
     H = 440,
     host = $('game-host');
 
-  /* Classic-fidelity pass, tuned against the 1979 arcade original: all-large
-     waves (4, 6, 8, 10, capped at 11), large -> medium -> small splitting,
-     20/50/100 scoring with an extra ship every 10,000, big and small saucers
-     whose aim sharpens as the score climbs, a hyperspace that can kill you,
-     a respawn that waits for a clear center, and touch pads for mobile. */
+  // Tuned against the 1979 original: waves of large rocks (4, 6, 8, 10, capped
+  // at 11) that split into medium and small, 20/50/100 points, an extra ship
+  // every 10,000, big and small saucers whose aim gets better with the score,
+  // a hyperspace that can kill you, and a respawn that waits for a clear
+  // centre. Touch pads on a phone.
   arcadeShell(
     host,
     'Asteroids',
@@ -184,8 +179,8 @@ function newAsteroids() {
     )
   });
 
-  /* Every wave opens with large rocks only, spread away from the ship, and
-     drifts a little faster each wave, the original ramp. */
+  // Every wave opens with large rocks away from the ship, drifting a little
+  // faster than the last.
   const waveRocks = count => {
     rocks = [];
     const px = ship ? ship.x : W / 2,
@@ -277,8 +272,8 @@ function newAsteroids() {
     });
   }
 
-  /* Hyperspace is the classic gamble: a small chance of self-destruct, and
-     you can rematerialize right on top of a rock. */
+  // Hyperspace has a small chance of self-destruct, and you can land on a
+  // rock.
   function hyperspace() {
     if (!playing || !ship) return;
     burst(ship.x, ship.y, '#65c9ff', 14);
@@ -334,7 +329,7 @@ function newAsteroids() {
       wrap(ship);
       if (ship.inv) ship.inv--;
     } else if (respawnWait > 0) {
-      /* Classic respawn discipline: never drop a new ship into danger. */
+      // wait for a clear centre
       respawnWait--;
       if (respawnWait === 0) {
         const danger =
@@ -370,8 +365,8 @@ function newAsteroids() {
       }
       saucer.cd--;
 
-      /* The small saucer leads its shots; its accuracy tightens with score,
-         becoming near-hitscan deep into a run, exactly like the original. */
+      // The small saucer leads its shots, and gets more accurate with the
+      // score.
       if (saucer.cd <= 0) {
         saucer.cd = saucer.small ? 34 : 80;
         let angle;
@@ -535,9 +530,9 @@ function newAsteroids() {
     $('as-lives').textContent = lives;
   }
 
-  /* Hold-to-move pads register on pointerdown; a document-wide pointerup and
-     pointercancel release them, so a finger sliding off a button cannot leave
-     thrust or rotation stuck on. */
+  // The pads react on pointerdown and are released by a document-wide
+  // pointerup or pointercancel, so a finger sliding off a button can't leave
+  // thrust or rotation on.
   const padMap = {
     ccw: 'ArrowLeft',
     cw: 'ArrowRight',

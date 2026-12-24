@@ -1,12 +1,16 @@
-/* plugins.js: Settings, Plugins (backend/plugins.py) and the sealed frame a plugin's pane runs in.
- *
- * A pane runs in an iframe with sandbox="allow-scripts" and no allow-same-origin, so it has no origin of its own: it
- * can't read this page, its storage or its cookies, and the content policy the server sends with the pane's page
- * (plugins.pane_document) forbids network access unless the plugin was granted "network". The only way out is dejavu.call(), which posts a message here; this page checks
- * the frame it came from and forwards it to the server, which checks the permission again. A pane that throws or
- * stops answering is closed and switched off. Safe start (every plugin off) is always in this card, and is offered by
- * itself when a pane was open as the page last went away without closing it (a frozen or crashed page).
- */
+// Settings, Plugins (backend/plugins.py), and the frame a plugin's pane runs
+// in.
+//
+// A pane runs in an iframe with sandbox="allow-scripts" and no
+// allow-same-origin, so it can't read this page, its storage or its cookies.
+// The content policy of the pane's page (plugins.pane_document) forbids
+// network access unless the plugin was granted "network". Its only way out is
+// dejavu.call(), which posts a message here; this page checks which frame it
+// came from and forwards it to the server, which checks the permission again.
+//
+// A pane that throws or stops answering is closed and switched off. Safe start
+// (every plugin off) is in this card, and is offered when a pane was open as
+// the page last went away without closing it.
 const Plugins = (() => {
   const $ = id => document.getElementById(id);
   const OPEN_KEY = 'dejavu1.plugin-open';
@@ -105,7 +109,7 @@ const Plugins = (() => {
       : `<p class="log-empty">No plugins yet.</p>`;
   }
 
-  // -- the sealed frame ------------------------------------------------------------------------------------------
+  // the sealed frame
 
   function tokens() {
     const css = getComputedStyle(document.documentElement);
@@ -202,8 +206,10 @@ const Plugins = (() => {
     el.title = r.title;
     el.className = 'plugin-frame';
 
-    // The pane is a page of its own with its own policy (plugins.pane_document): a frame built from text would inherit this
-    // page's script policy and the plugin's script would be refused. It is told the colours once it has loaded.
+    // The pane is a page of its own with its own policy
+    // (plugins.pane_document), because a frame built from text would inherit
+    // this page's and the plugin's script would be refused. It gets the
+    // colours once it has loaded.
     el.src = api('/api/plugins/pane-frame?id=' + encodeURIComponent(id));
     el.addEventListener('load', () => {
       try {
@@ -216,7 +222,8 @@ const Plugins = (() => {
     $('plugin-pane-body').replaceChildren(el);
     frame = { id, el, win: el.contentWindow, missed: 0, calls: [] };
 
-    // Asked every 3 seconds; a pane that misses three answers in a row has stopped and is closed.
+    // Asked every 3 seconds; a pane that misses three answers in a row has
+    // stopped and is closed.
     frame.timer = setInterval(() => {
       if (!frame) return;
       if (++frame.missed > 3) {
@@ -231,7 +238,7 @@ const Plugins = (() => {
     if (!dlg.open) dlg.showModal();
   }
 
-  // -- installing your own ---------------------------------------------------------------------------------------
+  // installing your own
 
   async function install(input) {
     const files = {};
@@ -317,7 +324,8 @@ const Plugins = (() => {
     });
   }
 
-  // A pane was open as the page last went away without closing it: offer safe start once.
+  // A pane was open as the page last went away without closing it: offer safe
+  // start once.
   async function offerSafeStart() {
     let stuck = null;
     try {

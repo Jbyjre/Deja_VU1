@@ -1,15 +1,15 @@
-/* twin-sure.js: the one quiet line under the twin that says where what it draws comes from and how old the reading is.
- *
- * It only reads what it is given, so the same words come out in the card, in the Printer room and in the tests
- * (tests/test_twin_sure.py runs this file in Node). Nothing here is a guess: every phrase is a fact the page already holds.
- *
- * say(state, ctx) -> { text, kind: 'ok' | 'warn', parts: [{ part, from }] } or null
- *   state: the printer's state as the page received it.
- *   ctx.follow: what Twin3D.syncInfo() returns while the twin follows the file's G-code, else null.
- *   ctx.posKind: 'exact' | 'homing' | 'last' | 'unknown' (how well the head's place is known).
- *   ctx.layers: 'file' | 'copy' | 'loading' | 'outline' | 'none' (where the print's layers came from); ctx.layersWhy: why they could not be read, or how far a big file has been read; ctx.simplified: the file is so long that its picture was thinned.
- *   ctx.quietFor: seconds since the last live reading, when the link has dropped and the page kept time itself.
- */
+// The line under the twin that says where its picture comes from and how old
+// the reading is. Pure, so the card, the Printer screen and the tests
+// (tests/test_twin_sure.py) get the same text.
+//
+//     say(state, ctx) -> { text, kind: 'ok' | 'warn', parts: [{ part, from }] } or null
+//     state           the printer's state as the page received it
+//     ctx.follow      what Twin3D.syncInfo() returns while the twin follows the file's G-code, else null
+//     ctx.posKind     'exact' | 'homing' | 'last' | 'unknown': how well the head's place is known
+//     ctx.layers      'file' | 'copy' | 'loading' | 'outline' | 'none': where the print's layers came from
+//     ctx.layersWhy   why they couldn't be read, or how far a big file has been read
+//     ctx.simplified  the file is so long that its picture was thinned
+//     ctx.quietFor    seconds since the last live reading, once the link has dropped
 const TwinSure = (() => {
   const clock = s => {
     s = Math.max(0, Math.round(s));
@@ -21,7 +21,8 @@ const TwinSure = (() => {
       : `${m}:${String(x).padStart(2, '0')}`;
   };
 
-  /* "just now", "6 s ago", "3 min ago": whole numbers, so the line does not change every quarter second. */
+  // "just now", "6 s ago", "3 min ago": whole numbers, so the line does not
+  // change every quarter second.
   const ago = s => {
     if (typeof s !== 'number' || !isFinite(s) || s < 0) return '';
     if (s < 1.5) return 'just now';

@@ -55,7 +55,8 @@ def state_fields(table):
 
 
 def reset_in(live):
-    """Give a practice printer's table back to the identity (the printer does this itself when a print ends)."""
+    """Give a practice printer's table back to the identity (the printer does this
+    itself when a print ends)."""
     live["head_map_table"] = identity()
     live.pop("extruder_map", None)
 

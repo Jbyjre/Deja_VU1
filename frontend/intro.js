@@ -1,16 +1,18 @@
-/* intro.js: the opening scene.
- *
- * On a fresh start the 3D printer fills the whole screen for three seconds, turning slowly, close up. Then the camera pulls back and the
- * printer settles into its place on the Printer screen while the rest of the app rises in around it (the sidebar, the toolbar, the tiles). Where
- * the app opens on another screen the printer fades away instead and that screen comes up.
- *
- * It is the same 3D printer the Printer screen shows, borrowed for those seconds (the card is docked into a full-screen layer and handed back),
- * so nothing is drawn twice. It plays only on a fresh start (not on a reload or Back), never with reduced motion, never in an automated browser
- * (add ?intro to see it there) and not on a computer that draws 3D in software (it would stall; ?intro=force plays it anyway) and not when Settings › Preferences has it off (?nointro skips it once). Any click, key or the Skip button ends it
- * at once. If the printer is not ready to draw within about three seconds (no printer and no demo data, or no WebGL 2) it does not play, and the
- * plain cover that hides the page from the first paint (html.intro-pending, set in theme-boot.js) is lifted. It can be played again from the
- * command bar ("Play the opening scene").
- */
+// The opening scene. On a fresh start the 3D printer fills the screen for
+// three seconds, turning slowly. Then the camera pulls back, the printer
+// settles into its place on the Printer screen, and the rest of the app rises
+// in around it. On another screen it fades away.
+//
+// It is the Printer screen's own twin, docked into a full-screen layer and
+// handed back. It doesn't play on a reload or Back, with reduced motion, in an
+// automated browser (?intro shows it there), without graphics acceleration
+// (?intro=force plays it anyway), or with the switch in Settings › Preferences
+// off. ?nointro skips it once, and any click, key or Skip ends it.
+//
+// If the printer can't be drawn within about three seconds (no printer and no
+// demo data, or no WebGL 2), the cover from theme-boot.js (html.intro-pending)
+// lifts without a scene. "Play the opening scene" in the command bar plays it
+// again.
 (() => {
   const $ = id => document.getElementById(id);
   const root = document.documentElement;
@@ -23,8 +25,10 @@
 
   const lift = () => root.classList.remove('intro-pending', 'demo-boot');
 
-  // The online demo (html.demo-boot, set in theme-boot.js) first downloads its recording behind a loading screen, so its
-  // countdown starts when the recording is in (app.js adds html.is-tour), with a hard stop so the page is never left covered.
+  // The online demo (html.demo-boot, set in theme-boot.js) downloads its
+  // recording first, behind a loading screen. Its countdown starts when the
+  // recording is in (app.js adds html.is-tour), with a hard stop so the page
+  // can't stay covered.
   const DEMO_CAP_MS = 11500,
     DEMO_SETTLE_MS = 600;
   const demoBoot = () => root.classList.contains('demo-boot');
@@ -36,8 +40,9 @@
     if (b) b.click();
   };
 
-  /* A computer that draws 3D in software (no graphics acceleration) would stall for the whole scene, as drawing the printer full screen costs
-   * it hundreds of milliseconds a frame: there the scene does not play. ?intro=force plays it anyway (for checking it in such a browser). */
+  // Without graphics acceleration, drawing the printer full screen takes
+  // hundreds of milliseconds a frame, so the scene doesn't play there.
+  // ?intro=force plays it anyway.
   function drawsInSoftware() {
     if (/[?&]intro=force\b/.test(location.search)) return false;
     return !!(window.Cockpit && Cockpit.software && Cockpit.software());
@@ -85,7 +90,8 @@
     lift(); // the layer covers the page now: the plain cover can go
     window.dispatchEvent(new Event('resize'));
     if (spinBtn && !spinWas) spinBtn.click(); // turn slowly
-    for (let i = 0; i < 3; i++) click('[data-twin="zoom-in"]'); // close up: the pull-back is the camera moving away
+    // close up: the pull-back is the camera moving away
+    for (let i = 0; i < 3; i++) click('[data-twin="zoom-in"]');
     requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add('is-in')));
 
     let finished = false,
@@ -116,7 +122,8 @@
       click('[data-twin="reset"]'); // the camera sets back (the twin's own 0.5 s move)
       const target = $('p-stage');
       const onPrinter =
-        document.body.dataset.tab === 'control' && target && target.getClientRects().length > 0; // (a fixed element has no offsetParent)
+        // (a fixed element has no offsetParent)
+        document.body.dataset.tab === 'control' && target && target.getClientRects().length > 0;
       const ms = fast ? 380 : PULL_MS;
 
       if (!card.animate) {
@@ -126,19 +133,21 @@
       const f = card.getBoundingClientRect();
       let anim;
       const r = onPrinter ? target.getBoundingClientRect() : null;
-      const full = !!r && r.width > innerWidth * 0.94 && r.height > innerHeight * 0.94; // the room fills the window: nothing to shrink onto
+      // the room fills the window: nothing to shrink onto
+      const full = !!r && r.width > innerWidth * 0.94 && r.height > innerHeight * 0.94;
 
       if (full) {
-        // The printer already fills the window on this screen, so only the camera moves (the twin's own pull-back to the room's framing) while the
-        // scene's colour settles and the glass rises in around it.
+        // The printer already fills the window on this screen, so only the
+        // camera moves while the colour settles and the glass rises in.
         anim = $('intro-bg').animate([{ opacity: 1 }, { opacity: 0 }], {
           duration: ms,
           easing: 'ease-out',
           fill: 'forwards'
         });
       } else if (onPrinter) {
-        // The card is the whole screen; it shrinks, in one uniform scale, onto the stage while the layer's window closes down to the stage's
-        // box, so the printer never squashes and lands where the stage will draw it.
+        // The card is the whole screen. It shrinks evenly onto the stage while
+        // the layer's window closes down to the stage's box, so the printer
+        // isn't squashed.
         const s = Math.max(r.height / f.height, r.width / f.width);
         const dx = r.left + r.width / 2 - (f.left + f.width / 2),
           dy = r.top + r.height / 2 - (f.top + f.height / 2);
@@ -183,7 +192,7 @@
       });
 
       anim.onfinish = () => setTimeout(end, 40);
-      setTimeout(end, ms + 400); // never left on screen if an animation does not report
+      setTimeout(end, ms + 400); // in case an animation doesn't report its end
     };
 
     const skip = e => {
@@ -221,8 +230,8 @@
     }, 80);
   }
 
-  /* No opening scene this time (reduced motion, Settings, a reload) but the demo's loading screen is up: it goes once the demo
-   * printers are drawn. */
+  // No opening scene, but the demo's loading screen is up: lift it once the
+  // demo printers are drawn.
   function bootWatch() {
     if (!demoBoot()) return;
     const t0 = performance.now();
@@ -240,7 +249,8 @@
 
   window.DVIntro = {
     replay: opts => play(Object.assign({ hold: HOLD_MS }, opts || {})),
-    on: () => store.get(KEY) !== 'off', // `store` falls back to the tab's memory where saved settings are blocked
+    // `store` falls back to the tab's memory where saved settings are blocked
+    on: () => store.get(KEY) !== 'off',
     set: on => store.set(KEY, on ? 'on' : 'off')
   };
   start();

@@ -75,7 +75,8 @@ class Remote(unittest.TestCase):
         self.addCleanup(lambda: remote._pending.update(proc=None, url=None, lines=[]))
 
     def set(self, **state):
-        # Swapped in whole: the stand-in reads this file ten times a second and would stop on a half-written one.
+        # Swapped in whole: the stand-in reads this file ten times a second and
+        # would stop on a half-written one.
         with open(self.state + ".new", "w") as f:
             json.dump(state, f)
         os.replace(self.state + ".new", self.state)

@@ -292,7 +292,8 @@ def _last_before(readings, at):
 
 def _save(printer_id, stop, frames, readings, practice=False):
     at = stop["at"]
-    # The reading that announced the stop can already show heaters switched off: judge the last one while it printed.
+    # The reading that announced the stop can already show heaters switched
+    # off: judge the last one while it printed.
     printing = [(t, r) for t, r in readings if t <= at and r.get("state") == "printing"]
     last = printing[-1][1] if printing else _last_before(readings, at)
     stem = time.strftime("%Y%m%d-%H%M%S", time.localtime(at))
@@ -353,7 +354,8 @@ def headline(rec):
 
 
 def signs(rec):
-    """What the readings show, each as one sentence. Facts only: none of them says what caused the stop."""
+    """What the readings show, each as one sentence. Facts only: none of them says
+    what caused the stop."""
     rows = [r for r in rec["readings"] if r["t"] <= 0]
     if not rows:
         return []
@@ -393,7 +395,8 @@ def signs(rec):
 
 
 def pattern(stops):
-    """Which head was in use when prints stopped, when that says something: {"head", "count", "of"} or None."""
+    """Which head was in use when prints stopped, when that says something:
+    {"head", "count", "of"} or None."""
     real = [s["head"] for s in stops if s.get("head") and s.get("kind") in COUNTED]
     if len(real) < 4:
         return None
@@ -430,7 +433,8 @@ def status(printer_id):
 
 
 def detail(printer_id, record_id):
-    """A recording for the page. A drawn one carries its pictures inside, so it also plays where there is no server."""
+    """A recording for the page. A drawn one carries its pictures inside, so it
+    also plays where there is no server."""
     rec = record(printer_id, record_id)
     if rec.get("practice"):
         pictures = []
@@ -461,7 +465,8 @@ s.oninput=show;const at=d.pictures.findIndex(f=>f.t>=0);s.value=at<0?s.max:at;sh
 
 
 def share_page(printer_id, record_id):
-    """(file name, bytes): one web page with the pictures and readings inside, to open anywhere or attach to a post."""
+    """(file name, bytes): one web page with the pictures and readings inside, to
+    open anywhere or attach to a post."""
     rec = record(printer_id, record_id)
     pictures = []
     for n, row in enumerate(rec["frames"]):
@@ -493,7 +498,8 @@ def share_page(printer_id, record_id):
 # An example, on a practice printer
 
 def example(printer_id):
-    """A drawn recording of a head change that goes wrong, so the card can be tried without a failure."""
+    """A drawn recording of a head change that goes wrong, so the card can be
+    tried without a failure."""
     if mock_moonraker.is_real(printer_id):
         raise ValueError("Examples are for practice printers")
     import timelapse

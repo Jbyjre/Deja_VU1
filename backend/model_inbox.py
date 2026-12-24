@@ -155,7 +155,8 @@ def set_watch(on, folder=None):
 
 
 def _find(settings, name):
-    """The arrival called name, matched against the folder's own listing, so no other path can be named."""
+    """The arrival called name, matched against the folder's own listing, so no
+    other path can be named."""
     folder = _folder(settings)
     if not settings["watch"] or not folder:
         raise ValueError("Switch on Watch my Downloads first")
@@ -175,7 +176,8 @@ def dismiss(name):
 
 
 def take(name):
-    """Copy an arrival into Files (unpacking a zip). Returns the files it added. The folder's file is left as it is."""
+    """Copy an arrival into Files (unpacking a zip). Returns the files it added.
+    The folder's file is left as it is."""
     name = str(name or "")
     with _lock:
         settings = _settings()
@@ -247,7 +249,8 @@ _CREDIT_NAMES = {
 
 
 def read_3mf_credits(data):
-    """Designer, title and licence from a 3MF's own metadata (the 3MF standard's names), when it says them."""
+    """Designer, title and licence from a 3MF's own metadata (the 3MF standard's
+    names), when it says them."""
     found = {}
     try:
         archive = safe_zip.open_archive(data, what="3MF file")
@@ -292,7 +295,8 @@ def read_3mf_credits(data):
 
 
 def download_origin(path):
-    """The page a downloaded file came from, as the computer recorded it with the download (when it did)."""
+    """The page a downloaded file came from, as the computer recorded it with the
+    download (when it did)."""
     page = None
     stream = path + ":Zone.Identifier"          # Windows keeps it beside the file (Mark of the Web)
     if os.name == "nt":
@@ -342,7 +346,8 @@ def _resolve(host, port):
 
 
 class _Pinned(http.client.HTTPSConnection):
-    """HTTPS to the address that was checked, so the name can't be pointed elsewhere between check and connect."""
+    """HTTPS to the address that was checked, so the name can't be pointed
+    elsewhere between check and connect."""
 
     def __init__(self, host, port, address, **kw):
         super().__init__(host, port, context=ssl.create_default_context(), **kw)

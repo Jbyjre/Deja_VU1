@@ -77,7 +77,8 @@ def wait_quiet(timeout=20.0):
 
 @contextlib.contextmanager
 def _counted(refuse):
-    """Count a command as it is sent. With the hold on (and `refuse`), the command is not started."""
+    """Count a command as it is sent. With the hold on (and `refuse`), the command
+    is not started."""
     global _writing
     with _cond:
         if refuse and time.monotonic() < _until:
@@ -92,7 +93,8 @@ def _counted(refuse):
 
 
 def writing_request(method, path):
-    """Around one HTTP request to a printer: reads and the emergency stop pass, writes are counted and held."""
+    """Around one HTTP request to a printer: reads and the emergency stop pass,
+    writes are counted and held."""
     if method.upper() in ("GET", "HEAD", "OPTIONS") or path.split("?")[0] in watch_only.READ_POSTS:
         return contextlib.nullcontext()
     return _counted(True)

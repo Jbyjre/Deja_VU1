@@ -1,11 +1,14 @@
-/* colour-split.js: more colours than heads, in Files.
- *
- * A project with more colours than the U1's four heads gets three ways to print them under the colour panel: share heads (the panel above), the
- * fewest jobs of four colours (whole objects grouped, the others switched off in each copy), or one print that pauses so a spool can be swapped by
- * hand (colours that follow each other in height reuse a head). The plans come from GET /api/colours/split (backend/colour_split.py); the copies
- * are saved by POST /api/colours/split/jobs and /swaps. A copy made for hand swaps shows its pauses and slices as it is, because Deja Vu1 adds the
- * pauses to the G-code after the engine runs. Sentences are built here from the plan, one whole sentence each, so a translation never joins pieces.
- */
+// More colours than heads, in Files. Under the colour panel a project with
+// more colours than the U1's four heads gets three ways to print them: share
+// heads (the panel above), the fewest jobs of four colours (whole objects
+// grouped, the others switched off in each copy), or one print that pauses for
+// swapping a spool by hand (colours that follow each other in height reuse a
+// head).
+//
+// The plans come from GET /api/colours/split (backend/colour_split.py), the
+// copies from POST /api/colours/split/jobs and /swaps. Deja Vu1 adds the
+// pauses of a hand-swap copy to the G-code after the engine has run. Every
+// sentence is built whole, so it can be translated.
 'use strict';
 window.ColourSplit = (() => {
   const host = () => $('fd-split-host');
@@ -22,7 +25,8 @@ window.ColourSplit = (() => {
     return out;
   }
 
-  /* How often the print stops and how many spools are swapped, one whole sentence per case. */
+  // How often the print stops and how many spools are swapped, one whole
+  // sentence per case.
   function stopsSentence(stops, spools, offer) {
     if (stops === 1 && spools === 1)
       return offer
@@ -67,7 +71,8 @@ window.ColourSplit = (() => {
       .forEach(b => b.addEventListener('click', () => Workshop.openFile(b.dataset.openFile)));
   }
 
-  /* Slices the copy as it is, so the server adds the pauses (slicer_bridge reads the plan inside it). */
+  // Slices the copy as it is, so the server adds the pauses (slicer_bridge
+  // reads the plan inside it).
   async function sliceAsItIs(entry, button) {
     if (typeof tourOn === 'function' && tourOn()) {
       toast('Not in the online demo. The app slices this on your computer.', 'warn');
@@ -213,7 +218,8 @@ window.ColourSplit = (() => {
     await Workshop.loadFiles();
   }
 
-  /* Called by renderColours (workshop-files.js) with the colour plan it already has; stillOpen() says whether that file is still the one shown. */
+  // Called by renderColours (workshop-files.js) with the colour plan it
+  // already has; stillOpen() says whether that file is still the one shown.
   function show(entry, data, stillOpen) {
     const box = host();
     if (!box) return;

@@ -1,13 +1,13 @@
-#!/usr/bin/env node
-// Draws the marketing pictures from photos.js.
+// /usr/bin/env node Draws the marketing pictures from photos.js. A picture is
+// HTML on a canvas of a known size, drawn by Chromium and written to
+// out/img/<name>.png, with a copy at a second scale when it asks for one. The
+// text is checked first: no curly quotes, long dashes or stock marketing
+// words, and nothing that says demo, simulated or practice. A picture that
+// fails isn't written.
 //
-//   node tools/marketing-images/compose/render.js                  every picture
-//   node tools/marketing-images/compose/render.js --only hero,twin one or more (by name)
-//   node tools/marketing-images/compose/render.js --list           names and sizes
-//
-// A picture is HTML on a canvas of a known size, drawn by Chromium and written to out/img/<name>.png (and a copy at a
-// second scale when the picture asks for one). Before it draws, the words are checked: no curly quotes or long dashes,
-// none of the stock marketing words, and nothing that says demo, simulated or practice. A picture that fails is not written.
+//     node tools/marketing-images/compose/render.js                  every picture
+//     node tools/marketing-images/compose/render.js --only hero,twin one or more (by name)
+//     node tools/marketing-images/compose/render.js --list           names and sizes
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -102,7 +102,8 @@ fs.mkdirSync(path.join(kit.out, 'html'), { recursive: true });
           if (m) problems.push('banned wording: "' + m[0] + '"');
         }
 
-        // Text must stay on the canvas, off its edges, and no two pieces of text may sit on top of each other.
+        // Text must stay on the canvas, off its edges, and no two pieces of
+        // text may sit on top of each other.
         const layout = await page.evaluate(() => {
           const c = document.querySelector('.canvas').getBoundingClientRect();
           const els = [
@@ -146,7 +147,8 @@ fs.mkdirSync(path.join(kit.out, 'html'), { recursive: true });
           for (let i = 0; i < els.length; i++) {
             for (let j = i + 1; j < els.length; j++) {
               if (els[i].contains(els[j]) || els[j].contains(els[i])) continue;
-              if (els[i].classList.contains('big') || els[j].classList.contains('big')) continue; // tall numerals: ink is smaller than the box
+              // tall numerals: ink is smaller than the box
+              if (els[i].classList.contains('big') || els[j].classList.contains('big')) continue;
               const a = ink(els[i]);
               const b = ink(els[j]);
               const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);

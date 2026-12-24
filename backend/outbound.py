@@ -140,7 +140,8 @@ def send(
 
 
 def clip(text, limit, encoding=None):
-    """Shorten text to a service's limit (characters, or bytes when `encoding` is given), marking the cut."""
+    """Shorten text to a service's limit (characters, or bytes when `encoding` is
+    given), marking the cut."""
     text = str(text)
     if encoding:
         raw = text.encode(encoding)

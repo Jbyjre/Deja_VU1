@@ -166,7 +166,8 @@ if __name__ == "__main__":
 
 
 class TestSnoozeAndSwap(unittest.TestCase):
-    """Upkeep stays listed but stops nagging while snoozed; a swap's nozzle size reaches the tool setup."""
+    """Upkeep stays listed but stops nagging while snoozed; a swap's nozzle size
+    reaches the tool setup."""
 
     def setUp(self):
         maintenance.reset_log()
@@ -191,7 +192,8 @@ class TestSnoozeAndSwap(unittest.TestCase):
     def test_a_swap_with_a_size_updates_that_heads_tool_setup(self):
         import storage
         import tool_setup
-        # Put the shared test data back afterwards: a saved setup would add a nozzle note to every later check.
+        # Put the shared test data back afterwards: a saved setup would add a
+        # nozzle note to every later check.
         before = storage.load_json(tool_setup._PATH, {})
         self.addCleanup(storage.save_json, tool_setup._PATH, before)
         heads = [{

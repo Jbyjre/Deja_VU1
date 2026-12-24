@@ -1,6 +1,6 @@
-/* Deja Vu1 arcade, part 6 of 7: the six "While you wait" games and the dispatch that picks the active game set.
- * Loaded right after games-puzzle.js by app.js loadGames(); the parts share one global scope.
- */
+// The six "While you wait" games and the dispatch that picks the active set.
+// Loaded after games-puzzle.js (app.js loadGames) and shares the arcade's
+// global names.
 let gamesCleanupV2 = () => {};
 let gameToastTimeoutsV2 = [];
 
@@ -97,10 +97,9 @@ renderGame = name => {
 
 /* Sky Dash: persistent one-button flight with forgiving hitboxes and streaks. */
 function skyDashV2() {
-  /* Fly through the gaps. Drawn on one canvas at a steady 60 steps a
-     second, with physics in pixels per second: a flap lifts you about
-     sixty pixels, the fall is firm but catchable, and the first gate is
-     a few seconds away so there's time to find the rhythm. */
+  // Fly through the gaps. One canvas at 60 steps a second, with physics in
+  // pixels per second. A flap lifts you about sixty pixels, and the first gate
+  // is a few seconds away so you can find the rhythm.
   const t = plusTools(),
     BEST_KEY = 'dejavu1.skydash.best',
     W = 680,
@@ -1591,7 +1590,7 @@ function brickBreakV2() {
   draw();
 }
 
-/* ---- the moving specular highlight -------------------------------------*/
+// the moving specular highlight
 let gameLoopHandle = null;
 
 function stopCurrentGame() {
@@ -1600,7 +1599,8 @@ function stopCurrentGame() {
     gameLoopHandle = null;
   }
 
-  // These live in games-world.js, the last part to load: someone can open Games and leave before it is here.
+  // These live in games-world.js, the last part to load: someone can open
+  // Games and leave before it is here.
   if (typeof mergeKeyHandler !== 'undefined') {
     document.removeEventListener('keydown', mergeKeyHandler);
     document.removeEventListener('keydown', beaconKeyDownHandler);

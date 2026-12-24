@@ -15,7 +15,8 @@ SIM_SECONDS = 1.5
 ACTIONS = ("pid_calibrate", "shaper_calibrate", "shaper_read")
 _PID = re.compile(r"^PID_CALIBRATE HEATER=([a-z0-9_]+) TARGET=([0-9.]+)$", re.I)
 
-# What the U1's own Klipper starts with when its config sets nothing (input_shaper.py: shaper_freq_x 54, shaper_freq_y 47.5, damping 0.1).
+# What the U1's own Klipper starts with when its config sets nothing
+# (input_shaper.py: shaper_freq_x 54, shaper_freq_y 47.5, damping 0.1).
 START_SHAPER = {
     "x": {"type": "mzv", "freq": 54.0, "damping": 0.1},
     "y": {"type": "mzv", "freq": 47.5, "damping": 0.1}
@@ -65,7 +66,8 @@ def listen(printer):
 
 
 def _say(printer, text):
-    """Print a reply the way Klipper does ("// " in front of each line) to everything listening, and into the console."""
+    """Print a reply the way Klipper does ("// " in front of each line) to
+    everything listening, and into the console."""
     with printer.lock:
         taps = list(getattr(printer, "_sim_taps", []))
         printer.log("response", text.replace("\n", " · ")[:300])
@@ -74,7 +76,8 @@ def _say(printer, text):
 
 
 def reading(printer):
-    """The calibration card's reading of a practice printer, in the shape `calibrate_read.build_reading` gives."""
+    """The calibration card's reading of a practice printer, in the shape
+    `calibrate_read.build_reading` gives."""
     with printer.lock:
         live = printer.live
         tuning = live.setdefault("tuning", {})
@@ -138,7 +141,8 @@ def _wait(seconds):
 
 
 def simulate(printer, action, script):
-    """Run one calibration command on a practice printer: say what the real printer says, change what it would change, return its state."""
+    """Run one calibration command on a practice printer: say what the real
+    printer says, change what it would change, return its state."""
     script = " ".join(str(script or "").split())
     with printer.lock:
         printer.check_link(action)

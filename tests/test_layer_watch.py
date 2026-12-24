@@ -122,10 +122,12 @@ class Practice(RealPrinterAPI):
 
 
 class OnARealPrinter(RealPrinterAPI):
-    """A stand-in U1 with a camera: set it up once from the four shapes, then each print is looked at after layer one."""
+    """A stand-in U1 with a camera: set it up once from the four shapes, then each
+    print is looked at after layer one."""
 
     def prepare_fake(self):
-        # A stock U1's camera: camera.start_monitor, then the picture at the address it names.
+        # A stock U1's camera: camera.start_monitor, then the picture at the
+        # address it names.
         self.fake.camera_url = self.fake.url + "/webcam/snapshot.jpg"
         self.fake.webcam_picture = jpeg("layer_setup")
 
@@ -157,7 +159,8 @@ class OnARealPrinter(RealPrinterAPI):
         return out
 
     def u1_metadata(self):
-        """What the U1's own Moonraker reports about the file: the colour of each filament and the grams used."""
+        """What the U1's own Moonraker reports about the file: the colour of each
+        filament and the grams used."""
         self.fake.metadata[TWO_BENCHIES] = {
             "filament_colour": "#F26A1B;#1C1C1E", "filament_weight": [2.0, 1.5]
         }
@@ -243,7 +246,8 @@ class OnARealPrinter(RealPrinterAPI):
         # once per print
         self.assertIsNone(layer_watch.watch(self.pid, layer_watch._state(self.pid)))
 
-        # Watch-only mode holds the pause back: the result says so and the print carries on.
+        # Watch-only mode holds the pause back: the result says so and the
+        # print carries on.
         watch_only.set_on(True)
         self.addCleanup(watch_only.set_on, False)
         self.printing(TWO_BENCHIES, 2)

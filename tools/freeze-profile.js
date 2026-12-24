@@ -1,19 +1,17 @@
-#!/usr/bin/env node
-/* Where the page freezes, by screen: the stretches the main thread was busy for over 200 ms (the page cannot respond during them)
- * and the code that ran, from Chrome's CPU profile.
- *
- *   node tools/freeze-profile.js                        every main screen, 8 seconds each, with demo data
- *   node tools/freeze-profile.js --screens control,library --secs 12
- *   node tools/freeze-profile.js --no-demo              the screens as they are with no printer
- *   node tools/freeze-profile.js --json                 the numbers as data
- *   node tools/freeze-profile.js --probe                only says whether Playwright and a Chromium are available
- *
- * It starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder, opens each screen in a fresh page and lets it
- * run, counting long tasks (the browser's own measure of a freeze) and sampling the main thread. For each screen it prints the long
- * tasks (how many, how long in all, the longest) and the ten functions that spent the most time themselves. A software-rendered
- * browser (a computer with no graphics card, and this tool's usual home) is slower than a real one, so read the ranking and the
- * counts against each other, not as the figures a person with a graphics card would see.
- */
+// /usr/bin/env node Where the page freezes, by screen: the stretches the main
+// thread was busy for over 200 ms, and the code that ran, from Chrome's CPU
+// profile.
+//
+//     node tools/freeze-profile.js                        every main screen, 8 seconds each, with demo data
+//     node tools/freeze-profile.js --screens control,library --secs 12
+//     node tools/freeze-profile.js --no-demo              the screens as they are with no printer
+//     node tools/freeze-profile.js --json                 the numbers as data
+//     node tools/freeze-profile.js --probe                only says whether Playwright and a Chromium are available
+//
+// Each screen opens in a new page and runs for a while. It prints the long
+// tasks (how many, how long in all, the longest) and the ten functions with
+// the most time of their own. A browser without a graphics card is slower than
+// a normal one, so compare the figures with each other.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -109,7 +107,8 @@ async function startServer() {
   throw new Error('The server did not answer /api/health within 20 seconds');
 }
 
-/* Self time per function from a CPU profile: the time the main thread spent in a function's own code, not in what it called. */
+// Self time per function from a CPU profile: the time in its own code, without
+// what it called.
 function selfTimes(profile) {
   const byId = new Map(profile.nodes.map(n => [n.id, n]));
   const self = new Map();
@@ -143,7 +142,8 @@ function selfTimes(profile) {
     .sort((a, b) => b.ms - a.ms);
 }
 
-/* Inclusive time per function: the time spent in it and in everything it called, so the entry point of a long task shows up. */
+// Inclusive time per function, with everything it called, so the entry point
+// of a long task shows up.
 function inclusiveTimes(profile) {
   const byId = new Map(profile.nodes.map(n => [n.id, n]));
   const self = new Map();

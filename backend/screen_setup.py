@@ -84,7 +84,8 @@ def ssh_version(program=None, run=subprocess.run):
 
 
 def probe(address, port, timeout=1.5):
-    """Does something on the printer answer on this port? Opens a connection and closes it; sends nothing."""
+    """Does something on the printer answer on this port? Opens a connection and
+    closes it; sends nothing."""
     try:
         conn = socket.create_connection((address, port), timeout)
         conn.close()
@@ -215,7 +216,8 @@ def forget_key(address):
 
 
 def _helper(folder):
-    """The askpass helper, ready for ssh to start: its command and the file it marks when ssh asked it."""
+    """The askpass helper, ready for ssh to start: its command and the file it
+    marks when ssh asked it."""
     script = os.path.join(folder, "ask.py")
     with open(script, "w", encoding="utf-8") as fh:
         fh.write(HELPER)

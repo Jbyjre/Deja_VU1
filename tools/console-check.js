@@ -1,17 +1,13 @@
 #!/usr/bin/env node
-/*
- * In a real browser: the G-code console and the printer's own buttons.
- *
- * Runs on demo data (a simulated printer), so nothing here reaches a printer. The console's log is fed server-shaped entries (the shape
- * is fixed by backend/moonraker_client.py and mock_moonraker.py and checked in tests/test_console_log.py) by answering the one route
- * the page reads them from, so every kind of line can be shown: a typed command, a button's action, Klipper's own notes (//), a plain
- * reply, an error (!!) and a refusal. It checks the colours and tags, the four filters (remembered), Copy, Clear, a refused command in
- * words, saved commands (kept across a reload, removed, the limit), suggestions as you type (with the printer's own descriptions,
- * arrows, Tab, Enter, Escape, and the arrows still walking the history when the list is closed), the log refreshing by itself, and
- * on the buttons sheet: groups, the printer's description, "asks first" and the question it puts. Light, dark and a phone.
- *
- *   node tools/console-check.js [--shots <folder>]
- */
+// The G-code console and the printer's own buttons in a real browser, on demo
+// data. This check answers the route the console's log comes from, so every
+// kind of line shows up: a typed command, a button's action, Klipper's notes
+// (//), a reply, an error (!!) and a refusal. (tests/test_console_log.py fixes
+// the shape of the entries.) Then filters, Copy, Clear, saved commands and
+// suggestions, and on the buttons sheet the groups and the question before a
+// risky macro. Light, dark and a phone.
+//
+//     node tools/console-check.js [--shots <folder>]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -65,9 +61,10 @@ async function waitFor(fn, ms = 15000, every = 150) {
   return v;
 }
 
-// Type into the console box until the suggestion list shows. After a reload the box is enabled before the first printer reading has arrived,
-// and the suggestions are handed to it with that reading (gcodeSuggestions in app-modules.js), so keys typed in that gap show no list (seen
-// on 11 December: the box was enabled, held "G2", and the list stayed hidden). Type again until it shows; a retry is printed as a NOTE.
+// Type into the console box until the suggestions show. After a reload the box
+// is enabled before the first printer reading, which brings the suggestions
+// (gcodeSuggestions in app-modules.js), so keys typed in that gap show no list
+// (seen on 11 December). A retry is printed as a NOTE.
 async function typeUntilListed(page, text, label) {
   for (let attempt = 1; attempt <= 4; attempt++) {
     await waitFor(async () => !(await page.locator('#gcode-input').isDisabled()), 20000);
@@ -170,10 +167,13 @@ async function main() {
       });
       await page.goto(base + '/?nointro#/printer', { waitUntil: 'load' });
       await sleep(1200);
-      await page.mouse.move(Math.round(width / 2), 450); // a pointer at the window's left edge opens the sidebar over what is being pressed
+      // a pointer at the window's left edge opens the sidebar over what is
+      // being pressed
+      await page.mouse.move(Math.round(width / 2), 450);
       await page.evaluate(() => document.querySelector('label[for=demo-toggle]').click());
 
-      // On a phone the console is left out on purpose (typing G-code is a job for the computer; printer.css), so only a computer runs this part.
+      // Typing G-code is a job for the computer, so the console is left out on
+      // a phone (printer.css).
       if (!phone) {
         await page
           .locator('#cp-dock button', { hasText: 'Console' })
@@ -296,7 +296,7 @@ async function main() {
           `${label}: Copy puts the lines in view on the clipboard as plain text`
         );
 
-        // A command that is turned down is said in words.
+        // a command that is turned down
         await page.fill('#gcode-input', 'G28');
         await page.press('#gcode-input', 'Enter');
         const refused = await waitFor(
@@ -336,7 +336,6 @@ async function main() {
 
         check(!!live, `${label}: a new line from the printer appears without pressing anything`);
 
-        // Clear.
         await page.locator('#gcode-clear').click();
         await sleep(200);
         check(
@@ -430,7 +429,8 @@ async function main() {
         // Suggestions.
         await typeUntilListed(page, 'G2', label);
 
-        // The list is visible from the first letter; wait for it to narrow to what was typed before reading it (a busy computer redraws late).
+        // The list shows from the first letter. Wait until it has narrowed to
+        // what was typed; a busy computer redraws late.
         const optionsNow = () =>
           page
             .locator('#gcode-suggest li')
@@ -558,7 +558,8 @@ async function main() {
         .first()
         .waitFor({ state: 'visible', timeout: 15000 });
 
-      // The practice printer on screen is printing, so the printer's own buttons are held (a macro can move the head); the form below is for an idle one.
+      // The practice printer on screen is printing, so its buttons are held (a
+      // macro can move the head). The form below is for an idle one.
       const heldInPrint = await waitFor(
         () =>
           page
@@ -612,7 +613,8 @@ async function main() {
       });
       const before = posts.length;
 
-      await page.locator('#pp-macros-body button[data-macro=CLEAN_NOZZLE]').click(); // it takes settings: its form opens first
+      // it takes settings: its form opens first
+      await page.locator('#pp-macros-body button[data-macro=CLEAN_NOZZLE]').click();
       await page.locator('#pp-macros-body .macro-form button[type=submit]').click();
       await sleep(500);
       check(

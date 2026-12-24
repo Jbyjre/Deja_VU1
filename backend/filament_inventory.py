@@ -21,7 +21,8 @@ _INVENTORY_PATH = os.path.join(_DATA_DIR, "filament_inventory.json")
 # Which roll each head had when a print started, per printer, and the charges made.
 _STARTS_PATH = os.path.join(_DATA_DIR, "print_spools.json")
 _SETTINGS_PATH = os.path.join(_DATA_DIR, "filament_settings.json")
-# Your own low-stock line in grams: a known weight under it is "running low". 0 turns the warning off.
+# Your own low-stock line in grams: a known weight under it is "running low". 0
+# turns the warning off.
 LOW_GRAMS_DEFAULT = 100
 MAX_LOW_GRAMS = 5000
 MAX_CHARGES = 50
@@ -247,7 +248,8 @@ def low_spools(line=None):
 
 
 def _low_words(spool, before, line):
-    """A sentence when this print took a spool under the line (it was at or above it before), else None."""
+    """A sentence when this print took a spool under the line (it was at or above
+    it before), else None."""
     after = spool.get("grams_remaining")
     if (not line or not isinstance(after, (int, float)) or not isinstance(before, (int, float))
             or not after < line <= before):
@@ -483,7 +485,8 @@ def deduct_after_print(job, printer_id=None):
             if grams > 0:
                 # a weighed figure, less the slicer's estimate
                 spool["weight_source"] = "estimated"
-        # An unknown weight stays unknown; the use is still counted for the next weighing.
+        # An unknown weight stays unknown; the use is still counted for the
+        # next weighing.
         spool["used_since_weighed"] = round(spool.get("used_since_weighed", 0.0) + grams, 1)
         _save(inventory)
         data = _starts()

@@ -15,7 +15,8 @@ import print_preview
 
 
 def layered(plan, pauses=(), tower=False):
-    """G-code for a plate of one square, 0.2 mm layers; plan[i] is the tool of layer i+1. pauses: {layer number: command}."""
+    """G-code for a plate of one square, 0.2 mm layers; plan[i] is the tool of
+    layer i+1. pauses: {layer number: command}."""
     lines = ["G90", "M83", ";TYPE:Outer wall"]
     tool = None
     for i, want in enumerate(plan):

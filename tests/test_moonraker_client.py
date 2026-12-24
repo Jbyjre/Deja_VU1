@@ -222,7 +222,8 @@ class TestStateTranslation(unittest.TestCase):
         self.assertEqual((state["toolhead_position"], state["position_source"]),
                          ([180.5, 90.25, 7.5], "live"))
         self.assertEqual(state["homed_axes"], "xyz")
-        # No motion_report (or nonsense in it): the commanded position, labelled as such.
+        # No motion_report (or nonsense in it): the commanded position,
+        # labelled as such.
         status["motion_report"]["live_position"] = [None, "x", 1e9]
         state = mc.translate_state(status, self.ctx())
         self.assertEqual((state["toolhead_position"], state["position_source"]),
@@ -563,7 +564,8 @@ class TestCommands(WireTest):
         self.assertEqual(self.fake.requests.count(("POST", "/printer/print/pause")), sent)
 
     def test_a_pause_the_u1_skips_over_an_excluded_object_says_why(self):
-        # u1-klipper pause_resume.py: over a skipped object PAUSE answers ok and carries on.
+        # u1-klipper pause_resume.py: over a skipped object PAUSE answers ok
+        # and carries on.
         self.printing()
         self.fake.set("exclude_object", in_excluded_region=True)
         with self.assertRaisesRegex(mc.PrinterRefused, "passing over a skipped object"):

@@ -1,4 +1,4 @@
-/* Native preparation tools. Stored choices and physical readings are shown separately. */
+// Preparation tools. Stored choices and physical readings are shown apart.
 'use strict';
 window.PrintRoom = (() => {
   const getJSON = path =>
@@ -7,7 +7,8 @@ window.PrintRoom = (() => {
   let loadedFor = null,
     busy = false;
 
-  // The same list as tool_setup.MATERIALS on the server (tests/test_materials.py keeps them equal).
+  // The same list as tool_setup.MATERIALS on the server
+  // (tests/test_materials.py keeps them equal).
   const materials = [
     'PLA',
     'PETG',
@@ -221,9 +222,9 @@ window.PrintRoom = (() => {
     });
   }
 
-  /* Process settings, laid out like OrcaSlicer's process tabs. Drawn from
-     GET /api/slicer/schema (backend/process_settings.py), so the editor and
-     the server's checks use one table. Blank = inherit the chosen preset. */
+  // Process settings, laid out like OrcaSlicer's process tabs. Drawn from GET
+  // /api/slicer/schema (backend/process_settings.py), which the server's
+  // checks use too. Blank = inherit the chosen preset.
   function SettingsEditor(host) {
     const PRETTY = {
       'normal(auto)': 'Normal (auto)',
@@ -410,7 +411,8 @@ window.PrintRoom = (() => {
 
     let kept = {};
 
-    /* Values typed so far. Settings hidden by the current tab or filter are kept too. */
+    // Values typed so far. Settings hidden by the current tab or filter are
+    // kept too.
     function values(raw) {
       const out = { ...kept };
       host.querySelectorAll('[data-option]').forEach(el => {
@@ -471,7 +473,7 @@ window.PrintRoom = (() => {
 
   let editProfile = async () => {};
 
-  // The assistant's suggested settings land in the same fields the owner types in.
+  // the assistant's suggested settings go into the same fields
   let applySuggested = () => false;
 
   function profiles() {
@@ -771,8 +773,8 @@ window.PrintRoom = (() => {
   mount();
   profiles();
 
-  // The tools and their per-head layer heights show by themselves when Slicing is
-  // open, instead of waiting behind a Load button. Load stays for reloading.
+  // The tools and their per-head layer heights show when Slicing opens. Load
+  // is for reloading.
   function autoLoad() {
     const part = window.Sections && Sections.current('files');
     const open = !$('tab-files').hidden && (part === 'slicing' || part === 'all');

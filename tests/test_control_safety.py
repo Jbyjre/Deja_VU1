@@ -18,7 +18,8 @@ from app_shared import _CONTROL_ACTIONS
 from test_calibrate_jobs import SETTINGS
 from test_real_printer import RealPrinterAPI
 
-# The guide's table, row by row (wiki.snapmaker.com, multi-colour printing guide, Bed Temp for Textured PEI Plate).
+# The guide's table, row by row (wiki.snapmaker.com, multi-colour printing
+# guide, Bed Temp for Textured PEI Plate).
 GUIDE = {
     "PLA": (55, 65), "PETG": (60, 80), "TPU": (30, 35), "PVA": (55, 65), "PCTG": (65, 85),
     "PET": (80, 100), "ABS": (90, 100), "ASA": (90, 100), "PA": (60, 100), "PC": (80, 100),

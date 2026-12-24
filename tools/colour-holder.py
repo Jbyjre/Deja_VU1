@@ -46,7 +46,8 @@ PARAMS = {
     "board_w": 30.5, "board_h": 23.0,  # Waveshare wiki
     "board_t": 1.6,  # typical board thickness: measure
     "fit": 0.25,  # clearance on each side of the board
-    # from the hole edge (left, socket on the right) to the sensor's window: Waveshare drawing
+    # from the hole edge (left, socket on the right) to the sensor's window:
+    # Waveshare drawing
     "chip_x": 3.2,
     # the chip body's middle sits this much further from the hole edge than its window
     "chip_body_dx": 0.4,
@@ -65,13 +66,15 @@ PARAMS = {
     "cable_w": 10.0, "cable_h": 3.0,  # the sensor cable's way out through the right wall
     # what the sensor sees, across and along the strand (across: as wide as the groove)
     "slit_x": 2.3, "slit_y": 2.0,
-    # the chimney round the chip: an opening with clearance, walls that fit the 1.8 mm between chip and LEDs
+    # the chimney round the chip: an opening with clearance, walls that fit the
+    # 1.8 mm between chip and LEDs
     "chim_x": 4.0, "chim_y": 2.6, "chim_wall": 1.0, "mask_t": 0.8,
 }
 
 
 class Solid:
-    """A union and difference of axis-aligned boxes, turned into triangles on the grid their edges make."""
+    """A union and difference of axis-aligned boxes, turned into triangles on the
+    grid their edges make."""
 
     def __init__(self):
         self.ops = []
@@ -130,7 +133,8 @@ class Solid:
                         point = [0.0, 0.0, 0.0]
                         point[axis], point[a1], point[a2] = plane, u, v
                         corners.append(tuple(point))
-                    # (a1, a2, axis) is a right-handed turn, so this order faces +axis; reverse it for -axis
+                    # (a1, a2, axis) is a right-handed turn, so this order
+                    # faces +axis; reverse it for -axis
                     if sign < 0:
                         corners.reverse()
                     out.append((corners[0], corners[1], corners[2]))
@@ -162,7 +166,8 @@ def write_stl(path, triangles, name):
 # the sensor block
 
 def layout(p):
-    """Every coordinate the block is built from. x runs across the board, y along the strand, z up (0 = the board's underside)."""
+    """Every coordinate the block is built from. x runs across the board, y along
+    the strand, z up (0 = the board's underside)."""
     pocket_x, pocket_y = p["board_w"] + 2 * p["fit"], p["board_h"] + 2 * p["fit"]
     top = p["board_t"] + p["lid_t"] + 0.1
     depth = p["socket_h"] + p["end"]
@@ -192,7 +197,8 @@ def block(p, coupon=False):
         y0_total = L["y0"] - p["end"]
         LY = L["y1"] + p["end"]
     s.add(0, y0_total, L["bottom"], L["LX"], LY, L["top"])
-    # the pocket for the board, open at the top, and the light well under it down to the top of the strand
+    # the pocket for the board, open at the top, and the light well under it
+    # down to the top of the strand
     s.cut(L["x0"], L["y0"], 0.0, L["x1"], L["y1"], L["top"] + 1)
     ledge = 1.2
     s.cut(L["x0"] + ledge, L["y0"] + ledge, L["strand_top"], L["x1"] - ledge, L["y1"] - ledge, 0.0)
@@ -202,7 +208,8 @@ def block(p, coupon=False):
     # the sensor cable leaves through the right wall
     s.cut(L["x1"] - 1.0, L["chip_cy"] - p["cable_w"] / 2, -p["cable_h"], L["LX"] + 0.1,
           L["chip_cy"] + p["cable_w"] / 2, 0.0)
-    # the strand's groove, open at the top under the board, and its tube sockets at both ends
+    # the strand's groove, open at the top under the board, and its tube
+    # sockets at both ends
     cx = L["chip_cx"]
     half = p["chan_w"] / 2
     if not coupon:
@@ -221,7 +228,8 @@ def block(p, coupon=False):
     bx = cx + p["chip_body_dx"]
     s.add(bx - chim_x / 2 - wall, L["chip_cy"] - chim_y / 2 - wall, L["strand_top"],
           bx + chim_x / 2 + wall, L["chip_cy"] + chim_y / 2 + wall, 0.0)
-    # the opening around the chip, down to a thin mask plate just under it; the slit through the plate limits what it sees
+    # the opening around the chip, down to a thin mask plate just under it; the
+    # slit through the plate limits what it sees
     s.cut(bx - chim_x / 2, L["chip_cy"] - chim_y / 2, L["strand_top"] + p["mask_t"],
           bx + chim_x / 2, L["chip_cy"] + chim_y / 2, 0.0)
     s.cut(cx - p["slit_x"] / 2, L["chip_cy"] - p["slit_y"] / 2, L["strand_top"],
@@ -272,7 +280,8 @@ def cradle(p):
 
 
 def preview_svg(path, p):
-    """A picture of the parts side by side, for the docs: isometric, flat shaded, drawn back to front."""
+    """A picture of the parts side by side, for the docs: isometric, flat shaded,
+    drawn back to front."""
     import math
     shown = [("sensor block", PARTS["sensor-block"](p), 0.0), ("lid", PARTS["sensor-lid"](p), 56.0),
              ("Pico cradle", PARTS["pico-cradle"](p), 100.0)]

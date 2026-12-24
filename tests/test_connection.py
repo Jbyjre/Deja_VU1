@@ -55,7 +55,8 @@ class ServerCase(unittest.TestCase):
 
 
 class TestCompressedFiles(ServerCase):
-    """These requests come from this computer, so each test stands in for a phone on the same network."""
+    """These requests come from this computer, so each test stands in for a phone
+    on the same network."""
 
     def setUp(self):
         patcher = mock.patch.object(static_files, "same_computer", return_value=False)
@@ -157,7 +158,8 @@ class TestOneConnectionForManyFiles(ServerCase):
         conn.close()
 
     def test_a_reply_is_not_held_back_on_a_connection_that_stays_open(self):
-        # Without it, each file on a kept-open connection waits about 40 ms for the previous write to be acknowledged.
+        # Without it, each file on a kept-open connection waits about 40 ms for
+        # the previous write to be acknowledged.
         self.assertTrue(dv_app.DejaVuHandler.disable_nagle_algorithm)
 
     def test_a_post_closes_its_connection(self):

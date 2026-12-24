@@ -1,19 +1,16 @@
-/* Printer page, part two: what a printer's own web page shows beyond moving and heating.
- *
- *  - a temperature chart for every heater and sensor (the last 20 minutes: a real
- *    printer's Moonraker keeps one reading a second; otherwise the chart fills from
- *    the live readings this page sees)
- *  - the bed mesh as a coloured map, with the printer's saved meshes to load or clear
- *  - fans the printer lets you set, its lights, its filament runout sensors, its
- *    output pins (shown, not switched), an endstop check and Snapmaker's automatic
- *    feeding, which the printer's own AUTO_FEEDING macro wires to the right feeder
- *  - settings for the printer's macros, read from each macro's own text
- *  - the printer's own command list (HELP) in the console suggestions
- *  - a file to print, with its preview and Confirm Print, without leaving the page
- *
- * Every reading comes from /api/printer/* (backend/printer_extras.py) and every
- * button goes through runCommand, so a refusal is shown in the printer's words.
- */
+// The Printer page beyond moving and heating (/api/printer/*,
+// backend/printer_extras.py). Every button goes through runCommand, so a
+// refusal shows the printer's message.
+//
+// - a temperature chart for every heater and sensor, over the last 20 minutes:
+//   a real printer's Moonraker keeps one reading a second, otherwise it fills
+//   from the live readings
+// - the bed mesh as a coloured map, with the saved meshes to load or clear
+// - fans you can set, lights, runout sensors, output pins (shown only), an
+//   endstop check and Snapmaker's automatic feeding (the AUTO_FEEDING macro)
+// - settings for the printer's macros, read from each macro's own text
+// - the printer's command list (HELP) in the console suggestions
+// - a file to print, with its preview and Confirm Print
 'use strict';
 window.PrinterExtras = (() => {
   const KEEP_S = 1200; // 20 minutes at one reading a second, as Moonraker keeps
@@ -42,7 +39,7 @@ window.PrinterExtras = (() => {
   const live = body =>
     body && !body.error && !body.module_disabled && (body.connected !== false || body.demo);
 
-  /* ---------- temperature chart ---------- */
+  // temperature chart
   function heaters(s) {
     const out = [];
     Object.entries((s && s.toolheads) || {}).forEach(([th, h]) =>
@@ -59,7 +56,8 @@ window.PrinterExtras = (() => {
   function sample(s) {
     const now = Date.now();
     if (now - lastSample < 1000) return;
-    // Fill a gap (a hidden tab, a slow link) with "no reading", so the line breaks instead of lying.
+    // Fill a gap (a hidden tab, a slow link) with "no reading", so the line
+    // breaks instead of lying.
     const missed = lastSample ? Math.min(KEEP_S, Math.floor((now - lastSample) / 1000) - 1) : 0;
 
     lastSample = now;
@@ -90,7 +88,8 @@ window.PrinterExtras = (() => {
       };
     });
 
-    // The printer's own store reaches back further than this page has been open, so it replaces what the page took.
+    // The printer's own store reaches back further than this page has been
+    // open, so it replaces what the page took.
     history = fresh;
     lastSample = Date.now();
     drawChart();
@@ -220,9 +219,10 @@ window.PrinterExtras = (() => {
     );
   }
 
-  /* ---------- bed mesh ---------- */
+  // bed mesh
   function meshColour(v, lo, hi) {
-    // Blue below the middle, warm above it, pale at the middle: the same idea as a contour map.
+    // Blue below the middle, warm above it, pale at the middle: the same idea
+    // as a contour map.
     const m = Math.max(Math.abs(lo), Math.abs(hi)) || 1,
       k = Math.max(-1, Math.min(1, v / m));
     return k < 0
@@ -230,8 +230,9 @@ window.PrinterExtras = (() => {
       : `oklch(${(92 - 26 * k).toFixed(0)}% ${(0.15 * k).toFixed(3)} 45)`;
   }
 
-  /* The mesh as a surface seen from above at an angle, heights exaggerated so a tenth of a
-   * millimetre shows. Quads are painted far to near (no WebGL needed), each in its map colour. */
+  // The mesh as a surface seen at an angle, with exaggerated heights so a
+  // tenth of a millimetre shows. Quads are painted far to near, each in its
+  // map colour, without WebGL.
   let meshView = 'map',
     meshAngle = 45;
 
@@ -276,7 +277,8 @@ window.PrinterExtras = (() => {
     quads.sort((u, v) => u.d - v.d);
     const front = pt(0, ((cols - 1) / 2) | 0);
 
-    // Fit the picture to the surface (and the Front label) so a turn never leaves empty space.
+    // Fit the picture to the surface and the Front label, so a turn leaves no
+    // empty space.
     const xs = quads.flatMap(({ q }) => q.map(p => p.sx)),
       ys = quads.flatMap(({ q }) => q.map(p => p.sy)).concat(front.sy + 18);
     const x0 = Math.min(...xs) - 8,
@@ -312,7 +314,8 @@ window.PrinterExtras = (() => {
       const rows = m.probed.length,
         cols = m.probed[0].length;
 
-      // Row 0 is the front of the bed (Y at mesh_min): drawn at the bottom, as you see the bed from the front.
+      // Row 0 is the front of the bed (Y at mesh_min): drawn at the bottom, as
+      // you see the bed from the front.
       const cells = m.probed
         .map((row, r) =>
           row
@@ -409,7 +412,7 @@ window.PrinterExtras = (() => {
     drawMesh();
   }
 
-  /* ---------- fans, lights, sensors, endstops, feeding ---------- */
+  // fans, lights, sensors, endstops, feeding
   function drawOutputs() {
     const host = $('pp-outputs-body');
     if (!host) return;
@@ -483,7 +486,8 @@ window.PrinterExtras = (() => {
             { name: r.dataset.fan, percent: v },
             { sending: '', done: `${label} set to ${v}%`, failed: 'Refused' }
           );
-        // White light at that brightness: every channel the same, so a white-only and a colour light both glow white.
+        // White light at that brightness: every channel the same, so a
+        // white-only and a colour light both glow white.
         else
           runCommand(
             null,
@@ -517,7 +521,8 @@ window.PrinterExtras = (() => {
         )
           return;
 
-        // The twin shows the feed only when the printer's own filament reading changes, never because the command was sent.
+        // The twin shows the feed when the printer's filament reading changes,
+        // and not when the command is sent.
         runCommand(
           b,
           '/api/printer/control/feed',
@@ -559,7 +564,7 @@ window.PrinterExtras = (() => {
     drawOutputs();
   }
 
-  /* ---------- macro settings ---------- */
+  // macro settings
   async function loadMacros() {
     const body = await read('/api/printer/macros');
     macroInfo = {};
@@ -585,10 +590,10 @@ window.PrinterExtras = (() => {
     });
   }
 
-  /* ---------- the printer's own buttons: groups, and the ones that ask first ---------- */
-  // The printer gives each macro a name and, sometimes, a description; it gives no group and no risk. Both are read from the words:
-  // a name is split at its underscores and each word is looked up; a macro whose name or description says erase, reset, restart, flash,
-  // permanent and the like asks before it runs, and says why. Nothing here hides a macro or stops one from running.
+  // The printer's own buttons. A macro has a name and sometimes a description,
+  // but no group and no risk, so both are read from the words in them: one
+  // that says erase, reset, restart, flash, permanent and the like asks before
+  // it runs, and says why. No macro is hidden or stopped.
   // prettier-ignore
   const GROUPS = [
     ['Heating', 'PREHEAT HEAT HEATER COOL COOLDOWN SOAK WARM WARMUP'],
@@ -637,13 +642,14 @@ window.PrinterExtras = (() => {
 
   const macroDescription = name => (macroInfo[name] && macroInfo[name].description) || '';
 
-  // True when the macro is safe to run or the person said yes.
+  // True when the macro is safe to run, or after a yes.
   function askFirst(name) {
     const { risky } = macroTraits(name, macroDescription(name));
     return !risky || confirm(`${name.replace(/_/g, ' ').toLowerCase()}: ${risky}. Run it anyway?`);
   }
 
-  // Called by printer-page.js for a macro button: settings first when the macro reads any.
+  // Called by printer-page.js for a macro button: settings first when the
+  // macro reads any.
   function macroClicked(button) {
     const name = button.dataset.macro,
       info = macroInfo[name];
@@ -694,7 +700,7 @@ window.PrinterExtras = (() => {
     return true;
   }
 
-  /* ---------- the printer's own command list, for the console ---------- */
+  // the printer's own command list, for the console
   async function loadHelp() {
     const body = await read('/api/printer/gcode-help');
     helpList = live(body) ? body.commands || {} : null;
@@ -703,7 +709,7 @@ window.PrinterExtras = (() => {
 
   const helpHints = () => Object.entries(helpList || {}).slice(0, 300);
 
-  /* ---------- print a file from this page ---------- */
+  // print a file from this page
   async function drawPrint() {
     const host = $('pp-print-body');
     if (!host) return;
@@ -817,7 +823,7 @@ window.PrinterExtras = (() => {
     });
   }
 
-  /* ---------- wiring ---------- */
+  // wiring
   function onState(s) {
     const prev = state;
     state = s;

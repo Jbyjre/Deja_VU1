@@ -109,7 +109,8 @@ def oklab(hex_colour):
 
 
 def distance(c1, c2):
-    """How different two colours look: 0 is the same, about 0.02 is barely visible, 1 is black to white."""
+    """How different two colours look: 0 is the same, about 0.02 is barely
+    visible, 1 is black to white."""
     a, b = oklab(c1), oklab(c2)
     return math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2)
 
@@ -601,7 +602,8 @@ def check_plan(filaments, plan, heads=HEADS):
 
 
 def merge_level(gap):
-    """How a colour that has to share a head looks next to the head's own: close, near or far (the bands above)."""
+    """How a colour that has to share a head looks next to the head's own: close,
+    near or far (the bands above)."""
     return "close" if gap <= CLOSE else "near" if gap <= FAR else "far"
 
 
@@ -628,7 +630,8 @@ def colour_distances(filaments, limit=32):
 
 
 def over_heads(filaments, heads=HEADS):
-    """{"used", "heads", "over"} when the model uses more colours than the printer has heads, else None."""
+    """{"used", "heads", "over"} when the model uses more colours than the printer
+    has heads, else None."""
     used = sum(1 for f in filaments if f.get("used"))
     return {"used": used, "heads": heads, "over": used - heads} if used > heads else None
 

@@ -1,5 +1,6 @@
-/* The bench test as a measured chart, on the benchmark page, the product page and in the README's picture
-   (tools/marketing-images/bench-chart.js). Every figure is worked out from data.js; none is typed here. */
+// The bench test as a chart, on the benchmark page, the product page and in
+// the README's picture (tools/marketing-images/bench-chart.js). Every figure
+// is worked out from data.js.
 window.drawBenchChart = (box, B, { spools = true } = {}) => {
   const esc = s =>
     String(s).replace(
@@ -78,7 +79,8 @@ window.drawBenchChart = (box, B, { spools = true } = {}) => {
     .map(t => `<span style="left:${t}%">${t}${t === 100 ? '%' : ''}</span>`)
     .join('');
 
-  /* How far each spool's reading landed from its published colour, on the scale the app warns by (brightness at half weight). */
+  // How far each spool's reading landed from its published colour, on the
+  // scale the app warns by (brightness at half weight).
   const own = s => last(s).d_after[B.order.indexOf(s.id)];
 
   const last = s => s.reads[s.reads.length - 1],

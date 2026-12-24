@@ -107,7 +107,8 @@ def thin_files(paths, out_path, limit):
 
 
 def build_zip(now=None, theme=None):
-    """(filename, bytes): the saved tester report. Raises ValueError when nothing has been recorded."""
+    """(filename, bytes): the saved tester report. Raises ValueError when nothing
+    has been recorded."""
     now = now or time.time()
     paths = tester.event_files()
     if not paths:

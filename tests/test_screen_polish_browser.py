@@ -86,7 +86,8 @@ class TestTheOfferAndTheBuilder(unittest.TestCase):
                         body.index("Sections.choose('modules'"))
 
     def test_settings_borrows_the_card_that_finds_tests_and_adds_a_printer(self):
-        # Printers & connection had no way to find or add a printer; the orb's Connection settings button landed on nothing of the kind.
+        # Printers & connection had no way to find or add a printer; the orb's
+        # Connection settings button landed on nothing of the kind.
         page = _read("frontend", "index.html")
         self.assertIn('id="fleet-add-card"', page)
         shell = _read("frontend", "app-shell.js")

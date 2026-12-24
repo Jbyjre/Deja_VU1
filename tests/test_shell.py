@@ -121,7 +121,8 @@ class TestStrip(unittest.TestCase):
 
 
 class TestAccessibleNames(unittest.TestCase):
-    """axe-core's "label in name" (WCAG 2.5.3): a control's spoken name must contain the text it shows."""
+    """axe-core's "label in name" (WCAG 2.5.3): a control's spoken name must
+    contain the text it shows."""
 
     def test_counts_and_key_hints_are_drawn_by_css_not_written_as_text(self):
         self.assertIn("el.dataset.count", RAIL)
@@ -147,7 +148,8 @@ class TestAccessibleNames(unittest.TestCase):
         # label in name)
         self.assertNotIn("aria-label", tune)
         self.assertIn('<span class="sr-only">Tune </span>', tune)
-        # the temperatures are drawn on the machine (twin3d.js tags), and their button in the dock keeps its name for screen readers
+        # the temperatures are drawn on the machine (twin3d.js tags), and their
+        # button in the dock keeps its name for screen readers
         self.assertIn("['temps', 'Temperatures']", COCKPIT)
         self.assertIn('aria-label="${label}"', COCKPIT)
         self.assertNotIn('id="tile-temps"', COCKPIT)

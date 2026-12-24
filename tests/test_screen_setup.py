@@ -24,7 +24,8 @@ import app as dv_app
 
 SECRET = "pa ss'w\"rd$1"
 
-# The stand-in ssh: asks the askpass helper like ssh does, then answers like the printer's install.sh.
+# The stand-in ssh: asks the askpass helper like ssh does, then answers like
+# the printer's install.sh.
 FAKE_SSH = r'''
 import os, subprocess, sys
 case = os.environ.get("FAKE_CASE", "ok")
@@ -173,7 +174,8 @@ class SetupStepCase(unittest.TestCase):
         self.assertIn("ssh_version", job)
 
     def test_the_bar_moves_only_for_what_the_printer_really_took(self):
-        """A wrong password: the small check script fits in the pipe, so the bar must not jump ahead of the printer."""
+        """A wrong password: the small check script fits in the pipe, so the bar
+        must not jump ahead of the printer."""
         job = self.run_step("check", password="wrong")
         self.assertEqual((job["reason"], job["percent"]), ("wrong_password", 5))
         job = self.run_step("check")

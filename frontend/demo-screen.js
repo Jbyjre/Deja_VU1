@@ -1,7 +1,10 @@
-/* The printer's screen, to press. Every page here was drawn by the program that runs on the U1 (onprinter/), on a made-up printer, and every button leads
- * where that program went (tools/online-demo/record_screen.py). It runs in the page alone: nothing reaches a printer.
- *   DemoScreen.mount(host, { look, start })  puts one into an element and answers { look(id), start(id), open(name) }.
- *   open(name) goes to the page that the button of that name leads to, by the shortest way from Home: open('Go to files'). */
+// The printer's screen, to press. The program that runs on the U1 (onprinter/)
+// drew every page on a made-up printer, and every button leads where it went
+// there (tools/online-demo/record_screen.py).
+//
+// DemoScreen.mount(host, { look, start }) puts one into an element and returns
+// { look(id), start(id), open(name) }. open('Go to files') goes to the page
+// that button leads to, by the shortest way from Home.
 window.DemoScreen = (() => {
   'use strict';
   const W = 480,
@@ -143,7 +146,8 @@ window.DemoScreen = (() => {
         start = id;
         if (deck) await show(deck.starts[id] ?? deck.starts.printing);
       },
-      /* The button to press on the page that shows now to get nearer to the page called `name`: its left, top, width and height in % of the screen, or null. */
+      // The button to press on this page to get nearer to the page called
+      // `name`: left, top, width and height in % of the screen, or null.
       where(name) {
         if (!deck) return null;
         const seen = new Set([page]),

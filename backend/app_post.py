@@ -111,7 +111,9 @@ class PostRoutes:
 
     @staticmethod
     def _calibration(verb, body):
-        """POST /api/slicer/calibration/<plan|model|result>: the Slicer's calibration tests (calibration.py). Reads and makes nothing on a printer."""
+        """POST /api/slicer/calibration/<plan|model|result>: the Slicer's
+        calibration tests (calibration.py). Reads and makes nothing on a
+        printer."""
         test_id = body.get("test")
         params = body.get("params")
         if verb == "result":
@@ -147,7 +149,8 @@ class PostRoutes:
                 return None
             body = self._read_json_body()
             if route.endswith("/readings"):
-                # The bench test keeps a copy of every Wi-Fi reading, even from a sensor no head is assigned to yet.
+                # The bench test keeps a copy of every Wi-Fi reading, even from
+                # a sensor no head is assigned to yet.
                 bench_test.observe(body, "wifi", printer_id)
             action = (companion_sensor.configure
                       if route.endswith("/sensors") else companion_sensor.ingest)
@@ -187,7 +190,9 @@ class PostRoutes:
                                       body.get("step") or "white"))
 
         if route.startswith("/api/parts/"):
-            # The parts the assistant made, kept as versions (backend/part_versions.py). The records only: no library file is touched.
+            # The parts the assistant made, kept as versions
+            # (backend/part_versions.py). The records only: no library file is
+            # touched.
             if self._module_blocked("ai_assistant"):
                 return None
             body = self._read_json_body()
@@ -313,7 +318,8 @@ class PostRoutes:
         if route == "/api/app/watch-only":
             return self._send_json(watch_only.set_on(self._read_json_body().get("on")))
         if route == "/api/app/autostart":
-            # It writes into this computer's sign-in items, so only a browser on this computer may.
+            # It writes into this computer's sign-in items, so only a browser
+            # on this computer may.
             body = self._read_json_body()
             if not self._this_computer():
                 return self._send_json({"error": "Change this on the computer that runs Deja Vu1"},
@@ -345,7 +351,8 @@ class PostRoutes:
             self._read_json_body()
             return self._send_json(readiness.report(PORT))
         if route == "/api/app/report":
-            # A text report to paste when asking for help. It names folders on this computer, so only here.
+            # A text report to paste when asking for help. It names folders on
+            # this computer, so only here.
             self._read_json_body()
             if not self._this_computer():
                 return self._send_json(
@@ -413,7 +420,8 @@ class PostRoutes:
             if self._module_blocked("file_library"):
                 return None
             body = self._read_json_body()
-            # It decides whether this computer's slicer folders are read, so only a browser on this computer may.
+            # It decides whether this computer's slicer folders are read, so
+            # only a browser on this computer may.
             if not self._this_computer():
                 return self._send_json({"error": "Change this on the computer that runs Deja Vu1"},
                                        status=403)
@@ -422,7 +430,8 @@ class PostRoutes:
             if self._module_blocked("file_library"):
                 return None
             body = self._read_json_body()
-            # It starts a program on this computer, so only a browser on this computer may ask.
+            # It starts a program on this computer, so only a browser on this
+            # computer may ask.
             if not self._this_computer():
                 return self._send_json({"error": "Open it on the computer that runs Deja Vu1"},
                                        status=403)
@@ -531,7 +540,8 @@ class PostRoutes:
             return self._send_json(head_wear.status(printer_id, demo))
 
         if route in _BOX_ROUTES:
-            # The black box: its switch and its own recordings. Nothing here reaches the printer.
+            # The black box: its switch and its own recordings. Nothing here
+            # reaches the printer.
             if self._module_blocked(black_box.MODULE):
                 return None
             if force_disconnected or (not connected and not self._wants_demo()):
@@ -578,7 +588,8 @@ class PostRoutes:
             return self._send_json(layer_watch.status(printer_id))
 
         if route == "/api/printer/safety/plate":
-            # Which build plate the bed suggestion is for. A setting of this computer; nothing is sent to the printer.
+            # Which build plate the bed suggestion is for. A setting of this
+            # computer; nothing is sent to the printer.
             if self._module_blocked("printer_control"):
                 return None
             body = self._read_json_body()
@@ -646,12 +657,14 @@ class PostRoutes:
                         },
                         status=403)
             if is_control:
-                # While a heater tuning or a vibration run is going, only Halt and the firmware restart are taken.
+                # While a heater tuning or a vibration run is going, only Halt
+                # and the firmware restart are taken.
                 calibrate_jobs.refuse_control(route, printer_id)
             started = time.perf_counter()
             action = _CONTROL_ACTIONS[route] if is_control else _QUEUE_ACTIONS[route]
             if is_control:
-                # One move, home, extrusion, head change, feed or macro at a time on a printer. Settings and stops pass.
+                # One move, home, extrusion, head change, feed or macro at a
+                # time on a printer. Settings and stops pass.
                 with control_safety.one_motion_at_a_time(printer_id, route):
                     result = action(body)
             else:
@@ -761,7 +774,8 @@ class PostRoutes:
             if route == "/api/files/restore":
                 return self._send_json(file_library.restore_original(body.get("name")))
             if route == "/api/files/finish":
-                # The rest of a stopped print, as a new library file. The first file stays as it is and nothing is printed.
+                # The rest of a stopped print, as a new library file. The first
+                # file stays as it is and nothing is printed.
                 return self._send_json(
                     finish_job.make(body.get("name"), printer_id, body.get("layer"),
                                     body.get("height"),
@@ -811,7 +825,8 @@ class PostRoutes:
             return self._send_json({"job": job, "running": job["state"] == "running"}, status=202)
 
         if route == "/api/slicer/step":
-            # A STEP file from the Slicer or Files: the engine turns it into an STL in the library (step_import.py).
+            # A STEP file from the Slicer or Files: the engine turns it into an
+            # STL in the library (step_import.py).
             if self._module_blocked("auto_print") or self._module_blocked("file_library"):
                 return None
             name = _q(query, "name")
@@ -830,7 +845,8 @@ class PostRoutes:
             body = self._read_json_body()
             verb = route[len("/api/slicer/"):]
             if verb == "settings":
-                # A different slicer path picks a program this computer will run, so only a browser on this computer may.
+                # A different slicer path picks a program this computer will
+                # run, so only a browser on this computer may.
                 if slicer_bridge.changes_path(body) and not self._this_computer():
                     return self._send_json(
                         {
@@ -842,7 +858,8 @@ class PostRoutes:
             if verb == "check":
                 return self._send_json(slicer_bridge.check())
             if verb == "report":
-                # The slicing report (one slice, or the engine alone): what ran, where it stopped, why.
+                # The slicing report (one slice, or the engine alone): what
+                # ran, where it stopped, why.
                 return self._send_json(slicer_bridge.export(body.get("job")))
             if verb == "find":
                 return self._send_json(slicer_bridge.find_slicers())
@@ -1038,7 +1055,8 @@ class PostRoutes:
             return self._send_json(discovery.discover(urls, wider=bool(body.get("wider"))))
 
         if route == "/api/printers/retry":
-            # "Try again now" on the connection orb: ends the wait before the next attempt. Changes nothing that is saved.
+            # "Try again now" on the connection orb: ends the wait before the
+            # next attempt. Changes nothing that is saved.
             if self._module_blocked("fleet"):
                 return None
             body = self._read_json_body()
@@ -1105,7 +1123,8 @@ class PostRoutes:
             return self._send_json(camera.save_settings(self._read_json_body()))
 
         if route == "/api/printer/files/fetch":
-            # A file on the printer itself, copied into the library so Confirm Print can check it.
+            # A file on the printer itself, copied into the library so Confirm
+            # Print can check it.
             if self._module_blocked("printer_control") or self._module_blocked("file_library"):
                 return None
             body = self._read_json_body()
@@ -1123,7 +1142,8 @@ class PostRoutes:
             return self._send_json(mock_moonraker.delete_printer_files(body.get("paths")))
 
         if route == "/api/camera/webrtc":
-            # One WebRTC signalling message to the printer's own camera (webrtc_relay.py).
+            # One WebRTC signalling message to the printer's own camera
+            # (webrtc_relay.py).
             if self._module_blocked("camera"):
                 return None
             printer = mock_moonraker.real_printer(mock_moonraker.selected_printer_id())
@@ -1239,7 +1259,8 @@ class PostRoutes:
         if route in ("/api/remote/share", "/api/remote/stop", "/api/remote/link"):
             body = self._read_json_body()
             if route == "/api/remote/link":
-                # A code to scan at home: the phone then opens the private address anywhere.
+                # A code to scan at home: the phone then opens the private
+                # address anywhere.
                 shared = remote.status(PORT)["shared_url"]
                 if not shared:
                     raise ValueError(
@@ -1375,7 +1396,8 @@ class PostRoutes:
             return self._send_json({"devices": devices})
 
         if route.startswith("/api/screen-looks/"):
-            # The look maker for Deja Vu1's screen on the printer (screen_looks.py). Contrast notes are advice only.
+            # The look maker for Deja Vu1's screen on the printer
+            # (screen_looks.py). Contrast notes are advice only.
             body = self._read_json_body()
             if route == "/api/screen-looks/preview":
                 png = screen_looks.preview(body.get("look"), body.get("scene"))
@@ -1405,7 +1427,8 @@ class PostRoutes:
                 return self._send_json(mock_moonraker.remove_screen_look(name))
 
         if route in ("/api/screen-video/try", "/api/screen-video/play"):
-            # A YouTube link: tried on this computer (nothing is sent to a printer), or played on the printer's own screen.
+            # A YouTube link: tried on this computer (nothing is sent to a
+            # printer), or played on the printer's own screen.
             if self._module_blocked("screen_video"):
                 return None
             link = self._read_json_body().get("link")
@@ -1429,7 +1452,8 @@ class PostRoutes:
                 return self._send_json({"error": str(exc)}, status=409)
 
         if route == "/api/screen-remote/ask":
-            # Switch the look Deja Vu1's screen on the printer uses, and/or have it send its picture for a few minutes.
+            # Switch the look Deja Vu1's screen on the printer uses, and/or
+            # have it send its picture for a few minutes.
             body = self._read_json_body()
             if force_disconnected or (not connected and not self._wants_demo()):
                 return self._send_json({"connected": False, "demo": False}, status=409)
@@ -1439,7 +1463,8 @@ class PostRoutes:
                 mock_moonraker.screen_remote_ask(body.get("look") or None, body.get("seconds")))
 
         if route == "/api/screen-remote/back":
-            # After a visit to Snapmaker's screen, the watcher on the printer brings Deja Vu1's screen back.
+            # After a visit to Snapmaker's screen, the watcher on the printer
+            # brings Deja Vu1's screen back.
             if force_disconnected or (not connected and not self._wants_demo()):
                 return self._send_json({"connected": False, "demo": False}, status=409)
             if mock_moonraker.is_real(printer_id) and update_hold.active():
@@ -1486,7 +1511,8 @@ class PostRoutes:
             return self._send_json(on_printer.switch_screen(str(body.get("screen") or "")))
 
         if route == "/api/on-printer/stay":
-            # Does Deja Vu1 start again after a restart of the printer? Only runs where Deja Vu1 runs on the printer.
+            # Does Deja Vu1 start again after a restart of the printer? Only
+            # runs where Deja Vu1 runs on the printer.
             body = self._read_json_body()
             return self._send_json(
                 on_printer.set_stays(body.get("stay") not in (False, 0, "0", "false")))
@@ -1548,7 +1574,8 @@ class PostRoutes:
             act = body.get("action")
             if act == "link":
                 return self._send_json(model_inbox.fetch_link(body.get("url")))
-            # The watcher reads a folder on this computer, so only this computer may point it or take from it.
+            # The watcher reads a folder on this computer, so only this
+            # computer may point it or take from it.
             if not self._this_computer():
                 return self._send_json(
                     {

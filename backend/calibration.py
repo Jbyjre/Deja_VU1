@@ -181,7 +181,8 @@ def test(test_id):
 
 
 def normalise(test_id, params):
-    """The test's values checked and completed from its defaults; a value with no default (the temperature) must be given."""
+    """The test's values checked and completed from its defaults; a value with no
+    default (the temperature) must be given."""
     spec = test(test_id)
     params = params if isinstance(params, dict) else {}
     out = {}
@@ -206,7 +207,8 @@ def normalise(test_id, params):
 
 
 def bands(test_id, params):
-    """The value of each band from the bottom: [{band, from, to, value}] (temperature and flow towers)."""
+    """The value of each band from the bottom: [{band, from, to, value}]
+    (temperature and flow towers)."""
     p = normalise(test_id, params)
     return [{
         "band": i + 1, "from": round(i * p["band_height"], 4), "to": round(
@@ -469,7 +471,8 @@ def _cross(a, b):
 
 
 def _solid(points, faces, tris):
-    """Add a convex solid's faces to `tris`, turning each so it faces away from the solid's middle."""
+    """Add a convex solid's faces to `tris`, turning each so it faces away from
+    the solid's middle."""
     cx = sum(p[0] for p in points) / len(points)
     cy = sum(p[1] for p in points) / len(points)
     cz = sum(p[2] for p in points) / len(points)
@@ -495,14 +498,16 @@ def _box(tris, x0, y0, z0, x1, y1, z1):
 
 
 def _wedge(tris, x0, x1, y0, y1, z0, z1, reach):
-    """A triangle in the X-Z plane (the long edge against the block at x0, 45 degrees underneath) extruded along Y."""
+    """A triangle in the X-Z plane (the long edge against the block at x0, 45
+    degrees underneath) extruded along Y."""
     pts = [(x0, y0, z0), (x0, y0, z1), (x0 + reach, y0, z1), (x0, y1, z0), (x0, y1, z1),
            (x0 + reach, y1, z1)]
     faces = [(0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (0, 3, 5, 2)]
     _solid(pts, faces, tris)
 
 
-# Seven-segment digits: a top, b upper right, c lower right, d bottom, e lower left, f upper left, g middle.
+# Seven-segment digits: a top, b upper right, c lower right, d bottom, e lower
+# left, f upper left, g middle.
 _DIGITS = {
     "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc",
     "7": "abc", "8": "abcdefg", "9": "abcdfg"
@@ -510,7 +515,8 @@ _DIGITS = {
 
 
 def _text(tris, text, cx, y_face, z_mid, size=5.0, stroke=0.9, raise_by=0.6):
-    """Raised digits on a face that looks towards -Y, centred on x = cx. Only digits and one decimal point."""
+    """Raised digits on a face that looks towards -Y, centred on x = cx. Only
+    digits and one decimal point."""
     width = size * 0.6
     gap = stroke * 1.2
     total = 0.0
@@ -548,7 +554,8 @@ def _build_bands(test_id, p):
     for item in bands(test_id, p):
         z0, z1 = item["from"], item["to"]
         _box(tris, -block_w / 2, -block_d / 2, z0, block_w / 2, block_d / 2, z1)
-        # A thin pin to the left (stringing) and a 45 degree shelf to the right (overhang) on every band.
+        # A thin pin to the left (stringing) and a 45 degree shelf to the right
+        # (overhang) on every band.
         _box(tris, -block_w / 2 - 10, -2, z0, -block_w / 2 - 6, 2, z1)
         _wedge(tris, block_w / 2, block_w / 2 + 5, -4, 4, z0 + (z1 - z0) * 0.4, z1, 5.0)
         _text(tris, _label(item["value"]), 0.0, -block_d / 2, (z0 + z1) / 2)
@@ -587,7 +594,8 @@ def _build_ringing(p):
     _tube(tris, ox, oy, wall, height)
     hx, hy = ox / 2, oy / 2
     rib = 1.5
-    # Two ribs on every wall: the head turns sharply at each, and the ripples show after it.
+    # Two ribs on every wall: the head turns sharply at each, and the ripples
+    # show after it.
     for fx in (-hx * 0.5, hx * 0.5):
         _box(tris, fx - 3, -hy - rib, 0, fx + 3, -hy + 0.3, height)
         _box(tris, fx - 3, hy - 0.3, 0, fx + 3, hy + rib, height)
@@ -625,7 +633,8 @@ def model_triangles(test_id, params):
 
 
 def model_stl(test_id, params):
-    """The test's tower as a binary STL (millimetres, resting on z = 0, centred on x = 0 and y = 0)."""
+    """The test's tower as a binary STL (millimetres, resting on z = 0, centred on
+    x = 0 and y = 0)."""
     tris = model_triangles(test_id, params)
     out = bytearray(b"Deja Vu1 calibration tower".ljust(80, b" "))
     out += struct.pack("<I", len(tris))
@@ -640,7 +649,8 @@ def model_stl(test_id, params):
 
 
 def catalog():
-    """The tests for the screen: what each is for, its values with limits and defaults, and the printer commands it needs."""
+    """The tests for the screen: what each is for, its values with limits and
+    defaults, and the printer commands it needs."""
     return [{
         "id": t, "title": TESTS[t]["title"], "what": TESTS[t]["what"], "needs": TESTS[t]["needs"],
         "params": TESTS[t]["params"], "look_for": TESTS[t]["look_for"], "saves": TESTS[t]["saves"]

@@ -1,28 +1,26 @@
-/* Layer stack: mixed layer heights made visible.
- *
- * Laid out around a person's goal: pick what matters (finest detail,
- * balanced, fastest, one height), read in plain words what each head will
- * do, nudge any head thinner or thicker; the shared fine layer, where thick
- * layers go and curve smoothing wait under "Fine-tune".
- *
- * Underneath: one shared fine layer. Every head prints a whole number of
- * fine layers at once: 1 prints every layer, 3 prints one thick layer for
- * every three thin ones. The rules match backend/slicing_contract.py
- * (tool_layers): heights on a 0.005 mm step, each inside its nozzle's range
- * from Snapmaker's U1 profiles, and a base every fitted head can also print,
- * because first layers, purge and fallback paths use it.
- *
- * LayerStack.mount(host, options) -> { get(), set(partial), destroy() }
- *   options: heads [{toolhead, nozzle, color, k}], base, mode, tolerance,
- *            editNozzles (planner), showMode (profile), readOnly, part,
- *            onChange(state)
- */
+// Mixed layer heights as a picture. Pick what matters (finest detail,
+// balanced, fastest, one height), see what each head will do, and nudge any
+// head thinner or thicker. The shared fine layer, where thick layers go and
+// curve smoothing are under "Fine-tune".
+//
+// Every head prints a whole number of fine layers at once: 1 prints every
+// layer, 3 prints one thick layer for every three thin ones. Same rules as
+// backend/slicing_contract.py (tool_layers): heights on a 0.005 mm step, each
+// inside its nozzle's range from Snapmaker's U1 profiles, and a base every
+// fitted head can print, because first layers, purge and fallback paths use
+// it.
+//
+//     LayerStack.mount(host, options) -> { get(), set(partial), destroy() }
+//     options: heads [{toolhead, nozzle, color, k}], base, mode, tolerance,
+//              editNozzles (planner), showMode (profile), readOnly, part,
+//              onChange(state)
 'use strict';
 window.LayerStack = (() => {
   const LIMITS = { 0.2: [0.04, 0.14], 0.4: [0.08, 0.32], 0.6: [0.12, 0.42], 0.8: [0.16, 0.56] };
   const NOZZLES = [0.2, 0.4, 0.6, 0.8];
 
-  // The stored values are the slicing contract's (consistent, adaptive, fixed); the words are ours.
+  // The stored values are the slicing contract's (consistent, adaptive,
+  // fixed); the words are ours.
   const MODES = [
     [
       'consistent',
@@ -49,7 +47,8 @@ window.LayerStack = (() => {
 
   const limits = n => LIMITS[n] || LIMITS[0.4];
 
-  /* The bases every head can share: at least the largest minimum, at most the smallest maximum. */
+  // The bases every head can share: at least the largest minimum, at most the
+  // smallest maximum.
   function baseRange(heads) {
     const lo = Math.max(...heads.map(h => limits(h.nozzle)[0]));
     const hi = Math.min(...heads.map(h => limits(h.nozzle)[1]));
@@ -122,7 +121,8 @@ window.LayerStack = (() => {
     return { ok: !problems.length, problems, range };
   }
 
-  /* Smart suggestions. target is a fraction of each nozzle (0.5 balanced, 0.75 fast). */
+  // Smart suggestions. target is a fraction of each nozzle (0.5 balanced, 0.75
+  // fast).
   function suggest(heads, target) {
     const range = baseRange(heads);
     if (!range.ok) return null;
@@ -152,8 +152,8 @@ window.LayerStack = (() => {
     return best;
   }
 
-  /* The four goals, in the words a person would use. Each is a smart
-   * set-up worked out from the fitted nozzles (see smart below). */
+  // The four goals. Each is a set-up worked out from the fitted nozzles (see
+  // smart below).
   const GOALS = [
     ['fine', 'Finest detail', 'Every head on the thinnest layer they can all print.'],
     ['balanced', 'Balanced', 'Each head near half its nozzle: the usual sweet spot.'],
@@ -162,7 +162,7 @@ window.LayerStack = (() => {
   ];
   const BAND_WORD = { fine: 'Detail', balanced: 'Balanced', fast: 'Fast', over: 'Too thick' };
 
-  /* "a third", "a quarter": how many passes the thick heads need, in words. */
+  // "a third", "a quarter": how many passes the thick heads need.
   function share(thick) {
     const ks = [...new Set(thick.map(h => h.k))];
     if (ks.length > 1) return 'fewer passes';
@@ -390,7 +390,8 @@ window.LayerStack = (() => {
             render();
             emit();
 
-            // Keep the keyboard where it was: the same button on the same head, or its partner if that end is reached.
+            // Keep the keyboard where it was: the same button on the same
+            // head, or its partner if that end is reached.
             const pair = [...host.querySelectorAll(`.ls-sb[data-head="${head}"]`)];
 
             (
@@ -539,7 +540,8 @@ window.LayerStack = (() => {
     return api;
   }
 
-  /* From saved per-head heights: the shared base is their largest common 0.005 mm step. */
+  // From saved per-head heights: the shared base is their largest common 0.005
+  // mm step.
   function fromHeights(heads) {
     const ticks = heads.map(h => Math.max(1, tick(+h.height || 0.2)));
 

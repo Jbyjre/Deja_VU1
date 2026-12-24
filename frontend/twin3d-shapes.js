@@ -1,10 +1,10 @@
-/* twin3d-shapes.js: the 3D twin's shapes, materials, shaders and maths, and how fast filament moves through the printer.
- * Loads before the other twin files, which take its functions from Twin3DShapes. */
+// The 3D twin's shapes, materials, shaders and maths, and how fast filament
+// moves through the printer. Loads before the other twin files.
 'use strict';
 const Twin3DShapes = (() => {
-  /* ---- the machine, in millimetres ---------------------------------- */
-  // The body: x0..x1 by y0..y1 below the shelf, out to yb above it (shelf
-  // from zs up, with a curved underside of radius rs). About 456 x 499 x 458.
+  // The machine, in millimetres. The body is x0..x1 by y0..y1 below the shelf
+  // and out to yb above it (shelf from zs up, with a curved underside of
+  // radius rs), about 456 x 499 x 458.
   const BODY = {
     x0: -93,
     x1: 363,
@@ -24,13 +24,14 @@ const Twin3DShapes = (() => {
   const RAIL_Z = 420;
   const GANTRY_DY = -34;
 
-  // Docks sit level with the carriage, as a tool changer's must, so parked
-  // heads stay inside the chamber below the rim (as in Snapmaker's picture,
-  // where only their tube loops rise above the body).
+  // Docks sit level with the carriage, so parked heads stay inside the chamber
+  // below the rim and only their tube loops rise above it, as in Snapmaker's
+  // picture.
   const DOCK = { y: 304, tip: TIP, xs: [30, 100, 170, 240] };
   const HEAD = { w: 54, d: 52, h: 96 };
 
-  // Spool centres [y, z] on the side; how far a spool's centre sits out from the wall; the pocket's depth and radius.
+  // Spool centres [y, z] on the side; how far a spool's centre sits out from
+  // the wall; the pocket's depth and radius.
   const HUB = { upper: [196, 316], lower: [69, 133], out: 14.5, pocket: 24, R: 110 };
   const VIEWS = { iso: [-32, 20], front: [0, 3], top: [0, 89], print: [-22, 40] };
 
@@ -54,7 +55,8 @@ const Twin3DShapes = (() => {
     kraft: { c: lin(0.74, 0.58, 0.42), r: 0.86, m: 0 }, // Snapmaker's cardboard spools
     rim: { c: lin(0.05, 0.05, 0.055), r: 0.45, m: 0 },
     frame: { c: lin(0.07, 0.07, 0.075), r: 0.35, m: 0 },
-    glass: { c: lin(0.2, 0.21, 0.22), r: 0.04, m: 0, a: 0.12, kind: 'glass' }, // clear enough to see the chamber, as in the picture
+    // clear enough to see the chamber, as in the picture
+    glass: { c: lin(0.2, 0.21, 0.22), r: 0.04, m: 0, a: 0.12, kind: 'glass' },
     bezel: { c: lin(0.04, 0.04, 0.045), r: 0.18, m: 0 },
     screen: { c: [1, 1, 1], r: 0.12, m: 0, kind: 'tex', glow: 1 },
     decal: { c: [1, 1, 1], r: 0.4, m: 0, kind: 'tex', a: 0.999 },
@@ -65,21 +67,25 @@ const Twin3DShapes = (() => {
     alu: { c: lin(0.72, 0.74, 0.77), r: 0.32, m: 1 },
     rail: { c: lin(0.2, 0.21, 0.23), r: 0.38, m: 0.7 },
     carbon: { c: lin(0.07, 0.07, 0.08), r: 0.25, m: 0.2, kind: 'carbon' },
-    // Bronze-brown, sampled from Snapmaker's own photo of the U1 textured PEI plate (sRGB 109, 90, 76).
+    // Bronze-brown, sampled from Snapmaker's own photo of the U1 textured PEI
+    // plate (sRGB 109, 90, 76).
     pei: { c: lin(0.2, 0.115, 0.06), r: 0.78, m: 0, kind: 'pei' },
     hub: { c: lin(0.93, 0.935, 0.94), r: 0.34, m: 0 },
-    tube: { c: lin(0.88, 0.78, 0.66), r: 0.22, m: 0, a: 0.72, kind: 'clear' }, // beige in the photos
+    // beige in the photos
+    tube: { c: lin(0.88, 0.78, 0.66), r: 0.22, m: 0, a: 0.72, kind: 'clear' },
     cable: { c: lin(0.04, 0.04, 0.045), r: 0.45, m: 0 },
     rearGlass: { c: lin(0.2, 0.21, 0.22), r: 0.04, m: 0, a: 0.06, kind: 'glass' },
     rubber: { c: lin(0.03, 0.03, 0.03), r: 0.9, m: 0 },
-    extrusion: { c: lin(0.62, 0.64, 0.67), r: 0.42, m: 1, kind: 'brushed' }, // anodised aluminium frame
+    // anodised aluminium frame
+    extrusion: { c: lin(0.62, 0.64, 0.67), r: 0.42, m: 1, kind: 'brushed' },
     motor: { c: lin(0.06, 0.06, 0.065), r: 0.55, m: 0.2 },
     belt: { c: lin(0.05, 0.05, 0.055), r: 0.7, m: 0 },
     screw: { c: lin(0.8, 0.8, 0.82), r: 0.25, m: 1, kind: 'thread' },
-    ghost: { c: lin(0.9, 0.91, 0.93), r: 0.3, m: 0, a: 0.16, kind: 'ghost' } // the case, seen through
+    // the case, seen through
+    ghost: { c: lin(0.9, 0.91, 0.93), r: 0.3, m: 0, a: 0.16, kind: 'ghost' }
   };
 
-  /* ---- geometry: interleaved position, normal, uv ------------------- */
+  // geometry: interleaved position, normal, uv
   function geo() {
     return { v: [] };
   }
@@ -131,9 +137,9 @@ const Twin3DShapes = (() => {
     });
   }
 
-  /* Extrude a 2D outline from z0 to z1 with rounded (filleted) top and
-   * bottom edges of radius `bevel`. Smooth normals all round. `inward`
-   * turns it inside out (the inner walls of the body). */
+  // Extrude a 2D outline from z0 to z1 with rounded top and bottom edges of
+  // radius `bevel` and smooth normals. `inward` turns it inside out (the inner
+  // walls of the body).
   function slab(
     g,
     pts,
@@ -315,7 +321,8 @@ const Twin3DShapes = (() => {
 
     path.push(pts[pts.length - 1]);
 
-    // With `along`, UV.x is the distance from the start in mm: the filament overlay scrolls its dashes by it.
+    // With `along`, UV.x is the distance from the start in mm: the filament
+    // overlay scrolls its dashes by it.
     const acc = [0];
 
     for (let i = 1; i < path.length; i++)
@@ -436,7 +443,7 @@ const Twin3DShapes = (() => {
     return g;
   }
 
-  /* ---- textures drawn on canvases ------------------------------------ */
+  // textures drawn on canvases
   function canvasOf(w, h, draw) {
     const c = document.createElement('canvas');
     c.width = w;
@@ -473,18 +480,24 @@ const Twin3DShapes = (() => {
       });
     });
 
-  /* The build plate's markings, as on Snapmaker's photo of the U1 textured PEI plate: a white
-   * line on each of the four tabs along the back, the wordmark faintly in the middle, and the
-   * plate's name with its materials and a hot-surface sign at the front. Back edge at the top. */
-  /* The plate's centre in bed millimetres, as twin3d-scene.js places it (`bc`): the canvas is 2 px a millimetre, the back edge at the top. */
+  // The build plate's markings, as on Snapmaker's photo of the U1 textured PEI
+  // plate: a white line on each of the four tabs along the back, the wordmark
+  // faintly in the middle, and the plate's name with its materials and a
+  // hot-surface sign at the front. Back edge at the top.
+  // The plate's centre in bed millimetres, as twin3d-scene.js places it
+  // (`bc`). The canvas is 2 px a millimetre, the back edge at the top.
   const PLATE_AT = [135, 135.5];
 
-  /* A measured bed mesh painted under the markings: one pixel a point, stretched over the area the printer probed so the colours blend between
-   * points, each point's centre where the printer measured it. `colour(height, lowest, highest)` is the card's own ramp, so the twin and the map agree.
-   * Without the area it covers there is nothing honest to draw. */
-  /* The twin's light is strong: a flat colour laid on the plate comes out pale, however dark it is (measured on 10 December 2026 with the case off, from above: a plate colour of 40 of 255 shows as 174, one of
-   * 0 shows as about 150). LIT lists [what is put on the plate, what shows] for a grey. A map colour is squeezed into the range that can show, then turned back into what must be put on the plate to show it,
-   * so the twin's tints keep the map's hues and their order but are paler than the map. */
+  // A measured bed mesh painted under the markings: one pixel a point,
+  // stretched over the area the printer probed so the colours blend between
+  // points. `colour(height, lowest, highest)` is the card's own ramp, so the
+  // twin and the map agree. Nothing is drawn without that area.
+  // The twin's light is strong, and a flat colour on the plate comes out pale
+  // (measured on 10 December 2026 with the case off, from above: 40 of 255
+  // shows as 174, 0 as about 150). LIT lists [what is put on the plate, what
+  // shows] for a grey. A map colour is squeezed into the range that can show
+  // and turned back into what must go on the plate, which keeps the map's hues
+  // and order in paler tints.
   const LIT = [
     [0, 150],
     [21, 160],
@@ -607,8 +620,8 @@ const Twin3DShapes = (() => {
       x.stroke();
     });
 
-  /* The floor of the side pocket: vent holes in a fine grid where the two
-   * spools leave it bare, as in the photos. Mapped over the side's y and z. */
+  // The floor of the side pocket: vent holes in a fine grid where the two
+  // spools leave it bare. Mapped over the side's y and z.
   const sideArt = () =>
     canvasOf(1024, Math.round((1024 * (BODY.z1 - BODY.z0)) / (BODY.y1 - BODY.y0)), (x, w, h) => {
       x.clearRect(0, 0, w, h);
@@ -676,8 +689,8 @@ const Twin3DShapes = (() => {
       x.stroke();
     });
 
-  /* A docked head's front: yellow edges, a status window with three lights,
-   * a round button and the yellow hot-surface label low down. */
+  // A docked head's front: yellow edges, a status window with three lights, a
+  // round button and the yellow hot-surface label.
   const headArt = () =>
     canvasOf(128, 256, (x, w, h) => {
       x.fillStyle = '#121214';
@@ -882,7 +895,7 @@ const Twin3DShapes = (() => {
     }
   }
 
-  /* ---- matrices ----------------------------------------------------- */
+  // matrices
   function perspective(fovy, aspect, near, far) {
     const f = 1 / Math.tan(fovy / 2),
       nf = 1 / (near - far);
@@ -980,7 +993,7 @@ const Twin3DShapes = (() => {
     return o;
   }
 
-  /* ---- shaders ------------------------------------------------------ */
+  // shaders
   const VS = `#version 300 es
   in vec3 aPos; in vec3 aNor; in vec2 aUV;
   uniform mat4 uVP; uniform mat4 uLVP; uniform vec3 uT; uniform vec3 uS; uniform float uRot;
@@ -1161,8 +1174,8 @@ const Twin3DShapes = (() => {
   const POST_VS = `#version 300 es
   out vec2 vUV; void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUV = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
 
-  /* The drawing's ink: an edge wherever depth jumps, the surface turns
-     sharply, or one part meets another. Picked parts ink blue, faults red. */
+  // The drawing's ink: an edge wherever depth jumps, the surface turns
+  // sharply, or one part meets another. Picked parts ink blue, faults red.
   const INK_FS = `#version 300 es
   precision highp float;
   in vec2 vUV; uniform sampler2D uG; uniform sampler2D uD; uniform vec2 uPx; uniform float uSelId; uniform float uFaultMask[8]; uniform float uDepthK; uniform vec3 uToolCol[4];
@@ -1194,21 +1207,19 @@ const Twin3DShapes = (() => {
     o = vec4(mix(fill, ink, edge), 1.0);
   }`;
 
-  /* ---- the viewer --------------------------------------------------- */
-  /* ---- following the print's own G-code ------------------------------
-   * The timeline (backend/print_preview.py) says, for points through the
-   * file, which byte they end at, when they happen (seconds of nominal
-   * print time) and where the nozzle is. Each reading from the printer
-   * gives the byte it has read up to (Klipper's file_position) and, on a
-   * real printer, where the nozzle is right now (motion_report
-   * live_position). The nozzle is looked for along the path just before
-   * the byte read, which pins down the exact moment in the file; between
-   * readings the playhead runs along the G-code at the speed the printer
-   * has been keeping, and each reading pulls it back into step over a
-   * third of a second (a jump only when it is more than a few seconds
-   * out). Moves the file doesn't hold (a tool change, homing, a pause
-   * park) don't match the path: then the nozzle simply follows the
-   * printer's live position until it rejoins the path. */
+  // Following the print's own G-code. The timeline (backend/print_preview.py)
+  // has, for points through the file, the byte they end at, their time in
+  // seconds of nominal print time, and the nozzle's position. Each reading
+  // gives the byte the printer has read up to (Klipper's file_position) and,
+  // on a real printer, where the nozzle is (motion_report live_position).
+  //
+  // The nozzle is looked for along the path just before that byte, which gives
+  // the moment in the file. Between readings the playhead runs at the speed
+  // the printer has been keeping, and each reading pulls it into step over a
+  // third of a second, or with a jump when it is more than a few seconds out.
+  // Moves that aren't in the file (a tool change, homing, a pause park) don't
+  // match the path, and the nozzle follows the printer's live position until
+  // it is back on it.
   const newFollow = () => ({
     track: null,
     layers: null,
@@ -1279,8 +1290,8 @@ const Twin3DShapes = (() => {
       P.Z[i] = pts[o + 3];
     }
 
-    // Stretches of extrusion, sent as [gap, length, gap, length, ...] in milliseconds: when the file has
-    // the nozzle laying plastic (the glow at its tip), as opposed to travelling.
+    // Stretches of extrusion, as [gap, length, gap, length, ...] in
+    // milliseconds: when the nozzle lays plastic, for the glow at its tip.
     let ex = null;
 
     if (Array.isArray(tl.extrusion) && tl.extrusion.length >= 2) {
@@ -1301,7 +1312,8 @@ const Twin3DShapes = (() => {
     return { B, T, P, ex, bytes: tl.bytes, seconds: tl.seconds || T[n - 1] };
   }
 
-  // Is the file extruding at time t (seconds)? null when the file's extrusion isn't known.
+  // Is the file extruding at time t (seconds)? null when the file's extrusion
+  // isn't known.
   function extrudingAt(tr, t) {
     if (!tr || !tr.ex) return null;
     const i = below(tr.ex.S, t);
@@ -1344,7 +1356,8 @@ const Twin3DShapes = (() => {
     ];
   }
 
-  // Where along the path, between two times, the nozzle at p is: {t, d (mm)}. Height counts four times over.
+  // Where along the path, between two times, the nozzle at p is: {t, d (mm)}.
+  // Height counts four times over.
   function nearest(tr, p, t0, t1) {
     const P = tr.P;
     let i = Math.max(0, below(P.T, t0)),
@@ -1380,9 +1393,10 @@ const Twin3DShapes = (() => {
     return tr.seconds;
   }
 
-  // A practice printer's layer count and file position are both made up from one progress figure, and later layers take
-  // fewer bytes than early ones, so following the bytes showed one layer in the picture and another on the card. Follow
-  // the layer it reports instead. Null when this can't be done (a real printer, or a file whose layers aren't known).
+  // A practice printer's layer count and file position both come from one
+  // progress figure, and later layers take fewer bytes, so following the bytes
+  // showed one layer in the picture and another on the card. Follow the layer
+  // it reports. Null for a real printer, or a file whose layers aren't known.
   function practiceTime(follow, st) {
     const L = follow.layers,
       cur = st.layer && +st.layer.current,
@@ -1434,7 +1448,8 @@ const Twin3DShapes = (() => {
         follow.err = hit ? hit.d : null;
       }
     } else {
-      // The layer's time is also the furthest the playhead may go (tRead), or it would be held at the byte position.
+      // The layer's time is also the furthest the playhead may go (tRead), or
+      // it would be held at the byte position.
       const byLayer = typeof sync.file_position === 'number' ? null : practiceTime(follow, st);
       if (byLayer != null) tRead = byLayer;
       m = Math.max(0, tRead - (st.real ? LEAD_S : 0));
@@ -1456,12 +1471,13 @@ const Twin3DShapes = (() => {
       follow.pending = m - follow.play;
     }
 
-    // The pace the printer keeps against the file's own (acceleration, speed factor, limits).
+    // The pace the printer keeps against the file's own (acceleration, speed
+    // factor, limits).
     if (follow.prevM != null && !follow.paused) {
       const dw = (now - follow.prevW) / 1000;
       if (dw > 0.15 && dw < 5) {
-        // A real printer keeps within a few times the file's own pace; a simulated one (the online demo runs
-        // prints at 12x so a visitor sees them move) may go much faster.
+        // A real printer keeps within a few times the file's pace. The online
+        // demo runs prints at 12x.
         const r = Math.max(0, Math.min(st.real ? 3 : 20, (m - follow.prevM) / dw));
         follow.rate += 0.3 * (r - follow.rate);
       }
@@ -1491,11 +1507,12 @@ const Twin3DShapes = (() => {
     follow.pos = posAt(tr, follow.play);
   }
 
-  /* ---- what the filament, spools, belts and lights do, from the printer's own readings ----
-   * Pure functions (tests/test_twin_fx.py runs them in Node). The printer reports the extruder's speed, each
-   * head's filament sensor, the chamber LED and where the head is; it reports no feeder speed, so a load or
-   * an unload is drawn as a smooth push or pull of a typical size, begun by the sensor changing (or by the
-   * Feed button) and never longer than a few seconds. */
+  // What the filament, spools, belts and lights do, from the printer's
+  // readings. Pure, run in Node by tests/test_twin_fx.py. The printer reports
+  // the extruder's speed, each head's filament sensor, the chamber LED and
+  // where the head is, but no feeder speed. So a load or unload is drawn as a
+  // push or pull of a typical size, begun by the sensor changing and a few
+  // seconds long at most.
   const FEED_MM_S = 25,
     FEED_LOAD_S = 7,
     FEED_UNLOAD_S = 6,
@@ -1511,7 +1528,8 @@ const Twin3DShapes = (() => {
 
   const feedLength = mode => (mode === 'load' ? FEED_LOAD_S : FEED_UNLOAD_S);
 
-  // Filament speed (mm/s, positive toward the nozzle) t seconds into a feed: eases in, runs, eases out.
+  // Filament speed (mm/s, positive toward the nozzle) t seconds into a feed:
+  // eases in, runs, eases out.
   function feedSpeed(mode, t) {
     const len = feedLength(mode);
     if (!(t >= 0) || t > len) return 0;
@@ -1520,8 +1538,8 @@ const Twin3DShapes = (() => {
     );
   }
 
-  // The working head's filament speed: the printer's own reading when it gives one; else a typical 2 mm/s
-  // while a print is laying plastic (the simulated printers give no reading).
+  // The working head's filament speed: the printer's reading, else a typical 2
+  // mm/s while a print lays plastic (practice printers give no reading).
   function activeSpeed(st, extruding) {
     if (typeof st.extruder_velocity === 'number') return st.extruder_velocity;
     return extruding ? NOMINAL_PRINT_MM_S : 0;
@@ -1530,10 +1548,12 @@ const Twin3DShapes = (() => {
   const flowAlpha = v => (Math.abs(v) > 0.05 ? Math.min(0.92, 0.35 + Math.abs(v) / 8) : 0);
   const spoolTurn = (v, dt) => (v * dt) / SPOOL_R_MM;
 
-  // How far each CoreXY belt has run: the two motors' displacements, A = x + y and B = x - y (mm).
+  // How far each CoreXY belt has run: the two motors' displacements, A = x + y
+  // and B = x - y (mm).
   const beltRun = (x, y) => ({ a: x + y, b: x - y });
 
-  // The chamber light from the LED the printer reports (RGBW, 0 to 1): a tint scaled by its strength, or null.
+  // The chamber light from the LED the printer reports (RGBW, 0 to 1): a tint
+  // scaled by its strength, or null.
   function lampOf(st) {
     const leds = (st && st.tuning && st.tuning.leds) || [];
     const led = leds.find(l => /cavity|chamber/i.test(l.id || '')) || leds[0];

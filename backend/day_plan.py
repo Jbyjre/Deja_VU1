@@ -85,7 +85,8 @@ def around(dt, hours):
 # the plan
 
 def _file_facts(name):
-    """(total seconds or None, stops [{"at_s" or None, "why", "after_layer"}], reason or None) from the file itself."""
+    """(total seconds or None, stops [{"at_s" or None, "why", "after_layer"}],
+    reason or None) from the file itself."""
     import file_library
     import print_preview
     hours = None

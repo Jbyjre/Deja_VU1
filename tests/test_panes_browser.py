@@ -57,7 +57,8 @@ class TestDockedPanesAsSource(unittest.TestCase):
         self.assertIn("if (!size) return max;", self.panes)
 
     def test_the_class_name_does_not_clash_with_a_heads_docked_state(self):
-        # .docked is a toolhead's state on the printer cards (.fc-dock.docked); the panes use .side-docked
+        # .docked is a toolhead's state on the printer cards (.fc-dock.docked);
+        # the panes use .side-docked
         self.assertNotRegex(self.css, r"\.docked\b(?<!side-docked)")
         self.assertIn("classList.add('side-docked')", self.panes)
 

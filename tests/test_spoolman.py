@@ -57,7 +57,8 @@ class FakeSpoolman:
                 if self.path.split("?")[0] != "/api/v1/spool":
                     body, status = b'{"message": "Not Found"}', 404
                 else:
-                    # Spoolman leaves archived spools out unless asked (allow_archived=False).
+                    # Spoolman leaves archived spools out unless asked
+                    # (allow_archived=False).
                     body, status = (
                         json.dumps([s for s in fake.spools if not s["archived"]]).encode(),
                         200,
@@ -136,7 +137,8 @@ class TestSpoolmanImport(unittest.TestCase):
         self.assertEqual(again["repaired_unknown"], 0)
 
     def test_an_older_import_that_saved_unknown_as_zero_is_repaired(self):
-        # Before this fix, spool 5 was stored as 0 g. Write that record as it was saved then.
+        # Before this fix, spool 5 was stored as 0 g. Write that record as it
+        # was saved then.
         spoolman_bridge.import_spools(self.fake.url)
         rows = filament_inventory.get_inventory()
         for row in rows:

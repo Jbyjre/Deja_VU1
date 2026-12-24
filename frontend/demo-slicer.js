@@ -1,6 +1,8 @@
-/* The online demo's Slicer. The installed app slices with Snapmaker Orca on the computer; a web page cannot start a program, so here a small slicer
- * (demo-slicer-worker.js) cuts whatever is on the plate, in the visitor's browser. Nothing is sent anywhere. The result goes into the demo's Files,
- * the Preview, Confirm Print and the practice printers like any sliced plate. Only the public demo loads this (app-demo.js loadDemoParts). */
+// The online demo's Slicer. A web page can't start Snapmaker Orca, so a small
+// slicer (demo-slicer-worker.js) cuts whatever is on the plate in the
+// visitor's browser. The result goes into the demo's Files, the Preview,
+// Confirm Print and the practice printers. app-demo.js (loadDemoParts) loads
+// this on the public demo.
 window.DemoSlicer = (() => {
   'use strict';
   const VERSION = 'demo',
@@ -54,7 +56,7 @@ window.DemoSlicer = (() => {
   const clone = o => JSON.parse(JSON.stringify(o));
   const recorded = (path, params) => tourAnswer(tourKey(path, new URLSearchParams(params)));
 
-  /* ---- what the Slicer reads ------------------------------------------------------------------------- */
+  // what the Slicer reads
   function working(pid) {
     const rec = recorded('/api/slicer/working', { printer: pid }),
       base = rec ? clone(rec.body) : {};
@@ -148,8 +150,9 @@ window.DemoSlicer = (() => {
     return null;
   }
 
-  /* ---- slicing --------------------------------------------------------------------------------------- */
-  /* The plate as it stands (slicer-preview.js savePlate asks for this instead of saving a project on a server). */
+  // slicing
+  // The plate as it stands (slicer-preview.js savePlate asks for this instead
+  // of saving a project on a server).
   function take(rows, options) {
     plate = {
       objects: rows.map(o => ({
@@ -356,7 +359,8 @@ window.DemoSlicer = (() => {
       }
     });
 
-    // The recording's index learns the file, so the twin, the camera and a started print find it like any recorded one.
+    // The recording's index learns the file, so the twin, the camera and a
+    // started print find it like any recorded one.
     const add = (path, key, body) => {
       const n = tour.rec.bodies.push({ status: 200, body }) - 1;
       for (const printer of tour.rec.printers)
@@ -385,7 +389,8 @@ window.DemoSlicer = (() => {
     };
   }
 
-  /* The little picture a sliced file gets: its walls seen from above and to the side, in the colours of the heads that print them. */
+  // A sliced file's thumbnail: its walls from above and to the side, in the
+  // colours of the heads that print them.
   function picture(p, heads) {
     const box = document.createElement('canvas'),
       size = 192,
@@ -499,9 +504,11 @@ window.DemoSlicer = (() => {
     };
   }
 
-  /* ---- Confirm Print --------------------------------------------------------------------------------- */
-  /* The recorded answer, made to agree with what the visitor has done since: a printer they stopped is free, one they started is busy, and a plate they
-   * sliced is checked against the spools that printer has now. Null when the demo knows nothing about the file. */
+  // Confirm Print
+  // The recorded answer, brought in line with what the visitor has done since:
+  // a printer they stopped is free, one they started is busy, and a plate they
+  // sliced is checked against that printer's spools. Null when the demo
+  // doesn't know the file.
   function confirm(pid, file) {
     const mine = made.get(file),
       rec = recorded('/api/print/confirm', {
@@ -669,7 +676,8 @@ window.DemoSlicer = (() => {
     };
   }
 
-  /* A practice printer that can take a print now: the one on screen when it is idle, else another, and the visitor is told which. */
+  // An idle practice printer for the print: the one on screen, or another,
+  // which the visitor is told.
   function freePrinter() {
     const free = pid =>
         ['ready', 'standby', 'complete', 'cancelled'].includes((tourState(pid) || {}).state) &&
@@ -688,7 +696,8 @@ window.DemoSlicer = (() => {
     );
   }
 
-  /* The first visit to the Slicer starts with a boat on the plate, so there is something to turn, scale and slice. */
+  // The first visit to the Slicer starts with a boat on the plate, so there is
+  // something to turn, scale and slice.
   let started = false;
 
   function firstModel(tab) {
@@ -701,7 +710,9 @@ window.DemoSlicer = (() => {
         return;
       }
       clearInterval(wait);
-      if (SL.settings && SL.settings.refresh) SL.settings.refresh(); // a link straight to the Slicer asked for its engine before this file was here
+      // a link straight to the Slicer asked for its engine before this file
+      // was here
+      if (SL.settings && SL.settings.refresh) SL.settings.refresh();
       if (!SL.state.model.objects.length) SL.openFromLibrary('3dbenchy.stl');
     }, 200);
   }
@@ -710,7 +721,7 @@ window.DemoSlicer = (() => {
   const showing = document.querySelector('.tab-panel:not([hidden])');
   if (showing) firstModel(showing.id.replace('tab-', ''));
 
-  /* ---- what the Slicer sends ------------------------------------------------------------------------- */
+  // what the Slicer sends
   function post(path, body) {
     if (path === '/api/slicer/working') {
       setup = body || {};

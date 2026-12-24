@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-/* Bakes how much open sky each corner of the product page's phone stand sees (ambient occlusion, 0 to 255) into frontend/welcome-stand-shade.js.
- *   node tools/marketing-images/stand-shade.js frontend */
+// Bakes how much open sky each corner of the product page's phone stand sees
+// (ambient occlusion, 0 to 255) into frontend/welcome-stand-shade.js.
+//
+//     node tools/marketing-images/stand-shade.js frontend
 const fs = require('fs'),
   path = process.argv[2];
 global.window = {};

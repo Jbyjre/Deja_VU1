@@ -1,11 +1,8 @@
-/* Deja Vu1 dashboard, part 2 of 7: the online demo's simulation.
- * Loaded right after app.js (index.html keeps the order). The parts share one global scope: names from
- * earlier parts are used here as is, and code that runs at load only calls what is already defined above.
- */
-/* ---- the online demo's simulation ------------------------------------------
- * A thin layer of changes over the recorded state, one per printer: a print
- * started here, a pause, a cancel, a skipped object, new heater targets.
- * Everything it shows says "online demo"; nothing leaves the browser. */
+// The online demo's simulation. Loaded after app.js and shares its global
+// names.
+// A layer of changes over the recorded state, one per printer: a print started
+// here, a pause, a cancel, a skipped object, new heater targets. Nothing
+// leaves the browser.
 function tourAnswer(key) {
   const hit = tour.rec.get[key];
   return hit === undefined ? null : tour.rec.bodies[hit];
@@ -29,11 +26,13 @@ function tourConsole(pid) {
 function tourState(pid) {
   const st = tourPlain(pid);
 
-  // The practice printers hold plain PLA, as a U1 shows it before anyone names the material.
+  // The practice printers hold plain PLA, as a U1 shows it before anyone names
+  // the material.
   Object.values((st && st.toolheads) || {}).forEach(h => {
     if (h.filament_loaded !== false && !h.filament_material) h.filament_material = 'PLA';
   });
-  return window.DemoDeck && st ? DemoDeck.state(pid, st) : st; // what the visitor set on the "You run it" bar (demo-controls.js)
+  // what the visitor set on the "You run it" bar (demo-controls.js)
+  return window.DemoDeck && st ? DemoDeck.state(pid, st) : st;
 }
 
 function tourPlain(pid) {
@@ -110,7 +109,8 @@ function tourPlain(pid) {
       if (!sim.targets || !(name in sim.targets)) h.target_temperature = 0;
     });
   } else if (sim.mode === 'error') {
-    // Halt: like the real server's M112, the printer is shut down with its heaters off until its firmware restarts.
+    // Halt: like the real server's M112, the printer is shut down with its
+    // heaters off until its firmware restarts.
     Object.assign(st, {
       state: 'error',
       state_message:
@@ -141,8 +141,9 @@ function tourPlain(pid) {
   return st;
 }
 
-/* A recorded frame can catch a head still warming after a tool change. In the demo the head shown printing is at its temperature and the others wait at standby,
-   unless the person set a temperature. */
+// A recorded frame can catch a head still warming after a tool change. In the
+// demo the printing head is at its temperature and the others wait at standby,
+// unless the visitor set one.
 function steadyHeads(st, chosen) {
   Object.entries(st.toolheads || {}).forEach(([name, h]) => {
     const theirs = Boolean(chosen && name in chosen);
@@ -158,7 +159,9 @@ function steadyHeads(st, chosen) {
   });
 }
 
-const steadied = new WeakMap(); // one copy for each recorded frame, so a screen that compares objects sees no change
+// one copy for each recorded frame, so a screen that compares objects sees no
+// change
+const steadied = new WeakMap();
 
 function tourSteady(base) {
   if (base.state !== 'printing') return base;
@@ -206,8 +209,9 @@ function tourFleetCard(card) {
   return out;
 }
 
-/* The picture a practice printer's camera gives in the online demo: the layers of the file on its plate, drawn as a camera would see them
- * (demo-camera.js). Every place that shows it says "Demo picture, not a photo". A real photo is never faked. */
+// What a practice printer's camera shows in the demo: the layers of the file
+// on its plate, drawn as a camera would see them (demo-camera.js). Every place
+// that shows it says "Demo picture, not a photo".
 async function tourCameraFrame(pid) {
   if (!window.DemoCamera) return tourCameraSketch(pid);
   const st = tourState(pid) || {},
@@ -244,7 +248,8 @@ function tourCameraSketch(pid) {
     `<rect x="${x0}" y="${(262 - partH).toFixed(1)}" width="${partW}" height="${partH.toFixed(1)}" rx="3" fill="${colour}" stroke="#aab4c8" stroke-width="1.5"/>` +
     `<rect x="20" y="${(headY - 18).toFixed(1)}" width="360" height="6" rx="3" fill="#56627a"/>` +
     `<rect x="${(headX - 16).toFixed(1)}" y="${(headY - 26).toFixed(1)}" width="32" height="30" rx="5" fill="#d9dee8"/>` +
-    // A line down from the top edge, as the server draws it: the page's own labels sit along the top corners.
+    // A line down from the top edge, as the server draws it: the page's own
+    // labels sit along the top corners.
     '<text x="14" y="46" font-family="monospace" font-size="13" fill="#ffb37a">SIMULATED FRAME</text>' +
     `<text x="386" y="46" font-family="monospace" font-size="13" fill="#9aa6bb" text-anchor="end">layer ${now}/${total}</text></svg>`
   );
@@ -312,8 +317,8 @@ async function tourControl(action, pid, body) {
     if (!['printing', 'paused'].includes(live.state))
       return tourReply({ error: `Nothing to cancel: the printer is ${live.state}` }, 409);
 
-    // Cancel parks the head just above where it was, as the printer's own cancel does, instead of letting it
-    // carry on along the recorded print.
+    // Cancel parks the head just above where it was, as the printer does, so
+    // it doesn't carry on along the recorded print.
     const at = live.toolhead_position || [135, 135, 0];
 
     Object.assign(sim, {
@@ -436,7 +441,8 @@ async function tourControl(action, pid, body) {
   };
 
   if (HANDS_ON[action]) {
-    // What a visitor sets on the lights, fans and sensors shows in the state (and so in the 3D twin) like a real printer's.
+    // Lights, fans and sensors a visitor sets show in the state, and so in the
+    // 3D twin.
     const tune = sim.tuning || (sim.tuning = { led: {}, fan: {}, runout: {} });
     const name = String((body || {}).name || '');
     if (action === 'led') tune.led[name] = Math.max(0, Math.min(1, Number(body.white) || 0));
@@ -545,7 +551,8 @@ async function tourControl(action, pid, body) {
   }
 
   if (action === 'filament') {
-    // A head's material and colour (the Printer screen's filament editor and the Slicer's Set on the printer), as the server checks them.
+    // A head's material and colour (the Printer screen's filament editor and
+    // the Slicer's Set on the printer), as the server checks them.
     const th = String((body || {}).toolhead || ''),
       head = live.toolheads && live.toolheads[th];
     const hex = String((body || {}).color_hex || '').toLowerCase(),
@@ -584,8 +591,9 @@ async function tourControl(action, pid, body) {
   return null;
 }
 
-/* The fleet bar (Printers): Pause, Resume, Home, Preheat and Cancel on every ticked printer, each one the
- * same simulated command as on its own Printer page, with the same words the real answer uses. */
+// The fleet bar (Printers): Pause, Resume, Home, Preheat and Cancel on every
+// ticked printer, with the same simulated commands and answers as on its
+// Printer page.
 async function tourBroadcast(body) {
   const action = String(body.action || ''),
     ids = Array.isArray(body.printers) ? body.printers.map(String) : [];
@@ -726,7 +734,8 @@ async function tourPost(url, body) {
     }
   }
 
-  if (url.pathname === '/api/handoff') return tourReply({ ok: true }); // "open on your other device": a web page has only this one
+  // "open on your other device": a web page has only this one
+  if (url.pathname === '/api/handoff') return tourReply({ ok: true });
   if (url.pathname.startsWith('/api/automations')) return tourRules(url.pathname, pid, parsed);
   if (url.pathname === '/api/convert') return tourConvert(parsed);
   if (url.pathname === '/api/fleet/broadcast') {
@@ -1000,7 +1009,8 @@ async function tourPost(url, body) {
   return tourReply({ error: TOUR_REFUSED, online_demo: true }, 409);
 }
 
-/* Library folders in the demo: kept in memory like the other simulated changes, with the same refusals the server gives. */
+// Library folders in the demo: kept in memory like the other simulated
+// changes, with the same refusals the server gives.
 function tourFolders(verb, parsed) {
   const sim = tour.sim,
     names = () => [...new Set([...sim.folders, ...Object.values(sim.folderOf)])];
@@ -1066,8 +1076,9 @@ function tourFolders(verb, parsed) {
   return answer();
 }
 
-/* Rules in the demo: kept until the page is reloaded, and run here on the practice printers, so a rule about progress, a layer, a temperature or a
- * pause does what it says while the visitor watches. */
+// Rules in the demo last until the page is reloaded and run here, so a rule
+// about progress, a layer, a temperature or a pause fires while the visitor
+// watches.
 function tourRuleDoes(rule, pid) {
   const a = rule.action,
     name = (tourState(pid) || {}).printer_name || pid;
@@ -1168,7 +1179,8 @@ function tourWatchRules() {
       if (!now || was !== false || (rule.condition === 'while_printing' && st.state !== 'printing'))
         continue;
       tourRuleLog(rule, pid, words, false);
-      window.dispatchEvent(new Event('dv-rules')); // the Automations place reads its lists again (workshop-live.js)
+      // the Automations place reads its lists again (workshop-live.js)
+      window.dispatchEvent(new Event('dv-rules'));
     }
   }
 }
@@ -1219,8 +1231,9 @@ function tourRules(path, pid, parsed) {
   return tourReply({ error: TOUR_REFUSED, online_demo: true }, 409);
 }
 
-/* The first layer check in the online demo: the two recorded answers, one good and one with two spools swapped (tools/online-demo/record.py
- * ran the real check on drawn pictures). Which one shows is remembered until the page is reloaded. */
+// The first layer check: two recorded answers, one good and one with two
+// spools swapped (tools/online-demo/record.py ran the real check on drawn
+// pictures). The choice lasts until the page is reloaded.
 function tourLayerCheck(verb, pid, body) {
   if (verb !== 'run') {
     return tourReply(
@@ -1270,9 +1283,10 @@ function tourFetch(input, init) {
   });
 }
 
-/* The online demo's own frame: an "Online demo" button in the toolbar on every screen (the full-window printer covered the old
- * banner on the Printer screen), and a welcome card: the film, whose printers these are, and one button that hands over the controls. The
- * card opens once, after the opening scene, and again from the button. */
+// An "Online demo" button in the toolbar on every screen (the full-window
+// printer covered the old banner), and a welcome card with the film, whose
+// printers these are, and a button that hands over the controls. The card
+// opens once after the opening scene, and again from the button.
 const DEMO_WELCOMED = 'dejavu1.demo.welcomed';
 const DEMO_TRIES = [
   ['screen', 'Press the custom UI'],
@@ -1281,7 +1295,8 @@ const DEMO_TRIES = [
   ['slice', 'Slice something and print it']
 ];
 
-/* What only the public demo loads: the drawn camera, a slicer and a printer's screen that run in the page, the "You run it" bar, and what to try. */
+// only the public demo loads these: the drawn camera, a slicer and a printer's
+// screen that run in the page, the "You run it" bar, and what to try
 function loadDemoParts() {
   ['demo-controls.css', 'demo-guide.css', 'demo-screen.css'].forEach(href =>
     document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }))
@@ -1300,7 +1315,8 @@ function loadDemoParts() {
 function showTourBar() {
   if ($('tour-bar')) return;
   if (window.DVDemoOnly) {
-    // the Slicer by itself on the product page: no button, no welcome card
+    // the Slicer alone on the product page, without the button and the welcome
+    // card
     ['demo-slicer.js', 'demo-only.js'].forEach(src =>
       document.body.append(Object.assign(document.createElement('script'), { src, async: false }))
     );
@@ -1340,7 +1356,8 @@ function welcomeWhenReady() {
 
   if (seen || /[?&]nowelcome\b/.test(location.search)) return;
 
-  // An automated browser (the checks in tools/) gets no welcome unless it asks with ?welcome, as the opening scene does.
+  // An automated browser (the checks in tools/) gets no welcome unless it asks
+  // with ?welcome, as the opening scene does.
   if (navigator.webdriver && !/[?&]welcome\b/.test(location.search)) return;
   const root = document.documentElement,
     t0 = Date.now();
@@ -1441,7 +1458,8 @@ function openDemoWelcome() {
       });
   });
 
-  wrap.querySelector('[data-dw-run]').focus({ preventScroll: true }); // a phone shows the top of the card, with the film
+  // a phone shows the top of the card, with the film
+  wrap.querySelector('[data-dw-run]').focus({ preventScroll: true });
 }
 
 function serverReady() {
@@ -1449,10 +1467,11 @@ function serverReady() {
   return server.checked;
 }
 
-/* Losing the server for a moment (an update restarting it, the computer waking up, the Wi-Fi blinking) is not an error the person
- * needs to see. A read is asked once more after a short wait; if that fails too it fails as a ServerLost, which every caller that
- * already says "no data" on a failed read handles as before, and which no page shows as an error. The page's watcher
- * (watchServer, app-start.js) is told at once, and it says so only if the outage lasts. */
+// A moment without the server (an update restarting it, the computer waking
+// up, Wi-Fi) isn't an error to show. A read is asked once more after a short
+// wait. If that fails too it throws ServerLost, which callers treat like any
+// failed read. watchServer (app-start.js) hears of it at once and speaks up
+// only if the outage lasts.
 class ServerLost extends Error {
   constructor(url) {
     super('Deja Vu1 did not answer');
@@ -1517,10 +1536,12 @@ async function getJSON(url) {
   return body;
 }
 
-/* A printer that was removed, or added again under a new id, can stay remembered in this browser. Every read then
- * answers "Unknown printer" and every screen stays empty, the printer list included, so nothing would ever correct
- * it. The first such answer forgets the choice, the read is asked again for the default printer and the screens
- * reload once. A read that names another printer on purpose (the farm desk asks each one) is left alone. */
+// A printer that was removed, or added again under a new id, can stay
+// remembered in this browser. Every read then answers "Unknown printer" and
+// every screen stays empty, with no way to correct it. So the first such
+// answer forgets the choice, asks again for the default printer and reloads
+// the screens once. Reads that name another printer (the farm desk asks each
+// one) are left alone.
 let goneReload = 0;
 
 function forgetGonePrinter(body, url) {
@@ -1543,9 +1564,9 @@ function withoutPrinter(url) {
     .replace(/[?&]$/, '');
 }
 
-/* The device lock (backend/pairing.py): an unpaired device is asked for a
- * pairing code instead of being shown empty screens. Pairing sets the
- * device's key as a cookie, then the page reloads with access. */
+// The device lock (backend/pairing.py): an unpaired device is asked for a
+// code. Pairing sets the device's key as a cookie, and the page reloads with
+// access.
 let pairGateShown = false;
 
 function showPairGate() {
@@ -1592,7 +1613,8 @@ function showPairGate() {
   };
 }
 
-/* "Only this computer" (backend/pairing.py): a page that was open when the owner chose it is told so, instead of showing empty screens. */
+// "Only this computer" (backend/pairing.py), chosen while this page was open
+// on another device
 let onlyHereShown = false;
 
 function showOnlyHere() {
@@ -1621,9 +1643,9 @@ async function postJSON(url, payload) {
       body: JSON.stringify(payload || {})
     });
   } catch (_) {
-    // The server stopped, or Wi-Fi dropped. Report it like any refusal so
-    // no button is left saying "Sending…" forever.
-    // A command may have reached the printer before the reply was lost, so say what isn't known.
+    // The server stopped or Wi-Fi dropped. Report it like a refusal, or the
+    // button keeps saying "Sending…". The command may have reached the printer
+    // before the reply was lost, so say that isn't known.
     const control = /\/api\/printer\/(control|command|pause|resume|cancel|home)/.test(String(url));
     return {
       ok: false,

@@ -113,7 +113,8 @@ class BackgroundStart(unittest.TestCase):
         popen.assert_not_called()
 
     def run_failing_start(self, helper_exit):
-        """Nothing ever answers. The helper either quits at once (helper_exit is its exit code) or keeps running."""
+        """Nothing ever answers. The helper either quits at once (helper_exit is
+        its exit code) or keeps running."""
         said = []
 
         def popen(command, **kwargs):

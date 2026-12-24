@@ -41,7 +41,8 @@ def _preflight_clears():
 
 
 def _klipper_reading():
-    # Klipper reads "g1x300e5" as G1 X300 E5; a check that only looked for "G1 X" would miss it.
+    # Klipper reads "g1x300e5" as G1 X300 E5; a check that only looked for "G1
+    # X" would miss it.
     a = gcode_tools.analyze("G90\nM83\nM104 S210\nG1 Z0.3\ng1x300e5\n", want_toolpath=False)
     codes = sorted({e.get("code") for e in a["preflight"]["errors"]})
     return (

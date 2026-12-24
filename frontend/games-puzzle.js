@@ -1,12 +1,10 @@
-/* Deja Vu1 arcade, part 5 of 7: Tetris, Pac-Man and Solitaire.
- * Loaded right after games-shell.js by app.js loadGames(); the parts share one global scope.
- */
+// Tetris, Pac-Man and Solitaire. Loaded after games-shell.js (app.js
+// loadGames) and shares the arcade's global names.
 function newTetris() {
-  /* Falling blocks on the standard 10 x 20 well: a shuffled bag of all
-     seven pieces, a ghost showing where the piece will land, hold, wall
-     kicks when a turn is blocked, half a second to slide a piece once it
-     lands, and gravity that speeds up every ten lines. Tapping the board
-     turns the piece; it never restarts the game. */
+  // Tetris on the standard 10 x 20 well: a shuffled bag of all seven pieces, a
+  // ghost piece, hold, wall kicks, half a second to slide a piece once it
+  // lands, and gravity that speeds up every ten lines. Tapping the board turns
+  // the piece.
   const t = plusTools(),
     key = 'dejavu1.tetris.v2.best',
     COLS = 10,

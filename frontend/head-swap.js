@@ -1,15 +1,17 @@
-/* head-swap.js: which head prints which colour, in Confirm Print.
- *
- * A sliced file names its colours T0, T1 and so on, and the printer sends each one to a head through its head map. When a spool sits on a
- * different head than the file was sliced for, a person can send a colour to another head here, for this one print, without slicing again.
- *   - each colour row gets a "Prints on" list that names what every head holds;
- *   - a refusal that a swap would clear comes with a button for it (the server works that out: backend/print_gate.py);
- *   - the change is sent to the printer at once (it only takes it while idle) and read back, then Confirm Print checks the file again
- *     against the heads that will really print;
- *   - the printer clears the map by itself when a print ends. If the dialog is closed without starting, the map the printer held when the
- *     dialog opened is put back, so a head change never lingers for a print started from somewhere else.
- * The server refuses the same things whatever this page shows (backend/head_map.py).
- */
+// Which head prints which colour, in Confirm Print. A sliced file names its
+// colours T0, T1 and so on, and the printer sends each to a head through its
+// head map. When a spool sits on another head than the file was sliced for, a
+// colour can be sent there for this one print, without slicing again.
+//
+// - Each colour row gets a "Prints on" list with what every head holds. A
+//   refusal that a swap would clear comes with a button for it
+//   (backend/print_gate.py).
+// - The change is sent to the printer at once, which takes it only while idle,
+//   and read back. Then Confirm Print checks the file again.
+// - The printer clears the map when a print ends. If the dialog closes without
+//   starting, the map from before is put back.
+//
+// The server checks all of this too (backend/head_map.py).
 'use strict';
 window.HeadSwap = (() => {
   const ROUTE = '/api/printer/control/head-map';
@@ -32,7 +34,8 @@ window.HeadSwap = (() => {
     return `<option value="${esc(head)}"${chosen ? ' selected' : ''}>${esc(head)} · ${esc(what)}</option>`;
   }
 
-  /* Adds the head lists and the map line to a freshly drawn Confirm Print. Called by renderGate after every draw. */
+  // Adds the head lists and the map line to a freshly drawn Confirm Print.
+  // Called by renderGate after every draw.
   function into(body, gate) {
     const map = gate && gate.head_map;
     if (!body || !map) return;
@@ -125,8 +128,9 @@ window.HeadSwap = (() => {
     }); // a late event must not undo a reopened dialog
   }
 
-  /* The dialog closed. A print that started holds the map for itself (the printer is busy, and clears it when it ends); otherwise give back
-   * what the printer held when the dialog opened, so a change made here for a print that never started does not linger. */
+  // The dialog closed. If the print started, the printer holds the map and
+  // clears it at the end. Otherwise give back the map from when the dialog
+  // opened.
   async function putBack() {
     const was = first,
       touched = changed;

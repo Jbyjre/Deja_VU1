@@ -60,7 +60,8 @@ class ResponseListener:
 
 
 class PrinterCalibrate:
-    """Methods added to MoonrakerPrinter; they use `self.http`, `self.lock` and the objects the connection found."""
+    """Methods added to MoonrakerPrinter; they use `self.http`, `self.lock` and
+    the objects the connection found."""
 
     def _tap_list(self):
         taps = getattr(self, "_taps", None)
@@ -69,7 +70,8 @@ class PrinterCalibrate:
         return taps
 
     def listen_responses(self):
-        """Start collecting every line the printer prints (the replies to a long command). Use as `with printer.listen_responses() as heard:`."""
+        """Start collecting every line the printer prints (the replies to a long
+        command). Use as `with printer.listen_responses() as heard:`."""
         listener = ResponseListener(self)
         with self.lock:
             self._tap_list().append(listener)
@@ -117,7 +119,8 @@ class PrinterCalibrate:
         ]
 
     def _calibration_facts(self):
-        """The few facts about the printer's configuration the helpers use, read once per connection."""
+        """The few facts about the printer's configuration the helpers use, read
+        once per connection."""
         with self.lock:
             facts, has_config = (
                 getattr(self, "_calib_facts", None),
@@ -167,7 +170,8 @@ class PrinterCalibrate:
         return set(names) if names else None
 
     def calibration_reading(self):
-        """The calibration card's reading: the heaters, each head's offset and pressure advance, the printer's own calibration state."""
+        """The calibration card's reading: the heaters, each head's offset and
+        pressure advance, the printer's own calibration state."""
         self._require_link()
         with self.lock:
             extruders, objects, is_u1 = (

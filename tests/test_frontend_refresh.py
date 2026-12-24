@@ -120,7 +120,8 @@ class TestPageWiring(unittest.TestCase):
             "const DEFAULT = { style: 'dots', palette: 'glacier', energy: 'lively', surprises: "
             "true, dot: '' };",
             src)
-        # Reduced motion, and every look but Glass, switch the background to Still and the surprises off.
+        # Reduced motion, and every look but Glass, switch the background to
+        # Still and the surprises off.
         self.assertIn(
             "const effectiveStyle = () => (reducedMotion() || !glassLook() ? 'still' : "
             "prefs.style);",
@@ -160,7 +161,8 @@ class TestPageWiring(unittest.TestCase):
                                  name + ": use body[data-shown~=...], not :has() on the whole page")
 
     def test_every_tab_has_an_introduction(self):
-        # Every screen, including Photo studio, which Files opens instead of a tab button.
+        # Every screen, including Photo studio, which Files opens instead of a
+        # tab button.
         tabs = set(re.findall(r'<section id="tab-([a-z]+)" class="tab-panel"', read("index.html")))
         intros = re.search(r"const TAB_INTROS = \{(.*?)\n\};", read("app.js"), re.S).group(1)
         self.assertEqual(tabs, set(re.findall(r"^\s+([a-z]+):", intros, re.M)))
@@ -279,7 +281,8 @@ class TestFromTheDecemberTesterReport(unittest.TestCase):
                          ["/api/fleet", "/api/a?demo=1", "/api/a?since=3", "/api/a?q=1"])
 
     def test_a_lost_server_is_not_recorded_as_a_script_error(self):
-        # "Deja Vu1 did not answer" came from pressing Install update: the server restarts, and that is not a crash.
+        # "Deja Vu1 did not answer" came from pressing Install update: the
+        # server restarts, and that is not a crash.
         tester = read("tester.js")
         handler = tester[tester.index("addEventListener('unhandledrejection'"):]
         self.assertLess(handler.index("r.quiet === true) return"),

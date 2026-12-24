@@ -185,7 +185,8 @@ class TheSliderIsWiredIn(unittest.TestCase):
         self.assertIn("TwinLayers.update(null)", source)
 
     def test_the_slider_never_swallows_a_key_press(self):
-        # Halt's H H is a shortcut on the page's document: a slider that stopped key presses would silence it while focused.
+        # Halt's H H is a shortcut on the page's document: a slider that
+        # stopped key presses would silence it while focused.
         source = _read("twin-layers.js")
         self.assertNotRegex(source, r"['\"]keydown['\"]")
         self.assertNotRegex(source, r"['\"]keyup['\"]")

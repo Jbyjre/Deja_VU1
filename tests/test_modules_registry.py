@@ -62,7 +62,8 @@ class TestRegistry(unittest.TestCase):
 
 
 class TestKinds(unittest.TestCase):
-    """Settings > Optional extras lists only what needs something outside Deja Vu1; the rest has no list row."""
+    """Settings > Optional extras lists only what needs something outside Deja
+    Vu1; the rest has no list row."""
 
     def setUp(self):
         modules.reset_state()
@@ -84,7 +85,8 @@ class TestKinds(unittest.TestCase):
             ]))
 
     def test_a_few_features_are_ordinary_settings_that_switch_in_their_own_card(self):
-        # Tester mode is one too in a build that makes it optional; this tester build keeps it on, with no switch (see test_tester_study.py).
+        # Tester mode is one too in a build that makes it optional; this tester
+        # build keeps it on, with no switch (see test_tester_study.py).
         expected = ["camera", "handoff", "timelapse"
                     ] + ([] if modules.TESTER_ALWAYS_ON else ["tester"])
         self.assertEqual(self.kinds("setting"), sorted(expected))
@@ -114,12 +116,14 @@ class TestKinds(unittest.TestCase):
         self.assertFalse(modules.is_enabled("backup"))
 
     def test_tester_mode_saved_on_by_a_tester_build_is_off_now_unless_the_person_chose_it(self):
-        # The tester builds saved "tester": true by themselves; the opt-in build kept that saved value.
+        # The tester builds saved "tester": true by themselves; the opt-in
+        # build kept that saved value.
         old = {m["id"]: m["default_enabled"] for m in modules.REGISTRY}
         old.update({"tester": True, "_defaults": 3})
         modules._save_state(old)
         self.assertFalse(modules.is_enabled("tester"))
-        # Switched on in Settings afterwards, it stays on, including when the state is read again.
+        # Switched on in Settings afterwards, it stays on, including when the
+        # state is read again.
         modules.set_enabled("tester", True)
         self.assertTrue(modules.is_enabled("tester"))
         self.assertTrue(modules._load_state()["_tester_chosen"])

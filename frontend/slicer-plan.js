@@ -1,18 +1,21 @@
-/* slicer-plan.js: carries out a plan the assistant proposed for the Slicer, one step at a time, and tells the assistant what is on the plate.
- *
- * The assistant never reaches into the Slicer: the plate lives in this browser. It sends a plan (backend/assistant_create.py, `slicer_plan`: add a
- * model, clear, arrange, orient, change settings, slice, send) that the chat shows as a card with a button. Pressing the button runs the steps here,
- * through the Slicer's own functions, the same ones its buttons call, so every check the Slicer makes still applies. A step that fails stops the
- * plan and says why in words; nothing after it runs. The last step can only open Confirm Print or add the file to the queue: a print starts only
- * with the owner's own tap in Confirm Print.
- *
- *   SlicerPlan.run(steps, { step(i, state, said), stopped() })   resolves { ok, said, failedAt }
- *   SlicerPlan.context()                                          one short paragraph about the plate while the Slicer is on screen
- */
+// Carries out a plan the assistant proposed for the Slicer, and tells the
+// assistant what is on the plate.
+//
+// The plate lives in this browser, so the assistant sends a plan
+// (backend/assistant_create.py, `slicer_plan`: add a model, clear, arrange,
+// orient, change settings, slice, send) that the chat shows as a card with a
+// button. The button runs the steps through the functions the Slicer's own
+// buttons call. A failed step stops the plan and says why. The last step can
+// open Confirm Print or add the file to the queue; starting a print takes your
+// press there.
+//
+//     SlicerPlan.run(steps, { step(i, state, said), stopped() })   resolves { ok, said, failedAt }
+//     SlicerPlan.context()                                          a short paragraph about the plate, while the Slicer is on screen
 'use strict';
 (() => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const MAX_WAIT_MS = 45 * 60 * 1000; // the engine has its own time limit; this only stops a plan waiting for ever
+  // the engine has its own time limit; this only stops a plan waiting for ever
+  const MAX_WAIT_MS = 45 * 60 * 1000;
 
   const hoursWords = h => {
     if (typeof h !== 'number' || !isFinite(h)) return '';
@@ -33,7 +36,8 @@
     return false;
   }
 
-  /* The Slicer is shown and built before the first step, exactly as Slicer.open does it. */
+  // The Slicer is shown and built before the first step, exactly as
+  // Slicer.open does it.
   async function show() {
     if (!window.Slicer) throw new Error('The Slicer is not available on this page.');
     if (typeof showTab === 'function') showTab('slicer');
@@ -126,17 +130,21 @@
 
       await SL.preview.slicePlate();
 
-      // A slice that started leaves 'saving' or 'slicing' (or already 'failed'); anything else means the Slicer turned it down and said why on screen.
+      // A slice that started leaves 'saving' or 'slicing' (or already
+      // 'failed'). Anything else means the Slicer turned it down and said why
+      // on screen.
       if (!['saving', 'slicing', 'failed'].includes(sl.state))
         throw new Error('The Slicer did not start the slice. It says why on the plate.');
       const until = Date.now() + MAX_WAIT_MS;
 
       while (sl.state === 'saving' || sl.state === 'slicing') {
         if (hooks.stopped()) {
-          // The engine's job number arrives with the reply to the start request, a moment after the Slicer says it is slicing.
+          // The engine's job number arrives with the reply to the start
+          // request, a moment after the Slicer says it is slicing.
           await waitFor(() => sl.job || sl.state === 'failed', 5000);
           if (sl.job) {
-            const res = await postJSON(`/api/slicer/jobs/${sl.job.id}/cancel`, {}); // the same address the Slicer's own Cancel uses
+            // the same address the Slicer's own Cancel uses
+            const res = await postJSON(`/api/slicer/jobs/${sl.job.id}/cancel`, {});
             if (!res.ok)
               throw new Error(
                 `The slice could not be stopped: ${res.body.error || 'the server refused'}. It is still running: use Cancel in the Slicer.`
@@ -242,7 +250,8 @@
     return out;
   }
 
-  /* While the Slicer is on screen, what the assistant is told about the plate, so "make them 0.12 layers" or "why can't I slice" is about this plate. */
+  // What the assistant is told about the plate, so "make them 0.12 layers" or
+  // "why can't I slice" is about this one.
   function context() {
     const panel = document.getElementById('tab-slicer');
     if (!panel || panel.hidden || !fresh()) return '';

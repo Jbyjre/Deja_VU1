@@ -72,7 +72,8 @@ def last_update(data_dir=None):
 
 
 def launcher_version():
-    """The version of the launcher window this server runs under ('' without one or from before 0.13.7)."""
+    """The version of the launcher window this server runs under ('' without one
+    or from before 0.13.7)."""
     return (os.environ.get('DEJAVU_LAUNCHER_VERSION', '')
             if os.environ.get('DEJAVU_LAUNCHER') == '1' else '')
 
@@ -335,7 +336,8 @@ def _can_draw(stream):
 
 
 def render(rep, stream=None, windows=None, width=62):
-    """The display for the launcher window or a terminal: a box with the answer, one line per check, then what to do."""
+    """The display for the launcher window or a terminal: a box with the answer,
+    one line per check, then what to do."""
     import paste_blocks
     import sys
     import textwrap

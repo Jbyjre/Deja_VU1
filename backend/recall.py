@@ -67,7 +67,8 @@ def fingerprint(name):
 
 
 def _sliced_from(name):
-    """The model a G-code file in Files was sliced from in Deja Vu1, when its note says so (else None)."""
+    """The model a G-code file in Files was sliced from in Deja Vu1, when its note
+    says so (else None)."""
     note = (file_library.origins().get(name) or {}).get("note") or ""
     found = print_record._SLICED_FROM.match(note)
     return found.group(1) if found else None
@@ -91,7 +92,8 @@ def start_in_background(entry_id, filename):
 # what the record knows about a file
 
 def _matches(name, entries):
-    """The record's prints of this file: same fingerprint, same name, or sliced from this model (or one with its fingerprint)."""
+    """The record's prints of this file: same fingerprint, same name, or sliced
+    from this model (or one with its fingerprint)."""
     kind = file_library.kind_of(name)
     fp = fingerprint(name)
     low = name.lower()
@@ -119,7 +121,8 @@ def _short(e):
 
 
 def _rows(demo, history=None, printer_id=None, printer_name=None):
-    """The record as Printer › Prints shows it: our own entries and the printer's own history, with Files' links."""
+    """The record as Printer › Prints shows it: our own entries and the printer's
+    own history, with Files' links."""
     return print_record.listing(
         demo, printer_history=history, printer_id=printer_id, printer_name=printer_name
     )["prints"]
@@ -156,7 +159,8 @@ def _head(h):
 
 
 def differences(then_heads, now_heads):
-    """What differs between the heads of the print that worked and what is on the printer now, head by head."""
+    """What differs between the heads of the print that worked and what is on the
+    printer now, head by head."""
     now = {h.get("toolhead"): h for h in now_heads or [] if h.get("toolhead")}
     out = []
     for old in then_heads or []:
@@ -264,7 +268,8 @@ def facts(demo=False, history=None, printer_id=None, printer_name=None):
 
 
 def _layers_from(e, demo):
-    """Where a replay's layers come from: this computer's copy of the G-code, a built-in sample (demo), or nowhere."""
+    """Where a replay's layers come from: this computer's copy of the G-code, a
+    built-in sample (demo), or nowhere."""
     name = e.get("file") or ""
     if file_library.kind_of(name) != "gcode":
         return None
@@ -335,7 +340,8 @@ def replay(entry_id, demo=False, history=None, printer_id=None, printer_name=Non
 
 
 def replay_layers(entry_id, demo=False, history=None, printer_id=None, printer_name=None):
-    """The G-code's layers for the twin (print_preview's form), from this computer's copy or a built-in sample."""
+    """The G-code's layers for the twin (print_preview's form), from this
+    computer's copy or a built-in sample."""
     import print_preview
     e = print_record.get(entry_id, demo, history, printer_id, printer_name)
     where = _layers_from(e, demo)

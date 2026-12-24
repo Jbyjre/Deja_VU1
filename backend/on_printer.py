@@ -158,7 +158,8 @@ def set_stays(stay, run=subprocess.run):
 
 
 def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
-    """Show Deja Vu1's screen or Snapmaker's on the printer's touchscreen, until the next restart."""
+    """Show Deja Vu1's screen or Snapmaker's on the printer's touchscreen, until
+    the next restart."""
     if not active():
         raise ValueError(
             "Switching the printer's screen works when Deja Vu1 runs on the printer itself.")
@@ -180,7 +181,8 @@ def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
     except OSError:
         pass
     if _screen_installed(mounts_path):
-        # start.sh stops anything left of an earlier copy, starts one copy of Deja Vu1's screen and stops Snapmaker's.
+        # start.sh stops anything left of an earlier copy, starts one copy of
+        # Deja Vu1's screen and stops Snapmaker's.
         run(["sh", START_SCRIPT], capture_output=True, timeout=60)
         return status(mounts_path)
     # After a fresh start of the printer: the install script checks the
@@ -204,7 +206,8 @@ def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
 # Deja Vu1 or the page. Only this computer may open it (app_post.py).
 
 def install_info():
-    """What the Install button needs: the address of the first real printer added here, and whether ssh is there."""
+    """What the Install button needs: the address of the first real printer added
+    here, and whether ssh is there."""
     address = ""
     try:
         for entry in fleet.registered():
@@ -218,7 +221,8 @@ def install_info():
 
 
 def _python():
-    """The Python that runs Deja Vu1, but the one with a console window on Windows (pythonw.exe has none)."""
+    """The Python that runs Deja Vu1, but the one with a console window on Windows
+    (pythonw.exe has none)."""
     exe = sys.executable or "python3"
     if os.path.basename(exe).lower() == "pythonw.exe":
         console = os.path.join(os.path.dirname(exe), "python.exe")
@@ -240,7 +244,8 @@ MISSING_FILES = (
 
 
 def files_present():
-    """True when this copy holds what the printer needs: the installer, its script and the screen program."""
+    """True when this copy holds what the printer needs: the installer, its script
+    and the screen program."""
     folder = os.path.dirname(INSTALLER)
     return (os.path.isfile(INSTALLER)
             and os.path.isfile(os.path.join(folder, "scripts", "install.sh"))
@@ -248,10 +253,12 @@ def files_present():
 
 
 def load_installer():
-    """onprinter/install-from-computer.py as a module, or ValueError when this copy has no printer-screen files."""
+    """onprinter/install-from-computer.py as a module, or ValueError when this
+    copy has no printer-screen files."""
     import importlib.util
     if not files_present():
-        # A copy updated by a version from before 0.20.89 gets the onprinter folder with its next update.
+        # A copy updated by a version from before 0.20.89 gets the onprinter
+        # folder with its next update.
         raise ValueError(MISSING_FILES)
     spec = importlib.util.spec_from_file_location("dv_install", INSTALLER)
     installer = importlib.util.module_from_spec(spec)
@@ -262,7 +269,8 @@ def load_installer():
 def open_installer(
     address, mode, phone=True, platform=None, popen=subprocess.Popen, which=shutil.which
 ):
-    """Open a window that puts Deja Vu1's screen on the printer at `address` (or takes it off). Returns what happened."""
+    """Open a window that puts Deja Vu1's screen on the printer at `address` (or
+    takes it off). Returns what happened."""
     installer = load_installer()
     address = str(address or "").strip()
     if active():
@@ -285,7 +293,8 @@ def open_installer(
                   close_fds=True)
             return {"opened": True, "command": command}
         if platform == "darwin":
-            # Terminal opens a .command file in a window of its own; the file removes itself as it starts.
+            # Terminal opens a .command file in a window of its own; the file
+            # removes itself as it starts.
             fd, path = tempfile.mkstemp(prefix="dejavu1-install-", suffix=".command")
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 fh.write("#!/bin/sh\nrm -f %s\ncd %s\nexec %s\n" % (

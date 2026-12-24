@@ -21,8 +21,8 @@ import remote
 from fake_moonraker import FakeMoonraker
 from test_moonraker_client import fast, wait_for
 
-# The shape of `tailscale status --json` (ipn/ipnstate/ipnstate.go: Peer map, TailscaleIPs,
-# PrimaryRoutes, Online, HostName).
+# The shape of `tailscale status --json` (ipn/ipnstate/ipnstate.go: Peer map,
+# TailscaleIPs, PrimaryRoutes, Online, HostName).
 STATUS = {
     "BackendState": "Running",
     "Self": {"DNSName": "desk.tail1.ts.net.", "TailscaleIPs": ["100.64.0.1"]},
@@ -154,7 +154,8 @@ class TestFollowingAMovedPrinter(unittest.TestCase):
 
 
 class TestOnlyWhileSomeoneUsesIt(unittest.TestCase):
-    """The wider search sweeps the home network, so it waits while no page is open (24 November 2026)."""
+    """The wider search sweeps the home network, so it waits while no page is open
+    (24 November 2026)."""
 
     def run_watch(self, pages_open):
         import idle_stop

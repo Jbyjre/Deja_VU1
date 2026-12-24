@@ -23,7 +23,8 @@ sys.path.insert(1, root + "/hardware/colour-checker")
 
 import code as fw
 
-# readings are stamped in whole seconds and may not repeat, so they cannot come faster than that
+# readings are stamped in whole seconds and may not repeat, so they cannot come
+# faster than that
 fw.PERIOD_S = 1.1
 steps = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 server = fw.getenv("DV1_SERVER") or ""

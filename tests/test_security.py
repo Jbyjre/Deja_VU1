@@ -48,7 +48,8 @@ PHONE = ("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, li
 
 
 class Served(unittest.TestCase):
-    """The real server on a spare port, and a way to call it as this computer or as another device."""
+    """The real server on a spare port, and a way to call it as this computer or
+    as another device."""
 
     @classmethod
     def setUpClass(cls):
@@ -70,7 +71,8 @@ class Served(unittest.TestCase):
     def call(
         self, path, body=None, host="localhost", cookie=None, headers=None, method=None, raw=None
     ):
-        """(status, parsed JSON or text, reply headers). `host` "localhost" is this computer, anything else another device."""
+        """(status, parsed JSON or text, reply headers). `host` "localhost" is
+        this computer, anything else another device."""
         head = {
             "Host": f"{host}:{self.port}", "User-Agent": PHONE if host != "localhost" else "test"
         }
@@ -159,7 +161,8 @@ class AccessChoices(Served):
         _, cookie = self.pair()
         self.assertEqual(
             self.call("/api/pairing/mode", {"mode": "paired"}, host=OTHER, cookie=cookie)[0], 200)
-        # Letting every device in again, or making it this computer only, is for this computer.
+        # Letting every device in again, or making it this computer only, is
+        # for this computer.
         self.assertEqual(
             self.call("/api/pairing/mode", {"mode": "anyone"}, host=OTHER, cookie=cookie)[0], 403)
         self.assertEqual(
@@ -176,7 +179,8 @@ class AccessChoices(Served):
         self.assertEqual(
             self.call("/api/pairing/mode", {"mode": "this_computer"}, host=OTHER)[0], 403)
         self.assertEqual(pairing.mode(), "anyone")
-        # A different slicer program is a program this computer will run, so only this computer picks it.
+        # A different slicer program is a program this computer will run, so
+        # only this computer picks it.
         import modules
         import slicer_bridge
         modules.set_enabled("auto_print", True)
@@ -188,9 +192,11 @@ class AccessChoices(Served):
         self.assertEqual(status, 403)
         self.assertIn("computer that runs Deja Vu1", body["error"])
         self.assertEqual(slicer_bridge.get_settings()["slicer_path"], before)
-        # This computer is held back by nothing but the path's own checks (a name without "orca" is refused, so nothing is saved).
+        # This computer is held back by nothing but the path's own checks (a
+        # name without "orca" is refused, so nothing is saved).
         self.assertEqual(self.call("/api/slicer/settings", {"slicer_path": "/bin/sh"})[0], 400)
-        # The same path sent again changes nothing, so a form saved from a phone still works.
+        # The same path sent again changes nothing, so a form saved from a
+        # phone still works.
         self.assertEqual(
             self.call("/api/slicer/settings", {"slicer_path": before}, host=OTHER)[0], 200)
 
@@ -276,7 +282,8 @@ class AccessLog(Served):
         self.call("/api/notifications/test", {}, host=OTHER, cookie=cookie)
         rows = self.wait_for(self.command_rows)
         row = rows[0]
-        # The test's own connection comes from loopback; only its Host label says "another device".
+        # The test's own connection comes from loopback; only its Host label
+        # says "another device".
         self.assertEqual(
             (row["route"], row["device"], row["address"], row["agent"]),
             ("/api/notifications/test", "Hallway tablet", "127.0.0.1", "Chrome on Android"))
@@ -388,7 +395,8 @@ class PageHeaders(Served):
         self.assertNotIn("*", d["connect-src"])
 
     def test_a_host_header_cannot_add_to_the_policy(self):
-        # The server refuses such a name before it answers (421), and the policy builder ignores anything that is not a host.
+        # The server refuses such a name before it answers (421), and the
+        # policy builder ignores anything that is not a host.
         self.assertNotIn("evil", security_headers.page_policy("a;b script-src evil.example"))
         self.assertNotIn("evil", security_headers.page_policy("localhost:8000 'unsafe-inline'"))
 
@@ -861,7 +869,8 @@ class ReadingChangesNothing(unittest.TestCase):
         result = json.loads(lines[-1])
         self.assertGreaterEqual(result["routes"], 100)
         self.assertEqual(result["second_round"], {}, "a GET route changed a file on its second ask")
-        # The first round only creates files with their defaults. A new entry here needs a reason in docs/security.md.
+        # The first round only creates files with their defaults. A new entry
+        # here needs a reason in docs/security.md.
         known = {
             "modules.json", "cost_settings.json", "filament_inventory.json", "maintenance_log.json",
             "maintenance_log.u1-garage.json", "maintenance_log.u1-studio.json",

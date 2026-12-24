@@ -107,7 +107,8 @@ class TheClientObeysTheHold(unittest.TestCase):
         update_hold.begin("update")
         with self.assertRaises(update_hold.UpdateHold):
             self.printer.http.request("POST", "/printer/gcode/script", body={"script": "G28"})
-        # A read is not held back: it tries the network and finds nothing listening, which is a different error.
+        # A read is not held back: it tries the network and finds nothing
+        # listening, which is a different error.
         with self.assertRaises(mc.PrinterUnreachable):
             self.printer.http.request("GET", "/printer/info", timeout=1)
 
@@ -191,9 +192,11 @@ class ARuleThatWasTrueDoesNotFireAgainAfterARestart(unittest.TestCase):
         self.assertEqual(len(automations.evaluate("real-1", self.state(0.6), set(), False)), 1)
         automations.wait_idle()
         self.restart()
-        # The same print, still past 50%: before this was kept on disk the rule fired again.
+        # The same print, still past 50%: before this was kept on disk the rule
+        # fired again.
         self.assertEqual(automations.evaluate("real-1", self.state(0.7), set(), False), [])
-        # A condition that became true while Deja Vu1 was down still fires once, afterwards.
+        # A condition that became true while Deja Vu1 was down still fires
+        # once, afterwards.
         self.restart()
         automations.evaluate("real-1", self.state(0.1), set(), False)
         self.restart()
@@ -384,7 +387,8 @@ class AStopOnPurposeEnds(unittest.TestCase):
         self.assertTrue(autostart.stopped_on_purpose(self.dir.name))
         later = time.time() + (autostart.STOP_HOURS + 1) * 3600
         with mock.patch.object(autostart.time, "time", return_value=later):
-            # The running-time clock reads as if the computer had not restarted (Windows Fast Startup).
+            # The running-time clock reads as if the computer had not restarted
+            # (Windows Fast Startup).
             with mock.patch.object(autostart, "_boot_time", return_value=0.0):
                 self.assertFalse(autostart.stopped_on_purpose(self.dir.name))
         with mock.patch.object(autostart, "_boot_time", return_value=time.time() + 5):
@@ -476,7 +480,8 @@ class TheLauncherChecksTheLightRouteFirst(unittest.TestCase):
 
 
 class TheStatusAnswersWhileGitHubIsSlow(unittest.TestCase):
-    """A hung update check held the lock that /api/app/info needs, so the dashboard looked stopped."""
+    """A hung update check held the lock that /api/app/info needs, so the
+    dashboard looked stopped."""
 
     def setUp(self):
         app_updates._last = None

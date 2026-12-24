@@ -669,7 +669,8 @@ class OverHttp(unittest.TestCase):
         self.assertEqual(self.post("try", "dQw4w9WgXcQ")[0], 403)
 
     def a_link_sent_from_the_computer_plays(self):
-        """The whole road: the ask in the printer's database, the screen reading it, and the pictures from this server."""
+        """The whole road: the ask in the printer's database, the screen reading
+        it, and the pictures from this server."""
         from dvscreen import remote, sim
         kept = {}
 

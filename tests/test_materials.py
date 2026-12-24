@@ -26,10 +26,12 @@ import moonraker_client as mc
 import tool_setup
 from fake_moonraker import FakeMoonraker
 
-# The main types in the firmware's filament table (its generic_<TYPE>_generic rows), as read on 14 December 2026.
+# The main types in the firmware's filament table (its generic_<TYPE>_generic
+# rows), as read on 14 December 2026.
 FIRMWARE_TYPES = ("ABS", "ASA", "PA", "PA-CF", "PA-GF", "PA6-CF", "PA6-GF", "PAHT-CF", "PC",
                   "PC-ABS", "PEBA", "PETG", "PETG-CF", "PLA", "PLA-CF", "PVA", "TPU")
-# The filament types in the engine's U1 profiles (tests/fixtures/snapmaker_u1_profiles.json).
+# The filament types in the engine's U1 profiles
+# (tests/fixtures/snapmaker_u1_profiles.json).
 ENGINE_TYPES = ("ABS", "ASA", "BVOH", "PA", "PA-CF", "PC", "PCTG", "PEBA", "PETG", "PETG-CF",
                 "PETG-GF", "PLA", "PLA-CF", "PVA", "TPU")
 

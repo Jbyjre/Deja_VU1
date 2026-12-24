@@ -1,7 +1,7 @@
-// Shared helpers for the marketing pictures (tools/marketing-images/README.md).
-// startApp() runs the real app on a spare port with demo data in a temporary folder; openPage() opens it in Chromium
-// and hides the labels that explain demo data. The three printers carry owner-style names (app_for_pictures.py).
-// The app itself is never changed.
+// Shared helpers for the marketing pictures
+// (tools/marketing-images/README.md). startApp() runs the real app on a spare
+// port with demo data in a temporary folder, through app_for_pictures.py.
+// openPage() opens it in Chromium and hides the labels that explain demo data.
 'use strict';
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('child_process');
@@ -29,7 +29,8 @@ async function startApp(port, { engine = false } = {}) {
   };
 
   if (engine) {
-    // The Slicer shows a model on the plate only when an engine is installed; the stand-in engine slices nothing real.
+    // The Slicer shows a model on the plate only when an engine is installed;
+    // the stand-in engine slices nothing real.
     const dir = path.join(tmp, 'engine');
     execFileSync(
       'python3',
@@ -73,8 +74,9 @@ async function openBrowser() {
   });
 }
 
-// Runs inside the page before its own scripts: hides the labels that explain demo data (the "Simulated" pill, the
-// "practice printer" line, the Demo data chip, the camera's demo caption and the floating messages).
+// Runs inside the page before its own scripts: hides the labels that explain
+// demo data (the "Simulated" pill, the "practice printer" line, the Demo data
+// chip, the camera's demo caption and the floating messages).
 function neutral() {
   document.addEventListener('DOMContentLoaded', () => {
     const style = document.createElement('style');
@@ -86,7 +88,8 @@ function neutral() {
   });
 }
 
-// theme: 'light' or 'dark'. Returns { page, context }. The sandbox draws WebGL in software, so give it time.
+// theme: 'light' or 'dark'. Returns { page, context }. The sandbox draws WebGL
+// in software, so give it time.
 async function openPage(
   browser,
   base,
@@ -121,8 +124,9 @@ const showTab = async (page, name, pause = 1800) => {
   await page.evaluate(() => window.scrollTo(0, 0));
 };
 
-// Hides every small element whose words say demo, simulated or practice, right before a picture is taken. Returns what it
-// hid, so a run can be read to check that nothing useful went with it.
+// Hides every small element whose text says demo, simulated or practice, right
+// before a picture is taken. Returns what it hid, to check that nothing useful
+// went with it.
 const scrub = page =>
   page.evaluate(() => {
     const re = /simulat|demo|practice|pretend/i;
@@ -133,7 +137,7 @@ const scrub = page =>
       const text = (el.textContent || '').trim();
       if (!text || !re.test(text)) continue;
 
-      // Only words a person could see in the picture: drawn, with a size, inside the window.
+      // only text that is drawn, has a size and is inside the window
       if (el.checkVisibility && !el.checkVisibility({ checkVisibilityCSS: true })) continue;
       const r = el.getBoundingClientRect();
 
@@ -147,7 +151,8 @@ const scrub = page =>
       )
         continue;
 
-      // A whole list item or colour tile goes, so no empty box is left behind; anything else just stops being drawn.
+      // A whole list item or colour tile goes, so no empty box is left behind;
+      // anything else just stops being drawn.
       const unit = el.closest('li, .cl-tile');
 
       if (unit) unit.style.display = 'none';
@@ -158,7 +163,8 @@ const scrub = page =>
     return hidden;
   });
 
-// Opens a place by its address (#/care, #/slicer ...) and keeps the pointer out of the corner that opens the sidebar.
+// Opens a place by its address (#/care, #/slicer ...) and keeps the pointer
+// out of the corner that opens the sidebar.
 const go = async (page, hash, pause = 2500) => {
   await page.evaluate(h => {
     location.hash = h;

@@ -40,7 +40,8 @@ def read(path):
 
 
 def clean(whole):
-    """The bench file without the chip's serial number, small enough to publish. Every raw count stays."""
+    """The bench file without the chip's serial number, small enough to publish.
+    Every raw count stays."""
     text = json.dumps(
         {"what": whole.get("what", "Deja Vu1 colour checker bench test"), "saved": whole["saved"]},
         separators=(",", ":"))

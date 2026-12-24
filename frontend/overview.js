@@ -1,12 +1,9 @@
-/* overview.js: Overview as a glance, with everything deeper one press away.
- *
- * Overview answers three questions without a scroll: what is the selected printer doing, does anything need me, and how are my printers.
- * The middle is the selected printer (its state, file, progress, time left and readings, with its camera under them), the side has what
- * needs you (the first three, the rest in a sheet) and every printer, and a row of small buttons opens the rest (temperatures, quick control, totals, upkeep, the phone
- * link) in sheets (deck.js). The 3D printer is on the Printer screen only: it is the middle of that screen, not a decoration here.
- *
- * The cards that already exist are moved, never rebuilt (see deck.js), so everything that draws into them by id keeps working.
- */
+// Overview. In the middle the selected printer: its state, file, progress,
+// time left and readings, with its camera under them. Beside it what needs you
+// (the first three, the rest in a sheet) and every printer. A row of small
+// buttons opens temperatures, quick control, totals, upkeep and the phone link
+// in sheets (deck.js). The existing cards are moved into place, so whatever
+// draws into them by id goes on working.
 (() => {
   const $ = id => document.getElementById(id);
   const ICON = {
@@ -65,7 +62,8 @@
             if (el && into) into.append(el);
           };
 
-    // The cards that carry no id of their own get one, so a sheet can hold them and a tour can point at them.
+    // Cards without an id get one, so a sheet can hold them and a tour can
+    // point at them.
     const stats = panel.querySelector(':scope > .stats');
 
     if (stats) {
@@ -123,7 +121,8 @@
     deck.remember('ov-printers', side);
     deck.remember('ov-camera', main);
 
-    // The camera opens large from a real button in its head, and from a press on its picture (its own buttons keep working).
+    // The camera opens large from a real button in its head, and from a press
+    // on its picture (its own buttons keep working).
     const cam = $('ov-camera');
 
     if (cam) {

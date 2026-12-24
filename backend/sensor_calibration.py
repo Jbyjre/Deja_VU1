@@ -50,7 +50,8 @@ LOW_CONFIDENCE = 0.5          # below companion_sensor.MIN_CONFIDENCE: shown as 
 # a sample this much brighter than the white target means the set-up moved
 ABOVE_WHITE = 1.3
 
-# Centre wavelength in nm of the AS7341's eight visible channels (ams datasheet; clear and NIR are not used).
+# Centre wavelength in nm of the AS7341's eight visible channels (ams
+# datasheet; clear and NIR are not used).
 AS7341_BANDS = (("f1", 415), ("f2", 445), ("f3", 480), ("f4", 515),
                 ("f5", 555), ("f6", 590), ("f7", 630), ("f8", 680))
 RGB_CHANNELS = ("r", "g", "b")
@@ -103,7 +104,8 @@ def _hex(linear_rgb):
 
 
 def _spectrum_to_linear_rgb(reflectance):
-    """Eight band ratios to linear sRGB. A flat ratio of 1 gives white; a flat 0.5 gives mid grey."""
+    """Eight band ratios to linear sRGB. A flat ratio of 1 gives white; a flat 0.5
+    gives mid grey."""
     centres = [wave for _, wave in AS7341_BANDS]
     xyz = [0.0, 0.0, 0.0]
     for wave, weight in zip(_WAVES, _WEIGHTS):
@@ -168,7 +170,8 @@ def colour_from(model, white, dark, raw):
 
 
 def darkest(dark, samples):
-    """The dark reference with every band lowered to the darkest of `samples` that read below it (see the top)."""
+    """The dark reference with every band lowered to the darkest of `samples` that
+    read below it (see the top)."""
     if not dark:
         return dark
     lowest = _norm(dark)
@@ -192,7 +195,8 @@ LIGHT_LEAK = 15.0
 # a value below the dark reference counts once this many readings in a row agree on it
 STEADY_READINGS = 3
 STEADY_WITHIN = 0.03   # ... within this share of each other
-# below this share of the dark reference the light failed or a wire came off: not a strand
+# below this share of the dark reference the light failed or a wire came off:
+# not a strand
 LIGHT_OUT = 0.25
 _recent = {}           # (printer, head) -> the newest raw readings, for the steadiness check only
 
@@ -241,7 +245,8 @@ def _signature(settings):
 
 
 def same_settings(first, second):
-    """Were two readings taken with the sensor set the same way? No settings at all counts as one way."""
+    """Were two readings taken with the sensor set the same way? No settings at
+    all counts as one way."""
     return _signature(first) == _signature(second)
 
 
@@ -321,7 +326,8 @@ def head_status(printer_id, binding, latest_settings=False):
 
 
 def record_reference(printer_id, toolhead, identity, step, raw, captured_at, settings=None):
-    """Keep one reference for a head's sensor, or clear them all (step "clear"). Returns the head's status."""
+    """Keep one reference for a head's sensor, or clear them all (step "clear").
+    Returns the head's status."""
     if step not in STEPS:
         raise ValueError("Choose white, dark or clear")
     binding = dict(identity, toolhead=toolhead)
@@ -365,13 +371,15 @@ def record_reference(printer_id, toolhead, identity, step, raw, captured_at, set
 
 
 def _floor(entry):
-    """The dark values in force: the dark reference, lowered by the darkest strands seen since it was recorded."""
+    """The dark values in force: the dark reference, lowered by the darkest
+    strands seen since it was recorded."""
     dark = (entry.get("dark") or {}).get("raw")
     return darkest(dark, [entry["darkest"]]) if dark and entry.get("darkest") else dark
 
 
 def _notice_darker(printer_id, toolhead, entry, raw):
-    """Keep the bands of a steady reading that are darker than the dark values in force. Returns True when it did."""
+    """Keep the bands of a steady reading that are darker than the dark values in
+    force. Returns True when it did."""
     values = _norm(raw)
     key = (printer_id, toolhead)
     recent = _recent[key] = (_recent.get(key, []) + [values])[-STEADY_READINGS:]
@@ -419,7 +427,8 @@ def apply(printer_id, toolhead, identity, raw, settings=None, steady=False):
 
 
 def references(printer_id, toolhead, identity):
-    """The white and dark references in force for a head's sensor (their raw counts and the settings they were taken at), or None."""
+    """The white and dark references in force for a head's sensor (their raw
+    counts and the settings they were taken at), or None."""
     with _lock:
         entry = _entry_for(_load(), printer_id, toolhead, identity)
     if not entry or not entry.get("white"):

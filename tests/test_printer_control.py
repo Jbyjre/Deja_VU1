@@ -100,7 +100,8 @@ class TestHomeAndGcode(unittest.TestCase):
         self.assertEqual(set(result["homed"]), {"X", "Y", "Z"})
 
     def test_home_is_refused_mid_print(self):
-        # The default printer is printing; a real G28 now would crash the head into the print.
+        # The default printer is printing; a real G28 now would crash the head
+        # into the print.
         with self.assertRaisesRegex(ValueError, "Homing is refused"):
             printer_control.home(["X"])
 
@@ -109,7 +110,8 @@ class TestHomeAndGcode(unittest.TestCase):
             printer_control.home(["Q"])
 
     def test_gcode_round_trips(self):
-        # Not a move: the default simulated printer is mid-print, and the Console refuses moves then (tests/test_console_log.py).
+        # Not a move: the default simulated printer is mid-print, and the
+        # Console refuses moves then (tests/test_console_log.py).
         result = printer_control.send_gcode("M105")
         self.assertEqual(result["command"], "M105")
 

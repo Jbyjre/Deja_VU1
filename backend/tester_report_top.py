@@ -61,7 +61,8 @@ TOP_CSS = """
 
 
 def headline(report):
-    """[(value, label, class)] for the strip: time used, presses, errors, slow spots, freezes, stalls."""
+    """[(value, label, class)] for the strip: time used, presses, errors, slow
+    spots, freezes, stalls."""
     h = report.get("headline") or {}
     days = h.get("days_used", 0)
     return [(_hm(h.get("minutes_used")), "used over %s" % _plural(days, "day"), ""),
@@ -115,7 +116,8 @@ def _output_of(report, f):
 
 
 def finding_html(report, f, number=None):
-    """One finding as a closed row (title, how often, screen, first place to look) that opens to the five facts."""
+    """One finding as a closed row (title, how often, screen, first place to look)
+    that opens to the five facts."""
     pills = "<span class=\"pill %s\">%s</span> <span class=\"pill off\">%s</span> " % (
         SEV_PILL.get(f["severity"], "off"),
         _h(f["severity"]),
@@ -154,7 +156,8 @@ def finding_html(report, f, number=None):
 
 
 def top_html(report):
-    """The sections that open the report: headline strip, fix first, around the app, more findings."""
+    """The sections that open the report: headline strip, fix first, around the
+    app, more findings."""
     findings = report.get("findings") or []
     first = sorted((f for f in findings if f.get("fix_first")), key=lambda f: f["fix_first"])
     around = [f for f in findings if f["origin"] == "condition"]

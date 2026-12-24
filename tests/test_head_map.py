@@ -253,7 +253,8 @@ class OnAStandInPrinter(unittest.TestCase):
         saved = mc.MoonrakerPrinter._await
         self.addCleanup(lambda: setattr(mc.MoonrakerPrinter, "_await", saved))
         mc.MoonrakerPrinter._await = lambda self, done, seconds: self._fresh_state()
-        # The stand-in answers at once, so make it forget the change before the read-back.
+        # The stand-in answers at once, so make it forget the change before the
+        # read-back.
         real_run = self.fake._run_gcode
 
         def forgetful(script):

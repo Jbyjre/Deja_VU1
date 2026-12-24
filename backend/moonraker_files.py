@@ -42,7 +42,8 @@ class PrinterFiles:
     """Methods added to MoonrakerPrinter; they use `self.http`, the printer's HTTP transport."""
 
     def file_listing(self):
-        """Moonraker's own list of the gcodes folder (a list of {path, modified, size, permissions})."""
+        """Moonraker's own list of the gcodes folder (a list of {path, modified,
+        size, permissions})."""
         return self.http.request("GET", "/server/files/list", query={"root": ROOT})
 
     def _refusal(self, exc, verb):
@@ -125,7 +126,8 @@ class PrinterFiles:
         return sorted(names)
 
     def put_screen_look(self, filename, data):
-        """Keep one look where the printer's screen picks it up (the database; the screen copies it to its folder)."""
+        """Keep one look where the printer's screen picks it up (the database; the
+        screen copies it to its folder)."""
         text = bytes(data).decode("utf-8")
         looks = self._db_looks()
         looks[filename] = text
@@ -149,20 +151,23 @@ class PrinterFiles:
         return filename
 
     def put_screen_ask(self, data):
-        """Leave the computer's ask (a look to use, how long to send the picture) where the printer's screen reads it."""
+        """Leave the computer's ask (a look to use, how long to send the picture)
+        where the printer's screen reads it."""
         ask = json.loads(bytes(data).decode("utf-8"))
         self._log_command("ask", "screen ask")
         self._db_put("remote", ask, "ask")
         return True
 
     def put_screen_back(self):
-        """Ask the watcher that runs while Snapmaker's screen is up to bring Deja Vu1's screen back (a fresh id)."""
+        """Ask the watcher that runs while Snapmaker's screen is up to bring Deja
+        Vu1's screen back (a fresh id)."""
         self._log_command("back", "screen back")
         self._db_put("back", {"id": uuid.uuid4().hex[:16]}, "ask")
         return True
 
     def screen_live_file(self, name, max_bytes):
-        """One of the two files the screen writes while watched (logs root), as bytes, or None when it isn't there."""
+        """One of the two files the screen writes while watched (logs root), as
+        bytes, or None when it isn't there."""
         if name not in ("dejavu1-screen.png", "dejavu1-screen.json", "dejavu1-network.log"):
             raise ValueError("Not one of the screen's files")
         try:

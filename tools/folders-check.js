@@ -1,16 +1,11 @@
-#!/usr/bin/env node
-/* Library folders (frontend/file-folders.js, backend/file_library.py), in a real browser.
- *
- *   node tools/folders-check.js [--shots <folder>]
- *   node tools/folders-check.js --probe     only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder with three library files. In Files > Library it makes
- * a folder from the bar, puts a file in it from the file's own Folder list (and makes a second folder there), shows a folder's files
- * and its count, shows an empty folder in words, refuses a taken name in words, renames a folder and deletes one with a question first,
- * and checks that every file kept its name and its place on the shelf through all of it, that the server kept what the page shows, that
- * Escape closes a form and puts the focus back, that the bar fits at 1366 and 390 px in light and dark and that no script failed.
- * Prints one line per check; exits 0 only when all passed. tests/test_file_folders_browser.py runs it. It never contacts a printer.
- */
+// /usr/bin/env node Library folders in a real browser
+// (frontend/file-folders.js, backend/file_library.py), with three library
+// files: make, fill, rename and delete a folder, refuse a taken name, and
+// check that every file kept its name and place. 1366 and 390 px, light and
+// dark. tests/test_file_folders_browser.py runs it.
+//
+//     node tools/folders-check.js [--shots <folder>]
+//     node tools/folders-check.js --probe     only says whether Playwright and a Chromium are available
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -198,7 +193,8 @@ async function main() {
         }
       }, theme);
       await page.goto(base + '/?nointro#/library', { waitUntil: 'load' });
-      await page.mouse.move(Math.round(width / 2), 450); // a pointer in the corner rests on the sidebar's edge strip and opens it
+      // a pointer in the corner rests on the sidebar's edge strip and opens it
+      await page.mouse.move(Math.round(width / 2), 450);
       const cards = page.locator('#file-grid .file-card');
 
       await cards.first().waitFor({ state: 'visible', timeout: 30000 });
@@ -209,7 +205,8 @@ async function main() {
           .locator('.fo-chip')
           .evaluateAll(els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
 
-      // the page draws again a moment after the server has answered, so a count is read until it settles
+      // the page draws again a moment after the server has answered, so a
+      // count is read until it settles
       const chipsAre = async want => {
         const t = Date.now();
         let got;
@@ -246,7 +243,8 @@ async function main() {
           `${label}: every file is shown (${(await names()).join(', ')})`
         );
 
-        // Make a folder from the bar. The form takes the focus; Escape closes it and gives the focus back.
+        // Make a folder from the bar. The form takes the focus; Escape closes
+        // it and gives the focus back.
         await bar.locator('[data-fo-new]').click();
         check(
           (await page.evaluate(() => document.activeElement && document.activeElement.id)) ===
@@ -265,7 +263,8 @@ async function main() {
         await page.fill('#fo-name', '   ');
         await page.keyboard.press('Enter');
 
-        // the answer comes from the server, and a form whose button is still busy does not take a second Enter
+        // the answer comes from the server, and a form whose button is still
+        // busy does not take a second Enter
         await page.waitForFunction(
           () => {
             const m = document.getElementById('fo-msg');
@@ -399,7 +398,8 @@ async function main() {
         );
         await page.fill('#file-q', '');
 
-        // Names: a taken name is refused in words, capitals do not make a second folder.
+        // Names: a taken one is refused, and capitals don't make a second
+        // folder.
         await bar.locator('[data-fo-new]').click();
         await page.fill('#fo-name', 'SPARE PARTS');
         await page.keyboard.press('Enter');

@@ -1,8 +1,8 @@
-// Renders the README explainer boards from the HTML in this folder. Needs Playwright with a Chromium (not a dependency of
-// Deja Vu1 itself). Run from the repository root:
-//   node tools/readme-images/render.js
-// Writes PNGs into tools/readme-images/out/; resize and copy them as
-// described in README.md in this folder.
+// Renders the README explainer boards from the HTML in this folder into out/;
+// README.md here says how to resize and copy them. Needs Playwright with a
+// Chromium. Run from the repository root:
+//
+//     node tools/readme-images/render.js
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -17,8 +17,8 @@ const out = path.join(here, 'out');
   });
 
   try {
-    // Fulfil loopback requests from disk: managed browsers can block file://.
-    // No listening socket or application/demo server is needed.
+    // Answer loopback requests from disk, because managed browsers can block
+    // file://. No server is needed.
     const root = path.resolve(here, '../..'),
       origin = 'http://127.0.0.1:8794';
 

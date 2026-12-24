@@ -1,6 +1,6 @@
-/* Checks for frontend/slicer-sequence.js, run in Node (tests/test_slicer_sequence.py runs this file and fails when any line fails).
- * The outline of a mesh, the gap between two outlines, the two clearance questions (side to side, and how tall an object that is not last may be)
- * and the order the person sets. */
+// frontend/slicer-sequence.js in Node (tests/test_slicer_sequence.py runs it):
+// the outline of a mesh, the gap between two outlines, the two clearance
+// checks and the chosen order.
 'use strict';
 const assert = require('assert');
 const path = require('path');

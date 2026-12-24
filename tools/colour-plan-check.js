@@ -1,15 +1,12 @@
-#!/usr/bin/env node
-/* The "Colours on the U1's heads" panel in Files (workshop-files.js renderColours), in a real browser.
- *
- *   node tools/colour-plan-check.js [--shots <folder>]
- *   node tools/colour-plan-check.js --probe     only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder and puts a five-colour project (the same one
- * tests/test_colour_map.py builds: five colours used, four heads) into the library. Then it checks what the panel says when
- * colours have to share a head: how many colours the model uses against the heads, and for each colour that prints as another one how
- * different the two look, in words, which changes as the person picks other heads. Prints one line per check; exits 0 only when all
- * passed. tests/test_colour_plan_browser.py runs it. It never contacts a printer.
- */
+// /usr/bin/env node The "Colours on the U1's heads" panel in Files in a real
+// browser (workshop-files.js renderColours). It uploads the five-colour
+// project from tests/test_colour_map.py and checks what the panel says when
+// colours share a head: how many colours the model uses, and how different
+// each looks from what will print, also after picking other heads.
+// tests/test_colour_plan_browser.py runs it.
+//
+//     node tools/colour-plan-check.js [--shots <folder>]
+//     node tools/colour-plan-check.js --probe     only says whether Playwright and a Chromium are available
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -102,7 +99,7 @@ async function main() {
     throw new Error('the server did not answer');
   }
 
-  // The library lists a file only when it came in through the upload route, as a person's drop does.
+  // The library lists a file only when it came in through the upload route.
   const upload = await fetch(base + '/api/files/upload?name=five-colours.3mf', {
     method: 'POST',
     body: made.stdout,
@@ -210,7 +207,8 @@ async function main() {
           .first()
           .screenshot({ path: path.join(shotsAt, `colour-plan-${label}-suggested.png`) });
 
-      // Filament 2 (red) onto head 1 beside filament 1 (white): the head prints the colour painted most (red), so white is the one that changes: a big difference.
+      // Filament 2 (red) onto head 1 beside filament 1 (white): the head
+      // prints the colour painted most, red, so white is the one that changes.
       await page.locator('select[data-i="1"]').selectOption('0');
       merges = await page.locator('.cm-merges li').allInnerTexts();
       check(
@@ -224,7 +222,8 @@ async function main() {
           .first()
           .screenshot({ path: path.join(shotsAt, `colour-plan-${label}-far.png`) });
 
-      // Green (filament 5) onto head 1 as well: a second cost line joins the first, and heads 2 and 4 are left with nothing.
+      // Green (filament 5) onto head 1 as well: a second cost line, and heads
+      // 2 and 4 are left with nothing.
       await page.locator('select[data-i="4"]').selectOption('0');
       merges = await page.locator('.cm-merges li').allInnerTexts();
       check(
@@ -246,7 +245,8 @@ async function main() {
         `${label}: "Group alike colours" brings the suggested grouping and its cost back`
       );
 
-      // Readable text in both themes: the head cards were pale tiles under light text in dark. Colours are converted by the browser (a 1x1 canvas).
+      // Readable text in both themes: the head cards were pale tiles under
+      // light text in dark. The browser converts the colours (a 1x1 canvas).
       const contrast = await page.evaluate(() => {
         const px = css => {
           const c = document.createElement('canvas');
@@ -266,7 +266,8 @@ async function main() {
             })
             .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
 
-        // What the eye sees behind the text: the translucent layers from the element up to the first solid one, laid over each other.
+        // What the eye sees behind the text: the translucent layers from the
+        // element up to the first solid one, laid over each other.
         const solid = el => {
           const layers = [];
           for (let e = el; e; e = e.parentElement) {

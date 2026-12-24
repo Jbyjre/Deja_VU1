@@ -1,13 +1,11 @@
-#!/usr/bin/env node
-/* Browser check for the layer slider on the 3D twin (frontend/twin-layers.js). Runs on demo data (a simulated printer printing a sample
- * file whose layers the server reads from its own G-code), so nothing here reaches a printer.
- *
- *   node tools/twin-layers-check.js [--only desktop|"dark desktop"|phone] [--shots <folder>]
- *
- * It checks that the slider appears with the file's layer count, says where the printer is, lets a person look at an earlier layer (the picture
- * changes and the words say the printer is further on), gives the view back with one press, works from the keyboard, and stays inside the window.
- * Exit code 0 when every check passes; skipped (exit 0) where Playwright or Chromium is missing.
- */
+// /usr/bin/env node The layer slider on the 3D twin in a real browser
+// (frontend/twin-layers.js), on demo data with a sample file whose layers the
+// server reads from its G-code. The slider appears with the layer count, says
+// where the printer is, shows an earlier layer, goes back to the live view
+// with one press and works from the keyboard. Skipped (exit 0) without
+// Playwright or Chromium.
+//
+//     node tools/twin-layers-check.js [--only desktop|"dark desktop"|phone] [--shots <folder>]
 'use strict';
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -181,7 +179,7 @@ async function main() {
       await sleep(800);
       const before = await picture();
 
-      // ---- look at an earlier layer ----
+      // look at an earlier layer
       const target = Math.max(5, Math.floor(first.value / 2));
 
       await page.evaluate(t => {
@@ -209,7 +207,7 @@ async function main() {
       if (shotsAt)
         await page.screenshot({ path: path.join(shotsAt, `layers-viewing-${label}.png`) });
 
-      // ---- the keyboard ----
+      // the keyboard
       await page.evaluate(() => document.getElementById('tl-range').focus());
       await page.keyboard.press('ArrowLeft');
       await sleep(600);
@@ -228,7 +226,7 @@ async function main() {
         `${label}: moving to the end hands the view back to the printer (${end.text})`
       );
 
-      // ---- the page's shortcuts still hear the keys (Halt's H H is one of them) ----
+      // the page's shortcuts still hear the keys (Halt's H H is one of them)
       await page.evaluate(() => {
         window.__keys = [];
         document.addEventListener('keydown', e => window.__keys.push(e.key));
@@ -240,7 +238,7 @@ async function main() {
         `${label}: a key pressed on the focused slider still reaches the page's shortcuts`
       );
 
-      // ---- back to live with one press ----
+      // back to live with one press
       await page.evaluate(t => {
         const r = document.getElementById('tl-range');
         r.value = String(t);
@@ -261,9 +259,10 @@ async function main() {
       await context.close();
     }
 
-    // ---- supports and the prime tower are drawn ----
-    // Count what the picture hands to the graphics card each frame (the drawing calls are wrapped, nothing else changes), once for the print as the
-    // server describes it and once with a support column and a prime tower added to its first head's paths on the way in.
+    // Supports and the prime tower are drawn. Count what goes to the graphics
+    // card each frame (the drawing calls are wrapped), once for the print as
+    // the server describes it, and once with a support column and a prime
+    // tower added to its first head's paths.
     if (!only || only === 'desktop') {
       const frames = async withExtras => {
         const context = await browser.newContext({
@@ -350,7 +349,8 @@ async function main() {
           60000
         );
 
-        // Only frames with the print in them count: on a slow computer most of the frames so far are from before it was read.
+        // Only frames with the print in them count: on a slow computer most
+        // frames so far are from before it was read.
         await page.evaluate(() => {
           window.__frames.length = 0;
         });

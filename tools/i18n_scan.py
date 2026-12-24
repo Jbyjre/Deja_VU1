@@ -27,7 +27,8 @@ from html.parser import HTMLParser
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND = os.path.join(ROOT, "frontend")
 
-# Scripts that are not the app's words: the recording of the online demo, a generated report, a worker.
+# Scripts that are not the app's words: the recording of the online demo, a
+# generated report, a worker.
 SKIP_FILES = {"sw.js", "theme-boot.js", "slicer-gcode-worker.js", "tester.js", "tester-study.js"}
 SKIP_DIRS = {"demo", "media", "fonts", "img", "strings"}
 # the app; welcome.html is the product page and has its own words
@@ -91,7 +92,8 @@ def normalise(text):
 
 
 def letters_outside_slots(text):
-    """How many letters stand outside the {n} pieces: a sentence with 4 or more is worth a pattern."""
+    """How many letters stand outside the {n} pieces: a sentence with 4 or more is
+    worth a pattern."""
     return sum(len(run) for run in _LETTERS.findall(_SLOT.sub(" ", text)))
 
 
@@ -152,13 +154,15 @@ def looks_like_words(text, relaxed=False):
     if _STYLE.match(text) and ":" in text:
         return False
     if " " not in text:
-        # One word: a label such as "Temperatures" or "Halt" starts with a capital; a lowercase or mixed-case one is a name.
+        # One word: a label such as "Temperatures" or "Halt" starts with a
+        # capital; a lowercase or mixed-case one is a name.
         if not text[0].isupper() and not re.match(r"^[^\x00-\x7f]", text):
             return False
         if re.search(r"[a-z][A-Z]", text) or "_" in text:
             return False
         return len(text) >= 2
-    # Several words. A list of class names or ids ("is-open tab-panel", "a.b c.d") has joined or dotted names; plain words are a phrase.
+    # Several words. A list of class names or ids ("is-open tab-panel", "a.b
+    # c.d") has joined or dotted names; plain words are a phrase.
     words = text.split(" ")
     joined = [w for w in words if re.search(r"[-_.]", w) and _IDENT.match(w)]
     if len(joined) * 2 >= len(words) and not re.search(r"[A-Z!?]", text) and not text.endswith("."):
@@ -386,9 +390,11 @@ class _Words(HTMLParser):
 
 
 def html_words(fragment):
-    """The texts and the words in title, placeholder, aria-label, alt and data-tip inside a piece of HTML."""
+    """The texts and the words in title, placeholder, aria-label, alt and data-tip
+    inside a piece of HTML."""
     if not re.search(r"<[A-Za-z/!]", fragment):
-        # Only attributes, as in `disabled title="Fix this first"`: the quoted words are the text.
+        # Only attributes, as in `disabled title="Fix this first"`: the quoted
+        # words are the text.
         pairs = re.findall(r"\b(?:%s)=(?:\"([^\"]*)\"|'([^']*)')" % "|".join(ATTRS), fragment)
         return [double if double else single for double, single in pairs]
     parser = _Words()
@@ -474,7 +480,8 @@ def scan_file(path):
 
 
 def scan_python(path):
-    """[text] for one server module: its strings and f-strings (an f-string's `{...}` become {0}, {1} ...), without docstrings."""
+    """[text] for one server module: its strings and f-strings (an f-string's
+    `{...}` become {0}, {1} ...), without docstrings."""
     with open(path, encoding="utf-8") as f:
         tree = ast.parse(f.read())
     skip = set()

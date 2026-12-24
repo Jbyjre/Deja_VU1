@@ -1,5 +1,6 @@
-/* The Preview's G-code reader (frontend/slicer-gcode-worker.js) in Node: it has no graphics, only text in and arrays out. Prints one line per
- * check ("ok ..." or "FAIL ..."); tests/test_slicer_gcode.py runs it. */
+// The Preview's G-code reader (frontend/slicer-gcode-worker.js) in Node.
+// Prints one line per check ("ok ..." or "FAIL ...");
+// tests/test_slicer_gcode.py runs it.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -16,7 +17,8 @@ const check = (ok, what) => {
   if (!ok) failed++;
 };
 
-/* a file the way the U1's slicer writes one: a purge line in the start code, then marked layers (the first 0.25 mm, the others 0.2) */
+// As the U1's slicer writes a file: a purge line in the start code, then
+// marked layers (the first 0.25 mm, the others 0.2).
 const marked =
   [
     'G28',
@@ -65,7 +67,8 @@ let withinFirst = 0;
 for (let i = 0; i < a.n; i++) if (a.a[i * 4 + 1] === 0) withinFirst++;
 check(withinFirst >= 2, 'the purge line is kept and drawn with the first layer, not lost');
 
-/* a file with no markers at all: a new layer starts where an extruding move reaches a new height */
+// a file with no markers at all: a new layer starts where an extruding move
+// reaches a new height
 const plain =
   [
     'G1 Z0.2 F600',
@@ -83,7 +86,8 @@ check(
   `without markers a layer starts at each new height: ${b.layers.map(l => l.z)}`
 );
 
-/* objects: the engine's own labels ("; printing object <name> id:<n> copy <k>"), two heads and a prime tower outside every object */
+// objects: the engine's own labels ("; printing object <name> id:<n> copy
+// <k>"), two heads and a prime tower outside every object
 const labelled =
   [
     'M83',

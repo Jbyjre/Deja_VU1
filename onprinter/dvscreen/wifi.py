@@ -46,7 +46,8 @@ def run_wpa_cli(args, timeout=8.0, tool=None):
 
 
 def decode_ssid(text):
-    """wpa_cli writes bytes it can't print as \\xNN and a backslash as two; turn them back into the name."""
+    r"""wpa_cli writes bytes it can't print as \xNN and a backslash as two; turn
+    them back into the name."""
     raw = bytearray()
     i = 0
     while i < len(text):
@@ -65,7 +66,8 @@ def decode_ssid(text):
 
 
 def quote(text):
-    """A name or password as wpa_cli takes it: hex for a name it might misread, else a quoted string."""
+    """A name or password as wpa_cli takes it: hex for a name it might misread,
+    else a quoted string."""
     data = text.encode("utf-8")
     if any(c < 0x20 or c > 0x7e or c in b'"\\' for c in data):
         return data.hex()
@@ -90,7 +92,8 @@ class Wifi:
         return answer is not None and answer.strip().endswith("OK")
 
     def status(self):
-        """{available, state, ssid, ip, mac, signal} from wpa_cli; available False when there is no wpa_cli."""
+        """{available, state, ssid, ip, mac, signal} from wpa_cli; available False
+        when there is no wpa_cli."""
         out = self.run(["status"])
         if out is None:
             return {"available": False}
@@ -126,7 +129,8 @@ class Wifi:
         return rows
 
     def scan(self, wait_s=3.0):
-        """The networks in reach, strongest first, one row per name: [{ssid, signal, secure, sae_only, saved, current}]."""
+        """The networks in reach, strongest first, one row per name: [{ssid,
+        signal, secure, sae_only, saved, current}]."""
         self.run(["scan"])
         self.sleep(wait_s)
         out = self.run(["scan_results"]) or ""
@@ -155,7 +159,8 @@ class Wifi:
         return sorted(best.values(), key=lambda r: (not r["current"], -r["signal"]))
 
     def join(self, ssid, password="", sae_only=False):
-        """(True, words) once joined with an address and saved; (False, words) with the old network put back."""
+        """(True, words) once joined with an address and saved; (False, words)
+        with the old network put back."""
         if not ssid:
             return False, "Pick a network first."
         if password and not 8 <= len(password) <= 63:
@@ -209,7 +214,8 @@ class Wifi:
                       "the network it had."
 
     def _undo(self, nid, made, old):
-        """Put back the saved list as it is on disk (nothing was saved yet), then the network the printer had."""
+        """Put back the saved list as it is on disk (nothing was saved yet), then
+        the network the printer had."""
         if self.ok(self.run(["reconfigure"])):
             return
         if made:
@@ -220,7 +226,8 @@ class Wifi:
             self.run(["reconnect"])
 
     def forget(self, ssid):
-        """Remove a saved network and save the list. Forgetting the one in use leaves that network now."""
+        """Remove a saved network and save the list. Forgetting the one in use
+        leaves that network now."""
         row = next((r for r in self.saved() if r["ssid"] == ssid), None)
         if row is None:
             return False, "That network isn't saved."

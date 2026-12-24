@@ -286,7 +286,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
         gzipped = len(body) > 32 * 1024 and "gzip" in (self.headers.get("Accept-Encoding") or "")
         if gzipped:
-            # Large replies (a print's preview, the file list) load several times faster compressed.
+            # Large replies (a print's preview, the file list) load several
+            # times faster compressed.
             body = gzip.compress(body, 5)
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
@@ -315,7 +316,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             # a page that brings its own rule (a plugin's pane)
             self.send_header("Content-Security-Policy", csp)
         elif content_type.startswith("text/html"):
-            # The tester report is one page with no scripts: nothing may run or load in it.
+            # The tester report is one page with no scripts: nothing may run or
+            # load in it.
             self.send_header(
                 "Content-Security-Policy",
                 "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'")
@@ -349,7 +351,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             self.close_connection = True
 
     def _send_file_ranged(self, path, content_type, filename=None):
-        """A file from disk, in pieces, answering a single 'Range: bytes=a-b' so a video can be scrubbed."""
+        """A file from disk, in pieces, answering a single 'Range: bytes=a-b' so a
+        video can be scrubbed."""
         size = os.path.getsize(path)
         match = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", "").strip())
         start, end, status = 0, size - 1, 200
@@ -516,11 +519,13 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
     _OPEN_WHEN_LOCKED = {"/api/pairing/status", "/api/pairing/redeem"}
 
     def _this_computer(self):
-        """A browser on this computer, reached as localhost (not via a tunnel or network address)."""
+        """A browser on this computer, reached as localhost (not via a tunnel or
+        network address)."""
         ip = (self.client_address or ("",))[0]
         try:
             address = ipaddress.ip_address(ip.split("%")[0])
-            # On the dual-stack socket an IPv4 caller shows as ::ffff:a.b.c.d; judge the IPv4 address itself.
+            # On the dual-stack socket an IPv4 caller shows as ::ffff:a.b.c.d;
+            # judge the IPv4 address itself.
             address = getattr(address, "ipv4_mapped", None) or address
             loopback = address.is_loopback
         except ValueError:
@@ -541,7 +546,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         return device
 
     def _peer(self):
-        """The caller's address as text (an IPv4 caller on the dual-stack socket shows as ::ffff:a.b.c.d)."""
+        """The caller's address as text (an IPv4 caller on the dual-stack socket
+        shows as ::ffff:a.b.c.d)."""
         ip = (self.client_address or ("",))[0]
         try:
             address = ipaddress.ip_address(ip.split("%")[0])
@@ -613,7 +619,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
         return True
 
     def _too_fast(self):
-        """Hold back a device that sends commands faster than rate_limit allows: 429 with the seconds to wait."""
+        """Hold back a device that sends commands faster than rate_limit allows:
+        429 with the seconds to wait."""
         ok, wait = rate_limit.check(self._peer(), urlparse(self.path).path)
         if ok:
             return False
@@ -654,7 +661,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             self.wfile.write(body)
 
     def _note_page(self):
-        """Any request but the launcher's own checks means a page is open (idle_stop.py). Not a security check."""
+        """Any request but the launcher's own checks means a page is open
+        (idle_stop.py). Not a security check."""
         # The launcher's checks and a colour sensor's readings don't count as
         # an open page, or a powered sensor would keep the app running.
         if not self.headers.get("User-Agent", "").startswith(("Python-urllib", "DejaVu1-sensor/")):
@@ -784,7 +792,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
 
 
     def _note_refusal(self, status, words):
-        """Tester mode: a command (a POST) the printer or a safety check turned down. A failed read is only a failed request."""
+        """Tester mode: a command (a POST) the printer or a safety check turned
+        down. A failed read is only a failed request."""
         if self.command == "POST":
             tester.note_refused(self.path, status, words)
 
@@ -991,7 +1000,8 @@ def _run_install(server, repair, raise_errors=False):
     app_updates.set_job("restarting", "restarting", repair=repair, version=result.get("version"),
                         slices_stopped=stopped)
     print(f"  Update {result.get('version', '')} is ready. Restarting into it now.", flush=True)
-    # A moment longer than before, so the page that pressed Install hears "restarting" first.
+    # A moment longer than before, so the page that pressed Install hears
+    # "restarting" first.
     _restart_soon(server, wait=1.5, reason="update")
     return result
 
@@ -1013,7 +1023,9 @@ def _listen():
                 raise
     return DejaVuServer(
         ("0.0.0.0", PORT), DejaVuHandler
-    )  # nosec B104: the dashboard is meant to be reachable on the home network; Settings, Security can limit it
+    # nosec B104: the dashboard is meant to be reachable on the home network;
+    # Settings, Security can limit it
+    )
 
 
 def _bind(attempts=10, wait=0.5):
@@ -1055,7 +1067,8 @@ def main():
     tester.note_update_result(readiness.last_update())
     # keep the AI guide in the data folder in step with this version
     your_changes.refresh_guide()
-    # A saved printer that stops answering is looked for at a new address by its serial number.
+    # A saved printer that stops answering is looked for at a new address by
+    # its serial number.
     threading.Thread(target=refind.watch, kwargs={"publish": live_feed.publish_event}, daemon=True,
                      name="refind").start()
     threading.Thread(target=app_updates.watch,
@@ -1063,11 +1076,14 @@ def main():
                      daemon=True).start()
     threading.Thread(target=memory.watch, daemon=True).start()
     screen_video.start_offers(PORT)
-    # A heads-up on the phone a few minutes before a print stops for a filament change or pause (attention.py).
+    # A heads-up on the phone a few minutes before a print stops for a filament
+    # change or pause (attention.py).
     threading.Thread(target=attention.watch, name="attention", daemon=True).start()
-    # A file planned for a time (Confirm Print, Start at ...) starts then (print_queue.start_due).
+    # A file planned for a time (Confirm Print, Start at ...) starts then
+    # (print_queue.start_due).
     threading.Thread(target=print_queue.watch, name="planned-starts", daemon=True).start()
-    # AI keys saved before this computer's keyring was used move into it; a keyring can take a moment.
+    # AI keys saved before this computer's keyring was used move into it; a
+    # keyring can take a moment.
     threading.Thread(target=ai_providers.protect_saved_keys, name="ai-keys", daemon=True).start()
     threading.Thread(target=ai_assistant.watch_loop, name="ai-watch", daemon=True).start()
     # Windows' Task Scheduler takes a second or more to answer, so ask it now.

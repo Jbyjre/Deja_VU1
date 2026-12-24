@@ -78,7 +78,8 @@ MIN_TIMEOUT, MAX_TIMEOUT = 30, 3600
 
 
 def changes_path(body):
-    """True when `body` would pick a different slicer program than the one now set (the same path sent again changes nothing)."""
+    """True when `body` would pick a different slicer program than the one now set
+    (the same path sent again changes nothing)."""
     if "slicer_path" not in body:
         return False
     return str(body.get("slicer_path") or "").strip().strip('"') != get_settings()["slicer_path"]
@@ -232,7 +233,8 @@ _NICE = 10
 
 
 def _lower_priority(proc):
-    """Nice the engine on Linux and macOS (children it starts inherit it); Windows is handled by the creation flag."""
+    """Nice the engine on Linux and macOS (children it starts inherit it); Windows
+    is handled by the creation flag."""
     if os.name != "posix" or not hasattr(os, "setpriority"):
         return
     try:
@@ -253,7 +255,8 @@ def _run(cmd, timeout, cwd=None):
     if os.name == "posix":
         kwargs["start_new_session"] = True
     else:
-        # No console window: the Windows build opens one of its own for `--help` when it finds none to attach to.
+        # No console window: the Windows build opens one of its own for
+        # `--help` when it finds none to attach to.
         kwargs["creationflags"] = (getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
                                    | getattr(subprocess, "CREATE_NO_WINDOW", 0)
                                    | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS",
@@ -579,9 +582,11 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
     )
     trace["stage"] = "prepare"
     input_notes=[]
-    # A copy made for hand swaps carries its plan; read it from the library copy before the engine's input is made.
+    # A copy made for hand swaps carries its plan; read it from the library
+    # copy before the engine's input is made.
     swap_plan = colour_split.stored_plan(data) if kind == '3mf' else None
-    # Changes by height and blends saved with a Slicer plate go to the engine beside the model.
+    # Changes by height and blends saved with a Slicer plate go to the engine
+    # beside the model.
     colour_plan = slicer_colours.read(data) if kind == '3mf' else None
     if kind == '3mf':
         data, input_notes = project_plates.engine_input(data, materials)
@@ -606,7 +611,8 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
                 with open(custom_path, "w", encoding="utf-8") as fh:
                     json.dump(gcodes, fh)
             if colour_plan.get("blends"):
-                # The blends are the engine's own mixed filaments: a copy of the process preset carries their definitions.
+                # The blends are the engine's own mixed filaments: a copy of
+                # the process preset carries their definitions.
                 mixed = dict(
                     process_data,
                     mixed_filament_definitions=slicer_colours.mixed_definitions(colour_plan))
@@ -670,7 +676,8 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
         }
         if (code != 0 or
             (isinstance(result_json, dict) and result_json.get("return_code") not in (None, 0))):
-            # Everything the engine printed, for Tester mode's report (_work hands it over and drops it). The help report keeps a window.
+            # Everything the engine printed, for Tester mode's report (_work
+            # hands it over and drops it). The help report keeps a window.
             trace["engine_output"] = {"stdout": _plain(out), "stderr": _plain(err)}
         if code is None:
             message = (
@@ -692,7 +699,8 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
             headline, cause = diagnose(code, result_json, out, err)
             orca = _orca_number(code, result_json)
             if kind == "3mf" and orca in (-50, -51, -52):
-                # The engine only says "no model fully inside"; the plate's own numbers say which one reaches out, and where.
+                # The engine only says "no model fully inside"; the plate's own
+                # numbers say which one reaches out, and where.
                 where = project_plates.volume_check(data, machine_data)
                 if where:
                     headline = cause["title"] = f"{ORCA_ERRORS[orca]}. {' '.join(where)}"
@@ -739,7 +747,8 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
                         "assigned to every part."
                     ]))
             if calibration_spec:
-                # A calibration job saves nothing that would print without its tuning command: a file with no layer marker fails here.
+                # A calibration job saves nothing that would print without its
+                # tuning command: a file with no layer marker fails here.
                 try:
                     text, applied = calibration.apply_to_gcode(
                         gcode.decode("utf-8", errors="replace"), calibration_spec["test"],
@@ -757,7 +766,8 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
                     "left_out": applied["skipped"]
                 }
             if swap_plan:
-                # Without its pauses the file would print the later colours in the earlier spools, so it is not saved without them.
+                # Without its pauses the file would print the later colours in
+                # the earlier spools, so it is not saved without them.
                 try:
                     text, added = colour_split.add_pauses(gcode.decode("utf-8", errors="replace"),
                                                           swap_plan)
@@ -771,7 +781,8 @@ def slice_model(name, profile_id=None, on_step=None, trace=None, calibration_spe
                 gcode = text.encode("utf-8")
                 report["hand_swaps"] = added
             if colour_plan:
-                # Read the file back: each change by height and each blend is either found in it or named as left out.
+                # Read the file back: each change by height and each blend is
+                # either found in it or named as left out.
                 report["colours"] = slicer_colours.check(gcode.decode("utf-8", errors="replace"),
                                                          colour_plan)
             trace["stage"] = "save"
@@ -829,7 +840,8 @@ def _engine_facts(settings, path, source):
 
 
 def _receipt(job, trace):
-    """Everything about one slice: a report a helper can read without asking the user a single question."""
+    """Everything about one slice: a report a helper can read without asking the
+    user a single question."""
     stage = trace.get("stage")
     settings = get_settings()
     path, source = slicer_path(settings)

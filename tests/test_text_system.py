@@ -68,7 +68,8 @@ class TestGlassSystem(unittest.TestCase):
 
 
 class TestRegressionsFoundByTheScans(unittest.TestCase):
-    """Each of these was found by the accessibility scan or the text audit, on a screen that looked right."""
+    """Each of these was found by the accessibility scan or the text audit, on a
+    screen that looked right."""
 
     def test_overview_stretches_its_columns_on_a_phone(self):
         # Shrink-wrapped, the "Needs you" card became as wide as its longest
@@ -80,7 +81,8 @@ class TestRegressionsFoundByTheScans(unittest.TestCase):
             phone)
 
     def test_a_control_named_by_its_values_has_the_visible_text_in_its_name(self):
-        # WCAG "label in name": an aria-label that does not contain the visible words fails; "Tune " plus the shown values does not
+        # WCAG "label in name": an aria-label that does not contain the visible
+        # words fails; "Tune " plus the shown values does not
         self.assertNotIn('aria-label="Tune', COCKPIT_JS)
         self.assertIn('<span class="sr-only">Tune </span>', COCKPIT_JS)
 
@@ -178,7 +180,8 @@ class TestTextSystem(unittest.TestCase):
             self.assertLessEqual(len(tail), 18, name)
             # and it always carries the extension
             self.assertTrue(re.search(r"\.(gcode|stl|3mf)$", tail), tail)
-        # where a word break is near the end the cut falls on it, so no identifier is cut in two
+        # where a word break is near the end the cut falls on it, so no
+        # identifier is cut in two
         head, tail = json.loads(done.stdout.decode())[0]
         self.assertTrue(tail[0] in "_- .", tail)
 

@@ -1,14 +1,10 @@
-#!/usr/bin/env node
-/* Photographs the app's own 3D twin swinging from side to side, for the printer screen's start-up (onprinter/dvscreen/twin_frames.bin).
- *
- * The printer's screen has no WebGL, so it plays back pictures of the real twin instead of drawing its own model.
- * This script starts the app on demo data, opens the twin, turns it 10 degrees at a time with the arrow key the twin
- * already has and saves one PNG per step. tools/make-screen-twin.py packs the PNGs into the file the screen reads.
- *
- *   node tools/bake-screen-twin.js <output folder> [--steps 19] [--degrees 5] [--width 960] [--lift 60] [--zoom 0]
- *
- * Needs Playwright and Chromium (DEJAVU_BROWSER names the Chromium file). Exit code 1 when either is missing.
- */
+// /usr/bin/env node Photographs the app's 3D twin turning from side to side,
+// for the start-up of the printer's screen, which has no WebGL. Starts the app
+// on demo data, turns the twin with the arrow key and saves one PNG per step;
+// tools/make-screen-twin.py packs them. Needs Playwright and Chromium
+// (DEJAVU_BROWSER names the Chromium file), and exits with 1 without them.
+//
+//     node tools/bake-screen-twin.js <output folder> [--steps 19] [--degrees 5] [--width 960] [--lift 60] [--zoom 0]
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -42,8 +38,10 @@ const STEPS = Math.max(2, parseInt(option('--steps', '19'), 10)); // pictures al
 const DEG = parseFloat(option('--degrees', '5')); // how far the twin turns between two pictures
 const W = Math.max(320, parseInt(option('--width', '960'), 10)),
   H = Math.round((W * 2) / 3);
-const LIFT = parseInt(option('--lift', '60'), 10); // pixels the printer is moved up to leave room for words
-const ZOOM = parseInt(option('--zoom', '0'), 10); // key presses of zoom: + is 1.2 times closer, - is 1.2 times further
+// pixels the printer is moved up to leave room for words
+const LIFT = parseInt(option('--lift', '60'), 10);
+// key presses of zoom: + is 1.2 times closer, - is 1.2 times further
+const ZOOM = parseInt(option('--zoom', '0'), 10);
 
 fs.mkdirSync(out, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -117,7 +115,8 @@ const probe = port =>
     await canvas.waitFor({ state: 'visible', timeout: 60000 });
     await sleep(4000);
 
-    // The twin alone, on its own studio background, at the screen's 3:2 shape: no labels, no page around it.
+    // The twin alone, on its own studio background, at the screen's 3:2 shape:
+    // no labels, no page around it.
     await page.addStyleTag({
       content:
         'body *{visibility:hidden!important}#twin-model,#twin-model *{visibility:visible!important}' +
@@ -173,9 +172,11 @@ const probe = port =>
       );
 
     await drag(0, -LIFT, true); // move the printer up, leaving the bottom for words
-    await drag(((STEPS - 1) * DEG) / 2 / 0.4, 0, false); // turn to the left end of the swing (a drag of 1 px turns 0.4 degrees)
+    // turn to the left end of the swing (a drag of 1 px turns 0.4 degrees)
+    await drag(((STEPS - 1) * DEG) / 2 / 0.4, 0, false);
     for (let i = 0; i < STEPS; i++) {
-      // The twin draws fewer pixels while it moves and the full size once it has rested: wait for the full size.
+      // The twin draws fewer pixels while it moves and the full size once it
+      // has rested: wait for the full size.
       for (
         let k = 0;
         k < 40 &&

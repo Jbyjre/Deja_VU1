@@ -51,7 +51,8 @@ class TestASlicerPlanInTheBrowser(unittest.TestCase):
 
 
 class TestEveryQueueButtonSendsTheKeyTheServerReads(unittest.TestCase):
-    """The route reads `filename`. The Slicer's own "Add to the queue" sent `file` and always failed (found on 10 December 2026)."""
+    """The route reads `filename`. The Slicer's own "Add to the queue" sent `file`
+    and always failed (found on 10 December 2026)."""
 
     def test_no_script_posts_a_queue_add_with_another_key(self):
         found = 0

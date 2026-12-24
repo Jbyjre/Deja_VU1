@@ -231,7 +231,8 @@ class TestLiveFeedFillsTheRecord(unittest.TestCase):
 
 
 class TestRoutes(APITestCase):
-    """The five routes the Prints screen uses, with no printer connected: the record lives on this computer."""
+    """The five routes the Prints screen uses, with no printer connected: the
+    record lives on this computer."""
 
     def setUp(self):
         super().setUp()

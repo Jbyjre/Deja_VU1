@@ -1,5 +1,6 @@
-/* The product page's shows: how the colour checker works, an AI looking at a print, a part being made, the app being changed, the slicer in its frame, the wall of
- * features and the full-size pictures. Each one starts with a press, except the wall, which comes in once when somebody gets to it. */
+// The product page's shows: how the colour checker works, an AI looking at a
+// print, a part being made, the app being changed, the slicer in its frame,
+// the wall of features and the full-size pictures.
 (() => {
   'use strict';
   const { still, clamp, ramp, keys, put, look } = Show;
@@ -14,8 +15,10 @@
     return el;
   };
 
-  /* ---- inside the sensor's case: the strand, the light and the eight bands. The heights are real readings from the bench test (benchmark/data.js):
-   *      a Prusament Royal Blue spool and an Anycubic red one, and the colour is what the sensor made of them. Used here and in the first card. ---- */
+  // Inside the sensor's case: the strand, the light and the eight bands. The
+  // heights are real readings from the bench test (benchmark/data.js), a
+  // Prusament Royal Blue spool and an Anycubic red one, in the colour the
+  // sensor made of them. The first card uses it too.
   const BANDS = {
     blue: [0.105, 0.373, 0.343, 0.105, 0, 0, 0, 0.013],
     red: [0.293, 0.018, 0.037, 0.01, 0.032, 0.43, 1.03, 1.087]
@@ -44,7 +47,8 @@
       <g class="rays">${LIGHT.map((c, i) => `<path d="M320 570Q${520 + i * 34} 540 ${614 + i * 66} 470" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>`).join('')}</g>
       <g class="bars">${LIGHT.map((c, i) => `<rect x="${590 + i * 66}" y="150" width="48" height="306" rx="10" fill="#fff" fill-opacity=".07"/><rect class="bar" x="${590 + i * 66}" y="150" width="48" height="306" rx="10" fill="${c}"/>`).join('')}</g></svg>`;
 
-    // A stage that is as tall as it is wide (a phone) sees the same scene from further away.
+    // A stage that is as tall as it is wide (a phone) sees the same scene from
+    // further away.
     new ResizeObserver(() =>
       $('svg', root).setAttribute(
         'viewBox',
@@ -96,7 +100,7 @@
 
   window.Lab = { lab, gate };
 
-  /* ---- the colour checker ---- */
+  // the colour checker
   const checker = $('#show-checker');
 
   if (checker) {
@@ -198,7 +202,7 @@
     );
   }
 
-  /* ---- words that arrive the way an answer does, one after another ---- */
+  // words that arrive the way an answer does, one after another
   async function speak(box, html, alive) {
     box.innerHTML = html;
     if (still) return;
@@ -227,7 +231,9 @@
     }
   }
 
-  /* ---- an AI looks at a print. The picture is from the U1's own camera; Claude's answers were written from it. How each one connects is from docs/ai-assistant.md. ---- */
+  // An AI looks at a print. The picture is from the U1's own camera, and
+  // Claude's answers were written from it. How each AI connects is in
+  // docs/ai-assistant.md.
   const ASK = {
     stop: 'Should I stop it?',
     why: 'Why did that happen?',
@@ -354,7 +360,7 @@
     });
   }
 
-  /* ---- a part being made, then to turn and to change ---- */
+  // a part being made, then to turn and to change
   const part = $('#part');
 
   if (part) {
@@ -390,7 +396,8 @@
         turn = 0;
       const WORDS = { phone: 'phone', tablet: 'tablet', back: 'back' };
 
-      // A size line runs along the edge of the part's box that is outermost on screen, stood off it: the width and depth below, the height at the left.
+      // A size line runs along the edge of the part's box that is outermost on
+      // screen, a little off it: width and depth below, height at the left.
       const AXES = [
         [2, 'low'],
         [0, 'low'],
@@ -654,7 +661,7 @@
     }
   }
 
-  /* ---- the app, changed by an AI: it writes the card, and the card goes into the app ---- */
+  // an AI writes a card, and the card goes into the app
   const own = $('#own');
 
   if (own) {
@@ -809,7 +816,8 @@
 
         card.dataset.id = id;
 
-        // It takes shape in the conversation first, small, then a pointer carries it over to its place in the app.
+        // It takes shape in the conversation first, small, then a pointer
+        // carries it over to its place in the app.
         const seat = make('div', 'own-made come');
 
         say.append(seat);
@@ -891,7 +899,8 @@
     });
   }
 
-  /* ---- the Slicer, in a frame: the online demo with everything else left out (demo-only.js) ---- */
+  // the Slicer, in a frame: the online demo with everything else left out
+  // (demo-only.js)
   const live = $('#live-slicer');
 
   if (live) {
@@ -945,11 +954,13 @@
     doing.addEventListener('click', e => {
       const b = e.target.closest('[data-do]'),
         page = frame && frame.contentWindow;
-      if (b && page && page.DVDemoOnlyPress) page.DVDemoOnlyPress(b.dataset.do); // demo-only.js, inside the window
+      // demo-only.js, inside the window
+      if (b && page && page.DVDemoOnlyPress) page.DVDemoOnlyPress(b.dataset.do);
     });
   }
 
-  /* ---- every feature at once: they burst out from under the heading when somebody gets here, once ---- */
+  // every feature at once: they burst out from under the heading when somebody
+  // gets here, once
   const wall = $('.wall');
 
   if (wall && !still) {
@@ -992,7 +1003,7 @@
     ).observe(wall);
   }
 
-  /* ---- any picture marked data-big opens at full size ---- */
+  // any picture marked data-big opens at full size
   let big = null;
 
   const openBig = img => {

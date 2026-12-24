@@ -88,7 +88,8 @@ def told_apart(rows, size, distance):
     ids = sorted(by_spool)
     if len(ids) < size:
         return None
-    # (spool, measurement index) -> the other spools whose colour is closer to it than its own
+    # (spool, measurement index) -> the other spools whose colour is closer to
+    # it than its own
     nearer = {}
     for spool_id, mine in by_spool.items():
         for index, row in enumerate(mine):
@@ -126,7 +127,8 @@ def _verdict(rule, measured, wanted):
 
 
 def warnings(rows, rule):
-    """What Confirm Print would have said of every reading against its own colour and against every other spool's."""
+    """What Confirm Print would have said of every reading against its own colour
+    and against every other spool's."""
     spools = {row["spool"]["id"]: row["spool"] for row in rows}
     out = {kind: {"match": 0, "close": 0, "mismatch": 0, "tried": 0} for kind in ("right", "wrong")}
     for row in rows:
@@ -160,7 +162,8 @@ def held_out(rows):
 
 
 def lightness_weights(rows, weights=(1.0, 1.5, 2.0, 2.5, 3.0)):
-    """[(weight, one spool named right in %)] with four loaded, for other weights than bench_colour.STRAND_LIGHTNESS."""
+    """[(weight, one spool named right in %)] with four loaded, for other weights
+    than bench_colour.STRAND_LIGHTNESS."""
     def by(weight):
         return lambda seen, wanted: bench_colour.de2000(
             bench_colour.lab(wanted), bench_colour.lab(seen), weight

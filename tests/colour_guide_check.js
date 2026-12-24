@@ -1,5 +1,6 @@
-/* The colour checker window's guidance (frontend/colour-guide.js) and its report text (frontend/colour-report.js) in Node: both are plain
- * decisions and words with no page behind them. Prints one line per check ("ok ..." or "FAIL ..."); tests/test_colour_guide.py runs it. */
+// The colour checker window's guidance (frontend/colour-guide.js) and report
+// text (colour-report.js) in Node. Prints one line per check ("ok ..." or
+// "FAIL ..."); tests/test_colour_guide.py runs it.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');

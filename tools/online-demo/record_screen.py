@@ -30,7 +30,8 @@ W, H, ACROSS, SHEET = 480, 320, 4, 24
 # the look the demo opens on gets every page; the others get the places the tabs lead to
 MAIN = "enhanced"
 DEEP, SHALLOW = 288, 60
-# Presses that end in a room of their own (typing, another screen, a video, sound): the demo says they need the printer.
+# Presses that end in a room of their own (typing, another screen, a video,
+# sound): the demo says they need the printer.
 SKIP = {
     "kb_key", "snapmaker_yes", "wifi_join", "wifi_connect", "tube", "play_video", "reboot",
     "shutdown", "sound_test", "factory", "mix", "customise", "wifi_forget"
@@ -63,7 +64,8 @@ def name_of(action, arg):
 
 
 class Printer(sim.FakeClient):
-    """The made-up printer, which does what it is told: a pause pauses, a heater reaches its target."""
+    """The made-up printer, which does what it is told: a pause pauses, a heater
+    reaches its target."""
 
     def __init__(self, state):
         super().__init__()
@@ -155,7 +157,8 @@ def crawl(look):
     pages, index, queue, later, roads = [], {}, [], [], {}
 
     def add(app, start, path, only_known=False):
-        """The page's number, and the words the screen pops up over it for a moment (the demo shows those itself)."""
+        """The page's number, and the words the screen pops up over it for a
+        moment (the demo shows those itself)."""
         said = [str(app.toast[0]), bool(app.toast[2])] if app.toast else []
         app.toast = None
         cv = canvas.Canvas(W, H)
@@ -182,7 +185,8 @@ def crawl(look):
             if action == "look":
                 page["go"][i] = {"look": arg}
                 continue
-            # The tabs lead to the same place from anywhere as long as the printer is doing the same.
+            # The tabs lead to the same place from anywhere as long as the
+            # printer is doing the same.
             road = ((json.dumps(at_state(look, start, path), sort_keys=True), action,
                      json.dumps(arg)) if action == "nav" else None)
             if road in roads:

@@ -46,7 +46,8 @@ class TestMeshes(unittest.TestCase):
             self.assertGreater(volume, 100, name)
 
     def test_no_wall_is_thinner_than_a_print_line_or_two(self):
-        """Walk every row of cells along each axis: a run of solid shorter than 0.8 mm cannot be printed as a wall."""
+        """Walk every row of cells along each axis: a run of solid shorter than
+        0.8 mm cannot be printed as a wall."""
         for name, make in holder.PARTS.items():
             xs, ys, zs, solid = make(P).cells()
             lines = (xs, ys, zs)

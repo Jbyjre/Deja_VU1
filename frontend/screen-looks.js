@@ -1,10 +1,9 @@
-/* screen-looks.js: the look maker for Deja Vu1's screen on the printer (backend/screen_looks.py), in Settings, Look.
- * Start from a look, change its colours, layout, panels and corners, and see the printer's screen drawn by the screen's
- * own code as you go. Keep it, download it to share, open a shared one, paste what your own AI wrote, and send it to
- * the printer, whose screen then asks "A new look has arrived" (and lists it under Settings, Look). Contrast notes are
- * advice: every look saves and sends.
- *
- * The preview needs Deja Vu1 running (the online demo shows the list and says so). */
+// The look maker for the printer's screen (Settings, Look;
+// backend/screen_looks.py). Start from a look, change its colours, layout,
+// panels and corners, and see the screen drawn by its own code. Keep it, share
+// it as a file, paste one your AI wrote, or send it to the printer, whose
+// screen then says "A new look has arrived". Contrast notes are advice. The
+// preview needs Deja Vu1 running; the online demo shows the list.
 const ScreenLooks = (() => {
   const $ = id => document.getElementById(id);
   let cat = null; // GET /api/screen-looks
@@ -20,7 +19,8 @@ const ScreenLooks = (() => {
 
   const card = () => $('screen-look-card');
 
-  // The words on screen live here, so every language has them (the server sends ids only).
+  // The words on screen live here, so every language has them (the server
+  // sends ids only).
   const NAMES = {
     wall_top: 'Background, top',
     wall_bottom: 'Background, bottom',
@@ -39,7 +39,8 @@ const ScreenLooks = (() => {
     glow2: 'Second glow colour'
   };
 
-  // Settings beyond colours: [key, legend, [[value, words], ...]]. The first choice is the one a look without the key gets.
+  // Settings beyond colours: [key, legend, [[value, words], ...]]. The first
+  // choice is the one a look without the key gets.
   const PICKS = [
     [
       'wall',
@@ -149,7 +150,8 @@ const ScreenLooks = (() => {
     ['gauges', 'Dials']
   ];
 
-  // One whole sentence per kind of change the server made, so a translation can reorder it.
+  // One whole sentence per kind of change the server made, so a translation
+  // can reorder it.
   function noteText(n) {
     const a = n.args || {};
     const name = NAMES[a.key] ? I18n.t(NAMES[a.key]) : a.key;
@@ -210,8 +212,8 @@ const ScreenLooks = (() => {
   const body = () => $('slk-body');
   const copy = obj => JSON.parse(JSON.stringify(obj));
 
-  /* The look being made stays in this browser until it is kept or another start is picked, so a reload or a closed tab
-     never loses it. Only the look's own settings are kept: no file, no printer, nothing private. */
+  // The look being made stays in this browser until it is kept or another
+  // start is picked, so a reload doesn't lose it.
   const DRAFT = 'dejavu1.screenlook.draft';
 
   function saveDraft() {
@@ -228,7 +230,8 @@ const ScreenLooks = (() => {
       const d = JSON.parse(store.get(DRAFT) || 'null');
       if (!d || typeof d.look !== 'object' || !d.look || typeof d.look.layout !== 'string')
         return null;
-      if (d.editing && !(cat.mine || []).some(m => m.id === d.editing)) d.editing = null; // that kept look is gone
+      // that kept look is gone
+      if (d.editing && !(cat.mine || []).some(m => m.id === d.editing)) d.editing = null;
       return d;
     } catch (e) {
       return null;
@@ -269,10 +272,11 @@ const ScreenLooks = (() => {
   function start(from, id) {
     look = copy(from);
     editing = id;
-    if (!id && cat.builtin.some(b => b.look === from)) look.label = 'My look'; // a built-in look is a start, not a name
+    // a built-in look is a starting point, so its name isn't taken over
+    if (!id && cat.builtin.some(b => b.look === from)) look.label = 'My look';
   }
 
-  /* ---- drawing --------------------------------------------------------------------------------------------------- */
+  // drawing
 
   function colourRow(key) {
     const name = I18n.t(NAMES[key] || key);
@@ -424,7 +428,7 @@ const ScreenLooks = (() => {
     }, 180);
   }
 
-  /* ---- doing ----------------------------------------------------------------------------------------------------- */
+  // doing
 
   async function keep(asNew) {
     const r = await postJSON('/api/screen-looks/save', { look, id: asNew ? null : editing });
@@ -472,7 +476,8 @@ const ScreenLooks = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
-  // The server reads the text the way the screen does: it forgives what an AI gets wrong and says what it changed.
+  // The server reads the text the way the screen does: it forgives what an AI
+  // gets wrong and says what it changed.
   async function showText(text, from) {
     const r = await postJSON('/api/screen-looks/read', { text, source: from });
     if (!r.ok) {
@@ -482,7 +487,8 @@ const ScreenLooks = (() => {
     start(r.body.look, null);
     notes = r.body.notes || [];
     reply = r.body.reply || null;
-    if (from === 'paste') pasted = text; // a pasted look stays in its box so it can be fixed and shown again
+    // a pasted look stays in its box so it can be fixed and shown again
+    if (from === 'paste') pasted = text;
     draw();
     const shot = $('slk-shot');
     if (shot) shot.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -567,8 +573,8 @@ const ScreenLooks = (() => {
     return true;
   }
 
-  /* Send a look, then ask the printer's screen to switch to it straight away (screen-remote.js), and open the Printer
-   * screen place, where the live picture shows the change. */
+  // Send a look, ask the printer's screen to switch to it (screen-remote.js),
+  // and open the Printer screen place, where the live picture shows it.
   async function sendAndUse(row) {
     if (!row || !(await sendOrRemove('send', row, true))) return;
     location.hash = '#/screen';
@@ -681,7 +687,8 @@ const ScreenLooks = (() => {
     seen.observe(host);
   }
 
-  // Putting the screen on a printer has its own place now (screen-setup.js, #/screen); this card links to it.
+  // Putting the screen on a printer has its own place now (screen-setup.js,
+  // #/screen); this card links to it.
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();

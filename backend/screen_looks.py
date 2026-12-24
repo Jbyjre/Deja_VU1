@@ -42,7 +42,8 @@ PRINTER_FOLDER = os.environ.get("DEJAVU_SCREEN_LOOKS",
                                 "/home/lava/printer_data/config/dejavu1/looks")
 FOLDER = "screen-looks"
 MAX = getattr(screen_looks, "MAX_CUSTOM", 12)
-# Settings of a look beyond its colours, kept in the file as they are (clean() checks each on the screen too).
+# Settings of a look beyond its colours, kept in the file as they are (clean()
+# checks each on the screen too).
 EXTRA_KEYS = ("wall", "text_size", "icons", "motion", "sound_style", "made_with")
 MAX_BYTES = 16384      # room for a look's own tunes
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
@@ -131,7 +132,8 @@ def _blend(under, over, alpha):
 
 
 def advice(look):
-    """Plain-word notes on text that may be hard to read on the printer's small screen. Advice only."""
+    """Plain-word notes on text that may be hard to read on the printer's small
+    screen. Advice only."""
     _need()
     lk = screen_looks.clean(look)
     panel = _blend(lk["wall_top"], lk["panel"], float(lk["panel_alpha"]))
@@ -157,7 +159,8 @@ def advice(look):
 
 MAX_PASTE = 60000
 _SMART = {"\u201c": '"', "\u201d": '"', "\u201e": '"', "\u2018": "'", "\u2019": "'", "\u00a0": " "}
-# Read with getattr: a copy that an old updater left without onprinter/ must still start (it says MISSING instead).
+# Read with getattr: a copy that an old updater left without onprinter/ must
+# still start (it says MISSING instead).
 _KNOWN = set(("base", "label", "about", "layout", "panel_alpha", "radius", "material", "sounds")
              + tuple(getattr(screen_looks, "COLOUR_KEYS", ())) + EXTRA_KEYS)
 _CHOICES = {
@@ -196,7 +199,8 @@ def _first_object(text):
 
 
 def _mend(text):
-    """Small typing slips an AI makes: curly quotes, a comma before a closing brace, // lines, a missing closing brace."""
+    """Small typing slips an AI makes: curly quotes, a comma before a closing
+    brace, // lines, a missing closing brace."""
     out = "".join(_SMART.get(c, c) for c in text)
     out = re.sub(r"(?m)^\s*//.*$", "", out)
     out = re.sub(r",\s*([}\]])", r"\1", out)
@@ -373,7 +377,8 @@ def _file_body(look):
 
 
 def save(look, look_id=None):
-    """Keep a look. With look_id it replaces that look; without, it gets a new name from its label."""
+    """Keep a look. With look_id it replaces that look; without, it gets a new
+    name from its label."""
     lk, data = _file_body(look)
     with _lock:
         os.makedirs(folder(), exist_ok=True)

@@ -1,11 +1,13 @@
-/* colour-setup.js: the colour checker's setup window (Right colour loaded? card, "Set up the colour checker").
- *
- * Steps: 1 give the Pico its Wi-Fi details (four ways) or connect it by USB, 2 find it and assign it to a head,
- * 3 test the eight channels, 4 set the brightness, 5 record the white and dark references, 6 check the colour.
- * A pointer at the top says which step is next (ColourGuide.next). Pressing a button that needs a steady reading waits for one
- * by itself and says why when it cannot use one; the words and the decisions are in colour-guide.js.
- * The Wi-Fi password is used in this window only: it goes into a file you copy, or down the USB cable, and is never
- * sent to Deja Vu1's server. Needs app.js (api, getJSON, postJSON, esc, paint, toast), colour-bridge.js, colour-guide.js and colour-report.js. */
+// The colour checker's setup window (Right colour loaded? card, "Set up the
+// colour checker"): give the Pico its Wi-Fi details or connect it by USB, find
+// it and assign it to a head, test the eight channels, set the brightness,
+// record the white and dark references, check the colour. A pointer at the top
+// says which step is next (ColourGuide.next). A button that needs a steady
+// reading waits for one.
+//
+// The Wi-Fi password stays in this window: it goes into a file you copy or
+// down the USB cable, and not to Deja Vu1's server. Loads after app.js,
+// colour-bridge.js, colour-guide.js and colour-report.js.
 const ColourSetup = (() => {
   const HEADS = ['T0', 'T1', 'T2', 'T3'];
   const BANDS = [
@@ -55,10 +57,10 @@ const ColourSetup = (() => {
   };
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-  /* -- pure helpers (also run by the tests in Node) ------------------------------------------------------------ */
+  // pure helpers (also run by the tests in Node)
 
-  /* A TOML basic string, as CircuitPython's settings.toml reads it: quotes, backslashes and control characters
-   * escaped, everything else (UTF-8) as it is. */
+  // A TOML basic string, as CircuitPython's settings.toml reads it: quotes,
+  // backslashes and control characters escaped, the rest left as UTF-8.
   function tomlString(value) {
     let out = '"';
     for (const ch of String(value)) {
@@ -72,9 +74,10 @@ const ColourSetup = (() => {
     return out + '"';
   }
 
-  /* What is wrong with the Wi-Fi details, in words (an empty list means they can be used). `known` is false while the
-   * app has not yet told this window its addresses and printer (switched off, or still asking): those two are not
-   * judged then, so a fresh window does not open with complaints about things nobody could have typed. */
+  // What is wrong with the Wi-Fi details; an empty list means they can be
+  // used. `known` is false until the app has told this window its addresses
+  // and printer. Those two aren't judged before that, or a new window would
+  // open with complaints about things nobody could have typed.
   function problems(v, known = true) {
     const list = [];
     const bytes = new TextEncoder().encode(v.ssid || '').length;
@@ -109,7 +112,8 @@ const ColourSetup = (() => {
     return lines.join('\n') + '\n';
   }
 
-  /* The eight bands of a reading against the ones that should move between a dark and a bright scene. */
+  // The eight bands of a reading against the ones that should move between a
+  // dark and a bright scene.
   function channelVerdict(dark, light) {
     const names = BANDS.map(b => b[0]).concat(['clear']);
     const silent = names.filter(name => !(Number(light[name]) > Number(dark[name]) * 3 + 20));
@@ -120,11 +124,12 @@ const ColourSetup = (() => {
     };
   }
 
-  /* -- reading the live state -------------------------------------------------------------------------------- */
+  // reading the live state
 
   const sensorFor = head => st.sensors.find(s => s.toolhead === head) || null;
 
-  /* Sensors waiting for a head: what the app has heard by Wi-Fi, plus a Pico this page is talking to over USB. */
+  // Sensors waiting for a head: what the app has heard by Wi-Fi, plus a Pico
+  // this page is talking to over USB.
   function waiting() {
     const list = st.unassigned.slice();
     const hello = ColourBridge.state.hello;
@@ -188,7 +193,7 @@ const ColourSetup = (() => {
     };
   }
 
-  /* -- step 2: giving the Pico its details ---------------------------------------------------------------------- */
+  // step 2: giving the Pico its details
 
   function renderAddresses() {
     const c = st.connection;
@@ -313,7 +318,7 @@ const ColourSetup = (() => {
     });
   }
 
-  /* -- step 3: finding it and giving it a head ----------------------------------------------------------------------- */
+  // step 3: finding it and giving it a head
 
   async function assign(device, head) {
     const kept = st.sensors
@@ -402,9 +407,10 @@ const ColourSetup = (() => {
     return rows.join('');
   }
 
-  /* -- steps 3 to 6 ------------------------------------------------------------------------------------------------- */
+  // steps 3 to 6
 
-  /* Step 4: the light the sensor sees, as colours people know (colour-look.js); the raw counts fold away underneath. */
+  // Step 4: the light the sensor sees, as colours people know
+  // (colour-look.js); the raw counts fold away underneath.
   function barsHtml(sensor) {
     return ColourLook.spectrum(sensor && sensor.reading, {
       calibrated: !!(sensor && sensor.calibration && sensor.calibration.state === 'ready')
@@ -452,7 +458,8 @@ const ColourSetup = (() => {
     return `<p class="cs-line"><span class="cs-dot" data-state="${mark}"></span><span>${esc(c.message || '')}${c.id ? ` <code>${esc(c.id)}</code>` : ''}</span></p>${waiting}${result}`;
   }
 
-  /* The live meter is drawn on its own, so the buttons below it are not replaced under a press every time a reading arrives. */
+  // The live meter is drawn separately, so a new reading doesn't replace the
+  // buttons under a press.
   function calMeterHtml(sensor) {
     if (!sensor) return '';
     const now = ColourGuide.readingState(sensor.reading);
@@ -472,11 +479,13 @@ const ColourSetup = (() => {
     </div>${c.has_white || c.has_dark ? `<div class="field-row"><button type="button" class="btn small" data-cs-cal="clear"${busy ? ' disabled' : ''}>Forget references</button></div>` : ''}`;
   }
 
-  /* Step 7. A strand that is moving or catching the light gives an odd reading now and then: the last steady colour stays for 10 seconds,
-   * labelled as it is, so the card does not flash between a colour and an error. */
+  // Step 7. A strand that moves or catches the light gives an odd reading now
+  // and then, so the last steady colour stays for 10 seconds, labelled, and
+  // the card doesn't flash between a colour and an error.
   const HOLD_MS = 10000; // st.holdMs overrides it (the browser check shortens it)
 
-  /* The reading as it is shown: a steady colour, or for a few seconds after a wobble the last steady one, marked held. */
+  // The reading as it is shown: a steady colour, or for a few seconds after a
+  // wobble the last steady one, marked held.
   function steadyView(sensor) {
     if (!sensor) return null;
     const good = sensor.status === 'reading' && /^#[0-9a-f]{6}$/i.test(sensor.detected_hex || '');
@@ -624,7 +633,7 @@ const ColourSetup = (() => {
     renderUsb();
   }
 
-  /* -- actions -------------------------------------------------------------------------------------------------------- */
+  // actions
 
   async function runCommand(body) {
     const sensor = sensorFor(st.head);
@@ -663,7 +672,8 @@ const ColourSetup = (() => {
     };
   }
 
-  /* The second new reading after the press: the Pico averages a few readings, so the first may still hold the old scene. */
+  // The second new reading after the press: the Pico averages a few readings,
+  // so the first may still hold the old scene.
   async function waitForFresh(head) {
     const before = ((sensorFor(head) || {}).reading || {}).captured_at || 0;
     const seen = new Set();
@@ -705,8 +715,9 @@ const ColourSetup = (() => {
     renderLive();
   }
 
-  /* One press that works: ask the Pico for the strongest setting that does not clip and, when even the lowest gain clips, dim the
-   * sensor's light a step and ask again. The answer, in words, is kept for step 5 and returned. */
+  // Ask the Pico for the strongest setting that doesn't clip. If even the
+  // lowest gain clips, dim the light a step and ask again. The answer is kept
+  // for step 5 and returned.
   async function autoBrightness() {
     st.busy.gain = true;
 
@@ -755,9 +766,10 @@ const ColourSetup = (() => {
     return st.notes.gain;
   }
 
-  /* Wait for readings that arrive after this moment and could serve as a reference for `job`: two clean ones in a row, because the Pico
-   * averages a few cycles and the first may still hold the scene from before the target moved. Says what it sees as it goes. Returns
-   * { reading } when it has them, or { blocked } (the last verdict, or none when nothing arrived) when it could not. */
+  // Wait for two clean readings in a row that could be a reference for `job`.
+  // The Pico averages a few cycles, so the first may still hold the scene from
+  // before the target moved. Shows what it sees meanwhile. Returns { reading
+  // }, or { blocked } with the last verdict (none when nothing arrived).
   const SETTLE_MS = 26000; // st.settleMs overrides it (the browser check shortens it)
 
   async function settle(job) {
@@ -850,7 +862,9 @@ const ColourSetup = (() => {
       for (let attempt = 0; attempt < 2; attempt++) {
         r = await postJSON(api('/api/colorcheck/calibration'), { toolhead: st.head, step });
         if (r.ok || !/seconds old/.test((r.body && r.body.error) || '')) break;
-        got = await settle(step); // the Pico paused for a moment: wait for the next steady reading and ask again
+        // the Pico paused for a moment: wait for the next steady reading and
+        // ask again
+        got = await settle(step);
         if (!got.reading) {
           r = { ok: false, body: { error: stuckWords(step, got) } };
           break;
@@ -884,7 +898,7 @@ const ColourSetup = (() => {
     }
   }
 
-  /* -- bench: spools whose colour is known ------------------------------------------------------------------------------ */
+  // bench: spools whose colour is known
 
   async function loadBench() {
     const list = await getJSON(api('/api/colorcheck/bench')).catch(() => null);
@@ -981,7 +995,7 @@ const ColourSetup = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
-  /* -- a report to paste into a message ---------------------------------------------------------------------------- */
+  // a report to paste into a message
 
   async function collectDiagnostics() {
     const [status, alive, connection] = await Promise.all([
@@ -1055,7 +1069,7 @@ const ColourSetup = (() => {
     }
   }
 
-  /* -- the window ---------------------------------------------------------------------------------------------------- */
+  // the window
 
   function bodyHtml() {
     return `
@@ -1216,7 +1230,7 @@ const ColourSetup = (() => {
       : 'Not saved. Deja Vu1 did not answer, so start it and try again.';
   }
 
-  /* where: { head, step } from a card's button (colour-look.js data-cl-step): that head, scrolled to that step. */
+  // where: { head, step } from a card's button (colour-look.js data-cl-step)
   function open(fromEl, where) {
     const dialog = $('colour-setup');
     if (dialog.open) {
@@ -1249,8 +1263,9 @@ const ColourSetup = (() => {
   function bind() {
     const dialog = $('colour-setup');
 
-    /* A dialog's close event arrives as a queued task, so it can land after the window was opened again: that late event must not
-       stop the new window's refresh (the window then never redrew, and Turn it on stayed on "Turning on…"). */
+    // A dialog's close event is a queued task and can land after the window
+    // was opened again. It must not stop the new window's refresh; when it
+    // did, Turn it on stayed on "Turning on…".
     dialog.addEventListener('close', () => {
       if (dialog.open) return;
       clearInterval(st.timer);
@@ -1380,7 +1395,8 @@ const ColourSetup = (() => {
 
   document.addEventListener('DOMContentLoaded', bindCard);
 
-  // The page has just read the module list again (Turn it on, or a switch flipped on another device): look at the sensors now.
+  // The page has just read the module list again (Turn it on, or a switch on
+  // another device), so look at the sensors.
   document.addEventListener('dv-modules', () => {
     if ($('colour-setup') && $('colour-setup').open) refresh();
   });

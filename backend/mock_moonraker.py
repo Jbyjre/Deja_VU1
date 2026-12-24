@@ -122,7 +122,8 @@ class SimulatedPrinter:
                 "swaps": 180 + (seed // (i + 3)) % 900,
                 "swap_retries": (seed >> i) % 4,
                 "swap_errors": 1 if (seed + i) % 7 == 0 else 0,
-                # A practice spool tag on the first two heads, shaped like a real U1's (spool_tags.py): demo data.
+                # A practice spool tag on the first two heads, shaped like a
+                # real U1's (spool_tags.py): demo data.
                 "tag": (
                     {
                         "vendor": "Snapmaker",
@@ -277,7 +278,8 @@ class SimulatedPrinter:
                     self._maybe_tool_change(layer)
                 plate = live.get("objects")
                 if plate:
-                    # Each layer prints the objects in turn; skipped ones are passed over.
+                    # Each layer prints the objects in turn; skipped ones are
+                    # passed over.
                     left = [o["name"] for o in plate["list"] if o["name"] not in plate["excluded"]]
                     within = (live["progress"] * layers) % 1.0
                     plate["current"] = (
@@ -468,7 +470,8 @@ def get_printer_state():
 
 
 def printer_messages(limit=40):
-    """What the printer itself said that matters, newest first. A simulated printer says nothing of its own."""
+    """What the printer itself said that matters, newest first. A simulated
+    printer says nothing of its own."""
     printer = _current()
     return printer.recent_messages(limit) if printer.real else []
 
@@ -568,7 +571,8 @@ def fetch_gcode(filename, max_bytes):
 
 
 def stream_gcode(filename):
-    """A real printer's file as it arrives: a context manager giving (status, headers, chunks). Simulated printers keep none."""
+    """A real printer's file as it arrives: a context manager giving (status,
+    headers, chunks). Simulated printers keep none."""
     printer = _current()
     if not printer.real:
         raise ValueError("A simulated printer keeps no file contents")
@@ -611,7 +615,8 @@ def start_print(filename, job=None):
             raise ValueError(f"{filename} has not been uploaded to the printer")
         printer.check_failure("start")
 
-        # The print runs on the heads the head map names: the colours are the file's, the heads are the map's.
+        # The print runs on the heads the head map names: the colours are the
+        # file's, the heads are the map's.
         mapping = live.get("extruder_map") or {}
         required = [{**r, "toolhead": mapping.get(r["toolhead"], r["toolhead"])}
                     for r in (job.get("required_filament") or [])]
@@ -757,7 +762,8 @@ def tune(action, script, effect):
                 elif action == "move" and axis in effect.get("to", {}):
                     pos[i] = effect["to"][axis]
             lows, highs = live["machine"]["min_mm"], live["machine"]["max_mm"]
-            # Klipper refuses a move past an axis limit ("Move out of range"); so does the simulation.
+            # Klipper refuses a move past an axis limit ("Move out of range");
+            # so does the simulation.
             if any(not (lows[i] <= pos[i] <= highs[i]) for i in range(3)):
                 raise ValueError("Move out of range: that would go past the edge of the printer")
             live["toolhead_position"] = [round(v, 2) for v in pos]
@@ -894,14 +900,16 @@ def _file_printer():
 
 
 def _running_file(printer):
-    """The path of the file the printer is running or has paused, else None. Moonraker refuses to rename or delete exactly that file."""
+    """The path of the file the printer is running or has paused, else None.
+    Moonraker refuses to rename or delete exactly that file."""
     state = printer.snapshot()
     state = state if isinstance(state, dict) else {}
     return state.get("current_file") if state.get("state") in ("printing", "paused") else None
 
 
 def printer_files(limit=40):
-    """The selected printer's own G-code files, newest first, for the Files screen. A simulated printer holds none."""
+    """The selected printer's own G-code files, newest first, for the Files
+    screen. A simulated printer holds none."""
     printer = _current()
     if not printer.real:
         return {"files": [], "demo": True}
@@ -946,7 +954,8 @@ def delete_printer_files(paths):
         except (watch_only.WatchOnly, update_hold.UpdateHold):
             raise
         except moonraker_client.PrinterUnreachable as exc:
-            # The link went: say so for this file and the rest, and report what was done before it.
+            # The link went: say so for this file and the rest, and report what
+            # was done before it.
             for rest in wanted[index:]:
                 refused.append({"path": rest, "reason": str(exc)})
             break
@@ -956,7 +965,8 @@ def delete_printer_files(paths):
 
 
 def screen_remote_state():
-    """What Deja Vu1's screen on the selected printer shows now (screen_remote.py); a simulated printer's is drawn here."""
+    """What Deja Vu1's screen on the selected printer shows now
+    (screen_remote.py); a simulated printer's is drawn here."""
     import screen_remote
     printer = _current()
     if not printer.real:
@@ -966,7 +976,8 @@ def screen_remote_state():
 
 
 def screen_network_log():
-    """The connection log the printer's network helper writes while Deja Vu1's screen runs, newest first."""
+    """The connection log the printer's network helper writes while Deja Vu1's
+    screen runs, newest first."""
     import screen_remote
     printer = _current()
     if not printer.real:
@@ -976,7 +987,8 @@ def screen_network_log():
 
 
 def screen_remote_picture():
-    """The PNG the screen last copied while watched, or None; a simulated printer's is drawn by the screen's own code."""
+    """The PNG the screen last copied while watched, or None; a simulated
+    printer's is drawn by the screen's own code."""
     import screen_remote
     printer = _current()
     if not printer.real:
@@ -1007,7 +1019,8 @@ def screen_remote_back():
 
 
 def screen_looks_on_printer():
-    """The look files the selected real printer holds for Deja Vu1's screen; a simulated printer holds none."""
+    """The look files the selected real printer holds for Deja Vu1's screen; a
+    simulated printer holds none."""
     printer = _current()
     if not printer.real:
         return {"files": [], "demo": True}
@@ -1015,7 +1028,8 @@ def screen_looks_on_printer():
 
 
 def send_screen_look(filename, data):
-    """Put one look file on the selected real printer. A simulated printer only says it would have."""
+    """Put one look file on the selected real printer. A simulated printer only
+    says it would have."""
     printer = _current()
     if not printer.real:
         return {"sent": filename, "demo": True}
@@ -1030,12 +1044,14 @@ def remove_screen_look(filename):
 
 
 def printer_file_picture(path):
-    """The small picture a slicer put in one of the real printer's files (PNG or JPEG bytes), or None."""
+    """The small picture a slicer put in one of the real printer's files (PNG or
+    JPEG bytes), or None."""
     return _file_printer().file_picture(path)
 
 
 def printer_file_stream(path, byte_range=None):
-    """A context manager for one of the real printer's files, passed on as it arrives (nothing is held in memory)."""
+    """A context manager for one of the real printer's files, passed on as it
+    arrives (nothing is held in memory)."""
     printer = _file_printer()
     if not printer.is_connected():
         raise ValueError("The printer is not connected. Check its address and power")
@@ -1072,10 +1088,12 @@ def printer_reading(kind):
         if kind == "calibration":
             return mock_calibrate.reading(printer)
         if kind == "temperatures":
-            # A simulated printer keeps no history: the page's chart fills from the live readings it sees.
+            # A simulated printer keeps no history: the page's chart fills from
+            # the live readings it sees.
             return {"interval_s": 1, "series": [], "demo": True}
         if kind == "files":
-            # A simulated printer prints from your library; it holds no files of its own.
+            # A simulated printer prints from your library; it holds no files
+            # of its own.
             return {"files": [], "demo": True}
         if kind == "job_queue":
             return {"queue_state": "ready", "queued_jobs": [], "demo": True}
@@ -1171,7 +1189,8 @@ def reset_live_state():
 
 
 def start_in_trouble(on=True):
-    """The demo printers start with their faults (tests, the marketing pictures of an error), or on a good day again."""
+    """The demo printers start with their faults (tests, the marketing pictures of
+    an error), or on a good day again."""
     _trouble["on"] = bool(on)
     reset_all()
 
@@ -1273,7 +1292,8 @@ def inject_runout(toolhead):
         if live["state"] != "printing":
             live["state_message"] = message
         if runout_paused:
-            # What a U1 raises for it: 0002-0523-<head>-0000, "Filament runout detected in Toolhead N" (Snapmaker's table).
+            # What a U1 raises for it: 0002-0523-<head>-0000, "Filament runout
+            # detected in Toolhead N" (Snapmaker's table).
             _attach_problem(live, "paused", 2, 523, TOOLHEADS.index(toolhead), 0)
         printer.log("runout", toolhead)
         return printer.snapshot()
@@ -1405,7 +1425,8 @@ def printer_video_bytes(root, path, max_bytes):
 
 
 def printer_video_stream(root, path, byte_range=None):
-    """A context manager for one of the selected printer's videos, passed on as it arrives (Range requests included)."""
+    """A context manager for one of the selected printer's videos, passed on as it
+    arrives (Range requests included)."""
     pid = selected_printer_id()
     if not is_real(pid):
         raise ValueError("Demo printers record no videos")
@@ -1415,7 +1436,8 @@ def printer_video_stream(root, path, byte_range=None):
 
 
 def printer_video_download(printer_id, root, path, out, max_bytes, on_progress=None):
-    """Copy one video from the named printer into the open file `out` as it arrives (a background job calls this)."""
+    """Copy one video from the named printer into the open file `out` as it
+    arrives (a background job calls this)."""
     if not is_real(printer_id):
         raise ValueError("Demo printers record no videos")
     if not is_connected(printer_id):

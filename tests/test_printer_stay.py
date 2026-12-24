@@ -26,7 +26,8 @@ HAS_SH = os.name != "nt" and bool(shutil.which("sh"))
 
 @unittest.skipUnless(HAS_SH, "the installer is a printer shell script")
 class InstallStayCase(unittest.TestCase):
-    """`install.sh stay` and `leave` change only the start-up file; the screen on show is not touched."""
+    """`install.sh stay` and `leave` change only the start-up file; the screen on
+    show is not touched."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()

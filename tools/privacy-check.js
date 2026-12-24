@@ -1,14 +1,11 @@
-#!/usr/bin/env node
-/* Settings, Help, "What leaves this computer" (frontend/privacy.js, frontend/privacy.json), in a real browser.
- *
- *   node tools/privacy-check.js [--shots <folder>]
- *   node tools/privacy-check.js --probe     only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 on a spare port in a temporary data folder, opens Settings and its Help group at 1366 and 390 px in light and dark,
- * and checks that the card draws every connection in privacy.json with where, when, what is sent and how to stop it, that an entry
- * opens, that the words are readable (contrast measured against the room's own gradient) and that nothing scrolls sideways.
- * tests/test_privacy_browser.py runs it. It never contacts a printer.
- */
+// /usr/bin/env node Settings, Help, "What leaves this computer" in a real
+// browser (frontend/privacy.js, frontend/privacy.json). The card has to draw
+// every connection in privacy.json with where, when, what is sent and how to
+// stop it, readable at 1366 and 390 px, light and dark.
+// tests/test_privacy_browser.py runs it.
+//
+//     node tools/privacy-check.js [--shots <folder>]
+//     node tools/privacy-check.js --probe     only says whether Playwright and a Chromium are available
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -121,7 +118,8 @@ async function main() {
         .locator('#tab-modules .set-groups')
         .first()
         .waitFor({ state: 'visible', timeout: 30000 });
-      await page.mouse.move(Math.round(width / 2), 450); // a pointer starting in the corner opens the sidebar over the page
+      // a pointer starting in the corner opens the sidebar over the page
+      await page.mouse.move(Math.round(width / 2), 450);
       await page
         .locator('#tab-modules .set-groups button', { hasText: 'Help' })
         .first()

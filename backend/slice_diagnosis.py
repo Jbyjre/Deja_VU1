@@ -203,7 +203,8 @@ def _cause(code, title, detail="", fixes=None, command=None, evidence=None, repa
 
 
 def make(code, title, detail="", fixes=None, command=None, evidence=None, repairable=True):
-    """A cause built by the caller, for failures this file has no pattern for (a timeout, a missing file)."""
+    """A cause built by the caller, for failures this file has no pattern for (a
+    timeout, a missing file)."""
     return _cause(code, title, detail, fixes, command, evidence, repairable)
 
 

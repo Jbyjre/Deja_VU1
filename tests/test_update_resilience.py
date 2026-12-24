@@ -93,7 +93,8 @@ class ApplyingSurvivesWindows(Staged):
         self.assertEqual((self.root / 'backend/app.py').read_text(), '# new')
         self.assertFalse((self.root / '.dejavu-update' / 'pending.json').exists())
         self.assertFalse((self.root / '.dejavu-update' / 'journal.json').exists())
-        # The next start finds nothing to do: it neither re-applies nor puts the old files back.
+        # The next start finds nothing to do: it neither re-applies nor puts
+        # the old files back.
         self.assertIsNone(updates.apply_pending(self.root, lambda v: self.fail('nothing to start')))
         self.assertEqual((self.root / 'backend/app.py').read_text(), '# new')
 

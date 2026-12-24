@@ -42,7 +42,8 @@ SOURCES = {
     },
 }
 
-# (lowest bed °C, highest bed °C, glue): the shop tables' rows, word for word in their numbers.
+# (lowest bed °C, highest bed °C, glue): the shop tables' rows, word for word
+# in their numbers.
 TABLES = {
     TEXTURED: {
         "PLA": (25, 70, False),
@@ -69,7 +70,8 @@ TABLES = {
         "PET-CF": (80, 100, True),
     },
 }
-# The tables' rows group these names (for example "PA / PA-CF / PAHT-CF / PA-GF / Support for PA").
+# The tables' rows group these names (for example "PA / PA-CF / PAHT-CF / PA-GF
+# / Support for PA").
 _ROWS = {
     "PLA": "PLA", "PLA-CF": "PLA", "PLA-GF": "PLA", "PLA+": "PLA", "PLA SILK": "PLA",
     "PLA MATTE": "PLA", "PETG": "PETG", "PETG-CF": "PETG", "PETG+": "PETG", "ABS": "ABS",
@@ -82,7 +84,8 @@ MAX_BED = {SMOOTH: 105, GRAPHIC: 80}
 
 
 def row_for(material):
-    """The tables' row for a material word ("PLA-CF", "pa6 cf", "Nylon"), or None when Snapmaker's tables do not list it."""
+    """The tables' row for a material word ("PLA-CF", "pa6 cf", "Nylon"), or None
+    when Snapmaker's tables do not list it."""
     if not isinstance(material, str):
         return None
     word = " ".join(material.strip().upper().replace("_", "-").split())
@@ -109,7 +112,8 @@ def advice(plate, materials):
         name = "the textured PEI plate" if plate == TEXTURED else "the smooth PEI plate"
         source = SOURCES[plate]
         if plate == SMOOTH and row != "PLA" and not glue:
-            # The shop's table says no glue here, the Build Plate Guide asks for it on every material but PLA: the guide wins.
+            # The shop's table says no glue here, the Build Plate Guide asks
+            # for it on every material but PLA: the guide wins.
             glue, source = True, SOURCES["guide"]
             say = (
                 "Snapmaker's Build Plate Guide strongly recommends glue stick or liquid glue on the "
@@ -145,7 +149,8 @@ def _graphic(material, row):
 
 
 def plate_of_file(bed_type):
-    """Which of our plates a sliced file names in its bed type ("Textured PEI Plate"), or None when it names none of them."""
+    """Which of our plates a sliced file names in its bed type ("Textured PEI
+    Plate"), or None when it names none of them."""
     word = str(bed_type or "").lower()
     if "graphic" in word or "carbon" in word:
         return GRAPHIC
@@ -157,7 +162,8 @@ def plate_of_file(bed_type):
 
 
 def gate_lines(plate, materials, bed_type=None):
-    """Confirm Print's lines for the plate: (info, warnings). A file sliced for a different plate is said once, as a warning."""
+    """Confirm Print's lines for the plate: (info, warnings). A file sliced for a
+    different plate is said once, as a warning."""
     info, warnings = [], []
     for item in advice(plate, materials):
         (warnings if item["level"] == "warn" else info).append(item["say"])

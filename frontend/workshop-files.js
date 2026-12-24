@@ -1,5 +1,5 @@
-/* workshop-files.js: the file library and its dialogs: open, compare, edit and convert a file, the queue, and Confirm Print.
- * Loads after workshop-camera.js; workshop.js takes its functions from WorkshopFiles. */
+// The file library and its dialogs (open, compare, edit and convert a file),
+// the queue, and Confirm Print. Loads after workshop-camera.js.
 'use strict';
 const WorkshopFiles = (() => {
   const {
@@ -41,8 +41,8 @@ const WorkshopFiles = (() => {
     reportView
   } = WorkshopCamera;
 
-  /* Every fresh printer state lands here - from the WebSocket, the polling
-   * fallback, or straight back from a control command. */
+  // Every new printer state comes through here: from the WebSocket, the
+  // polling fallback, or a control command's answer.
   function applyState(state, fromCommand = false) {
     if (!state || !state.state) return;
     wsState.printerState = state;
@@ -344,8 +344,8 @@ const WorkshopFiles = (() => {
       files.viewer = null;
     }
 
-    // A fresh canvas for every file: a disposed viewer releases its WebGL
-    // context, and a canvas can't get a new one after that.
+    // A new canvas for every file: a disposed viewer releases its WebGL
+    // context, and the canvas can't get another.
     const oldCanvas = $('fd-canvas');
     const canvas = oldCanvas.cloneNode(false);
 
@@ -365,8 +365,8 @@ const WorkshopFiles = (() => {
     else await openModel(entry, viewer);
   }
 
-  /* A G-code file from this device: the toolpath and a few plain facts,
-   * read in the browser. No verdict - that's the server's pre-flight. */
+  // A G-code file from this device: the toolpath and a few facts, read in the
+  // browser. The checks are the server's.
   async function openLocalGcode(entry, viewer) {
     let a;
     try {
@@ -519,8 +519,8 @@ const WorkshopFiles = (() => {
     );
   }
 
-  /* "Compare settings with…" - rebuilt whenever the library changes, so a
-   * file converted a moment ago is already in the list. */
+  // "Compare settings with…" is rebuilt when the library changes, so a file
+  // converted a moment ago is in the list.
   function renderCompare(entry) {
     const host = $('fd-compare-host');
     if (!host) return;
@@ -605,9 +605,8 @@ const WorkshopFiles = (() => {
 
       const is3mf = entry.kind === '3mf';
 
-      // A project already set up for a Snapmaker printer (one this
-      // dashboard converted, or saved by Snapmaker Orca) has nothing to
-      // convert; the server refuses it, so the button isn't offered.
+      // A project already set up for a Snapmaker printer has nothing to
+      // convert, and the server refuses it, so the button isn't offered.
       const alreadyU1 =
         ['converted', 'studio'].includes(entry.origin) ||
         /^snapmaker/i.test(mesh.application || '');
@@ -668,7 +667,8 @@ const WorkshopFiles = (() => {
     files.colourPlan = null;
     const data = await getJSON(api(`/api/colours/plan?name=${enc(entry.name)}`)).catch(() => null);
     if (files.open !== entry || !data || !Array.isArray(data.filaments)) return;
-    if (window.ColourSplit) ColourSplit.show(entry, data, () => files.open === entry); // more colours than heads, or a copy made for hand swaps
+    // more colours than heads, or a copy made for hand swaps
+    if (window.ColourSplit) ColourSplit.show(entry, data, () => files.open === entry);
     const fil = data.filaments,
       used = fil.filter(f => f.used);
 
@@ -680,7 +680,8 @@ const WorkshopFiles = (() => {
     const swatch = (c, label) =>
       `<span class="cm-swatch${c ? '' : ' is-empty'}" style="--sw:${esc(c || 'transparent')}" aria-hidden="true"></span><span class="sr-only">${esc(label || '')}</span>`;
 
-    // How well the chosen head's loaded spool fits this colour, in words. Each sentence is one string.
+    // How well the chosen head's spool fits this colour. Each sentence is one
+    // string.
     const fitNote = (f, h) => {
       const row = data.fit && data.fit[String(f.n)];
       const fit = row && h != null ? row[h] : null;
@@ -725,7 +726,8 @@ const WorkshopFiles = (() => {
       return heads;
     };
 
-    // What sharing a head costs: how far each colour is from the one its head prints, by the server's distances and bands.
+    // What sharing a head costs: how far each colour is from the one its head
+    // prints, by the server's distances and bands.
     const levelOf = d => (d <= data.bands.close ? 'close' : d <= data.bands.far ? 'near' : 'far');
     const mergeSays = {
       close: (f, lead) =>
@@ -881,8 +883,8 @@ const WorkshopFiles = (() => {
     const copyBtn = '<button class="btn small" type="button" data-copy-report>Copy report</button>';
 
     if (!r.ok && (r.body || {}).code === 'CV-201') {
-      // Already a Snapmaker project (its printer profile can say so even when another slicer saved it): nothing
-      // failed, so say it plainly and take the button away instead of showing an error each press.
+      // Already a Snapmaker project (its printer profile can say so even when
+      // another slicer saved it): say that and take the button away.
       button.hidden = true;
       host.innerHTML = `
         <div class="convert-report" role="status">
@@ -1145,9 +1147,7 @@ const WorkshopFiles = (() => {
       }`;
   }
 
-  /* ================================================================
-   * 7. Confirm Print gate + queue
-   * ================================================================ */
+  // 7. Confirm Print gate + queue
 
   async function openConfirm(filename, fromEl, preloaded, opts = {}) {
     if (!liveData()) {
@@ -1160,7 +1160,8 @@ const WorkshopFiles = (() => {
     $('confirm-sub').textContent =
       `${filename} on ${printerName(currentPrinter || (live.fleet[0] || {}).id)}`;
 
-    // Nothing from the file checked before may show, or stay pressable, while this one is checked.
+    // Nothing from the file checked before may show, or stay pressable, while
+    // this one is checked.
     const health = $('confirm-health');
 
     health.innerHTML = '<span class="gm-num">–</span><span class="gm-lbl">health</span>';
@@ -1175,7 +1176,8 @@ const WorkshopFiles = (() => {
       preloaded ||
       (await getJSON(api(`/api/print/confirm?file=${enc(filename)}`)).catch(() => null));
 
-    // A slow answer for a file checked earlier must not replace what the dialog shows now.
+    // A slow answer for a file checked earlier must not replace what the
+    // dialog shows now.
     if (wsState.confirmFile !== filename || !dialog.open) return;
     if (!gate) {
       $('confirm-body').innerHTML =
@@ -1184,7 +1186,8 @@ const WorkshopFiles = (() => {
     }
 
     renderGate(gate);
-    if (window.Recall) Recall.intoConfirm($('confirm-body'), filename, opts.repeat); // its history and what differs now
+    // its history and what differs now
+    if (window.Recall) Recall.intoConfirm($('confirm-body'), filename, opts.repeat);
   }
 
   async function loadQueue() {
@@ -1200,7 +1203,7 @@ const WorkshopFiles = (() => {
       host.innerHTML = demoNeeded('the print queue');
       return;
     }
-    if (!Array.isArray(q.items)) q.items = []; // a reply without its list draws an empty queue, never a script error
+    if (!Array.isArray(q.items)) q.items = []; // a reply without its list draws an empty queue
     const waiting = q.items.filter(i => i.status === 'queued' || i.status === 'held');
 
     $('qa-next').hidden = !waiting.length;
@@ -1285,7 +1288,8 @@ const WorkshopFiles = (() => {
     qsa('[data-q]', host).forEach(b =>
       b.addEventListener('click', async () => {
         if (b.dataset.q === 'now') {
-          // a planned file started early, with the Print anyway choice made when it was planned
+          // a planned file started early, with the Print anyway choice made
+          // when it was planned
           const r = await postJSON(api('/api/queue/start-next'), {
             id: b.dataset.id,
             confirmed: true,
@@ -1356,7 +1360,8 @@ const WorkshopFiles = (() => {
     if (r.ok) {
       const body = r.result.body;
 
-      // Held for advice the person may print past (Print anyway) or only needs to read: open Confirm Print on it.
+      // Held for advice that can be passed (Print anyway) or only read: open
+      // Confirm Print on it.
       if (body.held && body.gate && (body.gate.verdict === 'confirm' || body.gate.can_override))
         openConfirm(body.held.filename, button, body.gate);
       else if (body.held) toast(`Held ${body.held.filename}: ${body.held.note}`, 'warn', 8000);
@@ -1365,8 +1370,8 @@ const WorkshopFiles = (() => {
     loadQueue();
   }
 
-  /* Dialogs are glass laid over glass: they get the "deep" filter, and the
-   * page behind them is marked so the layer underneath refracts more. */
+  // A dialog is glass over glass: it gets the "deep" filter, and the page
+  // behind it is marked so the layer underneath refracts more.
   function openDialog(dialog, fromEl) {
     if (dialog.open) return;
     document.body.classList.add('has-glass-dialog');

@@ -1,17 +1,15 @@
-#!/usr/bin/env node
-/* The Projects part of Files (frontend/projects.js, backend/project_index.py), in a real browser.
- *
- *   node tools/projects-check.js [--shots <folder>]
- *   node tools/projects-check.js --probe     only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder, with a stand-in slicer folder (DEJAVU_ORCA_DIR) whose
- * recent-projects list names three projects (a three-plate MakerWorld project, an Elegoo one and a five-colour one), and one G-code file
- * in the library. Then it checks that Files opens on Projects, that the list shows every project with what the file says about itself,
- * that search, sort and the source filter work, that Open sets a project up for the U1 and puts it on the Slicer's plate, that a project
- * saved again in its slicer is shown as changed, that the grid view stays chosen, and that the text is readable in light and dark and
- * nothing scrolls sideways at 1366 and 390 px. Prints one line per check; exits 0 only when all passed.
- * tests/test_projects_browser.py runs it. It never contacts a printer and never touches a real slicer's folder.
- */
+// /usr/bin/env node Projects, in Files, in a real browser
+// (frontend/projects.js, backend/project_index.py). A temporary folder stands
+// in for the slicer's (DEJAVU_ORCA_DIR); its recent list names a three-plate
+// MakerWorld project, an Elegoo one and a five-colour one.
+// tests/test_projects_browser.py runs it.
+//
+//     node tools/projects-check.js [--shots <folder>]
+//     node tools/projects-check.js --probe     only says whether Playwright and a Chromium are available
+//
+// It checks the list, search, sort and the source filter, that Open sets a
+// project up for the U1 and puts it on the plate, and that one saved again in
+// its slicer shows as changed. 1366 and 390 px, light and dark.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -60,7 +58,8 @@ const get = url =>
       .on('error', reject);
   });
 
-/* The stand-in slicer folder: three projects and the recent list that names them, newest last-saved first. */
+// The stand-in slicer folder: three projects and the recent list that names
+// them, newest last-saved first.
 const FIXTURE = `
 import json, os, sys, time
 sys.path.insert(0, os.path.join(os.getcwd(), 'backend')); sys.path.insert(0, os.path.join(os.getcwd(), 'tests'))
@@ -179,9 +178,12 @@ async function main() {
       await page.locator('#projects-card').waitFor({ state: 'visible', timeout: 30000 });
       const rows = page.locator('.pj-item');
 
-      await page.mouse.move(Math.round(width / 2), 450); // a pointer starting in the corner rests on the sidebar's edge strip and opens it
+      // a pointer starting in the corner rests on the sidebar's edge strip and
+      // opens it
+      await page.mouse.move(Math.round(width / 2), 450);
       if (first) {
-        // Nobody has been asked yet: the library lists, the slicers' folders are not read, and the question is plain.
+        // Nobody has been asked yet: the library lists, the slicers' folders
+        // aren't read, and the question is on the page.
         await page
           .locator('#pj-ask')
           .waitFor({ state: 'visible', timeout: 20000 })
@@ -358,7 +360,8 @@ async function main() {
           .screenshot({ path: path.join(shotsAt, `projects-${label}-grid.png`) });
       await page.locator('[data-view="list"]').click();
 
-      // Readable text in both themes (colours converted by the browser, translucent layers laid over each other).
+      // Readable text in both themes (colours converted by the browser,
+      // translucent layers laid over each other).
       const contrast = await page.evaluate(() => {
         const px = css => {
           const c = document.createElement('canvas');
@@ -378,7 +381,8 @@ async function main() {
             })
             .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
 
-        // Behind translucent glass is the room: a gradient picture on the body, so its colours are the base when no layer is opaque.
+        // Behind translucent glass is the room: a gradient picture on the
+        // body, so its colours are the base when no layer is opaque.
         const room = () => {
           const toks =
             getComputedStyle(document.body).backgroundImage.match(
@@ -442,7 +446,8 @@ async function main() {
         `${label}: the names, figures, badges, facts and chips are readable (contrast ${JSON.stringify(contrast)}; 4.5 needed)`
       );
       if (!Object.values(contrast).every(v => v >= 4.5)) {
-        // Which layers sit behind the text: the first thing to look at when a reading fails.
+        // Which layers sit behind the text: the first thing to look at when a
+        // reading fails.
         console.log(
           '      behind .pj-name: ' +
             JSON.stringify(
@@ -469,7 +474,8 @@ async function main() {
       if (first) {
         first = false;
 
-        // Open: the MakerWorld project is set up for the U1 and lands on the Slicer's plate.
+        // Open: the MakerWorld project is set up for the U1 and lands on the
+        // Slicer's plate.
         await three.locator('.pj-open').click();
         await page
           .waitForFunction(
@@ -503,7 +509,8 @@ async function main() {
           `${label}: opening did not add a second row (${listed.projects.length} rows)`
         );
 
-        // A conversion that could not carry something over says so in a dialog; it must close with one press.
+        // A conversion that could not carry something over says so in a
+        // dialog; it must close with one press.
         const dialog = await page.locator('#pj-report[open]').count();
 
         if (dialog) {
@@ -520,7 +527,8 @@ async function main() {
         await page.locator('#projects-card').waitFor({ state: 'visible' });
         await page.evaluate(() => Projects.load());
 
-        // A project saved again in its slicer is shown as changed, and Open brings the new version in.
+        // A project saved again in its slicer is shown as changed, and Open
+        // brings the new version in.
         const bytes = fs.readFileSync(changeMe);
 
         fs.writeFileSync(changeMe, Buffer.concat([bytes, Buffer.from(' ')]));
@@ -535,7 +543,8 @@ async function main() {
           `${label}: a project never opened is not marked changed`
         );
 
-        // the plate may already hold several objects (the three-plate project opens one object per model), so wait for one more
+        // the plate may already hold several objects (the three-plate project
+        // opens one object per model), so wait for one more
         const held = await page.evaluate(() => Slicer.state.model.objects.length);
 
         await row.locator('.pj-open').click();
@@ -577,7 +586,8 @@ async function main() {
             .locator('#projects-card')
             .screenshot({ path: path.join(shotsAt, `projects-${label}-changed.png`) });
 
-        // Pressing Open new version brings the slicer's new version in and keeps the earlier copies in Files.
+        // Pressing Open new version brings the slicer's new version in and
+        // keeps the earlier copies in Files.
         const held2 = await page.evaluate(() => Slicer.state.model.objects.length);
 
         await changedRow.locator('.pj-open').click();

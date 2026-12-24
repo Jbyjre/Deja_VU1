@@ -67,7 +67,8 @@ def enabled():
 
 
 def refresh():
-    """Forget the cached switch (called when it is toggled, so turning it off stops recording at once)."""
+    """Forget the cached switch (called when it is toggled, so turning it off
+    stops recording at once)."""
     _switch["at"] = 0.0
 
 
@@ -122,14 +123,16 @@ _WIFI_WORD = re.compile(
 _EXT = "gcode|gco|bgcode|3mf|stl|obj|step|stp|amf|ufp|ply|mp4|webm|mov|png|jpe?g|gif|webp|zip"
 # only the extension ignores case: the capital-letter words below must not
 _EXT_I = "(?i:" + _EXT + ")"
-# A name in quotes, whichever quotes. An apostrophe inside a word (Joe's) does not close a single-quoted name.
+# A name in quotes, whichever quotes. An apostrophe inside a word (Joe's) does
+# not close a single-quoted name.
 _QUOTED_FILES = [re.compile(pattern) for pattern in (
     r"(?<!\w)()'((?:[^'\r\n]|'(?=\w)){1,200}?\.(" + _EXT_I + r"))'(?!\w)",
     r"()\"([^\"\r\n]{1,200}?\.(" + _EXT_I + r"))\"",
     r"()“([^”\r\n]{1,200}?\.(" + _EXT_I + r"))”",
     r"(?<!\w)()‘((?:[^’\r\n]|’(?=\w)){1,200}?\.(" + _EXT_I + r"))’(?!\w)",
     r"()`([^`\r\n]{1,200}?\.(" + _EXT_I + r"))`")]
-# Words that look like part of a name (a capital, a digit, an underscore) right before a file name go with it.
+# Words that look like part of a name (a capital, a digit, an underscore) right
+# before a file name go with it.
 _NAME_WORD = r"[A-Z0-9_(\[#][\w'()\[\]&+#,-]*"
 _HAS_EXT = re.compile(r"\.(?:" + _EXT + r")\b", re.I)
 _PATH_FILE = re.compile(r"(?:(?:" + _NAME_WORD + r")\s+){0,4}"
@@ -143,7 +146,8 @@ _PLAIN_PRINTER = ("snapmaker u1", "u1", "printer", "demo printer")
 
 
 def _ids():
-    """The small numbers that stand in for files and printers: only salted hashes ever reach the disk."""
+    """The small numbers that stand in for files and printers: only salted hashes
+    ever reach the disk."""
     path = os.path.join(folder(), "ids.json")
     data = storage.load_json(path, None) if os.path.exists(path) else None
     if not isinstance(data, dict) or not data.get("salt"):
@@ -152,7 +156,8 @@ def _ids():
 
 
 def _label(kind, name):
-    """A stable number for a file or a printer, from its salted hash. The name itself is not kept."""
+    """A stable number for a file or a printer, from its salted hash. The name
+    itself is not kept."""
     name = str(name or "").strip().lower()
     if not name:
         return 0
@@ -342,7 +347,8 @@ def clean(value, limit=MAX_TEXT, depth=0):
 
 
 def route_of(path):
-    """A request path as the report shows it: no query, and anything that looks like a name or an id is ':id'."""
+    """A request path as the report shows it: no query, and anything that looks
+    like a name or an id is ':id'."""
     path = str(path or "").split("?")[0].split("#")[0]
     path = re.sub(r"^[a-z]+://[^/]+", "", path, flags=re.I)
     parts = []
@@ -744,7 +750,8 @@ def note_error(kind, exc, route=None, status=None):
 
 
 def note_refused(route, status, words, kind="refused"):
-    """The printer, a safety check or watch-only turned a command down. The words are the app's own."""
+    """The printer, a safety check or watch-only turned a command down. The words
+    are the app's own."""
     if not enabled():
         return
     record("printer", ev=kind, route=route_of(route), status=status, words=words)
@@ -754,7 +761,8 @@ _feature_seen = {}
 
 
 def note_feature(name):
-    """A feature the browser can't report itself (the camera and time-lapse pictures load as plain images)."""
+    """A feature the browser can't report itself (the camera and time-lapse
+    pictures load as plain images)."""
     if not enabled():
         return
     now = time.monotonic()
@@ -780,7 +788,8 @@ _links = {}
 
 
 def note_link(printer_id, state, simulated):
-    """Connects, drops and reconnects of a real printer, from each reading the live feed publishes."""
+    """Connects, drops and reconnects of a real printer, from each reading the
+    live feed publishes."""
     if not enabled() or simulated:
         return
     try:
@@ -806,7 +815,8 @@ _PRINT_EVENTS = {"started": "print_started", "finished": "print_finished", "fail
 
 
 def note_print_event(event):
-    """A print started, paused, resumed, finished, failed or was cancelled (from live_feed.publish_event)."""
+    """A print started, paused, resumed, finished, failed or was cancelled (from
+    live_feed.publish_event)."""
     if not enabled() or not isinstance(event, dict) or event.get("type") != "print_event":
         return
     kind = _PRINT_EVENTS.get(event.get("event"))
@@ -824,7 +834,8 @@ def note_print_event(event):
 
 
 def note_problem(printer_id, problem, demo=False):
-    """The printer reported a problem (error_codes.py has its words). Only the code, its level and the wiki's title are kept."""
+    """The printer reported a problem (error_codes.py has its words). Only the
+    code, its level and the wiki's title are kept."""
     if not enabled() or not isinstance(problem, dict) or not problem.get("code"):
         return
     try:
@@ -868,7 +879,8 @@ def note_gate(filename, gate, size=None):
 
 
 def _slice_summary(receipt):
-    """A failed slice's report for help in few characters: what happened first (the stored line is cut at MAX_NOTE), the rest after."""
+    """A failed slice's report for help in few characters: what happened first
+    (the stored line is cut at MAX_NOTE), the rest after."""
     run, outcome, engine = receipt.get("run") or {}, receipt.get("outcome") or {}, receipt.get(
         "engine") or {}
     cause = outcome.get("cause") or {}
@@ -976,7 +988,8 @@ _NOT_TIMED = ("/api/camera/", "/api/live", "/api/timelapse/video", "/api/backup"
 
 
 def note_handler(method, path, ms):
-    """A request the server itself took long to answer, so the report can tell a slow server from a slow network."""
+    """A request the server itself took long to answer, so the report can tell a
+    slow server from a slow network."""
     if ms < SLOW_HANDLER_MS or not enabled():
         return
     try:
@@ -993,7 +1006,8 @@ _installed = {"hooks": False, "sampler": False}
 
 
 def _rss_mb():
-    """Memory this server uses, in MB, where the system says so (Linux and macOS; None on Windows)."""
+    """Memory this server uses, in MB, where the system says so (Linux and macOS;
+    None on Windows)."""
     try:
         with open("/proc/self/statm", encoding="ascii") as handle:
             return round(int(handle.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1048576.0, 1)
@@ -1009,7 +1023,8 @@ def _rss_mb():
 
 
 def server_sample():
-    """What the server process is using: uptime, processor time, memory, threads and free disk space."""
+    """What the server process is using: uptime, processor time, memory, threads
+    and free disk space."""
     out = {
         "up": int(time.time() - _started), "cpu": round(time.process_time(), 1),
         "threads": threading.active_count(), "rss": _rss_mb()

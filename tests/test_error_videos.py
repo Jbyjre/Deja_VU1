@@ -44,7 +44,8 @@ class EveryCodeOnThePrinter(unittest.TestCase):
             else:
                 self.assertTrue(SEARCH.match(info["search"]), (code, info.get("search")))
                 self.assertIn(code, info["search"], "the search names the code")
-        # 140 codes name a video and 25 more point to a guide that holds one (the table read 21 November 2026)
+        # 140 codes name a video and 25 more point to a guide that holds one
+        # (the table read 21 November 2026)
         self.assertEqual(videos, 165)
 
     def test_a_code_without_its_own_video_takes_the_first_video_of_its_guide(self):
@@ -89,7 +90,8 @@ class ThePhoneSheet(unittest.TestCase):
             sheet = app.overlay_phone
 
             def only_the_sheet(cv):
-                # the page under the sheet draws its own words first: keep only what the sheet says
+                # the page under the sheet draws its own words first: keep only
+                # what the sheet says
                 del said[:]
                 return sheet(cv)
 

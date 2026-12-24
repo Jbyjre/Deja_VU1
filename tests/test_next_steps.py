@@ -19,7 +19,8 @@ class TestActivityTray(unittest.TestCase):
     def test_loaded_once_and_every_caller_checks_it_is_there(self):
         scripts = re.findall(r'<script src="([^"]+)"', INDEX)
         self.assertEqual(scripts.count("activity.js"), 1)
-        # It loads late, after the screens that report to it; they call it only when a job starts, and each checks first.
+        # It loads late, after the screens that report to it; they call it only
+        # when a job starts, and each checks first.
         for name in ("workshop.js", "slicer-preview.js", "slicer-settings.js", "farm-autoprint.js"):
             text = read_frontend(name)
             calls = len(re.findall(r"Activity\.(?:add|refresh)\(", text))

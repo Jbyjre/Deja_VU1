@@ -19,7 +19,8 @@ DEFAULT_MATERIAL = "PLA"
 
 
 def density_of(material):
-    """(name, grams per cm3) for a material word such as PLA or PETG-CF; an unknown word falls back to PLA."""
+    """(name, grams per cm3) for a material word such as PLA or PETG-CF; an
+    unknown word falls back to PLA."""
     word = str(material or DEFAULT_MATERIAL).upper().replace(" ", "-").split("-")[0]
     if word in gcode_tools.DENSITY:
         return word, gcode_tools.DENSITY[word]
@@ -36,7 +37,8 @@ def _weld(p):
 
 
 def check(triangles, material=DEFAULT_MATERIAL):
-    """The facts about a model. `triangles` is a list of three-corner tuples of (x, y, z) in millimetres."""
+    """The facts about a model. `triangles` is a list of three-corner tuples of
+    (x, y, z) in millimetres."""
     count = len(triangles)
     name, density = density_of(material)
     out = {"triangles": count, "material": name, "density": density}
@@ -54,7 +56,8 @@ def check(triangles, material=DEFAULT_MATERIAL):
                     lo[i] = p[i]
                 if p[i] > hi[i]:
                     hi[i] = p[i]
-        # six times the volume of the tetrahedron between the triangle and the origin, signed by which way it faces
+        # six times the volume of the tetrahedron between the triangle and the
+        # origin, signed by which way it faces
         volume6 += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
                     + a[2] * (b[0] * c[1] - b[1] * c[0]))
         ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]

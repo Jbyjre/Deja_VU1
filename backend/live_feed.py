@@ -203,7 +203,8 @@ def _load_remembered():
 
 
 def _remember(printer_id, state):
-    """Keep a real printer's print state on disk when it changes, so a restart can tell what happened meanwhile."""
+    """Keep a real printer's print state on disk when it changes, so a restart can
+    tell what happened meanwhile."""
     mine = {"state": state["state"], "file": state.get("current_file"), "at": time.time()}
     old = _remembered.get(printer_id) or {}
     if old.get("state") == mine["state"] and old.get("file") == mine["file"]:
@@ -237,7 +238,8 @@ def _detect_locked(printer_id, state, finish_event):
     if (before is None and not state.get("never_connected") and not simulated
             and printer_id not in _checked_restart):
         _checked_restart.add(printer_id)
-        # ...unless the last run saw it printing: then that is where this run carries on from.
+        # ...unless the last run saw it printing: then that is where this run
+        # carries on from.
         before = _state_before_this_start(printer_id)
         resumed = before in ("printing", "paused") and state["state"] in ("printing", "paused")
     _prev_state[printer_id] = None if state.get("never_connected") else state["state"]
@@ -275,7 +277,8 @@ def _detect_locked(printer_id, state, finish_event):
             payload["record"] = _record_print(printer_id, name, state, finish_event, payload,
                                               simulated)
         if not simulated and modules.is_enabled("filament_inventory"):
-            # Fix which roll each head has now, so the end of the print charges these rolls.
+            # Fix which roll each head has now, so the end of the print charges
+            # these rolls.
             if name == "started":
                 filament_inventory.record_print_start(printer_id, state)
             elif name in ("failed", "cancelled"):
@@ -290,7 +293,8 @@ def _detect_locked(printer_id, state, finish_event):
             if name in ("paused", "failed") and modules.is_enabled("maintenance"):
                 logbook.record_event(printer_id, name, state, simulated)
             if modules.is_enabled("print_queue"):
-                # The bed: in use once a print starts, waiting to be cleared once one ends.
+                # The bed: in use once a print starts, waiting to be cleared
+                # once one ends.
                 ended_file = ((finish_event or {}).get("job", {}).get("filename")
                               or state.get("current_file"))
                 if name == "started":
@@ -398,7 +402,8 @@ def _note_problems(printer_id, state, simulated):
 
 
 def _note_notices(printer_id):
-    """An update waiting or a throttled processor, said once to the browser. The printer's list keeps the rest (moonraker_announce.py)."""
+    """An update waiting or a throttled processor, said once to the browser. The
+    printer's list keeps the rest (moonraker_announce.py)."""
     notices = mock_moonraker.take_printer_notices(printer_id)
     if not notices or not modules.is_enabled("error_help"):
         return
@@ -511,7 +516,8 @@ def _side_effects(printer_id, state, count, simulated, side_effects, now):
                     timelapse.maybe_capture(printer_id, layer,
                                             timelapse.simulated_frame(state, job), "svg")
             elif modules.is_enabled("camera"):
-                # A printer that does not say its layer still gets frames, by time (timelapse.GAP_SECONDS).
+                # A printer that does not say its layer still gets frames, by
+                # time (timelapse.GAP_SECONDS).
                 timelapse.request_camera(printer_id, layer if isinstance(layer, int) else None)
 
     if not simulated:

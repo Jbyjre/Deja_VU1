@@ -1,14 +1,15 @@
-/* First-run help and private preferences. The profile never leaves this browser. */
+// First-run setup and preferences. The profile stays in this browser.
 'use strict';
 (() => {
   const key = 'dejavu1.private-name',
     seenKey = 'dejavu1.setup-seen';
 
-  // A phone that arrived by scanning the QR code (phone.js) joins a dashboard that is
-  // already set up on the computer, so it goes straight to the dashboard, not setup.
+  // A phone that scanned the QR code (phone.js) joins a dashboard that is
+  // already set up, so it skips setup.
   const viaPhoneLink = new URLSearchParams(location.search).has('pair');
 
-  // store (app.js) falls back to the tab's memory when the browser blocks saved settings; save() says whether it will last.
+  // store (app.js) falls back to the tab's memory when the browser blocks
+  // saved settings; save() says whether it will last.
   const read = k => store.get(k) || '';
 
   const save = (k, v) => {
@@ -26,7 +27,8 @@
     activeTarget = null,
     generation = 0;
 
-  // The printer step: what was typed (kept when the step redraws), the printer once it is added, and a note for the next step.
+  // The printer step: what was typed (kept when the step redraws), the printer
+  // once it is added, and a note for the next step.
   let typedUrl = '',
     added = '',
     carry = '',
@@ -37,10 +39,9 @@
     benchy = true,
     aiAfter = false;
 
-  // Every step is full screen. The tour step hands over to the guided tour
-  // (guide.js), which points at the real dashboard, then comes back here.
-  // A phone opens the dashboard of the computer that runs Deja Vu1, so it skips the steps about the computer
-  // (showing a code for a phone, the desktop app, updates) and gets the Home Screen step instead.
+  // Every step is full screen. The tour step hands over to guide.js and comes
+  // back here. A phone skips the steps about the computer (a code for a phone,
+  // the desktop app, updates) and gets the Home Screen step.
   const COMPUTER_STEPS = [
     'Welcome',
     'Make it yours',
@@ -58,8 +59,9 @@
   let names = COMPUTER_STEPS,
     TOUR = names.indexOf('The tour');
 
-  // The Language step comes first, and only while a language besides English is installed and this browser has not chosen one yet
-  // (i18n.js). Choosing a language other than the one on screen saves it and reloads the page, which reopens setup in that language.
+  // The Language step comes first, but only if a language besides English is
+  // installed and this browser hasn't chosen one (i18n.js). Choosing another
+  // one saves it and reloads the page, which reopens setup in it.
   let installed = [];
 
   const loadLanguages = () =>
@@ -157,7 +159,8 @@
   const installText =
     'On iPhone: open Safari → Share → Add to Home Screen. On Android: open Chrome’s menu → Add to Home screen (or Install app, when offered). A normal http:// home-network address may only offer a shortcut; offline support and full app installation need a secure https:// address. Browser options vary.';
 
-  // Tests the typed address and adds the printer. Resolves true once it is added, false (the reason on screen) when it is not.
+  // Tests the typed address and adds the printer. Resolves true once it is
+  // added, false (the reason on screen) when it is not.
   function connectPrinter() {
     if (!connecting)
       connecting = doConnect().finally(() => {
@@ -213,7 +216,8 @@
       if (!test.ok || !test.body.ok || test.body.error)
         throw new Error(test.body.error || 'The printer did not answer.');
 
-      // Replaying setup with a printer that is already in the list uses that printer instead of failing as a duplicate.
+      // Replaying setup with a printer that is already in the list uses that
+      // printer instead of failing as a duplicate.
       const bare = u => String(u || '').replace(/\/+$/, '');
       const listed = await getJSON('/api/fleet/registry').catch(() => null);
       const same =
@@ -249,13 +253,15 @@
     }
   }
 
-  // Continue with an address typed but not connected yet connects it first, so the address is not thrown away.
+  // Continue with an address typed but not connected yet connects it first, so
+  // the address is not thrown away.
   const wantsConnect = () =>
     !tourOn() && mode === 'real' && !added && !!$('setup-url') && !!$('setup-url').value.trim();
   let skipFor = '';
 
-  // The strip names every step while that fits beside the title and the Skip button, and only the numbers and the current step's name
-  // when it does not. How wide the names are depends on the language, so the page measures instead of guessing from the window.
+  // The strip names every step if that fits beside the title and Skip,
+  // otherwise the numbers and the current step's name. The width depends on
+  // the language, so it is measured.
   function fitSteps() {
     const strip = $('setup-steps');
     strip.classList.remove('is-compact');
@@ -427,7 +433,8 @@
 
       if ($('setup-test')) $('setup-test').onclick = () => connectPrinter();
 
-      // Look for the printer straight away the first time this step opens, so the usual case is one press.
+      // Look for the printer straight away the first time this step opens, so
+      // the usual case is one press.
       if ($('setup-find') && !searched && !tourOn() && !serverMissing())
         $('setup-find').onclick({ currentTarget: $('setup-find') });
     } else if (names[step] === 'Slicing engine') {
@@ -534,8 +541,9 @@
     title.focus({ preventScroll: true });
   }
 
-  /* The slicing engine step: what is on this computer, and one press to install Snapmaker's engine. The install keeps
-     running if setup moves on; the Slicer's own engine card shows it too. */
+  // The slicing engine step: what is on this computer, and one press to
+  // install Snapmaker's engine. The install goes on if setup moves on, and
+  // shows on the Slicer's engine card too.
   async function renderEngine(view) {
     if (tourOn() || serverMissing()) {
       content.innerHTML = `<h2 id="setup-title">The slicing engine.</h2><p class="setup-lead">On your own computer, Deja Vu1 installs Snapmaker’s official slicing engine for you here, so models turn into prints without a second app.</p>`;
@@ -628,7 +636,8 @@
     }, 1000);
   }
 
-  /* What the last step asked for, once setup has closed: the sample Benchy on the Slicer's plate, AI settings. */
+  // What the last step asked for, once setup has closed: the sample Benchy on
+  // the Slicer's plate, AI settings.
   async function afterSetup() {
     if (aiAfter && !tourOn()) {
       showTab('ai');
@@ -671,7 +680,8 @@
     if (names[step] === 'Your printer' && wantsConnect()) {
       const typed = $('setup-url').value.trim();
 
-      // A second Continue for an address that did not connect moves on: the printer can be added later under Printers.
+      // A second Continue for an address that did not connect moves on: the
+      // printer can be added later under Printers.
       if (typed !== skipFor) {
         next.disabled = true;
         const ok = await connectPrinter();
@@ -708,7 +718,8 @@
     finish();
   });
 
-  // However the sheet closes, the page behind it must come back (full-screen setup hides it).
+  // However the sheet closes, the page behind it must come back (full-screen
+  // setup hides it).
   dialog.addEventListener('close', () => {
     if (!dialog.open) {
       dialog.classList.remove('is-full');
@@ -729,10 +740,9 @@
     toast('Name deleted from this browser', 'ok');
   };
 
-  /* ---- the desktop app -----------------------------------------------------
-     Two ways out of the browser tab: install the dashboard as an app (Chrome
-     and Edge offer this on the computer's own http://localhost address), or
-     let the launcher open an app window (backend/desktop.py). */
+  // Two ways out of the browser tab: install the dashboard as an app (Chrome
+  // and Edge offer this on http://localhost), or let the launcher open an app
+  // window (backend/desktop.py).
   let installEvent = null;
 
   addEventListener('beforeinstallprompt', e => {
@@ -842,7 +852,7 @@
       : stopWords(info && info.idle_stop);
   }
 
-  /* In words: when this copy stops by itself, or why it is still running. */
+  // When this copy stops, or why it is still running.
   function stopWords(s) {
     if (!s) return 'Deja Vu1 stops by itself when nobody has used it for a while.';
     if (!s.started_by_launcher)
@@ -875,8 +885,9 @@
   $('guide-replay').onclick = () => Guide.everything();
   window.DesktopApp = { install, help: installHelp, canPrompt: () => !!installEvent, standalone };
 
-  /* One quiet offer after the first real connection: a message with one button, shown once. Never on a phone, never in the demo, and
-     never when the app is already installed or the launcher already opens its own window. The permanent home is Settings, Desktop app. */
+  // A message with one button after the first real connection, shown once. Not
+  // on a phone, in the demo, or when the app is installed or the launcher
+  // opens its own window. Settings, Desktop app has the same.
   const OFFER_KEY = 'dejavu1.desktopOffer';
 
   const offerBusy = () =>
@@ -901,7 +912,8 @@
     }
     save(OFFER_KEY, '1');
 
-    // Where the browser can install it straight away, the one button does that; elsewhere it shows the Desktop app settings.
+    // Where the browser can install it straight away, the one button does
+    // that; elsewhere it shows the Desktop app settings.
     const ready = !!installEvent;
 
     toast(

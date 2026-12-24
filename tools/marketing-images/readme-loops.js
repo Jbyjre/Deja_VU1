@@ -1,12 +1,12 @@
-#!/usr/bin/env node
-/* Records the four card animations at the top of the product page (frontend/welcome-reel.js) as looping pictures for the README, where
- * nothing can be pressed: docs/img/readme/<card>.avif. The page's own clock is stepped frame by frame, so a slow computer makes the same
- * pictures as a fast one. It also takes the README's still of the finished phone stand (docs/img/readme/part.jpg). It needs Node with
- * Playwright, a Chromium and ffmpeg.
- *
- *   node tools/marketing-images/readme-loops.js              everything (about five minutes)
- *   node tools/marketing-images/readme-loops.js ai part      only these
- *   node tools/marketing-images/readme-loops.js --test       three frames of each as PNGs, to look at first */
+// /usr/bin/env node Records the four card animations at the top of the product
+// page (frontend/welcome-reel.js) as looping pictures for the README:
+// docs/img/readme/<card>.avif, and a still of the finished phone stand
+// (part.jpg). The page's clock is stepped frame by frame, so a slow computer
+// makes the same pictures. Needs Node with Playwright, a Chromium and ffmpeg.
+//
+//     node tools/marketing-images/readme-loops.js              everything (about five minutes)
+//     node tools/marketing-images/readme-loops.js ai part      only these
+//     node tools/marketing-images/readme-loops.js --test       three frames of each as PNGs, to look at first
 const fs = require('fs'),
   http = require('http'),
   os = require('os'),
@@ -20,7 +20,8 @@ const ROOT = path.resolve(__dirname, '../..'),
 const FPS = 12,
   WIDTH = 720,
   HOLD = 1.5; // seconds the last picture stays before it starts again
-const SECONDS = { checker: 10.4, ai: 11.4, screen: 11.6, slicer: 11.2 }; // the lengths in welcome-reel.js
+// the lengths in welcome-reel.js
+const SECONDS = { checker: 10.4, ai: 11.4, screen: 11.6, slicer: 11.2 };
 const TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -69,7 +70,8 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file, { start: from, end: to }).pipe(res);
 });
 
-// The stand the page builds when someone presses "Watch it get made", once it is finished. The buttons are hidden: a picture can't be pressed.
+// The finished stand after "Watch it get made", with the buttons hidden, since
+// a picture can't be pressed.
 async function still(browser, address, work) {
   const page = await browser.newPage({
     viewport: { width: 1366, height: 900 },
@@ -173,7 +175,8 @@ async function still(browser, address, work) {
           async ([t, id]) => {
             Reel.seek(t);
 
-            // A stopped card does not play its video, so its frame is put where the clock is.
+            // A stopped card does not play its video, so its frame is put
+            // where the clock is.
             const video =
               id === 'screen' || id === 'slicer'
                 ? document.querySelector(`.rs[data-rs="${id}"] video`)

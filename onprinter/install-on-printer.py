@@ -26,7 +26,8 @@ NEEDED = "onprinter/scripts/install.sh"
 
 
 def wanted(name):
-    """A file from the release the printer needs, with a name that can only land inside the target folder."""
+    """A file from the release the printer needs, with a name that can only land
+    inside the target folder."""
     parts = name.split("/")
     if name.endswith("/") or name.startswith("/") or "\\" in name or ":" in name:
         return False
@@ -68,7 +69,8 @@ def unpack(zip_path, target=TARGET):
 
 
 def check(source):
-    """Run the release's install.sh check from a temporary folder: nothing is unpacked into the printer's folders."""
+    """Run the release's install.sh check from a temporary folder: nothing is
+    unpacked into the printer's folders."""
     import tempfile
     temp = tempfile.mkdtemp(prefix="dejavu1-check-")
     try:

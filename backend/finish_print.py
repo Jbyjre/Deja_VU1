@@ -234,7 +234,8 @@ def _why_not(layers, settings, homes):
 
 
 def layer_at(info, height_mm):
-    """The first layer to print again when the part is good up to `height_mm`: every layer that ends above it."""
+    """The first layer to print again when the part is good up to `height_mm`:
+    every layer that ends above it."""
     for n, row in enumerate(info["layers"], 1):
         if row["z"] > height_mm + 0.02:
             return n
@@ -242,7 +243,8 @@ def layer_at(info, height_mm):
 
 
 def _slack(row):
-    """How far below its layer's height something may print and still count as part of that layer."""
+    """How far below its layer's height something may print and still count as
+    part of that layer."""
     return min(0.04, row["height"] / 2)
 
 
@@ -254,7 +256,8 @@ def _tower_down(layers, layer, down):
     kept = layers[layer - 1:]
     behind = any(r["tower"] is not None and r["tower"] <= r["z"] - _slack(r) for r in kept)
     if not behind and all(r["low"] is None or r["low"] - down >= _slack(kept[0]) for r in kept):
-        # a wall that dips a little to hide its seam is fine as long as it stays above the bed
+        # a wall that dips a little to hide its seam is fine as long as it
+        # stays above the bed
         return down, None
     no = (
         "Something in this file prints below its own layer, so it would end up inside the bed. In "
@@ -275,7 +278,8 @@ def _tower_down(layers, layer, down):
 
 
 def plan(info, layer):
-    """What finishing from `layer` (counted from 1) means, or a ValueError that says why it cannot be done."""
+    """What finishing from `layer` (counted from 1) means, or a ValueError that
+    says why it cannot be done."""
     if info["reason"]:
         raise ValueError(info["reason"])
     layers = info["layers"]
@@ -367,12 +371,14 @@ def _cap_speed(line, limit):
 
 
 def _pull(mm):
-    """The line that leaves `mm` of filament pulled back (negative pushes it forward), or nothing."""
+    """The line that leaves `mm` of filament pulled back (negative pushes it
+    forward), or nothing."""
     return [f"G1 E{_num(-mm)} F1800"] if abs(mm) > 0.005 else []
 
 
 def _join(before, now, plan_, preextrude, height):
-    """From the end of the start routine (`before`) to what the printer knew when the chosen layer began (`now`)."""
+    """From the end of the start routine (`before`) to what the printer knew when
+    the chosen layer began (`now`)."""
     head = now.tool
     out = [
         f"; Deja Vu1: the start routine ends here. Next is layer {plan_['layer']} of the first "
@@ -528,7 +534,8 @@ def _copy(state):
 # Checking what was written
 
 def make(text, layer, name):
-    """The rest of the print as text, checked by the same reader Confirm Print uses. (text, plan, the reader's findings)"""
+    """The rest of the print as text, checked by the same reader Confirm Print
+    uses. (text, plan, the reader's findings)"""
     lines = text.splitlines()
     info = scan(lines)
     plan_ = plan(info, layer)

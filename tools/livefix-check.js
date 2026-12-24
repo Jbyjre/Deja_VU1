@@ -1,23 +1,17 @@
-#!/usr/bin/env node
-/* The faults the live run on a real U1 found (22 November 2026), in a real browser, one scenario each.
- *
- *   node tools/livefix-check.js                 every scenario
- *   node tools/livefix-check.js --only resume   some of them (resume, bed, dirty)
- *   node tools/livefix-check.js --probe         only says whether Playwright and a Chromium are available
- *
- * Each scenario starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder, adds the Moonraker stand-in
- * (tests/fake_moonraker_serve.py, a pretend printer, not a real U1) and drives the page in Chromium. Prints one line per check;
- * exits 0 only when every check passed. tests/test_livefix_browser.py runs it.
- *
- *   resume  a U1 that still holds a halted print shows the Saved print card on the Printer screen; Discard asks twice, sends the printer's own
- *           command and the card goes
- *   bed     Confirm Print for a file after a print ended on the bed shows where that print sat; until the tick the button says Print anyway
- *   errcard the explain button on a printer's error opens the explanation and never the print tile's own panel, even when the tile repaints
- *           between the press and the release of the mouse
- *   phone   at 390 px on a phone, the buttons a finger presses are at least 32 px high (the live run found 47 under that)
- *   looks   switching the look to Workbench and back to Glass leaves the Printer screen as it was (the twin drawn, the tiles in place)
- *   dirty   a pause the printer raised for a dirty bed shows the printer's own words on the Printer screen, with what to do
- */
+// /usr/bin/env node The faults found on a real U1 on 22 November 2026, one
+// scenario each, in a real browser with tests/fake_moonraker_serve.py as the
+// printer. tests/test_livefix_browser.py runs it.
+//
+//     node tools/livefix-check.js                 every scenario
+//     node tools/livefix-check.js --only resume   some of them (resume, bed, dirty)
+//     node tools/livefix-check.js --probe         only says whether Playwright and a Chromium are available
+//
+//     resume   a U1 that still holds a halted print shows the Saved print card; Discard asks twice and sends the printer's own command
+//     bed      Confirm Print after a print ended on the bed shows where it sat; until the tick the button says Print anyway
+//     errcard  the explain button on a printer's error opens the explanation, also when the tile repaints between press and release
+//     phone    at 390 px the buttons a finger presses are at least 32 px high
+//     looks    Workbench and back to Glass leaves the Printer screen as it was
+//     dirty    a pause for a dirty bed shows the printer's own message, with what to do
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -36,7 +30,8 @@ const option = name => {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-/* --shots <folder>: pictures of each scenario at 1366 and 390 px, light and dark, for looking at. */
+// --shots <folder>: pictures of each scenario at 1366 and 390 px, light and
+// dark, for looking at.
 async function shots(page, name, target) {
   const dir = option('--shots');
   if (!dir) return;
@@ -182,7 +177,8 @@ function check(ok, text) {
   }
 }
 
-/* The server with the stand-in printer added, and a page that reports every script error. */
+// The server with the stand-in printer added, and a page that reports every
+// script error.
 async function openPage(browser, base, printerUrl, size, device) {
   const added = await request('POST', base + '/api/fleet/registry', {
     name: 'Bench U1',
@@ -233,7 +229,7 @@ async function openPage(browser, base, printerUrl, size, device) {
   return { page, errors, context, id };
 }
 
-/* ---- the scenarios ---------------------------------------------------------------------------------------------- */
+// the scenarios
 
 async function resume(browser, base, printer) {
   const { page, errors, context, id } = await openPage(browser, base, printer.url);
@@ -360,7 +356,8 @@ async function bed(browser, base, printer) {
   );
   check(info.map, 'bed: the plate map draws both places');
 
-  // The tick is a reminder, never a lock (since Print anyway, 16 December 2026): without it the button says what it does
+  // since 16 December 2026 the start goes ahead without the tick, and the
+  // button says so
   check(
     info.go === 'Print anyway',
     'bed: until the bed is ticked the button says Print anyway (' + info.go + ')'
@@ -433,7 +430,8 @@ async function errcard(browser, base, printer) {
   await page.mouse.move(x, y);
   await page.mouse.down();
 
-  // The tile repaints while the button is held down, as it does whenever the printer reports a new figure.
+  // The tile repaints while the button is held down, as it does whenever the
+  // printer reports a new figure.
   await page.evaluate(() => {
     const b = document.getElementById('tile-job-body');
     b.dataset.sig = '';
@@ -457,7 +455,8 @@ async function errcard(browser, base, printer) {
   );
   check(seen.tile === false, "errcard: and the print tile's own panel stays shut");
 
-  // A press on something else straight afterwards must arrive: only the click that belongs to the first press is dropped.
+  // A press on something else straight afterwards must arrive: only the click
+  // that belongs to the first press is dropped.
   await page.locator('#eh-close').click();
   await sleep(150);
   check(
@@ -511,7 +510,7 @@ async function looks(browser, base, printer) {
 
   const first = await look();
 
-  // As a person does it: Settings, Look, Workbench, Glass, and then the Printer screen.
+  // Settings, Look, Workbench, Glass, and then the Printer screen
   await page.evaluate(() => showTab('prefs'));
   await sleep(600);
   await page.evaluate(() => DVTheme.setLook('workbench'));

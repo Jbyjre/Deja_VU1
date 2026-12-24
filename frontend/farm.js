@@ -1,23 +1,10 @@
-/* Deja Vu1 - running the farm: fleet command center, fleet history, the
- * farm sandbox and the auto-print pipeline.
- *
- * Loaded after workshop.js and uses app.js's helpers ($, esc, api,
- * getJSON, postJSON, toast, EMPTY, isModuleDisabled, moduleDisabledEmpty,
- * showTab) and Workshop's (openFile, openDiff, printerName...). Plain
- * JavaScript, nothing fetched from anywhere but this dashboard's server.
- *
- * Contents
- *   1. fleet command center: select printers, one action for all of them,
- *      each printer's own result; files and queue items dragged between
- *      printers
- *   2. fleet history: prints and material over time, per printer and farm
- *   3. farm sandbox: build a farm, script a scenario, run the clock
- *   4. auto-print pipeline: the OrcaSlicer bridge
- */
+// Running the farm: the fleet command center, fleet history, the farm sandbox
+// and the auto-print pipeline. Loaded after farm-fleet.js and
+// farm-autoprint.js, and uses helpers from app.js and workshop.js.
 'use strict';
 
 const Farm = (() => {
-  /* The rest of this closure lives in farm-fleet.js, farm-autoprint.js (loaded before this file). */
+  // from farm-fleet.js and farm-autoprint.js, loaded before this file
   const { ap, bindCause, broadcast, causeHtml, cmd, hist, loadHistory, loadSandbox, sb } =
     FarmFleet;
   const { init, loadAutoPrint } = FarmAutoprint;
@@ -37,10 +24,9 @@ const Farm = (() => {
 
 window.Farm = Farm;
 
-/* ---- Mixed layer heights (Files tab) ----------------------------------------
- * The Layer stack (layer-stack.js) with editable nozzles: a base layer, each
- * head's multiple, smart set-ups and a section view. Purely a planner; the
- * same rules are enforced by the server when a profile is saved. */
+// Mixed layer heights (Files tab): the Layer stack (layer-stack.js) with a
+// base layer, each head's nozzle and multiple, smart set-ups and a section
+// view. The server checks the same rules when a profile is saved.
 const LayerPlanner = (() => {
   if (typeof document === 'undefined' || !document.getElementById('lp-stack') || !window.LayerStack)
     return null;
@@ -96,11 +82,9 @@ const LayerPlanner = (() => {
   return { get: () => stack && stack.get() };
 })();
 
-/* ---- the planner's maths, in the browser ------------------------------------
- * The same rule as backend/layer_planner.plan(), line for line, for the
- * online demo (app.js, "the online demo"), where there's no server to ask.
- * tests/test_layer_planner.py runs both on the same inputs and checks the
- * answers match, words included, so change both together. */
+// The planner's maths for the online demo, which has no server. The same rule
+// as backend/layer_planner.plan(), line for line; tests/test_layer_planner.py
+// compares both, sentences included, so change them together.
 function planLayers(body) {
   const LIMITS = { 0.2: [0.04, 0.14], 0.4: [0.08, 0.32], 0.6: [0.12, 0.42], 0.8: [0.16, 0.56] };
   const TOL = 0.01;

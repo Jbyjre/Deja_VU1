@@ -42,7 +42,8 @@ class TestRecording(unittest.TestCase):
                 self.assertTrue(body.get("demo"), body)
 
     def test_the_live_feed_is_calm(self):
-        # A visitor's first minute: prints that go well. Trouble comes only when they press Break something.
+        # A visitor's first minute: prints that go well. Trouble comes only
+        # when they press Break something.
         self.assertGreaterEqual(len(self.rec["frames"]), 60)
         self.assertFalse([
             e for e in self.rec["events"]
@@ -108,7 +109,8 @@ class TestFirstLook(unittest.TestCase):
             _compact("launchpad.js"))
 
     def test_the_visitor_runs_the_demo(self):
-        # The bar and the drawn camera load only in the online demo, and nothing of either is in the app's own page.
+        # The bar and the drawn camera load only in the online demo, and
+        # nothing of either is in the app's own page.
         page = _compact("index.html")
         demo = _compact("app-demo.js")
         for part in ("demo-controls.js", "demo-controls.css", "demo-camera.js", "demo-slicer.js",

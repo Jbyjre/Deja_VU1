@@ -1,20 +1,17 @@
-#!/usr/bin/env node
-/* The Slicer's print order card (frontend/slicer-order.js, slicer-sequence.js), in a real browser.
- *
- *   node tools/order-check.js                   every check
- *   node tools/order-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
- *   node tools/order-check.js --probe           only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 on a spare port in a temporary data folder with the stand-in engine (tools/stand-in-engine.py) and demo data, puts the sample
- * model on the plate several times and drives the card the way a person would. The real engine and a real printer are never needed.
- * tests/test_order_browser.py runs it.
- *
- *   switch     the toolbar opens the card; the switch sets and clears the engine's print sequence setting
- *   numbers    with no clearance number the checks say they could not run; typed numbers turn them on and go to the engine as printer settings
- *   problems   objects too close, and an object too tall to print before another, are named on the card and in the plate's problem list
- *   order      the buttons and "Tallest last" change the order; the plate saved for a slice lists the objects in that order, and only while the switch is on
- *   phone      at 390 px the card fits and nothing scrolls sideways
- */
+// /usr/bin/env node The Slicer's print order card in a real browser
+// (frontend/slicer-order.js, slicer-sequence.js), with a stand-in engine
+// (tools/stand-in-engine.py) and demo data. tests/test_order_browser.py runs
+// it.
+//
+//     node tools/order-check.js                   every check
+//     node tools/order-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
+//     node tools/order-check.js --probe           only says whether Playwright and a Chromium are available
+//
+// With the sample model on the plate several times it checks the switch, typed
+// clearance numbers (they go to the engine as printer settings; without one,
+// that check says it couldn't run), objects too close or too tall, and
+// "Tallest last". The plate saved for a slice lists the objects in the chosen
+// order while the switch is on.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -272,7 +269,7 @@ async function main() {
       }
     });
 
-    /* ---- switch ---- */
+    // switch
     await plate(page, [
       [60, 60],
       [200, 60],
@@ -311,7 +308,7 @@ async function main() {
       `the objects are listed in the order they were added: ${JSON.stringify(await names(page))}`
     );
 
-    /* ---- numbers ---- */
+    // numbers
     const none = await checkText(page);
     const engineKnows = await page.evaluate(() =>
       Object.keys(SL.order.values()).filter(k => SL.order.values()[k] !== null)
@@ -354,7 +351,7 @@ async function main() {
     );
     if (shots) await page.screenshot({ path: path.join(shots, 'order-1366-light.png') });
 
-    /* ---- problems ---- */
+    // problems
     await page.evaluate(() => {
       const m = SL.state.model,
         o = m.onPlate();
@@ -414,7 +411,7 @@ async function main() {
       { timeout: 8000 }
     );
 
-    /* ---- height and order ---- */
+    // height and order
     await plate(page, [
       [80, 70, 2],
       [215, 60],
@@ -450,7 +447,7 @@ async function main() {
       'the first object cannot go earlier and the last cannot go later'
     );
 
-    /* ---- the file the engine reads ---- */
+    // the file the engine reads
     sent.plates.length = 0;
     await page.click('#sl-slice');
     await page.waitForFunction(() => ['done', 'failed'].includes(SL.state.slice.state), null, {
@@ -500,7 +497,6 @@ async function main() {
     );
     await context.close();
 
-    /* ---- phone ---- */
     const phone = await open(browser, server.base, { width: 390, height: 800 });
 
     await plate(phone.page, [

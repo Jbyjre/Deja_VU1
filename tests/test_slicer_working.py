@@ -60,7 +60,8 @@ class WorkingProfile(unittest.TestCase):
                 "type": "filament", "name": "Generic PLA @U1", "instantiation": "true",
                 "filament_type": ["PLA"], "compatible_printers": ["Snapmaker U1 (0.4 nozzle)"]
             })
-        # the settings file is read by functions in slicer_engine, so that is the module whose names are replaced
+        # the settings file is read by functions in slicer_engine, so that is
+        # the module whose names are replaced
         for target, value in ((slicer_engine, "_DATA_DIR"), (slicer_profiles, "_DATA_DIR"),
                               (tool_setup, "_DATA_DIR")):
             p = patch.object(target, value, str(root / "data"))

@@ -364,7 +364,8 @@ class TestCombiningReports(unittest.TestCase):
             self.assertIn(needle, text)
 
     def stall_zip(self, seconds, hour_offset):
-        """A tester whose server stopped answering for `seconds` while a time-lapse was kept: nine routes waited together."""
+        """A tester whose server stopped answering for `seconds` while a
+        time-lapse was kept: nine routes waited together."""
         now = int(time.time() * 1000)
         routes = [
             "/api/connection", "/api/leds", "/api/cost/:id", "/api/health", "/api/queue",

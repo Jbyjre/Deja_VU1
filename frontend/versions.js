@@ -1,7 +1,7 @@
-/* Which version this is, how it updates, and what every version changed.
-   versions.json is the one history: the same entry becomes the GitHub release
-   notes (tools/release-notes.py), so the app and GitHub always agree.
-   Works on the public demo too: versions.json is a plain file. */
+// Which version this is, how it updates, and what every version changed. The
+// GitHub release notes come from the same versions.json
+// (tools/release-notes.py), and it is a plain file, so this works on the
+// public demo too.
 'use strict';
 window.Versions = (() => {
   const SEEN = 'dejavu1.seen-version';
@@ -71,7 +71,8 @@ window.Versions = (() => {
     );
   }
 
-  // Where this copy came from and what it was checked against (app_updates.origin; "not signed" is said as it is).
+  // Where this copy came from and what it was checked against
+  // (app_updates.origin; "not signed" is said as it is).
   function originText(o) {
     if (!o || offline()) return '';
     const when = o.at
@@ -86,13 +87,15 @@ window.Versions = (() => {
     return `Came from: ${o.source}${which}${when}. ${o.checked || ''}${sum}`.trim();
   }
 
-  // A check made on the other channel no longer applies; a git copy's answer always does.
+  // A check made on the other channel no longer applies. A git copy's answer
+  // does.
   const current = () => {
     const l = info && info.latest;
     return l && (l.kind === 'git' || !l.channel || l.channel === info.channel) ? l : null;
   };
 
-  // The last try, while it still says something: under two days old, and the version it put back is the one running.
+  // The last try, while it still says something: under two days old, and the
+  // version it put back is the one running.
   const putBack = last =>
     !!last &&
     last.ok === false &&
@@ -105,7 +108,8 @@ window.Versions = (() => {
       timeStyle: 'short'
     });
 
-    // A bare Python error comes from a launcher that has been open since an older version: opening it again is the cure.
+    // A bare Python error comes from a launcher that has been open since an
+    // older version: opening it again is the cure.
     const why = /^(Attribute|Import|ModuleNotFound|Name|Type)Error\b/.test(last.message || '')
       ? `Deja Vu1 has been open since an older version. Press Stop Deja Vu1 below, open it again and install once more. For a bug report: ${sentence(last.message)}`
       : sentence(last.message);
@@ -131,7 +135,8 @@ window.Versions = (() => {
       git = $('app-update-git');
     const channels = document.querySelectorAll('input[name=app-update-channel]');
 
-    // Git copies follow their branch on GitHub, so the channel choice doesn't apply to them.
+    // Git copies follow their branch on GitHub, so the channel choice doesn't
+    // apply to them.
     $('app-update-channels').hidden = !!(info && info.install_kind === 'git');
     if (offline()) {
       status.textContent = 'Public demo only.';
@@ -173,7 +178,8 @@ window.Versions = (() => {
           ? `Install v${latest.version} & restart`
           : 'Install update & restart';
 
-      // Without the launcher, a git copy can still pull; the person restarts it afterwards.
+      // Without the launcher a git copy can still pull, and has to be
+      // restarted by hand.
       git.hidden = !(info.install_kind === 'git' && info.git_found && !info.launcher);
       $('app-update-note').textContent = !install.hidden
         ? 'Installing restarts the dashboard and reloads this page. It waits while a real printer is busy or out of reach.'
@@ -227,7 +233,8 @@ window.Versions = (() => {
     paint($('version-history'), items.join(''));
   }
 
-  // "Deja Vu1 0.9.0", or "A newer build" for the newest-builds channel, which has no version number of its own.
+  // "Deja Vu1 0.9.0", or "A newer build" for the newest-builds channel, which
+  // has no version number of its own.
   const readyName = l =>
     l.version && l.kind !== 'git' && l.channel !== 'latest'
       ? `Deja Vu1 ${l.version}`
@@ -284,7 +291,7 @@ window.Versions = (() => {
     card.classList.add('is-flash');
   }
 
-  /* The version number in the header opens the list of every version, not the top of the card. */
+  // the version number in the header opens the list of every version
   function openHistory() {
     showTab('modules');
     const list = $('version-history');
@@ -299,7 +306,8 @@ window.Versions = (() => {
     list.classList.add('is-flash');
   }
 
-  /* A version's tour: a full-screen opening card, a stop per highlight, then the full list. */
+  // A version's tour: a full-screen opening card, a stop per highlight, then
+  // the full list.
   function tour(version) {
     const e = entry(version);
     if (!e || !window.Guide) return;
@@ -350,7 +358,8 @@ window.Versions = (() => {
 
     const last = info && info.last_update;
 
-    // Said once for each try: shown on every visit, an old message reads as if the update had just failed again.
+    // Said once for each try: shown on every visit, an old message reads as if
+    // the update had just failed again.
     if (putBack(last) && store.get(PUT_BACK) !== String(last.at)) {
       store.set(PUT_BACK, String(last.at));
       const next = 'Show me says what to do.';
@@ -395,7 +404,8 @@ window.Versions = (() => {
 
     store.set(SEEN, v);
 
-    // No record: either a brand-new copy (setup runs instead) or an update from a version before this existed.
+    // No record: either a brand-new copy (setup runs instead) or an update
+    // from a version before this existed.
     const upgraded = seen ? newer(v, seen) : !!store.get('dejavu1.setup-seen');
 
     // A name cut to fit already ends in "..."; a full stop after it read as four dots.
@@ -511,10 +521,9 @@ window.Versions = (() => {
 
   $('app-update-install').onclick = e => startJob('/api/app/updates/install', e.currentTarget);
 
-  /* ---- the install job ------------------------------------------------------
-   * Install and Repair start a job on the server and come straight back; this
-   * follows it (download progress, checking, restarting). A reload, or another
-   * page, picks the same job up from /api/app/info. */
+  // Install and Repair start a job on the server; this follows it (download,
+  // checking, restarting). A reload or another page picks the same job up from
+  // /api/app/info.
   const sentence = text => {
     const t = String(text || '').trim();
     return t && !/[.!?]$/.test(t) ? `${t}.` : t;
@@ -644,7 +653,7 @@ window.Versions = (() => {
     }
   }
 
-  /* ---- look after this copy ------------------------------------------------ */
+  // look after this copy
   const launcherOnly = 'Start Deja Vu1 with its double-click launcher to use this.';
 
   function manageState() {
@@ -817,7 +826,7 @@ window.Versions = (() => {
     });
   }
 
-  /* ---- update with a command ------------------------------------------------ */
+  // update with a command
   function pickOS(os) {
     document.querySelectorAll('.vc-cmd [data-os]').forEach(b => {
       const on = b.dataset.os === os;
@@ -859,9 +868,9 @@ window.Versions = (() => {
     };
   });
 
-  /* Reload once the new server answers, rather than after a fixed guess. The
-   * page says how long it has waited; past a minute it says what to do, and
-   * the offline page (if this tab reloads into it) knows an update is running. */
+  // Reload once the new server answers. The page shows how long it has waited,
+  // and past a minute what to do. The offline page knows an update is running,
+  // if this tab reloads into it.
   function waitForRestart(version, tries = 0, started = Date.now(), before = installed()) {
     if (!tries) {
       try {
@@ -877,7 +886,8 @@ window.Versions = (() => {
         try {
           const d = await aliveInfo();
 
-          // A new server: the version asked for, or (Restart, Repair) a new process that answers.
+          // A new server: the version asked for, or (Restart, Repair) a new
+          // process that answers.
           const back = version
             ? d.version === version
             : d.version && (d.version !== before || tries > 2);
@@ -911,7 +921,8 @@ window.Versions = (() => {
   const ready = serverReady().then(async () => {
     await refresh();
     greetNewVersion();
-    // An automatic check runs on the server at startup; pick up its answer, then look again now and then.
+    // An automatic check runs on the server at startup; pick up its answer,
+    // then look again now and then.
     setTimeout(refresh, 25000);
     setInterval(
       () => {

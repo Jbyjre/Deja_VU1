@@ -1,10 +1,9 @@
-/* models.js: the Models place (find a model on the sites you use) and Bring it in (backend/model_inbox.py).
- *
- * Search opens a new tab: Printables' own search when it is the only starred site, otherwise one web search limited to
- * the starred sites, because those are the addresses that could be checked. Starred sites and recent searches stay in
- * this browser only. With Watch my Downloads on, the page asks the server every two seconds, while it is visible,
- * what model files are new in the watched folder, and offers each one at the bottom of any screen.
- */
+// The Models screen (find a model on the sites you use) and Bring it in
+// (backend/model_inbox.py). Search opens a new tab: Printables' own search if
+// it is the only starred site, otherwise a web search limited to the starred
+// sites. Starred sites and recent searches stay in this browser. With Watch my
+// Downloads on, a visible page asks the server every two seconds for new model
+// files and offers each one at the bottom of any screen.
 const Models = (() => {
   const $ = id => document.getElementById(id);
   const STAR_KEY = 'dejavu1.models.starred';
@@ -39,7 +38,8 @@ const Models = (() => {
     { id: 'thangs', name: 'Thangs', domain: 'thangs.com', home: 'https://thangs.com/' },
     { id: 'yeggi', name: 'Yeggi', domain: 'yeggi.com', home: 'https://www.yeggi.com/' },
     { id: 'grabcad', name: 'GrabCAD', domain: 'grabcad.com', home: 'https://grabcad.com/library' },
-    // Snapmaker's own model library, each model with a U1 profile (the address Snapmaker's blog and its site give, 14 December 2026)
+    // Snapmaker's own model library, each model with a U1 profile (the address
+    // Snapmaker's blog and its site give, 14 December 2026)
     {
       id: 'snapmakerspace',
       name: 'Snapmaker Space',
@@ -53,7 +53,8 @@ const Models = (() => {
     { name: 'Snapmaker Wiki', home: 'https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting', note: 'wiki.snapmaker.com' },
     { name: 'Snapmaker Forum', home: 'https://forum.snapmaker.com/', note: 'forum.snapmaker.com' },
     { name: 'Snapmaker Store', home: 'https://www.snapmaker.com/', note: 'snapmaker.com' },
-    // the account address snapmaker.com's own pages link to (their account_url), where orders, devices and sign-in live
+    // the account address snapmaker.com's own pages link to (their
+    // account_url), where orders, devices and sign-in live
     { name: 'Snapmaker Account', home: 'https://account.snapmaker.com/', note: 'account.snapmaker.com' }
   ];
   const ARROW =
@@ -85,7 +86,7 @@ const Models = (() => {
     return 'https://duckduckgo.com/?q=' + encodeURIComponent(`${query} (${where})`);
   }
 
-  /* ---- Find a model ---- */
+  // Find a model
   function drawSites() {
     const list = $('models-site-list');
     if (!list) return;
@@ -142,7 +143,7 @@ const Models = (() => {
     drawRecent();
   }
 
-  /* ---- Bring it in ---- */
+  // Bring it in
   function sourceLine(src) {
     if (!src) return '';
     const parts = [];

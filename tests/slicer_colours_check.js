@@ -1,5 +1,6 @@
-/* Runs the Slicer's colour matching (slicer-filament.js, SL.colours) and the plate model's colour and head steps in Node.
- * tests/test_slicer_colours.py runs this file; each check prints "ok <name>" and a failure stops it with exit code 1. */
+// The Slicer's colour matching (slicer-filament.js, SL.colours) and the plate
+// model's colour and head steps in Node. Each check prints "ok <name>", and a
+// failure exits with 1; tests/test_slicer_colours.py runs it.
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
@@ -9,9 +10,11 @@ const vm = require('vm');
 const FRONT = path.join(__dirname, '..', 'frontend');
 const M = require(path.join(FRONT, 'slicer-model.js'));
 const ok = name => console.log('ok ' + name);
-const plain = x => JSON.parse(JSON.stringify(x)); // values made inside the sandbox come from another realm
+// values made inside the sandbox come from another realm
+const plain = x => JSON.parse(JSON.stringify(x));
 
-/* slicer-filament.js in a small world of its own: SL with the state it reads, I18n.t filling {pieces}, no printer, no demo */
+// slicer-filament.js in a small world of its own: SL with the state it reads,
+// I18n.t filling {pieces}, no printer, no demo
 function load(state) {
   const sandbox = {
     SL: {
@@ -67,7 +70,8 @@ const heads4 = hexes => hexes.map((hex, i) => ({ i, hex, material: 'PLA', saved:
   ok('closest head and bands');
 }
 
-// 2. where a head's colour comes from: the printer's report wins over the Slicer's setting; the grey placeholder is no colour
+// 2. where a head's colour comes from: the printer's report wins over the
+//    Slicer's setting; the grey placeholder is no colour
 {
   const state = {
     heads: heads4(['#9aa3ae', '#9aa3ae', '#9aa3ae', '#9aa3ae']).map(h => ({ ...h, saved: false })),
@@ -148,7 +152,8 @@ const heads4 = hexes => hexes.map((hex, i) => ({ i, hex, material: 'PLA', saved:
   ok('painted colours');
 }
 
-// 5. Match colours on a real plate model: one Undo takes every move back, far matches are named
+// 5. Match colours on a real plate model: one Undo takes every move back, far
+//    matches are named
 {
   const C = load({
     heads: heads4(['#d7263d', '#2f6fe4', '#f2f2f2', '#7b4bd8']),
@@ -194,7 +199,8 @@ const heads4 = hexes => hexes.map((hex, i) => ({ i, hex, material: 'PLA', saved:
   assert.strictEqual(r.withColour, 2);
   assert.strictEqual(r.moved, 1);
 
-  // green has no spool near it: it keeps a head of its own instead of joining the blue part, and is named
+  // green has no spool near it: it keeps a head of its own instead of joining
+  // the blue part, and is named
   assert.deepStrictEqual(plain(r.far), ['b.stl']);
   assert.strictEqual(r.known, true);
   assert.strictEqual(m.get(a.id).tool, 1);
@@ -213,7 +219,8 @@ const heads4 = hexes => hexes.map((hex, i) => ({ i, hex, material: 'PLA', saved:
   ]); // a head that does not exist and an object that does not: nothing
   assert.strictEqual(m.get(a.id).tool, 0);
 
-  // as a set, with the same answers as the server's plan (tests/test_colour_map.py holds the same colours)
+  // as a set, with the same answers as the server's plan
+  // (tests/test_colour_map.py holds the same colours)
   const near = load({
     heads: heads4(['#e8203a', '#f078a8', '#101010', '#9aa3ae']).map((h, i) => ({
       ...h,

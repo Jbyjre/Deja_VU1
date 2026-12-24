@@ -40,7 +40,8 @@ import wled_bridge
 
 
 class StandIn:
-    """A tiny HTTP server whose handler is a function(method, path, query, body) -> (status, bytes|obj)."""
+    """A tiny HTTP server whose handler is a function(method, path, query, body)
+    -> (status, bytes|obj)."""
 
     def __init__(self, handle):
         stand_in = self
@@ -244,7 +245,8 @@ class TestNotifications(unittest.TestCase):
         self.assertNotIn(token, result["telegram"]["error"])
 
     def parts(self, kw):
-        """The fields of a multipart/form-data body, read back with the standard library's own MIME parser."""
+        """The fields of a multipart/form-data body, read back with the standard
+        library's own MIME parser."""
         import email.parser
         head = f"Content-Type: {kw['headers']['Content-Type']}\r\n\r\n".encode()
         msg = email.parser.BytesParser().parsebytes(head + kw["raw"])

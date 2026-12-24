@@ -1,15 +1,15 @@
-/* file-folders.js: folders in the file library.
- *
- * A folder is a label on a file. The files stay where they are on the shelf, so no name that the print queue, the print
- * record or a saved project remembers ever changes (backend/file_library.py keeps the labels and the empty folders).
- * This script draws the folder bar above the library grid (All files, each folder with its count, No folder, New
- * folder, and Rename and Delete folder for the folder that is open), filters the grid, and draws the Folder list in
- * the open file's panel. Moving a file asks the server, then reads the library again, so what is on screen is what
- * the server keeps. Every sentence is whole, so a translation can order it its own way.
- */
+// Folders in the file library. A folder is a label on a file
+// (backend/file_library.py), and the files themselves stay where they are, so
+// names that the queue, the print record or a project remember don't change.
+//
+// This draws the folder bar above the library (All files, each folder with its
+// count, No folder, New folder, Rename and Delete folder), filters the grid,
+// and draws the Folder list in the open file's panel. After a move the library
+// is read again. Every sentence is whole, so it can be translated.
 'use strict';
 window.FileFolders = (() => {
-  // view: null shows every file, '' the files in no folder, a name the files in that folder. edit: null, 'new', 'rename' or 'delete'.
+  // view: null shows every file, '' the files in no folder, a name the files
+  // in that folder. edit: null, 'new', 'rename' or 'delete'.
   const state = {
     view: null,
     edit: null,
@@ -44,7 +44,8 @@ window.FileFolders = (() => {
     return list.filter(inView);
   }
 
-  /* The words for a grid with nothing to show, or '' when the folder bar has nothing to add. */
+  // The words for a grid with nothing to show, or '' when the folder bar has
+  // nothing to add.
   function emptyWords(query) {
     if (state.view === null) return '';
     if (query)
@@ -82,7 +83,8 @@ window.FileFolders = (() => {
         <span class="field-hint" id="fo-msg" role="status" aria-live="polite"></span></form>`;
   }
 
-  /* Draws the bar. `list` is every file in the library and `folders` every folder, empty ones included. */
+  // Draws the bar. `list` is every file in the library and `folders` every
+  // folder, empty ones included.
   function renderBar(list, folders) {
     const host = bar();
     if (!host) return;
@@ -236,7 +238,8 @@ window.FileFolders = (() => {
     });
   }
 
-  /* The Folder list in an open file's panel: choose a folder, or make one on the spot. */
+  // The Folder list in an open file's panel: choose a folder, or make one on
+  // the spot.
   function renderDetail(entry, folders) {
     const host = document.getElementById('fd-folder');
     if (!host) return;
@@ -325,7 +328,8 @@ window.FileFolders = (() => {
     state.edit = null;
   }
 
-  /* The Files screen hands over how to draw the grid again and how to read the library again. */
+  // The Files screen hands over how to draw the grid again and how to read the
+  // library again.
   function bind(redraw, load) {
     state.redraw = redraw;
     state.load = load;

@@ -1,11 +1,12 @@
-/* The Slicer, part 1 of 5: the shared namespace `SL`, its state, the icons and the small helpers every other part uses.
- *
- * Parts, in load order: slicer-ui.js (this), slicer-prepare.js (the Prepare page: toolbar, objects, inspector, problems, plates, files),
- * slicer-settings.js (printer, heads and process in the dock, and the settings sheet), slicer-preview.js (slicing, the Preview page,
- * printing), slicer.js (starts it all when the screen opens). The scene is slicer-scene.js and the plate model slicer-model.js. */
+// The Slicer's shared namespace `SL`, its state, icons and helpers. The other
+// slicer-*.js files build on it: slicer-prepare.js (the Prepare page),
+// slicer-settings.js (printer, heads and process in the dock),
+// slicer-preview.js (slicing, the Preview page, printing), slicer-scene.js
+// (3D) and slicer-model.js (the plate). slicer.js starts it all.
 'use strict';
 window.SL = (() => {
-  /* Icons: drawn here, 24 px grid, strokes only, so they take the text colour and every look. */
+  // Icons: drawn here, 24 px grid, strokes only, so they take the text colour
+  // and every look.
   const ICONS = {
     add: 'M12 3 4.5 7v9L12 20l7.5-4V7zM4.5 7 12 11l7.5-4M12 11v9',
     plus: 'M12 5v14M5 12h14',
@@ -129,7 +130,8 @@ window.SL = (() => {
 
   const demo = () => typeof tourOn === 'function' && tourOn();
 
-  /* A press on a button that runs a promise: the button says what is happening and cannot be pressed twice. */
+  // A press on a button that runs a promise: the button says what is happening
+  // and cannot be pressed twice.
   async function busy(btn, words, fn) {
     if (btn.disabled) return;
     const was = btn.innerHTML;

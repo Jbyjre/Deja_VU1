@@ -174,7 +174,8 @@ def set_on(on):
 
 
 def hold(reason):
-    """Keep the files off until someone at this computer switches them on again (a backup restore brought them)."""
+    """Keep the files off until someone at this computer switches them on again (a
+    backup restore brought them)."""
     state = _state()
     state["held"] = str(reason)[:40]
     _save(state)
@@ -199,7 +200,8 @@ def _write_if_changed(path, text):
 
 
 def refresh_guide():
-    """Rewrite AGENTS.md and CLAUDE.md when the folder exists, so the guide always matches the running version."""
+    """Rewrite AGENTS.md and CLAUDE.md when the folder exists, so the guide always
+    matches the running version."""
     base = folder()
     if not os.path.isdir(base):
         return False
@@ -248,7 +250,8 @@ def read(name):
 
 
 def reveal():
-    """Open the folder in this computer's file manager (only ever asked by a browser on this computer)."""
+    """Open the folder in this computer's file manager (only ever asked by a
+    browser on this computer)."""
     base = folder()
     if not os.path.isdir(base):
         raise ValueError("Set up your folder first.")

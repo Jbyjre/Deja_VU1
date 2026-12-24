@@ -36,6 +36,7 @@ PERIOD = 9.0
 
 
 def pick(kind, now):
-    """The line to show at time `now` for "idle", "printing" or "done", stepping every PERIOD seconds."""
+    """The line to show at time `now` for "idle", "printing" or "done", stepping
+    every PERIOD seconds."""
     lines = {"idle": IDLE, "printing": PRINTING, "done": DONE}.get(kind) or IDLE
     return lines[int(now // PERIOD) % len(lines)]

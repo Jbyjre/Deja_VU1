@@ -30,7 +30,8 @@ def _iso(stamp):
 
 
 def entry(raw, source):
-    """One report as {"code", "level", "message", "raised_at", "source"}, or None when it holds no usable code."""
+    """One report as {"code", "level", "message", "raised_at", "source"}, or None
+    when it holds no usable code."""
     if not isinstance(raw, dict) or not raw:
         return None
     code = error_codes.code_from_numbers(raw.get("level"), raw.get("id"), raw.get("index"),

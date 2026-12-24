@@ -19,7 +19,8 @@ def hexed(colour):
 
 
 def surfaces(lk):
-    """The colours a card can end up as: the card itself, or for glass, the card laid over each part of the wall."""
+    """The colours a card can end up as: the card itself, or for glass, the card
+    laid over each part of the wall."""
     if lk.get("material") != "glass":
         return [lk["panel"]]
     alpha = float(lk.get("panel_alpha", 1.0))

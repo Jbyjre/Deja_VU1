@@ -34,7 +34,8 @@ QUIET_S = 8.0        # touches in the first seconds after the hand-over are not 
 class Watcher:
     def __init__(self, client, touch=None, height=320, flag=FLAG, clock=time.monotonic):
         self.client, self.touch, self.height, self.flag, self.clock = client, touch, height, flag, clock
-        # the id waiting when the watcher started; None until Moonraker has answered once
+        # the id waiting when the watcher started; None until Moonraker has
+        # answered once
         self.first_id = None
         self.seen_db = False
         self.asked_at = -1e9
@@ -56,7 +57,8 @@ class Watcher:
         return bool(ask_id) and ask_id != self.first_id
 
     def held(self, events, now):
-        """Feed touch events; True once a finger has stayed in the bottom left corner for HOLD_S seconds."""
+        """Feed touch events; True once a finger has stayed in the bottom left
+        corner for HOLD_S seconds."""
         for kind, x, y in events:
             inside = x < CORNER and y >= self.height - CORNER
             if kind == "up" or not inside:
@@ -64,7 +66,8 @@ class Watcher:
             elif kind == "down" and now - self.started >= QUIET_S:
                 # only a fresh press counts: a finger still down from the corner hold
                 self.held_since = now
-                #                             that opened Snapmaker's screen must not bring Deja Vu1's straight back
+                # that opened Snapmaker's screen must not bring Deja Vu1's
+                # straight back
         return self.held_since is not None and now - self.held_since >= HOLD_S
 
     def step(self, now):
@@ -83,7 +86,8 @@ class Watcher:
 
 
 def come_back(start_script, log=None):
-    """Run start.sh on its own, so it outlives this watcher (start.sh stops every Deja Vu1 copy it finds first)."""
+    """Run start.sh on its own, so it outlives this watcher (start.sh stops every
+    Deja Vu1 copy it finds first)."""
     out = open(log, "ab") if log else subprocess.DEVNULL
     try:
         subprocess.Popen(["sh", start_script], stdin=subprocess.DEVNULL, stdout=out, stderr=out,

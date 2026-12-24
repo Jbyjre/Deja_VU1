@@ -107,7 +107,8 @@ JOBS = {"watch": "Print watch: each look through the camera",
 JOBS_FOR_CHAT = ("parts",)
 
 
-# The few steps that throw away work that can't be got back. Every mode but "open" asks first.
+# The few steps that throw away work that can't be got back. Every mode but
+# "open" asks first.
 HIGH_STAKES = {"cancel_print", "skip_object"}
 
 
@@ -238,7 +239,8 @@ def _model_name(model):
 CHARS_PER_TOKEN = 4
 
 
-# the printer's readings sent with each message (cut to 1,800 characters, plus a heading)
+# the printer's readings sent with each message (cut to 1,800 characters, plus
+# a heading)
 STATE_CHARS = 1900
 
 
@@ -404,7 +406,8 @@ def _extrude(length, speed=5):
 def _gcode(command):
     raw = str(command or "")
     if re.search(r"[\r\n\x0b\x0c\x85\u2028\u2029]", raw.strip()):
-        # Klipper runs a script line by line: a second line is a second command, so one is refused rather than joined up
+        # Klipper runs a script line by line: a second line is a second
+        # command, so one is refused rather than joined up
         raise Refused("Send one command at a time: that text holds more than one line")
     command = re.sub(r"\s+", " ", raw).strip()
     if not _SAFE_GCODE.match(command):
@@ -743,7 +746,8 @@ _DETAIL = {"draft": 0.8, "normal": None, "fine": 0.2}
 
 
 def _part_triangles(part):
-    """One part of build_model: a simple shape, or a model from the library sitting with its lowest corner at 0."""
+    """One part of build_model: a simple shape, or a model from the library
+    sitting with its lowest corner at 0."""
     if part.get("model"):
         _, tris = _triangles(part["model"])
         lo, _hi = carve.bounds(tris)
@@ -830,7 +834,8 @@ def _build(parts, name, detail, part, how, explicit):
 
 
 def _cut_holes(name, holes, detail=None):
-    """Round holes straight down into a library model. x and y are measured from its front-left corner."""
+    """Round holes straight down into a library model. x and y are measured from
+    its front-left corner."""
     if not isinstance(holes, list) or not holes:
         raise ValueError(
             "List the holes: each one x, y and diameter in mm, and depth if it doesn't go through")
@@ -852,7 +857,8 @@ def _cut_holes(name, holes, detail=None):
             z, length = -1, height + 2
         else:
             depth = number(depth, "Depth", 0.1, 270)
-            # The cutter runs a millimetre past the open face so no thin skin is left over it.
+            # The cutter runs a millimetre past the open face so no thin skin
+            # is left over it.
             z, length = (-1, depth + 1) if side == "bottom" else (height - depth, depth + 1)
         x = number(hole.get("x"), "x", -270, 270)
         y = number(hole.get("y"), "y", -270, 270)
@@ -880,7 +886,8 @@ def _logbook_read():
 
 
 def _guide_text(blocks, limit=3600):
-    """A guide's blocks as plain lines (headings, paragraphs, steps, notes) for the model, cut at `limit` characters."""
+    """A guide's blocks as plain lines (headings, paragraphs, steps, notes) for
+    the model, cut at `limit` characters."""
     lines = []
     for b in blocks or []:
         kind = b.get("t")
@@ -1047,7 +1054,8 @@ def _job_words(job):
 
 
 def _slice(name, profile=None):
-    """Slice a library model with a saved profile and wait (a few minutes at most) for the G-code."""
+    """Slice a library model with a saved profile and wait (a few minutes at most)
+    for the G-code."""
     job = slicer_bridge.start_job(_lib_name(name), profile or None)
     return _job_words(slicer_bridge.wait(job["id"], SLICE_WAIT_S))
 
@@ -1154,8 +1162,8 @@ def _watch_system(w, compare):
 
 
 def _watch_verdict(answer, more=None):
-    """The verdict, one-line why and confidence from the AI's answer. `more`, a dict, also gets the severity, reasoning
-    and decision."""
+    """The verdict, one-line why and confidence from the AI's answer. `more`, a
+    dict, also gets the severity, reasoning and decision."""
     text = str(answer or "")
     m = re.search(r"\{.*\}", text, re.S)
     try:
@@ -1369,7 +1377,8 @@ def _tool(level, what, args, run):
     return {"level": level, "what": what, "args": args, "run": run}
 
 
-# Steps that work without a printer: files, the queue, care records, notes, spools, screens.
+# Steps that work without a printer: files, the queue, care records, notes,
+# spools, screens.
 _OFFLINE = {
     "part_use", "explain_error", "timelapse_keep", "automation_add", "automation_toggle",
     "automation_remove", "print_watch", "file_delete", "set_look", "show_tour", "edit_model",

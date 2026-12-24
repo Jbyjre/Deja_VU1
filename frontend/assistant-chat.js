@@ -1,5 +1,6 @@
-/* assistant-chat.js: what the AI assistant does: sends a message, follows the answer, runs the steps it hands over, and answers from
- * a script in the online demo. Loads after assistant-view.js and before assistant.js, which takes its functions from AssistantChat. */
+// What the AI assistant does: sends a message, follows the answer, runs the
+// steps it hands over, and answers from a script in the online demo. Loads
+// between assistant-view.js and assistant.js.
 const AssistantChat = (() => {
   const {
     FEATURES,
@@ -121,7 +122,8 @@ const AssistantChat = (() => {
         closePop();
         el.who.focus();
       } else if (e.key === 'Escape' && aiState.open && panel.contains(document.activeElement)) {
-        // Esc stops a turn that is still working (the Stop button's own route); a second Esc closes the panel.
+        // Esc stops a turn that is still working (the Stop button's own
+        // route); a second Esc closes the panel.
         const stop = el.body.querySelector('#ai-stop');
         if (stop && !stop.disabled && stop.offsetParent) {
           e.preventDefault();
@@ -317,7 +319,8 @@ const AssistantChat = (() => {
     if (aiState.picked) openForm(aiState.picked, true);
   }
 
-  /* After the last AI goes, nothing of it stays behind: no shortcuts, no glow, no chat. */
+  // After the last AI goes, nothing of it stays behind: no shortcuts, no glow,
+  // no chat.
   function afterDisconnect() {
     mark();
     decorate();
@@ -329,7 +332,8 @@ const AssistantChat = (() => {
     showConnect();
   }
 
-  /* One provider's form: sign in (plans), an address (local), a key (services), then Connect. */
+  // One provider's form: sign in (plans), an address (local), a key
+  // (services), then Connect.
   async function openForm(id, quiet) {
     const p = provider(id);
     if (!p) return;
@@ -386,7 +390,8 @@ const AssistantChat = (() => {
       wire();
     };
 
-    /* Signing in from here: ChatGPT through OpenAI's Sign in with ChatGPT, Claude through Claude Code's own sign-in. */
+    // Signing in from here: ChatGPT through OpenAI's Sign in with ChatGPT,
+    // Claude through Claude Code's own sign-in.
     function signHTML(q) {
       if (q.kind === 'account') {
         if (q.signed_in && !q.plan_use)
@@ -449,7 +454,8 @@ const AssistantChat = (() => {
     };
 
     async function waitForSignIn(started) {
-      // Poll quietly until the browser comes back (ChatGPT) or Claude Code's own sign-in finishes.
+      // Poll until the browser comes back (ChatGPT) or Claude Code's own
+      // sign-in finishes.
       for (
         let i = 0;
         i < 200 && signing === started && aiState.picked === id && slot.isConnected;
@@ -513,7 +519,8 @@ const AssistantChat = (() => {
             return;
           }
 
-          // A tab opened now, during the click, isn't blocked as a pop-up; it gets the address once the server has it.
+          // A tab opened now, during the click, isn't blocked as a pop-up; it
+          // gets the address once the server has it.
           const tab = account ? window.open('about:blank', '_blank') : null;
 
           sign.disabled = true;
@@ -733,7 +740,7 @@ const AssistantChat = (() => {
     }
   }
 
-  /* ---- settle: a short look at the printer, then it gets out of the way ---- */
+  // settle: a short look at the printer, then it gets out of the way
 
   async function settle() {
     head('settle');
@@ -966,8 +973,9 @@ const AssistantChat = (() => {
     if (stick) log.scrollTop = log.scrollHeight;
   }
 
-  /* A step that hands something to the owner runs once, as it arrives: a screen opens, Confirm Print opens,
-   * the look changes or a tour starts. Reopening an old conversation never runs them again. */
+  // A step that opens something (a screen, Confirm Print, a tour, a new look)
+  // runs once, as it arrives, and not again when an old conversation is
+  // opened.
   function handoff(h, node) {
     if (h.kind === 'confirm_print' && window.Workshop) Workshop.openConfirm(h.filename, node);
     else if (h.kind === 'page') goTo(h.place, h.spot);
@@ -982,7 +990,8 @@ const AssistantChat = (() => {
     }
   }
 
-  /* Go to a place, open the part of the screen that holds `spot`, scroll it into view and light it briefly. */
+  // Go to a place, open the part of the screen that holds `spot`, scroll it
+  // into view and light it briefly.
   function goTo(place, spot) {
     if (window.Rail && Rail.go) Rail.go(place);
     else location.hash = '#/' + place;
@@ -1000,7 +1009,8 @@ const AssistantChat = (() => {
     }, 280);
   }
 
-  /* A Slicer plan's button: the steps run in this browser, in the Slicer, and each one marks itself on the card as it goes. */
+  // A Slicer plan's button. The steps run in this browser, and each marks
+  // itself on the card as it goes.
   function paintPlan(n) {
     const m = proposals.get(n),
       old = document.querySelector(`.ai-plan[data-plan="${n}"]`);
@@ -1023,7 +1033,9 @@ const AssistantChat = (() => {
 
     planRuns.set(n, mine);
     paintPlan(n);
-    if (PHONE.matches && aiState.open) toggle(false); // on a phone the chat covers the Slicer: close it, the Slicer shows what happens
+    // on a phone the chat covers the Slicer: close it, the Slicer shows what
+    // happens
+    if (PHONE.matches && aiState.open) toggle(false);
     const done = await SlicerPlan.run(p.steps, {
       stopped: () => mine.stop,
       step: (i, state, said) => {
@@ -1046,7 +1058,8 @@ const AssistantChat = (() => {
     if (run && run.state === 'running') run.stop = true;
   }
 
-  /* A made part's card: its version in the Parts card on the AI screen, or the model on the Slicer's plate. */
+  // A made part's card: its version in the Parts card on the AI screen, or the
+  // model on the Slicer's plate.
   function showPart(spec) {
     const [id, n] = String(spec).split(':');
     if (window.Parts) Parts.show(id, +n);
@@ -1069,7 +1082,8 @@ const AssistantChat = (() => {
     }, 300);
   }
 
-  /* A drafted plugin goes in through the same route as a plugin folder from Settings, Plugins; it starts off and on the practice printer. */
+  // A drafted plugin goes in through the same route as a folder from Settings,
+  // Plugins. It starts off, on the practice printer.
   async function addPlugin(n) {
     const p = proposals.get(n);
     if (!p || !p.plugin || pluginAdded.get(n)) return;
@@ -1136,7 +1150,8 @@ const AssistantChat = (() => {
     }
   }
 
-  /* What a message is sent with when none was given: the part the Parts card shows, so "make it taller" means that one. */
+  // What a message is sent with when none was given: the part the Parts card
+  // shows, so "make it taller" means that one.
   function onScreenContext() {
     return [
       window.Parts && Parts.context && Parts.context(),
@@ -1146,7 +1161,8 @@ const AssistantChat = (() => {
       .join(' ');
   }
 
-  /* Your message shows the moment you send it; the server's copy takes its place when it arrives. */
+  // Your message shows the moment you send it; the server's copy takes its
+  // place when it arrives.
   async function send(text, context, picture, job) {
     text = String(text || '').trim();
     const pic = picture || (aiState.photo && aiState.photo.data) || null;
@@ -1200,7 +1216,7 @@ const AssistantChat = (() => {
     aiState.polling = setTimeout(poll, 500);
   }
 
-  /* ---- conversations: kept on this computer, newest first ---- */
+  // conversations: kept on this computer, newest first
 
   function newChat() {
     stopPoll();
@@ -1255,8 +1271,9 @@ const AssistantChat = (() => {
     else toast(res.body.error || 'That was not saved', 'bad');
   }
 
-  /* A rehearsal: frames taken from a time-lapse video in the browser, each judged by the AI with the owner's policy.
-   * Frames go one at a time as JPEG pictures of at most 1280 px, so each stays well under the server's request limit. */
+  // A rehearsal: the AI judges frames from a time-lapse with your policy. One
+  // frame at a time, as JPEG of at most 1280 px, to stay under the server's
+  // request limit.
   async function rehearse(host, file) {
     const out = host.querySelector('#ai-rehearse-state');
     const pick = host.querySelector('#ai-rehearse-file');
@@ -1476,7 +1493,8 @@ const AssistantChat = (() => {
           };
         });
 
-        if (t.matches('[data-job-ai]')) jobs[t.closest('.ai-job').dataset.job].model = ''; // a model name belongs to its AI
+        // a model name belongs to its AI
+        if (t.matches('[data-job-ai]')) jobs[t.closest('.ai-job').dataset.job].model = '';
         post({ jobs });
       }
     });
@@ -1559,7 +1577,8 @@ const AssistantChat = (() => {
     const on = !!(aiState.st && aiState.st.ready && !aiState.st.demo);
     const level = hintsLevel();
 
-    // AI settings, "Where hints show": all, only the ones that explain a problem (the spots marked with a fourth item), or none.
+    // AI settings, "Where hints show": all, only the ones that explain a
+    // problem (the spots marked with a fourth item), or none.
     const shows = i => level === 'all' || (level === 'few' && !!SPOTS[i][3]);
 
     document.querySelectorAll('.ai-ask').forEach(b => {

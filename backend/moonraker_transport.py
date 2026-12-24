@@ -378,7 +378,8 @@ def _pretty(obj_name):
 
 
 def tuning_from(status, extras):
-    """Speed and flow overrides, fans, limits, other sensors, macros and the bed mesh, as one block."""
+    """Speed and flow overrides, fans, limits, other sensors, macros and the bed
+    mesh, as one block."""
     gm, th, fan = _obj(status, "gcode_move"), _obj(status, "toolhead"), _obj(status, "fan")
     speed = _num(fan.get("speed"))
     fans = []
@@ -387,7 +388,8 @@ def tuning_from(status, extras):
         fans.append({
             "id": _short(name), "name": _pretty(name), "speed": _num(f.get("speed")),
             "temperature": _num(f.get("temperature")),
-            # Only fan_generic takes SET_FAN_SPEED; the others follow their heater or board.
+            # Only fan_generic takes SET_FAN_SPEED; the others follow their
+            # heater or board.
             "settable": name.startswith("fan_generic ")
         })
     leds = []
@@ -486,7 +488,8 @@ def print_sync(vsd, gm, mr):
             out["live"] = [round(vals[i] - (offs[i] or 0.0), 3) for i in range(3)]
     sf = _num(gm.get("speed_factor"))
     out["speed_factor"] = sf if sf and 0 < sf < 20 else None
-    # Filament moving forward right now (motion_report live_extruder_velocity, mm/s); a retraction is negative.
+    # Filament moving forward right now (motion_report live_extruder_velocity,
+    # mm/s); a retraction is negative.
     ev = _num(mr.get("live_extruder_velocity"))
     if ev is not None and abs(ev) < 1e4:
         out["extruding"] = ev > 0.01
@@ -640,7 +643,8 @@ class HttpTransport:
         import watch_only
         import update_hold
         watch_only.check_request(method, path)
-        # A write is counted while it is on the wire, and refused while Deja Vu1 restarts.
+        # A write is counted while it is on the wire, and refused while Deja
+        # Vu1 restarts.
         with update_hold.writing_request(method, path):
             return self._request(method, path, query, body, raw_body, content_type, timeout,
                                  wrapped, max_bytes, expected, raw)
@@ -1019,7 +1023,8 @@ _BASE_OBJECTS = {
         "filament_exist", "filament_type", "filament_color_rgba", "filament_vendor",
         "filament_sub_type", "filament_official", "extruder_map_table"
     ],
-    # The spool tag each head's RFID reader last read (the U1 firmware's documented RFID contract; spool_tags.py).
+    # The spool tag each head's RFID reader last read (the U1 firmware's
+    # documented RFID contract; spool_tags.py).
     "filament_detect": ["info"],
     # in_excluded_region exists on the U1's fork only (a missing field is left out)
     "exclude_object": ["objects", "excluded_objects", "current_object", "in_excluded_region"],

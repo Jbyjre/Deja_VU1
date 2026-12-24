@@ -18,7 +18,8 @@ SIZES = {
     "blocks_444": (96, 64), "blocks_422_restart": (97, 65), "blocks_420": (128, 96),
     "grey_restart": (65, 47)
 }
-# (x as a fraction, y as a fraction, the colour painted there): the middles of the four solid blocks.
+# (x as a fraction, y as a fraction, the colour painted there): the middles of
+# the four solid blocks.
 BLOCKS = [(0.25, 0.25, (200, 32, 40)), (0.75, 0.25, (30, 110, 200)), (0.25, 0.75, (236, 196, 24)),
           (0.75, 0.75, (40, 160, 90))]
 
@@ -67,7 +68,8 @@ class Decoding(unittest.TestCase):
                                 self.assertLessEqual(abs(a - b), 5,
                                                      (name, x, y, got_pixel, tuple(want_pixel)))
                 self.assertGreater(flat, 10)
-                # A camera that leaves the decoding tables out means the standard ones: the picture reads the same.
+                # A camera that leaves the decoding tables out means the
+                # standard ones: the picture reads the same.
                 self.assertEqual(jpeg_reader.decode(without_tables(read(name + ".jpg"))).rgb(), got)
 
     def test_smaller_sizes_keep_the_colours(self):

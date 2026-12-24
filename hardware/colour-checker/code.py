@@ -60,7 +60,8 @@ CHANNEL_ID = "inlet-0"
 DEFAULT_GAIN = 16  # used until a gain is saved: 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256 or 512
 DEFAULT_LED_MA = 10  # the board's two LEDs, in milliamps; Waveshare's own demo uses 10
 MAX_LED_MA = 20  # refused above this: Waveshare does not publish the LEDs' limit, so stay low
-# the library's defaults: (ATIME + 1) x (ASTEP + 1) x 2.78 microseconds = 280 ms per read
+# the library's defaults: (ATIME + 1) x (ASTEP + 1) x 2.78 microseconds = 280
+# ms per read
 ATIME = 100
 ASTEP = 999
 AVERAGE = 3  # readings averaged into each line
@@ -69,9 +70,11 @@ LOW_LIGHT = 100  # the brightest of the eight bands below this: too dark to judg
 UNSTABLE_PERCENT = 10
 # ...and by more than this many counts (ordinary noise on a dim band is not instability)
 UNSTABLE_COUNTS = 25
-# ...and by more than this many square roots of the level: light noise grows with the root of
+# ...and by more than this many square roots of the level: light noise grows
+# with the root of
 UNSTABLE_NOISE = 6
-#                     the signal, so a band at a few hundred counts spreads by more than 10 % while nothing moves
+# the signal, so a band at a few hundred counts spreads by more than 10 % while
+# nothing moves
 AUTOGAIN_TARGET = 0.5  # auto gain aims the brightest channel at this share of the ADC's full scale
 PERIOD_S = 2.0  # a new reading at most this often
 HTTP_TIMEOUT_S = 6  # how long to wait for the app before trying its next address
@@ -82,7 +85,8 @@ CRASH_LIMIT = 5  # this many unexpected failures in a row restart the program
 # after a failed try, leave the app alone this long, so the readings keep their pace
 NET_HOLD_S = 10
 DEFAULT_APP_PORT = 8000
-# The board's own LED (Pico W) says what the Wi-Fi is doing. Counted in blinks, repeated after each reading:
+# The board's own LED (Pico W) says what the Wi-Fi is doing. Counted in blinks,
+# repeated after each reading:
 LED_HELP = {
     "steady on": "readings are reaching Deja Vu1 (or Wi-Fi is not set up and USB is in use)",
     "1 blink": "not on the Wi-Fi: wrong name or password, out of range, or a 5 GHz-only network",
@@ -150,7 +154,8 @@ def emit(message):
 
 
 def spread_too_big(spread, mean):
-    """Is a spread in counts larger than noise explains: a percentage of the level, a few counts and the noise?"""
+    """Is a spread in counts larger than noise explains: a percentage of the
+    level, a few counts and the noise?"""
     return spread > max(UNSTABLE_COUNTS, UNSTABLE_PERCENT / 100.0 * mean,
                         UNSTABLE_NOISE * max(mean, 0)**0.5)
 
@@ -229,7 +234,8 @@ def load_net_block():
 
 
 def save_net_block(data):
-    """Keep the app's network settings across a USB unplug. An empty dict erases them. False when there is no room."""
+    """Keep the app's network settings across a USB unplug. An empty dict erases
+    them. False when there is no room."""
     nvm = microcontroller.nvm
     if nvm is None or len(nvm) < NET_OFFSET + 8:
         return False
@@ -247,7 +253,8 @@ def save_net_block(data):
 
 
 def load_net():
-    """Wi-Fi and app settings: the app's saved block wins over settings.toml, key by key. The password stays here."""
+    """Wi-Fi and app settings: the app's saved block wins over settings.toml, key
+    by key. The password stays here."""
     net = {
         "ssid": getenv("CIRCUITPY_WIFI_SSID") or "",
         "password": getenv("CIRCUITPY_WIFI_PASSWORD") or "",
@@ -268,7 +275,8 @@ def load_net():
 
 
 class Link:
-    """The Wi-Fi side: join the network, find the app, stamp readings with its clock and post them."""
+    """The Wi-Fi side: join the network, find the app, stamp readings with its
+    clock and post them."""
 
     def __init__(self):
         self.net = load_net()
@@ -351,7 +359,8 @@ class Link:
 
     # talking to the app
     def request(self, method, path, body=None, cookie=True):
-        """One HTTP call to the app, trying its addresses in turn. Returns (status, headers, data) or raises OSError."""
+        """One HTTP call to the app, trying its addresses in turn. Returns
+        (status, headers, data) or raises OSError."""
         servers = self.net["server"]
         if not servers:
             raise OSError("No address for Deja Vu1 is set (DV1_SERVER).")
@@ -448,7 +457,8 @@ class Link:
             self.synced_at = mono_seconds()
 
     def sync(self):
-        """Ask the app for its time, and check that the printer, the module and the address are right."""
+        """Ask the app for its time, and check that the printer, the module and
+        the address are right."""
         path = "/api/colorcheck/sensors?printer=" + self.net["printer"]
         status, _, data = self.request("GET", path)
         # the device lock is on: the first thing the app hears is the time request
@@ -485,7 +495,8 @@ class Link:
             self.set("refused", words or "Deja Vu1 answered with status %d." % status)
 
     def pair(self):
-        """Use the pairing code once and keep the key it returns, when the app's device lock is on."""
+        """Use the pairing code once and keep the key it returns, when the app's
+        device lock is on."""
         code = self.net["code"]
         if not code or self.net.get("code_used") == code:
             return False
@@ -503,7 +514,8 @@ class Link:
         return False
 
     def send(self, message, result=None):
-        """Post one reading. Returns the commands the app sent back (a list), or None when it did not go through."""
+        """Post one reading. Returns the commands the app sent back (a list), or
+        None when it did not go through."""
         if self.state == "unreachable" and mono_seconds() - self.failed_at < NET_HOLD_S:
             return None
         try:
@@ -796,7 +808,8 @@ class Checker:
         save_settings(self.settings)
 
     def autogain(self):
-        """Pick the highest gain that keeps the brightest channel under the target, with the white target in place."""
+        """Pick the highest gain that keeps the brightest channel under the
+        target, with the white target in place."""
         if not self.led_on:
             return {"ok": False, "code": "led_off", "message": "Turn the light on first."}
         scale = full_scale(ATIME, ASTEP)
@@ -980,7 +993,8 @@ class Checker:
         return out
 
     def net_step(self, message):
-        """Send this reading by Wi-Fi, run what the app asked for in the reply, and say if the Wi-Fi state changed."""
+        """Send this reading by Wi-Fi, run what the app asked for in the reply,
+        and say if the Wi-Fi state changed."""
         link = self.link
         commands = link.send(message, self.pending_result)
         if commands is not None:
@@ -1015,7 +1029,8 @@ class Checker:
                 restart()
 
     def step(self):
-        """One pass of the main loop: reach the sensor, take commands, then a reading (or say what is wrong)."""
+        """One pass of the main loop: reach the sensor, take commands, then a
+        reading (or say what is wrong)."""
         if self.sensor is None:
             problem = self.connect()
             if problem:

@@ -1,15 +1,11 @@
-/* activity.js: one tray in the top bar for the long jobs.
- *
- * Slicing, the slicing engine's install, uploads, a print starting and a printer's time-lapse being copied here all
- * take a while, and each used to be visible only on its own screen. The tray lists them in words while they run and
- * for a while after they end, each with one button to the place it belongs to. It shows only once there is something
- * in it.
- *
- * Two kinds of source: jobs the server runs (slicing, the engine install, time-lapse copies), which the tray asks about
- * itself so it also sees a slice started from another screen or another device, and jobs that run in this page
- * (uploads, a print starting), which their own code reports with Activity.add(). Nothing here starts, stops or
- * changes a job: the tray only says where things stand.
- */
+// The tray in the top bar for long jobs: slicing, the engine's install,
+// uploads, a print starting, a time-lapse being copied. It lists them while
+// they run and for a while after, each with a button to its screen, and shows
+// only when there is something in it.
+//
+// Jobs on the server are asked for here, so a slice started on another device
+// shows too. Jobs in this page (uploads, a print starting) report themselves
+// with Activity.add(). The tray can't start, stop or change a job.
 'use strict';
 window.Activity = (() => {
   const KEEP_ENDED = 10; // ended jobs kept in the list
@@ -73,7 +69,7 @@ window.Activity = (() => {
     panel.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
   }
 
-  /* ---- the list ---- */
+  // the list
   function upsert(key, fields) {
     const was = items.get(key) || { key, at: Date.now() };
     const it = { ...was, ...fields };
@@ -125,7 +121,7 @@ window.Activity = (() => {
     );
   }
 
-  /* ---- jobs the server runs ---- */
+  // jobs the server runs
   const SLICE_RUNNING = new Set(['waiting', 'running']);
 
   async function poll() {
@@ -210,7 +206,7 @@ window.Activity = (() => {
     }
   }
 
-  /* ---- jobs that run in this page ---- */
+  // jobs that run in this page
   let n = 0;
 
   function add({ text, go, label }) {

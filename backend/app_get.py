@@ -93,7 +93,8 @@ class GetRoutes:
         return self._send_file_ranged(path, ctype, filename=filename)
 
     def _security_status(self):
-        """Settings > Security: who can reach the dashboard now, the paired devices and what other devices did lately."""
+        """Settings > Security: who can reach the dashboard now, the paired
+        devices and what other devices did lately."""
         mode = pairing.mode()
         device = self._device()
         loopback_only = bool(LISTENING.get("loopback_only"))
@@ -154,7 +155,8 @@ class GetRoutes:
             self._note_refusal(409, str(exc))
             return self._send_json({"error": str(exc), "busy": True}, status=409)
         except update_hold.UpdateHold as exc:
-            # Deja Vu1 is restarting: it sends the printer nothing for a few seconds. Not a printer failure.
+            # Deja Vu1 is restarting: it sends the printer nothing for a few
+            # seconds. Not a printer failure.
             self._note_refusal(409, str(exc))
             return self._send_json({"error": str(exc), "updating": True}, status=409)
         except mock_moonraker.PrinterCommandError as exc:
@@ -169,7 +171,8 @@ class GetRoutes:
                 body["printer_refused"] = True
             return self._send_json(body, status=409 if refused else 502)
         except PermissionError as exc:
-            # A plugin, or a feature that runs as one, asked for something it hasn't been granted.
+            # A plugin, or a feature that runs as one, asked for something it
+            # hasn't been granted.
             self._note_refusal(403, str(exc))
             return self._send_json({"error": str(exc), "not_allowed": True}, status=403)
         except ValueError as exc:
@@ -339,7 +342,8 @@ class GetRoutes:
             return self._relay_camera()
 
         if route == "/api/camera/webrtc":
-            # Whether the selected printer's camera offers WebRTC (the Extended Firmware's does).
+            # Whether the selected printer's camera offers WebRTC (the Extended
+            # Firmware's does).
             if self._module_blocked("camera"):
                 return None
             printer = mock_moonraker.real_printer(mock_moonraker.selected_printer_id())
@@ -441,7 +445,8 @@ class GetRoutes:
             if route.endswith("/thumb"):
                 data = mock_moonraker.printer_file_picture(path)
                 if not data:
-                    # Most files carry no picture and a list asks for each one: an empty answer (204) leaves the browser's console quiet.
+                    # Most files carry no picture and a list asks for each one:
+                    # an empty answer (204) leaves the browser's console quiet.
                     self.send_response(204)
                     self.send_header("Cache-Control", "private, max-age=60")
                     self.end_headers()
@@ -491,7 +496,8 @@ class GetRoutes:
             return self._send_bytes(data, ctype, cache=True)
 
         if route == "/api/screen-remote/picture":
-            # The picture Deja Vu1's screen on the printer copied while someone watched it (screen_remote.py).
+            # The picture Deja Vu1's screen on the printer copied while someone
+            # watched it (screen_remote.py).
             if force_disconnected or not self._gate(connected):
                 if force_disconnected:
                     self._send_json({"connected": False, "demo": False})

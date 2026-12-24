@@ -160,7 +160,8 @@ class Settings(unittest.TestCase):
 
     @staticmethod
     def share(percent):
-        """The per-band ratio that makes counts() read `percent` of the chip's 65,535-count range."""
+        """The per-band ratio that makes counts() read `percent` of the chip's
+        65,535-count range."""
         return percent / 100.0 * 65535 / 1000.0
 
     def test_a_white_reference_says_how_bright_it_was(self):

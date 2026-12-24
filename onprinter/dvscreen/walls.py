@@ -44,13 +44,15 @@ def _grid(cv, look, step=24):
 
 
 def dot_colours(look):
-    """(quiet dot, lit dot) for a look: the wall nudged toward its quiet words, and toward its highlight."""
+    """(quiet dot, lit dot) for a look: the wall nudged toward its quiet words,
+    and toward its highlight."""
     wall = rgb(look["wall_top"])
     return mix(wall, rgb(look["muted"]), 0.30), rgb(look["accent"])
 
 
 def _dots(cv, look):
-    """The dot field at rest (dotfield.py): the same dots, in the same places, the live field draws."""
+    """The dot field at rest (dotfield.py): the same dots, in the same places, the
+    live field draws."""
     from . import dotfield
     _base(cv, look)
     quiet, _lit = dot_colours(look)
@@ -137,7 +139,8 @@ def _ring_table(r, thick):
 
 
 def ring(cv, cx, cy, r, thick, frac, track, fill):
-    """A ring with the first `frac` of it (clockwise from the top) in `fill`, the rest in `track`."""
+    """A ring with the first `frac` of it (clockwise from the top) in `fill`, the
+    rest in `track`."""
     key = (r, thick)
     table = _RINGS.get(key)
     if table is None:

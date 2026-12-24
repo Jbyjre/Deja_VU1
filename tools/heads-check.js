@@ -1,16 +1,11 @@
 #!/usr/bin/env node
-/*
- * In a real browser: the Head care sheet (what each head has done, the two care jobs, Done, your own tool change limit, the twin's care
- * notes) and the Heads across your printers card on the Farm desk.
- *
- * Runs on demo data (simulated printers), so nothing here reaches a printer. It opens the Head care sheet and checks: four heads with the
- * printer's own counts, eight jobs with no record yet, Done today, Done on another day (the day field cannot be set past today), a job due soon
- * and an overdue one with their words, the twin's tags saying "care due soon" and "care overdue", the limit saved and removed, the guide and
- * video links being https and opening safely, buttons with names that start with what they show, nothing wider than the phone, and the desk
- * card ranking heads by tool changes. Light, dark and a phone.
- *
- *   node tools/heads-check.js [--shots <folder>]
- */
+// The Head care sheet and the Heads across your printers card on the Farm
+// desk, in a real browser on demo data: the printer's counts, the two care
+// jobs per head, Done today and on another day, a job due soon and an overdue
+// one, the twin's tags, your own limit, and the guide links. Light, dark and a
+// phone.
+//
+//     node tools/heads-check.js [--shots <folder>]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -102,7 +97,8 @@ async function main() {
   const errors = [];
 
   try {
-    // Each look uses its own practice printer, because what is recorded is kept per printer and the server keeps it between looks.
+    // Each look uses its own practice printer, because what is recorded is
+    // kept per printer and the server keeps it between looks.
     const looks = [
       [1366, 'desktop', 'light', false, 'u1-garage'],
       [1366, 'dark desktop', 'dark', false, 'u1-studio'],
@@ -187,7 +183,7 @@ async function main() {
         `${label}: the tool change count says who counted it`
       );
 
-      // 2. Nothing recorded yet: said once, never a made-up date.
+      // 2. Nothing recorded yet, so no date.
       check(
         /8 care jobs have no record yet\./.test(await text('.hcare-sum')),
         `${label}: eight jobs have no record yet`

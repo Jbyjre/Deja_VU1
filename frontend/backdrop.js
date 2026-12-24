@@ -1,35 +1,25 @@
-/* Deja Vu1 - the background behind the dashboard.
- *
- * One canvas behind everything that answers you. Move the mouse (or drag a
- * finger) and it parts and swirls around the pointer, then springs back.
- * Plain JavaScript, no library. Chosen in Settings > Appearance and in setup.
- *
- * Styles
- *   Dots           a dot grid that springs aside, swirls with the pointer
- *                  and lights up near it (the default)
- *   Constellation  the same grid, with the dots near the pointer joined up
- *   Flow           soft pools of colour that swirl out of the pointer's way
- *   Layer lines    the side wall of a print: fine lines that part around it
- *   Still          a calm gradient that never moves
- *
- * Reaction (Gentle / Lively / Wild) scales how far, how fast and how
- * springy everything moves. "Little surprises" (on by default) adds the
- * hidden things: a ripple where you click an empty part of the page, a
- * bloom after three quick clicks, a charge-and-release on a long press, a
- * sweep across the screen as each minute turns over, the time drawn in dots
- * on the hour, a burst when a print finishes, and two secrets typed on the
- * keyboard. New surprises go in SURPRISES below.
- *
- * Every dot is one colour (a print-progress fill
- * in the filament's colours read as a stray orange line over black). It is
- * the colour set's own colour unless "Dot colour" in the picker sets another.
- *
- * Cost, which matters because the glass bars blur what is behind them: the
- * canvas only draws while something is moving (the pointer, a ripple, a
- * surprise), then stops completely. A hidden tab, "reduce motion" (which
- * also switches the surprises off) and "reduce transparency" (which hides
- * the background) stop it too. Choices stay in this browser (localStorage).
- */
+// The background behind the dashboard: one canvas that moves around the
+// pointer and springs back. Chosen in Settings > Appearance and in setup, and
+// remembered in this browser.
+//
+// Styles
+//     Dots           a dot grid that springs aside, swirls with the pointer
+//                    and lights up near it (the default)
+//     Constellation  the same grid, with the dots near the pointer joined up
+//     Flow           soft pools of colour that swirl out of the pointer's way
+//     Layer lines    the side wall of a print: fine lines that part around it
+//     Still          a calm gradient that doesn't move
+//
+// Reaction (Gentle / Lively / Wild) scales how far, fast and springy
+// everything moves. "Little surprises" adds the hidden things in SURPRISES
+// below. All dots have one colour, the colour set's or the one picked under
+// "Dot colour": a progress fill in the filament's colours read as a stray
+// orange line over black.
+//
+// The glass bars blur what is behind them, so every drawn frame costs
+// something. The canvas draws only while something moves, and stops in a
+// hidden tab and with "reduce motion" (which also turns the surprises off) or
+// "reduce transparency" (which hides the background).
 'use strict';
 
 const Backdrop = (() => {
@@ -44,9 +34,9 @@ const Backdrop = (() => {
     still:         { label: 'Still',         hint: 'A calm gradient that never moves' },
   };
 
-  /* Light colours only: text sits straight on this background in places,
-   * so every set keeps the page pale enough for the dashboard's measured
-   * text contrast. `ink` draws lines and dots; `glow` is the lit colour. */
+  // Light colours: text sits straight on this background in places, so every
+  // set stays pale enough for the measured text contrast. `ink` draws lines
+  // and dots, `glow` is the lit colour.
   const PALETTES = {
     glacier: {
       label: 'Glacier',
@@ -100,8 +90,8 @@ const Backdrop = (() => {
   };
   const DEFAULT = { style: 'dots', palette: 'glacier', energy: 'lively', surprises: true, dot: '' };
 
-  /* Dot colour choices; '' follows the colour set. Any other #rrggbb comes
-   * from the colour well. Mid-tone, so the pale page keeps its text contrast. */
+  // Dot colour choices; '' follows the colour set, and any other #rrggbb comes
+  // from the colour well. Mid-tone, so the text keeps its contrast.
   const DOTS = [
     { id: '', label: 'Match the colours' },
     { id: '#3f8cff', label: 'Blue' },
@@ -155,7 +145,7 @@ const Backdrop = (() => {
       const saved = JSON.parse(localStorage.getItem(KEY) || 'null') || {};
 
       // Earlier versions saved only style and palette, with Flow as the
-      // default; a saved Flow from then becomes the new default, Dots.
+      // default. A saved Flow from then becomes the new default, Dots.
       if (STYLES[saved.style] && !(saved.v !== 2 && saved.style === 'flow'))
         out.style = saved.style;
       if (PALETTES[saved.palette]) out.palette = saved.palette;
@@ -185,7 +175,7 @@ const Backdrop = (() => {
   const surprisesOn = () => prefs.surprises && !reducedMotion() && effectiveStyle() !== 'still';
   const E = () => ENERGY[prefs.energy] || ENERGY.lively;
 
-  /* ---- colours ---- */
+  // colours
   function hexToRgb(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
     if (!m) return null;
@@ -275,7 +265,7 @@ const Backdrop = (() => {
     }
 
     // The filament set reads the colours workshop.js tintRoom() puts on the
-    // page (--fil-a, --fil-b), so it follows whatever is loaded.
+    // page (--fil-a, --fil-b).
     const root = getComputedStyle(document.documentElement);
     const a = hexToRgb(root.getPropertyValue('--fil-a')) || [125, 178, 255];
     const b = hexToRgb(root.getPropertyValue('--fil-b')) || [154, 184, 232];
@@ -313,7 +303,7 @@ const Backdrop = (() => {
     return colours.dot;
   }
 
-  /* ---- setup ---- */
+  // setup
   function mount() {
     const host = document.querySelector('.bg');
     if (!host || canvas) return;
@@ -396,8 +386,8 @@ const Backdrop = (() => {
     H = innerHeight;
     const style = effectiveStyle();
 
-    // Flow and Still are soft gradients: a small canvas stretched to the
-    // window is just as smooth and a tiny fraction of the work.
+    // Flow and Still are soft gradients, so a small canvas stretched to the
+    // window looks the same for a fraction of the work.
     dpr = style === 'flow' || style === 'still' ? 1 / 6 : Math.min(2, devicePixelRatio || 1);
     canvas.width = Math.max(2, Math.round(W * dpr));
     canvas.height = Math.max(2, Math.round(H * dpr));
@@ -432,7 +422,7 @@ const Backdrop = (() => {
     glow = { x: W / 2, y: H / 3, a: 0 };
   }
 
-  /* ---- input ---- */
+  // input
   function onPointer(e) {
     const now = performance.now();
     const dt = Math.max(8, now - (pointer.t || now - 16)) / 1000;
@@ -455,8 +445,8 @@ const Backdrop = (() => {
     wake();
   }
 
-  /* Only clicks on the background itself (the gaps between cards, the page
-   * margins) set off surprises; a click on anything you can use doesn't. */
+  // Surprises start only from clicks on the background itself: the gaps
+  // between cards and the page margins.
   const onBackground = t =>
     !(
       t &&
@@ -534,10 +524,9 @@ const Backdrop = (() => {
     }
   }
 
-  /* ---- surprises (the hidden things) ----------------------------------
-   * Each is a small function that adds waves, sparks, sweeps or a dot
-   * pattern; the styles below all respond to the same four. To add one,
-   * write it here and trigger it from input, the clock or an app event. */
+  // Each surprise adds waves, sparks, sweeps or a dot pattern, which every
+  // style below draws. To add one, write it here and trigger it from input,
+  // the clock or an app event.
   function ripple(x, y, power = 1) {
     if (!surprisesOn()) return;
     waves.push({ x, y, t: 0, power, speed: 520 + power * 140, life: 1.6 + power * 0.4 });
@@ -578,17 +567,16 @@ const Backdrop = (() => {
     wake();
   }
 
-  /* Draw words in the dots (or as a glow in Flow): the clock on the hour,
-   * "U1" when you type it. */
+  // Words in the dots (or as a glow in Flow): the clock on the hour, "U1" when
+  // you type it.
   function showText(text, seconds = 4) {
     if (!surprisesOn()) return;
     mask = { text, t: 0, dur: seconds, cells: null };
     wake();
   }
 
-  /* A print finished: the dots ripple out from the middle, a line sweeps across
-   * like a nozzle laying the last layer, and two bursts follow. About 2.5 s, in
-   * the set's one dot colour; nothing to dismiss. */
+  // A print finished: ripples from the middle, a line sweeping across like a
+  // nozzle on the last layer, and two bursts, in about 2.5 s.
   function celebrate() {
     const pal = [litColour()];
     bloom(W / 2, H * 0.4);
@@ -627,7 +615,7 @@ const Backdrop = (() => {
     }
   }
 
-  /* ---- the loop: runs only while something is moving ---- */
+  // the loop: runs only while something is moving
   function wake() {
     if (raf || !canvas || document.hidden || effectiveStyle() === 'still') return;
     if (getComputedStyle(canvas.parentElement).display === 'none') return;
@@ -740,15 +728,14 @@ const Backdrop = (() => {
     }
   }
 
-  /* ---- Flow ---- */
   function flow(dt, still) {
     energy = 0;
     const R = Math.max(W, H) * 0.32 * E().reach;
 
     for (const b of blobs) {
       if (!still && dt) {
-        // Pulled home by a soft spring, stirred by the pointer's motion and
-        // nudged out of its way; ripples push them outward too.
+        // A soft spring pulls it home, the pointer's motion stirs it, and
+        // ripples push it outward.
         let ax = (b.hx * W - b.x) * 3.2 * E().spring,
           ay = (b.hy * H - b.y) * 3.2 * E().spring;
         if (pointer.inside) {
@@ -823,7 +810,7 @@ const Backdrop = (() => {
     }
   }
 
-  /* ---- Layer lines ---- */
+  // Layer lines
   const GAP = 6,
     SIGMA = 70;
 
@@ -906,7 +893,7 @@ const Backdrop = (() => {
     }
   }
 
-  /* ---- Dots and Constellation ---- */
+  // Dots and Constellation
   const STEP = 22;
 
   function buildGrid() {
@@ -917,7 +904,7 @@ const Backdrop = (() => {
       hy = new Float32Array(n);
 
     for (let i = 0; i < n; i++) {
-      // A whisper of jitter so the grid reads as material, not graph paper.
+      // a little jitter, or the grid looks like graph paper
       const c = i % cols,
         r = Math.floor(i / cols),
         j = Math.sin(i * 12.9898) * 43758.5453;
@@ -940,8 +927,8 @@ const Backdrop = (() => {
     };
   }
 
-  /* Which grid dots are inside the words being shown, drawn once into a
-   * tiny canvas the size of the grid. */
+  // Which grid dots are inside the words being shown, drawn once into a tiny
+  // canvas the size of the grid.
   function maskCells() {
     if (!mask || mask.cells) return mask && mask.cells;
     const { cols, rows } = grid,
@@ -1092,8 +1079,8 @@ const Backdrop = (() => {
       ctx.stroke(hub);
     }
 
-    // Four brightness buckets keep this to a handful of fills, all one colour:
-    // a lit dot is the same colour, only bigger and stronger.
+    // Four brightness buckets keep this to a handful of fills. A lit dot is
+    // the same colour, bigger and stronger.
     const buckets = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     const textDots = new Path2D();
 
@@ -1132,7 +1119,7 @@ const Backdrop = (() => {
     }
   }
 
-  /* ---- the picker (Settings, setup screens) ---- */
+  // the picker (Settings, setup screens)
   function picker(host) {
     if (!host || pickers.has(host)) return;
     host.classList.add('backdrop-picker');

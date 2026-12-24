@@ -1,14 +1,12 @@
 #!/usr/bin/env node
-/*
- * What happens around a print that stopped, in a real browser: the black box, Print only the rest, sounds and radio, and the card for your own AI app.
- *
- * Runs on demo data (a simulated printer) and answers for the radio directory itself, so nothing here reaches a printer or the internet. It makes an
- * example recording, opens it and moves through it with the arrow keys; cuts a stopped print by
- * height and by layer and saves the rest; switches sounds on and checks one stop is said once and quiet hours are kept; searches, keeps and removes a
- * station; and switches the AI card. Light, dark and a phone, and nothing may overflow sideways.
- *
- *   node tools/print-care-check.js [--shots <folder>]
- */
+// What happens around a print that stopped, in a real browser on demo data:
+// the black box, Print only the rest, sounds and radio, and the card for your
+// own AI app. This check answers for the radio directory itself. It makes an
+// example recording and steps through it, cuts a stopped print by height and
+// by layer, checks that one stop is announced once and quiet hours are kept,
+// and searches, keeps and removes a station. Light, dark and a phone.
+//
+//     node tools/print-care-check.js [--shots <folder>]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -160,7 +158,7 @@ async function look(browser, base, errors, [width, label, theme, phone]) {
     'the black box holds an example recording'
   );
 
-  // The example opens by itself once it is made; a recording from before is opened here. Either way the recording ends up open.
+  // A new example opens by itself; a recording from before is opened here.
   await waitFor(
     async () =>
       (await has('#pp-box .bbx-title')) ||

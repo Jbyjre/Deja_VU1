@@ -1,17 +1,15 @@
-#!/usr/bin/env node
-/* "Every colour, more than four heads" in Files (frontend/colour-split.js), in a real browser.
- *
- *   node tools/colour-split-check.js [--shots <folder>]
- *   node tools/colour-split-check.js --probe     only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder and uploads two six-colour projects that
- * tests/test_colour_split.py builds: a tower painted in six bands (one object, so it can only be printed with hand swaps)
- * and three animals (Cat in two colours, Dog in three, Owl in one: two jobs of at most four colours, but five colours at one
- * height, so no hand swap helps). It checks what each way says and that its sentences match the server's plan, saves the
- * hand-swap copy and the job files, opens the copy and checks it shows its pauses and slices as it is. At 1366 px light,
- * 390 px and 1366 px dark. Prints one line per check; exits 0 only when all passed. tests/test_colour_split_browser.py
- * runs it. It never contacts a printer.
- */
+// /usr/bin/env node "Every colour, more than four heads" in Files in a real
+// browser (frontend/colour-split.js), light, dark and at 390 px.
+// tests/test_colour_split_browser.py runs it.
+//
+//     node tools/colour-split-check.js [--shots <folder>]
+//     node tools/colour-split-check.js --probe     only says whether Playwright and a Chromium are available
+//
+// It uploads two six-colour projects from tests/test_colour_split.py: a tower
+// painted in six bands (one object, so it needs hand swaps), and three animals
+// (two jobs of at most four colours, but five colours at one height, so no
+// hand swap helps). It compares each way's text with the server's plan, saves
+// the copies, and checks that the hand-swap copy shows its pauses.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -75,7 +73,8 @@ function build(expr) {
   return made.stdout;
 }
 
-/* Contrast of an element's text against what is behind it (the translucent layers up to the first solid one). */
+// Contrast of an element's text against what is behind it (the translucent
+// layers up to the first solid one).
 function contrastOf(selectors) {
   const px = css => {
     const c = document.createElement('canvas');
@@ -115,7 +114,8 @@ function contrastOf(selectors) {
     return out;
   };
 
-  // Text drawn at partial opacity (a dimmed way) is mixed with what is behind it before it is compared.
+  // Text drawn at partial opacity (a dimmed way) is mixed with what is behind
+  // it before it is compared.
   const ratio = el => {
     const bg = solid(el);
     let fg = px(getComputedStyle(el).color),

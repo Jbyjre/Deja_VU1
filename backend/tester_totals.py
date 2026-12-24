@@ -86,13 +86,17 @@ class Aggregator:
         self.study_events = []
         # health
         self.slowroutes = {}
-        # (t_ms, "click <control>") of the latest presses, for "the last presses before it"
+        # (t_ms, "click <control>") of the latest presses, for "the last
+        # presses before it"
         self.presses = deque(maxlen=30000)
-        # (start_ms, end_ms, method, route, status, failed) of each request the browser found slow
+        # (start_ms, end_ms, method, route, status, failed) of each request the
+        # browser found slow
         self.waits = []
-        # (start_ms, end_ms, method, route) of each request the server itself took long to answer
+        # (start_ms, end_ms, method, route) of each request the server itself
+        # took long to answer
         self.busy = []
-        # (t_ms, method, route, words) of each request that failed with no answer from the server
+        # (t_ms, method, route, words) of each request that failed with no
+        # answer from the server
         self.lost = []
         # (start_ms, end_ms, why) of each time the computer was offline
         self.net_windows = []
@@ -132,7 +136,8 @@ class Aggregator:
                               **{k: v for k, v in extra.items() if v not in (None, "")})))
 
     def _trail(self, t_ms, n=5, within_ms=10 * 60 * 1000):
-        """The last few presses before a moment, oldest first, when they were within ten minutes of it."""
+        """The last few presses before a moment, oldest first, when they were
+        within ten minutes of it."""
         out = []
         for when, label in reversed(self.presses):
             if when > t_ms:
@@ -310,7 +315,8 @@ class Aggregator:
             "ms": ev.get("ms"), "error": ev.get("err"),
             "screen": SCREEN_NAMES.get(ev.get("screen"), ev.get("screen"))
         }
-        # A request is stamped when it finished, so it began `ms` earlier. Slow ones are kept to find the ones that waited together.
+        # A request is stamped when it finished, so it began `ms` earlier. Slow
+        # ones are kept to find the ones that waited together.
         if slow and isinstance(ev.get("ms"), (int, float)) and len(self.waits) < 8000:
             self.waits.append((t - ev["ms"], t, key[0], key[1], ev.get("status"), failed))
         if failed and not ev.get("status") and len(self.lost) < 4000:
@@ -1196,7 +1202,8 @@ def _os_name():
 
 
 def setup_facts():
-    """What the server knows: versions, the computer, which modules are on. No names, no addresses."""
+    """What the server knows: versions, the computer, which modules are on. No
+    names, no addresses."""
     facts = {"os": _os_name(), "python": platform.python_version(), "machine": platform.machine()}
     try:
         import app_updates

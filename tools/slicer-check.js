@@ -1,26 +1,16 @@
-#!/usr/bin/env node
-/* The Slicer (frontend/slicer*.js), in a real browser.
- *
- *   node tools/slicer-check.js                       every check
- *   node tools/slicer-check.js --shots <folder>      also writes pictures at 1366 and 390 px, light and dark
- *   node tools/slicer-check.js --probe               only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder with the stand-in engine (tools/stand-in-engine.py), turns on
- * demo data and drives the screen the way a person would. The real engine is never needed and nothing leaves this computer. Prints one line per
- * check; exits 0 only when all passed. tests/test_slicer_browser.py runs it.
- *
- *   screen     the Slicer opens with Prepare and Preview in the toolbar edge; old links (#/slice, #/layers, #/prepare) open it
- *   plate      the 3D view shows the U1's plate in the app's own room colours (not the old blue box)
- *   objects    a model comes on the plate, the object list and the object panel show it with its real size, undo and redo work
- *   tools      turning, dragging, laying on a face, arranging and orienting do what they say
- *   problems   an object over the edge is named and its fix works; a head change brings up the prime tower
- *   settings   the dock's dials, the speed slider and the full sheet (search, Simple and Advanced) change the working profile
- *   slice      Slice plate runs the stand-in engine and opens the Preview with its legend, sliders and figures
- *   preview    colouring, hiding a line type, the layer slider and play work; By object adds up to the slicer's total and picks an object out;
- *              From underneath shows what touches the bed and puts the view back; changing the plate marks the slice out of date
- *   files      a model opened in Files opens in the Slicer
- *   phone      at 390 px nothing scrolls sideways and Slice plate is reachable; after a slice the Preview panel and the Print plate bar are full width
- */
+// /usr/bin/env node The Slicer in a real browser (frontend/slicer*.js), with
+// the stand-in engine (tools/stand-in-engine.py) and demo data.
+// tests/test_slicer_browser.py runs it.
+//
+//     node tools/slicer-check.js                       every check
+//     node tools/slicer-check.js --shots <folder>      also writes pictures at 1366 and 390 px, light and dark
+//     node tools/slicer-check.js --probe               only says whether Playwright and a Chromium are available
+//
+// It goes the way of a print: put models on the plate, turn, drag, lay on a
+// face, arrange and cut them; fix an object over the edge; change settings;
+// slice; and read the Preview (colouring, line types, the layer slider, By
+// object, From underneath). Changing the plate marks the slice out of date.
+// Then opening a model from Files, and the phone layout.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -242,7 +232,7 @@ async function main() {
       await sleep(500);
     }
 
-    /* ---- screen ---- */
+    // screen
     const { context, page, errors } = await open(browser, server.base, {
       width: 1366,
       height: 800
@@ -273,7 +263,7 @@ async function main() {
     await page.goto(server.base + '/?nointro#/slicer');
     await page.waitForTimeout(800);
 
-    /* ---- plate ---- */
+    // plate
     await page.waitForTimeout(800);
     const plate = await page.evaluate(() => {
       const v = SL.state.view,
@@ -324,7 +314,7 @@ async function main() {
       'the plate has the measured sizes: 270 x 270 printable, a 276 x 293 sheet'
     );
 
-    /* ---- objects ---- */
+    // objects
     const empty = await page.evaluate(() => !document.getElementById('sl-empty').hidden);
 
     check(empty, 'an empty plate offers to add a model');
@@ -377,7 +367,7 @@ async function main() {
       SL.state.model.place(SL.state.model.objects[0].id, { x: 135.5, y: 136 })
     );
 
-    /* ---- camera and keys (Snapmaker Orca's: the mouse, the views, the keyboard) ---- */
+    // camera and keys (Snapmaker Orca's: the mouse, the views, the keyboard)
     {
       const V = fn => page.evaluate(fn),
         near = (a, b, t) => Math.abs(a - b) <= t;
@@ -652,7 +642,7 @@ async function main() {
       });
     }
 
-    /* ---- tools ---- */
+    // tools
     await page.fill('#sl-i-rz', '90');
     await page.dispatchEvent('#sl-i-rz', 'change');
     await page.waitForTimeout(300);
@@ -674,8 +664,9 @@ async function main() {
     );
     await page.click('#sl-t-move');
 
-    // dragging the model across the plate
-    // a point on the model's body, away from the handles at its middle: found the way the page finds it, by asking what is under the pointer
+    // dragging the model across the plate, by a point on its body away from
+    // the handles at its middle, found as the page does: by asking what is
+    // under the pointer
     const where = await page.evaluate(() => {
       const v = SL.state.view,
         o = SL.state.model.objects[0],
@@ -768,7 +759,7 @@ async function main() {
       `Auto-orient does not make the overhang worse (${before.toFixed(2)} to ${after.toFixed(2)})`
     );
 
-    /* ---- problems and the prime tower ---- */
+    // problems and the prime tower
     await page.evaluate(() => {
       const m = SL.state.model;
       m.place(m.objects[2].id, { x: 285 });
@@ -819,20 +810,21 @@ async function main() {
       m.setTool([m.objects[1].id], 0);
     });
 
-    /* ---- settings ---- */
+    // settings
     const heads = await page.evaluate(
       () => document.querySelectorAll('#sl-blk-heads .sl-hrow').length
     );
 
     check(heads === 4, 'the dock lists the four heads');
 
-    /* ---- saved sets of settings ---- */
+    // saved sets of settings
     {
       const V = fn => page.evaluate(fn);
       await page.fill('[data-quick="wall_loops"]', '4');
       await page.dispatchEvent('[data-quick="wall_loops"]', 'change');
 
-      // each step waits for what it needs: a busy computer draws the dock again some time after the change, and a name typed into a form that is then replaced is lost
+      // each step waits for what it needs, because a busy computer redraws the
+      // dock later and a name typed into a form that is then replaced is lost
       await page.waitForFunction(() => SL.state.overrides.wall_loops === 4, null, {
         timeout: 15000
       });
@@ -888,7 +880,7 @@ async function main() {
       });
     }
 
-    /* ---- filament per head ---- */
+    // filament per head
     {
       const V = fn => page.evaluate(fn);
       check(
@@ -942,8 +934,9 @@ async function main() {
         'a typed colour is used and a bad one is refused'
       );
 
-      // Set on the printer: a busy printer gets words instead of a button; an idle one is sent T1's material and colour through
-      // the Printer screen's own route, and the printer reads it back
+      // Set on the printer: a busy printer gets a sentence and no button; an
+      // idle one is sent T1's material and colour through the Printer screen's
+      // own route, and reads it back
       const busy = await V(() =>
         /^(printing|paused|error)$/.test(String((SL.state.printer && SL.state.printer.state) || ''))
       );
@@ -1118,7 +1111,7 @@ async function main() {
       SL.settings.render();
     });
 
-    /* ---- engine card ---- */
+    // engine card
     await page.click('#sl-engine-btn');
     await page.waitForSelector('#sl-engine');
     const card = await page.evaluate(() =>
@@ -1131,7 +1124,7 @@ async function main() {
     );
     await page.keyboard.press('Escape');
 
-    /* ---- the bed temperature against Snapmaker's table ---- */
+    // the bed temperature against Snapmaker's table
     await page.evaluate(() => {
       const m = SL.state.model;
       m.remove(m.objects.slice(1).map(o => o.id));
@@ -1176,8 +1169,8 @@ async function main() {
       "PLA at the filament's own bed temperature is not flagged"
     );
 
-    /* ---- slice ---- */
-    // The history of this printer's prints (what the server would say after a few of them), so the time can be corrected by it
+    // this printer's print history as the server would send it after a few
+    // prints, so the time can be corrected by it
     const printerId = await page.evaluate(() =>
       typeof currentPrinter === 'string' ? currentPrinter : ''
     );
@@ -1287,7 +1280,8 @@ async function main() {
     );
     if (shots) await page.screenshot({ path: path.join(shots, 'preview-1366-light.png') });
 
-    /* ---- print on another U1: the menu lists the other printers, choosing one makes it the printer on screen and opens Confirm Print ---- */
+    // print on another U1: the menu lists the others, and choosing one puts it
+    // on screen and opens Confirm Print
     check(
       (await page.locator('#sl-m-other').count()) === 0 &&
         (
@@ -1308,7 +1302,8 @@ async function main() {
       currentPrinter = 'wk';
     });
 
-    // the demo's own fleet event comes by now and then and would replace this one: give the fleet and open the menu in one step
+    // the demo's own fleet event comes by now and then and would replace this
+    // one, so set the fleet and open the menu in one step
     const others = await page.evaluate(() => {
       window.dispatchEvent(
         new CustomEvent('dv-fleet', {
@@ -1371,7 +1366,7 @@ async function main() {
       window.dispatchEvent(new CustomEvent('dv-fleet', { detail: [] }));
     });
 
-    /* ---- preview ---- */
+    // preview
     await page.selectOption('#sl-pv-mode', '2');
     await page.waitForTimeout(300);
     check(
@@ -1416,7 +1411,8 @@ async function main() {
     await page.waitForTimeout(200);
 
     {
-      /* ---- by object: the filament each object uses, adding up to the slicer's own total, and a press picks an object out ---- */
+      // By object: the filament each one uses, adding up to the slicer's
+      // total, and a press picks an object out
       const byObj = await page.evaluate(() => ({
         rows: [...document.querySelectorAll('#sl-pv-objects .sl-obj')].map(r => ({
           name: r.querySelector('.sl-obj-n').textContent,
@@ -1506,7 +1502,8 @@ async function main() {
       await page.selectOption('#sl-pv-mode', '0');
       await page.waitForTimeout(150);
 
-      /* ---- from underneath: the first layer in colour, what touches the bed, and the view goes back where it was ---- */
+      // From underneath: the first layer in colour, and then the view goes
+      // back
       const before = await page.evaluate(() => ({
         pitch: SL.state.view.pitch,
         yaw: SL.state.view.yaw,
@@ -1587,7 +1584,7 @@ async function main() {
     check(errors.length === 0, `no script errors on the Slicer: ${errors.slice(0, 2).join(' | ')}`);
     await context.close();
 
-    /* ---- files hands over ---- */
+    // files hands over
     {
       const c2 = await open(browser, server.base, { width: 1366, height: 800 }, false, '#/library');
       await c2.page.evaluate(() => {
@@ -1632,7 +1629,7 @@ async function main() {
       await c2.context.close();
     }
 
-    /* ---- the project keeps itself ---- */
+    // the project keeps itself
     {
       const c3 = await open(browser, server.base, { width: 1366, height: 800 });
       await c3.page.evaluate(async () => {
@@ -1677,7 +1674,8 @@ async function main() {
       await c3.context.close();
     }
 
-    /* ---- cut: the tool, the parts, and the shape that is on the plate reaching the engine ---- */
+    // cut: the tool, the parts, and the shape that is on the plate reaching
+    // the engine
     {
       const c4 = await open(browser, server.base, { width: 1366, height: 800 });
       const p4 = c4.page;
@@ -1816,7 +1814,8 @@ async function main() {
       await p4.waitForTimeout(200);
       check(await p4.evaluate(() => SL.state.model.onPlate().length === 2), 'redo cuts it again');
 
-      // what the server holds for each part is the cut shape, not the model it came from
+      // the server holds the cut shape for each part, not the model it came
+      // from
       const saved = await p4.evaluate(async () => {
         const m = SL.state.model,
           out = [];
@@ -1852,7 +1851,7 @@ async function main() {
         `each part is saved to Files as its own STL with the cut shape: ${saved.map(s => s.name + ' ' + s.vol.toFixed(0)).join(', ')}`
       );
 
-      // slicing sends those files, not the benchy
+      // and slicing sends those files
       await p4.click('#sl-slice');
       await p4.waitForFunction(
         () => SL.state.slice.state === 'done' || SL.state.slice.state === 'failed',
@@ -1870,7 +1869,8 @@ async function main() {
             : new Uint8Array();
         const text = new TextDecoder('latin1').decode(raw);
 
-        // a file's name is in a zip twice (at the file and in the list at the end), so count the different names
+        // a file's name is in a zip twice (at the file and in the list at the
+        // end), so count the different names
         return {
           state: s.state,
           err: s.error,
@@ -1887,7 +1887,8 @@ async function main() {
       // the pieces come back after a reload
       await p4.evaluate(() => Sections.choose('slicer', 'prepare'));
 
-      // each piece names its cut file twice (the file it is read from and the library name), so count the different names
+      // each piece names its cut file twice (the file it is read from and the
+      // library name), so count the different names
       await p4.waitForFunction(
         () => {
           try {
@@ -1960,7 +1961,8 @@ async function main() {
         'Escape leaves it and the object numbers come back'
       );
 
-      // Enter in the height box cuts, and cuts once, even after the panel was rebuilt by choosing another plane twice
+      // Enter in the height box cuts, and cuts once, even after the panel was
+      // rebuilt by choosing another plane twice
       await p4.evaluate(() => {
         const m = SL.state.model,
           o = m.objects.find(x => /lower/.test(x.name)) || m.objects[0];
@@ -2004,7 +2006,8 @@ async function main() {
       await c4.context.close();
     }
 
-    /* ---- cut with pins: the panel's switch and sizes, what it says, and two closed parts that fit each other ---- */
+    // Cut with pins: the switch and sizes, the text, and two closed parts that
+    // fit each other.
     {
       const c5 = await open(browser, server.base, { width: 1366, height: 800 });
       const p5 = c5.page;
@@ -2107,7 +2110,8 @@ async function main() {
         SlicerCut.volume(SlicerModel.worldShape(SL.state.model.objects[0]).positions)
       );
 
-      // the sample 3DBenchy is not a closed solid itself (its own open edges show up in any cut), so the pins must add no gap to what a plain cut leaves
+      // the sample 3DBenchy isn't a closed solid itself, so the pins must add
+      // no gap to what a plain cut leaves
       const plainGaps = await p5.evaluate(() => {
         const w = SlicerModel.worldShape(SL.state.model.objects[0]).positions,
           k = (p, i) => [0, 1, 2].map(c => Math.round(p[i + c] * 1e4)).join(',');
@@ -2178,7 +2182,8 @@ async function main() {
           top: SlicerModel.boundsOf(o).size[2]
         }));
       });
-      const ring = (r, g) => 16 * r * r * Math.sin(Math.PI / 16) * g; // a 32-sided circle's area times a length
+      // a 32-sided circle's area times a length
+      const ring = (r, g) => 16 * r * r * Math.sin(Math.PI / 16) * g;
       const extra = 2 * ring(2.5, 6) - 2 * ring(2.7, 6.2);
       const gapsNow = [
         made.find(o => /\(upper\)/.test(o.name)),
@@ -2210,7 +2215,8 @@ async function main() {
       await c5.context.close();
     }
 
-    /* ---- the plate a slice is made from keeps the settings, and opening it again offers them back ---- */
+    // the plate a slice is made from keeps the settings, and opening it again
+    // offers them back
     {
       const c6 = await open(browser, server.base, { width: 1366, height: 800 });
       const p6 = c6.page;
@@ -2341,7 +2347,7 @@ async function main() {
       await c6.context.close();
     }
 
-    /* ---- dark, and the phone ---- */
+    // dark, and the phone
     for (const [label, size, dark] of [
       ['1366-dark', { width: 1366, height: 800 }, true],
       ['390-light', { width: 390, height: 844 }, false],

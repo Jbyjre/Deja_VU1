@@ -59,7 +59,8 @@ from moonraker_transport import (
     placeholder_state, refused_words, toolhead_for, translate_history_job)
 from moonraker_state import _count, job_from_metadata, translate_state
 
-# Notifications moonraker_announce.py keeps (see printer_announcements.py for what each carries).
+# Notifications moonraker_announce.py keeps (see printer_announcements.py for
+# what each carries).
 ANNOUNCED = ("notify_update_refreshed", "notify_update_response", "notify_cpu_throttled",
              "notify_announcement_update", "notify_announcement_dismissed", "notify_power_changed")
 from moonraker_announce import PrinterAnnouncements
@@ -90,7 +91,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         self.console = deque(maxlen=100)
         # listeners that collect the replies to a long command (moonraker_calibrate.py)
         self._taps = []
-        # the few configuration facts the calibration card uses, read once per connection
+        # the few configuration facts the calibration card uses, read once per
+        # connection
         self._calib_facts = None
 
         self._status = {}              # the merged subscription
@@ -174,7 +176,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
 
     # how fast the printer answers
 
-    # Only quick questions count: a macro or a file listing makes the printer work before it answers, and says nothing about the link.
+    # Only quick questions count: a macro or a file listing makes the printer
+    # work before it answers, and says nothing about the link.
     RTT_METHODS = ("printer.objects.query", "printer.objects.list", "printer.info", "server.info")
     RTT_WINDOW = 90.0
 
@@ -184,7 +187,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                 self._rtts.append((time.monotonic(), float(ms)))
 
     def latency(self, now=None):
-        """{ms (the middle of the last minute and a half), best_ms, worst_ms, samples, age_s} or None while nothing was timed."""
+        """{ms (the middle of the last minute and a half), best_ms, worst_ms,
+        samples, age_s} or None while nothing was timed."""
         now = time.monotonic() if now is None else now
         with self.lock:
             recent = [(t, ms) for t, ms in self._rtts if now - t <= self.RTT_WINDOW]
@@ -199,14 +203,16 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         }
 
     def retry_now(self):
-        """'Try again now': cut short the wait before the next connection attempt. Returns whether the link is up already."""
+        """'Try again now': cut short the wait before the next connection attempt.
+        Returns whether the link is up already."""
         if not self.is_connected():
             self._retry_now.set()
             self._wake.set()
         return self.is_connected()
 
     def _pause(self, seconds):
-        """The wait between connection attempts. True when the client is stopping; 'try again now' ends it early."""
+        """The wait between connection attempts. True when the client is stopping;
+        'try again now' ends it early."""
         end = time.monotonic() + seconds
         while time.monotonic() < end:
             if self._stop.wait(0.2):
@@ -686,12 +692,14 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                 self._standing = [dict(r) for r in rows[:20] if isinstance(r, dict)]
 
     def recent_messages(self, limit=40):
-        """What the printer said that matters (problems with their codes, error replies, shutdown reasons), newest first."""
+        """What the printer said that matters (problems with their codes, error
+        replies, shutdown reasons), newest first."""
         with self.lock:
             return list(reversed(self.messages))[:max(1, int(limit))]
 
     def _keep_message(self, kind, text, code=None, level=None):
-        """Remember a line worth finding again: an error reply, or anything that carries a problem code. Lock held."""
+        """Remember a line worth finding again: an error reply, or anything that
+        carries a problem code. Lock held."""
         text = str(text if text is not None else "").strip()
         codes = error_codes.find_codes(text)
         if kind == "response" and not (text.startswith("!!") or codes):
@@ -732,7 +740,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             return self._push_seq
 
     def _merge_push(self, delta):
-        """Apply a notify_status_update delta and note which fields it set. Call with the lock held."""
+        """Apply a notify_status_update delta and note which fields it set. Call
+        with the lock held."""
         self._push_seq += 1
         for obj, fields in delta.items():
             if isinstance(fields, dict):
@@ -859,7 +868,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                 state["link_lost_at"] = (self._link_lost_at
                                          or datetime.now().isoformat(timespec="seconds"))
             elif self._last_data_at is not None:
-                # How fresh the reading is, so the page can say when the printer has gone quiet.
+                # How fresh the reading is, so the page can say when the
+                # printer has gone quiet.
                 state["reading_age_s"] = round(time.monotonic() - self._last_data_at, 1)
                 if self._reading_directly:
                     state["reading_directly"] = True
@@ -973,7 +983,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         return self.http.stream(self._video_path(root, path), byte_range=byte_range)
 
     def download_video(self, root, path, out, max_bytes, on_progress=None):
-        """Copy one video into the open file `out` as it arrives. on_progress(bytes_so_far, total_or_None) is called after each piece."""
+        """Copy one video into the open file `out` as it arrives.
+        on_progress(bytes_so_far, total_or_None) is called after each piece."""
         with self.stream_video(root, path) as (_status, headers, chunks):
             try:
                 total = int(headers.get("content-length") or 0) or None
@@ -1094,7 +1105,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         return packages_from_update_status(result)
 
     def extra(self, kind):
-        """What the Printer page reads on request (printer_extras.py): straight from Moonraker each time."""
+        """What the Printer page reads on request (printer_extras.py): straight
+        from Moonraker each time."""
         self._require_link()
         if kind == "calibration":
             return self.calibration_reading()
@@ -1107,7 +1119,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             except PrinterRefused as exc:
                 if getattr(exc, "status", None) != 404:
                     raise
-                # A Moonraker without its data store keeps no history: the chart fills from live readings.
+                # A Moonraker without its data store keeps no history: the
+                # chart fills from live readings.
                 return {
                     "interval_s": 1, "series": [],
                     "note": "This printer keeps no temperature history"
@@ -1137,7 +1150,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             with self.lock:
                 listed, cached = list(self._extras.get("macros") or []), self._macro_info
             if cached is None:
-                # The whole printer config, once per connection: the macros' own text says which settings they take.
+                # The whole printer config, once per connection: the macros'
+                # own text says which settings they take.
                 reply = self.http.request("GET",
                                           "/printer/objects/query",
                                           query={"configfile": "config"},
@@ -1161,7 +1175,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             return {"heads": printer_extras.feeding_from(_obj(_obj(reply, "status"), name), heads),
                     "macro": "AUTO_FEEDING"}
         if kind == "files":
-            # Moonraker's own list, newest first (file_manager.py get_file_list, list_format).
+            # Moonraker's own list, newest first (file_manager.py
+            # get_file_list, list_format).
             listed = self.http.request("GET", "/server/files/list", query={"root": "gcodes"})
             return {"files": printer_extras.files_from(listed)}
         if kind == "job_queue":
@@ -1232,7 +1247,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         return self.snapshot()
 
     def _await(self, done, seconds):
-        """Read the printer back until `done(state)` or `seconds` pass; the last reading either way."""
+        """Read the printer back until `done(state)` or `seconds` pass; the last
+        reading either way."""
         deadline = time.monotonic() + seconds
         state = self._fresh_state()
         while not done(state) and time.monotonic() < deadline:
@@ -1448,7 +1464,9 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                 try:
                     self._gcode(
                         f"SET_PRINT_EXTRUDER_MAP CONFIG_EXTRUDER={slot} MAP_EXTRUDER={was[slot]}")
-                except Exception:       # nosec B110 - the printer is not answering; the read-back below says what it holds
+                # nosec B110 - the printer is not answering; the read-back
+                # below says what it holds
+                except Exception:
                     pass
             raise ValueError(
                 f"The printer did not accept the head change ({error}). The heads are as they were"

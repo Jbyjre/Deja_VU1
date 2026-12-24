@@ -1,11 +1,9 @@
-/* Deja Vu1 arcade, part 7 of 7: the in-place games (Sky Dash, Echo Maze, Block World, Stacker, Merge, Brick
- * Break) and start-up.
- * Loaded right after games-v2.js by app.js loadGames(); the parts share one global scope.
- * The two start-up timers that settle which game functions are active sit at the end of this file, so they start
- * only once every part has run.
- */
+// Sky Dash, Echo Maze, Block World, Stacker, Merge and Brick Break, and the
+// arcade's start-up. Loaded last of the arcade files (app.js loadGames): the
+// two timers at the end settle which game functions are active once every file
+// has run.
 
-/* ---- Game 1: Sky Dash (flappy-style, no printer theming) --------------- */
+// Game 1: Sky Dash (flappy-style, no printer theming)
 
 function initSkyDash() {
   const BEST_KEY = 'dejavu1.skydash.best';
@@ -16,17 +14,15 @@ function initSkyDash() {
     X = 90,
     R = 13;
 
-  // The visual body stays R, but what actually collides is a couple of
-  // pixels smaller - the classic "forgiving hitbox" trick that makes a near
-  // miss feel fair instead of feeling like the game lied about the sprite.
+  // The body is drawn at R but collides a couple of pixels smaller, so a near
+  // miss counts as a miss.
   const COLLIDE_R = R - 4;
 
   // Difficulty ramps with score: faster obstacles, a tighter gap to thread.
   const speedFor = score => Math.min(3 + score * 0.12, 7.5);
   const gapFor = score => Math.max(128 - score * 2, 86);
 
-  // Past a score threshold, some gaps drift up and down instead of sitting
-  // still - real variety instead of just "everything gets faster."
+  // past a score threshold, some gaps drift up and down
   const moverChanceFor = score => Math.min(Math.max((score - 10) * 0.03, 0), 0.55);
   const ZONES = [
     { at: 0, name: 'Calm Skies' },
@@ -113,8 +109,7 @@ function initSkyDash() {
     }
   }
 
-  // A moving obstacle's gap drifts up/down over time on a sine wave, seeded
-  // per-obstacle so several on screen never move in lockstep.
+  // A sine wave seeded per obstacle, so several on screen don't move in step.
   function obstacleGapY(o) {
     if (!o.mover) return o.gapY;
     return o.gapY + Math.sin(state.time * 0.05 + o.phase) * o.amplitude;
@@ -196,13 +191,11 @@ function initSkyDash() {
   draw();
 }
 
-/* ---- Game 2: Echo Maze (real CSS 3D room-by-room maze) ------------------*/
+// Game 2: Echo Maze (real CSS 3D room-by-room maze)
 
 function initEchoMaze() {
-  // Best is now the deepest level reached rather than a raw step count:
-  // once a hunting pursuer and growing mazes exist, "fewest steps" from the
-  // old scoring model can't be compared across different maze sizes, so
-  // this evolves to a level-based best like Block World and Brick Break use.
+  // Best is the deepest level reached. Step counts can't be compared between
+  // mazes of different sizes.
   const BEST_KEY = 'dejavu1.echomaze.bestlevel';
   const FACINGS = ['N', 'E', 'S', 'W'];
   const DELTA = { N: [-1, 0], E: [0, 1], S: [1, 0], W: [0, -1] };
@@ -244,9 +237,7 @@ function initEchoMaze() {
     return cells;
   }
 
-  // Breadth-first search over the maze graph - genuine pathfinding, not a
-  // straight-line chase, so the pursuer actually reasons about walls the
-  // same way the player has to.
+  // Breadth-first search over the maze, so the pursuer respects walls.
   function bfsDistances(grid, n, start) {
     const dist = Array.from({ length: n }, () => new Array(n).fill(-1));
     dist[start.row][start.col] = 0;
@@ -324,8 +315,8 @@ function initEchoMaze() {
     const exit = { row: n - 1, col: n - 1 };
     const distFromStart = bfsDistances(grid, n, start);
 
-    // The pursuer's lair is the room farthest from the entrance (excluding
-    // the exit itself, so it can never simply camp the way out).
+    // The pursuer's lair is the room farthest from the entrance, except the
+    // exit.
     let lairDist = -1,
       lair = { row: n - 1, col: 0 };
 
@@ -504,27 +495,16 @@ function initEchoMaze() {
   draw();
 }
 
-/* ---- Game 3: Block World (continuous free-roam 3D voxel world) ----------
- * Echo Maze snaps between rooms on a grid. This one doesn't: the player has
- * a real (x, y) position and a facing angle that both change continuously,
- * the same rotate-by-negative-yaw-around-the-camera trick Echo Maze uses,
- * just generalized from 90-degree room snaps to a free-roam world:
- *   world.transform = rotateZ(-yaw) translate3d(-px, -py, 0)
- * translate3d runs first (moves the world so the player is at the origin),
- * then rotateZ turns that around the camera to match which way they're
- * facing - so the terrain the player hasn't reached yet visibly slides and
- * spins past as they walk and turn, instead of a room simply swapping out.
- *
- * Minecraft-inspired, not a clone: a blocky, deterministically-generated
- * chunk (flat-topped voxels, elevation via translateZ, real rotated CSS
- * side faces only where a tile is actually taller than its neighbor - the
- * same "only draw exposed faces" idea real voxel engines use, just done by
- * hand for a couple dozen tiles instead of a renderer). Walk into ore or
- * trees to mine/chop them, then spend wood to place your own blocks. There
- * is no jump and no collision with terrain height - the player always
- * walks at a fixed height, so a hill is climbed by walking onto it rather
- * than jumped up, a deliberate simplification for a browser mini-game.
- * --------------------------------------------------------------------- */
+// Game 3: Block World. Echo Maze snaps between rooms; here the player has a
+// continuous (x, y) position and facing angle, with the same trick of turning
+// the world around the camera: world.transform = rotateZ(-yaw)
+// translate3d(-px, -py, 0). translate3d runs first and puts the player at the
+// origin.
+//
+// The terrain is a generated chunk of flat-topped voxels, with CSS side faces
+// only where a tile is taller than its neighbour. Walk into ore or trees to
+// mine or chop them, and spend wood to place blocks. The player walks at a
+// fixed height, so there is no jump and no collision with the terrain.
 
 let beaconKeyDownHandler = () => {};
 let beaconKeyUpHandler = () => {};
@@ -595,10 +575,8 @@ function initBeacon() {
     return arr;
   }
 
-  // Cheap deterministic pseudo-noise (no external library): three
-  // out-of-phase sine/cosine waves combined, seeded per level so each
-  // level is a fresh but reproducible-looking chunk, not literal Perlin
-  // noise but enough to cluster into hills instead of pure random static.
+  // Cheap repeatable noise: three sine and cosine waves out of phase, seeded
+  // per level, which cluster into hills.
   function noise(col, row, seed) {
     const v =
       Math.sin((col + seed) * 0.9) +
@@ -641,9 +619,8 @@ function initBeacon() {
     ];
   }
 
-  // A small, low-stakes wandering creature: it ambles in a random direction
-  // until the player gets close, then flees directly away - a simple
-  // reactive state machine (wander vs. flee), not a scripted path.
+  // A creature that wanders until the player gets close, then runs directly
+  // away.
   function spawnCritter(tiles) {
     const candidates = [...tiles.values()].filter(t => Math.hypot(t.col, t.row) > 2);
     const t = candidates[Math.floor(Math.random() * candidates.length)] || { x: 0, y: 0 };
@@ -678,10 +655,8 @@ function initBeacon() {
     c.y = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, c.y));
   }
 
-  // One flat top face plus real rotated CSS side faces, but only toward a
-  // neighbor that's actually lower - the same "don't draw a face nothing
-  // will ever occlude" idea a voxel engine uses, applied to ~80 tiles by
-  // hand instead of by a renderer.
+  // One flat top face, and side faces only toward a lower neighbour. About 80
+  // tiles.
   function renderVoxel(host, x, y, h, neighborH, colors) {
     const top = document.createElement('div');
     top.className = 'voxel-top';
@@ -742,9 +717,8 @@ function initBeacon() {
     positionResources();
   }
 
-  // Collected resources get a scale-and-fade animation (see .collected in
-  // CSS) instead of vanishing instantly - a small "you got that" beat.
-  // Once collected, a resource's element is left alone rather than repositioned.
+  // Collected resources shrink and fade (.collected in the CSS). Leave the
+  // element where it is after that.
   function positionResources() {
     state.resources.forEach(r => {
       if (r.got || !r.el) return;
@@ -878,9 +852,8 @@ function initBeacon() {
   function tick() {
     if (state.status !== 'playing') return;
 
-    // Acceleration instead of an instant fixed speed - held input eases
-    // toward its target velocity each tick, so starting and stopping (and
-    // turning) reads as real momentum rather than a toggle switch.
+    // Held input eases toward its target speed each tick, so starting,
+    // stopping and turning have some momentum.
     const turnInput = (keys.turnR ? 1 : 0) - (keys.turnL ? 1 : 0);
     const moveInput = (keys.fwd ? 1 : 0) - (keys.back ? 1 : 0);
 
@@ -959,9 +932,8 @@ function initBeacon() {
     btn.addEventListener('pointercancel', up);
   });
 
-  // On touch, a finger can slide off a small button while still held down,
-  // pointerleave won't always catch that. A document-wide release clears
-  // every held key so a stray touch never leaves movement stuck on.
+  // A finger can slide off a small button without a pointerleave, so a
+  // document-wide release clears every held key.
   beaconPointerUpHandler = () => {
     Object.keys(keys).forEach(k => {
       keys[k] = false;
@@ -1004,7 +976,7 @@ function initBeacon() {
   draw();
 }
 
-/* ---- Game 4: Block Stacker ------------------------------------------- */
+// Game 4: Block Stacker
 
 function initStacker() {
   const BEST_KEY = 'dejavu1.stacker.best';
@@ -1013,9 +985,8 @@ function initStacker() {
     BLOCK_H = 26,
     VISIBLE_ROWS = Math.floor(H / BLOCK_H);
 
-  // A drop this close to fully flush with the block below counts as
-  // "perfect" - the classic tower-game reward: no shrinkage, a combo tick,
-  // and a snap to dead-flush alignment instead of the exact pixel offset.
+  // A drop this close to flush counts as perfect: no shrinkage, a combo tick,
+  // and a snap into place.
   const PERFECT_MARGIN = 6;
 
   $('game-stats').innerHTML = `
@@ -1087,8 +1058,7 @@ function initStacker() {
   function tick() {
     if (status !== 'playing' || !moving) return;
 
-    // Speeds up as the tower gets taller, and the margin for a clean drop
-    // (blocks shrink toward the overlap already) gets less forgiving.
+    // faster, and less forgiving, as the tower grows
     const speed = Math.min(4 + level * 0.35, 11);
     moving.x += moving.dir * speed;
     if (moving.x <= 0 || moving.x + moving.width >= W) moving.dir *= -1;
@@ -1149,7 +1119,7 @@ function initStacker() {
   draw();
 }
 
-/* ---- Game 5: Merge Puzzle (2048-style) --------------------------------- */
+// Game 5: Merge Puzzle (2048-style)
 
 let mergeKeyHandler = () => {};
 
@@ -1213,8 +1183,7 @@ function initMerge() {
     if (!empties.length) return null;
     const [r, c] = empties[Math.floor(Math.random() * empties.length)];
 
-    // The higher the score climbs, the more often a 4 shows up instead of a
-    // 2 - harder to plan around, same as the real game gets harder late.
+    // 4s get more common as the score climbs
     const twoChance = Math.max(0.9 - scoreForOdds / 15000, 0.68);
     g[r][c] = Math.random() < twoChance ? 2 : 4;
     return [r, c];
@@ -1256,8 +1225,8 @@ function initMerge() {
     return result;
   }
 
-  // Pure: simulates a move on any grid without touching game state, so it
-  // can be reused both for the real move and for the hint's what-if search.
+  // Simulates a move on any grid without touching the game, for the real move
+  // and for the hint.
   function simulateMove(sourceGrid, direction) {
     let working = sourceGrid;
     const rotations = { left: 0, up: 1, right: 2, down: 3 }[direction];
@@ -1308,10 +1277,8 @@ function initMerge() {
     draw();
   }
 
-  // A small heuristic search (empty cells, "smoothness" between neighbors,
-  // and keeping the biggest tile cornered) - not full lookahead, but real
-  // evaluation of the resulting board rather than a coin flip between
-  // directions that happen to be legal.
+  // A small heuristic for the hint: empty cells, smooth neighbours, and the
+  // biggest tile in a corner.
   function evaluateGrid(g) {
     let empty = 0,
       monotonicity = 0,
@@ -1426,7 +1393,7 @@ function initMerge() {
   newGame();
 }
 
-/* ---- Game 6: Brick Break (breakout, with level progression) ------------ */
+// Game 6: Brick Break (breakout, with level progression)
 
 function initBreakout() {
   const BEST_KEY = 'dejavu1.breakout.best';
@@ -1461,9 +1428,8 @@ function initBreakout() {
   const BRICK_W = W / COLS;
   const COLORS = ['#ff9c66', '#ffcc66', '#7fb2ff', '#5cc16f', '#e0475f', '#34c759', '#a78bfa'];
 
-  // Every level shrinks the paddle a little and speeds the ball up, on top
-  // of one more row of bricks, up to ROWS_MAX - it keeps going instead of
-  // stopping the moment the board clears.
+  // Every level adds a row of bricks (up to ROWS_MAX), a slightly shorter
+  // paddle and a faster ball.
   let level = 1;
   let paddleW = PADDLE_W_BASE;
   let paddleX = W / 2 - paddleW / 2;
@@ -1491,8 +1457,7 @@ function initBreakout() {
     setTimeout(() => el.remove(), 750);
   }
 
-  // Past level 2, some bricks need two hits - a crack shows after the
-  // first, distinct from a one-hit brick instead of just "more health".
+  // past level 2 some bricks need two hits, with a crack after the first
   function resetBricks(forLevel) {
     const rows = Math.min(3 + Math.floor((forLevel - 1) / 1), ROWS_MAX);
     const toughChance = Math.min(Math.max((forLevel - 2) * 0.07, 0), 0.35);
@@ -1713,11 +1678,11 @@ function initBreakout() {
   draw();
 }
 
-// The two start-up timers from the original single file (part 2 and part 4 of the arcade): they run once
-// every part has loaded, exactly as they did when the arcade was one file.
+// these two run once every arcade file has loaded
 setTimeout(installArcadePlus, 50);
 
-/* The legacy block below is shadowed after script evaluation so only the new arcade runtime is reachable. */
+// The legacy block below is shadowed after script evaluation so only the new
+// arcade runtime is reachable.
 setTimeout(() => {
   stopCurrentGame = () => {
     gameStop();
@@ -1753,13 +1718,12 @@ setTimeout(() => {
       })
     );
 
-    // Only when the Games tab is open: a game started while hidden keeps its
-    // keyboard handlers, and Sky Dash's would swallow every Space typed
-    // anywhere on the page. Opening the tab starts it (showTab).
+    // Only while the Games tab is open. A game started while hidden keeps its
+    // keyboard handlers, and Sky Dash would swallow every Space typed on the
+    // page. Opening the tab starts it (showTab).
     if (!$('tab-games').hidden)
       renderGame(cleanPicker.querySelector('button.active')?.dataset.game || 'asteroids');
   }
 }, 0);
 
-// app.js used to call this at start-up; now it runs when this file arrives.
 initGames();

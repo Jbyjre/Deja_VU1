@@ -59,13 +59,15 @@ class TestTesterWalk(unittest.TestCase):
         shutil.rmtree(cls.dir, ignore_errors=True)
 
     def test_the_walk_passes(self):
-        # A run kept off records nothing; the shipped build records, asks the questions and saves the zip.
+        # A run kept off records nothing; the shipped build records, asks the
+        # questions and saves the zip.
         self.assertEqual(self.code, 0, "The tester walk failed:\n" + self.out[-3000:])
         self.assertIn("PASSED", self.out)
         self.assertIn("DEJAVU_TESTER=0: the browser sent nothing to /api/tester (0 requests)",
                       self.out)
         self.assertIn("DEJAVU_TESTER=0: /api/tester/events answers 403", self.out)
-        # Tester mode is opt-in since 18 December 2026: the walk switches it on as Settings does
+        # Tester mode is opt-in since 18 December 2026: the walk switches it on
+        # as Settings does
         self.assertIn("Tester mode switched on, as from Settings", self.out)
         self.assertIn("Tester mode is on after the person switched it on", self.out)
         self.assertIn("The browser hid the address before it sent anything", self.out)

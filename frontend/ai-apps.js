@@ -1,4 +1,5 @@
-// Settings, Advanced: which AI app on this computer may use Deja Vu1, how far it may go, and what it did (backend/ai_bridge.py).
+// Settings, Advanced: which AI apps on this computer may use Deja Vu1, how far
+// they may go, and what they did (backend/ai_bridge.py).
 window.AiApps = (() => {
   const LEVELS = [
     ['off', 'Off', 'No other AI app gets an answer.'],

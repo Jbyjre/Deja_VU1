@@ -1,5 +1,5 @@
-/* farm-fleet.js: print history, queues, commands to several printers at once, and the practice printers.
- * Loads before farm-autoprint.js and farm.js, which take its functions from FarmFleet. */
+// Print history, queues, commands to several printers at once, and the
+// practice printers. Loads before farm-autoprint.js and farm.js.
 'use strict';
 const FarmFleet = (() => {
   const qs = (sel, root = document) => root.querySelector(sel);
@@ -13,8 +13,8 @@ const FarmFleet = (() => {
 
   const name = id => (window.Workshop ? Workshop.printerName(id) : id);
 
-  /* Every button that asks something of the server: shows what it's doing,
-   * and is never left saying "Sending…" when the answer is a failure. */
+  // For buttons that ask the server something: shows what it is doing, and
+  // doesn't stay on "Sending…" after a failure.
   async function busy(btn, label, fn) {
     const original = btn ? btn.textContent : '';
     if (btn) {
@@ -34,9 +34,9 @@ const FarmFleet = (() => {
     }
   }
 
-  /* A failed slice or engine check, shown with its real cause: what the engine said, what to try, and the
-   * report a helper can read. The server decides the words (backend/slice_diagnosis.py); this only lays
-   * them out. Every value goes through esc(). */
+  // A failed slice or engine check: what the engine said, what to try, and the
+  // report for whoever helps. The text comes from the server
+  // (backend/slice_diagnosis.py).
   function causeHtml(cause, jobId) {
     if (!cause) return '';
     const fixes = (cause.fixes || []).map(f => `<li>${esc(f)}</li>`).join('');
@@ -108,9 +108,7 @@ const FarmFleet = (() => {
     );
   }
 
-  /* ================================================================
-   * 1. fleet command center
-   * ================================================================ */
+  // 1. fleet command center
 
   const cmd = {
     selected: new Set(),
@@ -122,9 +120,9 @@ const FarmFleet = (() => {
     cancelArmed: null
   };
 
-  /* Live data re-renders about once a second. Only touch a region when its
-   * content changed, and never while focus is inside it - an open "Move
-   * to…" menu or a focused tile must not be pulled out from under you. */
+  // Live data draws about once a second. Touch a region only when its content
+  // changed, and not while focus is inside it, or an open "Move to…" menu is
+  // pulled away.
   function setHTML(el, html) {
     if (!el || el.dataset.sig === html || el.contains(document.activeElement)) return;
     el.dataset.sig = html;
@@ -144,8 +142,8 @@ const FarmFleet = (() => {
     });
     renderBar();
 
-    // The queues are only drawn on the Fleet tab, and opening it loads them
-    // fresh (onTab), so there's no need to keep asking while it's closed.
+    // The queues are drawn on the Fleet tab only, and opening it loads them
+    // (onTab).
     if (!visible('tab-fleet')) return;
     if (Date.now() - cmd.queuesAt > 3000) loadQueues();
     else renderQueues();
@@ -167,7 +165,8 @@ const FarmFleet = (() => {
       b.disabled = !n;
     });
 
-    // The commands appear once a printer is ticked, instead of a row of greyed-out buttons.
+    // The commands appear once a printer is ticked, instead of a row of
+    // greyed-out buttons.
     const acts = qs('#fc-bar .fc-bar-actions');
     if (acts && acts.hidden !== !n) acts.hidden = !n;
     bar.classList.toggle('is-open', n > 0);
@@ -254,7 +253,8 @@ const FarmFleet = (() => {
       const waiting = q ? q.items.filter(i => i.status === 'queued' || i.status === 'held') : [];
       const others = cmd.fleet.filter(p => p.id !== id);
 
-      // An empty queue takes no room; the drop hint still shows while a file is dragged.
+      // An empty queue takes no room; the drop hint still shows while a file
+      // is dragged.
       if (!waiting.length && !cmd.picked) {
         setHTML(slot, '<p class="fcq-drop">Drop a file here to queue it</p>');
         return;
@@ -287,8 +287,8 @@ const FarmFleet = (() => {
     const r = await postJSON(api('/api/fleet/route'), { ...body, to: target });
 
     // The "Queue here" button or "Move to…" menu just used still has focus,
-    // and setHTML never redraws a region holding focus - so the queue would
-    // keep showing its old contents. Hand focus to the card it sits in.
+    // and setHTML doesn't redraw a region with focus. Move the focus to its
+    // card, or the queue keeps showing its old contents.
     const used = document.activeElement;
     const card = used && used.closest && used.closest('#fleet-grid .fleet-card');
 
@@ -431,7 +431,8 @@ const FarmFleet = (() => {
       b.addEventListener('click', () => {
         const act = b.dataset.act;
         if (act === 'cancel') {
-          // Cancelling is the one broadcast that can't be undone: it takes a second press.
+          // Cancelling is the one broadcast that can't be undone: it takes a
+          // second press.
           if (!cmd.cancelArmed) {
             b.textContent = `Confirm: cancel on ${cmd.selected.size}`;
             b.classList.add('is-armed');
@@ -454,9 +455,7 @@ const FarmFleet = (() => {
     );
   }
 
-  /* ================================================================
-   * 2. fleet history
-   * ================================================================ */
+  // 2. fleet history
 
   // The range and measure you last chose are remembered on this device.
   const hist = {
@@ -466,9 +465,9 @@ const FarmFleet = (() => {
     tip: null
   };
 
-  // Outcome colours are status colours, darkened from the dashboard's
-  // --ok / --bad so each bar segment keeps 3:1 against the glass; failed
-  // bars are also hatched, so outcome never rests on red vs green alone.
+  // The dashboard's --ok / --bad, darkened so each bar segment keeps 3:1
+  // against the glass. Failed bars are hatched too, for people who can't tell
+  // red from green.
   const OUTCOME = [
     { key: 'completed', label: 'Completed', color: '#248a3d' },
     { key: 'error', label: 'Failed', color: '#d70015', hatch: true },
@@ -667,9 +666,7 @@ const FarmFleet = (() => {
     }).observe($('fh-host'));
   }
 
-  /* ================================================================
-   * 3. farm sandbox
-   * ================================================================ */
+  // 3. farm sandbox
 
   const sb = { data: null, timer: null, seenLog: '', draft: [] };
 
@@ -1027,15 +1024,12 @@ const FarmFleet = (() => {
     });
   }
 
-  /* ================================================================
-   * 4. auto-print pipeline
-   * ================================================================ */
+  // 4. auto-print pipeline
 
   const ap = { settings: null, jobs: [], models: [], timer: null, enabled: false, seen: new Map() };
 
-  /* ---- "Get ready to slice": the setup as five steps, the first one not
-     done is the only one with a button. Rebuilt from the same answers as
-     the cards below it, so the two never disagree. ---- */
+  // "Get ready to slice": five steps, with a button on the first one that
+  // isn't done. Built from the same answers as the cards below it.
   const SLICERS = [
     [
       'Snapmaker Orca',

@@ -1,16 +1,11 @@
-/* Guided tours. One engine runs three kinds:
-     - the quick tour (setup, Settings › Help): nine stops that hop
-       between screens, about a minute,
-     - "Show me this screen": a few stops on the open screen (the button in
-       the note behind the ? button, which the toolbar edge holds hidden), and
-     - each version's "What's new" tour (versions.js).
-   A stop spotlights a real part of the dashboard with a glass callout whose
-   tail points at it; the callout glides to the next stop, across screens,
-   and the page stays usable, so "Try it" means really trying it. A step
-   with no target floats in the middle; a chapter (version tours) fills the
-   screen. Tours never send printer commands: "Try it" buttons only press
-   buttons a person could press, and anything that would change a printer is
-   left out. */
+// Guided tours: the quick tour (setup, Settings › Help) with nine stops over
+// several screens, "Show me this screen" with a few stops on the open one, and
+// each version's "What's new" (versions.js).
+//
+// A stop puts a spotlight on a real part of the dashboard and a callout beside
+// it, and the page stays usable. A step with no target floats in the middle,
+// and a chapter (version tours) fills the screen. "Try it" buttons press
+// buttons you could press yourself, except any that would change a printer.
 'use strict';
 window.Guide = (() => {
   let root,
@@ -50,7 +45,7 @@ window.Guide = (() => {
     });
   }
 
-  /* Things a "Try it" button may do. Each is something a person can do by hand. */
+  // What a "Try it" button may do.
   const ACTIONS = {
     'demo-on': () => {
       if (tourOn() || demoOn) return;
@@ -84,10 +79,9 @@ window.Guide = (() => {
     return el;
   }
 
-  /* Where the callout goes: beside the spotlight where it fits (right, then
-     left), else below or above it; on a phone, docked to the top or bottom
-     edge. Its tail points back at the spotlight, and the beacon sits where
-     the tail points. */
+  // The callout goes beside the spotlight if it fits (right, then left), else
+  // below or above, and on a phone at the top or bottom edge. Its tail points
+  // back at the spotlight.
   function place() {
     raf = 0;
     if (!root || !target) return;
@@ -218,8 +212,8 @@ window.Guide = (() => {
     target = step.chapter ? null : resolve(step);
     const missing = !step.chapter && step.target && !target;
 
-    // A callout floating in the middle glides from there to its first spotlight,
-    // rather than starting again from the corner of the screen.
+    // A callout in the middle glides to its first spotlight from there, and
+    // not from the corner of the screen.
     const from =
       card.classList.contains('is-free') || card.classList.contains('is-chapter')
         ? card.getBoundingClientRect()
@@ -253,7 +247,8 @@ window.Guide = (() => {
     body.classList.add('is-in');
     card.scrollTop = 0;
     if (target) {
-      // A spotlight that was hidden fades in where it belongs instead of flying in from the corner.
+      // A spotlight that was hidden fades in where it belongs instead of
+      // flying in from the corner.
       if (ring.hidden) {
         ring.classList.add('is-fresh');
         beacon.classList.add('is-fresh');
@@ -267,7 +262,8 @@ window.Guide = (() => {
         card.style.transition = '';
       }
 
-      // Centre the target in the space under the toolbar edge (the sticky .topbar); a tall one starts just below it.
+      // Centre the target in the space under the toolbar edge (the sticky
+      // .topbar); a tall one starts just below it.
       const bar = document.querySelector('.topbar'),
         r = target.getBoundingClientRect();
       const top =
@@ -287,8 +283,9 @@ window.Guide = (() => {
 
     requestAnimationFrame(place);
 
-    // Smooth scrolling moves the target after this; the scroll listener keeps the
-    // callout on it, and one more placement once it settles catches the end.
+    // Smooth scrolling moves the target after this. The scroll listener keeps
+    // the callout on it, and one more placement once it settles catches the
+    // end.
     setTimeout(schedule, 420);
     const title = $('guide-title');
 
@@ -330,7 +327,8 @@ window.Guide = (() => {
     )
       return;
 
-    if (document.querySelector('dialog[open]:modal')) return; // a sheet the tour opened answers its own keys
+    // a sheet the tour opened answers its own keys
+    if (document.querySelector('dialog[open]:modal')) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       end(false);
@@ -355,7 +353,8 @@ window.Guide = (() => {
       document.querySelector('.navtab.active')?.dataset.tab ||
       'overview';
 
-    // Where the walk started, down to the part of the screen and how far it was scrolled, so the end puts it all back.
+    // Where the walk started, with the part of the screen and the scroll
+    // position, to put it all back at the end.
     returnSection = window.Sections && Sections.current ? Sections.current(returnTab) : null;
     const pane = document.querySelector(`#tab-${returnTab}`);
 
@@ -403,7 +402,7 @@ window.Guide = (() => {
     if (opts.onEnd) opts.onEnd(finished);
   }
 
-  /* ---- the quick tour ----------------------------------------------------- */
+  // the quick tour
   const needsDemo = () => !(demoOn || tourOn());
   const QUICK = [
     {
@@ -487,7 +486,7 @@ window.Guide = (() => {
     }
   ];
 
-  /* ---- "Show me this screen": a few stops per screen ------------------------ */
+  // "Show me this screen": a few stops per screen
   const SCREENS = {
     overview: [
       {
@@ -696,13 +695,15 @@ window.Guide = (() => {
     return QUICK.filter(s => s.target && (!s.when || s.when())).length;
   }
 
-  // The "Show me this screen" button in the note behind the ? button (app.js puts it there; the toolbar edge holds it hidden).
+  // The "Show me this screen" button in the note behind the ? button (app.js
+  // puts it there; the toolbar edge holds it hidden).
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-tips]');
     if (b) screen(b.dataset.tips);
   });
 
-  // The first screen's intro line is written before this script loads, so it gets its button here.
+  // The first screen's intro line is written before this script loads, so it
+  // gets its button here.
   document.addEventListener('DOMContentLoaded', () => {
     const intro = document.getElementById('tab-intro'),
       tab = document.querySelector('.navtab.active')?.dataset.tab;

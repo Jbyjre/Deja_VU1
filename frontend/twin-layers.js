@@ -1,17 +1,18 @@
-/* twin-layers.js: the layer slider on the 3D twin. While a print runs the twin follows the printer; the slider lets the
- * person look at the print as it stood after any layer, then hands the view back ("Back to live"). The first half is pure (what
- * the slider reads and says) and runs in Node in tests/test_twin_layers.py; the second half is the control (#twin-layers, built
- * in index.html beside the twin's one quiet line). It never changes the printer, it only changes what the picture shows.
- */
+// The layer slider on the 3D twin (#twin-layers in index.html). While a print
+// runs the twin follows the printer; the slider shows the print as it stood
+// after any layer, and "Back to live" hands the view back. The first half is
+// pure and runs in Node (tests/test_twin_layers.py).
 'use strict';
 const TwinLayers = (() => {
-  /* ---- pure ---- */
+  // pure
 
-  /* What the slider shows. info: { count, live (layers laid so far), view (the layer being looked at, or null) } from Twin3D.layerInfo();
-   * height(n): the top of layer n in millimetres. Null when there is nothing to slide through. */
-  /* The colour a layer is printed in, for the slider's words: bands = the file's colours by layer (backend/colour_runs.py). Only a file whose
-   * colours change by height says anything; a one-colour file, a file that mixes colours within layers and a layer outside every band say
-   * nothing. */
+  // What the slider shows. info: { count, live (layers laid so far), view (the
+  // layer being looked at, or null) } from Twin3D.layerInfo(); height(n): the
+  // top of layer n in millimetres. Null when there is nothing to slide
+  // through.
+  // The colour a layer is printed in. bands = the file's colours by layer
+  // (backend/colour_runs.py). Empty for a one-colour file, a file that mixes
+  // colours within layers, and a layer outside every band.
   function colourAt(bands, layer) {
     if (
       !bands ||
@@ -28,7 +29,8 @@ const TwinLayers = (() => {
       : `Printing with ${band.tools.join(' and ')}.`;
   }
 
-  /* Where the slider's marks go: the first layer of every band after the first, as a share of the slider (0 to 1). */
+  // Where the slider's marks go: the first layer of every band after the
+  // first, as a share of the slider (0 to 1).
   function marks(bands, count) {
     if (!bands || bands.kind !== 'by_height' || !Array.isArray(bands.bands) || !(count >= 2))
       return [];
@@ -68,7 +70,8 @@ const TwinLayers = (() => {
     return { max: count, value: at, viewing, live, text };
   }
 
-  /* The layer a slider position stands for: null (follow the printer) at or past the layer being laid, else the layer itself. */
+  // The layer a slider position stands for: null (follow the printer) at or
+  // past the layer being laid, else the layer itself.
   function viewFor(position, info) {
     const n = Math.floor(+position);
     if (!isFinite(n) || !info) return null;
@@ -76,7 +79,7 @@ const TwinLayers = (() => {
     return Math.max(1, Math.min(info.count, n));
   }
 
-  /* ---- the control ---- */
+  // the control
   let bar = null;
   let range = null;
   let say = null;
@@ -93,7 +96,8 @@ const TwinLayers = (() => {
     say = document.getElementById('tl-say');
     back = document.getElementById('tl-live');
 
-    // The marks sit over the slider's track: a wrapper, so the range keeps its own id, size and keys.
+    // The marks sit over the slider's track: a wrapper, so the range keeps its
+    // own id, size and keys.
     const track = document.createElement('span');
 
     track.className = 'tl-track';
@@ -114,8 +118,9 @@ const TwinLayers = (() => {
       range.focus({ preventScroll: true });
     });
 
-    // A drag or the wheel on the strip must not turn the twin behind it. Key presses are never stopped: the page's shortcuts, Halt's H H among
-    // them, have to work with the slider focused.
+    // A drag or the wheel on the strip must not turn the twin behind it. Key
+    // presses go through, because Halt's H H has to work with the slider
+    // focused.
     ['pointerdown', 'wheel'].forEach(type => bar.addEventListener(type, e => e.stopPropagation()));
 
     return true;
@@ -151,7 +156,8 @@ const TwinLayers = (() => {
     bar.classList.toggle('is-viewing', v.viewing);
   }
 
-  /* Called with the twin whenever the printer's state arrives (and with null when there is none). */
+  // Called with the twin whenever the printer's state arrives (and with null
+  // when there is none).
   function update(twinModel) {
     model = twinModel || null;
     if (!build()) return;

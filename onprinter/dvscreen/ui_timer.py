@@ -16,7 +16,8 @@ WIN_W, WIN_H = 50, 84
 
 class TimerHome(StockPages):
     def drum(self, cv, key, x, y, ch, dim=False):
-        """One digit in its window: the old digit rolls out upward and the new one rolls in from below."""
+        """One digit in its window: the old digit rolls out upward and the new one
+        rolls in from below."""
         r = int(self.look["radius"] * 0.8)
         cv.rrect(x, y, WIN_W, WIN_H, r, mix(self.surface_colour(), self.c("wall_top"), 0.65))
         f = "huge"
@@ -33,7 +34,8 @@ class TimerHome(StockPages):
                 mix(self.surface_colour(), self.c("wall_top"), 0.95))
 
     def drums(self, cv, key, x, y, text, dim=False):
-        """A row of windows for text such as '15:53' or '2:03'; a colon is drawn as two dots. Returns the width."""
+        """A row of windows for text such as '15:53' or '2:03'; a colon is drawn
+        as two dots. Returns the width."""
         cx = x
         for i, ch in enumerate(text):
             if ch == ":":
@@ -48,7 +50,8 @@ class TimerHome(StockPages):
         return cx - x - 6
 
     def ring_big(self, cv, cx, cy, r, thick, frac, track, fill):
-        """A flat progress ring, drawn from masks kept for each whole percent so a frame only copies them."""
+        """A flat progress ring, drawn from masks kept for each whole percent so a
+        frame only copies them."""
         pct = max(0, min(100, int(round(frac * 100))))
         key = ("ring", r, thick)
         cache = self.__dict__.setdefault("_big_rings", {})

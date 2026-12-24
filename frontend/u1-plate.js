@@ -1,13 +1,17 @@
-/* The Snapmaker U1's build plate, drawn once and used by the model views (Files, the Photo studio and the Slicer). The printer's own 3D twin draws its bed itself and does not use this.
- *
- * Facts, and where they come from (read from the engine's own files on 21 November 2026, nothing copied):
- *   - the printable area is 270 x 270 mm, from x 0.5 to 270.5 and y 1 to 271, and 270.05 mm tall: Snapmaker's U1 machine profile
- *     (`printable_area`, `printable_height`, Snapmaker Orca 2.4.1);
- *   - the plate itself is a 0.5 mm sheet, 276 mm wide and 293 mm deep, with a straight back edge, straight sides and a narrower front edge
- *     that widens through gentle chamfers: measured from the outline of the engine's bed model. The outline below is that measurement.
- * The look is Deja Vu1's own: a dark textured sheet, the printable area marked with corner brackets and a ruler, the maker's name in the
- * middle where the real plate carries it, and a FRONT mark. The name is shown because it is the printer's own plate, which says nothing
- * about who made this app. Snapmaker's drawing files are AGPL-3.0 and are never copied here. */
+// The Snapmaker U1's build plate for the model views (Files, the Photo studio
+// and the Slicer). The 3D twin draws its own.
+//
+// The sizes were read from the engine's files on 21 November 2026. The
+// printable area is 270 x 270 mm, from x 0.5 to 270.5 and y 1 to 271, and
+// 270.05 mm tall (`printable_area`, `printable_height` in Snapmaker's U1
+// profile, Snapmaker Orca 2.4.1). The plate is a 0.5 mm sheet, 276 mm wide and
+// 293 mm deep, with a straight back edge, straight sides and a narrower front
+// edge that widens through chamfers, measured from the outline of the engine's
+// bed model. Snapmaker's drawing files are AGPL-3.0, so none are copied here.
+//
+// The look: a dark textured sheet, corner brackets and a ruler for the
+// printable area, a FRONT mark, and the maker's name in the middle, where the
+// real plate has it.
 'use strict';
 window.U1Plate = (() => {
   const AREA = { x0: 0.5, y0: 1, x1: 270.5, y1: 271, z1: 270.05 };
@@ -33,7 +37,8 @@ window.U1Plate = (() => {
   ];
   const TEX = 2048;
 
-  // The texture covers the sheet's bounding box: u across its width, v from its front edge to its back edge.
+  // The texture covers the sheet's bounding box: u across its width, v from
+  // its front edge to its back edge.
   const uvOf = (x, y) => [
     (x - (CENTRE[0] - SHEET.w / 2)) / SHEET.w,
     (y - (CENTRE[1] - SHEET.d / 2)) / SHEET.d
@@ -41,7 +46,8 @@ window.U1Plate = (() => {
 
   const outline = () => OUTLINE.map(([x, y]) => [CENTRE[0] + x, CENTRE[1] + y]);
 
-  /* Triangles for the sheet: its top face (a fan, the outline is convex) and its 0.5 mm side. Top at z 0. */
+  // Triangles for the sheet: its top face (a fan, the outline is convex) and
+  // its 0.5 mm side. Top at z 0.
   function geometry() {
     const ring = outline(),
       pos = [],
@@ -76,8 +82,8 @@ window.U1Plate = (() => {
     };
   }
 
-  /* The printable box as line segments (x1,y1,z1,x2,y2,z2 ...): the four posts and the top frame, drawn faintly so the height is felt
-     without a cage in the way. */
+  // The printable box as line segments (x1,y1,z1,x2,y2,z2 ...): the four posts
+  // and the top frame, drawn faintly.
   function volumeLines() {
     const { x0, y0, x1, y1, z1 } = AREA,
       out = [];
@@ -93,7 +99,7 @@ window.U1Plate = (() => {
       const [ax, ay] = c[i],
         [bx, by] = c[(i + 1) % 4];
       seg([ax, ay, z1], [bx, by, z1]);
-      const L = 16; // a post is drawn as a bracket at its foot and its head, not a full line
+      const L = 16; // a post is a bracket at its foot and its head
       seg([ax, ay, 0], [ax, ay, L]);
       seg([ax, ay, z1 - L], [ax, ay, z1]);
     }
@@ -109,7 +115,7 @@ window.U1Plate = (() => {
     max[1] <= AREA.y1 + tol &&
     max[2] <= AREA.z1 + tol;
 
-  /* ---- the texture --------------------------------------------------------------------------------------------------------- */
+  // the texture
   let canvas = null,
     drawn = 0;
   const state = { version: 0 };
@@ -137,7 +143,8 @@ window.U1Plate = (() => {
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, SHEET.w, SHEET.d);
 
-    // fine matte grain, the way textured PEI looks: many tiny light and dark specks, the same every time
+    // fine matte grain, the way textured PEI looks: many tiny light and dark
+    // specks, the same every time
     let seed = 20261121;
     const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 
@@ -202,7 +209,8 @@ window.U1Plate = (() => {
     ctx.textAlign = 'left';
     for (let d = 50; d <= 250; d += 50) ctx.fillText(String(d), ax0 + 3, -(ay0 + d - 1));
 
-    // the printer's name in the middle, where the real plate carries it: lower case, light, spaced
+    // the printer's name in the middle, where the real plate carries it: lower
+    // case, light, spaced
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0.9px';
@@ -240,7 +248,8 @@ window.U1Plate = (() => {
     ctx.stroke();
   }
 
-  /* The drawn plate, as a canvas the 3D views upload as a texture. Drawn once; again when the fonts arrive. */
+  // The drawn plate, as a canvas the 3D views upload as a texture. Drawn once;
+  // again when the fonts arrive.
   function texture() {
     if (!canvas) {
       canvas = document.createElement('canvas');
@@ -270,7 +279,8 @@ window.U1Plate = (() => {
     return canvas;
   }
 
-  /* The room behind the plate: the app's own scene colours, turned into RGB by the browser, for the light and the dark look. */
+  // The room behind the plate: the app's own scene colours, turned into RGB by
+  // the browser, for the light and the dark look.
   const cache = {};
 
   function roomColours() {

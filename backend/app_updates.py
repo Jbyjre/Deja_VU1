@@ -73,7 +73,8 @@ def version_key(value):
     match = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)(?:-([a-zA-Z0-9.-]+))?', value)
     if not match:
         raise ValueError('The release has an unsupported version number')
-    # Stable releases only; local development builds sort before the same stable release.
+    # Stable releases only; local development builds sort before the same
+    # stable release.
     return tuple(int(match[n]) for n in (1, 2, 3)) + (not bool(match[4]),)
 
 
@@ -138,7 +139,8 @@ def origin():
     raw = storage.load_json(str(ROOT / 'BUILD.json'), {})
     built_at = (raw.get('installed_at')
                 if isinstance(raw, dict) and isinstance(raw.get('installed_at'), int) else 0)
-    # Whichever install happened last says where the files came from (a main-branch build keeps the release's number).
+    # Whichever install happened last says where the files came from (a
+    # main-branch build keeps the release's number).
     if (note.get('channel') == 'stable' and note.get('version') == version() and root_kind != 'git'
             and (note.get('at') or 0) >= built_at):
         return {
@@ -190,7 +192,8 @@ def status():
     kind = install_kind()
     launcher = os.environ.get('DEJAVU_LAUNCHER') == '1'
     git_found = bool(find_git()) if kind == 'git' else None
-    # A git copy follows its branch on GitHub (git fetch + fast-forward), whatever the channel says.
+    # A git copy follows its branch on GitHub (git fetch + fast-forward),
+    # whatever the channel says.
     return {
         'version': version(), 'automatic': s['automatic'], 'channel': s['channel'],
         'auto_install': s['auto_install'], 'latest': _last, 'build': build(), 'origin': origin(),
@@ -250,7 +253,8 @@ GIT_MISSING = (
 
 
 def git_info(root=ROOT, fetch=True):
-    """Compare this copy with its branch on GitHub. Fetching downloads history only; no file changes."""
+    """Compare this copy with its branch on GitHub. Fetching downloads history
+    only; no file changes."""
     root = Path(root)
     branch = _git(root, 'rev-parse', '--abbrev-ref', 'HEAD')
     if branch == 'HEAD':
@@ -341,7 +345,8 @@ def _git_prepare(root, before_commit):
             raise ValueError(result['message'])
         if before_commit:
             before_commit()
-        # Journal before moving: the launcher returns to this commit if the new version does not start.
+        # Journal before moving: the launcher returns to this commit if the new
+        # version does not start.
         storage.save_json(str(base / 'git-pending.json'),
                           {'version': result['version'], 'from': info['head']})
         try:
@@ -457,7 +462,8 @@ def release_info(data, repair=False):
         raise ValueError('Only stable published releases can be installed')
     newer = version_key(tag) > version_key(version())
     missing = missing_parts()
-    # Repair, or a copy missing a folder, puts the published files back over it, so the same version counts.
+    # Repair, or a copy missing a folder, puts the published files back over
+    # it, so the same version counts.
     complete = (repair or bool(missing)) and version_key(tag) >= version_key(version())
     assets = {a.get('name'): a for a in data.get('assets', []) if isinstance(a, dict)}
     asset = assets.get(FULL_ASSET) or assets.get(LEGACY_ASSET)
@@ -677,7 +683,8 @@ _RESERVED = {'con', 'prn', 'aux', 'nul'
 
 
 def escapes(name):
-    """True for a name that could land outside the app folder on any computer. These stop a whole update."""
+    """True for a name that could land outside the app folder on any computer.
+    These stop a whole update."""
     if not isinstance(name, str) or not name:
         return True
     return ('\\' in name or ':' in name or PurePosixPath(name).is_absolute()
@@ -956,7 +963,8 @@ def apply_pending(root, health_check):
     try:
         for name in files:
             dest = root / name
-            # Refuse symlinks at every existing component, including custom installations.
+            # Refuse symlinks at every existing component, including custom
+            # installations.
             if any(p.is_symlink() for p in [dest] + list(dest.parents) if p != root.parent):
                 raise ValueError('Updates cannot replace symbolic links')
             existed = dest.exists()

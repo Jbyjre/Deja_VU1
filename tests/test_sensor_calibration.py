@@ -27,7 +27,8 @@ BLUE = [0.35, 0.6, 0.55, 0.3, 0.1, 0.05, 0.04, 0.04]
 
 
 def counts(ratio, offset=0.0):
-    """Raw AS7341 counts for a sample reflecting `ratio` of the light in each band (1000 = the white target)."""
+    """Raw AS7341 counts for a sample reflecting `ratio` of the light in each band
+    (1000 = the white target)."""
     if isinstance(ratio, (int, float)):
         ratio = [ratio] * len(BANDS)
     return {name: 1000.0 * value + offset for name, value in zip(BANDS, ratio)}

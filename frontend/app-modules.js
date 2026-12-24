@@ -1,8 +1,7 @@
-/* Deja Vu1 dashboard, part 4 of 7: maintenance, LED dock rings, the colour check and printer control.
- * Loaded right after app-shell.js (index.html keeps the order). The parts share one global scope: names from
- * earlier parts are used here as is, and code that runs at load only calls what is already defined above.
- */
-/* ---- Module: Maintenance ---------------------------------------------- */
+// Maintenance, LED dock rings, the colour check and printer control. Loaded
+// after app-shell.js and shares the global names of the app-*.js files before
+// it.
+// Module: Maintenance
 
 function clearStats() {
   [
@@ -49,7 +48,8 @@ function renderTaskRow(task) {
     </div>`;
 }
 
-// The band above the list: how many jobs are overdue, coming due and fine (press one to show only those) and the printer's totals.
+// The band above the list: how many jobs are overdue, coming due and fine
+// (press one to show only those), and the printer's totals.
 const mtState = { filter: '', data: null };
 
 function maintenanceBand(data) {
@@ -83,7 +83,8 @@ document.addEventListener('click', e => {
   const key = b.dataset.mt;
   mtState.filter = mtState.filter === key ? '' : key;
   renderTasks();
-  const again = $('mt-band').querySelector(`[data-mt="${key}"]`); // the band was redrawn: keep the keyboard where it was
+  // the band was redrawn: keep the keyboard where it was
+  const again = $('mt-band').querySelector(`[data-mt="${key}"]`);
   if (again) again.focus();
 });
 
@@ -100,7 +101,8 @@ function renderTasks() {
     button.addEventListener('click', () => markDone(button));
   });
 
-  // Not now: the task stays listed here, but leaves Needs you and the alerts until then.
+  // Not now: the task stays in this list, but leaves Needs you and the alerts
+  // until then.
   document.querySelectorAll('#tasks [data-snooze]').forEach(sel =>
     sel.addEventListener('change', async () => {
       if (!sel.value) return;
@@ -241,7 +243,7 @@ async function loadMaintenanceLog() {
     .join('');
 }
 
-/* ---- Module: LED dock rings --------------------------------------------*/
+// Module: LED dock rings
 
 async function loadRings() {
   const data = await getJSON(api('/api/leds'));
@@ -283,13 +285,14 @@ async function loadRings() {
   $('rings-note').hidden = false;
 }
 
-/* A button marked data-find-card opens the card with that title (the search bar's own way there). */
+// A button marked data-find-card opens the card with that title (the search
+// bar's own way there).
 document.addEventListener('click', e => {
   const jump = e.target.closest && e.target.closest('[data-find-card]');
   if (jump && window.Finder) window.Finder.go(jump.dataset.findCard);
 });
 
-/* ---- Module: colour check ------------------------------------------------*/
+// Module: colour check
 
 /* One listener for the calibration buttons: they are redrawn with every refresh. */
 function bindCalibration() {
@@ -304,7 +307,8 @@ function bindCalibration() {
     }
     const fix = e.target.closest('[data-cl-step]');
 
-    // "Check the colour" only needs the next reading, so it refreshes this card instead of opening the setup window.
+    // "Check the colour" only needs the next reading, so it refreshes this
+    // card instead of opening the setup window.
     if (fix && fix.dataset.clStep === 'done') {
       const words = fix.textContent;
       fix.disabled = true;
@@ -350,8 +354,8 @@ function bindCalibration() {
   });
 }
 
-/* "Use this colour for a new spool": fills the colour (and a name to start from) in the spool form on this screen. It sends
- * nothing to the printer and adds nothing until the person presses Add spool. */
+// "Use this colour for a new spool" fills in the spool form's colour and a
+// name to start from. Nothing is added until Add spool.
 function useMeasuredColour(hex) {
   const form = $('spool-form');
   if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return;
@@ -377,14 +381,15 @@ function useMeasuredColour(hex) {
   toast(`Colour ${hex.toLowerCase()} is in the form. Add the material and press Add spool.`, 'ok');
 }
 
-/* Words for a colour you can see: "dark orange", "light grey". Worked out from the hex alone, so it describes the number and
- * claims nothing the sensor has not been checked for. Used on the card and when a reading fills the new spool form. */
+// A name for a colour ("dark orange", "light grey"), worked out from the hex.
+// Used on the card and when a reading fills in the new spool form.
 function colourWords(hex) {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
   if (!m) return '';
 
-  // Each name is a whole text so a language can translate it ("dark " glued to a hue would stay English). Without the
-  // page's I18n (a script that runs this alone) the English words come back as they are.
+  // Each name is a whole text so it can be translated ("dark " glued to a hue
+  // would stay English). Without I18n (a script that runs this alone) the
+  // English comes back.
   const I18n = (typeof window !== 'undefined' && window.I18n) || { t: english => english };
   const NAMES = {
     red: [I18n.t('dark red'), I18n.t('red'), I18n.t('light red')],
@@ -430,9 +435,10 @@ function colourWords(hex) {
   return NAMES[name][l < 0.28 ? 0 : l > 0.74 ? 2 : 1];
 }
 
-/* What the colour checker sees on one head, in plain words (colour-look.js), then beside it what the printer itself
- * reports for that head. Every state gets words and the button that fixes it, never an empty row. Advice only: neither
- * side is known to be right, and the card says to look at the spool when they disagree. */
+// What the colour checker sees on one head (colour-look.js), and beside it
+// what the printer reports for that head. Every state has a sentence and the
+// button that fixes it. Neither side is known to be right, so when they
+// disagree the card says to look at the spool.
 function measuredBlock(sensor) {
   const HEX = /^#[0-9a-f]{6}$/i;
   const look = ColourLook.hero(sensor, { act: true });
@@ -465,8 +471,8 @@ function measuredBlock(sensor) {
     <div class="cal-actions"><button class="btn small" type="button" data-use-colour="${esc(seen)}" title="Fills the new spool form on this screen with this colour. Nothing is sent to the printer.">Use this colour for a new spool</button></div>`;
 }
 
-/* The card's Set up button (the Filament toolbar copies it) says what the checker sees once there is one, so the
- * colour is in view on the screen's top bar too. Still opens the setup window. */
+// The card's Set up button, which the Filament toolbar copies, shows the
+// colour the checker sees once there is one. It still opens the setup window.
 function colourButton(sensors) {
   const button = $('colour-setup-open');
   if (!button) return;
@@ -508,7 +514,8 @@ async function loadColorCheck() {
 
   $('colour-sensor-state').textContent = data.simulated ? 'Demo readings' : 'No sensor';
 
-  // Always shown: the window itself says what is missing (the module off, a demo printer) and turns the module on.
+  // Always shown: the window itself says what is missing (the module off, a
+  // demo printer) and turns the module on.
   $('colour-setup-bar').hidden = false;
   if (typeof ColourSetup !== 'undefined') ColourSetup.bindCard();
   colourButton(data.overall === 'sensor_readings' && !isModuleDisabled(data) ? data.sensors : []);
@@ -668,7 +675,7 @@ async function loadColorCheck() {
   $('colors-note').hidden = false;
 }
 
-/* ---- Printer control -----------------------------------------------------*/
+// Printer control
 
 function renderControlTab(state) {
   const dot = $('ctrl-state-dot');
@@ -743,7 +750,7 @@ function renderControlTab(state) {
     cancel.disabled = !running;
   cancel.onclick = () => confirmCancel(cancel);
 
-  // Idle offers what comes next instead of two greyed-out buttons (idle must never look down).
+  // when idle, offer what comes next instead of two greyed-out buttons
   showIdleActions(
     [pauseResume, cancel],
     $('pp-go-print'),
@@ -758,13 +765,13 @@ function renderControlTab(state) {
       ? 'Not while a print is running or paused'
       : '';
 
-  // Said on the card too: a tooltip never shows on a phone.
+  // on the card too, because a phone shows no tooltips
   const homeWhy = $('home-why');
   const showWhy = busy && !lost;
   if (homeWhy && homeWhy.hidden !== !showWhy) homeWhy.hidden = !showWhy;
   homeButtons.forEach(b => {
-    // Homing mid-print would drive the toolhead through the print; the
-    // server refuses it too, but the button shouldn't offer it.
+    // Homing during a print would drive the toolhead through it. The server
+    // refuses that too.
     if (b.dataset.phase !== 'sending' && b.disabled !== homeBlocked) b.disabled = homeBlocked;
     if (b.title !== homeTitle) b.title = homeTitle;
 
@@ -785,8 +792,8 @@ function renderControlTab(state) {
   gcodeInput.onkeydown = gcodeKeys;
   gcodeSuggestions(state);
 
-  // Build the temperature row once, then only update the numbers - four
-  // live updates a second must never wipe out a target being typed.
+  // Build the temperature row once, then only update the numbers: four live
+  // updates a second would wipe out a target being typed.
   const heads = Object.keys(state.toolheads);
 
   if (temps.dataset.built !== heads.join(',')) {
@@ -825,7 +832,8 @@ function renderControlTab(state) {
             sending: 'Setting…',
             done: `${th} target set to ${formatTemp(celsiusValue)}`,
             failed: `Setting ${th} failed`,
-            // Real printers are sent targets to 0.1 °C (a °F entry rarely lands on one).
+            // Real printers are sent targets to 0.1 °C (a °F entry rarely
+            // lands on one).
             expect: s => Math.abs(s.toolheads[th].target_temperature - celsiusValue) < 0.051
           }
         ).then(r => {

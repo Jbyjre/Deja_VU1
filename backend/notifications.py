@@ -165,7 +165,8 @@ def _clean_picture(picture):
 
 
 def _multipart(fields, file_field, filename, data, mime):
-    """A multipart/form-data body (RFC 7578): plain text fields, then one file. Returns (body, content type)."""
+    """A multipart/form-data body (RFC 7578): plain text fields, then one file.
+    Returns (body, content type)."""
     boundary = "dejavu1-" + uuid.uuid4().hex
     out = []
     for name, value in fields:
@@ -180,7 +181,8 @@ def _multipart(fields, file_field, filename, data, mime):
 
 
 def _header_text(text):
-    """A header value ntfy reads as UTF-8: plain ASCII as it is, anything else as RFC 2047 base64 (ntfy docs)."""
+    """A header value ntfy reads as UTF-8: plain ASCII as it is, anything else as
+    RFC 2047 base64 (ntfy docs)."""
     text = re.sub(r"[\r\n]+", " ", text)
     try:
         text.encode("ascii")
@@ -200,7 +202,8 @@ def _send_now(message, settings=None, picture=None):
     if settings.get("ntfy_topic"):
         url = f"https://ntfy.sh/{settings['ntfy_topic']}"
         if picture:
-            # A file is sent as the PUT body; the words go in the Message header (ntfy docs, Attach local file).
+            # A file is sent as the PUT body; the words go in the Message
+            # header (ntfy docs, Attach local file).
             results["ntfy"] = outbound.send(url,
                                             "ntfy.sh",
                                             raw=picture[0],
@@ -326,7 +329,8 @@ def flush_queue(settings=None):
 
 
 def flush_if_due(now=None, settings=None):
-    """Called by the live feed about once a minute: send what quiet hours held back, once they're over."""
+    """Called by the live feed about once a minute: send what quiet hours held
+    back, once they're over."""
     settings = settings or get_settings()
     if not _get_queue() or is_quiet_hours(now or datetime.now(), settings):
         return None

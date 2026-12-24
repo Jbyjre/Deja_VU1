@@ -35,7 +35,8 @@ def _compressed(path, stat):
 
 
 def same_computer(handler):
-    """True for a browser on this computer (a loopback address in any form). Used only to skip compression."""
+    """True for a browser on this computer (a loopback address in any form). Used
+    only to skip compression."""
     ip = str((handler.client_address or ("",))[0])
     if ip.startswith("::ffff:"):
         ip = ip[7:]
@@ -43,7 +44,8 @@ def same_computer(handler):
 
 
 def send(handler):
-    """Answer a GET for a text file compressed. False when the built-in file server should answer instead."""
+    """Answer a GET for a text file compressed. False when the built-in file
+    server should answer instead."""
     if "gzip" not in (handler.headers.get("Accept-Encoding") or "") or handler.headers.get("Range"):
         return False
     if same_computer(handler):

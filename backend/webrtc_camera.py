@@ -151,7 +151,8 @@ def exchange(offer, timeout=8):
                 "go2rtc asks for a username and password - put them in its address, like "
                 "http://user:password@192.168.1.50:1984")
         if exc.code == 500:
-            # internal/webrtc/server.go: ExchangeSDP failed - the camera, or a codec the browser can't take.
+            # internal/webrtc/server.go: ExchangeSDP failed - the camera, or a
+            # codec the browser can't take.
             raise ValueError(f"go2rtc couldn't start the stream{': ' + detail if detail else ''}")
         raise ValueError(
             f"go2rtc refused the connection ({exc.code}{': ' + detail if detail else ''})")

@@ -305,8 +305,8 @@ def _listen():
             server = HTTPServer(("127.0.0.1", port), _Callback)
             break
         except OSError:
-            # 1455 is busy, often another app's own ChatGPT sign-in: any free port on this computer
-            # works
+            # 1455 is busy, often another app's own ChatGPT sign-in: any free
+            # port on this computer works
             continue
     else:
         raise SignInError(
@@ -481,7 +481,8 @@ def access_token():
 
 
 def sign_out_chatgpt():
-    """Revoke the renewable session at OpenAI, then forget the tokens. The registration is kept for next time."""
+    """Revoke the renewable session at OpenAI, then forget the tokens. The
+    registration is kept for next time."""
     tokens, data = _tokens(), _load()
     revoked = True
     if tokens.get("refresh_token"):
@@ -526,7 +527,8 @@ _URL = re.compile(r"https://[^\s\"'<>]+")
 
 
 def start_claude(program):
-    """Start `claude auth login --claudeai`. It opens the sign-in page itself; the address is shown as well."""
+    """Start `claude auth login --claudeai`. It opens the sign-in page itself; the
+    address is shown as well."""
     stop_claude()
     if not program:
         raise SignInError("Claude Code isn't installed on this computer yet.")

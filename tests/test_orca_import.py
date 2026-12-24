@@ -88,7 +88,8 @@ class OrcaFolder(unittest.TestCase):
 
 
 class OtherSlicers(unittest.TestCase):
-    """Bambu Studio, Creality Print and the other forks lend their recent projects; PrusaSlicer too, from its INI."""
+    """Bambu Studio, Creality Print and the other forks lend their recent
+    projects; PrusaSlicer too, from its INI."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

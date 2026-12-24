@@ -246,7 +246,8 @@ class TestRollingDigits(unittest.TestCase):
         steady.text(10, 20, "1", (240, 240, 240), "title")
         w = canvas.font("title").width("1")
         left = bytes(mid)
-        # the left digit's columns are the same in the middle of the roll as in a plain "1"
+        # the left digit's columns are the same in the middle of the roll as in
+        # a plain "1"
         for y in range(20, 20 + canvas.font("title").line):
             a = ((y * 200) + 10) * 4
             self.assertEqual(left[a:a + (w - 1) * 4], bytes(steady.buf)[a:a + (w - 1) * 4])

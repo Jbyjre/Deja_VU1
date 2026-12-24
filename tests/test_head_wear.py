@@ -289,7 +289,8 @@ class Care(unittest.TestCase):
                                     history=[],
                                     today=TODAY,
                                     now=1_764_800_000)
-        # 1_764_800_000 is 3 December 2025: before the message, so the message still stands
+        # 1_764_800_000 is 3 December 2025: before the message, so the message
+        # still stands
         self.assertEqual(self.report(said=said)["printer_said"], said)
         late = {"at": "2025-01-01T10:00:00", "code": said["code"], "title": said["title"]}
         self.assertIsNone(self.report(said=late)["printer_said"])
@@ -460,7 +461,8 @@ class WhichHeadsAFileNames(unittest.TestCase):
 
 
 class OnARealPrinter(RealPrinterAPI):
-    """The stand-in printer reports per-head counters and a history in which only some files name their heads."""
+    """The stand-in printer reports per-head counters and a history in which only
+    some files name their heads."""
 
     def prepare_fake(self):
         hist = self.fake.history

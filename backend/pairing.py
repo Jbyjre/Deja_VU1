@@ -125,7 +125,8 @@ def device_for(token):
 
 
 def mode():
-    """Who may use the dashboard: one of MODES. A file from before the choices existed reads by its old switch."""
+    """Who may use the dashboard: one of MODES. A file from before the choices
+    existed reads by its old switch."""
     data = storage.load_json(_ACCESS_PATH, {})
     if data.get("mode") in MODES:
         return data["mode"]
@@ -143,12 +144,14 @@ def set_mode(new):
 
 
 def lock_enabled():
-    """True when any device other than this computer is held back (the paired or the this-computer choice)."""
+    """True when any device other than this computer is held back (the paired or
+    the this-computer choice)."""
     return mode() != "anyone"
 
 
 def set_lock(on):
-    """The old on/off switch: on means paired devices (a stricter choice already made stays), off means anyone."""
+    """The old on/off switch: on means paired devices (a stricter choice already
+    made stays), off means anyone."""
     if not isinstance(on, bool):
         raise ValueError("Choose whether the device lock is on or off")
     set_mode(("paired" if mode() == "anyone" else mode()) if on else "anyone")
@@ -160,7 +163,8 @@ def _short(value, limit):
 
 
 def browser_name(agent):
-    """A short description of a browser from its User-Agent text, such as "Chrome on Android". Nothing else is kept."""
+    """A short description of a browser from its User-Agent text, such as "Chrome
+    on Android". Nothing else is kept."""
     text = str(agent or "")
     if not text:
         return None
@@ -168,7 +172,8 @@ def browser_name(agent):
         (name for key, name in (("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"),
                                 ("Windows", "Windows"), ("Macintosh", "Mac"), ("Linux", "Linux"),
                                 ("CrOS", "ChromeOS")) if key in text), None)
-    # Order matters: Edge, Opera and Chrome all say "Chrome"; Chrome and Edge both say "Safari".
+    # Order matters: Edge, Opera and Chrome all say "Chrome"; Chrome and Edge
+    # both say "Safari".
     browser = next(
         (name for key, name in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"),
                                 ("Chrome/", "Chrome"), ("CriOS/", "Chrome"), ("Safari/", "Safari"),
@@ -180,7 +185,8 @@ def browser_name(agent):
 
 
 def touch(device_id):
-    """Note that a paired device just made a request. Kept in memory; the file is written at most every few minutes."""
+    """Note that a paired device just made a request. Kept in memory; the file is
+    written at most every few minutes."""
     global _seen_saved
     now = time.time()
     with _lock:

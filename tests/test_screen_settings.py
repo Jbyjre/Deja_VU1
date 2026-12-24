@@ -16,7 +16,8 @@ IDLE = dict(sim.DEMO, state="standby", progress=0.0, left=None, layer=None)
 
 
 class FakeCli:
-    """wpa_cli as a dict of answers; join succeeds when the password is right, and reconfigure forgets unsaved work."""
+    """wpa_cli as a dict of answers; join succeeds when the password is right, and
+    reconfigure forgets unsaved work."""
 
     def __init__(self, password="right-password", address="192.168.1.77", gives_address=True):
         self.calls = []

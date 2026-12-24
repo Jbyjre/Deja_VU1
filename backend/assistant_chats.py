@@ -78,7 +78,8 @@ def _chat_path(tid):
 
 
 def _save_chat(thread):
-    """Keep a conversation on disk so it can be opened again after a restart. Pictures are left out."""
+    """Keep a conversation on disk so it can be opened again after a restart.
+    Pictures are left out."""
     if thread.get("cleared") or not any(m["role"] == "user" for m in thread["messages"]):
         return
     first = next(m["text"] for m in thread["messages"] if m["role"] == "user")
@@ -188,7 +189,8 @@ def _add(thread, role, **fields):
 
 
 def view(tid, since=0):
-    """The conversation for the browser: messages after `since`, whether it is working, what waits for a yes."""
+    """The conversation for the browser: messages after `since`, whether it is
+    working, what waits for a yes."""
     thread = _thread(tid)
     try:
         since = int(since)
@@ -224,7 +226,8 @@ _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def _card(name, args, result):
-    """A small picture of a step's result for the chat: readings as gauges, a sliced file, a new model, spools."""
+    """A small picture of a step's result for the chat: readings as gauges, a
+    sliced file, a new model, spools."""
     try:
         if name == "status":
             heads = [{"name": k, "temp": h.get("temperature"), "target": h.get("target")}

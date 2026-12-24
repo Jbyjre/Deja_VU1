@@ -25,7 +25,8 @@ PASSES_BEFORE_STOP = 40      # passes in a row that drew nothing before the scre
 
 
 def words_for(exc):
-    """One plain line for a surprise: its kind, what it said, and the file and line inside the screen that met it."""
+    """One plain line for a surprise: its kind, what it said, and the file and
+    line inside the screen that met it."""
     kind = type(exc).__name__
     said = " ".join(str(exc).split())[:160]
     spot = ""
@@ -40,7 +41,8 @@ def words_for(exc):
 
 
 class Trouble:
-    """What went wrong inside the screen: kept in memory (for the screen's own pages) and in a small file."""
+    """What went wrong inside the screen: kept in memory (for the screen's own
+    pages) and in a small file."""
 
     def __init__(self, path=None, clock=time.time):
         self.path = path

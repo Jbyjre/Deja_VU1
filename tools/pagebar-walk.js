@@ -1,19 +1,17 @@
-#!/usr/bin/env node
-/*
- * The frame walk: the SHELL frame (sidebar of nine places, toolbar edge, instrument strip, docked panes) in a real Chromium.
- * (The file keeps its old name, pagebar-walk.js, because tests and notes point at it.)
- *
- *   node tools/pagebar-walk.js            runs the walk and prints one line per check
- *   node tools/pagebar-walk.js --probe    only says whether Playwright and a Chromium are available
- *   node tools/pagebar-walk.js --shots DIR   also saves a screenshot of each place into DIR
- *
- * It starts its own server on an empty data folder, with demo data on. It checks that nothing sits across the top of the page,
- * that the nine places and their parts open the right screens (old links included), that the sidebar narrows by itself in a
- * working place, that the strip shows every printer and Halt stops the selected one in words (with the two-press setting, the
- * H H shortcut and Restart firmware), that the command bar lists places and actions with their shortcuts, that the dividers move
- * by keyboard and are remembered, that the one twin is docked in the stage of the open place, that Settings searches, that
- * explainer lines are gone for "I know my way around", and that a phone has no sideways scrolling and keeps Halt in reach.
- */
+// /usr/bin/env node The frame around the screens in a real browser: the
+// sidebar, the toolbar, the dock and the docked panes, on an empty data folder
+// with demo data on.
+//
+//     node tools/pagebar-walk.js            runs the walk and prints one line per check
+//     node tools/pagebar-walk.js --probe    only says whether Playwright and a Chromium are available
+//     node tools/pagebar-walk.js --shots DIR   also saves a screenshot of each place into DIR
+//
+// Every place and its parts open the right screen, old links too; the sidebar
+// opens and closes; Halt stops the selected printer (the two-press setting, H
+// H, Restart firmware); the command bar lists places and actions; the dividers
+// move by keyboard and are remembered; the twin is docked where it is shown;
+// Settings searches; and a phone doesn't scroll sideways and keeps Halt in
+// reach.
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -165,7 +163,7 @@ async function walk(browser, server, shots) {
   const base = server.base;
   let page = await openPage(browser, base, { width: 1366, height: 800 }, '#/overview');
 
-  /* No printer yet: the Printer screen says so in words and Halt is there, off. */
+  // No printer yet: the Printer screen says so, and Halt is there but off.
   await go(page, 'printer');
   const idle = await page.evaluate(() => ({
     halt: document.getElementById('strip-halt').disabled,
@@ -179,7 +177,8 @@ async function walk(browser, server, shots) {
   await go(page, 'overview');
   await demoOn(page);
 
-  /* Nothing across the top: no bar, and the toolbar edge is the first row of the working surface. */
+  // Nothing across the top: no bar, and the toolbar edge is the first row of
+  // the working surface.
   const top = await page.evaluate(() => {
     const el = document.elementFromPoint(683, 3);
     const bar = document.getElementById('topbar');
@@ -255,7 +254,8 @@ async function walk(browser, server, shots) {
     if (shots) await page.screenshot({ path: path.join(shots, `${dest}.png`) });
   }
 
-  /* Maintenance is flat rows under a band that filters; Files with nothing in it is one drop zone and a dragged file outlines the surface. */
+  // Maintenance is flat rows under a band that filters. Files with nothing in
+  // it is one drop zone, and a dragged file outlines the surface.
   await go(page, 'maintenance');
   const mt = await page.evaluate(() => ({
     rows: document.querySelectorAll('#tasks .task').length,
@@ -325,7 +325,8 @@ async function walk(browser, server, shots) {
       .dispatchEvent(new DragEvent('dragleave', { bubbles: true, relatedTarget: document.body }))
   );
 
-  /* Parts: Printer has seven, a part never opens another place, and All printers is a part of Printer. */
+  // Printer has seven parts, All printers among them, and a part doesn't open
+  // another place.
   await go(page, 'printer');
   const parts = await page.evaluate(() =>
     [...document.querySelectorAll('#pb-parts [data-part]')].map(b => b.textContent.trim())
@@ -419,8 +420,10 @@ async function walk(browser, server, shots) {
     );
   }
 
-  /* The sidebar rests as icons in every place, opens over the page when pointed at (or at the window's left edge), closes by itself after the
-     pointer leaves (sooner when it clearly went elsewhere), never under a pointer that comes back, and a width someone chose wins. */
+  // The sidebar rests as icons, opens when pointed at (or at the window's left
+  // edge), closes after the pointer leaves, sooner when it clearly went
+  // elsewhere and not under a pointer that comes back. A width someone chose
+  // wins.
   const railNow = () =>
     page.evaluate(() => ({
       open: document.documentElement.classList.contains('rail-open'),
@@ -465,7 +468,8 @@ async function walk(browser, server, shots) {
   await page.waitForTimeout(1900);
   rw = await railNow();
   check(rw.open, 'Coming back within the grace period keeps it open: ' + JSON.stringify(rw));
-  await page.mouse.click(700, 30); // a press elsewhere (the empty part of the toolbar) closes it at once
+  // a press elsewhere (the empty part of the toolbar) closes it at once
+  await page.mouse.click(700, 30);
   await page.waitForTimeout(350);
   rw = await railNow();
   check(!rw.open, 'A press outside closes it at once: ' + JSON.stringify(rw));
@@ -484,7 +488,8 @@ async function walk(browser, server, shots) {
   check(!wide, 'A sidebar kept open stays open in every place');
   await page.evaluate(() => Rail.setMode('auto'));
 
-  /* No bar along the bottom: a small floating dock holds the orb; the printers are chosen in the sidebar. */
+  // No bar along the bottom: a small floating dock holds the orb; the printers
+  // are chosen in the sidebar.
   await go(page, 'overview');
   const dock = await page.evaluate(() => {
     const r = document.getElementById('strip').getBoundingClientRect();
@@ -542,7 +547,8 @@ async function walk(browser, server, shots) {
   );
   await page.waitForTimeout(900);
 
-  /* Halt sits on the Printer screen and on no other: one press, says what happened in words, offers Restart firmware. */
+  // Halt is on the Printer screen and no other: one press, a sentence on what
+  // happened, and Restart firmware.
   const haltSeen = {};
 
   for (const d of [
@@ -672,8 +678,8 @@ async function walk(browser, server, shots) {
   st = await text(page, '#pb-title');
   check(st === 'Slicer', 'Enter on a place opens it: ' + st);
 
-  /* The Printer screen is one room: the 3D scene is a layer behind the sidebar and the toolbar, the cards float over it, nothing is a rail and
-     nothing can be dragged. */
+  // On the Printer screen the 3D scene is a layer behind the sidebar and the
+  // toolbar, the cards float over it, and nothing can be dragged.
   await go(page, 'printer');
   await page.waitForTimeout(600);
   const room = await page.evaluate(() => {
@@ -735,7 +741,8 @@ async function walk(browser, server, shots) {
     'The camera window shows the whole picture: ' + JSON.stringify(frame)
   );
 
-  /* The one twin lives on the Printer screen only: Overview has none, and a sheet that borrows it hands it back. */
+  // The one twin lives on the Printer screen only: Overview has none, and a
+  // sheet that borrows it hands it back.
   await go(page, 'overview');
   await page.waitForTimeout(500);
   let twin = await page.evaluate(() => {
@@ -840,7 +847,8 @@ async function walk(browser, server, shots) {
 
   check(adv.demo && adv.sw, 'Demo data lives in Settings › Advanced: ' + JSON.stringify(adv));
 
-  /* Words: no explainer lines for "I know my way around"; short hints for "New to 3D printing". */
+  // Words: no explainer lines for "I know my way around"; short hints for "New
+  // to 3D printing".
   const blurbs = async () =>
     page.evaluate(
       () =>
@@ -875,7 +883,8 @@ async function walk(browser, server, shots) {
   );
   await page.context().close();
 
-  /* A phone: the orb floats above the dock, Halt is on the Printer screen within thumb reach, and nothing scrolls sideways. */
+  // A phone: the orb floats above the dock, Halt is on the Printer screen
+  // within thumb reach, and nothing scrolls sideways.
   page = await openPage(browser, base, { width: 390, height: 844 }, '#/overview');
   await demoOn(page);
   for (const d of [

@@ -1,15 +1,16 @@
-/* The Slicer's Preview page: the sliced G-code drawn as the toolpath, a layer slider on the right edge, a move slider along the bottom, a legend
- * coloured by line type, head, speed, flow, layer height, line width or object, the time and filament the slicer worked out, the filament each
- * object uses (By object: press one to pick it out), the underside view with what touches the bed (On the bed), and the warnings that matter on
- * a tool changer, each of which jumps to the layer where it happens.
- *
- * Per-object figures share out the slicer's own weight and length per head by the length of filament each object's moves push (the engine labels
- * every object's moves; the reader sums them). What no object owns (the prime tower, the purge line, a skirt) is listed on its own line, so the
- * lines add up to the slicer's total.
- *
- * The G-code is read in a worker (slicer-gcode-worker.js) with every move kept, and drawn by the scene (slicer-scene.js, setPath). The figures
- * for time and filament are the slicer's own, from the file's header comments; the per-line-type times here are nominal (length over
- * requested speed) and are labelled so. */
+// The Slicer's Preview: the sliced G-code drawn as the toolpath, with a layer
+// slider, a move slider, and a legend by line type, head, speed, flow, layer
+// height, line width or object. Also the slicer's time and filament, the
+// filament each object uses (By object), the view from below (On the bed), and
+// warnings that jump to the layer where they happen.
+//
+// A worker reads the G-code (slicer-gcode-worker.js) and slicer-scene.js draws
+// it (setPath). Time and filament are the slicer's own, from the file's
+// header; the times per line type are nominal (length over requested speed)
+// and labelled so. Per-object figures share out the slicer's weight per head
+// by the length of filament each object's moves push. What belongs to no
+// object (the prime tower, the purge line, a skirt) has its own line, so the
+// lines add up to the slicer's total.
 'use strict';
 (() => {
   const { state, ic, q, qa, on, esc, fmt, say, timeWords, hexRGB } = SL;
@@ -44,7 +45,7 @@
   ];
   const GRADIENT = 'linear-gradient(90deg, #2957db, #1fbd94 33%, #f5d633 66%, #ed4338)';
 
-  /* ---- reading the file ----------------------------------------------------------------------------------------------------------------- */
+  // reading the file
   function parseInWorker(buffer) {
     return new Promise((resolve, reject) => {
       if (!P.worker) {
@@ -93,7 +94,8 @@
     P.loading = false;
   }
 
-  /* typical ranges for the colour ramps: from the 5th to the 95th percentile of the moves that print, so one outlier does not wash the rest out */
+  // The colour ramps run from the 5th to the 95th percentile of the printing
+  // moves, so one outlier doesn't wash out the rest.
   function ranges(d) {
     const sp = [],
       fl = [],
@@ -124,7 +126,9 @@
 
   function setData(d) {
     const v = state.view;
-    P.data = { ...d, p: null, a: d.a, c: d.c }; // the arrays the page still needs for warnings stay; positions go to the graphics card
+    // the arrays the page still needs for warnings stay; positions go to the
+    // graphics card
+    P.data = { ...d, p: null, a: d.a, c: d.c };
     P.ranges = ranges(d);
     P.first = firstUse(d);
     v.setPath({ n: d.n, p: d.p, a: d.a.slice(), c: d.c.slice(), layers: d.layers });
@@ -160,7 +164,8 @@
     SL.preview.renderGo && SL.preview.renderGo();
   }
 
-  /* for each head: the first move that prints with it outside the prime tower and the skirt, for the "stray head" warning */
+  // for each head: the first move that prints with it outside the prime tower
+  // and the skirt, for the "stray head" warning
   function firstUse(d) {
     const out = {};
     for (let i = 0; i < d.n; i++) {
@@ -176,7 +181,6 @@
     return out;
   }
 
-  /* ---- the view ---------------------------------------------------------------------------------------------------------------------------- */
   function applyView(resetMove) {
     const v = state.view,
       d = P.data;
@@ -201,7 +205,6 @@
     });
   }
 
-  /* ---- messages ---------------------------------------------------------------------------------------------------------------------------- */
   function paintMessage(text, bad) {
     const host = q('#sl-pv');
     if (!host) return;
@@ -219,7 +222,7 @@
     m.style.color = bad ? 'var(--bad-text)' : '';
   }
 
-  /* ---- the dock ---------------------------------------------------------------------------------------------------------------------------- */
+  // the dock
   function build(host) {
     host.innerHTML =
       '<aside class="sl-dock sl-pdock" id="sl-pdock" aria-label="Preview"></aside><div class="sl-ls" id="sl-ls" hidden></div><div class="sl-moves" id="sl-moves" hidden></div>';
@@ -355,8 +358,8 @@
     });
   }
 
-  /* ---- by object ------------------------------------------------------------------------------------------------------------------------------- */
-  /* Each object's filament per head: the slicer's own grams (and length) for that head, shared out by the length the object's moves push. */
+  // Each object's filament per head: the slicer's own grams (and length) for
+  // that head, shared out by the length the object's moves push.
   function objectRows(d, grams, mmUsed) {
     const objects = d.objects || [],
       headMM = d.totals.extrudedByTool,
@@ -456,7 +459,7 @@
     say('Label objects in comments is on. Slice again to see the filament for each object.', 'ok');
   }
 
-  /* ---- from underneath: what touches the bed ----------------------------------------------------------------------------------------------- */
+  // from underneath: what touches the bed
   function enterUnder() {
     const v = state.view;
     P.camera = {
@@ -467,7 +470,8 @@
       ortho: v.ortho
     };
 
-    // look up at the print itself, framed close, rather than at the whole plate: first-layer lines are too thin to read at plate scale
+    // Look up at the print, framed close. At plate scale first-layer lines are
+    // too thin to read.
     const b = P.data && P.data.bounds,
       at =
         b && isFinite(b.min[0])
@@ -524,8 +528,9 @@
       <p class="sl-hint">Seen from below, as if the plate were tipped towards you: its back is at the bottom. The first layer is in colour and everything above it is faded. Areas add up each first-layer line’s length times its width, so they read a little high where lines overlap. The time is nominal (length over requested speed).</p></div>`;
   }
 
-  /* What the slice costs at the prices in the Print cost card, and the time by this printer's own history. Each needs figures from the server
-   * (the prices, three or more finished prints with their estimates) and shows nothing without them. */
+  // The cost at the prices in the Print cost card, and the time by this
+  // printer's history. Each shows nothing without its figures (the prices;
+  // three or more finished prints with estimates).
   async function fillEstimates({ hours, slicerTime, heads, objs }) {
     const box = q('#sl-est');
     if (!box || !window.SlicerEstimates) return;
@@ -561,7 +566,8 @@
 
     box.innerHTML = html;
 
-    // each object's filament at the same prices (filament only: the electricity is the whole plate's)
+    // each object's filament at the same prices (filament only: the
+    // electricity is the whole plate's)
     if (c && objs && objs.haveGrams) {
       const perKg = h => {
         const l = c.lines.find(x => x.head === h);
@@ -589,7 +595,6 @@
     }
   }
 
-  /* ---- the layer slider ---------------------------------------------------------------------------------------------------------------------- */
   function buildLayerSlider() {
     const box = q('#sl-ls'),
       n = P.data.layers.length;
@@ -694,7 +699,7 @@
     paint();
   }
 
-  /* ---- the move slider and play -------------------------------------------------------------------------------------------------------------- */
+  // the move slider and play
   function buildMoveSlider() {
     const box = q('#sl-moves'),
       d = P.data,
@@ -773,7 +778,8 @@
     buildMoveSlider();
   }
 
-  /* ---- warnings: what trips people on a tool changer, each with the layer where it happens ----------------------------------------------------- */
+  // warnings: what trips people on a tool changer, each with the layer where
+  // it happens
   function computeWarnings() {
     const d = P.data,
       w = [],
@@ -900,8 +906,10 @@
     }
   }
 
-  /* Snapmaker Orca's Preview keys: Up and Down move the layer slider, Left and Right the moves along the layer, Shift or Ctrl make a step five
-     times longer, Home and End go to the first and last move, and L shows one layer. True when the key was used. */
+  // Snapmaker Orca's Preview keys: Up and Down move the layer slider, Left and
+  // Right the moves along the layer, Shift or Ctrl make a step five times
+  // longer, Home and End go to the first and last move, and L shows one layer.
+  // True when the key was used.
   function key(e) {
     if (!P.data || state.page !== 'preview' || !P.setLayers) return false;
     const n = P.data.layers.length,
@@ -945,8 +953,9 @@
     return false;
   }
 
-  /* A head whose bed temperature falls outside Snapmaker's range for its material on the textured PEI plate. It is a warning
-   * for the plate's problem list, never a block: the range is a guide, and the person may have a reason. */
+  // A head whose bed temperature falls outside Snapmaker's range for its
+  // material on the textured PEI plate. A warning in the plate's problem list
+  // that doesn't block.
   function bedProblems() {
     const m = state.model,
       out = [];

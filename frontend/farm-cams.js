@@ -1,21 +1,20 @@
-/* farm-cams.js: the printers' own pictures on Printer > All printers. Each printer card carries one picture
- * (`.fc-cam`, drawn by workshop-live.js `renderFleet`); this file asks for them, one printer at a time, and lays the
- * printers out as cards or as a wall. The first half is pure (when to ask whom, and the words under a picture) and runs
- * in Node in tests/test_farm_cams.py; the second half is the page.
- *
- * Why one at a time and slowly: a browser keeps six connections to one address, a printer's camera is a small computer
- * on Wi-Fi, and a wall of eight live streams would starve everything else. So a picture is a single still, asked for when
- * it is due: every 3 s while a printer prints, every 8 s while it waits, every 20 s when it is not answering, and only
- * for a card that is on screen, on a page that is shown. A picture is never invented: no answer means the last picture
- * dimmed, with the printer's own words, or the words alone.
- */
+// The printers' own pictures on Printer > All printers, as cards or as a wall.
+// Every printer card has a picture (`.fc-cam`, drawn by workshop-live.js
+// `renderFleet`), and this file asks for them one printer at a time. The first
+// half is pure and runs in Node (tests/test_farm_cams.py).
+//
+// A browser keeps six connections to one address, and a wall of eight live
+// streams would starve everything else. So each picture is a still: every 3 s
+// while a printer prints, every 8 s while it waits, every 20 s when it doesn't
+// answer, and only for a card on screen. Without an answer the last picture is
+// dimmed, with the printer's own message.
 'use strict';
 const FarmCams = (() => {
   const LAYOUT_KEY = 'dejavu1.fleet.layout';
   const PICTURES_KEY = 'dejavu1.fleet.pictures';
   const ASK_TIMEOUT_MS = 8000;
 
-  /* ---- pure ---- */
+  // pure
 
   /* Seconds between pictures of one printer. */
   function every(row) {
@@ -24,8 +23,9 @@ const FarmCams = (() => {
     return row.state === 'printing' ? 3 : 8;
   }
 
-  /* The printer to ask next, or null. `cams` are { id, visible, busy, at (when it was last asked, 0 for never), every }.
-   * Only a card on screen is asked, never one that is waiting for an answer, and the one most overdue goes first. */
+  // The printer to ask next, or null. `cams` are { id, visible, busy, at (last
+  // asked, 0 for never), every }. Only cards on screen that aren't waiting for
+  // an answer, the most overdue first.
   function pick(cams, now) {
     let best = null;
     let most = -Infinity;
@@ -41,13 +41,14 @@ const FarmCams = (() => {
     return best;
   }
 
-  /* Cards or wall. A choice the person made stays; without one, four printers or more start as a wall. */
+  // Cards or wall: what was chosen, or a wall from four printers up.
   function layoutFor(choice, count) {
     if (choice === 'wall' || choice === 'cards') return choice;
     return count >= 4 ? 'wall' : 'cards';
   }
 
-  /* What the picture box says. `cam`: { url (a picture is on show), kind ('photo', 'demo'), okAt, error, asked }. */
+  // What the picture box says. `cam`: { url (a picture is on show), kind
+  // ('photo', 'demo'), okAt, error, asked }.
   function say(cam, now) {
     if (!cam) return { text: '', note: '', stale: false };
     const age = cam.okAt ? Math.max(0, (now - cam.okAt) / 1000) : null;
@@ -86,7 +87,7 @@ const FarmCams = (() => {
       : 'The camera did not answer.';
   }
 
-  /* ---- the page ---- */
+  // the page
   const cams = new Map();
   let choice = null;
   let count = 0;
@@ -136,7 +137,8 @@ const FarmCams = (() => {
     if (watcher) watcher.unobserve(c.el);
   }
 
-  /* Bind each card the fleet drew (the page redraws a card only when the list of printers changes). */
+  // Bind each card the fleet drew (the page redraws a card only when the list
+  // of printers changes).
   function bind(rows) {
     const list = Array.isArray(rows) ? rows : [];
     count = list.length;

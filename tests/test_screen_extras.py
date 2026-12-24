@@ -36,7 +36,8 @@ G28
 
 
 def _png(width, height, pixels, filters):
-    """A small RGB PNG with the given filter type on each row (0 to 4), to test every filter the decoder knows."""
+    """A small RGB PNG with the given filter type on each row (0 to 4), to test
+    every filter the decoder knows."""
     def paeth(a, b, c):
         p = a + b - c
         pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)

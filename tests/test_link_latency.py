@@ -144,7 +144,8 @@ class LatencyOverTheWire(WireTest):
         self.wait_connected()
         self.assertTrue(wait_for(lambda: self.printer._ws is not None))
         before = self.printer.latency()["samples"] if self.printer.latency() else 0
-        # A ping a few times: the stand-in answers each with a pong, and each pong is one more sample.
+        # A ping a few times: the stand-in answers each with a pong, and each
+        # pong is one more sample.
         for _ in range(3):
             self.printer._ws.ping()
             time.sleep(0.15)

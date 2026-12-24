@@ -885,7 +885,8 @@ class TestRoutes(APITestCase):
 
 
 class TestWhatTheScreenSaysWhileAStepWaits(Base):
-    """The model once wrote "The bed is now set" over a step that still waited for a yes (22 November 2026, Ask mode)."""
+    """The model once wrote "The bed is now set" over a step that still waited for
+    a yes (22 November 2026, Ask mode)."""
 
     def notes(self, view):
         return [m["text"] for m in view["messages"] if m["role"] == "note"]
@@ -917,7 +918,8 @@ class TestWhatTheScreenSaysWhileAStepWaits(Base):
 
 
 class TestAnotherAIAfterAnError(Base):
-    """The saved AI answered "503 high demand" and nothing offered the Claude plan that was ready (22 November 2026)."""
+    """The saved AI answered "503 high demand" and nothing offered the Claude plan
+    that was ready (22 November 2026)."""
 
     OTHER = {"id": "codex", "name": "Codex", "kind": "subscription", "model": "m1"}
 

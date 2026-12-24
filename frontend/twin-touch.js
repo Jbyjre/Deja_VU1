@@ -1,13 +1,15 @@
-/* twin-touch.js: touch a part of the twin and a small glass card opens beside it with the part's live readings and the one to four actions that make sense.
- *
- * Two halves. The first is pure and runs in Node (tests/test_twin_touch.py): view() says what a card shows and which controls it holds, and
- * plan() says what a control sends. Every control is judged from the printer's own state: a dropped link, an error, or a print in progress
- * switches the controls that cannot work off and says why in words. The server checks every command again and its refusal is shown as refused
- * (runCommand does that); this file never tries to be the check.
- * The second half draws the card, keeps its readings live and keeps it beside the part as the picture turns.
- *
- * Parts: head:T0..T3, spool:T0..T3, bed, chamber (the chamber light and the fans) and obj:NAME (an object on the plate).
- */
+// Touch a part of the twin, and a card opens beside it with the part's
+// readings and one to four actions.
+//
+// view() says what a card shows and which controls it has, plan() what a
+// control sends; both are pure and run in Node (tests/test_twin_touch.py). A
+// dropped link, an error or a running print switches off the controls that
+// can't work and says why. The server checks every command again. The rest
+// draws the card, keeps its readings live and keeps it beside the part as the
+// picture turns.
+//
+// Parts: head:T0..T3, spool:T0..T3, bed, chamber (the chamber light and the
+// fans) and obj:NAME (an object on the plate).
 const TwinTouch = (() => {
   const NB = ' ';
   const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
@@ -41,7 +43,7 @@ const TwinTouch = (() => {
 
   const waitsForPrint = what => `${what} waits until the print ends`;
 
-  // An object's name as a person would write it (Klipper upper-cases names and adds _ID_n_COPY_n).
+  // Klipper upper-cases object names and adds _ID_n_COPY_n
   function objectName(name) {
     const plain = String(name || '')
       .replace(/_ID_(\d+)_COPY_(\d+)$/i, '')
@@ -91,9 +93,11 @@ const TwinTouch = (() => {
     };
   };
 
-  /* The printer's own unload button, found by its name in the list the printer gives (GET /api/printer/macros). No U1 unload macro name
-     could be confirmed, so none is assumed: a macro whose name says UNLOAD (not a hidden `_` one) is used, UNLOAD_FILAMENT first, and a
-     setting that names the head (EXTRUDER, TOOL, T, HEAD, INDEX) gets the head's number. None listed: the card points at the printer's buttons. */
+  // The printer's own unload button, from its list (GET /api/printer/macros).
+  // No U1 unload macro name could be confirmed, so this looks for a macro
+  // whose name says UNLOAD (not a hidden `_` one), UNLOAD_FILAMENT first; a
+  // setting that names the head (EXTRUDER, TOOL, T, HEAD, INDEX) gets its
+  // number. If there is none, the card points at the printer's buttons.
   const HEAD_PARAM = /^(EXTRUDER|TOOL|TOOLHEAD|T|HEAD|INDEX)$/;
 
   function unloadMacro(macros) {
@@ -179,7 +183,8 @@ const TwinTouch = (() => {
       );
 
     if (on) {
-      // Push or pull filament through the head on the carriage, from the stage itself (the Extrude sheet's own route and limits).
+      // Push or pull filament through the head on the carriage, from the stage
+      // itself (the Extrude sheet's own route and limits).
       const hot =
         d.can_extrude === true || (d.can_extrude == null && (num(d.temperature) || 0) >= 170);
       const why =
@@ -235,7 +240,8 @@ const TwinTouch = (() => {
     };
   }
 
-  /* What the colour checker sees on a head, in one line, beside what the printer reports. Advice: neither side is known to be right. */
+  // What the colour checker sees on a head beside what the printer reports.
+  // Neither side is known to be right.
   function checkerWords(s) {
     const looks =
         (typeof ColourLook !== 'undefined'
@@ -243,7 +249,8 @@ const TwinTouch = (() => {
           : '') || s.detected_hex,
       hex = s.detected_hex;
 
-    // One whole sentence for each answer, so a language can order the words its own way.
+    // One whole sentence for each answer, so a language can order the words
+    // its own way.
     return (
       {
         match: `Looks ${looks} (${hex}), the same colour as the printer reports`,
@@ -304,7 +311,7 @@ const TwinTouch = (() => {
 
     if (seen) facts.push(['Colour checker', checkerWords(seen)]);
     else {
-      // A checker on this head with no colour now still says what is going on, in words, never a blank.
+      // a checker on this head without a colour still says what is going on
       const quiet = ctx && ctx.colour && (ctx.colour.sensors || []).find(s => s.toolhead === name);
       if (quiet && typeof ColourLook !== 'undefined')
         facts.push(['Colour checker', ColourLook.state(quiet).title]);
@@ -466,7 +473,8 @@ const TwinTouch = (() => {
     return null;
   }
 
-  /* What a control sends: { path, body, labels } for runCommand, { error } for a value that cannot be sent, or null for an unknown control. */
+  // What a control sends: { path, body, labels } for runCommand, { error } for
+  // a value that can't be sent, or null for an unknown control.
   function plan(id, cid, value, st, ctx) {
     const u = unitOf(ctx),
       P = '/api/printer/control/';
@@ -630,7 +638,6 @@ const TwinTouch = (() => {
 
   const clampPct = v => Math.max(0, Math.min(100, Math.round(+v || 0)));
 
-  /* ---- the card ---- */
   let card = null,
     pin = null,
     shownId = '',
@@ -723,7 +730,8 @@ const TwinTouch = (() => {
       if (o && o.nextElementSibling) o.nextElementSibling.textContent = `${o.value}%`;
     });
 
-    // A press on the card is for the card: it never turns the picture, and the Printer screen does not take it for a press on the twin.
+    // A press on the card doesn't turn the picture or count as a press on the
+    // twin.
     card.addEventListener('pointerdown', e => e.stopPropagation());
     card.addEventListener('wheel', e => e.stopPropagation(), { passive: true });
   }
@@ -785,7 +793,8 @@ const TwinTouch = (() => {
     if (act && !act.disabled) {
       const c = v.controls.find(x => x.id === act.dataset.act);
       if (c && c.ask && !ask(c.ask)) return;
-      // A second button beside a number field (Off, Pull back) reads the same field; a plain button reads nothing.
+      // A second button beside a number field (Off, Pull back) reads the same
+      // field; a plain button reads nothing.
       const field = card.querySelector(`input[data-c="${act.dataset.act.replace(/-off$/, '')}"]`);
 
       send(
@@ -821,8 +830,9 @@ const TwinTouch = (() => {
     if (n) n.dataset.touched = '1';
   }
 
-  /* Draws what is live. Facts and states are rewritten only when their words change, and the controls only when their kind or state changes,
-     so typing a target or dragging a slider is never wiped by the next reading. */
+  // Draws what is live. Facts are rewritten when their text changes and
+  // controls when their kind or state changes, so a reading doesn't wipe a
+  // target being typed or a slider being dragged.
   function paint(v, fresh) {
     card.setAttribute('aria-label', `${v.title}${v.sub ? `: ${v.sub}` : ''}`);
     card.dataset.kind = v.kind;
@@ -843,7 +853,8 @@ const TwinTouch = (() => {
       changed = true;
     }
 
-    // The shape of the controls: what is there and whether it works. Values travel separately (below).
+    // The shape of the controls: what is there and whether it works. Values
+    // travel separately (below).
     const shape = JSON.stringify(
       v.controls.map(c => [
         c.kind,
@@ -858,7 +869,8 @@ const TwinTouch = (() => {
     const box = card.querySelector('.tt-controls');
 
     if (shape !== sigControls || fresh) {
-      // A control that starts or stops working redraws them all: what is being typed goes back in, with the keyboard where it was.
+      // A control that starts or stops working redraws them all: what is being
+      // typed goes back in, with the keyboard where it was.
       const inUse = fresh
         ? []
         : [...box.querySelectorAll('input[data-c]')]
@@ -875,7 +887,7 @@ const TwinTouch = (() => {
         if (focused) el.focus({ preventScroll: true });
       });
     } else {
-      // The same controls with newer readings: set a value only where the person is not using that control.
+      // the same controls with newer readings, except one in use
       v.controls.forEach(c => {
         const el = box.querySelector(`[data-c="${c.id}"]`);
         if (!el || document.activeElement === el) return;
@@ -911,12 +923,14 @@ const TwinTouch = (() => {
     if (changed && !card.hidden) size = [card.offsetWidth || size[0], card.offsetHeight || size[1]];
   }
 
-  /* Beside the part, where nothing else floats over it: to its right, then its left, then higher or lower, then above or below (the Printer screen lays
-     tiles, the camera and the toolbar over the picture, and a card half under one could not be pressed). A spot is free when the points across it hit the
-     picture itself and, if it can be had, no other reading's tag lies under it. Narrow pictures (a phone) get the card as a sheet along the foot. */
-  /* A spot is free when the points across it land on the picture itself (a message toast comes and goes by itself, so it never decides
-     where the card sits). With `tags` (the rectangles of the other readings) it must also lie clear of every one of them: something
-     the person may want to press next. */
+  // Beside the part, where nothing else floats over it: to its right, then its
+  // left, then higher or lower, then above or below. The Printer screen lays
+  // tiles, the camera and the toolbar over the picture, and a card half under
+  // one can't be pressed. On a narrow picture (a phone) the card is a sheet
+  // along the foot.
+  // A spot is free when the points across it hit the picture itself. A message
+  // toast doesn't count, since it goes away. With `tags` (the rectangles of
+  // the other readings) it also has to be clear of those.
   function free(host, x, y, w, h, tags) {
     const r = host.getBoundingClientRect();
     const L = r.left + x,
@@ -985,8 +999,9 @@ const TwinTouch = (() => {
     let settled = false;
 
     if (key === placedKey) {
-      // The part has not moved, but the other heads do: when one's tag slides under the card and nobody is using the card, look for a clear
-      // place again (now and then, not on every frame). With none to be had the card stays where it is.
+      // The other heads move, so now and then, when a tag has slid under the
+      // card and nobody is using it, look for a clear place again. If there is
+      // none the card stays.
       const now = performance.now();
       if (
         now - lookedAt < 600 ||
@@ -1018,7 +1033,8 @@ const TwinTouch = (() => {
     let at = fit.find(p => free(host, p[0], p[1], cw, ch, tags));
 
     if (!at && a) {
-      // None of the usual places is clear: look over the whole picture, nearest the part first.
+      // None of the usual places is clear: look over the whole picture,
+      // nearest the part first.
       const scan = [];
       for (let yy = 8; yy <= H - ch - 8; yy += 40)
         for (let xx = 8; xx <= W - cw - 8; xx += 40)
@@ -1056,7 +1072,9 @@ const TwinTouch = (() => {
     }
   }
 
-  /* Opens the card for a part. ctx: { model (the Twin3D), state() (the printer's state), job (what the print needs), unit, open(sheet, from), pick(id, how) }. */
+  // Opens the card for a part. ctx: { model (the Twin3D), state() (the
+  // printer's state), job (what the print needs), unit, open(sheet, from),
+  // pick(id, how) }.
   function show(id, ctx, how = {}) {
     if (!id || !ctx || !ctx.model || !ctx.model.el) {
       hide();
@@ -1101,7 +1119,8 @@ const TwinTouch = (() => {
     return true;
   }
 
-  /* Away without touching the selection (the Printer screen already cleared it, or the part has gone). */
+  // Away without touching the selection (the Printer screen already cleared
+  // it, or the part has gone).
   function hide() {
     if (!card || card.hidden) {
       shownId = '';
@@ -1115,7 +1134,8 @@ const TwinTouch = (() => {
     announce(false);
   }
 
-  /* The person closes it (the cross, Escape): focus goes back to what opened it, and the part stops being picked. */
+  // Closed by the cross or Escape: the focus goes back to what opened it, and
+  // the part isn't picked any more.
   function dismiss() {
     const ctx = shownCtx,
       op = opener,
@@ -1136,7 +1156,8 @@ const TwinTouch = (() => {
     if (ctx && ctx.pick) ctx.pick(null, {});
   }
 
-  /* A new reading from the printer: the card's facts follow it, and a part that has gone (a head, an object) takes the card with it. */
+  // A new reading: the card follows it, and closes if its part has gone (a
+  // head, an object).
   function update() {
     if (!card || card.hidden || !shownCtx) return;
     const v = view(shownId, shownCtx.state(), shownCtx);
@@ -1153,7 +1174,8 @@ const TwinTouch = (() => {
 
   const isOpen = () => !!card && !card.hidden;
 
-  /* True for a moment after a card opened: the Printer screen uses it so the same press does not also open a sheet. */
+  // True for a moment after a card opened: the Printer screen uses it so the
+  // same press does not also open a sheet.
   const justShown = () => isOpen() && performance.now() - shownAt < 450;
 
   return {

@@ -166,7 +166,8 @@ class TestReadingCodes(unittest.TestCase):
 
 
 class TestBeyondTheTable(unittest.TestCase):
-    """backend/reference/u1_messages.json: a slicer page's code, a known cause, and messages with no code."""
+    """backend/reference/u1_messages.json: a slicer page's code, a known cause,
+    and messages with no code."""
 
     def test_every_entry_names_where_it_came_from(self):
         with open(error_codes._EXTRA_FILE, encoding="utf-8") as fh:

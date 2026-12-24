@@ -322,7 +322,8 @@ def gear_stl():
 
 
 def vase_triangles(scale=1.0, height=70.0, lobes=6, twist_deg=72.0, rings=70, around=96):
-    """A closed, twisted six-lobed vase: radius swells towards the middle and every ring turns a little."""
+    """A closed, twisted six-lobed vase: radius swells towards the middle and
+    every ring turns a little."""
     h = height * scale
     def ring(z):
         t = z / h

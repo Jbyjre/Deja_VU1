@@ -34,7 +34,8 @@ AUTO_LAYERS = (2, 4)
 LAST_LAYER = 10
 # in all, how long to wait for the print head to leave the part (a tool change does it)
 WAIT_CLEAR_S = 20.0
-# nozzle height above which the bed has moved from where the setup fits (a pause lifts it)
+# nozzle height above which the bed has moved from where the setup fits (a
+# pause lifts it)
 BED_AWAY_MM = 4.0
 KINDS = ("last", "setup")
 HEAD_BYTES, TAIL_BYTES = 64 * 1024, 256 * 1024
@@ -98,7 +99,8 @@ def _keep_picture(printer_id, kind, raw, ext):
 
 
 def _may_show(printer_id):
-    """A real camera's kept pictures are shown only while the camera bridge is on; a drawn one always."""
+    """A real camera's kept pictures are shown only while the camera bridge is on;
+    a drawn one always."""
     return not mock_moonraker.is_real(printer_id) or modules.is_enabled("camera")
 
 
@@ -127,7 +129,8 @@ def _split_lines(chunks):
 
 
 def first_layer(printer_id, name):
-    """`layer_check.read_first_layer` of the file a printer holds (its own copy first, then the library's)."""
+    """`layer_check.read_first_layer` of the file a printer holds (its own copy
+    first, then the library's)."""
     if mock_moonraker.is_real(printer_id):
         try:
             with mock_moonraker.stream_gcode(name) as (status, _headers, chunks):
@@ -169,7 +172,8 @@ def _colours(file):
 
 
 def _file_colours(name):
-    """The colour list the slicer writes into the file itself (near its start or its end), from the library's copy."""
+    """The colour list the slicer writes into the file itself (near its start or
+    its end), from the library's copy."""
     try:
         path = file_library._path(name)
         with open(path, "rb") as handle:
@@ -192,13 +196,15 @@ def _decode(raw):
 
 
 def _head_at(printer_id):
-    """Where the nozzle is (x, y, z), in the file's millimetres, or None when the printer does not say."""
+    """Where the nozzle is (x, y, z), in the file's millimetres, or None when the
+    printer does not say."""
     live = (_state(printer_id).get("sync") or {}).get("live")
     return (live[0], live[1], live[2]) if live else None
 
 
 def _over(at, areas):
-    """Whether the print head, with its nozzle at `at`, is over one of the printed `areas` (x0, y0, x1, y1 in bed mm)."""
+    """Whether the print head, with its nozzle at `at`, is over one of the printed
+    `areas` (x0, y0, x1, y1 in bed mm)."""
     near = layer_check.HEAD_HIDES_MM ** 2
     return any(
         max(x0 - at[0], 0.0, at[0] - x1)**2 + max(y0 - at[1], 0.0, at[1] - y1)**2 < near
@@ -468,7 +474,8 @@ def _log_problem(printer_id, result):
 
 
 def add_setup_model():
-    """The setup shapes as a model in Files, ready to slice and print. A second press finds the same one."""
+    """The setup shapes as a model in Files, ready to slice and print. A second
+    press finds the same one."""
     model = layer_check.setup_stl()
     if file_library.exists(SETUP_NAME) and file_library.read_bytes(SETUP_NAME) == model:
         return file_library.clean_name(SETUP_NAME)

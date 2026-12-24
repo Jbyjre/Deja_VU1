@@ -1,25 +1,21 @@
-/* theme-boot.js: Light / Dark / System, applied before the page is drawn.
- * Loaded in <head> on purpose (no defer), so a reload never flashes the
- * other theme. Preferences → Appearance → Theme saves the choice in this
- * browser only; "system" follows the computer's own setting and changes
- * with it. dark.css holds the dark colours; everything else reads
- * data-theme on <html>. Other scripts listen for "dv-theme" to redraw what
- * CSS can't reach (canvas and 3D labels).
- *
- * The look (Preferences → Appearance → Look) is set here too, as data-ui:
- * "glass" (the default: frosted glass and the moving background),
- * "workbench" (flat panels, hairlines, aligned numbers) or "control"
- * (denser and squarer, grey, colour only for status). looks.css holds the
- * last two; "dv-ui" tells scripts it changed. A look chosen before the
- * default changed stays as it was chosen.
- *
- * Status colours (data-states) and the Glass room's colour (data-room) are set here too, for the same reason.
- */
+// Theme, look and colours, set on <html> before the page is drawn. Loaded in
+// <head> without defer, so a reload doesn't flash the other theme.
+//
+// - data-theme (Preferences → Appearance → Theme): "system" follows the
+//   computer. dark.css holds the dark colours, and scripts listen for
+//   "dv-theme" to redraw canvas and 3D labels.
+// - data-ui (Look): "glass" (the default), "workbench" (flat panels,
+//   hairlines, aligned numbers) or "control" (denser and squarer, grey, colour
+//   only for status), in looks.css. "dv-ui" tells scripts it changed.
+// - data-states and data-room: the status colours and the Glass room's colour,
+//   below.
 (function () {
-  // The public copy of these files (Cloudflare, *.workers.dev or *.pages.dev) has no Deja Vu1 server behind it. There the
-  // bare address goes straight to the product page before anything is drawn, instead of showing an empty dashboard while
-  // app-start.js waits for the host's 404. ?demo starts the online demo: its recording starts downloading now, and a
-  // loading screen (html.demo-boot, the #boot-cover in index.html) covers the page until the demo printers are on it.
+  // The public copy (Cloudflare, *.workers.dev or *.pages.dev) has no server,
+  // so the bare address goes straight to the product page, before app-start.js
+  // has waited for the host's 404. ?demo starts the online demo: its recording
+  // starts downloading now, and a loading screen (html.demo-boot, the
+  // #boot-cover in index.html) covers the page until the demo printers are on
+  // it.
   var staticHost = /(^|\.)(workers|pages)\.dev$/.test(location.hostname);
   var search = location.search || '';
   var wantsDemo = /[?&]demo(=|&|$)/.test(search);
@@ -45,8 +41,9 @@
     document.documentElement.classList.add('demo-boot');
   }
 
-  // ?demo&only=slicer is the Slicer by itself, in a frame on the product page (demo-only.css, demo-only.js). It keeps to itself:
-  // the place someone last had open in the whole demo is put back.
+  // ?demo&only=slicer is the Slicer alone, in a frame on the product page
+  // (demo-only.css, demo-only.js). Put back the place that was last open in
+  // the whole demo.
   if (wantsDemo && /[?&]only=slicer\b/.test(search)) {
     window.DVDemoOnly = 'slicer';
     document.documentElement.classList.add('demo-only');
@@ -81,8 +78,8 @@
 
   applyLook(look());
 
-  // Spacing (Preferences → Appearance → Spacing): "comfortable" (the default) or "compact", which
-  // tightens cards and the sidebar so more of a screen is useful on a laptop.
+  // Spacing: "comfortable" (the default) or "compact", with tighter cards and
+  // sidebar for a laptop.
   var DENSITY_KEY = 'dejavu1.pref.density';
   var DENSITIES = ['comfortable', 'compact'];
 
@@ -106,11 +103,11 @@
 
   applyDensity(density());
 
-  // Status colours (Settings › Appearance › Status colours): "standard" (the default) or "safe", which swaps green and red
-  // for blue, orange and vermilion (the Okabe-Ito set, told apart with the common kinds of colour blindness) and gives
-  // the status dots a shape as well, so no state is told by colour alone. looks.css holds both.
-  // Room colour (Settings › Appearance › Room colour): the Glass look's room in "blue" (the default), "graphite" or "sand".
-  // Workbench and Control room keep their own grey ground.
+  // Status colours: "standard" (the default) or "safe", which swaps green and
+  // red for blue, orange and vermilion (the Okabe-Ito set, for colour
+  // blindness) and gives the status dots a shape. Room colour: the Glass
+  // look's room in "blue" (the default), "graphite" or "sand"; the other looks
+  // have their own grey. looks.css holds them.
   var CHOICES = {
     states: {
       key: 'dejavu1.pref.states',
@@ -163,9 +160,9 @@
     applyChoice(name, value);
   }
 
-  // Which top of the page the first paint gets: the Deja Vu1 banner on Overview, the slim page bar on
-  // every other screen. A link such as #/printer wins over the remembered screen, as in rail.js.
-  // pagebar.js keeps data-page right after this.
+  // Which top the first paint gets: the banner on Overview, the slim page bar
+  // elsewhere. A link such as #/printer wins over the remembered screen, as in
+  // rail.js. pagebar.js keeps data-page right after this.
   function firstPage() {
     try {
       var link = /^#\/([a-z-]+)/.exec(location.hash || '');
@@ -181,11 +178,13 @@
 
   document.documentElement.setAttribute('data-page', firstPage());
 
-  // The SHELL frame (shell.css) styles everything under html.has-shell, so it is set before the first paint.
+  // The SHELL frame (shell.css) styles everything under html.has-shell, so it
+  // is set before the first paint.
   document.documentElement.classList.add('has-shell');
 
-  // The opening scene (intro.js) plays on a fresh start. While it is about to, a plain cover hides the page from the first paint so the app
-  // never flashes before it; intro.js lifts the cover, and a timer lifts it anyway so a page can never be left covered.
+  // A cover hides the page from the first paint while the opening scene
+  // (intro.js) is about to play. intro.js lifts it, and a timer does if that
+  // fails.
   try {
     var nav =
       window.performance &&
@@ -200,7 +199,8 @@
     if (fresh && !off && !still && !robot && !skipped) {
       document.documentElement.classList.add('intro-pending');
 
-      // The online demo first downloads its recording, behind its own loading screen, so its cover waits longer.
+      // The online demo first downloads its recording, behind its own loading
+      // screen, so its cover waits longer.
       setTimeout(
         function () {
           document.documentElement.classList.remove('intro-pending');
@@ -212,8 +212,9 @@
     /* no cover: the app simply opens */
   }
 
-  // Your experience (Settings › Preferences, and the setup's "Make it yours"): "new" keeps short hints for the first visits,
-  // "know" (the default) shows none. shell-panes.css reads data-experience.
+  // Your experience (Settings › Preferences, and the setup's "Make it yours"):
+  // "new" keeps short hints for the first visits, "know" (the default) shows
+  // none. shell-panes.css reads data-experience.
   var EXP_KEY = 'dejavu1.pref.experience';
 
   function experience() {

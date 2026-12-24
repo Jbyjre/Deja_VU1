@@ -1,16 +1,12 @@
-#!/usr/bin/env node
-/* Send to phone (frontend/share.js, backend/share_links.py), in a real browser.
- *
- *   node tools/share-check.js [--shots <folder>]
- *   node tools/share-check.js --probe     only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder with one library file, and tells it this computer's network
- * address is 192.168.1.20 (the sandbox has none; nothing is sent there). It opens the file in Files > Library, presses Send to phone and
- * checks that the sheet shows a QR code and the link, that the link opens as a download when asked the way a phone on that address would
- * ask (a Host header, no cookie), that the sheet says so when the phone has opened it, that Stop sharing ends the link for the phone, that a
- * computer with no network address gets words and no link, and that the sheet fits at 1366 and 390 px in light and dark. Prints one line per
- * check; exits 0 only when all passed. tests/test_share_browser.py runs it. It never contacts a printer or the internet.
- */
+// /usr/bin/env node Send to phone in a real browser (frontend/share.js,
+// backend/share_links.py), with one library file and 192.168.1.20 as this
+// computer's address. The link has to download when asked as a phone on that
+// address would (a Host header, no cookie), the sheet says when the phone has
+// opened it, Stop sharing ends it, and a computer without a network address
+// gets a sentence and no link. tests/test_share_browser.py runs it.
+//
+//     node tools/share-check.js [--shots <folder>]
+//     node tools/share-check.js --probe     only says whether Playwright and a Chromium are available
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -114,8 +110,9 @@ const waitUp = async port => {
   throw new Error('Deja Vu1 did not start');
 };
 
-// With an address, the server is told this computer has one; without, it runs as it is (the sandbox has none).
-// Every server this check starts is stopped when it ends, even when a check throws half way.
+// With an address, the server is told this computer has one; without, it runs
+// as it is. Every server started here is stopped at the end, also when a check
+// throws half way.
 const children = [];
 
 process.on('exit', () => {
@@ -282,7 +279,8 @@ async function main() {
       if (label === 'desktop') {
         const key = link.split('/s/')[1];
 
-        // The phone: another address, no cookie. The link is a download of that one file.
+        // The phone: another address, no cookie. The link is a download of
+        // that one file.
         const phone = await call(app.port, '/s/' + key, `192.168.1.20:${app.port}`);
 
         check(
@@ -334,7 +332,7 @@ async function main() {
       await context.close();
     }
 
-    // The key never reaches the page's storage or address.
+    // the key doesn't reach the page's storage or address
     {
       const { page, context } = await newPage(browser, { width: 1366, seen });
       await openFile(page, base);

@@ -1,13 +1,11 @@
-/* Telemetry (Printer → Live readings): the selected printer's live readings in one dense,
- * instrument-style panel. Every head's temperature against its target with
- * a short trace, filament, nozzle and dock counters; bed, chamber, position,
- * layer and timing. Readings come straight from the live state (dv-state);
- * the only derived figure is the remaining time from progress when the
- * printer reports none, and it says so. Traces are kept in memory only.
- */
+// Printer → Live readings: every head's temperature against its target with a
+// short trace, filament, nozzle and dock counters; bed, chamber, position,
+// layer and timing. From the live state (dv-state). When the printer reports
+// no remaining time it is worked out from progress, and says so. Traces are
+// kept in memory.
 
-/* A head's state as the printer sends it ("docked", "active"), as a word a translated page can show in its language. Anything else the
-   printer sends is shown as it came. */
+// A head's state as the printer sends it ("docked", "active"), as a word that
+// can be translated. Anything else is shown as it came.
 'use strict';
 
 function headStatusWord(status) {
@@ -41,7 +39,8 @@ window.Telemetry = (() => {
 
   const num = (v, d = 1) => (v == null || !isFinite(v) ? '—' : Number(v).toFixed(d));
 
-  // How long the readout has been running, the way people say it: 45 s, 12 min 5 s, 3 h 04 min, 2 days 3 h.
+  // How long the readout has been running: 45 s, 12 min 5 s, 3 h 04 min, 2
+  // days 3 h.
   const since = secs => {
     const s = Math.max(0, Math.floor(secs));
     if (s < 60) return `${s} s`;
@@ -137,8 +136,8 @@ window.Telemetry = (() => {
       ['Position X / Y', pos.length ? `${num(pos[0], 1)} / ${num(pos[1], 1)}` : '—']
     ];
 
-    // What the printer's own web page shows besides: overrides, fan, limits, homing, the bed mesh and the
-    // idle timer. A figure the printer doesn't report is left out rather than shown as a guess.
+    // Overrides, fan, limits, homing, the bed mesh and the idle timer. A
+    // figure the printer doesn't report is left out.
     const t = st.tuning || {},
       pct = v => (v == null ? null : `${Math.round(v * 100)} %`);
     const activePA =

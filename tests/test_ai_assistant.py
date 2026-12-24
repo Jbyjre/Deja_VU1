@@ -55,7 +55,8 @@ class Base(unittest.TestCase):
         self.addCleanup(ai_assistant.reset)
         self.addCleanup(mock_moonraker.reset_live_state)
         self.addCleanup(modules.reset_state)
-        # Test machines don't have the Claude Code program installed: stand in for it, so the plan counts as set up.
+        # Test machines don't have the Claude Code program installed: stand in
+        # for it, so the plan counts as set up.
         program = patch.object(ai_providers, "_program", return_value="/usr/bin/true")
         program.start()
         self.addCleanup(program.stop)
@@ -986,7 +987,8 @@ class TestPrintWatch(Base):
                 self.addCleanup(patcher.stop)
 
     def tick(self, *answers, now=1000.0, due=True):
-        """One pass. `due` makes the check due now (a print's first check comes after the interval)."""
+        """One pass. `due` makes the check due now (a print's first check comes
+        after the interval)."""
         if due:
             ai_assistant._watch["last"].setdefault("real-1", -10 ** 6)
         self.asked = Script(*answers)
@@ -1012,7 +1014,8 @@ class TestPrintWatch(Base):
         self.assertEqual(self.tick('{"verdict": "ok", "why": "x"}', now=1000 + 9 * 60), [])
         later = self.tick('{"verdict": "ok", "why": "x"}', now=1000 + 10 * 60)
         self.assertEqual(len(later), 1)
-        # the second check compares with the first picture: two pictures, earlier one first
+        # the second check compares with the first picture: two pictures,
+        # earlier one first
         self.assertEqual(len(self.asked.seen[0][0]["images"]), 2)
         self.assertIn("The earlier picture is from", self.asked.seen[0][0]["text"])
         self.assertEqual(ai_assistant.status()["watch"]["usage"]["checks"], 2)

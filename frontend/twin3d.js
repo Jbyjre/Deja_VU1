@@ -1,58 +1,41 @@
-/* Deja Vu1 - the digital twin: a detailed 3D model of the Snapmaker U1.
- *
- * Plain JavaScript and WebGL 2, no library. One scene, drawn two ways:
- *   - Model: shaded like a product photo. Studio lighting with reflections,
- *     soft shadows, glossy white plastic, smoked glass, metal, carbon fibre
- *     and a textured PEI plate.
- *   - Drawing: an engineering drawing made from the same geometry: ink edges
- *     found from depth and surface direction, an orthographic view, the build
- *     volume as a phantom line, live dimensions, balloons and a title block.
- * Both follow the live printer: the head on the gantry, the bed dropping as
- * Z rises, idle heads in the rear docks, the spools in the loaded colours,
- * the parts growing on the plate, the touchscreen showing the printer's state.
- *
- * Where the shapes come from:
- * - Snapmaker's product photos of the production U1 (front, both sides, back
- *   and three-quarter views on Snapmaker's own shop and product pages,
- *   October 2026) and the picture shipped with Snapmaker's Orca slicer
- *   profile: the white body with rounded corners and a grey top frame held
- *   by four screws; the black-framed glass door with its handle; the
- *   touchscreen above the door, its right edge in line with the door's; the
- *   wordmark above the door's left edge; on each side a tilted, recessed oval
- *   with two spools on white hubs (upper spool towards the back, lower towards
- *   the front) and perforated vents between them; a feeder on each side near
- *   the back (white front, black back, marked 1 and 2); a shelf across the top
- *   of the back with a curved underside, where the filament tubes come out and
- *   hang down to the feeders; a large see-through opening low in the back
- *   (whether it is glazed could not be confirmed) and the power socket, switch,
- *   USB and network ports beside it; four black toolheads with yellow edges and
- *   a hazard label, docked at the back with their tops level with the frame;
- *   from each a tall loop of tube that leaves the head, rises and drops back
- *   into the shelf; the white carriage with an orange fan, in front of the head
- *   it carries; the textured plate's "BUILD VOLUME" strip.
- * - Snapmaker's slicer profile: a 276 x 293 mm textured PEI plate and a
- *   270 mm print height. Snapmaker's shop photo of that plate (checked
- *   2 November 2026): bronze-brown fine grain, a white line on each of the four
- *   tabs at the back, the wordmark faintly in the middle and "PEI Coated PLATE"
- *   with its materials at the front. Snapmaker's spec: 584 x 499 x 730 mm overall.
- * - Reviews: CoreXY, carbon-fibre rods on the X axis, docks at the rear,
- *   two spools a side.
- * - Measured from the photos, scaled by the published 499 mm depth (so
- *   estimates, labelled so in the card): a body about 456 mm wide and 458 mm
- *   tall (the front is square), 450 mm deep plus a 49 mm shelf; the spool
- *   pockets 24 mm deep, which is how two 1 kg spools a side fit in the 584 mm
- *   width; spool, feeder, screen, wordmark and door positions. Dock spacing,
- *   the gantry heights and the inside layout are drawn by eye.
- *
- * Coordinates are the printer's own millimetres (X right, Y back, Z up); the
- * bed's printable corner is 0, 0. WebGL's axes are used only in the shaders.
- */
+// The digital twin: a 3D model of the Snapmaker U1 in WebGL 2, without a
+// library. The same scene is drawn two ways: Model, shaded like a product
+// photo, and Drawing, an engineering drawing with ink edges found from depth
+// and surface direction, live dimensions, balloons and a title block. Both
+// follow the live printer.
+//
+// Coordinates are the printer's own millimetres (X right, Y back, Z up), with
+// the bed's printable corner at 0, 0. WebGL's axes are used only in the
+// shaders.
+//
+// Where the shapes come from:
+//
+// - Snapmaker's product photos of the production U1 (front, sides, back and
+//   three-quarter views on its shop and product pages, October 2026) and the
+//   picture in Snapmaker's Orca profile: the body, the glass door, the
+//   touchscreen, the spool ovals and vents, a feeder on each side near the
+//   back, the shelf where the filament tubes come out, the opening low in the
+//   back (glazed or not couldn't be confirmed), the ports, four toolheads
+//   docked at the back with their tube loops, the white carriage with its
+//   orange fan, and the plate's "BUILD VOLUME" strip.
+// - Snapmaker's slicer profile: a 276 x 293 mm textured PEI plate and a 270 mm
+//   print height. The plate's look is from Snapmaker's shop photo (2 November
+//   2026). Its spec says 584 x 499 x 730 mm overall.
+// - Reviews: CoreXY, carbon-fibre rods on the X axis, docks at the rear, two
+//   spools a side.
+// - Measured from the photos, scaled by the published 499 mm depth, and
+//   labelled as estimates in the card: a body about 456 mm wide and 458 mm
+//   tall, 450 mm deep plus a 49 mm shelf; spool pockets 24 mm deep, which is
+//   how two 1 kg spools a side fit in 584 mm; the positions of spools,
+//   feeders, screen, wordmark and door.
+// - Drawn by eye: dock spacing, the gantry heights and the inside layout.
 'use strict';
 
 const Twin3D = (() => {
-  /* The rest of this closure lives in twin3d-shapes.js (shapes, materials, maths). create() builds each twin; two of its
-   * areas live in twin3d-motion.js (the print on the plate and the live scene) and twin3d-labels.js (the readings on
-   * the machine, the engineering drawing and picking), all three loaded before this file. */
+  // Shapes, materials and maths come from twin3d-shapes.js. create() builds
+  // each twin, with the print on the plate and the live scene in
+  // twin3d-motion.js, and the readings, the engineering drawing and picking in
+  // twin3d-labels.js. All three load before this file.
   const {
     BED,
     BG_FS,
@@ -237,7 +220,7 @@ const Twin3D = (() => {
       return t;
     };
 
-    /* ---- build the machine once ---- */
+    // build the machine once
     if (typeof Twin3DScene === 'undefined') {
       wrap.remove();
       return null;
@@ -361,20 +344,22 @@ const Twin3D = (() => {
       showCase = false;
     let headCare = {}; // heads whose care is due, from the Head care card (setHeadCare)
 
-    // Where each touchable part sits in the machine's own space (head, spool, bed, chamber, object), and who wants to know when a frame was drawn.
+    // where each touchable part sits in the machine's own space (head, spool,
+    // bed, chamber, object), and who wants to know when a frame was drawn
     let anchors = {},
       drawHook = null,
       layerView = null,
       layerLive = 0;
 
-    // How well the dashboard knows where the head is: "exact" (homed), "homing" (an axis is homing and is drawn
-    // from its reported motion), "last" (not homed, drawn where it was last seen) or "unknown" (not homed and
-    // never seen). The head's tag says so.
+    // How well the head's place is known: "exact" (homed), "homing" (an axis
+    // is homing and is drawn from its reported motion), "last" (not homed,
+    // drawn where it was last seen) or "unknown". The head's tag says so.
     let posKind = 'exact';
 
-    // Filament, spools and heads in motion, per head name: how far the filament has run (mm), the spool's turn
-    // (radians), its speed now, a feed in progress, the last filament-sensor reading, and how far a head is
-    // from its dock (0) to the carriage (1).
+    // Filament, spools and heads in motion, per head name: how far the
+    // filament has run (mm), the spool's turn (radians), its speed, a feed in
+    // progress, the last filament-sensor reading, and how far a head is from
+    // its dock (0) to the carriage (1).
     const fx = {
       t: 0,
       dt: 0,
@@ -392,8 +377,8 @@ const Twin3D = (() => {
     const reducedMotion = () =>
       !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-    // The model's own options: the case closed, see-through or off; the
-    // print on the plate (and, faintly, what is still to come); name tags.
+    // The options: the case closed, see-through or off; the print on the
+    // plate, and faintly what is still to come; name tags.
     let caseMode = 'closed',
       showPrint = true,
       showRest = true,
@@ -411,11 +396,12 @@ const Twin3D = (() => {
       viewName = 'iso';
     let viewChanged = () => {};
 
-    // How many of the canvas's pixels are drawn, 1 at full size. A run of frames (the head moving, a drag, a turn) steps down only
-    // while drawing is measurably slow, never below half, and climbs back as soon as it is cheap again; one still frame, and the frame
-    // drawn when a run of them ends, is always at full size (see render and adaptQuality). Where drawing is slow (software graphics, a
-    // weak driver) each draw ended in a main-thread stall of up to a second that froze the whole page: drawing fewer pixels costs about
-    // that much less, and the browser stretches the picture to the same size.
+    // The share of the canvas's pixels that is drawn. With software graphics
+    // or a weak driver each draw stalled the page for up to a second, and
+    // fewer pixels cost about that much less. So a run of frames steps down
+    // while drawing is slow, to half at most, and climbs back when it is
+    // cheap. A still frame, and the last of a run, is at full size (see render
+    // and adaptQuality).
     const QUALITY_MIN = 0.5;
     let quality = 1,
       qualityAt = 0,
@@ -429,7 +415,9 @@ const Twin3D = (() => {
       stillBlockedUntil = 0; // a full-size frame that cost too much is not tried again for a minute
     let nothingMoves = () => true; // replaced once the drag and glide state exists (below)
     const costs = []; // the last few measured costs of frames that were part of a run (ms)
-    const fit = { k: 1, dx: 0, dy: 0 }; // --twin-fit scales the view, --twin-dx and --twin-dy move it (px), all read in resize()
+    // --twin-fit scales the view, --twin-dx and --twin-dy move it (px), all
+    // read in resize()
+    const fit = { k: 1, dx: 0, dy: 0 };
 
     function resize() {
       const r = canvas.getBoundingClientRect();
@@ -444,7 +432,8 @@ const Twin3D = (() => {
       W = r.width;
       H = r.height;
 
-      // Where the twin sits can frame it: the Printer screen draws it across the whole window and asks for the printer to sit inside the free area.
+      // The page can frame the twin: the Printer screen draws it across the
+      // whole window and wants the printer inside the free area.
       const cs = getComputedStyle(host),
         num = n => {
           const v = parseFloat(cs.getPropertyValue(n));
@@ -455,7 +444,8 @@ const Twin3D = (() => {
       fit.dx = num('--twin-dx');
       fit.dy = num('--twin-dy');
 
-      // A picture that is still may cost a second once (nothing else is being drawn); a frame among moving ones must be cheap.
+      // A picture that is still may cost a second once (nothing else is being
+      // drawn); a frame among moving ones must be cheap.
       frameStill = nothingMoves();
       crispFrame =
         style !== 'drawing' &&
@@ -480,8 +470,8 @@ const Twin3D = (() => {
       return ENVELOPE;
     }
 
-    /* Where the Print view looks: the middle of what's printed so far, on
-     * the bed wherever the bed has dropped to. */
+    // Where the Print view looks: the middle of what is printed so far, on the
+    // bed wherever that has dropped to.
     function printFocus() {
       const z = Math.max(0, Math.min(BED, pos[2])),
         bedTop = TIP - z;
@@ -587,8 +577,9 @@ const Twin3D = (() => {
       }
     };
 
-    // What the parts in twin3d-motion.js and twin3d-labels.js use of this function: what was set up above, handed over once,
-    // and this function's own changing values as accessors, so a part reads and writes the very same variable.
+    // What twin3d-motion.js and twin3d-labels.js use of this function: what
+    // was set up above, and its changing values as accessors, so they read and
+    // write the same variables.
     const shared = {
       allItems,
       canvas,
@@ -736,13 +727,15 @@ const Twin3D = (() => {
       }
     };
 
-    /* ---- the print on the plate, the live scene and the touchscreen: twin3d-motion.js ---- */
+    // the print on the plate, the live scene and the touchscreen:
+    // twin3d-motion.js
     const { click, follow, following, liveScene, screenUpdate, setPrint, setSlicerPlate } =
       Twin3DMotion.install(shared);
 
-    shared.liveScene = liveScene; // part 3 draws the live scene into the ids and the drawing
+    // twin3d-labels.js draws the live scene into the ids and the drawing
+    shared.liveScene = liveScene;
 
-    /* ---- drawing it ---- */
+    // drawing it
     function setMat(u, mat, it) {
       const c = it.colour || mat.c;
       gl.uniform3fv(u.uBase, c);
@@ -812,11 +805,11 @@ const Twin3D = (() => {
       return st.concat(live.items);
     }
 
-    /* The model's case: closed as on the desk, see-through (an outline of
-     * light), or off (the frame, drive and print in the open). */
+    // The case: closed, see-through, or off (the frame, drive and print in the
+    // open).
     function withCase(items) {
-      // Close up on the print, a closed case would only show its own wall:
-      // it turns to glass for as long as the Print view is on.
+      // Close up a closed case would only show its own wall, so it turns to
+      // glass in the Print view.
       const close = cam.focus > 0.5,
         mode = caseMode === 'closed' && close ? 'glass' : caseMode;
       if (mode === 'closed' && !close) return items;
@@ -854,8 +847,9 @@ const Twin3D = (() => {
       return out;
     }
 
-    // What a drawing really costs: until the next frame can start, less one frame's time. Software
-    // graphics does its work in the browser's GPU process, which the script's own clock never sees.
+    // What a drawing costs: the time until the next frame can start, less one
+    // frame. Software graphics works in the browser's GPU process, which the
+    // script's clock doesn't see.
     let drawMs = 0;
 
     const median = a => {
@@ -865,7 +859,9 @@ const Twin3D = (() => {
 
     function render() {
       const began = performance.now();
-      burstNow = began - lastDrawAt < 400; // a frame that follows another closely is part of a run; a lone one is a still picture
+      // a frame that follows another closely is part of a run; a lone one is a
+      // still picture
+      burstNow = began - lastDrawAt < 400;
       lastDrawAt = began;
       clearTimeout(settleTimer);
       draw();
@@ -875,7 +871,8 @@ const Twin3D = (() => {
       requestAnimationFrame(() => {
         const ms = Math.max(0, performance.now() - began - 17);
         drawCount++;
-        // The first frames build shaders and upload the model: that is start-up, not what a drawing costs.
+        // the first frames build shaders and upload the model, so they don't
+        // count
         if (drawCount > 3) drawMs = drawCount === 4 ? ms : drawMs * 0.7 + ms * 0.3;
         if (drawCount > 3 && !document.hidden) {
           if (wasCrisp) {
@@ -888,13 +885,15 @@ const Twin3D = (() => {
           }
         }
 
-        // A run of frames at reduced size ends in one frame at full size, once nothing has drawn for a moment.
+        // A run of frames at reduced size ends in one frame at full size, once
+        // nothing has drawn for a moment.
         if (style !== 'drawing' && quality < 1 && !wasCrisp) settleTimer = setTimeout(queue, 450);
       });
     }
 
-    // Aim for draws of about 60 ms or less. A slow median (over 100 ms across five frames, so one stall does not count) draws fewer
-    // pixels from the next frame on, at most down to half; when the next step up would still cost little it climbs back after 1.5 s.
+    // Aim for about 60 ms a draw. A median over 100 ms across five frames
+    // draws fewer pixels from the next frame on, down to half; if the next
+    // step up would cost little, it climbs back after 1.5 s.
     function adaptQuality() {
       if (style === 'drawing' || costs.length < 3) return;
       const now = performance.now(),
@@ -935,8 +934,9 @@ const Twin3D = (() => {
 
       inkSvg.innerHTML = '';
 
-      // Shadows: only when something that casts one has moved.
-      // Following the G-code the head moves every frame; the shadow only needs redoing as it moves on.
+      // Shadows only when something that casts one has moved. While following
+      // the G-code the head moves every frame, and the shadow is redone as it
+      // moves on.
       const shadowPos = following()
         ? follow.pos.map(v => Math.round(v / 4)).concat(Math.round(follow.play / 2))
         : pos.map(v => Math.round(v));
@@ -971,11 +971,12 @@ const Twin3D = (() => {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-      // The studio backdrop, then the scene over it.
-      // The dark theme gets a dark studio; the printer and the print keep their own colours.
+      // The studio backdrop, then the scene. The dark theme gets a dark
+      // studio.
       const night = document.documentElement.getAttribute('data-theme') === 'dark';
       const bgTop = night ? lin(0.17, 0.2, 0.27) : lin(0.925, 0.945, 0.965),
-        bgBot = night ? lin(0.07, 0.09, 0.13) : lin(0.8, 0.84, 0.885); // the room's sky, so the glass over it has colour to bend
+        // the room's sky, so the glass over it has colour to bend
+        bgBot = night ? lin(0.07, 0.09, 0.13) : lin(0.8, 0.84, 0.885);
 
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.BLEND);
@@ -1050,14 +1051,14 @@ const Twin3D = (() => {
       if (drawHook) drawHook();
     }
 
-    /* ---- the readings on the machine, the engineering drawing and picking: twin3d-labels.js ---- */
+    // the readings on the machine, the engineering drawing and picking:
+    // twin3d-labels.js
     const { pickAt, renderDrawing, renderTags } = Twin3DLabels.install(shared);
 
     window.addEventListener('dv-theme', () => queue());
 
-    /* ---- interaction: drag to turn (with a little glide after), right-drag
-     *      or Shift-drag to move, wheel or pinch to zoom, double-click to
-     *      reset, click to pick ---- */
+    // Drag to turn (with a little glide), right-drag or Shift-drag to move,
+    // wheel or pinch to zoom, double-click to reset, click to pick.
     const touches = new Map();
     let drag = null,
       spin = 0;
@@ -1067,11 +1068,10 @@ const Twin3D = (() => {
     nothingMoves = () =>
       !following() && !fx.busy && !drag && !moveDrag && !gliding && !viewMoving && !spinOn;
 
-    /* Moving the real head from the twin. With move mode on, a drag across the
-     * model carries a target over the nozzle's plane (the head moves in X and Y
-     * at the nozzle tip's height; the bed moves in Z), labelled with its X and Y
-     * and kept inside the printer. Letting go hands the point to the page, which
-     * sends it through the same checked move command as the Move card. */
+    // Moving the real head from the twin. In move mode a drag carries a target
+    // over the plane at the nozzle tip's height, labelled with its X and Y and
+    // kept inside the printer. Letting go hands the point to the page, which
+    // sends it through the Move card's checked command.
     let moveFn = null,
       moveDrag = null;
     const marker = document.createElement('div');
@@ -1471,8 +1471,8 @@ const Twin3D = (() => {
       glideTo.raf = requestAnimationFrame(step);
     }
 
-    /* A slow turntable, when asked for: stops while you drag, never runs
-     * with reduced motion, and draws at most 30 times a second. */
+    // A slow turntable, if asked for. Stops while you drag and doesn't run
+    // with reduced motion.
     let spinOn = false,
       spinRaf = 0,
       spinLast = 0,
@@ -1496,8 +1496,9 @@ const Twin3D = (() => {
           viewChanged(null);
         }
 
-        // At most about 30 a second, and no faster than the page can afford: a drawing that costs a lot waits two and a half times its cost, so
-        // the turntable leaves the page most of the time however slow drawing is (the same rule as every other redraw: queueTwin).
+        // At most about 30 a second, and an expensive drawing waits two and a
+        // half times its cost, so the page gets most of the time (as in
+        // queueTwin).
         if (now - spinDrawn > Math.max(32, Math.min(drawMs * 2.5, 3000))) {
           spinDrawn = now;
           render();
@@ -1508,8 +1509,9 @@ const Twin3D = (() => {
       spinRaf = requestAnimationFrame(turn);
     }
 
-    // A change of size draws again, except while a divider is being dragged (html.is-resizing, panes.js): the picture then keeps its shape and the
-    // pane moves around it, and one drawing follows when the divider is let go (the page's resize notice).
+    // A change of size draws again, except while a divider is dragged
+    // (html.is-resizing, panes.js); then one drawing follows when it is let
+    // go.
     let resizeHeld = false;
     const dragging = () => document.documentElement.classList.contains('is-resizing');
     const ro = window.ResizeObserver
@@ -1549,36 +1551,41 @@ const Twin3D = (() => {
         if (how && how.pos) posKind = how.pos;
         queue();
       },
-      /* The bed's measured heights as colour on the plate: a mesh from /api/printer/mesh and the card's colour ramp, or nothing to take it off. */
+      // The bed's measured heights as colour on the plate: a mesh from
+      // /api/printer/mesh and the card's colour ramp, or nothing to take it
+      // off.
       setBedMesh(m, colour) {
         const on = Boolean(m && m.probed && colour);
         texture(plateArt(on ? m : null, on ? colour : null), tex.plate);
         queue();
         return on;
       },
-      /* The Slicer's plate on the bed before slicing: [{ name, positions, colour }] in printer millimetres, or nothing to take it off.
-       * Drawn only while nothing prints. Returns how many objects are shown. */
+      // The Slicer's plate on the bed before slicing: [{ name, positions,
+      // colour }] in printer millimetres, or nothing to take it off. Drawn
+      // while nothing prints. Returns how many objects are shown.
       setSlicerPlate(list) {
         return setSlicerPlate(list);
       },
       slicerPlateShown() {
         return slicerMeshes.length;
       },
-      /* Heads whose care is due: { T0: 'overdue', T2: 'due_soon' } from the Head care card, or nothing to take the notes off. */
+      // Heads whose care is due: { T0: 'overdue', T2: 'due_soon' } from the
+      // Head care card, or nothing.
       setHeadCare(m) {
         headCare = m && typeof m === 'object' ? m : {};
         queue();
         return Object.keys(headCare).length;
       },
-      /* Following the G-code: whether it is, and how well (for the card's
-       * sync note). drift: seconds between the playhead and the last reading. */
+      // Whether it follows the G-code, and how well, for the card's sync note.
+      // drift: seconds between the playhead and the last reading.
       drawCost() {
         return drawMs;
       },
       drawQuality() {
         return quality;
       },
-      /* True while filament, a spool or a head is moving: the card keeps redrawing (at the pace it can afford). */
+      // True while filament, a spool or a head is moving: the card keeps
+      // redrawing (at the pace it can afford).
       moving() {
         return fx.busy;
       },
@@ -1601,8 +1608,9 @@ const Twin3D = (() => {
         selected = id || '';
         queue();
       },
-      /* Where a touchable part is on the picture right now, in pixels from the picture's top left corner (null when it is not in view):
-       * the touch card sits beside it. fn is called after every drawing so the card follows the picture as it turns. */
+      // Where a part is on the picture, in pixels from its top left corner, or
+      // null when it isn't in view; the touch card sits beside it. fn is
+      // called after every drawing.
       anchorOf(id) {
         const a = anchors[id];
         if (!a || !W || !H) return null;
@@ -1612,7 +1620,8 @@ const Twin3D = (() => {
       onDraw(fn) {
         drawHook = typeof fn === 'function' ? fn : null;
       },
-      /* Which part is under a point of the picture (pixels from its top left corner), or null: what a press there would pick. */
+      // Which part is under a point of the picture (pixels from its top left
+      // corner), or null: what a press there would pick.
       pickAt,
       /* What is moving now, for the card's note and for tests. */
       fxInfo() {
@@ -1646,7 +1655,8 @@ const Twin3D = (() => {
         queue();
       },
       setPrint,
-      /* The layer slider: look at the print as it stood after layer n (1 to the last), or null to follow the printer again. */
+      // The layer slider: the print as it stood after layer n (1 to the last),
+      // or null to follow the printer.
       setLayerView(n) {
         const m = Number.isFinite(+n) && +n >= 1 ? Math.floor(+n) : null;
         layerView = m === null || !print ? null : Math.min(m, print.layers.length);
@@ -1662,8 +1672,8 @@ const Twin3D = (() => {
       layerColours() {
         return print ? print.bands : null;
       },
-      /* print: the part on the plate; rest: what's still to print, faintly;
-       * tags: the heads' name tags; spin: the turntable. */
+      // print: the part on the plate; rest: what is still to print, faintly;
+      // tags: the heads' name tags; spin: the turntable.
       setOptions(o = {}) {
         if ('print' in o) showPrint = !!o.print;
         if ('rest' in o) showRest = !!o.rest;
@@ -1689,7 +1699,8 @@ const Twin3D = (() => {
       onViewChange(fn) {
         viewChanged = fn;
       },
-      /* fn({x, y}) is called when a drag in move mode is let go; null turns move mode off. */
+      // fn({x, y}) is called when a drag in move mode is let go; null turns
+      // move mode off.
       setMoveMode(fn) {
         moveFn = typeof fn === 'function' ? fn : null;
         wrap.classList.toggle('is-moving-head', !!moveFn);
@@ -1753,13 +1764,15 @@ const Twin3D = (() => {
     };
   }
 
-  /* Homing, followed as it really moves. At the start of a homing move Klipper declares the axis homed at a
-   * position it makes up, past the far end of the axis (the endstop plus or minus 1.5 times the travel,
-   * kinematics home() in Klipper), then counts the real motion from there. Drawn as read, the bed dropped to the
-   * bottom the moment Home was pressed while the real one had not moved. Those made-up numbers are a constant
-   * offset from the real place, so the twin keeps drawing the axis where it was and moves it by what the printer
-   * reports it moved. The offset ends when Klipper sets a real position again (a sudden jump back inside the
-   * axis), when the reading inside the axis stays still for 2 s, or after 3 minutes. */
+  // Homing. At the start of a homing move Klipper declares the axis at a
+  // made-up position past its far end (the endstop plus or minus 1.5 times the
+  // travel, kinematics home() in Klipper) and counts the real motion from
+  // there. Drawn as read, the bed dropped to the bottom the moment Home was
+  // pressed. Those numbers are a constant offset from the real place, so the
+  // twin keeps the axis where it was and moves it by what the printer reports.
+  // The offset ends when Klipper sets a real position again (a jump back
+  // inside the axis), when the reading inside the axis stays still for 2 s, or
+  // after 3 minutes.
   const HOMING_STILL_MS = 2000,
     HOMING_MAX_MS = 180000,
     HOMING_JUMP_MM_S = 250;

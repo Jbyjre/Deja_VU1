@@ -1,26 +1,17 @@
-/* The arcade in the Games tab, split into seven files that app.js loadGames() loads in this order: games.js,
- * games-classic.js, games-arcade.js, games-shell.js, games-puzzle.js, games-v2.js, games-world.js.
- * They share one global scope, like the single file they came from. This file: the frame scheduler, the shared
- * game tools, FreeCell, Snake, 2048 and Smart Pong.
- */
-/* Deja Vu1 - the arcade in the Games tab ("While you wait").
- *
- * Kept apart from the dashboard (app.js) and loaded only the first time the
- * Games tab opens (app.js loadGames), so the dashboard downloads, parses and
- * starts without it. Plain JavaScript, offline: no game reads printer state
- * or calls the network. It uses app.js's shared helpers ($, esc, toast) and
- * defines startCurrentGame / stopCurrentGame, which replace app.js's
- * stand-ins when this file loads. Sloppy mode on purpose, as when this code
- * lived in app.js (no "use strict" there either).
- */
+// The arcade's shared tools (the game clock, scores, controls), FreeCell,
+// Snake, 2048 and Smart Pong. app.js loadGames() loads the arcade the first
+// time the Games tab opens: this file first, then games-classic.js,
+// games-arcade.js, games-shell.js, games-puzzle.js, games-v2.js and
+// games-world.js, which share one global scope.
+// The games run offline and don't read the printer. startCurrentGame and
+// stopCurrentGame here replace app.js's stand-ins. No "use strict", because
+// the older games rely on that.
 
-/* Game clock. Every game's repeating timer goes through frameEvery, which
-   runs it from requestAnimationFrame at its own steady rate: steps land on
-   screen refreshes (no setInterval stutter), the speed is the same on a
-   60 Hz or a 144 Hz screen, a tab in the background pauses instead of
-   piling up steps, and a slow frame catches up at most a few steps rather
-   than leaping (up to eight steps). The ids it returns work with clearInterval/clearTimeout,
-   which the games already call. */
+// The game clock. Every repeating timer goes through frameEvery, which runs it
+// from requestAnimationFrame at its own rate, so the speed is the same at 60
+// and 144 Hz, a background tab pauses, and a slow frame catches up by eight
+// steps at most. Its ids work with clearInterval and clearTimeout, which the
+// games call.
 const frameJobs = new Map();
 let frameJobSeq = 2e9,
   frameJobRaf = 0,
@@ -38,9 +29,8 @@ window.clearTimeout = id => {
 function frameEvery(fn, ms) {
   const id = frameJobSeq++;
 
-  // A step of about one frame is treated as exactly one 60 Hz frame.
-  // ms 0 means "once every screen frame" (drawing); about one frame (15-17)
-  // means exactly 60 steps a second.
+  // ms 0 means once every screen frame (drawing); 15 to 17 means exactly 60
+  // steps a second.
   frameJobs.set(id, {
     fn,
     ms: ms === 0 ? 0 : ms >= 15 && ms <= 17 ? 1000 / 60 : Math.max(1, ms),
@@ -90,8 +80,8 @@ function frameJobTick(now) {
   frameJobRaf = frameJobs.size ? requestAnimationFrame(frameJobTick) : 0;
 }
 
-/* Arcade Plus: authoritative offline arcade runtime. Installed after legacy declarations
-   so the public picker has one clean dispatch path and one cleanup owner. */
+// Installed after the older declarations, so the picker has one way to start a
+// game and one to clean up.
 let plusStop = () => {};
 
 function plusTools() {
@@ -346,10 +336,9 @@ function newFreeCell() {
 }
 
 function newSnake() {
-  /* Snake on a 20 x 20 board. It waits for you: nothing moves until you
-     press Start or an arrow key. Up to two turns are remembered between
-     moves, so a quick "up, left" isn't lost, and the snake glides between
-     squares rather than jumping. The edges wrap round. */
+  // Snake on a 20 x 20 board. Nothing moves until you press Start or an arrow
+  // key. Up to two turns are remembered between moves, so a quick "up, left"
+  // isn't lost, and the edges wrap round.
   const t = plusTools(),
     key = 'dejavu1.snake.best',
     N = 20,

@@ -822,7 +822,8 @@ class TestErrorsAndFindings(InsightBase):
 
 
 class TestFixFirst(InsightBase):
-    """The report says what to fix first: stalls are one finding, the app's faults come before conditions around it, at most ten."""
+    """The report says what to fix first: stalls are one finding, the app's faults
+    come before conditions around it, at most ten."""
 
     ROUTES = [
         "/api/connection", "/api/leds", "/api/cost/:id", "/api/printers", "/api/fleet",
@@ -831,7 +832,8 @@ class TestFixFirst(InsightBase):
     ]
 
     def stall(self, seconds=27):
-        """14 routes that each waited `seconds` at the same moment while a time-lapse was being kept on the server."""
+        """14 routes that each waited `seconds` at the same moment while a
+        time-lapse was being kept on the server."""
         wait = int(seconds * 1000)
         events = [{
             "k": "click", "s": "sessa1", "ctl": "#nav-%d" % i, "screen": "printer", "paint": 40,
@@ -849,7 +851,8 @@ class TestFixFirst(InsightBase):
             "k": "req", "s": "sessa1", "route": "/api/timelapse/keep", "method": "POST",
             "status": 200, "ms": wait + 1000, "slow": True, "screen": "printer", "t": self.ago(0.5)
         }]
-        # What these routes usually take: background reads that answered in a few milliseconds (summed up, as the browser sends them).
+        # What these routes usually take: background reads that answered in a
+        # few milliseconds (summed up, as the browser sends them).
         events += [{
             "k": "req", "s": "sessa1", "agg": True, "route": route, "method": "GET", "n": 300,
             "ok": 300, "fail": 0, "p50": 6, "max": 40, "bucket": 1, "t": self.ago(3600)
@@ -890,7 +893,8 @@ class TestFixFirst(InsightBase):
         self.stall()
         self.assertIn("before the requests reached the server's code",
                       self.report()["stalls"][0]["where_waited"])
-        # When the server itself recorded the waiting routes as slow too, the delay was inside the server.
+        # When the server itself recorded the waiting routes as slow too, the
+        # delay was inside the server.
         for route in self.ROUTES[:10]:
             tester.record("slowroute", method="GET", route=route, ms=27000)
         self.assertIn("inside the server", self.report()["stalls"][0]["where_waited"])

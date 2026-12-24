@@ -1,4 +1,5 @@
-/* Layer inspection uses file coordinates and requested speeds, never invented timings. */
+// The layer view uses the file's coordinates and requested speeds, without
+// timings.
 'use strict';
 window.DVGcode = {
   mount(entry, a, viewer, inspector = document.getElementById('fd-side')) {

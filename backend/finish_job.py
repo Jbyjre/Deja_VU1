@@ -65,7 +65,8 @@ def text_of(name, printer_id, prefer_printer=False):
 
 
 def offer(name, printer_id, prefer_printer=False):
-    """Everything the page needs to pick a layer: one short row per layer, [top, thickness, minutes left, metres so far by head]."""
+    """Everything the page needs to pick a layer: one short row per layer, [top,
+    thickness, minutes left, metres so far by head]."""
     text, source = text_of(name, printer_id, prefer_printer)
     key = (name, source, len(text), hash(text))
     with _lock:
@@ -103,7 +104,8 @@ def offer(name, printer_id, prefer_printer=False):
 
 
 def make(name, printer_id, layer=None, height=None, prefer_printer=False):
-    """Save the rest of the print as a new library file. Returns what it holds and what the file check said."""
+    """Save the rest of the print as a new library file. Returns what it holds and
+    what the file check said."""
     text, _source = text_of(name, printer_id, prefer_printer)
     if layer is None:
         if isinstance(height, bool) or not isinstance(height, (int, float)) or height <= 0:

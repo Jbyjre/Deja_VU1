@@ -1,9 +1,11 @@
-/* The Slicer, part 4 of 5: slicing, the Slice and Print buttons, and the Preview page.
- *
- * Slice plate: the plate is saved as a project (the same file Files keeps), the working profile is rebuilt from the sidebar so the engine's
- * own refusals come back in words, and the engine slices it. The job is followed until it ends; what comes back is the G-code in the
- * library with the engine's own time and filament figures. Anything changed afterwards marks the slice out of date at once. The Preview
- * (slicer-path.js draws it) reads that G-code. Print plate hands the file to Confirm Print, exactly as Files does. */
+// Slicing, the Slice and Print buttons, and the Preview page.
+//
+// Slice plate saves the plate as a project (the file Files keeps), rebuilds
+// the working profile from the sidebar, which brings up the engine's refusals,
+// and starts the slice. The result is G-code in the library with the engine's
+// time and filament figures. Any later change marks it out of date.
+// slicer-path.js draws the Preview from it. Print plate hands the file to
+// Confirm Print.
 'use strict';
 (() => {
   const { state, ic, q, qa, on, esc, fmt, say, timeWords } = SL;
@@ -12,9 +14,10 @@
     ticker = 0,
     startedAt = 0;
 
-  /* ---- saving the plate as a project ------------------------------------------------------------------------------------------------- */
-  /* Every object about to be saved has a library file: one read from this computer is uploaded first (once per file, however many objects come
-     from it), and a cut, split or painted one is saved as a file of its own, so the engine gets what is on the plate, not the model it came from. */
+  // saving the plate as a project
+  // Every object needs a library file before the plate is saved: one read from
+  // this computer is uploaded first (once per file), and a cut, split or
+  // painted one is saved as a file of its own.
   async function prepareObjects(objects) {
     const uploaded = new Map();
     for (const o of objects) {
@@ -58,7 +61,8 @@
       }); // the online demo slices in the browser
 
     await prepareObjects(rows);
-    let planRows = m.rows(plate, { visibleOnly: true }); // a hidden object is not printed, even when a shown one is the same file
+    // a hidden object is not printed, even when a shown one is the same file
+    let planRows = m.rows(plate, { visibleOnly: true });
 
     if (SL.order)
       planRows = SL.order.arrange(
@@ -70,7 +74,8 @@
       throw new Error(
         'A cut, split or painted model could not be saved as a file, so the plate was not sliced.'
       );
-    const colours = SL.mix ? SL.mix.forSave(plate) : null; // changes by height and blends (slicer-colours.js)
+    // changes by height and blends (slicer-colours.js)
+    const colours = SL.mix ? SL.mix.forSave(plate) : null;
     const r = await postJSON(
       '/api/files/plate',
       colours
@@ -82,8 +87,9 @@
     return r.body.name;
   }
 
-  /* The settings go into the plate file too (DejaVu/settings.json, a saved set's shape), so the project a G-code was sliced from, opened again
-   * from Prints or Files, can bring back the settings it was sliced with. */
+  // The settings go into the plate file too (DejaVu/settings.json, in the
+  // shape of a saved set), so opening the project again from Prints or Files
+  // can bring them back.
   function projectSettings() {
     try {
       return SL.sets
@@ -94,7 +100,8 @@
     }
   }
 
-  /* Every plate in one project, laid out the way Snapmaker Orca lays plates out, so it opens there with the same plates and names. */
+  // Every plate in one project, laid out as Snapmaker Orca does, so it opens
+  // there with the same plates and names.
   async function saveAllPlates() {
     const m = state.model,
       shown = m.objects.filter(o => !o.hidden && !o.aside && o.plate < m.plates);
@@ -110,7 +117,8 @@
           rows
         );
 
-      // A project of several plates keeps one head per object: changes by height and blends travel with a plate saved on its own (slicing).
+      // A project of several plates keeps one head per object. Changes by
+      // height and blends go only with a plate saved on its own for slicing.
       for (const row of rows) {
         const kept = { ...row, plate };
         delete kept.blend;
@@ -132,7 +140,7 @@
     return r.body.name;
   }
 
-  /* ---- slicing -------------------------------------------------------------------------------------------------------------------------- */
+  // slicing
   const STAGES = [
     ['prepare', 'Checking'],
     ['slice', 'Slicing'],
@@ -150,7 +158,8 @@
     if (sl.state === 'saving' || sl.state === 'slicing') return;
     const m = state.model;
     if (!m.canSlice()) return say('Fix what the plate shows in red first.', 'warn');
-    const mixWhy = SL.mix ? SL.mix.blocking() : ''; // a colour plan the engine cannot follow (slicer-colours.js)
+    // a colour plan the engine cannot follow (slicer-colours.js)
+    const mixWhy = SL.mix ? SL.mix.blocking() : '';
     if (mixWhy) return say(mixWhy, 'warn');
     let calibration = null;
 
@@ -218,7 +227,8 @@
   async function endSlice(job) {
     clearInterval(poll);
     clearInterval(ticker);
-    if (state.calibration && SL.restoreProfile) SL.restoreProfile(); // the server's working profile goes back to the person's own settings
+    // the server's working profile goes back to your settings
+    if (state.calibration && SL.restoreProfile) SL.restoreProfile();
     if (job.status === 'failed') {
       sl.state = 'failed';
       sl.error = job.error || 'The slice failed';
@@ -296,7 +306,7 @@
     renderGo();
   };
 
-  /* ---- the buttons ------------------------------------------------------------------------------------------------------------------------- */
+  // the buttons
   function renderGo() {
     const box = q('#sl-go');
     if (!box) return;
@@ -323,8 +333,11 @@
         ? `<button type="button" class="sl-btn" id="sl-back">${ic('back')}Prepare</button>${sl.stale ? '<button type="button" class="sl-btn sl-primary" id="sl-slice">Slice again</button>' : `<button type="button" class="sl-btn" id="sl-more">More…</button><button type="button" class="sl-btn sl-primary" id="sl-print">${ic('printer')}Print plate</button>`}`
         : `<button type="button" class="sl-btn" id="sl-back">${ic('back')}Prepare</button>`;
     } else {
-      // A model bigger than the U1, or hanging over the plate's edge, cannot be sliced: the button says so instead of doing nothing (22 November 2026).
-      const mixWhy = count > 0 && m.canSlice() && SL.mix ? SL.mix.blocking() : ''; // a colour plan the engine cannot follow
+      // A model bigger than the U1, or hanging over the plate's edge, can't be
+      // sliced. Say so on the button, which used to do nothing (22 November
+      // 2026).
+      // a colour plan the engine cannot follow
+      const mixWhy = count > 0 && m.canSlice() && SL.mix ? SL.mix.blocking() : '';
       const blocked = count > 0 && (!m.canSlice() || !!mixWhy);
       const why =
         mixWhy ||
@@ -387,7 +400,8 @@
     slicePlate();
   }
 
-  /* The engine's own words for what stopped it, and the help report (the same one Files offers). */
+  // The engine's own words for what stopped it, and the help report (the same
+  // one Files offers).
   function explainFailure() {
     const c = sl.cause,
       box = document.createElement('section');
@@ -416,20 +430,22 @@
     );
   }
 
-  /* ---- printing ---------------------------------------------------------------------------------------------------------------------------- */
   function printPlate() {
     const r = sl.result;
     if (!r) return;
-    if (SL.demo() && window.DemoSlicer) DemoSlicer.freePrinter(); // the online demo's printer on screen is usually busy: the plate goes to a free one
+    // the online demo's printer on screen is usually busy: the plate goes to a
+    // free one
+    if (SL.demo() && window.DemoSlicer) DemoSlicer.freePrinter();
 
-    // Confirm Print is the one place a print starts: it checks the file against this printer and says no in words.
+    // a print starts in Confirm Print, which checks the file against this
+    // printer
     if (typeof Workshop !== 'undefined' && Workshop.openConfirm) Workshop.openConfirm(r.name);
     else if (typeof openConfirm === 'function') openConfirm(r.name);
     else say('Open the file in Files to print it.', 'info');
   }
 
-  /* Print on another U1: the printers of the fleet besides the one on screen. Choosing one makes it the printer on screen (the same switch as the
-   * printer chip's list, which says "Now showing") and then opens Confirm Print, so the check and the Start press are for the printer named. */
+  // Print on another U1 of the fleet. Choosing one switches the screen to it,
+  // as in the printer chip's list, and then opens Confirm Print for it.
   let fleet = [];
 
   window.addEventListener('dv-fleet', e => {
@@ -529,7 +545,8 @@
     document.addEventListener('pointerdown', away, true);
   }
 
-  /* ---- the Preview page's own dock is built in slicer-path.js; here only the page switch ---------------------------------------------------- */
+  // the Preview page's own dock is built in slicer-path.js; here only the page
+  // switch
   function build() {
     const host = document.getElementById('sl-preview');
     host.innerHTML = '<div class="sl-pv-root" id="sl-pv"></div>';
@@ -541,7 +558,8 @@
     if (SL.path && SL.path.onPage) SL.path.onPage(page);
   }
 
-  /* the keys Ctrl R, Ctrl G and Ctrl Shift G (Snapmaker Orca's Slice plate, Export plate sliced file and Print plate) */
+  // the keys Ctrl R, Ctrl G and Ctrl Shift G (Snapmaker Orca's Slice plate,
+  // Export plate sliced file and Print plate)
   function ready() {
     if (sl.state === 'saving' || sl.state === 'slicing') {
       say('The plate is being sliced.', 'info');
@@ -578,8 +596,10 @@
     a.remove();
   }
 
-  /* The project as a 3MF (Ctrl S): every plate, the models where they stand with their heads, settings and painting, a cut or split piece as its own
-     file. Adding that file to the Slicer again puts the plates back (viewer3d.js reads DejaVu/plate.json); Snapmaker Orca opens it with the same plates. */
+  // The project as a 3MF (Ctrl S): every plate, the models with their heads,
+  // settings and painting, and cut or split pieces as files of their own.
+  // Adding it to the Slicer puts the plates back (viewer3d.js reads
+  // DejaVu/plate.json), and Snapmaker Orca opens it with the same plates.
   async function saveProject3mf() {
     if (SL.demo()) {
       say(

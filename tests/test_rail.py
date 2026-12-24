@@ -61,7 +61,8 @@ class TestPlaces(unittest.TestCase):
             self.assertIn(place, ICONS, place + " has no icon")
 
     def test_settings_is_no_longer_a_sun(self):
-        # The old icon was a circle with eight rays and read as a sun; Settings has a symbol of its own.
+        # The old icon was a circle with eight rays and read as a sun; Settings
+        # has a symbol of its own.
         self.assertNotIn("M12 3v2.5M12 18.5V21", RAIL)
         self.assertIn("settings: 'M4 7h9M17 7h3", RAIL)
 
@@ -192,7 +193,8 @@ class TestRailLiveParts(unittest.TestCase):
             self.assertIn(needle, RAIL)
 
     def test_the_label_in_the_name_rule(self):
-        # axe-core's WCAG 2.5.3: a control's spoken name must start with its visible label.
+        # axe-core's WCAG 2.5.3: a control's spoken name must start with its
+        # visible label.
         self.assertIn("label.overview +=", RAIL)
         self.assertIn("aria-label", RAIL)
 

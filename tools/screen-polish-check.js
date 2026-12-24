@@ -1,13 +1,18 @@
-/* The final polish of the screens in a real browser, on demo data and a server of its own:
- *   - the "continue on this computer" offer is one message in the notification orb, with an Open here button that works,
- *     and no row of its own in the dock (at 1366 and 390 px);
- *   - the Automations builder fits a screen without scrolling at 1366 px, an example fills it, Save adds a rule;
- *   - the Photo studio shows a dashed empty preview until an image is chosen;
- *   - the connection orb's Connection settings button opens Settings from any screen, on a group that finds, tests and adds a printer;
- *   - text on the Slicer's main buttons and the numbers on the plate drawing keep 4.5 to 1 in light and dark.
- * Run: node tools/screen-polish-check.js          all of it (about 2 minutes)
- *      node tools/screen-polish-check.js --probe  only says whether Playwright and a Chromium are available
- * Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file if it is somewhere unusual). */
+// Several screens in a real browser, on demo data. Needs Playwright for Node
+// and a Chromium (DEJAVU_BROWSER names the file).
+//
+//     node tools/screen-polish-check.js          all of it (about 2 minutes)
+//     node tools/screen-polish-check.js --probe  only says whether Playwright and a Chromium are available
+//
+// - "Continue on this computer" is one message in the notification orb with an
+//   Open here button, and has no row in the dock.
+// - The Automations builder fits a screen without scrolling at 1366 px, an
+//   example fills it, Save adds a rule.
+// - The Photo studio shows a dashed empty preview until an image is chosen.
+// - The connection orb's Connection settings button opens Settings from any
+//   screen, on the group that finds, tests and adds a printer.
+// - Text on the Slicer's main buttons and the numbers on the plate drawing
+//   keep 4.5 to 1 in light and dark.
 'use strict';
 const http = require('http');
 const kit = require('./sweep-kit.js');
@@ -44,8 +49,9 @@ function check(name, cond, extra) {
   if (!cond) failed++;
 }
 
-/* Contrast of one element's text over the colour behind it, read the way the browser paints it (a 1x1 canvas turns
- * any colour notation into red, green, blue). Runs in the page. */
+// Contrast of one element's text over the colour behind it. A 1x1 canvas turns
+// any colour notation into red, green and blue as the browser paints it. Runs
+// in the page.
 const CONTRAST_IN_PAGE = `
   (sel) => {
     const c = document.createElement('canvas'); c.width = c.height = 1;
@@ -120,7 +126,8 @@ async function main() {
         JSON.stringify(seen.messages)
       );
 
-      // The second window sees the first one (now on Games after Open here) as the newest other device.
+      // The second window sees the first one (now on Games after Open here) as
+      // the newest other device.
       check(
         `${width}: it names the device and the place`,
         offers.length === 1 &&
@@ -143,7 +150,8 @@ async function main() {
       await browser.close();
     }
 
-    // Automations: fits one screen on a computer, an example fills the form, Save adds a rule.
+    // Automations: fits one screen on a computer, an example fills the form,
+    // Save adds a rule.
     for (const width of [1366, 390]) {
       const { browser, context } = await kit.openBrowser(playwright, width);
       const page = await context.newPage();
@@ -242,7 +250,8 @@ async function main() {
       await browser.close();
     }
 
-    // Photo studio: the empty preview says what to do, and goes away once there is a picture.
+    // Photo studio: the empty preview says what to do, and goes away once
+    // there is a picture.
     {
       const { browser, context } = await kit.openBrowser(playwright, 1366);
       const page = await context.newPage();
@@ -282,7 +291,8 @@ async function main() {
       await browser.close();
     }
 
-    // The connection orb's details card has a way into Settings that works from any screen (the button sweep found it did nothing).
+    // The connection orb's details card has a way into Settings that works
+    // from any screen (the button sweep found it did nothing).
     {
       const { browser, context } = await kit.openBrowser(playwright, 1366);
       const page = await context.newPage();
@@ -311,7 +321,8 @@ async function main() {
       );
       check('and shows the Connection group', at.part === 'connection', JSON.stringify(at));
 
-      // The group holds the real controls: find, test and add a printer (the card of All printers, lent while Settings is open).
+      // The group holds the real controls: find, test and add a printer (the
+      // card of All printers, lent while Settings is open).
       const card = () =>
         page.evaluate(() => {
           const c = document.getElementById('fleet-add-card'),
@@ -356,7 +367,8 @@ async function main() {
       await browser.close();
     }
 
-    // Contrast of what the audit found: the Slicer's main buttons and the numbers on the plate drawing.
+    // Contrast of what the audit found: the Slicer's main buttons and the
+    // numbers on the plate drawing.
     for (const theme of ['light', 'dark']) {
       for (const width of [1366, 390]) {
         const { browser, context } = await kit.openBrowser(playwright, width);

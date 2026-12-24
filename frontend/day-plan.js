@@ -1,7 +1,8 @@
-/* day-plan.js: "Fit it to your day" in Confirm Print (backend/day_plan.py).
- * When the print's stops (filament changes, pauses the file asks for) and its end fall if it starts now, and the earliest
- * start that puts every one of them in the hours you are usually around, with a button that queues the file for that
- * time. Advice only: Start print stays as it was. Called by renderGate after every draw, like ColourRuns. */
+// "Fit it to your day" in Confirm Print (backend/day_plan.py): when the
+// print's stops (filament changes, pauses in the file) and its end fall if it
+// starts now, and the earliest start that puts them in the hours you are
+// usually around, with a button that queues the file for then. Called by
+// renderGate after every draw, like ColourRuns.
 const DayPlan = (() => {
   const tz = () => -new Date().getTimezoneOffset(); // minutes east of UTC, as the server wants it
 
@@ -27,7 +28,8 @@ const DayPlan = (() => {
   const hourText = h =>
     new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  /* One option as a line of words and a bar: the print from start to end, a dot for each stop, filled when you are around. */
+  // One option as a sentence and a bar: the print from start to end, with a
+  // dot for each stop, filled when you are around.
   function optionHtml(o, total, filename) {
     const away = o.moments.filter(m => !m.around);
     const stops = o.moments.filter(m => !m.end);

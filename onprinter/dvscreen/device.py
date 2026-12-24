@@ -285,7 +285,8 @@ class Console:
         return self.fd is not None
 
     def give_back(self):
-        """Lets go of the console. Its drawing stays off (see the class), so nothing lands on the next screen."""
+        """Lets go of the console. Its drawing stays off (see the class), so
+        nothing lands on the next screen."""
         if self.fd is not None:
             try:
                 os.close(self.fd)

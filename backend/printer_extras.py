@@ -376,7 +376,8 @@ def demo_endstops():
 
 
 def demo_feeding(heads):
-    # The same order Snapmaker's published U1 config gives (left, left, right, right; 1, 0, 0, 1).
+    # The same order Snapmaker's published U1 config gives (left, left, right,
+    # right; 1, 0, 0, 1).
     return {"heads": feeding_from({"module_sequence": ["left", "left", "right", "right"],
                                    "channel_sequence": [1, 0, 0, 1]}, heads),
             "macro": "AUTO_FEEDING", "demo": True}

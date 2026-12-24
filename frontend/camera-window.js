@@ -1,15 +1,11 @@
-/* One camera window you control.
- *
- * Every camera view in the app (the Printer page, Overview, the Printer room's tile) has a "pop out" button. It opens
- * this one floating window with the same live picture: drag it by its title bar (or move it with the arrow keys), drag
- * its corner to resize it, zoom in with the buttons, the mouse wheel or two fingers and drag the picture to look around,
- * pin it so it stays over every screen (the Slicer included), show it full screen, or save a picture. While it is open
- * the other camera views wait, so the printer's camera sends one picture stream, not two.
- *
- * The picture comes from printer-page.js (attachCam), so the window shows the same thing the Printer page would: the
- * camera address you saved, WebRTC, the printer's own camera or single pictures, and says in words when the printer
- * stops answering. Where and how big it is, the zoom and the pin are remembered in this browser.
- */
+// The floating camera window. Every camera view (the Printer page, Overview,
+// the Printer room's tile) has a button that opens it: drag it by its title
+// bar or with the arrow keys, resize it at the corner, zoom and look around,
+// pin it over every screen, go full screen, or save a picture. The other
+// camera views wait while it is open, so the printer sends one stream.
+//
+// The picture comes from printer-page.js (attachCam), as on the Printer page.
+// Its place, size, zoom and pin are remembered in this browser.
 'use strict';
 window.CameraWindow = (() => {
   const KEY = 'dejavu1.camwin';
@@ -46,9 +42,8 @@ window.CameraWindow = (() => {
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
   };
 
-  /* ---- where it sits -------------------------------------------------------------------------------------------- */
-  // The top of whatever the app keeps fixed along the bottom of a phone screen (the tab bar, the print bar), so the
-  // window opens above it instead of over its buttons.
+  // The top of whatever is fixed along the bottom of a phone screen (the tab
+  // bar, the print bar), so the window opens above it.
   function bottomBars() {
     const vw = window.innerWidth,
       vh = window.innerHeight;
@@ -116,7 +111,7 @@ window.CameraWindow = (() => {
     return { x: r.left, y: r.top, w: r.width, h: r.height };
   };
 
-  /* ---- zoom and looking around ---------------------------------------------------------------------------------- */
+  // zoom and looking around
   function frame() {
     return win && win.querySelector('.pcam-frame');
   }
@@ -140,7 +135,8 @@ window.CameraWindow = (() => {
     remember({ zoom });
   }
 
-  // Zoom toward a point (in the frame's own pixels from its centre), so what is under the pointer stays under it.
+  // Zoom toward a point (in the frame's own pixels from its centre), so what
+  // is under the pointer stays under it.
   function zoomTo(next, cx = 0, cy = 0) {
     next = Math.max(1, Math.min(ZOOM_MAX, next));
     const k = next / zoom;
@@ -221,7 +217,7 @@ window.CameraWindow = (() => {
     f.addEventListener('pointercancel', lift);
   }
 
-  /* ---- moving and resizing -------------------------------------------------------------------------------------- */
+  // moving and resizing
   function drag(handle, onMove) {
     handle.addEventListener('pointerdown', e => {
       if (
@@ -274,7 +270,7 @@ window.CameraWindow = (() => {
     applyZoom();
   }
 
-  /* ---- the buttons ---------------------------------------------------------------------------------------------- */
+  // the buttons
   function setPin(on) {
     const b = win.querySelector('[data-cw="pin"]');
     b.setAttribute('aria-pressed', String(on));
@@ -353,7 +349,7 @@ window.CameraWindow = (() => {
       request.catch(() => toast('This browser didn’t allow full screen here.', 'warn'));
   }
 
-  /* ---- building it once ----------------------------------------------------------------------------------------- */
+  // building it once
   function build() {
     win = document.createElement('section');
     win.className = 'camwin';
@@ -427,7 +423,8 @@ window.CameraWindow = (() => {
   }
 
   function printerName() {
-    const p = fleet.length > 1 ? fleet.find(x => x && x.id === currentPrinter) : null; // one printer needs no name
+    // one printer needs no name
+    const p = fleet.length > 1 ? fleet.find(x => x && x.id === currentPrinter) : null;
     return p && p.name ? String(p.name) : '';
   }
 
@@ -468,13 +465,15 @@ window.CameraWindow = (() => {
     if (window.PrinterPage && PrinterPage.syncCams) setTimeout(PrinterPage.syncCams, 0);
   }
 
-  // Unpinned, the window belongs to the screen it was opened on; pinned, it stays over every screen.
+  // Unpinned, the window belongs to the screen it was opened on; pinned, it
+  // stays over every screen.
   window.addEventListener('dv-tab', () => {
     if (!open) return;
     if (!pinned() && screenNow() !== openedOn) close();
   });
 
-  // Settings › Reset layout (Panes.reset) puts the camera window back too: closed, unpinned, its place and size forgotten
+  // Settings › Reset layout (Panes.reset) puts the camera window back too:
+  // closed, unpinned, its place and size forgotten
   document.addEventListener('dv-layout-reset', () => {
     close();
     if (win) setPin(false);

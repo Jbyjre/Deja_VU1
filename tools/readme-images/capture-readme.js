@@ -1,6 +1,8 @@
-// The five README pictures and the product page's two app pictures, from the actual app on an isolated simulated farm (no real printer is added).
-// node tools/readme-images/capture-readme.js [output-directory]
-// Default look (Glass, light), demo data on, at 1366 px and 390 px, deviceScaleFactor 2.
+// The five README pictures and the product page's two app pictures, from the
+// real app on demo data, in the default look (Glass, light) at 1366 px and 390
+// px, deviceScaleFactor 2.
+//
+//     node tools/readme-images/capture-readme.js [output-directory]
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'),
@@ -48,10 +50,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(base + '/?dashboard');
     await page.evaluate(() => document.querySelector('label[for="demo-toggle"]').click());
-    await page.locator('#attention').waitFor({ state: 'attached' }); // Overview is not the first screen any more
+    // Overview is not the first screen any more
+    await page.locator('#attention').waitFor({ state: 'attached' });
     await page.evaluate(() => document.fonts.ready);
 
-    // Pop-up messages (the "continue here" offer is one of them) come and go; keep them out of the pictures.
+    // Pop-up messages (the "continue here" offer is one of them) come and go;
+    // keep them out of the pictures.
     await page.addStyleTag({ content: '.orb-bubble-wrap,#toasts{visibility:hidden!important}' });
 
     const tab = async name => {
@@ -81,7 +85,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await tab('files');
     await page.locator('#file-samples').click();
 
-    // The first time, making the samples takes about 15 s; the button comes back when it's done.
+    // The first time, making the samples takes about 15 s; the button comes
+    // back when it's done.
     await page.waitForFunction(() => !document.getElementById('file-samples').disabled, null, {
       timeout: 120000
     });
@@ -108,11 +113,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
     await page.setViewportSize({ width: 390, height: 844 });
     await tab('control');
-    await wait(2500); // the phone picture shows the Printer screen: the 3D printer first, with Halt in reach
+    // the phone picture shows the Printer screen: the 3D printer first, with
+    // Halt in reach
+    await wait(2500);
     await save('readme-phone.jpg');
 
-    // The product page's Overview and phone pictures, at the sizes welcome.html declares (1440 × 900, 390 × 844).
-    // Same page, so the demo camera is already running; scale 'css' writes one pixel per CSS pixel.
+    // The product page's Overview and phone pictures, at the sizes
+    // welcome.html declares (1440 × 900, 390 × 844). Same page, so the demo
+    // camera is already running; scale 'css' writes one pixel per CSS pixel.
     await page.screenshot({
       path: path.join(out, 'page-phone.jpg'),
       type: 'jpeg',

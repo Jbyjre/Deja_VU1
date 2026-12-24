@@ -199,7 +199,8 @@ _RAW = [
      dict(choices=["auto", "rectilinear", "concentric", "rectilinear_interlaced", "grid"])),
     ("independent_support_layer_height", "Independent support layer height", "bool", "Support",
      "Advanced", {}), ("raft_layers", "Raft layers", "int", "Support", "Raft", dict(min=0, max=10)),
-    # Multi-material: the prime tower, and what keeps a tall one standing (Snapmaker Orca 2.4.1's option table)
+    # Multi-material: the prime tower, and what keeps a tall one standing
+    # (Snapmaker Orca 2.4.1's option table)
     ("enable_prime_tower", "Prime tower", "bool", "Multi-material", "Prime tower",
      dict(tip="Needed for clean colour changes on a tool changer; switch off only for single-head "
           "prints.",

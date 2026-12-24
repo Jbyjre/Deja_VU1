@@ -50,7 +50,8 @@ def _load(create=True):
 
 
 def _migrated(old):
-    """A file from the 52-question build: keep when recording began and the saves, set the answers aside."""
+    """A file from the 52-question build: keep when recording began and the saves,
+    set the answers aside."""
     data = _fresh(old["started"])
     data["exports"] = old.get("exports") if isinstance(old.get("exports"), list) else []
     if isinstance(old.get("answers"), dict) and old["answers"]:
@@ -77,7 +78,8 @@ def _is_answered(answer):
 
 
 def describe(now=None, create=True):
-    """Where the tester is: when recording began, how many questions are answered, when the report was last saved."""
+    """Where the tester is: when recording began, how many questions are answered,
+    when the report was last saved."""
     with _lock:
         data = _load(create)
     now = int(now if now is not None else _now_ms())
@@ -140,7 +142,8 @@ def answers_view():
 
 
 def view(progress, answers):
-    """The progress and the answers as the report holds them: every question, in order, with its answer."""
+    """The progress and the answers as the report holds them: every question, in
+    order, with its answer."""
     rows = []
     for section in tester_questions.SECTIONS:
         for q in section["questions"]:

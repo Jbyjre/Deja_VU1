@@ -51,7 +51,8 @@ def _words(text, limit):
 
 
 def facts_of_file(name):
-    """What part_check finds on a library model, as a compact record. A file that cannot be read says why instead of failing."""
+    """What part_check finds on a library model, as a compact record. A file that
+    cannot be read says why instead of failing."""
     name = file_library.clean_name(name)
     if file_library.kind_of(name) not in ("stl", "3mf", "obj"):
         raise ValueError(f"{name} isn't a 3D model (STL, 3MF or OBJ)")
@@ -249,7 +250,8 @@ def _version(part, n):
 
 
 def use(part_id, n):
-    """Make a version the one the next change builds on. Nothing is copied or lost: the later versions stay."""
+    """Make a version the one the next change builds on. Nothing is copied or
+    lost: the later versions stay."""
     with _lock:
         data = _load()
         part = _get(data, part_id)
@@ -290,7 +292,8 @@ def rename(part_id, name):
 
 
 def forget(part_id):
-    """Remove the record of a part. Its files stay in the library: delete them in Files if they are not wanted."""
+    """Remove the record of a part. Its files stay in the library: delete them in
+    Files if they are not wanted."""
     with _lock:
         data = _load()
         part = _get(data, part_id)
@@ -314,7 +317,8 @@ def find(file):
 
 
 def for_assistant(limit_parts=12, limit_versions=8):
-    """A short list the assistant reads: each part, its current version and its newest versions with their figures."""
+    """A short list the assistant reads: each part, its current version and its
+    newest versions with their figures."""
     rows = []
     for part in listing()["parts"][:limit_parts]:
         versions = []

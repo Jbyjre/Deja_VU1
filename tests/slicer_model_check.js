@@ -1,4 +1,4 @@
-/* Checks for frontend/slicer-model.js, run in Node (tests/test_slicer_model.py runs this file and fails when any line fails). */
+// frontend/slicer-model.js in Node (tests/test_slicer_model.py runs it).
 'use strict';
 const assert = require('assert');
 const path = require('path');
@@ -293,7 +293,8 @@ check('an overhanging shape is flagged as needing supports; a plain box is not',
   assert.ok(!b.problems().some(p => p.kind === 'overhang'));
 });
 
-/* a T: a wide slab on top of a narrow post, standing on its post (a lot of overhang as it stands) */
+// a T: a wide slab on top of a narrow post, standing on its post (a lot of
+// overhang as it stands)
 function tShape() {
   const a = boxMesh(8, 8, 20, [16, 16, 0]),
     b = boxMesh(40, 40, 6, [0, 0, 20]);
@@ -416,7 +417,7 @@ check('mirroring flips the shape without moving its middle', () => {
   near(boundsOf(o).size[0], 20, 1e-4);
 });
 
-/* ---- edited shapes: split and cut ---- */
+// edited shapes: split and cut
 const Cut = require(path.join(__dirname, '..', 'frontend', 'slicer-cut.js'));
 const volumeOf = o => Cut.volume(M.worldShape(o).positions);
 

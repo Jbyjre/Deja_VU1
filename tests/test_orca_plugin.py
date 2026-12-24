@@ -253,7 +253,8 @@ class AgainstDejaVu1(APITestCase):
             self.assertEqual(f.read(), before, "the export itself is never rewritten")
 
     def test_the_panel_reads_the_printers(self):
-        # The fleet route's rows come from the live feed; a row built the way it builds them stands in for its tick.
+        # The fleet route's rows come from the live feed; a row built the way
+        # it builds them stands in for its tick.
         row = fleet.summary_for("u1-workshop")
         with mock.patch.object(
             live_feed, "fleet_snapshot", return_value={"printers": [{**row, "demo": False}]}

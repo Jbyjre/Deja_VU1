@@ -1,6 +1,5 @@
-/* Deja Vu1 arcade, part 2 of 7: the first Pac-Man, Blackjack and the first Breakout.
- * Loaded right after games.js by app.js loadGames(); the parts share one global scope.
- */
+// The first Pac-Man, Blackjack and the first Breakout. Loaded after games.js
+// (app.js loadGames) and shares the arcade's global names.
 function newPacmanLegacy() {
   const t = plusTools(),
     key = 'dejavu1.pacman.smart.best',

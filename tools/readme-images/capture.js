@@ -1,5 +1,6 @@
-// Capture the actual app on an isolated simulated farm. No real printer is added.
-// node tools/readme-images/capture.js [output-directory]
+// Pictures of the real app on demo data.
+//
+//     node tools/readme-images/capture.js [output-directory]
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'),

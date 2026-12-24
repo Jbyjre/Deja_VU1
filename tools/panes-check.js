@@ -1,14 +1,20 @@
-/* Docked side panes and floating, pinned panels in a real browser, on demo data and a server of its own:
- *   - All printers, Files › Projects and the AI screen are a main pane and a side pane with a divider at 1366 by 900; the screen
- *     itself does not scroll, All printers does not grow with the printers, and the divider sizes, folds and remembers the side pane;
- *   - the G-code console floats as a window, shows only on the Printer screen until it is pinned, stays pinned over every screen and
- *     across a reload, keeps its card from the Console sheet, moves with the arrow keys and goes back to where its sheet finds it;
- *   - the Slicer's object list floats over the plate and goes back to the dock;
- *   - Settings › Preferences says what floats, and Reset layout puts every pane and window back;
- *   - at 390 px the panes stack and the divider is gone.
- * Run: node tools/panes-check.js          all of it (about 2 minutes)
- *      node tools/panes-check.js --probe  only says whether Playwright and a Chromium are available
- * Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file if it is somewhere unusual). */
+// Docked side panes and floating, pinned panels in a real browser, on demo
+// data. Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the
+// file).
+//
+//     node tools/panes-check.js          all of it (about 2 minutes)
+//     node tools/panes-check.js --probe  only says whether Playwright and a Chromium are available
+//
+// - All printers, Files › Projects and the AI screen are a main pane and a
+//   side pane with a divider at 1366 by 900. The screen itself doesn't scroll,
+//   and the divider sizes, folds and remembers the side pane.
+// - The G-code console floats on the Printer screen, stays over every screen
+//   and across a reload once pinned, moves with the arrow keys, and goes back
+//   to its sheet.
+// - The Slicer's object list floats over the plate and goes back to the dock.
+// - Settings › Preferences says what floats, and Reset layout puts everything
+//   back.
+// - At 390 px the panes stack without a divider.
 'use strict';
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -37,7 +43,8 @@ const box = (page, sel) =>
     return { x: r.left, y: r.top, w: r.width, h: r.height, shown: r.width > 0 && r.height > 0 };
   }, sel);
 
-/* Nothing in a side pane may reach past its right edge (the pane hides what does): every fold inside it is opened first. */
+// Nothing in a side pane may reach past its right edge (the pane hides what
+// does): every fold inside it is opened first.
 const spill = (page, sel) =>
   page.evaluate(s => {
     const side = document.querySelector(s);
@@ -81,7 +88,7 @@ async function computer(playwright, base) {
   page.on('pageerror', e => errors.push(String(e.message || e)));
   await kit.openDashboard(page, base);
 
-  // ---- All printers ----
+  // All printers
   await go(page, 'fleet', 1800);
   let s = await scrolls(page);
   const main = await box(page, '#fleet-main'),
@@ -181,7 +188,7 @@ async function computer(playwright, base) {
     `${dragged.w} -> ${kept.w}`
   );
 
-  // ---- Files › Projects ----
+  // Files › Projects
   await go(page, 'library', 1000);
   await page.click('#file-samples').catch(() => {});
   await page.waitForTimeout(2500);
@@ -224,7 +231,8 @@ async function computer(playwright, base) {
 
   check('Projects: a divider sits between the list and the project', pjSplit);
 
-  // the details pane scrolls instead of squeezing: the picture keeps its 4 by 3 shape and the name its full line height
+  // the details pane scrolls instead of squeezing: the picture keeps its 4 by
+  // 3 shape and the name its full line height
   const squeeze = await page.evaluate(() => {
     const pic = document.querySelector('#pj-preview .pj-pv-pic'),
       name = document.querySelector('#pj-preview .pj-pv-name');
@@ -253,7 +261,7 @@ async function computer(playwright, base) {
     JSON.stringify(sp)
   );
 
-  // ---- AI (a stand-in local AI is marked as connected) ----
+  // AI (a stand-in local AI is marked as connected)
   await go(page, 'ai', 2200);
   const ai = await page.evaluate(() => {
     const m = document.getElementById('ai-main'),
@@ -283,7 +291,7 @@ async function computer(playwright, base) {
     JSON.stringify(sp)
   );
 
-  // ---- the console floats ----
+  // the console floats
   await go(page, 'control', 2000);
   await page.evaluate(() => {
     const b = document.querySelector('#cp-dock [data-open="console"]');
@@ -395,7 +403,7 @@ async function computer(playwright, base) {
     JSON.stringify(fw)
   );
 
-  // ---- Settings says so ----
+  // Settings says so
   await go(page, 'prefs', 1500);
   const said = await page.evaluate(
     () => (document.getElementById('layout-floats') || {}).textContent || ''
@@ -407,7 +415,7 @@ async function computer(playwright, base) {
     said
   );
 
-  // ---- the Slicer's objects ----
+  // the Slicer's objects
   await go(page, 'slicer', 2500);
   await page.click('#sl-obj-float').catch(() => {});
   await page.waitForTimeout(600);
@@ -439,7 +447,7 @@ async function computer(playwright, base) {
     JSON.stringify(home)
   );
 
-  // ---- Reset layout ----
+  // Reset layout
   await go(page, 'prefs', 1200);
   await page.click('#layout-reset');
   await page.click('#layout-yes');
@@ -530,7 +538,8 @@ async function main() {
   const srv = await kit.startServer();
 
   try {
-    // A stand-in local AI marked as connected, so the AI screen shows its features and set-up (as tools/parts-check.js does)
+    // A stand-in local AI marked as connected, so the AI screen shows its
+    // features and set-up (as tools/parts-check.js does)
     execFileSync(
       'python3',
       [

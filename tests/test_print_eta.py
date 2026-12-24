@@ -125,7 +125,8 @@ class TestTrack(unittest.TestCase):
         }
         print_eta.attach(state, "p1", 5.0)
         self.assertEqual(state["eta"]["weighted_by"], "file")
-        # 20% of the print's time is done after 1 hour on a 5 hour file: exactly on pace, 4 hours left.
+        # 20% of the print's time is done after 1 hour on a 5 hour file:
+        # exactly on pace, 4 hours left.
         self.assertAlmostEqual(state["eta"]["remaining_hours"], 4.0, places=2)
         self.assertIn("file's estimate", state["eta"]["words"])
 
@@ -137,7 +138,8 @@ class TestTrack(unittest.TestCase):
         }
         print_eta.attach(state, "p1", 5.0)
         self.assertEqual(state["eta"]["weighted_by"], "slicer")
-        # The same value as the bytes (no M73 yet) adds nothing: the track is used instead.
+        # The same value as the bytes (no M73 yet) adds nothing: the track is
+        # used instead.
         state = {
             "state": "printing", "progress": 0.5, "display_progress": 0.5,
             "print_duration_hours": 1.0, "current_file": "a.gcode",

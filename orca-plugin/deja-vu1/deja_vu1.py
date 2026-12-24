@@ -1,18 +1,15 @@
-# /// script
-# requires-python = ">=3.8"
-# dependencies = []
+# /// script requires-python = ">=3.8" dependencies = []
 #
-# [tool.orcaslicer.plugin]
-# name = "Deja Vu1"
-# description = "Your Snapmaker U1 from Deja Vu1 beside the plate: live state, heads and spools, and Confirm Print's verdict on each export."
-# author = "Deja Vu1 contributors"
-# version = "1.0.0"
-# ///
+# [tool.orcaslicer.plugin] name = "Deja Vu1" description = "Your Snapmaker U1
+# from Deja Vu1 beside the plate: live state, heads and spools, and Confirm
+# Print's verdict on each export." author = "Deja Vu1 contributors" version =
+# "1.0.0" ///
 #
-# Deja Vu1 for OrcaSlicer. Copyright (C) 2026 Deja Vu1 contributors.
-# This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero
-# General Public License version 3 as published by the Free Software Foundation (LICENSE in the folder above).
-# It is distributed WITHOUT ANY WARRANTY; see the licence for details.
+# Deja Vu1 for OrcaSlicer. Copyright (C) 2026 Deja Vu1 contributors. This
+# program is free software: you can redistribute it and/or modify it under the
+# terms of the GNU Affero General Public License version 3 as published by the
+# Free Software Foundation (LICENSE in the folder above). It is distributed
+# WITHOUT ANY WARRANTY; see the licence for details.
 """Two capabilities, written against OrcaSlicer's plugin pages (developer
 reference, 14 December 2026):
 
@@ -119,7 +116,8 @@ def get_json(address, path):
 
 
 def upload(address, path, name):
-    """Copy an exported G-code file into Deja Vu1's Files. Returns the name Deja Vu1 saved it under."""
+    """Copy an exported G-code file into Deja Vu1's Files. Returns the name Deja
+    Vu1 saved it under."""
     with open(path, "rb") as f:
         data = f.read()
     url = f"{address}/api/files/upload?name={urllib.parse.quote(name)}"
@@ -137,7 +135,8 @@ def upload(address, path, name):
 
 
 def file_name(output_name, path):
-    """The name the file gets in Deja Vu1: OrcaSlicer's output name, else the working file's, ending in .gcode."""
+    """The name the file gets in Deja Vu1: OrcaSlicer's output name, else the
+    working file's, ending in .gcode."""
     name = (output_name or path or "export.gcode").replace("\\", "/").rsplit("/", 1)[-1]
     if not name.lower().endswith(".gcode"):
         name = name.rsplit(".", 1)[0] + ".gcode"
@@ -174,7 +173,8 @@ def verdict_words(gate, saved):
 
 
 def panel_data(fleet):
-    """What the panel shows, from GET /api/fleet: names, states and each head's spool. Plain values only."""
+    """What the panel shows, from GET /api/fleet: names, states and each head's
+    spool. Plain values only."""
     if not isinstance(fleet, dict) or fleet.get("connected") is False:
         return {"printers": [], "note": "No printer is connected to Deja Vu1."}
     rows = []
@@ -316,7 +316,8 @@ if orca is not None:
                     "Checking with Deja Vu1 is off in this plugin's Config tab.")
             level, words = check_export(conf["address"], ctx.gcode_path, ctx.output_name)
             orca.host.ui.message(words, title="Deja Vu1", buttons="ok", icon=level)
-            # The export always finishes: a refusal is advice, and Confirm Print in Deja Vu1 still decides.
+            # The export always finishes: a refusal is advice, and Confirm
+            # Print in Deja Vu1 still decides.
             return orca.ExecutionResult.success(words.splitlines()[0])
 
     @orca.plugin

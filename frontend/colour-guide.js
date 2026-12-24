@@ -1,14 +1,18 @@
-/* colour-guide.js: what the colour checker's setup window tells you to do next, and why a reading cannot be used yet.
- *
- * Words and decisions only: no page, no requests, so Node can run it (tests/test_colour_guide.py) and colour-setup.js draws it.
- * Loads before colour-setup.js. A reading is the server's: { raw, quality_flags, settings: { full_scale } }. */
+// What the colour checker's setup window says to do next, and why a reading
+// can't be used yet. No page and no requests, so Node can run it
+// (tests/test_colour_guide.py). Loads before colour-setup.js, which draws it.
+// A reading comes from the server: { raw, quality_flags, settings: {
+// full_scale } }.
 const ColourGuide = (() => {
   const BAND_NAMES = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'];
   const FULL_SCALE = 65535;
-  const QUIET_AFTER_S = 12; // a Pico sends about every 2 s: this long without one means something is wrong
+  // a Pico sends about every 2 s: this long without one means something is
+  // wrong
+  const QUIET_AFTER_S = 12;
   const PRIORITY = ['saturated', 'low_light', 'unstable'];
 
-  /* The brightest of the eight bands as a share of what the chip can count, in percent with one decimal. */
+  // The brightest of the eight bands as a share of what the chip can count, in
+  // percent with one decimal.
   function level(reading) {
     const full = Number(reading && reading.settings && reading.settings.full_scale) || FULL_SCALE;
     const top = Math.max(
@@ -18,7 +22,8 @@ const ColourGuide = (() => {
     return Math.round((top / full) * 1000) / 10;
   }
 
-  /* How the latest reading looks right now, whatever it is for: a line for the meter in step 6. */
+  // How the latest reading looks right now, whatever it is for: a line for the
+  // meter in step 6.
   function readingState(reading) {
     if (!reading) return { key: 'none', tone: 'wait', level: 0, words: 'No reading yet.' };
     const flags = reading.quality_flags || [];
@@ -56,8 +61,9 @@ const ColourGuide = (() => {
     };
   }
 
-  /* Why a reading cannot be a reference, and what to do. `job` is 'white' (the target in place) or 'dark' (the target taken
-   * away); a dark reference is dim on purpose, so low light never stops it. */
+  // Why a reading can't be a reference, and what to do. `job` is 'white' (the
+  // target in place) or 'dark' (the target taken away). A dark reference is
+  // meant to be dim, so low light doesn't stop it.
   const REFUSAL = {
     white: {
       saturated: [
@@ -85,7 +91,8 @@ const ColourGuide = (() => {
     }
   };
 
-  /* Can this reading be a reference for `job`? `fixable` means the window can lower or raise the brightness itself. */
+  // Can this reading be a reference for `job`? `fixable` means the window can
+  // lower or raise the brightness itself.
   function judge(reading, job) {
     const flags = ((reading && reading.quality_flags) || []).filter(
       f => !(job === 'dark' && f === 'low_light')
@@ -123,8 +130,8 @@ const ColourGuide = (() => {
     return parts.join(' ');
   }
 
-  /* After the brightness command, in words. `result` is { ok, code, message }; `lowered` is the light's setting when the window
-   * had to lower it. */
+  // What to say after the brightness command. `result` is { ok, code, message
+  // }; `lowered` is the light's setting if the window had to lower it.
   function brightnessWords(result, lowered) {
     if (result.ok) {
       const tail = lowered ? ` The light was lowered to ${lowered} mA to get there.` : '';
@@ -144,7 +151,8 @@ const ColourGuide = (() => {
     }
   }
 
-  /* The light's next setting when it is too bright: 20 or more goes to 10, then 6, then the lowest the chip allows (4). */
+  // The next lower setting when the light is too bright: 20 or more goes to
+  // 10, then 6, then 4, the lowest the chip allows.
   function dimmer(led) {
     const now = Number(led) || 10;
     if (now > 10) return 10;
@@ -152,8 +160,9 @@ const ColourGuide = (() => {
     return now > 4 ? 4 : null;
   }
 
-  /* Where the person is, and what to do. `marks` says which steps are done; `facts` is { waiting, quietFor, head }.
-   * The channel test is advice: nobody is sent back to it once the brightness or a reference exists. */
+  // Which step you are at and what to do. `marks` says which steps are done;
+  // `facts` is { waiting, quietFor, head }. The channel test is optional: once
+  // the brightness or a reference exists, nobody is sent back to it.
   const NEXT = {
     build: [
       1,

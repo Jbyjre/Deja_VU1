@@ -1,16 +1,16 @@
-#!/usr/bin/env node
-/* Settings, Look, The printer's screen (frontend/screen-looks.js, backend/screen_looks.py), in a real browser: the eight layouts, and
- * the box for what a person's own AI wrote.
- *
- *   node tools/screen-looks-check.js [--shots <folder>]
- *   node tools/screen-looks-check.js --probe     only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 on a spare port in a temporary data folder, opens Settings, Look at 1366 and 390 px, pastes an answer the way an AI
- * writes one (chat words, a code fence, a comma too many, a made-up setting, a colour that is not a colour), and checks that the look is
- * shown with its notes in words, that the printer's own drawing of it arrives, that the message back to the AI and the instructions
- * reach the clipboard, that a clean look has no notes and a text with no look in it changes nothing and says why, and that nothing
- * scrolls sideways. tests/test_screen_looks_browser.py runs it. It never contacts a printer.
- */
+// /usr/bin/env node Settings, Look, The printer's screen in a real browser
+// (frontend/screen-looks.js, backend/screen_looks.py): the eight layouts, and
+// the box for what your own AI wrote. tests/test_screen_looks_browser.py runs
+// it.
+//
+//     node tools/screen-looks-check.js [--shots <folder>]
+//     node tools/screen-looks-check.js --probe     only says whether Playwright and a Chromium are available
+//
+// It pastes an answer as an AI writes one (chat text, a code fence, a comma
+// too many, a made-up setting, a colour that isn't one). The look has to show
+// with notes on what was put right, the printer's own drawing of it has to
+// arrive, and the message back to the AI has to reach the clipboard. A clean
+// look has no notes, and a text without a look changes nothing and says why.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -131,7 +131,8 @@ async function main() {
       });
 
       await page.goto(base + '/?nointro#/look', { waitUntil: 'load' });
-      await page.locator('#screen-look-card').scrollIntoViewIfNeeded({ timeout: 30000 }); // it draws when it comes into view
+      // it draws when it comes into view
+      await page.locator('#screen-look-card').scrollIntoViewIfNeeded({ timeout: 30000 });
       await page.locator('#slk-body .slk-grid').waitFor({ state: 'attached', timeout: 30000 });
       await page.locator('#slk-paste').waitFor({ state: 'visible', timeout: 30000 });
 

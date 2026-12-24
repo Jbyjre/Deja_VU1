@@ -1,18 +1,16 @@
-#!/usr/bin/env node
-/* The On the printer part of Files (frontend/printer-files.js, backend/moonraker_files.py), in a real browser.
- *
- *   node tools/printer-files-check.js [--shots <folder>]
- *   node tools/printer-files-check.js --probe     only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder, and the Moonraker stand-in (tests/fake_moonraker_serve.py, a
- * pretend printer, not a real U1) with five G-code files, four of them with the pictures a slicer leaves inside. It adds the stand-in as a
- * printer, opens Files > On the printer and checks that the list and the pictures show, that search and sort work and are remembered, that the
- * grid stays chosen, that choosing files shows the bar and Rename only for one, that a taken name is refused in words without replacing
- * anything, that a rename and a delete reach the printer, that the file being printed is marked, cannot be chosen, and is never deleted,
- * that Print copies the file and opens Confirm Print, that Download starts a real download, that a practice printer and no printer say so in
- * words, and that the text is readable in light and dark and nothing scrolls sideways at 1366 and 390 px. Prints one line per check; exits 0 only
- * when all passed. tests/test_printer_files_browser.py runs it. It never contacts a real printer.
- */
+// /usr/bin/env node On the printer, in Files, in a real browser
+// (frontend/printer-files.js, backend/moonraker_files.py). The printer is
+// tests/fake_moonraker_serve.py with five G-code files, four of them with the
+// pictures a slicer leaves inside. tests/test_printer_files_browser.py runs
+// it.
+//
+//     node tools/printer-files-check.js [--shots <folder>]
+//     node tools/printer-files-check.js --probe     only says whether Playwright and a Chromium are available
+//
+// It checks the list and pictures, search and sort, choosing several files,
+// rename (a taken name is refused) and delete, that the file being printed
+// can't be chosen or deleted, that Print copies the file and opens Confirm
+// Print, and a real download. 1366 and 390 px, light and dark.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -222,7 +220,8 @@ async function contrast(page) {
         })
         .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
 
-    // The panel is glass over the room: lay each translucent layer over the next one out, and the room's own colour at the end.
+    // The panel is glass over the room, so lay each translucent layer over the
+    // next one out, with the room's own colour at the end.
     const bgOf = el => {
       const layers = [];
       for (let e = el; e; e = e.parentElement) {
@@ -280,7 +279,8 @@ async function contrast(page) {
 async function openPart(page, base) {
   await page.goto(base + '/?nointro#/printerfiles', { waitUntil: 'load' });
   await page.waitForSelector('#printer-files-card', { state: 'visible', timeout: 15000 });
-  // A new page leaves the pointer in the top left corner, which opens the sidebar over the first column of the list.
+  // A new page leaves the pointer in the top left corner, which opens the
+  // sidebar over the first column of the list.
   await page.mouse.move(Math.round(page.viewportSize().width / 2), 450);
 }
 
@@ -311,7 +311,8 @@ async function main() {
   const base = `http://localhost:${app.port}`;
 
   try {
-    // Files, oldest first: the stand-in dates a file by the order it was added. One has no picture on purpose.
+    // Files, oldest first: the stand-in dates a file by the order it was
+    // added. One has no picture.
     printer.tell({ add_file: ['plain-bracket.gcode', 'G1 X1\n', null] });
     printer.tell({ add_file: ['sliced/gearbox-cover.gcode', 'G1 X2\nG1 X3\n', [40, 120, 200]] });
     printer.tell({ add_file: ['benchy.gcode', 'G1 X4\n'.repeat(400), [200, 80, 40]] });
@@ -338,7 +339,7 @@ async function main() {
         'every row carries its name, its path and whether it is printing'
       );
 
-    // ---- a computer, light and dark ----
+    // a computer, light and dark
     for (const [width, label, theme] of [
       [1366, 'dark desktop', 'dark'],
       [1366, 'desktop', 'light']
@@ -416,7 +417,6 @@ async function main() {
         );
         await page.fill('#prf-q', '');
 
-        // sort
         await page.selectOption('#prf-sort', 'name');
         check(
           (await names(page))[0] === 'benchy.gcode',
@@ -436,7 +436,6 @@ async function main() {
         );
         await page.selectOption('#prf-sort', 'new');
 
-        // grid
         await page.click('#printer-files-card [data-prf-view=grid]');
         check(
           (await page.evaluate(
@@ -497,7 +496,7 @@ async function main() {
         await page.uncheck('#prf-all');
         check(!(await rows(page)).some(r => r.picked), 'and takes them back');
 
-        // rename: a taken name is refused in words and nothing is replaced
+        // rename: a taken name is refused and nothing is replaced
         await page.check('[data-pick="plain-bracket.gcode"]');
         await page.click('#prf-bar [data-act=rename]');
         await page.waitForSelector('#prf-dialog[open]');
@@ -609,7 +608,7 @@ async function main() {
         );
         await page.click('#prf-bar [data-act=clear]');
 
-        // print: copy, then Confirm Print
+        // print copies the file, then opens Confirm Print
         const copy = page.locator('[data-print="sliced/gearbox-cover.gcode"]');
 
         await copy.click();
@@ -647,7 +646,7 @@ async function main() {
       await context.close();
     }
 
-    // ---- a print starts: the file is marked and held, and nothing can delete it ----
+    // a print starts: the file is marked and held, and nothing can delete it
     {
       const { page, context } = await newPage(browser, base, { width: 1366, seen: errors });
       await openPart(page, base);
@@ -710,7 +709,7 @@ async function main() {
       await context.close();
     }
 
-    // ---- a phone ----
+    // a phone
     {
       const { page, context } = await newPage(browser, base, {
         width: 390,
@@ -787,7 +786,7 @@ async function main() {
       await context.close();
     }
 
-    // ---- no printer, and a practice printer ----
+    // no printer, and a practice printer
     {
       const barePage = await newPage(browser, `http://localhost:${bare.port}`, {
         width: 1366,

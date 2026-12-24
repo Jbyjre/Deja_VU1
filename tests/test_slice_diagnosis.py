@@ -30,7 +30,8 @@ class TestFromText(unittest.TestCase):
             "orca: error while loading shared libraries: libjavascriptcoregtk-4.1.so.0: "
             "cannot open shared object file: No such file or directory")
         self.assertEqual(script["command"], "sudo apt-get install libjavascriptcoregtk-4.1-0")
-        # Debian's package is libmspack0 and Ubuntu 24.04's is libmspack0t64, so no single name is given.
+        # Debian's package is libmspack0 and Ubuntu 24.04's is libmspack0t64,
+        # so no single name is given.
         mspack = diag.from_text("orca: error while loading shared libraries: libmspack.so.0: "
                                 "cannot open shared object file: No such file or directory")
         self.assertIsNone(mspack["command"])
@@ -182,7 +183,8 @@ class TestCodesAProjectFromAnotherSlicerRaises(unittest.TestCase):
 
 
 class TestOrcaNumbersFromHowTheProgramEnded(unittest.TestCase):
-    """result.json is written on Linux only, so Windows and macOS give the exit code alone: -100 arrives as 4294967196 or 156."""
+    """result.json is written on Linux only, so Windows and macOS give the exit
+    code alone: -100 arrives as 4294967196 or 156."""
 
     def test_windows_reports_minus_100_as_an_unsigned_32_bit_number(self):
         # 2**32 - 100, as a Windows tester's report showed
@@ -223,7 +225,8 @@ class TestOrcaNumbersFromHowTheProgramEnded(unittest.TestCase):
         self.assertEqual(cause["code"], "orca_-100")
         self.assertIn("Empty layers detected", cause["evidence"])
         self.assertTrue(any("slices on screen" in fix for fix in cause["fixes"]))
-        # With only Orca's own line there is no reason to show, and the headline says so plainly rather than quoting the exit line.
+        # With only Orca's own line there is no reason to show, and the
+        # headline says so plainly rather than quoting the exit line.
         headline, cause = slicer_bridge.diagnose(4294967196, None,
                                                  b"Slic3r::CLI::run found error, exit\n", b"")
         self.assertEqual(headline, "Orca hit an error while slicing (Orca's code -100)")

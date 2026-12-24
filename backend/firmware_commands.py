@@ -26,7 +26,8 @@ def normalise(word):
 
 
 def listed_names(status):
-    """The `gcode` object's status -> the set of upper-case command names it lists, or None when it lists none (the printer cannot say)."""
+    """The `gcode` object's status -> the set of upper-case command names it
+    lists, or None when it lists none (the printer cannot say)."""
     commands = status.get("commands") if isinstance(status, dict) else None
     if not isinstance(commands, dict) or not commands:
         return None

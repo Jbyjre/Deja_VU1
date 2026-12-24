@@ -1,19 +1,13 @@
-/* ==========================================================================
-   Deja Vu1 - the looks (Preferences → Appearance → Look)
+/* The looks (Preferences → Appearance → Look). theme-boot.js sets data-ui on
+   <html> before the page is drawn.
 
-   theme-boot.js sets data-ui on <html> before the page is drawn:
-     workbench  the default. Flat panels with hairline borders, small radii,
-                one typeface for words and one for numbers, numbers that line
-                up in columns, colour kept for status, nothing moving behind
-                the content.
-     control    the workbench made denser and squarer on a grey ground, in the
-                spirit of ISA-101 operator screens: grey surfaces, colour only
-                when something needs a person.
-     glass      the frosted-glass look with the moving background (theme.css).
+       workbench  the default: flat panels with hairline borders, small radii, colour kept for status, nothing moving behind the content
+       control    denser and squarer on a grey ground, in the spirit of ISA-101 operator screens: colour when something needs a person
+       glass      frosted glass over the moving background (theme.css)
+
    Loaded last. The :not(#ui) in each selector only raises its priority over
    theme.css and dark.css; no element has that id. Filament swatches, camera
-   pictures and the 3D print keep their real colours in every look.
-   ========================================================================== */
+   pictures and the 3D print keep their real colours in every look. */
 
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) {
   --wb-bg: #eceef1;
@@ -52,14 +46,32 @@
   --paper-solid: var(--wb-panel);
 }
 
-/* ---- the ground: no glow, no lines, no moving dots ---- */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) body { background: var(--wb-bg); font-variant-numeric: tabular-nums; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .bg { display: none; }
+/* the ground: no glow, no lines, no moving dots */
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) body {
+  background: var(--wb-bg);
+  font-variant-numeric: tabular-nums;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .bg {
+  display: none;
+}
 
-/* ---- every panel: solid, one hairline, no blur, no drifting highlight ---- */
+/* every panel: solid, one hairline, no blur, no drifting highlight */
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .liquid-glass,
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .liquid-glass:is(.card, .stats, .fleet-card, .divider-row, .notice):not(.is-morph-target),
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.topbar, .tabbar, .status-ribbon, .rail-menu, .live-pill, .orb-panel, .more-sheet, .bottom-nav, .strip, .rail-card).liquid-glass {
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
+  .liquid-glass:is(.card, .stats, .fleet-card, .divider-row, .notice):not(.is-morph-target),
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
+  :is(
+    .topbar,
+    .tabbar,
+    .status-ribbon,
+    .rail-menu,
+    .live-pill,
+    .orb-panel,
+    .more-sheet,
+    .bottom-nav,
+    .strip,
+    .rail-card
+  ).liquid-glass {
   background: var(--wb-panel);
   border: 1px solid var(--wb-line);
   border-radius: var(--wb-r);
@@ -68,71 +80,235 @@
   -webkit-backdrop-filter: none;
   animation: none;
 }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .liquid-glass::before, :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .liquid-glass::after { display: none; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .liquid-glass:is(.card, .fleet-card)[data-tint] { background: var(--wb-panel); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .card { animation: none; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) dialog.glass-dialog .dialog-panel, :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .dialog-panel { border-radius: var(--wb-r); box-shadow: 0 18px 48px rgba(10, 14, 20, .22); }
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .liquid-glass::before,
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .liquid-glass::after {
+  display: none;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
+  .liquid-glass:is(.card, .fleet-card)[data-tint] {
+  background: var(--wb-panel);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .card {
+  animation: none;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) dialog.glass-dialog .dialog-panel,
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .dialog-panel {
+  border-radius: var(--wb-r);
+  box-shadow: 0 18px 48px rgba(10, 14, 20, 0.22);
+}
 
-/* ---- type: one sans for words, the mono for readings ---- */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .card h2, :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .dialog-panel h2 { font: 600 15.5px/1.25 var(--font-sans); letter-spacing: 0; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tab-sub-title { font: 600 18px/1.2 var(--font-sans); letter-spacing: 0; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.fc-name, .empty-title) { font-family: var(--font-sans); font-weight: 600; letter-spacing: 0; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.pb-title, .rail-brand) { font-family: var(--font-sans); font-weight: 650; letter-spacing: 0; }
+/* type: one sans for words, the mono for readings */
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .card h2,
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .dialog-panel h2 {
+  font: 600 15.5px/1.25 var(--font-sans);
+  letter-spacing: 0;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tab-sub-title {
+  font: 600 18px/1.2 var(--font-sans);
+  letter-spacing: 0;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.fc-name, .empty-title) {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.pb-title, .rail-brand) {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  letter-spacing: 0;
+}
 
-/* ---- controls: rectangles with a hairline, flat fills ---- */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn { border-radius: var(--wb-r-sm); font: 600 13px/1 var(--font-sans); letter-spacing: 0;
-  background: var(--wb-panel); border: 1px solid var(--wb-line-strong); color: var(--text); box-shadow: none; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn:hover:not(:disabled) { background: var(--wb-raised); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: none; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, black); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.danger { background: var(--wb-panel); border-color: color-mix(in srgb, var(--bad) 60%, var(--wb-line)); color: var(--bad-text); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.small { border-radius: var(--wb-r-xs); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(input, textarea, select) { border-radius: var(--wb-r-xs); background: var(--wb-panel); border: 1px solid var(--wb-line-strong); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.pill-toggle, .sec-track, .ls-chips) { border-radius: var(--wb-r-sm); background: var(--wb-raised); border: 1px solid var(--wb-line); padding: 2px; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.pill-toggle button, .sec-track button, .ls-chip) { border-radius: var(--wb-r-xs); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.pill-toggle button.active, .sec-track button[aria-pressed="true"]) { background: var(--wb-panel); color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--wb-line-strong); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .sec-track button[aria-pressed="true"]::before { background: var(--accent); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tab-blob { border-radius: var(--wb-r-xs); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.badge, .pill, .spool-src, .chip-btn, .pchip, .t3-tag, .fc-dock, .wo-pill, .conn, .printer-chip, .ver-chip,
-  .tips-btn, .xp-more, .qa-btn) { border-radius: var(--wb-r-xs); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.task, .gate-fil, .queue-item, .bed-hold, .pf-list li, .dk-facts div, .spool-weigh, .charge-row, .ov-prow,
-  .orb-bubble, .crow, .sb-tile, .file-card, .file-tile) { border-radius: var(--wb-r-sm); box-shadow: none; }
+/* controls: rectangles with a hairline, flat fills */
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn {
+  border-radius: var(--wb-r-sm);
+  font: 600 13px/1 var(--font-sans);
+  letter-spacing: 0;
+  background: var(--wb-panel);
+  border: 1px solid var(--wb-line-strong);
+  color: var(--text);
+  box-shadow: none;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn:hover:not(:disabled) {
+  background: var(--wb-raised);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, black);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.danger {
+  background: var(--wb-panel);
+  border-color: color-mix(in srgb, var(--bad) 60%, var(--wb-line));
+  color: var(--bad-text);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.small {
+  border-radius: var(--wb-r-xs);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(input, textarea, select) {
+  border-radius: var(--wb-r-xs);
+  background: var(--wb-panel);
+  border: 1px solid var(--wb-line-strong);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
+  :is(.pill-toggle, .sec-track, .ls-chips) {
+  border-radius: var(--wb-r-sm);
+  background: var(--wb-raised);
+  border: 1px solid var(--wb-line);
+  padding: 2px;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
+  :is(.pill-toggle button, .sec-track button, .ls-chip) {
+  border-radius: var(--wb-r-xs);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
+  :is(.pill-toggle button.active, .sec-track button[aria-pressed="true"]) {
+  background: var(--wb-panel);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--wb-line-strong);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
+  .sec-track
+  button[aria-pressed="true"]::before {
+  background: var(--accent);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tab-blob {
+  border-radius: var(--wb-r-xs);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
+  :is(
+    .badge,
+    .pill,
+    .spool-src,
+    .chip-btn,
+    .pchip,
+    .t3-tag,
+    .fc-dock,
+    .wo-pill,
+    .conn,
+    .printer-chip,
+    .ver-chip,
+    .tips-btn,
+    .xp-more,
+    .qa-btn
+  ) {
+  border-radius: var(--wb-r-xs);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
+  :is(
+    .task,
+    .gate-fil,
+    .queue-item,
+    .bed-hold,
+    .pf-list li,
+    .dk-facts div,
+    .spool-weigh,
+    .charge-row,
+    .ov-prow,
+    .orb-bubble,
+    .crow,
+    .sb-tile,
+    .file-card,
+    .file-tile
+  ) {
+  border-radius: var(--wb-r-sm);
+  box-shadow: none;
+}
 /* No sparkle: the screen tour button says what it does. */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tips-btn > span[aria-hidden="true"] { display: none; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .xp-btn { background: transparent; border: 1px solid var(--wb-line-strong); color: var(--text-faint); box-shadow: none; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .xp-btn:hover { transform: none; color: var(--accent-text); border-color: var(--accent); box-shadow: none; }
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tips-btn > span[aria-hidden="true"] {
+  display: none;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .xp-btn {
+  background: transparent;
+  border: 1px solid var(--wb-line-strong);
+  color: var(--text-faint);
+  box-shadow: none;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .xp-btn:hover {
+  transform: none;
+  color: var(--accent-text);
+  border-color: var(--accent);
+  box-shadow: none;
+}
 
-/* ---- the page bar: flat tiles with a hairline, squarer corners ---- */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.pb-help, .pb-icon) { border-radius: var(--wb-r-xs); background: var(--wb-raised); border: 1px solid var(--wb-line-strong); box-shadow: none; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .pb-help[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .topbar .feature-finder input { border-radius: var(--wb-r-xs);
-  background-image: var(--pb-search-icon); background-repeat: no-repeat; background-size: 18px 18px; background-position: 50% 50%; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .topbar .feature-finder input:is(:focus, :not(:placeholder-shown)) { background-position: 14px 50%; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .pb-tabs { border-color: var(--wb-line); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui).pb-help-open #tab-intro { background: var(--wb-panel); border: 1px solid var(--wb-line-strong); border-radius: var(--wb-r);
-  box-shadow: 0 18px 48px rgba(10, 14, 20, .22); backdrop-filter: none; -webkit-backdrop-filter: none; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui).pb-help-open #tab-intro strong { font-family: var(--font-sans); letter-spacing: 0; }
+/* the page bar: flat tiles with a hairline, squarer corners */
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.pb-help, .pb-icon) {
+  border-radius: var(--wb-r-xs);
+  background: var(--wb-raised);
+  border: 1px solid var(--wb-line-strong);
+  box-shadow: none;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .pb-help[aria-expanded="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .topbar .feature-finder input {
+  border-radius: var(--wb-r-xs);
+  background-image: var(--pb-search-icon);
+  background-repeat: no-repeat;
+  background-size: 18px 18px;
+  background-position: 50% 50%;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui)
+  .topbar
+  .feature-finder
+  input:is(:focus, :not(:placeholder-shown)) {
+  background-position: 14px 50%;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .pb-tabs {
+  border-color: var(--wb-line);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui).pb-help-open #tab-intro {
+  background: var(--wb-panel);
+  border: 1px solid var(--wb-line-strong);
+  border-radius: var(--wb-r);
+  box-shadow: 0 18px 48px rgba(10, 14, 20, 0.22);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui).pb-help-open #tab-intro strong {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+}
 
-/* ---- the sidebar ---- */
+/* the sidebar */
 
-/* ---- notifications: a plain round button, no glass sphere ---- */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb { background: var(--wb-panel); border: 1px solid var(--wb-line-strong); box-shadow: 0 2px 8px rgba(10, 14, 20, .14);
-  backdrop-filter: none; -webkit-backdrop-filter: none; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb-glass::after { display: none; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb.has-unread { animation: none; }
+/* notifications: a plain round button, no glass sphere */
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb {
+  background: var(--wb-panel);
+  border: 1px solid var(--wb-line-strong);
+  box-shadow: 0 2px 8px rgba(10, 14, 20, 0.14);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb-glass::after {
+  display: none;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb.has-unread {
+  animation: none;
+}
 
-/* ---- the twin and camera boxes: framed, not floating ---- */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.pcam, .twin-host, .gauge-wrap) { border-radius: var(--wb-r-sm); }
+/* the twin and camera boxes are framed */
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.pcam, .twin-host, .gauge-wrap) {
+  border-radius: var(--wb-r-sm);
+}
 
-/* ---- the moving background picker only applies to the Glass look ---- */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) [data-backdrop-picker] { display: none; }
-.look-not-glass { display: none; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .look-not-glass { display: block; }
+/* the moving background picker only applies to the Glass look */
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) [data-backdrop-picker] {
+  display: none;
+}
+.look-not-glass {
+  display: none;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .look-not-glass {
+  display: block;
+}
 
-/* ==========================================================================
-   Control room: denser, squarer, a grey ground, colour only for status
-   ========================================================================== */
+/* Control room: denser, squarer, a grey ground, colour only for status */
 :root[data-ui="control"]:not(#ui) {
   --wb-bg: #d9dde2;
   --wb-panel: #eef0f2;
@@ -152,65 +328,168 @@
   --wb-line-strong: #3c444e;
   --text-faint: #a5afba;
 }
-:root[data-ui="control"]:not(#ui) body { font-size: 14px; }
-:root[data-ui="control"]:not(#ui) .card { padding: 14px 16px; margin-bottom: 12px; }
-:root[data-ui="control"]:not(#ui) :is(.grid-2, .grid-3) { gap: 12px; }
-:root[data-ui="control"]:not(#ui) .card-head { margin-bottom: 10px; }
-:root[data-ui="control"]:not(#ui) .card h2, :root[data-ui="control"]:not(#ui) .dialog-panel h2 { font: 600 12px/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
-:root[data-ui="control"]:not(#ui) .card-sub { font-size: 12.5px; }
-:root[data-ui="control"]:not(#ui) .btn { padding: 8px 13px; font-size: 12.5px; }
+:root[data-ui="control"]:not(#ui) body {
+  font-size: 14px;
+}
+:root[data-ui="control"]:not(#ui) .card {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+:root[data-ui="control"]:not(#ui) :is(.grid-2, .grid-3) {
+  gap: 12px;
+}
+:root[data-ui="control"]:not(#ui) .card-head {
+  margin-bottom: 10px;
+}
+:root[data-ui="control"]:not(#ui) .card h2,
+:root[data-ui="control"]:not(#ui) .dialog-panel h2 {
+  font: 600 12px/1.2 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:root[data-ui="control"]:not(#ui) .card-sub {
+  font-size: 12.5px;
+}
+:root[data-ui="control"]:not(#ui) .btn {
+  padding: 8px 13px;
+  font-size: 12.5px;
+}
 /* Status keeps its colour; chosen states and the accent go quiet. */
-:root[data-ui="control"]:not(#ui) :is(.pill-toggle button.active, .sec-track button[aria-pressed="true"]) { box-shadow: inset 0 -2px 0 var(--text); }
+:root[data-ui="control"]:not(#ui)
+  :is(.pill-toggle button.active, .sec-track button[aria-pressed="true"]) {
+  box-shadow: inset 0 -2px 0 var(--text);
+}
 
-/* ---- the Look choice in Preferences (every look) ---- */
-.look-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
-.look-choice button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 11px 13px; text-align: left;
-  border-radius: 8px; border: 1px solid var(--hair, rgba(0, 0, 0, .12)); background: transparent; color: var(--text); cursor: pointer;
-  font: 600 14px/1.2 var(--font-sans); }
-.look-choice button small { font-weight: 500; font-size: 12px; color: var(--text-faint); }
-.look-choice button:hover { border-color: var(--accent); }
-.look-choice button[aria-checked="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.look-choice button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the Look choice in Preferences */
+.look-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+.look-choice button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 11px 13px;
+  text-align: left;
+  border-radius: 8px;
+  border: 1px solid var(--hair, rgba(0, 0, 0, 0.12));
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font: 600 14px/1.2 var(--font-sans);
+}
+.look-choice button small {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.look-choice button:hover {
+  border-color: var(--accent);
+}
+.look-choice button[aria-checked="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.look-choice button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
-/* Emergency stop is the one button that always stands out: a deep red fill, white words (5.9:1). */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.estop { background: #c8102e; border-color: #a50d26; color: #fff; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.estop:hover:not(:disabled) { background: #a50d26; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.estop:disabled { background: color-mix(in srgb, #c8102e 30%, var(--wb-panel)); color: var(--text-faint); }
+/* Emergency stop is the one button that always stands out: a deep red fill,
+   white words (5.9:1). */
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.estop {
+  background: #c8102e;
+  border-color: #a50d26;
+  color: #fff;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.estop:hover:not(:disabled) {
+  background: #a50d26;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .btn.estop:disabled {
+  background: color-mix(in srgb, #c8102e 30%, var(--wb-panel));
+  color: var(--text-faint);
+}
 /* The notification button: a plain circle with a bell (drawn here, our own path). */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb-glass { position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; background: var(--text-dim);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a6 6 0 0 0-6 6v3.6L4.3 16h15.4L18 12.6V9a6 6 0 0 0-6-6zM9.8 18.5a2.3 2.3 0 0 0 4.4 0z'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a6 6 0 0 0-6 6v3.6L4.3 16h15.4L18 12.6V9a6 6 0 0 0-6-6zM9.8 18.5a2.3 2.3 0 0 0 4.4 0z'/%3E%3C/svg%3E") center / contain no-repeat;
-  filter: none; box-shadow: none; opacity: 1; }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb[data-kind="bad"] .orb-glass { background: var(--bad-text); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb[data-kind="warn"] .orb-glass { background: var(--warn-text); }
-/* The twin's "printing" tag: the accent with its own dark text (white on it was 3.3:1). */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .t3-tag.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb-glass {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 22px;
+  height: 22px;
+  background: var(--text-dim);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a6 6 0 0 0-6 6v3.6L4.3 16h15.4L18 12.6V9a6 6 0 0 0-6-6zM9.8 18.5a2.3 2.3 0 0 0 4.4 0z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a6 6 0 0 0-6 6v3.6L4.3 16h15.4L18 12.6V9a6 6 0 0 0-6-6zM9.8 18.5a2.3 2.3 0 0 0 4.4 0z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  filter: none;
+  box-shadow: none;
+  opacity: 1;
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb[data-kind="bad"] .orb-glass {
+  background: var(--bad-text);
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .orb[data-kind="warn"] .orb-glass {
+  background: var(--warn-text);
+}
+/* The twin's "printing" tag: the accent with its own dark text (white on it
+   was 3.3:1). */
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .t3-tag.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
 
-/* ---- in every look, Glass included ---- */
+/* in every look, Glass included */
 /* Copy, on the dark command boxes: solid, so its word reads (it was 2.8:1 in Glass). */
-.vc-term .vc-copy:not(#ui) { background: #f4f6f8; border-color: #f4f6f8; color: #15191e; }
-.vc-term .vc-copy:not(#ui):hover { background: #ffffff; }
+.vc-term .vc-copy:not(#ui) {
+  background: #f4f6f8;
+  border-color: #f4f6f8;
+  color: #15191e;
+}
+.vc-term .vc-copy:not(#ui):hover {
+  background: #ffffff;
+}
 /* The twin's "printing" tag: the accent's own dark text (white on it was 3.3:1). */
-.t3-tag.on:not(#ui) { color: var(--on-accent); }
+.t3-tag.on:not(#ui) {
+  color: var(--on-accent);
+}
 /* Emergency stop: deep red with white words, 5.9:1 (the bright red gave 3.5:1). */
-.btn.estop:not(#ui):not(:disabled) { background: #c8102e; border-color: #a50d26; color: #fff; }
-.btn.estop:not(#ui):not(:disabled):hover { background: #a50d26; }
+.btn.estop:not(#ui):not(:disabled) {
+  background: #c8102e;
+  border-color: #a50d26;
+  color: #fff;
+}
+.btn.estop:not(#ui):not(:disabled):hover {
+  background: #a50d26;
+}
 
-/* ---- Spacing: Compact (Preferences → Appearance → Spacing). Cards, the gaps between them and the sidebar items
-   take less room in every look; text sizes do not change, and no control drops below 32 px tall. ---- */
-html[data-density="compact"]:not(#dv) .card { padding: 14px 16px; margin-bottom: 12px; }
-html[data-density="compact"]:not(#dv) .card-head { margin-bottom: 10px; gap: 8px 12px; }
-html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) { gap: 12px; }
+/* Spacing: Compact (Preferences → Appearance → Spacing). Cards, their gaps and
+   the sidebar items take less room in every look. Text sizes stay, and
+   controls keep at least 32 px of height. */
+html[data-density="compact"]:not(#dv) .card {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+html[data-density="compact"]:not(#dv) .card-head {
+  margin-bottom: 10px;
+  gap: 8px 12px;
+}
+html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) {
+  gap: 12px;
+}
 
-/* ==========================================================================
-   Status colours: "Easier to tell apart" (Settings › Appearance › Status colours; theme-boot.js sets data-states="safe").
-   Green and red are the pair the common kinds of colour blindness confuse most, so this set uses blue, orange and
-   vermilion from the Okabe-Ito palette, and the status dots also carry a shape: a filled circle for printing or ready,
-   a ring for finished, a triangle for paused or slow, a diamond for stopped, lost or offline. Text colours measured
-   against the card and the page (WCAG relative luminance): light 7.0, 6.8 and 6.4 to 1 on a card; dark 9.2, 9.9 and
-   8.0 to 1 on a panel. Scoped to one theme each so the light set never outweighs the dark one.
-   ========================================================================== */
+/* Status colours: "Easier to tell apart" (Settings › Appearance › Status
+   colours; theme-boot.js sets data-states="safe"). The common kinds of colour
+   blindness confuse green and red most, so this set uses blue, orange and
+   vermilion from the Okabe-Ito palette, and the status dots get a shape: a
+   filled circle for printing or ready, a ring for finished, a triangle for
+   paused or slow, a diamond for stopped, lost or offline. Contrast against the
+   card and the page (WCAG relative luminance): light 7.0, 6.8 and 6.4 to 1 on
+   a card; dark 9.2, 9.9 and 8.0 to 1 on a panel. Scoped to one theme each so
+   the light set doesn't outweigh the dark one. */
 :root[data-states="safe"][data-theme="light"]:not(#ui) {
   --ok: #0072b2;
   --warn: #e69f00;
@@ -228,37 +507,93 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) { gap: 12px; }
   --bad-text: #ff9e66;
 }
 /* the shapes: a diamond for stopped, lost or offline */
-:root[data-states="safe"]:not(#ui) :is(.rail-dot[data-state="error"], .rail-dot[data-state="lost"], [data-state="error"] > .ov-dot,
-  [data-state="lost"] > .ov-dot, .link-orb[data-link="off"] .lo-dot, [data-state="failed"] > .act-dot, .att-item.error .att-dot) {
-  border-radius: 2px; transform: rotate(45deg) scale(0.88);
+:root[data-states="safe"]:not(#ui)
+  :is(
+    .rail-dot[data-state="error"],
+    .rail-dot[data-state="lost"],
+    [data-state="error"] > .ov-dot,
+    [data-state="lost"] > .ov-dot,
+    .link-orb[data-link="off"] .lo-dot,
+    [data-state="failed"] > .act-dot,
+    .att-item.error .att-dot
+  ) {
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.88);
 }
-/* a triangle for paused, slow or worth a look (a clip keeps the shape; the halo would be clipped anyway, so it goes) */
-:root[data-states="safe"]:not(#ui) :is(.rail-dot[data-state="paused"], [data-state="paused"] > .ov-dot, .link-orb[data-link="slow"] .lo-dot,
-  .link-orb[data-link="quiet"] .lo-dot, .link-orb[data-link="lost"] .lo-dot, .att-item.warning .att-dot, .ins.is-watch .ins-dot) {
-  border-radius: 0; clip-path: polygon(50% 4%, 100% 96%, 0 96%); box-shadow: none; transform: scale(1.18);
+/* a triangle for paused, slow or worth a look (a clip keeps the shape; the
+   halo would be clipped anyway, so it goes) */
+:root[data-states="safe"]:not(#ui)
+  :is(
+    .rail-dot[data-state="paused"],
+    [data-state="paused"] > .ov-dot,
+    .link-orb[data-link="slow"] .lo-dot,
+    .link-orb[data-link="quiet"] .lo-dot,
+    .link-orb[data-link="lost"] .lo-dot,
+    .att-item.warning .att-dot,
+    .ins.is-watch .ins-dot
+  ) {
+  border-radius: 0;
+  clip-path: polygon(50% 4%, 100% 96%, 0 96%);
+  box-shadow: none;
+  transform: scale(1.18);
 }
-/* a ring for finished and for a ready printer in the sidebar (printing keeps the filled dot) */
-:root[data-states="safe"]:not(#ui) :is([data-state="complete"] > .ov-dot, .rail-dot[data-state="complete"], .rail-dot[data-state="ready"]) {
-  background: transparent; box-shadow: inset 0 0 0 2.5px var(--ok);
+/* a ring for finished and for a ready printer in the sidebar (printing keeps
+   the filled dot) */
+:root[data-states="safe"]:not(#ui)
+  :is(
+    [data-state="complete"] > .ov-dot,
+    .rail-dot[data-state="complete"],
+    .rail-dot[data-state="ready"]
+  ) {
+  background: transparent;
+  box-shadow: inset 0 0 0 2.5px var(--ok);
 }
-:root[data-states="safe"]:not(#ui) [data-state="complete"] > .ov-dot { box-shadow: inset 0 0 0 2.5px #56b4e9; }
+:root[data-states="safe"]:not(#ui) [data-state="complete"] > .ov-dot {
+  box-shadow: inset 0 0 0 2.5px #56b4e9;
+}
 /* the samples on the two choice buttons */
-.states-sample { display: inline-flex; gap: 6px; align-items: center; margin-bottom: 4px; }
-.states-sample i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
-.states-sample i[data-s="ok"] { background: #34c759; }
-.states-sample i[data-s="warn"] { background: #ffcc00; }
-.states-sample i[data-s="bad"] { background: #ff3b30; }
-.states-sample.is-safe i[data-s="ok"] { background: #0072b2; }
-.states-sample.is-safe i[data-s="warn"] { background: #e69f00; border-radius: 0; clip-path: polygon(50% 4%, 100% 96%, 0 96%); transform: scale(1.18); }
-.states-sample.is-safe i[data-s="bad"] { background: #d55e00; border-radius: 2px; transform: rotate(45deg) scale(0.88); }
+.states-sample {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.states-sample i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.states-sample i[data-s="ok"] {
+  background: #34c759;
+}
+.states-sample i[data-s="warn"] {
+  background: #ffcc00;
+}
+.states-sample i[data-s="bad"] {
+  background: #ff3b30;
+}
+.states-sample.is-safe i[data-s="ok"] {
+  background: #0072b2;
+}
+.states-sample.is-safe i[data-s="warn"] {
+  background: #e69f00;
+  border-radius: 0;
+  clip-path: polygon(50% 4%, 100% 96%, 0 96%);
+  transform: scale(1.18);
+}
+.states-sample.is-safe i[data-s="bad"] {
+  background: #d55e00;
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.88);
+}
 
-/* ==========================================================================
-   Room colour (Settings › Appearance › Room colour; theme-boot.js sets data-room): the Glass look's room, the frosted
-   panels' tint and the stage behind the printer, in Graphite (no tint, so the filament colours carry the screen) or
-   Sand (a warm bench). Blue is glass.css's own. Text tokens stay as they are, so every contrast measured for the panels
-   still holds; the panels' lightness does not change, only their hue and strength. Workbench and Control room keep
-   their grey ground (looks.css above).
-   ========================================================================== */
+/* Room colour (Settings › Appearance › Room colour; theme-boot.js sets
+   data-room): the Glass look's room, the frosted panels' tint and the stage
+   behind the printer, in Graphite (no tint, so the filament colours carry the
+   screen) or Sand (a warm bench). Blue is glass.css's own. Only the panels'
+   hue and strength change, not their lightness, so the contrast measured for
+   the text still holds. */
 :root[data-ui="glass"][data-room="graphite"][data-theme="light"]:not(#ui) {
   --scene-sky: oklch(95.6% 0.001 260);
   --scene-mid: oklch(94.6% 0.001 260);
@@ -326,17 +661,58 @@ html[data-density="compact"]:not(#dv) :is(.grid-2, .flow-run) { gap: 12px; }
   --stage-b: oklch(19% 0.012 65);
 }
 /* the samples on the three room buttons */
-.room-sample { width: 100%; height: 22px; border-radius: 7px; margin-bottom: 4px; border: 1px solid var(--hair-strong, rgba(0, 0, 0, 0.12));
-  background: linear-gradient(160deg, oklch(95.2% 0.01 248), oklch(88% 0.02 238)); }
-.room-sample[data-room-sample="graphite"] { background: linear-gradient(160deg, oklch(95.6% 0.001 260), oklch(87.5% 0.002 260)); }
-.room-sample[data-room-sample="sand"] { background: linear-gradient(160deg, oklch(95.6% 0.012 85), oklch(87.5% 0.024 72)); }
-html[data-theme="dark"] .room-sample { background: linear-gradient(160deg, oklch(34% 0.035 256), oklch(20% 0.025 248)); }
-html[data-theme="dark"] .room-sample[data-room-sample="graphite"] { background: linear-gradient(160deg, oklch(34% 0.004 260), oklch(20% 0.003 260)); }
-html[data-theme="dark"] .room-sample[data-room-sample="sand"] { background: linear-gradient(160deg, oklch(35% 0.03 70), oklch(21% 0.02 60)); }
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) #room-choice { opacity: 0.55; }
+.room-sample {
+  width: 100%;
+  height: 22px;
+  border-radius: 7px;
+  margin-bottom: 4px;
+  border: 1px solid var(--hair-strong, rgba(0, 0, 0, 0.12));
+  background: linear-gradient(160deg, oklch(95.2% 0.01 248), oklch(88% 0.02 238));
+}
+.room-sample[data-room-sample="graphite"] {
+  background: linear-gradient(160deg, oklch(95.6% 0.001 260), oklch(87.5% 0.002 260));
+}
+.room-sample[data-room-sample="sand"] {
+  background: linear-gradient(160deg, oklch(95.6% 0.012 85), oklch(87.5% 0.024 72));
+}
+html[data-theme="dark"] .room-sample {
+  background: linear-gradient(160deg, oklch(34% 0.035 256), oklch(20% 0.025 248));
+}
+html[data-theme="dark"] .room-sample[data-room-sample="graphite"] {
+  background: linear-gradient(160deg, oklch(34% 0.004 260), oklch(20% 0.003 260));
+}
+html[data-theme="dark"] .room-sample[data-room-sample="sand"] {
+  background: linear-gradient(160deg, oklch(35% 0.03 70), oklch(21% 0.02 60));
+}
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) #room-choice {
+  opacity: 0.55;
+}
 /* the spool accent swatch: a spool's end, in the colours a spool can be */
-.accent-swatch-spool { background: conic-gradient(from 20deg, #d7263d, #f2711c, #f7c92b, #2fa84f, #2b7bd6, #8a4fd6, #d7263d); position: relative; }
-.accent-swatch-spool::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: var(--paper-solid, #fff); }
+.accent-swatch-spool {
+  background: conic-gradient(
+    from 20deg,
+    #d7263d,
+    #f2711c,
+    #f7c92b,
+    #2fa84f,
+    #2b7bd6,
+    #8a4fd6,
+    #d7263d
+  );
+  position: relative;
+}
+.accent-swatch-spool::after {
+  content: "";
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: var(--paper-solid, #fff);
+}
 @media (forced-colors: active) {
-  .states-sample i, .room-sample, .accent-swatch-spool { forced-color-adjust: none; border: 1px solid CanvasText; }
+  .states-sample i,
+  .room-sample,
+  .accent-swatch-spool {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
 }

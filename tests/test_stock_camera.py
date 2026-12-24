@@ -93,7 +93,8 @@ class StockCamera(unittest.TestCase):
         self.assertTrue(picture.startswith(b'\xff\xd8fake-camera-fixture'))
 
     def test_a_slow_start_reply_does_not_hold_up_the_picture(self):
-        # The printer's repeater can take up to 10 s to answer; the picture is asked for meanwhile.
+        # The printer's repeater can take up to 10 s to answer; the picture is
+        # asked for meanwhile.
         self.fake.camera_reply_delay = 3
         started = time.monotonic()
         picture = stock_camera.snapshot(self.printer)

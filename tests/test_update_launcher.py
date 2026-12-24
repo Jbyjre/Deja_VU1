@@ -85,7 +85,8 @@ class LauncherProcesses(unittest.TestCase):
                         self.assertFalse(stage.parent.exists())
                         self.assertEqual((root / 'backend/data/private.json').read_text(),
                                          'keep me')
-                        # The outcome is noted for the dashboard, with the reason when it was undone.
+                        # The outcome is noted for the dashboard, with the
+                        # reason when it was undone.
                         result = _result(root)
                         self.assertEqual(result['ok'], not broken)
                         if broken:
@@ -167,7 +168,8 @@ LAUNCH_ID_SERVER = SERVER.replace(
 
 
 def _result(root, timeout=10):
-    """The launcher's note of the last update. It removes the staged files first and writes this a moment after."""
+    """The launcher's note of the last update. It removes the staged files first
+    and writes this a moment after."""
     path = root / 'backend/data/update-result.json'
     deadline = time.monotonic() + timeout
     while not path.exists() and time.monotonic() < deadline:
@@ -233,7 +235,8 @@ def _install(folder, server, version='0.1.0'):
 @unittest.skipIf(os.name == 'nt', 'POSIX process cleanup; Windows launcher needs a Windows check')
 class LauncherNeverLeavesTheDashboardDown(unittest.TestCase):
     def test_an_update_that_cannot_be_applied_still_starts_the_dashboard(self):
-        # Before 0.13.7 any error while applying an update ended the launcher, and with it the server.
+        # Before 0.13.7 any error while applying an update ended the launcher,
+        # and with it the server.
         with tempfile.TemporaryDirectory() as folder:
             root, port = _install(folder, SERVER)
             (root / '.dejavu-update').mkdir()
@@ -252,7 +255,8 @@ class LauncherNeverLeavesTheDashboardDown(unittest.TestCase):
                 output.close()
 
     def test_the_launch_id_proves_the_new_server_when_process_numbers_differ(self):
-        # Python started through a redirector (a Windows venv) runs the server under another process number.
+        # Python started through a redirector (a Windows venv) runs the server
+        # under another process number.
         with tempfile.TemporaryDirectory() as folder:
             root, port = _install(folder, LAUNCH_ID_SERVER)
             stage = root / '.dejavu-update/stage'

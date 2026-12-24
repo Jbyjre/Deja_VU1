@@ -61,7 +61,8 @@ class TestFindingWords(unittest.TestCase):
             self.assertEqual(texts(f"x = {json.dumps(text)};"), [], text)
 
     def test_short_words_that_are_made_of_svg_path_letters_are_still_words(self):
-        # "Save" and "Set" are built only from letters a path may use; a path needs a digit.
+        # "Save" and "Set" are built only from letters a path may use; a path
+        # needs a digit.
         self.assertEqual(texts("a = 'Save'; b = 'Set';"), ["Save", "Set"])
 
     def test_plain_lowercase_phrases_and_short_time_sentences_are_words_but_one_lowercase_word_is_a_name(
@@ -255,7 +256,8 @@ class TestSpanishIsInstalled(unittest.TestCase):
             cls.es = json.load(f)
 
     def test_every_spanish_text_is_of_a_listed_english_one_and_none_is_blank(self):
-        # New texts stay English until a translation round is asked for; the page shows them in English.
+        # New texts stay English until a translation round is asked for; the
+        # page shows them in English.
         self.assertEqual([k for k in self.es if k not in self.en], [])
         self.assertEqual([k for k, v in self.es.items() if not v.strip()], [])
 
@@ -334,7 +336,8 @@ class TestGermanIsInstalled(unittest.TestCase):
                              sorted(re.findall(r"\{\d+\}", german)), text)
 
     def test_every_choice_is_well_formed(self):
-        # Each option is "English piece=German words"; one option may stand alone as the default.
+        # Each option is "English piece=German words"; one option may stand
+        # alone as the default.
         for value in self.de.values():
             for m in re.finditer(r"\{\d+\|([^{}\n]*)\}", value):
                 options = m.group(1).split("|")
@@ -354,7 +357,8 @@ class TestGermanIsInstalled(unittest.TestCase):
 
 
 class _InstalledLanguage:
-    """What every finished language must hold. A subclass names its code and its names in the picker."""
+    """What every finished language must hold. A subclass names its code and its
+    names in the picker."""
 
     CODE = NAME = NATIVE = ""
     CHOICE = TestGermanIsInstalled.CHOICE
@@ -367,7 +371,8 @@ class _InstalledLanguage:
             cls.tr = json.load(f)
 
     def test_every_translation_is_of_a_listed_english_text_and_none_is_blank(self):
-        # A text with no translation yet shows in English (node tools/i18n-check.js checks the page does that).
+        # A text with no translation yet shows in English (node
+        # tools/i18n-check.js checks the page does that).
         self.assertEqual([k for k in self.tr if k not in self.en], [])
         self.assertEqual([k for k, v in self.tr.items() if not v.strip()], [])
 
@@ -446,7 +451,8 @@ class TestChineseIsInstalled(_InstalledLanguage, unittest.TestCase):
         self.assertEqual([v for v in self.tr.values() if "您" in v], [])
 
     def test_chinese_punctuation_next_to_chinese_words(self):
-        # A Latin comma or question mark beside a Chinese character reads as a typing slip; 、，。？！ belong there.
+        # A Latin comma or question mark beside a Chinese character reads as a
+        # typing slip; 、，。？！ belong there.
         latin = re.compile(r"[一-鿿][,;!?]|[,;!?][一-鿿]")
         self.assertEqual([v for v in self.tr.values() if latin.search(v)], [])
 
@@ -487,14 +493,15 @@ class TestGluedPiecesInEveryLanguage(unittest.TestCase):
                 for a, b in glued.findall(text):
                     listed = [re.search(r"\{%s\|([^{}\n]*)\}" % n, tr[key]) for n in (a, b)]
                     if any(c and all("=" in o for o in c.group(1).split("|")) for c in listed):
-                        # a choice with no default is read as one of its listed English pieces, so
-                        # it can stand anywhere
+                        # a choice with no default is read as one of its listed
+                        # English pieces, so it can stand anywhere
                         continue
                     self.assertRegex(tr[key], r"\{%s(\|[^{}\n]*)?\}\{%s(\|[^{}\n]*)?\}" % (a, b),
                                      code + ": " + text)
 
 
-# frontend/i18n.js run in Node with a stand-in page: enough to load a language and look sentences up, no browser.
+# frontend/i18n.js run in Node with a stand-in page: enough to load a language
+# and look sentences up, no browser.
 NODE_LOOKUP = r"""
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const [root, lang, cases] = process.argv.slice(1);
@@ -538,7 +545,8 @@ class TestTheLoaderFillsSentences(unittest.TestCase):
                          ["Déplacer Z moins, away from the nozzle"])
 
     def test_the_space_before_the_next_piece_stays_after_a_chosen_word(self):
-        # "{0} gate{1}{2}": {2} is " · best run of 5". The word chosen for {1} must not take that space with it.
+        # "{0} gate{1}{2}": {2} is " · best run of 5". The word chosen for {1}
+        # must not take that space with it.
         self.assertEqual(
             self.lookup("de", ["3 gates · best run of 5", "1 gate", "1 gate · best run of 5"]),
             ["3 Tore · best run of 5", "1 Tor", "1 Tor · best run of 5"])
@@ -570,7 +578,8 @@ class TestTheLoaderFillsSentences(unittest.TestCase):
 
 
 class TestSentencesStayWhole(unittest.TestCase):
-    """A sentence the server builds from a bare English word ('task' or 'tasks') leaves that word in English inside a translation."""
+    """A sentence the server builds from a bare English word ('task' or 'tasks')
+    leaves that word in English inside a translation."""
 
     PATTERN = re.compile(r"""\{['"][a-z ]{2,12}['"] if [^}]*else ['"][a-z ]{0,12}['"]\}""")
     # URL schemes and the like, which nobody reads
@@ -761,7 +770,8 @@ class TestTheCommands(unittest.TestCase):
         self.assertEqual(meta["languages"]["de"]["translated"], 2)
         self.assertEqual(meta["baseline"], "abc123")
         self.assertEqual(meta["strings"], 4)
-        # The refused one is still wanted; a second answer for it is taken and the file keeps the English order.
+        # The refused one is still wanted; a second answer for it is taken and
+        # the file keeps the English order.
         self.write("answers.json", {self.b: "Öffne {0} in Deja Vu1"})
         code, _ = self.run_tool("merge", "de", answers)
         self.assertEqual(code, 0)

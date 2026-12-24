@@ -1,21 +1,22 @@
-#!/usr/bin/env node
-/* Press every button on every screen with demo data, and list the ones that do nothing.
- *
- *   node tools/button-sweep.js               starts its own server on a scratch data folder, 1366 px
- *   node tools/button-sweep.js --width 390   a phone-width window
- *   node tools/button-sweep.js --place files only the places whose id has this text
- *   node tools/button-sweep.js --json FILE   also writes the findings as JSON
- *
- * For each place in the sidebar (read from frontend/rail.js), every visible, enabled button, role=button and in-page
- * link outside the sidebar is pressed once. A press counts as doing something when, within a short wait, any of these
- * happens (the press is the element's own click(), after scrolling it into view): the page changes in a part that did not change by itself in the moment before (live readings redraw all the
- * time, so those parts are measured first and left out), the address changes, a request goes out that was not already
- * repeating, a dialog, file chooser, download or new window opens, or focus moves to another element. A press that does
- * none of these is listed as dead, with its words and where it is. After each press the screen is put back (Escape, an
- * open dialog closed, the place opened again). Buttons whose words say they end, delete or restart something are not
- * pressed, and the report counts them. Findings are leads to read, not verdicts: a button may answer only after a longer
- * wait, or change something only a later screen shows. Exit code 1 when any dead button is found.
- * Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file if it is somewhere unusual). */
+// /usr/bin/env node Presses every button on every screen with demo data, and
+// lists the ones that do nothing. Needs Playwright for Node and a Chromium
+// (DEJAVU_BROWSER names the file). Exit code 1 when any dead button is found.
+//
+//     node tools/button-sweep.js               starts its own server on a scratch data folder, 1366 px
+//     node tools/button-sweep.js --width 390   a phone-width window
+//     node tools/button-sweep.js --place files only the places whose id has this text
+//     node tools/button-sweep.js --json FILE   also writes the findings as JSON
+//
+// In each place from frontend/rail.js every visible, enabled button,
+// role=button and in-page link outside the sidebar is pressed once. It did
+// something if, within a short wait, the page changes in a part that doesn't
+// redraw by itself, the address changes, a new request goes out, a dialog,
+// file chooser, download or window opens, or the focus moves. Then the screen
+// is put back (Escape, the dialog closed, the place opened again).
+//
+// Buttons that say they end, delete or restart something aren't pressed, only
+// counted. Read the findings as leads: a button may answer later than the
+// wait, or change something on another screen.
 const fs = require('fs');
 const {
   readPlaces,
@@ -36,11 +37,13 @@ const WIDTH = Number(option('--width') || 1366);
 const ONLY = option('--place');
 const JSON_OUT = option('--json');
 
-/* Words of a button that ends, deletes or restarts something: not pressed, so later presses meet the same screen. */
+// Words of a button that ends, deletes or restarts something: not pressed, so
+// later presses meet the same screen.
 const RISKY =
   /\b(delete|remove|forget|reset|erase|halt|emergency|stop|cancel print|abort|sign out|log out|restart|shut ?down|update now|install|uninstall|clear (all|everything|history)|wipe|unpair|revoke)\b/i;
 
-/* In the page: mark every pressable thing outside the sidebar with a number, and describe it. */
+// In the page: mark every pressable thing outside the sidebar with a number,
+// and describe it.
 function markButtons(risky) {
   const re = new RegExp(risky, 'i');
   const seen = [];
@@ -63,7 +66,7 @@ function markButtons(risky) {
     )
       continue;
 
-    // A parent that is see-through, hidden or not drawn hides the button from a person too.
+    // A see-through or hidden parent hides the button from a person too.
     if (
       el.checkVisibility &&
       !el.checkVisibility({
@@ -113,7 +116,8 @@ function markButtons(risky) {
   return seen;
 }
 
-/* In the page: a key for each node that changes, so the parts that change by themselves can be left out. */
+// In the page: a key for each node that changes, so the parts that change by
+// themselves can be left out.
 function startWatching() {
   const keyOf = node => {
     const el = node.nodeType === 1 ? node : node.parentElement;
@@ -215,26 +219,29 @@ async function main() {
     const skipped = new Set();
     const tries = new Map();
 
-    // Mark the screen again before every press: a press or the tidy-up after it can redraw the screen, and the next
-    // button is the first one whose words and place have not been pressed yet.
+    // Mark the screen again before every press, because a press or the tidy-up
+    // can redraw it. The next button is the first whose text and place haven't
+    // been pressed yet.
     for (let round = 0; round < 160; round++) {
       const buttons = await page.evaluate(markButtons, RISKY.source);
       for (const x of buttons) if (x.risky) skipped.add(x.key);
       const b = buttons.find(x => !x.risky && !done.has(x.key));
       if (!b) break;
 
-      // A screen that redraws on every reading replaces its buttons: one that vanished is tried again, three times at most.
+      // A screen that redraws on every reading replaces its buttons: one that
+      // vanished is tried again, three times at most.
       tries.set(b.key, (tries.get(b.key) || 0) + 1);
       if (tries.get(b.key) >= 3) done.add(b.key);
 
-      // Pressed with the element's own click(): no wait for animations or for a cover to move, so a slow screen does not
-      // stall the sweep (a button under a cover is pressed too, which a person could not do).
+      // The element's own click() doesn't wait for animations or a cover, so a
+      // slow screen doesn't stall the sweep. It also presses a button under a
+      // cover, which a person couldn't.
       await page.evaluate(id => {
         const el = document.querySelector(`[data-sweep="${id}"]`);
         if (el) el.scrollIntoView({ block: 'center' });
       }, b.id);
 
-      // What changes by itself: watch for a moment without pressing anything.
+      // what changes by itself: watch for a moment without pressing anything
       await page.evaluate(startWatching);
       requests = [];
       await page.waitForTimeout(350);

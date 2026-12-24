@@ -199,7 +199,8 @@ def mask_secret(value):
 
 
 def mask_address(value):
-    """An address for the page: a user name and password inside it (rtsp://user:pass@host) become dots, the rest stays."""
+    """An address for the page: a user name and password inside it
+    (rtsp://user:pass@host) become dots, the rest stays."""
     value = str(value or "")
     head, sep, rest = value.partition("://")
     if not sep:

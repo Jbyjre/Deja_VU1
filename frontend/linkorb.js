@@ -1,18 +1,16 @@
-/* linkorb.js: the connection orb.
- *
- * A small floating pill that says how the link to the selected printer is doing, from every screen: a dot (green connected, amber slow, quiet or
- * reconnecting, red offline, grey for a practice printer or demo data) and the delay in milliseconds. The delay is measured by the server
- * (a ping and quick questions to the printer, backend/moonraker_client.py `latency`); a simulated printer has no network link, so it shows no
- * delay, and a real one that has not been timed yet shows "Connected" with no number. It replaces the "Connected" banner: a healthy link says
- * its delay and nothing else.
- *
- * Press it (or Enter) for the details: the delay (middle, best and worst of the last minute and a half), how old the last reading is, since when
- * it has been connected, the address it reached, the reason in words when it cannot connect, Try again now, Halt, and the Connection settings.
- * Drag it anywhere; it stays there (remembered, kept inside the window). With the keyboard, the arrow keys move it (Shift for bigger steps).
- * "Put it back" returns it to its corner.
- *
- * read() is pure so the browser check can ask it questions: LinkOrb.read(state, { now, demo, name }).
- */
+// The connection orb: a small floating pill with a dot (green connected, amber
+// slow, quiet or reconnecting, red offline, grey for a practice printer or
+// demo data) and the delay in milliseconds, which the server measures
+// (backend/moonraker_client.py `latency`). A practice printer has no delay,
+// and one that hasn't been timed yet shows "Connected".
+//
+// Pressing it shows the middle, best and worst delay of the last minute and a
+// half, how old the last reading is, since when it is connected, the address,
+// why it can't connect, Try again now, Halt and the Connection settings. It
+// can be dragged, or moved with the arrow keys (Shift for bigger steps), and
+// stays there; "Put it back" returns it to its corner.
+//
+// LinkOrb.read(state, { now, demo, name }) is pure, for the browser check.
 (() => {
   const $ = id => document.getElementById(id);
   const KEY = 'dejavu1.linkorb.pos';
@@ -74,8 +72,9 @@
     };
     if (lat != null && lat >= SLOW_MS) return { ...out, kind: 'slow', word: WORDS.slow };
 
-    // A printer that is idle can be silent for minutes and perfectly well (nothing changed to report), and its pings still answer. Only a
-    // printer mid-print is expected to report all the time, so only then is a long silence worth an amber dot.
+    // An idle printer can be silent for minutes with nothing to report, and
+    // its pings still answer. During a print it reports all the time, so only
+    // then does a long silence get an amber dot.
     if (s.state === 'printing' && age >= QUIET_S)
       return { ...out, kind: 'quiet', word: WORDS.quiet };
 
@@ -85,7 +84,8 @@
   const current = () => {
     const demo = typeof demoOn !== 'undefined' && demoOn && !(state && state.real);
     if (state && Date.now() - seenAt < 9000) return read(state, { demo });
-    // The page is not getting a printer state: a printer that was added but is not answering still gets an orb.
+    // The page is not getting a printer state: a printer that was added but is
+    // not answering still gets an orb.
     const away = typeof unreachablePrinter === 'function' ? unreachablePrinter() : null;
 
     if (away) {
@@ -133,7 +133,7 @@
     place();
   }
 
-  /* ---- position ---- */
+  // position
   function load() {
     try {
       const p = JSON.parse((typeof store !== 'undefined' && store.get(KEY)) || 'null');
@@ -180,7 +180,7 @@
     place();
   }
 
-  /* ---- the details ---- */
+  // the details
   const seconds = s =>
     s == null ? '' : s < 90 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`;
 
@@ -202,7 +202,8 @@
     const reg = typeof addedPrinters !== 'undefined' && addedPrinters.find(p => p.id === r.id);
     const hint = reg && reg.network_hint && (reg.network_hint.short || reg.network_hint.words);
 
-    // The printer's own report is fresher than the list the page loaded earlier, which can still say "Connected".
+    // The printer's own report is fresher than the list the page loaded
+    // earlier, which can still say "Connected".
     const why = diag && diag.last_error ? String(diag.last_error).replace(/[.\s]+$/, '') : '';
 
     if (why)
@@ -327,7 +328,7 @@
     setTimeout(() => fetchDiag(current()), 1500);
   }
 
-  /* ---- build and wire ---- */
+  // build and wire
   function build() {
     root = document.createElement('div');
     root.id = 'link-orb';
@@ -341,7 +342,7 @@
     pill = root.querySelector('.lo-pill');
     card = root.querySelector('.lo-card');
 
-    // The card is placed against the window, not the orb, so it can flip above or below it.
+    // Placed against the window, so the card can flip above or below the orb.
     card.style.position = 'fixed';
 
     pill.addEventListener('click', () => {

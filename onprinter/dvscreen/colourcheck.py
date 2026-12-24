@@ -72,7 +72,8 @@ def distance(a, b):
 
 
 def _follow(prefs):
-    """Use the sensitivity chosen in Deja Vu1 (its limits for a reading), when it sends sensible ones."""
+    """Use the sensitivity chosen in Deja Vu1 (its limits for a reading), when it
+    sends sensible ones."""
     global MATCH, WARN
     match, close = prefs.get("reading_match"), prefs.get("reading_close")
     if (isinstance(match, (int, float)) and isinstance(close, (int, float))
@@ -89,7 +90,8 @@ def verdict(seen, want):
 
 
 def read(port=8000, timeout=1.5):
-    """{head index: '#RRGGBB'} from the phone page's colour checker, or None when nothing answers."""
+    """{head index: '#RRGGBB'} from the phone page's colour checker, or None when
+    nothing answers."""
     req = urllib.request.Request("http://127.0.0.1:%d/api/colorcheck/sensors" % int(port))
     req.add_header("Host", "localhost:%d" % int(port))
     try:

@@ -542,7 +542,8 @@ class TestTheScenes(unittest.TestCase):
         self.every_home_leads_to_settings()
 
     def every_home_leads_to_settings(self):
-        """Settings is where a look is changed, so no look's Home may be a dead end, printing or not."""
+        """Settings is where a look is changed, so no look's Home may be a dead
+        end, printing or not."""
         idle = dict(sim.DEMO, state="standby", progress=0.0, left=None)
         for state in (idle, dict(sim.DEMO), dict(sim.DEMO, state="complete"),
                       dict(sim.DEMO, state="error")):

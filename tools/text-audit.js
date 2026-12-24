@@ -1,44 +1,42 @@
-#!/usr/bin/env node
-/*
- * The text audit: every screen, at several widths, with very long names, looking for text that is cut, hidden, colliding or unreadable.
- *
- *   node tools/text-audit.js                 starts its own server, runs the audit and prints what it found (exit 1 when anything is found)
- *   node tools/text-audit.js --base URL      audits a server that is already running (demo data is switched on in the page)
- *   node tools/text-audit.js --probe         only says whether Playwright and a Chromium are available
- *   node tools/text-audit.js --plain         only the plain data, no very long names
- *   node tools/text-audit.js --only overview,printers   only those screens
- *   node tools/text-audit.js --focus         also tab through each screen and check that the focus is always visible
- *   node tools/text-audit.js --widths 1366,390 --dark --json FILE
- *   node tools/text-audit.js --lang pseudo   the same audit with every translatable text accented and about a third longer (frontend/i18n.js),
- *                                            which finds a label that will not fit once it is translated; --lang de uses a real language
- *
- * What it looks for, on each screen and with each sheet that opens from it:
- *   clipped    text cut off by its box with no ellipsis, so the end of it is simply gone
- *   outside    text that runs out of the panel, card or window that holds it
- *   collide    two pieces of text drawn over each other
- *   tight      two panels with less than 8 px between them, or lying over each other (overlap)
- *   uneven     two panels 8 to 48 px apart but not the usual 14 px
- *   flush      text touching the edge of the panel that holds it (the panel has lost its padding)
- *   stacked    text forced down one or two characters per line (a label squeezed into a column narrower than a word)
- *   mute       text cut with an ellipsis that gives no way to read it in full (no title, no accessible name; hovering is simulated first,
- *              because text.js fills the title in when the pointer rests on cut text)
- *   tiny       text smaller than 11 px
- *   wrap       a button or tag whose one-line label breaks onto a second line
- *   sideways   the page scrolls sideways
- *   hidden     a control or button-like label that a box above it cuts away (hidden or clip) or that sits beyond the window's edge, so it
- *              exists but cannot be seen or reached (text cut away whole is not 'clipped' text, so this is its own check)
- *   target     a control smaller than 24 px either way (WCAG 2.5.8)
- *   unnamed    a control with no accessible name
- *   contrast   text with less than 4.5:1 against the colour behind it (WCAG 1.4.3), measured in whichever theme is on: the translucent layers behind the text are
- *              laid over the room's own colour and the browser converts every colour, so a light panel left behind in the dark theme is found too; text on a
- *              gradient or a picture is not measured, nor is a disabled control's
- *   focus      (with --focus) a keyboard stop with no visible focus ring, or hidden behind something
- *
- * "Very long names" means the server's answers are rewritten on their way to the page: every printer name, file name, task name, state line
- * and description gets a long tail (about 70 characters), a long unbroken word and, for files, the extension kept. The page only ever sees
- * the longer strings, so nothing in the product has to know it is being tested. The live WebSocket is blocked so the page polls over plain
- * HTTP, where the rewriting reaches it.
- */
+// /usr/bin/env node Opens every screen at several widths, with very long
+// names, and looks for text that is cut, hidden, colliding or unreadable.
+//
+//     node tools/text-audit.js                 starts its own server, runs the audit and prints what it found (exit 1 when anything is found)
+//     node tools/text-audit.js --base URL      audits a server that is already running (demo data is switched on in the page)
+//     node tools/text-audit.js --probe         only says whether Playwright and a Chromium are available
+//     node tools/text-audit.js --plain         only the plain data, no very long names
+//     node tools/text-audit.js --only overview,printers   only those screens
+//     node tools/text-audit.js --focus         also tab through each screen and check that the focus is always visible
+//     node tools/text-audit.js --widths 1366,390 --dark --json FILE
+//     node tools/text-audit.js --lang pseudo   every translatable text accented and about a third longer (frontend/i18n.js),
+//                                              or --lang de for a real language
+//
+// What it reports, on each screen and each sheet that opens from it:
+//
+//     clipped    text cut off by its box without an ellipsis
+//     outside    text that runs out of its panel, card or window
+//     collide    two pieces of text drawn over each other
+//     tight      two panels less than 8 px apart, or lying over each other (overlap)
+//     uneven     two panels 8 to 48 px apart but not the usual 14 px
+//     flush      text touching the edge of its panel
+//     stacked    text forced down one or two characters per line
+//     mute       text cut with an ellipsis and no way to read it in full (hovering is tried first, because text.js
+//                fills the title in when the pointer rests on cut text)
+//     tiny       text smaller than 11 px
+//     wrap       a button or tag whose one-line label breaks onto a second line
+//     sideways   the page scrolls sideways
+//     hidden     a control that a box above it cuts away, or that sits beyond the window's edge
+//     target     a control smaller than 24 px either way (WCAG 2.5.8)
+//     unnamed    a control with no accessible name
+//     contrast   text with less than 4.5:1 against the colour behind it (WCAG 1.4.3) in the theme that is on;
+//                text on a gradient or a picture and disabled controls aren't measured
+//     focus      (with --focus) a keyboard stop with no visible focus ring, or hidden behind something
+//
+// For the very long names, the server's answers are rewritten on their way to
+// the page: every printer name, file name, task name, state line and
+// description gets a tail of about 70 characters with a long unbroken word in
+// it, and files keep their extension. The live WebSocket is blocked so the
+// page polls over plain HTTP, where the rewriting reaches it.
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -123,7 +121,7 @@ async function startServer() {
   throw new Error('The server did not answer /api/health within 20 seconds');
 }
 
-/* ---- the long names ----------------------------------------------------------------------------------------------------------- */
+// the long names
 const LONG_KEYS = new Set([
   'name',
   'printer_name',
@@ -171,7 +169,7 @@ function rewrite(node, key) {
   return LONG_KEYS.has(key) ? lengthen(key, node) : node;
 }
 
-/* ---- what is looked for, run inside the page ------------------------------------------------------------------------------------ */
+// what is looked for, run inside the page
 function inspectPage() {
   const issues = [];
   const MAX_PER_KIND = 40;
@@ -247,7 +245,8 @@ function inspectPage() {
     'HEAD'
   ]);
 
-  // While a sheet, a dialog or the command bar is open, only it is looked at: the page behind is dimmed and out of reach.
+  // While a sheet, a dialog or the command bar is open, only that is looked
+  // at. The page behind is dimmed and out of reach.
   const layers = [
     ...document.querySelectorAll(
       '.cp-sheet:not([hidden]), dialog[open], .feature-finder:focus-within'
@@ -275,7 +274,8 @@ function inspectPage() {
 
     range.selectNodeContents(n);
 
-    // what can be seen of each line: cut by every box above it that clips (hidden, clip, auto, scroll)
+    // what can be seen of each line: cut by every box above it that clips
+    // (hidden, clip, auto, scroll)
     const clips = [];
 
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
@@ -318,7 +318,8 @@ function inspectPage() {
       at = document.elementFromPoint((q0.left + q0.right) / 2, (q0.top + q0.bottom) / 2);
     const covered = !!at && !(el.contains(at) || at.contains(el));
 
-    // a bar that floats over the page (position fixed or sticky) is an overlay, not part of the layout
+    // a bar that floats over the page (position fixed or sticky) isn't part of
+    // the layout
     let floats = false;
 
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
@@ -335,7 +336,8 @@ function inspectPage() {
   const vw = innerWidth,
     vh = innerHeight;
 
-  // The nearest box that cuts what overflows it (the element itself counts), and whether a scroll bar or an ellipsis makes that fine.
+  // The nearest box that cuts what overflows it (the element itself counts),
+  // and whether a scroll bar or an ellipsis makes that fine.
   const clipOf = el => {
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
       const cs = getComputedStyle(e);
@@ -364,7 +366,8 @@ function inspectPage() {
       (el.closest('[aria-label]') && el.closest('[aria-label]').getAttribute('aria-label'))
     );
 
-  // Contrast: the colour behind a piece of text is every translucent background above it laid over the room, converted by the browser (a 1x1 canvas).
+  // Contrast: every translucent background above a piece of text is laid over
+  // the room's colour. The browser converts the colours (a 1x1 canvas).
   const cvs = document.createElement('canvas');
 
   cvs.width = cvs.height = 1;
@@ -520,12 +523,14 @@ function inspectPage() {
 
     if (host && L.rects.length > 1) {
       const lines = new Set(L.rects.map(q => Math.round(q.top / 4))).size;
-      // a full-size button may carry its long label on two lines; a compact control never does
+      // a full-size button may have its long label on two lines, a compact
+      // control not
       const compact = !host.matches('.btn:not(.small)');
       if (lines > (compact ? 1 : 2)) add('wrap', host, `${lines} lines`, L.text);
     }
 
-    // text touching the edge of the panel that holds it: the panel has lost its padding (a chip, button or table cell between them carries its own)
+    // text touching the edge of its panel; a chip, button or table cell in
+    // between has padding of its own
     const surface = el.closest('.card, .fleet-card, .notice, .stats, .pane, .pane-block');
 
     if (surface) {
@@ -568,7 +573,8 @@ function inspectPage() {
         );
     }
 
-    // text broken into slivers: three or more lines that hold only a few characters each (a word forced down one character per line)
+    // text broken into slivers: three or more lines that hold only a few
+    // characters each (a word forced down one character per line)
     if (L.rects.length > 2) {
       const lineCount = new Set(L.rects.map(q => Math.round(q.top / 4))).size;
       const chars = L.text.replace(/\s+/g, ' ').trim().length;
@@ -602,7 +608,8 @@ function inspectPage() {
         y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (x < 3 || y < 4) continue;
 
-      // exact line boxes, not the union, so a short word beside a tall block is not a collision
+      // exact line boxes and not the union, so a short word beside a tall
+      // block isn't a collision
       let hit = false;
 
       for (const p of a.rects) {
@@ -628,7 +635,7 @@ function inspectPage() {
     }
   }
 
-  // panels that touch or nearly touch (a gap under 8 px reads as a mistake: panels are 14 px apart) or lie over each other
+  // panels are 14 px apart; under 8 px reads as a mistake
   {
     const panels = [
       ...document.querySelectorAll('.card, .fleet-card, .notice, .stats, .pane-block')
@@ -723,13 +730,15 @@ function inspectPage() {
       }
   }
 
-  // controls: big enough to hit (WCAG 2.5.8 asks for 24 px), and named for a screen reader
+  // controls: big enough to hit (WCAG 2.5.8 asks for 24 px), and named for a
+  // screen reader
   const controls = [
     ...document.querySelectorAll(
       'a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="menuitem"], summary'
     )
   ]
-    // A reading on the twin that lies wholly outside its picture (the twin in a small sheet) is taken out of the tab order and the reading order by twin3d.js, so nobody can reach it.
+    // twin3d.js takes a reading that lies wholly outside the twin's picture
+    // (in a small sheet) out of the tab order and the reading order.
     .filter(
       c =>
         visible(c) &&
@@ -738,8 +747,10 @@ function inspectPage() {
         !c.matches('.t3-tag[aria-hidden="true"][tabindex="-1"]')
     );
 
-  // How much of a control can be seen: the box above it that clips (overflow hidden or clip) and the window's edge cut it. A box that
-  // scrolls (auto, scroll) only defers a control, so it does not count; an absolutely positioned control is clipped only by a positioned box.
+  // How much of a control can be seen, after the box above it that clips
+  // (overflow hidden or clip) and the window's edge. A box that scrolls only
+  // defers a control, so it doesn't count. An absolutely positioned control is
+  // clipped only by a positioned box.
   const shareInView = c => {
     const b = c.getBoundingClientRect();
     let l = b.left,
@@ -747,12 +758,15 @@ function inspectPage() {
       r = b.right,
       bt = b.bottom;
     let needPositioned = false;
-    let by = null; // the box that does the cutting (a box collapsed to nothing is a section that is shut)
+    // the box that does the cutting (a box collapsed to nothing is a section
+    // that is shut)
+    let by = null;
 
     for (let e = c; e && e !== document.documentElement; e = e.parentElement) {
       const cs = getComputedStyle(e);
       if (e !== c && (!needPositioned || cs.position !== 'static')) {
-        // a box that scrolls can bring the control into its own window, so by then the control counts as inside it
+        // a box that scrolls can bring the control into its own window, so by
+        // then the control counts as inside it
         const sx = ['auto', 'scroll'].includes(cs.overflowX) && e.scrollWidth > e.clientWidth + 1,
           sy = ['auto', 'scroll'].includes(cs.overflowY) && e.scrollHeight > e.clientHeight + 1;
         if (sx || sy) {
@@ -878,7 +892,8 @@ function inspectPage() {
     if (!nameOf(c)) add('unnamed', c, 'no accessible name', '');
   }
 
-  // the Printer screen's tool list scrolls sideways instead of cutting a label, so the checks above let a long name pass
+  // the Printer screen's tool list scrolls sideways instead of cutting a
+  // label, so the checks above let a long name pass
   const toolList = document.getElementById('cp-dock');
 
   // (on a phone it is a row that is meant to slide sideways)
@@ -906,7 +921,7 @@ function inspectPage() {
   return { issues, counts, texts: leaves.length };
 }
 
-/* ---- the screens ----------------------------------------------------------------------------------------------------------------- */
+// the screens
 const PLACES = [
   'overview',
   'printer',
@@ -976,7 +991,8 @@ async function prepare(browser, base, width, height, dark, stress, lang) {
   await page.goto(base + '/#/overview');
   await page.waitForTimeout(1200);
 
-  // The button is found by its English words even when the page shows another language (I18n.source turns a translated text back).
+  // The button is found by its English words even when the page shows another
+  // language (I18n.source turns a translated text back).
   const skipped = await page.evaluate(() => {
     const words = t => (window.I18n ? I18n.source(t) : t).trim();
     const b = [...document.querySelectorAll('button')].find(
@@ -1030,7 +1046,8 @@ async function variants(page, place) {
 }
 
 async function hoverCut(page) {
-  // The page's own rule: text that is cut shows its full text when the pointer rests on it. Do what a pointer does, then inspect.
+  // Cut text shows its full text when the pointer rests on it (text.js), so do
+  // what a pointer does, then look.
   await page.evaluate(() => {
     document.querySelectorAll('*').forEach(el => {
       const cs = getComputedStyle(el);
@@ -1040,7 +1057,8 @@ async function hoverCut(page) {
   });
 }
 
-// Tab through a screen: every stop must show where the focus is, and must not be hidden behind something else.
+// Tab through a screen: every stop must show where the focus is, and must not
+// be hidden behind something else.
 async function focusWalk(page, place, width, dark, out) {
   await page.evaluate(() => {
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
@@ -1051,7 +1069,9 @@ async function focusWalk(page, place, width, dark, out) {
 
   for (let i = 0; i < 28; i++) {
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(350); // a scroll that brings the control clear of the floating dock takes a moment
+    // a scroll that brings the control clear of the floating dock takes a
+    // moment
+    await page.waitForTimeout(350);
     const r = await page.evaluate(() => {
       const e = document.activeElement;
       if (!e || e === document.body) return null;
@@ -1072,12 +1092,15 @@ async function focusWalk(page, place, width, dark, out) {
           ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.')
           : '');
 
-      // (a message bubble over a control is a passing overlay, not a hidden control)
+      // a message bubble over a control goes away by itself
       const sameLabel =
         !!top && !!e.closest('label') && e.closest('label') === top.closest('label');
       const skip =
-        ['checkbox', 'radio'].includes(e.type) || e.classList.contains('sr-only') || sameLabel; // a switch draws its own focus on the label
-      const tall = b.height > innerHeight * 0.9 || e.tagName === 'CANVAS'; // a tall container's middle may sit under a fixed bar; a canvas has readings laid over it by design
+        // a switch draws its own focus on the label
+        ['checkbox', 'radio'].includes(e.type) || e.classList.contains('sr-only') || sameLabel;
+      // a tall container's middle may sit under a fixed bar; a canvas has
+      // readings laid over it by design
+      const tall = b.height > innerHeight * 0.9 || e.tagName === 'CANVAS';
       const by = top
         ? top.tagName.toLowerCase() +
           (top.id ? '#' + top.id : '') +
@@ -1251,7 +1274,8 @@ async function main() {
     if (!list.length) continue;
     console.log(`\n## ${k}: ${list.length}`);
 
-    // one entry per distinct cause: the element's own selector, with what was seen and where
+    // one entry per distinct cause: the element's own selector, with what was
+    // seen and where
     const groups = new Map();
 
     for (const i of list) {

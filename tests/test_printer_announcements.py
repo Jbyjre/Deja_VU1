@@ -191,7 +191,8 @@ class TestFromAStandInPrinter(WireTest):
         notices = self.printer.take_notices()
         self.assertEqual([n["kind"] for n in notices], ["update_available"])
         self.assertEqual(self.printer.take_notices(), [])
-        # The same list pushed again after a refresh, or after the link came back, is not announced a second time.
+        # The same list pushed again after a refresh, or after the link came
+        # back, is not announced a second time.
         self.fake.notify("notify_update_refreshed", [DOC_UPDATE_STATUS])
         self.fake.drop_websockets()
         self.assertTrue(
@@ -376,7 +377,8 @@ class TestTheLiveFeed(unittest.TestCase):
 
 
 class OverHttp(RealPrinterAPI):
-    """The route the Care card reads, from a stand-in printer that has an update waiting and announces more."""
+    """The route the Care card reads, from a stand-in printer that has an update
+    waiting and announces more."""
 
     def prepare_fake(self):
         self.fake.update_manager = DOC_UPDATE_STATUS

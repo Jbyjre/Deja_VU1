@@ -17,7 +17,8 @@ SOURCE = {"title": "Snapmaker U1 FAQ, Material Bonding Strength Classification",
           "url": "https://wiki.snapmaker.com/en/FAQ/u1", "read": "11 December 2026"}
 
 ORDER = ("PLA", "PETG", "TPU", "PET", "ABS", "ASA", "PC", "PA")
-# One row per material in ORDER, one character per column in ORDER: "+" strong, "-" bondable, "/" the material against itself.
+# One row per material in ORDER, one character per column in ORDER: "+" strong,
+# "-" bondable, "/" the material against itself.
 MATRIX = {
     "PLA": "/-----+-",
     "PETG": "-/+++++-",
@@ -43,7 +44,8 @@ def family(material):
 
 
 def level(a, b):
-    """'strong', 'bondable', 'same' (a material against itself) or None when the table says nothing about the pair."""
+    """'strong', 'bondable', 'same' (a material against itself) or None when the
+    table says nothing about the pair."""
     first, second = family(a), family(b)
     if not first or not second:
         return None
@@ -75,7 +77,8 @@ def check(materials):
 
 
 def notes(materials):
-    """Sentences for Confirm Print: one for each bondable pair. A strong pair, a pair the table lacks and a single material say nothing."""
+    """Sentences for Confirm Print: one for each bondable pair. A strong pair, a
+    pair the table lacks and a single material say nothing."""
     out = []
     for pair in check(materials)["pairs"]:
         if pair["level"] == "bondable":
@@ -87,7 +90,8 @@ def notes(materials):
 
 
 def table():
-    """The table as plain data for the Slicer's prime tower advice (slicer-colours.js): the order, each row's marks and the source."""
+    """The table as plain data for the Slicer's prime tower advice
+    (slicer-colours.js): the order, each row's marks and the source."""
     return {
         "order": list(ORDER), "matrix": {k: "".join(v) for k, v in MATRIX.items()}, "source": SOURCE
     }

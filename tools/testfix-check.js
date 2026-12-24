@@ -1,25 +1,21 @@
-#!/usr/bin/env node
-/* The tester fix release's page bugs, in a real browser, one scenario each. A tester report from a real U1 found them.
- *
- *   node tools/testfix-check.js                 every scenario
- *   node tools/testfix-check.js --only gauge,lost   some of them (gauge, timelapse, keep, aiwidth, camera, lost, limit, freeze, report)
- *   node tools/testfix-check.js --probe         only says whether Playwright and a Chromium are available
- *
- * Each scenario starts Deja Vu1 (backend/app.py) on a spare port in a temporary data folder and drives the page in Chromium, with the
- * requests it makes answered by the test where the real printer would be needed. Prints one line per check; exits 0 only when
- * every check passed. tests/test_testfix_browser.py runs it. The stand-in printer used by `limit` is tests/fake_moonraker.py
- * (a pretend printer, not a real U1).
- *
- *   gauge      the print-health gauge stops animating when its panel is replaced (no script error)
- *   timelapse  the time-lapse list stays on screen while the switch is flipped and while the printer is slow to answer
- *   keep       Keep a copy here starts a background copy and the row shows its progress
- *   aiwidth    the AI shortcut in the Time-lapses heading never changes the layout of the heading when it is hovered
- *   camera     a saved camera address that fails falls back to the printer's own camera by itself, and says so
- *   lost       losing the server for a moment shows no error, and the page tells the tester only when it lasts
- *   limit      six copies started at once do not hold up the next request (a browser keeps at most six connections to one address)
- *   freeze     an idle printer's page is not frozen by the 3D twin being drawn again and again with nothing new to show
- *   report     the report's headline and its ten "fix first" rows fit one 1366 x 800 screen, stay inside their card and open to the five facts
- */
+// /usr/bin/env node Page bugs from a tester's report on a real U1, one
+// scenario each, in a real browser. The requests that would need the printer
+// are answered here; `limit` uses tests/fake_moonraker.py.
+// tests/test_testfix_browser.py runs it.
+//
+//     node tools/testfix-check.js                 every scenario
+//     node tools/testfix-check.js --only gauge,lost   some of them (gauge, timelapse, keep, aiwidth, camera, lost, limit, freeze, report)
+//     node tools/testfix-check.js --probe         only says whether Playwright and a Chromium are available
+//
+//     gauge      the print-health gauge stops animating when its panel is replaced (it threw a script error)
+//     timelapse  the time-lapse list stays while the switch is flipped and while the printer is slow to answer
+//     keep       Keep a copy here starts a background copy, and the row shows its progress
+//     aiwidth    pointing at the AI shortcut in the Time-lapses heading doesn't move the heading
+//     camera     a saved camera address that fails falls back to the printer's own camera and says so
+//     lost       a server gone for a moment shows no error; the tester is told only when it lasts
+//     limit      six copies at once don't hold up the next request (a browser keeps at most six connections to one address)
+//     freeze     an idle printer's page isn't frozen by drawing the 3D twin over and over
+//     report     the report's headline and its ten "fix first" rows fit one 1366 x 800 screen and open to the five facts
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -78,7 +74,8 @@ async function startServer() {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'dejavu-testfix-'));
   const env = { ...process.env, PORT: String(port), DEJAVU_DATA_DIR: data, DEJAVU_NO_BROWSER: '1' };
 
-  // Tester mode is opt-in (18 December 2026); the camera scenario reads what it recorded, so this server records
+  // Tester mode is opt-in (18 December 2026); the camera scenario reads what
+  // it recorded, so this server records
   env.DEJAVU_TESTER = '1';
   const child = spawn('python3', [path.join(ROOT, 'backend', 'app.py')], {
     cwd: ROOT,
@@ -139,7 +136,8 @@ async function openPage(browser, base, size) {
     serviceWorkers: 'block'
   });
 
-  // A returning tester's browser: the first-run setup has been seen, so it does not cover the page.
+  // A returning tester's browser: the first-run setup has been seen, so it
+  // does not cover the page.
   await context.addInitScript(() => {
     try {
       localStorage.setItem('dejavu1.setup-seen', '1');
@@ -176,7 +174,7 @@ async function openPage(browser, base, size) {
   return { page, errors, context };
 }
 
-/* ---- the scenarios ---------------------------------------------------------------------------------------------- */
+// the scenarios
 
 async function gauge(browser, base) {
   const { page, errors, context } = await openPage(browser, base);
@@ -192,7 +190,8 @@ async function gauge(browser, base) {
       return route.fulfill({
         json: { connected: true, demo: true, score: 95, band: 'good', deductions: [] }
       });
-    return route.fulfill({ json: { connected: false, demo: false } }); // the next look finds nothing: the gauge is replaced by a note
+    // the next look finds nothing: the gauge is replaced by a note
+    return route.fulfill({ json: { connected: false, demo: false } });
   });
 
   await page.evaluate(() => showTab('control'));
@@ -202,7 +201,8 @@ async function gauge(browser, base) {
 
   await page.evaluate(() => Workshop.refresh()); // the score moves, so the gauge starts to animate
   await sleep(60);
-  await page.evaluate(() => Workshop.refresh()); // and the panel is replaced while it is still moving
+  // and the panel is replaced while it is still moving
+  await page.evaluate(() => Workshop.refresh());
   await sleep(2500);
   const after = await page.evaluate(() => ({
     needle: !!document.getElementById('g-needle'),
@@ -273,7 +273,8 @@ async function timelapse(browser, base) {
     }, 10);
   });
 
-  // The Record time-lapses switch is turned off: the server then refuses time-lapse reads, so the list must not blank.
+  // The Record time-lapses switch is turned off: the server then refuses
+  // time-lapse reads, so the list must not blank.
   await page.evaluate(() => {
     modGate.off.add('timelapse');
     return Workshop.onTab('control');
@@ -371,7 +372,8 @@ async function keep(browser, base) {
     else if (phase === 2) jobs = [job('running', 4000000)];
     else if (phase >= 3) {
       jobs = [job('done', 5000000)];
-      saved = [{ name: 'run.mp4', size: 5000000, saved_at: '2026-11-19T10:00:00' }]; // the server lists a copy once it is done
+      // the server lists a copy once it is done
+      saved = [{ name: 'run.mp4', size: 5000000, saved_at: '2026-11-19T10:00:00' }];
     }
 
     if (phase >= 1 && phase < 4) phase += 1;
@@ -434,7 +436,8 @@ async function aiwidth(browser, base) {
   const { page, context } = await openPage(browser, base);
   await page.evaluate(() => showTab('control'));
   await sleep(600);
-  await page.evaluate(() => Sections.choose('control', 'camera')); // the part that holds the camera and time-lapse cards
+  // the part that holds the camera and time-lapse cards
+  await page.evaluate(() => Sections.choose('control', 'camera'));
   await page
     .waitForFunction(
       () => !document.getElementById('timelapse-card').classList.contains('sec-enter'),
@@ -445,7 +448,8 @@ async function aiwidth(browser, base) {
 
   await sleep(300);
 
-  // What assistant-chat.js's decorate() adds to a card heading, once an AI is connected.
+  // What assistant-chat.js's decorate() adds to a card heading, once an AI is
+  // connected.
   await page.evaluate(() => {
     const head = document.querySelector('#timelapse-card .card-head');
     const b = document.createElement('button');
@@ -459,7 +463,8 @@ async function aiwidth(browser, base) {
 
   const boxes = () =>
     page.evaluate(() => {
-      const card = document.getElementById('timelapse-card').getBoundingClientRect(); // measured from the card, so a scroll of the page does not count
+      // measured from the card, so a scroll of the page does not count
+      const card = document.getElementById('timelapse-card').getBoundingClientRect();
 
       const r = sel => {
         const e = document.querySelector('#timelapse-card ' + sel);
@@ -800,7 +805,8 @@ async function freeze(browser, base, serverUrl) {
     const long = await page.evaluate(() => window.__long.slice());
     const total = long.reduce((a, c) => a + c, 0);
 
-    // Where drawing is slow (software graphics, which this browser uses) the twin drew again with nothing new to show: 10 freezes, about 4 s in ten.
+    // Where drawing is slow (software graphics, as in this browser) the twin
+    // drew again with nothing new to show: 10 freezes, about 4 s in ten.
     check(
       long.length <= 1 && total < 1000,
       'freeze: ten idle seconds on the Printer screen cost ' +
@@ -820,7 +826,8 @@ async function freeze(browser, base, serverUrl) {
   }
 }
 
-/* The sample report is the real report's page with made-up figures (tools/tester-sample-report.py), so it has the same layout. */
+// The sample report is the real report's page with made-up figures
+// (tools/tester-sample-report.py), so it has the same layout.
 async function report(browser) {
   const file = 'file://' + path.join(ROOT, 'frontend', 'tester-report-sample.html');
   for (const scheme of ['light', 'dark']) {

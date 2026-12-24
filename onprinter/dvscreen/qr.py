@@ -1,7 +1,8 @@
 """A small QR code maker (byte mode, medium error correction, versions 1 to 9,
 after ISO/IEC 18004), so a phone can open an address without typing it."""
 
-# version: (ecc codewords per block, [(block count, data codewords per block), ...]) for level M
+# version: (ecc codewords per block, [(block count, data codewords per block),
+# ...]) for level M
 _BLOCKS = {
     1: (10, [(1, 16)]),
     2: (16, [(1, 28)]),

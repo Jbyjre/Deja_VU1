@@ -1,7 +1,9 @@
-/* share.js: "Send to phone". A button marked data-share-kind and data-share-name (a library file, a kept time-lapse) asks this computer
-   for a link that lasts ten minutes (backend/share_links.py); the sheet shows it as a QR code, the phone's camera opens it and the phone
-   saves that one file. The link is the permission, so it is drawn here once, for the person who pressed the button, and never stored by
-   the page. It only works for a computer reached as localhost (the server refuses anything else). Window.Share. */
+// "Send to phone". A button with data-share-kind and data-share-name (a
+// library file, a kept time-lapse) asks this computer for a link that lasts
+// ten minutes (backend/share_links.py) and shows it as a QR code; the phone's
+// camera opens it and saves that one file. Whoever has the link has the file,
+// so the page draws it once and doesn't store it. Works only on localhost.
+// Window.Share.
 'use strict';
 window.Share = (() => {
   let dialog = null,

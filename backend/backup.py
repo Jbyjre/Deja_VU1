@@ -32,8 +32,8 @@ _EXCLUDED = {
     'tester',
     'layer_pictures',
     'black_box',
-# snapshots: memory.py's safety copies; tester: Tester mode's own record; layer_pictures, black_box:
-# camera pictures
+# snapshots: memory.py's safety copies; tester: Tester mode's own record;
+# layer_pictures, black_box: camera pictures
 }
 # Left out of backups: who may use the dashboard belongs to this network. A
 # restored backup must not bring back an unpaired device, and a shared one must

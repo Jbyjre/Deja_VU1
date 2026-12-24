@@ -44,7 +44,8 @@ BED_TABLE = {
     "PLA CF": (55, 65), "PETG CF": (60, 80), "PET CF": (70, 100), "ABS GF": (90, 100),
     "ASA CF": (90, 100), "PA6 CF": (60, 100),
 }
-# What the printer or a spool may call a table row. "PA (Nylon)" is the guide's own name for PA.
+# What the printer or a spool may call a table row. "PA (Nylon)" is the guide's
+# own name for PA.
 ALIASES = {
     "NYLON": "PA", "PA NYLON": "PA", "PA (NYLON)": "PA", "PA6": "PA", "PLA+": "PLA", "PETG+": "PETG"
 }
@@ -55,7 +56,8 @@ OTHER = plate_advice.OTHER
 PLATES = plate_advice.PLATES
 
 PRINTING = ("printing", "paused")
-# Controls that work whatever the printer is doing (apart from a lost link): tuning is what a running print is for.
+# Controls that work whatever the printer is doing (apart from a lost link):
+# tuning is what a running print is for.
 ALWAYS_OK = ("temperature", "bed_temperature", "fan", "speed", "flow", "pressure_advance",
              "z_nudge", "limits", "led", "runout")
 # Controls that move the head, change what is loaded or run the printer's own macros.
@@ -144,7 +146,8 @@ def locks(state, job_words=None):
 
 
 def refuse_in_a_print(action, state):
-    """Raise ValueError with the reason when `action` is locked while the printer prints or is paused; used by controls that had no check."""
+    """Raise ValueError with the reason when `action` is locked while the printer
+    prints or is paused; used by controls that had no check."""
     if action in LOCKED_IN_A_PRINT and (state or {}).get("state") in PRINTING:
         raise ValueError(
             f"Not while a print is running or paused: {LOCKED_IN_A_PRINT[action]}. Pause or cancel "
@@ -162,7 +165,8 @@ def z_floor(state):
            and isinstance(lows[2], (int, float)) else 0.0)
     offset = ((state or {}).get("tuning") or {}).get("z_offset")
     offset = float(offset) if isinstance(offset, (int, float)) else 0.0
-    # A negative offset puts the nozzle lower for the same Z, so the same physical margin needs a higher Z.
+    # A negative offset puts the nozzle lower for the same Z, so the same
+    # physical margin needs a higher Z.
     return round(max(low, 0.0) + Z_MARGIN_MM - min(offset, 0.0), 4)
 
 
@@ -225,7 +229,8 @@ def nudge_refusal(state, delta):
 
 
 def heater_ceiling(limits, heater, app_max):
-    """The highest target this heater takes: the printer's own `max_temp` for it when known and lower than the app's own ceiling."""
+    """The highest target this heater takes: the printer's own `max_temp` for it
+    when known and lower than the app's own ceiling."""
     value = (limits or {}).get(heater)
     if isinstance(value, (int, float)) and value > 0:
         return min(float(value), float(app_max))
@@ -240,7 +245,8 @@ _motion = {}                 # printer id -> (action, started)
 
 @contextlib.contextmanager
 def one_motion_at_a_time(printer_id, route):
-    """Hold the printer's motion slot while a move, home, extrusion, head change, feed or macro runs. Other controls pass."""
+    """Hold the printer's motion slot while a move, home, extrusion, head change,
+    feed or macro runs. Other controls pass."""
     action = ROUTE_TO_ACTION.get(route)
     if action is None or route in NEVER_HELD:
         yield
@@ -281,7 +287,8 @@ def _path():
 
 
 def get_plate(printer_id=None):
-    """The plate a printer is set to (each printer keeps its own; the last one chosen is the default for a new printer)."""
+    """The plate a printer is set to (each printer keeps its own; the last one
+    chosen is the default for a new printer)."""
     stored = storage.load_json(_path(), {})
     stored = stored if isinstance(stored, dict) else {}
     by = stored.get("by_printer") if isinstance(stored.get("by_printer"), dict) else {}
@@ -306,7 +313,8 @@ def set_plate(plate, printer_id=None):
 
 
 def material_row(text):
-    """The table row for a material word such as PLA, PETG-CF or PA, or None when the table has no such row."""
+    """The table row for a material word such as PLA, PETG-CF or PA, or None when
+    the table has no such row."""
     if not isinstance(text, str):
         return None
     word = " ".join(text.upper().replace("-", " ").replace("_", " ").split())

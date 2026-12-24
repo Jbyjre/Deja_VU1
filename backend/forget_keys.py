@@ -33,7 +33,8 @@ VAULT_FILES = ("ai_keys.json", "paired_devices.json")
 
 
 def _files(root):
-    """Every settings file and every earlier copy of one in the data folder (hidden copies included)."""
+    """Every settings file and every earlier copy of one in the data folder
+    (hidden copies included)."""
     found = []
     for folder, dirs, names in os.walk(root, followlinks=False):
         dirs[:] = [
@@ -52,7 +53,8 @@ def _files(root):
 
 
 def _wipe_file(path, root):
-    """Blank the secrets in one JSON file, writing it back without leaving an earlier copy. Returns the fields removed."""
+    """Blank the secrets in one JSON file, writing it back without leaving an
+    earlier copy. Returns the fields removed."""
     try:
         if path.stat().st_size > MAX_FILE_BYTES:
             return []

@@ -1,14 +1,16 @@
-/* colour-bridge.js: the USB route for the colour checker.
- *
- * A Pico plugged into this computer prints one line per reading ("DV1 {json}"). With Web Serial (Chrome and Edge, on
- * this computer's own address: localhost) this page reads those lines and posts each reading to the app, and it
- * sends the Pico commands down the same cable. Nothing runs until you press Connect (or you allowed it before and
- * the Pico is plugged in). The Wi-Fi route does not need this file: the Pico posts by itself.
- *
- * Time: the Pico has no clock, so every reading is stamped here in whole seconds on the app's clock (the app tells
- * us its time, `server_time`), never in the future and never repeated. */
+// The USB route for the colour checker. A Pico plugged into this computer
+// prints one line per reading ("DV1 {json}"). With Web Serial (Chrome and
+// Edge, on localhost) this page reads them, posts each reading to the app and
+// sends the Pico commands down the same cable. It starts when you press
+// Connect, or by itself if you allowed it before and the Pico is plugged in.
+// On Wi-Fi the Pico posts its own readings.
+//
+// The Pico has no clock, so readings are stamped here in whole seconds on the
+// app's clock (`server_time`), not in the future and each time once.
 const ColourBridge = (() => {
-  const VENDOR = 0x239a; // Adafruit's USB vendor id, which CircuitPython boards (the Pico W among them) report
+  // Adafruit's USB vendor id, which CircuitPython boards (the Pico W among
+  // them) report
+  const VENDOR = 0x239a;
   const KEY = 'dejavu1.colour.usb';
   const MAX_LINE = 65536;
   const listeners = new Set();
@@ -30,7 +32,9 @@ const ColourBridge = (() => {
   let lastStamp = 0;
   let waiting = [];
   let closing = false;
-  let assigned = null; // "device|channel|sensor" of every sensor the app has given a head, from the app's own list
+  // "device|channel|sensor" of every sensor the app has given a head, from the
+  // app's own list
+  let assigned = null;
   let assignedAt = 0;
 
   const remembered = () => {
@@ -53,7 +57,7 @@ const ColourBridge = (() => {
     return 'serial' in navigator && window.isSecureContext !== false;
   }
 
-  /* Why USB is not available here, in words (or '' when it is). */
+  // Why USB isn't available here, or ''.
   function why() {
     if (!('serial' in navigator)) {
       return window.isSecureContext === false
@@ -64,7 +68,8 @@ const ColourBridge = (() => {
     return '';
   }
 
-  /* One line from the Pico -> an object, or null for anything that is not ours (the console's own chatter). */
+  // One line from the Pico -> an object, or null for anything that is not ours
+  // (the console's own chatter).
   function parseLine(line) {
     const text = String(line).replace(/\r$/, '');
     if (!text.startsWith('DV1 ')) return null;
@@ -78,7 +83,8 @@ const ColourBridge = (() => {
     }
   }
 
-  /* A capture time in whole seconds on the app's clock that never goes backwards or repeats. */
+  // A capture time in whole seconds on the app's clock that doesn't go back or
+  // repeat.
   function stamp(now = Date.now()) {
     const seconds = Math.floor(now / 1000) + (offset || 0);
     lastStamp = Math.max(seconds, lastStamp + 1);
@@ -106,7 +112,8 @@ const ColourBridge = (() => {
     return () => listeners.delete(fn);
   }
 
-  // Every reading off the cable, one by one. `on` hears of changes in the link; it does not fire for each reading.
+  // Every reading off the cable, one by one. `on` hears of changes in the
+  // link; it does not fire for each reading.
   const readers = new Set();
 
   function onReading(fn) {
@@ -114,7 +121,8 @@ const ColourBridge = (() => {
     return () => readers.delete(fn);
   }
 
-  /* Which sensors have a head, and the app's clock, from one ordinary read. Asked at most every 10 seconds. */
+  // Which sensors have a head, and the app's clock, from one ordinary read.
+  // Asked at most every 10 seconds.
   async function loadAssigned(force) {
     if (!force && assigned && Date.now() - assignedAt < 10000) return;
     const status = await getJSON(api('/api/colorcheck/sensors')).catch(() => null);
@@ -130,13 +138,14 @@ const ColourBridge = (() => {
   async function post(reading) {
     if (!state.hello || !currentPrinter || demoOn) return;
 
-    // A Pico that is already posting over Wi-Fi needs no help: both routes at once would send every reading twice and
-    // the app would refuse the second as a repeat. The cable then serves setup and commands only.
+    // A Pico that already posts over Wi-Fi would send every reading twice, and
+    // the app would refuse the second. The cable then serves setup and
+    // commands.
     if (viaWifi()) return;
     await loadAssigned(false);
 
-    // A sensor with no head yet is not posted: the setup window lists it from what the cable says, and the app would
-    // only refuse the reading (a failed request in the console every two seconds).
+    // A sensor without a head isn't posted: the setup window lists it from the
+    // cable, and the app would refuse the reading every two seconds.
     state.unassigned =
       !assigned || !assigned.has(`${reading.device_id}|${reading.channel_id}|${reading.sensor_id}`);
     if (state.unassigned) return;
@@ -232,7 +241,8 @@ const ColourBridge = (() => {
           if (buffer.length > MAX_LINE) buffer = '';
         }
       } catch (error) {
-        /* A non-fatal read error (framing, overflow) leaves port.readable usable; a fatal one (unplugged) nulls it. */
+        // A non-fatal read error (framing, overflow) leaves port.readable
+        // usable; a fatal one (unplugged) nulls it.
         if (closing) break;
       } finally {
         try {
@@ -296,7 +306,8 @@ const ColourBridge = (() => {
     );
     if (known.length && !choose) return open(known[0]);
 
-    // Nothing remembered is plugged in: the browser only lets a click ask for a port, so wait for one quietly.
+    // No remembered port is plugged in, and a browser lets only a click ask
+    // for one, so wait.
     if (!choose) return false;
     try {
       return await open(await navigator.serial.requestPort({ filters: [{ usbVendorId: VENDOR }] }));
@@ -311,7 +322,8 @@ const ColourBridge = (() => {
     }
   }
 
-  /* On page load: reconnect only when the person connected before and the Pico is still plugged in. */
+  // On page load: reconnect if it was connected before and the Pico is still
+  // plugged in.
   async function resume() {
     if (!supported() || !remembered() || port || lent) return;
     try {
@@ -362,8 +374,9 @@ const ColourBridge = (() => {
     set('off', message);
   }
 
-  /* One page at a time can hold the cable. The bench test page (bench.html) asks the others to let go when it opens
-   * ("take") and hands it back when it closes ("give"), so nobody sees "the USB port is busy". */
+  // One page at a time can hold the cable. The bench test page (bench.html)
+  // asks the others to let go when it opens ("take") and hands it back when it
+  // closes ("give"), so nobody gets "the USB port is busy".
   const channel =
     typeof BroadcastChannel === 'function' ? new BroadcastChannel('dejavu1.colour') : null;
   let lent = false;

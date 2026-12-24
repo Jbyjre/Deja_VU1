@@ -1,10 +1,13 @@
-/* The Slicer, part 3 of 5: the settings in the dock. The Printer block (the target U1 and the slicing engine, which this part installs for
- * the person), the Heads block (the four heads with the spools the printer reports, each head's layer height) and the Process block (the
- * preset, the dials people reach for, a speed slider, and a button for every setting).
- *
- * The sidebar keeps no profile of its own. It asks the server for the engine's stock presets that fit the four heads
- * (GET /api/slicer/working), remembers what was changed on top of them, and rebuilds one working profile (POST /api/slicer/working) when
- * something changes and before a slice, so a setting the engine refuses is refused where it is typed, in words. */
+// The settings in the Slicer's dock: the Printer block (the target U1 and the
+// slicing engine, which it can install), the Heads block (the four heads with
+// the spools the printer reports and each head's layer height) and the Process
+// block (the preset, the common dials, a speed slider, and a button for every
+// setting).
+//
+// It asks the server for the engine's stock presets that fit the four heads
+// (GET /api/slicer/working), remembers what was changed on top, and rebuilds
+// one working profile (POST /api/slicer/working) after a change and before a
+// slice, so the engine refuses a setting where it is typed.
 'use strict';
 (() => {
   const { state, ic, q, qa, on, esc, fmt, say, hexRGB } = SL;
@@ -21,7 +24,7 @@
     headsVersion: 0
   });
 
-  /* ---- remembered choices ----------------------------------------------------------------------------------------------------- */
+  // remembered choices
   function load() {
     state.preset.filaments = ['', '', '', ''];
     state.preset.tune = [{}, {}, {}, {}];
@@ -66,7 +69,7 @@
     }
   }
 
-  /* ---- reading the server ------------------------------------------------------------------------------------------------------ */
+  // reading the server
   async function refresh() {
     const versionAtStart = w.headsVersion;
     const [engine, work, printer, assigned] = await Promise.all([
@@ -82,7 +85,8 @@
     state.printer = printer;
     if (engine && engine.job && engine.job.state === 'running') watchInstall();
 
-    // The first time an engine is found it is asked once what it can do (a local run, nothing is sent anywhere).
+    // The first time an engine is found it is asked once what it can do (a
+    // local run, nothing is sent anywhere).
     if (work && work.engine && work.engine.path && !work.engine.checked && !w.checking) {
       w.checking = true;
       try {
@@ -98,7 +102,8 @@
       (work && work.heads) ||
       [];
 
-    // A head was changed here while this read was on its way: what came back is older, so the heads stay as they are.
+    // A head was changed here while this read was on its way, so what came
+    // back is older. Leave the heads.
     const keepHeads = w.headsVersion !== versionAtStart && state.heads.length === 4;
 
     if (!keepHeads)
@@ -134,8 +139,9 @@
 
     render();
 
-    // The object list, the object panel and the colours on the plate follow the heads only when the heads changed; a refresh that found the
-    // same answer leaves them alone, so whatever is being typed in the object panel keeps its place.
+    // The object list, the object panel and the plate's colours follow only
+    // when the heads changed, so a refresh doesn't disturb what is being
+    // typed.
     if (SL.prepare && JSON.stringify(state.heads) !== headsBefore) {
       SL.prepare.renderObjects();
       SL.prepare.renderInspector();
@@ -143,7 +149,8 @@
     }
   }
 
-  /* A filament chosen for a head stays only while the engine still lists it and its material is the head's. */
+  // A filament chosen for a head stays only while the engine still lists it
+  // and its material is the head's.
   function sanitizeFilaments(work) {
     const offered = ((work || w.data) && (work || w.data).filaments) || [];
     if (!offered.length || state.heads.length !== 4) return;
@@ -178,7 +185,7 @@
   SL.baseOpt = baseOpt;
   SL.baseHeight = baseHeight;
 
-  /* ---- the blocks ------------------------------------------------------------------------------------------------------------------ */
+  // the blocks
   function build() {
     load();
     renderGoStub();
@@ -244,7 +251,7 @@
     on(q('#sl-engine-btn'), 'click', openEngine);
   }
 
-  /* ---- heads ------------------------------------------------------------------------------------------------------------------------ */
+  // heads
   function headNote() {
     try {
       const rows = state.heads.map(h => ({
@@ -275,7 +282,8 @@
     }
   }
 
-  /* the filament a head will print with: the one chosen for it, else the engine's stock one for its material */
+  // the filament a head will print with: the one chosen for it, else the
+  // engine's stock one for its material
   function activeFilament(i) {
     const chosen = state.preset.filaments[i];
     if (chosen) return chosen.split(' @')[0];
@@ -284,7 +292,8 @@
     return row ? row.label : '';
   }
 
-  /* where a head differs from what the printer reports (its material, its colour, its nozzle), in words; Sync reads the printer */
+  // Where a head differs from what the printer reports (material, colour,
+  // nozzle). Sync reads the printer.
   function printerDiff() {
     const p = state.printer;
     if (!p || !p.toolheads) return []; // with no printer there are no toolhead readings at all
@@ -315,7 +324,8 @@
     return out;
   }
 
-  /* a head's filament changed here (colour, material, spool or preset): the profile, the plate's colours and the object panel follow */
+  // a head's filament changed here (colour, material, spool or preset): the
+  // profile, the plate's colours and the object panel follow
   function headsChanged() {
     w.headsVersion++;
     renderHeads();
@@ -329,8 +339,9 @@
   }
 
   function renderHeads() {
-    // A head's height being typed is never drawn over: a half-typed "0." reads as empty and would be lost, so the block
-    // waits until the focus leaves that field, then draws and puts the focus back where it went.
+    // Don't draw over a head's height being typed: a half-typed "0." reads as
+    // empty and would be lost. Wait until the focus leaves the field, then
+    // draw and put the focus back where it went.
     const box0 = q('#sl-blk-heads'),
       typingIn = document.activeElement;
     if (box0 && typingIn && box0.contains(typingIn) && typingIn.dataset.hh !== undefined) {
@@ -368,8 +379,8 @@
     const note = headNote(),
       differs = printerDiff();
 
-    // The block is drawn again when the engine answers or another head changes: a height still being typed, and the
-    // focus on it, survive that instead of jumping back to the stored value.
+    // The block is drawn again when the engine answers or another head
+    // changes. A height being typed, and its focus, survive that.
     const box = q('#sl-blk-heads');
     const typing = qa('[data-hh]', box)
       .filter(i => i.value !== i.defaultValue)
@@ -403,13 +414,14 @@
       on(input, 'change', () => {
         const i = Number(input.dataset.hh),
           v = parseFloat(input.value);
-        input.defaultValue = input.value; // stored now: the redraw shows the stored height, not the words typed
+        input.defaultValue = input.value; // stored now, so the redraw shows the stored height
         state.headHeights[i] = Number.isFinite(v) && v > 0 ? v : 0;
         state.layerMode = state.headHeights.some(x => x && Math.abs(x - baseHeight()) > 1e-6)
           ? 'per_tool'
           : 'shared';
 
-        // Drawn after Tab has moved the focus on, so the redraw puts it on the next head's field instead of losing it.
+        // Drawn after Tab has moved the focus on, so the redraw puts it on the
+        // next head's field instead of losing it.
         setTimeout(renderHeads, 0);
         scheduleProfile();
       });
@@ -445,11 +457,12 @@
     );
   }
 
-  /* ---- process ---------------------------------------------------------------------------------------------------------------------- */
+  // process
   const SPEED_SHARE = key =>
     (SL.sheetSpeedKeys && SL.sheetSpeedKeys()) || (w.data && w.data.speed_keys) || [];
 
-  /* The speed slider scales every printing speed of the preset together, from the preset's own values. */
+  // The speed slider scales every printing speed of the preset together, from
+  // the preset's own values.
   function speedOverrides() {
     if (state.speed === 100) return {};
     const out = {};
@@ -566,7 +579,7 @@
   const quick = (key, label, value, unit, changed, attrs) =>
     `<label class="sl-qf${changed ? ' is-changed' : ''}"><span>${label}</span><input type="number" inputmode="decimal" data-quick="${key}" ${attrs} value="${esc(value)}" aria-label="${label}"><i>${unit}</i></label>`;
 
-  /* ---- the working profile --------------------------------------------------------------------------------------------------------------- */
+  // the working profile
   let timer = 0;
 
   function scheduleProfile() {
@@ -584,12 +597,14 @@
     }
   }
 
-  /* Build the working profile from the sidebar now. Returns its id, or throws the engine's refusal in words. */
+  // Build the working profile from the sidebar now. Returns its id, or throws
+  // the engine's refusal.
   async function applyProfile(strict) {
     clearTimeout(timer);
     const mine = ++w.token;
 
-    // The engine may have become ready since this page last asked (an install that finished while the card was shut): ask once more before refusing.
+    // The engine may have become ready since this page last asked, so ask once
+    // more before refusing.
     if (strict && (!w.data || !w.data.ready)) await refresh();
     const d = w.data;
 
@@ -599,7 +614,8 @@
       return null;
     }
 
-    // A calibration test's settings go over the person's only for the build a slice asks for (strict); every other build, and the one after the slice, is the person's own.
+    // A calibration test's settings go over yours only for the build a slice
+    // asks for (strict).
     const cal = strict && state.calibration && SL.calibrate ? SL.calibrate : null,
       calHeight = cal ? Number(cal.process().layer_height) : NaN;
     const heads = state.heads.map(h => ({
@@ -644,10 +660,11 @@
 
   SL.ensureProfile = () => applyProfile(true);
 
-  /* After a calibration slice the server's working profile goes back to the person's own settings, so nothing else that slices meets the test's. */
+  // After a calibration slice the server's working profile goes back to your
+  // settings.
   SL.restoreProfile = () => applyProfile(false);
 
-  /* ---- the engine card ----------------------------------------------------------------------------------------------------------------- */
+  // the engine card
   function openEngine() {
     closeEngine();
     const card = document.createElement('section');
@@ -680,8 +697,10 @@
     if (state.engine && state.engine.job && state.engine.job.state === 'running') watchInstall();
   }
 
-  /* An install takes minutes, and the card may be closed while it runs (22 November 2026: the first slice after an install said "engine not ready" until
-     the page was loaded again, because only the open card noticed the end). This watcher belongs to the page, not to the card: it runs while a job runs. */
+  // An install takes minutes, and the card may be closed meanwhile (22
+  // November 2026: the first slice after an install said "engine not ready"
+  // until a reload, because only the open card noticed the end). So the page
+  // watches the job, not the card.
   function watchInstall() {
     if (poll) return;
     poll = setInterval(async () => {
@@ -880,7 +899,8 @@
       );
   }
 
-  /* ---- the go area is the preview part's; until it is built the dock only needs a place to put it ------------------------------------------- */
+  // slicer-preview.js fills the go area; until then the dock only has the
+  // place for it
   function renderGoStub() {
     /* slicer-preview.js fills #sl-go */
   }
@@ -889,9 +909,10 @@
     if (SL.preview && SL.preview.renderGo) SL.preview.renderGo();
   }
 
-  /* ---- the prime tower: where it stands, and what is wrong with it ---------------------------------------------------------------------------- */
+  // the prime tower: where it stands, and what is wrong with it
   const TOWER_ID = 990,
-    TOWER_DEFAULT = { x: 15, y: 220 }; // the engine's own default corner (wipe_tower_x, wipe_tower_y)
+    // the engine's own default corner (wipe_tower_x, wipe_tower_y)
+    TOWER_DEFAULT = { x: 15, y: 220 };
 
   function boxMesh() {
     const pos = [],

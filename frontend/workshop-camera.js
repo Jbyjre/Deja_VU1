@@ -1,5 +1,5 @@
-/* workshop-camera.js: the camera, automations, saved time-lapses, and how glass menus, tabs and presses move.
- * Loads after workshop-twin.js; workshop.js takes its functions from WorkshopCamera. */
+// The camera, automations, saved time-lapses, and how glass menus, tabs and
+// presses move. Loads after workshop-twin.js.
 'use strict';
 const WorkshopCamera = (() => {
   const { REDUCED, empty, enc, fmtHours, money, printerName, qs, qsa, since } = WorkshopStatus;
@@ -65,11 +65,11 @@ const WorkshopCamera = (() => {
       re-placed on the U1's 270 mm bed, each object keeping its spot, height and turn${n > 1 ? ' - so every plate opens where it belongs in Snapmaker Orca' : ''}.</p>`;
   }
 
-  /* Colours on the heads: which of the project's filaments the model uses,
-   * and which of the U1's four heads prints each one. The server suggests
-   * a plan (alike colours share a head, unused ones are dropped, or the
-   * colours are matched to the loaded heads as a set); the person can change any row.
-   * Convert and "Save a copy" both use the plan shown. */
+  // Which of the project's filaments the model uses, and which of the U1's
+  // four heads prints each. The server suggests a plan (alike colours share a
+  // head, unused ones are dropped, or the colours are matched to the loaded
+  // heads as a set), and any row can be changed. Convert and "Save a copy"
+  // both use the plan shown.
   const HEAD_COUNT = 4;
 
   // The same answer as the server's gcode_tools.view_lines, for a local file.
@@ -95,8 +95,9 @@ const WorkshopCamera = (() => {
     };
   }
 
-  /* The colour checker's view beside the file's colour and the printer's report, as three swatches with names
-   (colour-look.js). Advice only: a different colour asks for a look at the spool, and Print anyway still starts. */
+  // The colour checker's view beside the file's colour and the printer's
+  // report (colour-look.js). A different colour asks for a look at the spool,
+  // and Print anyway still starts.
   function sensorLine(m, f) {
     const say = {
       match: 'The checker agrees with the file.',
@@ -129,8 +130,9 @@ const WorkshopCamera = (() => {
     return `<div class="gf-sensor">${ColourLook.compare(rows, m.hex ? m.versus_file || '' : '', m.hex ? say[m.versus_file] || '' : look.words)}</div>`;
   }
 
-  /* A print that ended on this bed may still be there. A small map of the plate shows where it sat (the sliced file's own extent, known only
-   while that file is still in the library) against where this print goes, and the tick below it is what the start waits for. */
+  // A print that ended on this bed may still be there. A small map of the
+  // plate shows where it sat (from the sliced file, while that is in the
+  // library) and where this print goes. Starting waits for the tick below it.
   function bedBlock(b) {
     const W = 270,
       box = (v, cls) =>
@@ -152,8 +154,9 @@ const WorkshopCamera = (() => {
       <label class="gate-bed-tick"><input type="checkbox" id="confirm-bed-clear"> <span>I looked at the bed and it is clear</span></label></div></div>`;
   }
 
-  // What several colours cost, read from the file itself: how often the printer swaps heads and what the prime tower takes.
-  // Each sentence is its own element, so each is translated as a whole.
+  // What several colours cost, from the file: how often the printer swaps
+  // heads and what the prime tower takes. Each sentence is its own element,
+  // for translation.
   function changesLine(c) {
     const swaps = c.head_changes === 1 ? '1 head change.' : `${c.head_changes} head changes.`;
     const g = c.tower_grams < 10 ? c.tower_grams.toFixed(1) : Math.round(c.tower_grams);
@@ -183,7 +186,8 @@ const WorkshopCamera = (() => {
 
     panel.style.setProperty('--glass-tint', tint);
 
-    // Only the printer's own refusals (busy, in an error) stop a start. Anything else is advice: one tap prints anyway.
+    // Only the printer's own refusals (busy, in an error) stop a start.
+    // Anything else is advice: one tap prints anyway.
     const anyway = gate.verdict === 'blocked' && !!gate.can_override;
     const banner = anyway
       ? 'Deja Vu1 found problems. You can still print.'
@@ -249,12 +253,15 @@ const WorkshopCamera = (() => {
       <h3 class="fd-h" id="gate-fil-h">Filament, as the printer reports it loaded</h3>
       ${fil || '<p class="log-empty">The file doesn\'t say which toolheads it uses.</p>'}
       ${gate.spools ? `<h3 class="fd-h">Spool weight</h3>${gate.spools.map(s => `<p class="gate-spool ${s.status}">${esc(s.toolhead)}: ${s.status === 'no_spool' ? 'no matching spool in your inventory' : s.status === 'unknown_weight' ? `${esc(s.spool)}: weight unknown, so there's no check that ${Math.round(s.grams_needed)} g is left` : `${esc(s.spool)}: ${s.weight_source === 'weighed' ? '' : '≈ '}${s.grams_remaining} g now, ${s.runs_dry ? `runs dry around layer ${s.runs_dry.layer} of ${s.runs_dry.layers}` : `about ${s.grams_after} g after this print`}`}</p>`).join('')}` : ''}`;
-    if (window.HeadSwap) HeadSwap.into($('confirm-body'), gate); // which head prints which colour (head-swap.js)
-    if (window.ColourRuns) ColourRuns.into($('confirm-body'), gate); // the colours by height and any pause the file asks for (colour-runs.js)
-    if (window.DayPlan) DayPlan.into($('confirm-body'), gate); // when its stops and its end fall in your day (day-plan.js)
+    // which head prints which colour (head-swap.js)
+    if (window.HeadSwap) HeadSwap.into($('confirm-body'), gate);
+    // the colours by height and any pause the file asks for (colour-runs.js)
+    if (window.ColourRuns) ColourRuns.into($('confirm-body'), gate);
+    // when its stops and its end fall in your day (day-plan.js)
+    if (window.DayPlan) DayPlan.into($('confirm-body'), gate);
 
-    // A print that ended here may still be on the bed: the tick is a reminder, never a lock. Without it the button
-    // says what it does, and starting sends the person's own decision (override) instead of the tick.
+    // The tick for a bed that may not be clear is a reminder. Without it the
+    // button says what it does, and starting sends the override.
     const tick = $('confirm-bed-clear');
 
     if (tick) {
@@ -269,9 +276,7 @@ const WorkshopCamera = (() => {
     }
   }
 
-  /* ================================================================
-   * 8. automations
-   * ================================================================ */
+  // 8. automations
 
   const TRIGGERS = {
     temperature: 'A temperature crosses a line',
@@ -293,7 +298,8 @@ const WorkshopCamera = (() => {
     home_assistant: 'Set a Home Assistant sensor'
   };
 
-  // Worked examples, grouped by what people ask for most. Each fills the form; nothing saves until Save rule.
+  // Worked examples, grouped by what people ask for most. Each fills the form;
+  // nothing saves until Save rule.
   const PRESETS = [
     {
       group: 'Know what is happening',
@@ -384,7 +390,8 @@ const WorkshopCamera = (() => {
         action: { type: 'light', color: '#ffaa00' }
       }
     },
-    // Only offered while an AI is connected (html.ai-on): the AI looks through the camera when the trigger fires.
+    // Only offered while an AI is connected (html.ai-on): the AI looks through
+    // the camera when the trigger fires.
     {
       group: 'Your AI',
       ai: true,
@@ -478,9 +485,7 @@ const WorkshopCamera = (() => {
       : '<p class="log-empty">Nothing has fired yet.</p>';
   }
 
-  /* ================================================================
-   * 9. smaller panels
-   * ================================================================ */
+  // 9. smaller panels
 
   function initSwap() {
     $('swap-form').addEventListener('submit', async e => {
@@ -554,10 +559,9 @@ const WorkshopCamera = (() => {
     </div>`;
   }
 
-  /* Camera: MJPEG through this dashboard is the default. If the optional
-   * low-latency module is on and go2rtc is set up, WebRTC is tried first
-   * (the browser's own RTCPeerConnection, signalled through this server)
-   * and anything that goes wrong falls back to MJPEG, saying which is on. */
+  // MJPEG through this dashboard is the default. If the low-latency module is
+  // on and go2rtc is set up, WebRTC is tried first (RTCPeerConnection,
+  // signalled through this server), and any trouble falls back to MJPEG.
   const cam = { built: false, mjpeg: '', webrtc: false, pc: null, run: 0, watch: null };
 
   async function loadCamera() {
@@ -664,9 +668,9 @@ const WorkshopCamera = (() => {
     watchCamera(run, note);
   }
 
-  /* An <img> can't read why its stream failed, so ask the relay once: when
-   * the camera can't be reached it answers at once with the reason in words.
-   * If it starts streaming instead, the request is dropped straight away. */
+  // An <img> can't say why its stream failed, so ask the relay once: it
+  // answers at once with the reason when the camera can't be reached. If it
+  // starts streaming, the request is dropped.
   async function streamProblem() {
     const stop = new AbortController();
     try {
@@ -685,9 +689,9 @@ const WorkshopCamera = (() => {
     }
   }
 
-  /* The relay's watchdog counts frames (camera.py). While the picture is on
-   * screen, read it every 5 s and say so when no new frame has arrived for
-   * a while - a frozen MJPEG image otherwise looks exactly like a live one. */
+  // The relay counts frames (camera.py). Read that every 5 s while the picture
+  // is on screen and say when none has arrived for a while; a frozen MJPEG
+  // image looks just like a live one.
   function watchCamera(run, note) {
     clearInterval(cam.watch);
     cam.watch = setInterval(async () => {
@@ -782,8 +786,8 @@ const WorkshopCamera = (() => {
 
     await pc.setLocalDescription(await pc.createOffer());
 
-    // go2rtc's /api/webrtc takes one complete offer, so gather our
-    // network candidates first (briefly - whatever is found is sent).
+    // go2rtc's /api/webrtc takes one complete offer, so gather our network
+    // candidates first, briefly.
     await within(
       3000,
       new Promise(resolve => {
@@ -819,10 +823,12 @@ const WorkshopCamera = (() => {
     if (img) img.removeAttribute('src');
   }
 
-  /* The printer's own recordings (the U1 keeps them in its read-only camera folder) and the copies kept here.
-   * They are drawn into a box of their own and replaced only when they changed, so a refresh, a slow answer from the printer (its Wi-Fi
-   * can take many seconds) or a switch being flipped never blanks the list. Keeping a copy is a background job on the server: the
-   * press returns at once and the row shows its progress, so a long copy never holds a connection (a browser allows six to one address). */
+  // The printer's own recordings (the U1 keeps them in its read-only camera
+  // folder) and the copies kept here. They are replaced only when they
+  // changed, so a slow answer (the U1's Wi-Fi can take many seconds) or a
+  // switch doesn't blank the list. Keeping a copy is a background job on the
+  // server, and the row shows its progress; a long request would hold one of
+  // the browser's six connections.
   const tlPrinter = { data: null, jobs: [], busy: false, poll: 0, host: null, key: '' };
 
   const tlSize = n =>
@@ -899,7 +905,8 @@ const WorkshopCamera = (() => {
         getJSON(api('/api/timelapse/printer')).catch(() => null),
         getJSON(api('/api/timelapse/jobs')).catch(() => null)
       ]);
-      if (!data || data.demo || (!data.videos && !data.saved) || !host.isConnected) return; // what is drawn stays as it is
+      // what is drawn stays as it is
+      if (!data || data.demo || (!data.videos && !data.saved) || !host.isConnected) return;
       tlPrinter.host = host;
       tlPrinter.data = data;
       if (jobs && Array.isArray(jobs.jobs)) tlPrinter.jobs = jobs.jobs;
@@ -910,7 +917,8 @@ const WorkshopCamera = (() => {
     }
   }
 
-  /* Watch the copies the server is making, once a second while any runs; say how each ended, then refresh the kept list once. */
+  // Watch the copies the server is making, once a second while any runs; say
+  // how each ended, then refresh the kept list once.
   function tlWatchCopies() {
     if (tlPrinter.poll) return;
 
@@ -969,8 +977,9 @@ const WorkshopCamera = (() => {
     if (r.ok && tlPrinter.host) loadPrinterVideos(tlPrinter.host, true);
   }
 
-  /* A flipbook as a video file, made in this browser (no encoder is installed): each frame is drawn onto a
-   * canvas while the browser records it, at the flipbook's 12 frames a second. */
+  // A flipbook as a video file, made in this browser: each frame is drawn onto
+  // a canvas at the flipbook's 12 frames a second while the browser records
+  // it.
   async function flipbookVideo(session, name, btn) {
     const data = await getJSON(api(`/api/timelapse/frames?session=${enc(session)}`)).catch(
       () => null
@@ -1048,7 +1057,8 @@ const WorkshopCamera = (() => {
   }
 
   function initDemoTools() {
-    // The server keeps each simulated printer's speed, so the buttons show what it runs at after a reload or a change of printer.
+    // The server keeps each simulated printer's speed, so the buttons show
+    // what it runs at after a reload or a change of printer.
     const showSpeed = scale =>
       qsa('#demo-speed button').forEach(x =>
         x.classList.toggle('active', +x.dataset.speed === scale)
@@ -1150,8 +1160,8 @@ const WorkshopCamera = (() => {
     });
   }
 
-  /* Continue on another device: every open dashboard says what it's
-   * looking at; another device can pick up exactly there. */
+  // Continue on another device: every open dashboard says what it is looking
+  // at, and another one can pick that up.
   const DEVICE_KEY = 'dejavu1.device';
   const deviceId =
     store.get(DEVICE_KEY) ||
@@ -1175,7 +1185,8 @@ const WorkshopCamera = (() => {
   }
 
   function reportView() {
-    if (modGate.off.has('handoff')) return; // switched off: nothing to report, and no refused request
+    // switched off: nothing to report, and no refused request
+    if (modGate.off.has('handoff')) return;
     postJSON('/api/handoff', {
       device_id: deviceId,
       device_name: deviceName,
@@ -1187,16 +1198,15 @@ const WorkshopCamera = (() => {
     }).catch(() => {});
   }
 
-  /* ================================================================
-   * 10. phone layout
-   * ================================================================ */
+  // 10. phone layout
 
   function renderQuickActions(state) {
     const bar = $('quick-actions');
     const running = state.state === 'printing' || state.state === 'paused';
     if (bar.hidden !== !running) bar.hidden = !running;
 
-    // With the link down a press can't reach the printer: the bar stays, its buttons wait.
+    // With the link down a press can't reach the printer: the bar stays, its
+    // buttons wait.
     const reachable = running && !state.link_lost;
     const qaCancel = $('qa-cancel');
     if (qaCancel && qaCancel.disabled !== !reachable) qaCancel.disabled = !reachable;
@@ -1209,11 +1219,10 @@ const WorkshopCamera = (() => {
     pause.onclick = () => controlAction(state.state === 'paused' ? 'resume' : 'pause', pause);
   }
 
-  /* Hold-to-cancel: cancelling a print can't be undone, so on a phone it
-   * takes a deliberate 1.2 s press. touch-action:none stops the browser
-   * turning the press into a scroll, and the release listeners are on the
-   * whole document, so a finger that slides off the button mid-hold always
-   * ends the hold (pointerleave alone would miss that). */
+  // Cancelling can't be undone, so on a phone it takes a 1.2 s press.
+  // touch-action:none stops the browser turning the press into a scroll, and
+  // the release listeners are on the document, because pointerleave misses a
+  // finger that slides off the button.
   function initHoldToCancel() {
     const btn = $('qa-cancel');
     const HOLD_MS = 1200;
@@ -1253,21 +1262,17 @@ const WorkshopCamera = (() => {
     document.addEventListener('pointerup', release);
     document.addEventListener('pointercancel', release);
 
-    // Keyboard and switch users: activate, then confirm in words.
+    // keyboard and switch users: press, then confirm
     btn.addEventListener('click', e => {
       if (e.detail !== 0) return; // a pointer press is handled above
       if (window.confirm("Cancel the print? This can't be undone.")) controlAction('cancel', null);
     });
   }
 
-  /* On a phone the print pill joins the thumb dock's own column, so it
-   * stacks above the dock by its real height instead of by guessed pixel
-   * offsets (which broke as soon as the quick actions appeared or
-   * disappeared). Wider screens float it as before. The "continue here"
-   * offer is a message in the notification orb, so it never takes a row
-   * here: a phone shows at most the pill and the dock along the bottom.
-   * The page's bottom padding follows the dock's height the same way, so
-   * the end of every tab can always be scrolled clear of it. */
+  // On a phone the print pill joins the thumb dock's column, so it stacks by
+  // the dock's real height; pixel offsets broke whenever the quick actions
+  // came or went. The page's bottom padding follows the dock too, so the end
+  // of every tab can be scrolled clear of it.
   function initDockStack() {
     const dock = $('thumb-dock'),
       pill = $('live-pill');
@@ -1289,8 +1294,9 @@ const WorkshopCamera = (() => {
     phone.addEventListener('change', place);
     place();
     if ('ResizeObserver' in window) {
-      // The bar's own height, without the More sheet that opens inside it: the sheet's height limit is worked out from this,
-      // and with the sheet counted the two chased each other (the sheet jumped between sizes and a tap could miss it).
+      // The bar's height without the More sheet inside it. The sheet's height
+      // limit is worked out from this, and with the sheet counted the two
+      // chased each other.
       const barHeight = () => {
         const box = dock.getBoundingClientRect();
         const tops = [...dock.children]
@@ -1318,12 +1324,9 @@ const WorkshopCamera = (() => {
     moveTabBlob(name);
   }
 
-  /* ================================================================
-   * 11. Liquid Glass 2.0
-   * ================================================================ */
+  // 11. Liquid Glass 2.0
 
-  /* A spring, solved numerically and sampled into keyframes: the shape
-   * overshoots a little and settles, the way a physical sheet would. */
+  // A spring sampled into keyframes: a small overshoot, then it settles.
   function springCurve(stiffness = 190, damping = 19, samples = 48) {
     const out = [];
     let x = 0,
@@ -1349,14 +1352,14 @@ const WorkshopCamera = (() => {
   const SPRING = springCurve();
   const lerp = (a, b, t) => a + (b - a) * t;
 
-  /* Animate the displacement scale of both refraction filters with the
-   * same spring, so glass "bends harder" while it is moving. */
+  // Animate the displacement scale of both refraction filters with the same
+  // spring, so the glass bends more while it moves.
   function pulseRefraction(duration = 620) {
     const maps = [qs('#lg-deep-map'), qs('#lg-distort feDisplacementMap')].filter(Boolean);
 
-    // The resting scale is read once and kept: a second pulse starting
-    // while one is still running must not take the bent value as its base,
-    // or quick taps would ratchet the refraction up for good.
+    // The resting scale is read once. A pulse that starts while another runs
+    // would take the bent value as its base, and quick taps would push the
+    // refraction up for good.
     maps.forEach(m => {
       if (!m.dataset.restScale) m.dataset.restScale = m.getAttribute('scale');
     });
@@ -1374,9 +1377,9 @@ const WorkshopCamera = (() => {
     requestAnimationFrame(step);
   }
 
-  /* Morph: a glass sheet lifts off `fromEl` and deforms - position, size
-   * and corner radius together, on the spring - into the bounds of the
-   * target, which then appears in its place. */
+  // Morph: a glass sheet lifts off `fromEl` and changes position, size and
+  // corner radius on the spring until it has the target's bounds. Then the
+  // target takes its place.
   function morph(fromEl, getTarget, done) {
     if (REDUCED.matches || !fromEl || !fromEl.getBoundingClientRect) {
       done && done();
@@ -1418,8 +1421,8 @@ const WorkshopCamera = (() => {
     };
   }
 
-  /* The tab bars' active "lens" slides between tabs on the same spring:
-   * the desktop bar's orange lens and the phone dock's clear one. */
+  // The lens of the active tab slides on the same spring, in the desktop bar
+  // and in the phone dock.
   function placeBlob(bar, btn, instant) {
     if (!bar || !btn) return;
     let blob = qs('.tab-blob', bar);
@@ -1460,12 +1463,11 @@ const WorkshopCamera = (() => {
     placeBlob(qs('.bottom-nav'), qs('.bottom-nav button.active'), instant);
   }
 
-  /* The shared glass menu. Built fresh each time it opens and never touched
-   * by live updates, so a refresh can't close or reshuffle it under your
-   * pointer. Closes on a pick, a click or tap outside, Escape, scrolling
-   * the page a long way, or a resize; arrow keys, Home and End move through
-   * it. The button that opened it gets focus back only when a keyboard
-   * opened it. */
+  // The shared glass menu. Built new each time it opens, and live updates
+  // leave it alone, so a refresh can't close it or move items under the
+  // pointer. Closes on a pick, a click or tap outside, Escape, a long scroll
+  // or a resize; arrow keys, Home and End move through it. The button gets the
+  // focus back only if a keyboard opened it.
   const gmenu = { btn: null, keyboard: false };
 
   function closeMenu(refocus) {
@@ -1556,8 +1558,7 @@ const WorkshopCamera = (() => {
     );
   }
 
-  /* Press feedback: record where the finger landed so the bloom of light
-   * (workshop.css section 5) spreads from that exact point. */
+  // Where the finger landed, for the bloom of light (workshop-files.css).
   const PRESSABLE =
     '.btn, .chip-btn, .printer-chip, .qa-btn, .navtab, .bottom-nav button, .more-sheet button, .file-card';
 
@@ -1575,8 +1576,8 @@ const WorkshopCamera = (() => {
     );
   }
 
-  /* Scroll edge: the toolbar edge (.topbar) frosts harder once content is under it. The two
-   * thresholds stop it flickering when the page rests right at the edge. */
+  // The toolbar (.topbar) frosts harder once content is under it. Two
+  // thresholds, so it doesn't flicker when the page rests at the edge.
   function initScrollEdge() {
     let on = false,
       queued = false,
@@ -1597,10 +1598,9 @@ const WorkshopCamera = (() => {
         document.body.classList.remove('is-scrolled');
       }
 
-      // On a phone the bar tucks away while you scroll down a page and
-      // returns the moment you scroll back up, so it isn't holding a sixth
-      // of the screen the whole time. Never while it holds focus (the
-      // printer menu is open, or a keyboard user is in it).
+      // On a phone the bar takes a sixth of the screen, so it tucks away while
+      // you scroll down and returns when you scroll up. Not while it holds
+      // focus.
       const dy = y - lastY;
       if (Math.abs(dy) < 8 && y > 4) return;
       lastY = y;

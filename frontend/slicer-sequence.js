@@ -1,19 +1,22 @@
-/* Printing one object at a time: the geometry behind the Print order card. No graphics and no network, so Node can test it alone
- * (tests/slicer_sequence_check.js, run by tests/test_slicer_sequence.py).
- *
- * The slicing engine checks this itself when it slices (its own rule: every object's outline grown by half the extruder clearance radius must not touch
- * another's, and every object but the last must be lower than the printer's clearance height). This file asks the same two questions earlier, on the
- * plate, so the person sees which object is too close or too tall and can move it before waiting for a slice to fail. The numbers it uses come from the
- * printer settings in the slicing engine, or from what the person typed after measuring their own printer. It never invents one: a number that is
- * missing is left out of the check and the check says so.
- *
- * Objects are given in print order, each as { id, name, hull, minY, maxY, height }; `hull` is the convex outline on the plate (millimetres). */
+// Printing one object at a time: the geometry behind the Print order card.
+// Runs in Node too (tests/slicer_sequence_check.js).
+//
+// The engine has two rules: every object's outline grown by half the extruder
+// clearance radius must not touch another's, and every object but the last
+// must be lower than the printer's clearance height. This checks both on the
+// plate, so you see which object is too close or too tall before a slice
+// fails. The numbers come from the engine's printer settings or are typed
+// after measuring; a missing one is left out, and the check says so.
+//
+// Objects come in print order as { id, name, hull, minY, maxY, height };
+// `hull` is the convex outline on the plate in millimetres.
 'use strict';
 (function (root) {
   const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 
-  /* The convex outline of some points (Andrew's monotone chain), counter-clockwise. Points are rounded to 0.01 mm first, so a mesh of a million
-     vertices comes down to a few thousand distinct ones before it is sorted. */
+  // The convex outline of some points (Andrew's monotone chain),
+  // counter-clockwise. Points are rounded to 0.01 mm first, so a mesh of a
+  // million vertices leaves a few thousand to sort.
   function hull(points) {
     const seen = new Map();
     for (const p of points) {
@@ -41,7 +44,8 @@
     return lo.concat(up);
   }
 
-  /* The outline on the plate of a mesh (flat positions) standing where a 12-number transform puts it (3 rows of turn and scale, then the move). */
+  // The outline on the plate of a mesh (flat positions) under a 12-number
+  // transform: 3 rows of turn and scale, then the move.
   function footprint(positions, m) {
     const pts = [];
     let lo = Infinity,
@@ -73,7 +77,8 @@
     };
   }
 
-  /* The same outline after the object is only moved (no turn, no scale): worked out from the first one, so dragging a big model costs nothing. */
+  // The same outline after a move only, worked out from the first one, so
+  // dragging a big model costs nothing.
   function shift(fp, dx, dy, dz) {
     const top = fp.top + dz,
       bottom = fp.bottom + dz;
@@ -146,8 +151,10 @@
   const num = v => (Number.isFinite(v) && v >= 0 ? v : null);
   const mm = v => (Math.round(v * 10) / 10).toString().replace(/\.0$/, '');
 
-  /* What is wrong with printing these objects in this order. `clearance` is { radius, lid, rod } in millimetres; a missing one is not checked.
-     Returns { problems: [{ kind, ids, text }], checked: { gap, height } } where `checked` says which of the two checks had a number to use. */
+  // What is wrong with printing these objects in this order. `clearance` is {
+  // radius, lid, rod } in millimetres, and a missing one isn't checked.
+  // Returns { problems: [{ kind, ids, text }], checked: { gap, height } },
+  // where `checked` says which checks had a number.
   function check(items, clearance) {
     const c = clearance || {},
       radius = num(c.radius),
@@ -199,7 +206,8 @@
     };
   }
 
-  /* The ids in the order they will print: the order the person set first (ids that are gone are dropped), then any new object, in the order it was added. */
+  // The ids in print order: the chosen order without ids that are gone, then
+  // new objects as they were added.
   function reconcile(order, ids) {
     const have = new Set(ids),
       out = [];
@@ -208,7 +216,8 @@
     return out;
   }
 
-  /* Move one id one place earlier (-1) or later (+1); the order is returned unchanged at either end. */
+  // Move one id one place earlier (-1) or later (+1); the order is returned
+  // unchanged at either end.
   function move(order, id, by) {
     const i = order.indexOf(id),
       j = i + by,

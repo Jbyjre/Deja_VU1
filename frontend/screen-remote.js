@@ -1,21 +1,18 @@
-/* screen-remote.js: "Your printer's screen, from here" in the Printer screen place. It shows what Deja Vu1's screen on
- * the U1 shows right now and lets the person pick that screen's look from the computer.
- *
- * The server side is backend/screen_remote.py: GET /api/screen-remote (what the screen said in its last note),
- * GET /api/screen-remote/picture (the PNG it copied) and POST /api/screen-remote/ask ({look?, seconds}). Watching asks
- * the screen to copy its picture for three minutes, and the ask is repeated while this place stays open and visible. The
- * picture is only called live while the screen's note keeps moving; when it stops, the page says so and keeps the last
- * picture marked as old. Nothing is asked until the person presses Watch or picks a look.
- *
- * In the online demo and with demo data on, the picture is the screen's own drawing of a demo printer, labelled demo,
- * and nothing is sent anywhere.
- *
- * The Connection log card reads GET /api/screen-remote/network-log (the lines the printer's network helper wrote in
- * Moonraker's logs folder, newest first) when this place opens and when Read again is pressed. It never polls.
- *
- * The Videos card reads GET /api/screen-video (backend/screen_video.py) the same way: whether Play here is ready on the
- * printer's screen and, if not, what this computer still needs. The module's 403 shows the Turn on button.
- */
+// The printer's screen from the computer, on the Printer screen page: what
+// Deja Vu1's screen on the U1 shows right now, and which look it uses.
+//
+// GET /api/screen-remote is what the screen said in its last note, /picture
+// the PNG it copied, and POST /ask takes {look?, seconds}
+// (backend/screen_remote.py). Watching asks the screen to copy its picture for
+// three minutes, and asks again while this page stays open and visible. The
+// picture is called live while the screen's note keeps moving; after that the
+// last one stays, marked as old. With demo data the picture is the screen's
+// own drawing of a demo printer.
+//
+// The Connection log card (/network-log: what the printer's network helper
+// wrote, newest first) and the Videos card (GET /api/screen-video: is Play
+// here ready, and what is missing) are read when the page opens and on Read
+// again. A 403 from the module shows the Turn on button.
 window.ScreenRemote = (() => {
   const WATCH_S = 180;
   const ASK_AGAIN_MS = 150000;
@@ -104,7 +101,7 @@ window.ScreenRemote = (() => {
     );
   }
 
-  /* What one note says, in words, with the picture's age where the screen gave it. */
+  // One note as a sentence, with the picture's age if the screen gave it.
   function paintState(s) {
     lastState = s;
     paintLooks(s);
@@ -201,8 +198,9 @@ window.ScreenRemote = (() => {
     readTimer = setTimeout(read, READ_MS);
   }
 
-  /* The printer keeps only the newest ask and reads it every two seconds, so an ask that follows a pick carries the pick
-     along: without that, "keep watching" replaced the look before the screen had read it. */
+  // The printer keeps the newest ask and reads it every two seconds. An ask
+  // that follows a pick carries the pick along, or "keep watching" replaces
+  // the look before the screen has read it.
   const PICK_KEPT_MS = 15000;
   let picked = null;
 
@@ -286,7 +284,8 @@ window.ScreenRemote = (() => {
     else read();
   }
 
-  /* The looks can be picked before the screen has sent a picture: a screen that can't be watched can still be switched. */
+  // The looks can be picked before the screen has sent a picture: a screen
+  // that can't be watched can still be switched.
   async function readLooks() {
     if (demo() || watching) return;
     const s = await getJSON(api('/api/screen-remote')).catch(() => null);
@@ -372,7 +371,8 @@ window.ScreenRemote = (() => {
     return `<p class="ps-hint">${esc(t('Type these in a terminal on this computer, then press Check again:'))}</p><ul class="ps-video-install">${rows}</ul>${js}`;
   }
 
-  /* Check again: say that it is looking, so a second answer that reads the same is still seen to be a new one. */
+  // Check again: say that it is looking, so a second answer that reads the
+  // same is still seen to be a new one.
   async function checkVideo() {
     const button = el('ps-video-read');
     const say = el('ps-video-say');
@@ -446,8 +446,9 @@ window.ScreenRemote = (() => {
     }
   }
 
-  /* A YouTube link: tried here (one real picture from it comes back), or played on the printer's own screen. "Playing" is
-     said only once the printer has asked this computer for the pictures. */
+  // A YouTube link: tried here (one real picture comes back), or played on the
+  // printer's screen. "Playing" shows once the printer has asked this computer
+  // for the pictures.
   const SENT_WAIT_MS = 30000;
   let sending = false;
 

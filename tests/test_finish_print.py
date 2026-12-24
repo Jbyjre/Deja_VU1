@@ -225,7 +225,8 @@ class HowItStarts(unittest.TestCase):
         self.assertIn("F12000", self.second)
 
     def test_pressure_advance_and_speed_limits_are_the_ones_of_that_layer(self):
-        """Whatever the skipped part last set stands before the first printing move of the new file."""
+        """Whatever the skipped part last set stands before the first printing
+        move of the new file."""
         lines = self.text.splitlines()
         marks = [i for i, line in enumerate(lines) if line.startswith(";LAYER_CHANGE")]
         lines.insert(marks[2], "SET_VELOCITY_LIMIT ACCEL=4321")
@@ -287,10 +288,12 @@ class WhatItRefuses(unittest.TestCase):
     def test_a_tower_that_is_shorter_than_the_part(self):
         # moved by its own amount
         TheRestIsTheSame.short_towers(TheRestIsTheSame(), sliced(short=True))
-        # The same height without the slicer's word that it is the tower: nothing says what it is, so it is refused.
+        # The same height without the slicer's word that it is the tower:
+        # nothing says what it is, so it is refused.
         text = sliced().replace("G1 X200 Y208 Z1.45", "G1 X200 Y208 Z0.65")
         self.assertIn("below its own layer", self.reason(text, 6))
-        # A tower that would float (its next layer starts far above what it had reached) or sink is refused too.
+        # A tower that would float (its next layer starts far above what it had
+        # reached) or sink is refused too.
         for wrong in ("G1 Z1.25 F1200\n;TYPE:Prime tower", "G1 Z0.25 F1200\n;TYPE:Prime tower"):
             text = sliced(short=True)
             at = text.index(";LAYER_CHANGE", text.index(";Z:1.45")) - 1

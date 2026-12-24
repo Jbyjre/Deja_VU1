@@ -27,7 +27,8 @@ _FINE_NOZZLE_REFUSED = ("PLA-CF", "PETG-CF", "TPU", "PVA", "PA", "PC", "PEBA")
 
 
 def fine_nozzle_refusal(material, nozzle):
-    """The sentence for a material the U1's firmware will not print with a 0.2 mm nozzle, or None."""
+    """The sentence for a material the U1's firmware will not print with a 0.2 mm
+    nozzle, or None."""
     try:
         fine = abs(float(nozzle) - 0.2) < 0.0005
     except (TypeError, ValueError):

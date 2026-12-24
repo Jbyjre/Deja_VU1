@@ -24,7 +24,8 @@ BANDS = (("f1", 415), ("f2", 445), ("f3", 480), ("f4", 515), ("f5", 555), ("f6",
 # scored spools needed before trying a learned correction, which has eleven
 # parameters
 MIN_FOR_CORRECTION = 20
-#                          numbers to learn, and on the nine spools of the first bench test it read worse than nothing
+# numbers to learn, and on the nine spools of the first bench test it read
+# worse than nothing
 RIDGE = 0.01
 GROUPS = (("Material", "material"), ("Maker", "brand"), ("Finish", "finish"),
           ("Brightness of the colour", "lightness"), ("Colour family", "hue"), ("See-through",
@@ -86,7 +87,8 @@ def collect(data):
 
 
 def _rank(lab, spools, true_id):
-    """Where the true spool stands when every spool's reference colour is ranked by closeness to what was read."""
+    """Where the true spool stands when every spool's reference colour is ranked
+    by closeness to what was read."""
     order = sorted(spools, key=lambda s: bench_colour.de2000(bench_colour.lab(s["hex"]), lab,
                                                              bench_colour.STRAND_LIGHTNESS))
     ids = [s["id"] for s in order]
@@ -113,7 +115,8 @@ def _identification(rows, spools, predict=None):
 
 
 def _recognition(rows):
-    """Taken out and put back: is the closest other measurement (by the eight bands and clear) the same spool?"""
+    """Taken out and put back: is the closest other measurement (by the eight
+    bands and clear) the same spool?"""
     counts = {}
     for row in rows:
         counts[row["spool"]["id"]] = counts.get(row["spool"]["id"], 0) + 1
@@ -378,7 +381,8 @@ def _patterns(summaries, accuracy, groups, confused, rows, approx, named=None):
 
 
 def _as_recorded(data, rows):
-    """The same readings against the black reference as it was recorded: how release 0.23.4 coloured them."""
+    """The same readings against the black reference as it was recorded: how
+    release 0.23.4 coloured them."""
     out = {}
     for row in rows:
         colour = bench_test.compute(data, row["view"]["raw"], row["view"]["settings"],
@@ -595,7 +599,8 @@ def _swatch(colour):
 
 
 def _specs(spool):
-    """The spool's own facts in one line. TD is the maker's or a published transmission distance: how much light passes."""
+    """The spool's own facts in one line. TD is the maker's or a published
+    transmission distance: how much light passes."""
     parts = [
         "Finish: %s" % (spool["finish"] or "standard"),
         "see-through" if spool["see_through"] else "solid",
@@ -615,7 +620,8 @@ def _strip(spool_id):
 
 
 def _spectrum(ratio):
-    """The eight colour bands as bars, each in roughly its own colour: how much light came back, 100 % = the white."""
+    """The eight colour bands as bars, each in roughly its own colour: how much
+    light came back, 100 % = the white."""
     if not ratio:
         return ""
     shades = ("#6a3dd9", "#3b5bdb", "#1c8fd6", "#17a583", "#57a81f", "#d99a00", "#e8590c",
@@ -868,14 +874,16 @@ def report_csv(data=None):
     writer = csv.writer(out, lineterminator="\r\n")
     writer.writerow(CSV_COLUMNS)
     for row in csv_rows(data):
-        # A note or name starting with =, +, - or @ would run as a formula in a spreadsheet.
+        # A note or name starting with =, +, - or @ would run as a formula in a
+        # spreadsheet.
         cells = [row.get(k) for k in CSV_COLUMNS]
         writer.writerow(["'" + c if isinstance(c, str) and c[:1] in "=+-@" else c for c in cells])
     return out.getvalue()
 
 
 def everything(data=None):
-    """The whole bench as one object: the spool list, everything saved and everything worked out from it."""
+    """The whole bench as one object: the spool list, everything saved and
+    everything worked out from it."""
     data = data or bench_test.load()
     return {"what": "Deja Vu1 colour checker bench test", "exported_at": int(time.time()),
             "spools": bench_test.spools(data), "saved": data, "analysis": analyse(data)}

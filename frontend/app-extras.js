@@ -1,12 +1,9 @@
-/* Deja Vu1 dashboard, part 6 of 7: optional extras, pairing, notifications, updates, print cost, the smart home
- * bridges, the games loader and the moving highlight.
- * Loaded right after app-print.js (index.html keeps the order). The parts share one global scope: names from
- * earlier parts are used here as is, and code that runs at load only calls what is already defined above.
- */
-/* ---- Optional extras ---------------------------------------------------- *
- * Settings > Optional extras lists only what needs something outside Deja Vu1: a program you
- * install, a device, another service. The parts of Deja Vu1 itself have no switch, and the few
- * ordinary settings (camera, time-lapses, continue on another device) switch in their own card. */
+// Optional extras, pairing, notifications, updates, print cost, the smart home
+// bridges, the games loader and the moving highlight. Loaded after
+// app-print.js and shares the global names of the app-*.js files before it.
+// Settings > Optional extras lists what needs something outside Deja Vu1: a
+// program, a device, another service. Ordinary settings (camera, time-lapses,
+// continue on another device) switch in their own card.
 
 async function loadModules() {
   const data = await getJSON('/api/modules');
@@ -15,8 +12,8 @@ async function loadModules() {
   if (!host || !list.length) return;
   const ids = list.map(m => m.id).join(',');
 
-  // Built once; after that a reload only moves the switches that changed, so turning an extra
-  // on or off never makes the list jump, flash or fold back up.
+  // Built once. After that a reload only moves the switches that changed, so
+  // the list doesn't jump, flash or fold up.
   if (host.dataset.ids === ids) {
     list.forEach(m => {
       const input = host.querySelector(`[data-module="${CSS.escape(m.id)}"]`);
@@ -63,8 +60,8 @@ async function loadModules() {
       .join('')}`;
   modCounts(host);
 
-  // The switch moves at once and says "Saving…" while the server saves it;
-  // if the server says no, it goes back and says why.
+  // The switch moves at once and says "Saving…". If the server says no, it
+  // goes back and says why.
   host.querySelectorAll('[data-module]').forEach(input => {
     input.addEventListener('change', async () => {
       const want = input.checked,
@@ -108,9 +105,10 @@ function modCounts(host) {
   setText($('mod-count'), `${on} of ${all.length} on`);
 }
 
-/* ---- Pairing ------------------------------------------------------------*/
+// Pairing
 
-/* "3 min ago", "yesterday", "12 Nov" for a time the server wrote (its own clock, no zone), counted from the browser's clock. */
+// "3 min ago", "yesterday", "12 Nov" for a time the server wrote (its own
+// clock, no zone), counted from the browser's clock.
 function deviceAgo(iso) {
   const then = new Date(iso).getTime();
   if (!isFinite(then)) return '';
@@ -147,10 +145,9 @@ async function loadDevices() {
   });
 }
 
-/* While a code is on screen, the other device redeems it somewhere else, so
- * this one looks for it: every 2 s until a new device appears or the code
- * expires. Without this the code stayed up and the list said "No devices
- * paired yet" until the page was reloaded, as if pairing had failed. */
+// Another device redeems the code somewhere else, so look for it every 2 s
+// until a new device appears or the code expires. Without this the list said
+// "No devices paired yet" until the page was reloaded.
 let pairingWatch = null;
 
 function watchForPairing() {
@@ -159,8 +156,8 @@ function watchForPairing() {
     .then(d => new Set((d.devices || []).map(x => x.id)))
     .catch(() => null);
 
-  // A code lasts 10 minutes (pairing.py CODE_TTL_MINUTES). Counted here, not
-  // read from the server's clock, whose time zone this device may not share.
+  // A code lasts 10 minutes (pairing.py CODE_TTL_MINUTES). Counted here,
+  // because this device may not share the server's time zone.
   const until = Date.now() + 10 * 60 * 1000;
 
   pairingWatch = setInterval(async () => {
@@ -219,8 +216,6 @@ function initPairing() {
   });
 }
 
-/* ---- Notifications --------------------------------------------------- */
-
 async function loadNotificationSettings() {
   const data = await getJSON('/api/notifications/settings');
   if (isModuleDisabled(data) || !data) return;
@@ -233,7 +228,8 @@ async function loadNotificationSettings() {
 }
 
 function initNotifications() {
-  // A long random ntfy name: anyone who knows a name can read its messages, so it must not be guessable.
+  // Anyone who knows an ntfy name can read its messages, so it is long and
+  // random.
   $('notif-ntfy-make')?.addEventListener('click', () => {
     const bytes = new Uint8Array(9);
     crypto.getRandomValues(bytes);
@@ -263,7 +259,7 @@ function initNotifications() {
     const original = btn.textContent;
 
     if (!ok) {
-      // Say what was wrong (e.g. a mistyped Discord address) - never "Saved".
+      // the reason, e.g. a mistyped Discord address
       btn.textContent = 'Not saved';
       toast(`Notification settings not saved: ${body.error || 'unknown error'}`, 'bad', 7000);
     } else {
@@ -310,8 +306,6 @@ function initNotifications() {
   });
 }
 
-/* ---- Updates ------------------------------------------------------------*/
-
 async function loadUpdates() {
   const data = await getJSON(api('/api/updates'));
   const host = $('updates-body');
@@ -337,7 +331,7 @@ async function loadUpdates() {
   }
 }
 
-/* ---- Print cost ---------------------------------------------------------*/
+// Print cost
 
 async function loadCost() {
   const host = $('cost-body');
@@ -435,7 +429,7 @@ function initCostSettings() {
   });
 }
 
-/* ---- Smart home bridges: WLED + Home Assistant ---------------------------*/
+// Smart home bridges: WLED + Home Assistant
 
 function initBridges() {
   getJSON('/api/wled/settings').then(data => {
@@ -477,8 +471,8 @@ function initBridges() {
       token: $('ha-token').value.trim()
     });
 
-    // The server never sends the saved token back, only a masked stand-in;
-    // saving that stand-in unchanged keeps the real token.
+    // The server sends a masked stand-in for the saved token. Sent back
+    // unchanged, it keeps the real one.
     if (ok) $('ha-token').value = body.token || '';
     $('ha-status').textContent = ok ? 'Saved.' : `Not saved: ${body.error || 'unknown error'}`;
   });
@@ -492,13 +486,12 @@ function initBridges() {
   });
 }
 
-/* ---- Games: loaded the first time the Games tab opens ---------------------
- * The arcade lives in games.js and its six other parts (GAME_PARTS below), so
- * the dashboard starts without it. These two stand-ins are replaced by the
- * real ones when the arcade loads. */
-/* The arcade is seven files, loaded one after another in this order (each one's header says what it holds). A part
- * that has run stays loaded: after a failed part, a retry loads only the parts still missing, because running a part
- * twice would declare its names twice. */
+// Games load the first time their tab opens (GAME_PARTS below), so the
+// dashboard starts without them. These two stand-ins are replaced when the
+// arcade loads.
+// The arcade's files, in load order. A file that has run stays loaded, so a
+// retry after a failure loads only what is missing: running one twice would
+// declare its names twice.
 const GAME_PARTS = [
   'games.js',
   'games-classic.js',
@@ -547,8 +540,8 @@ function startCurrentGame() {
   loadGames()
     .then(() =>
       setTimeout(() => {
-        // games.js has replaced this function and its own installers have run;
-        // start a game unless one already started for the open tab.
+        // games.js has replaced this function and run its installers. Start a
+        // game unless one already runs in the open tab.
         if (!$('tab-games').hidden && !activeGame) startCurrentGame();
       }, 120)
     )
@@ -563,7 +556,7 @@ function stopCurrentGame() {
   /* nothing is running until games.js loads */
 }
 
-/* ---- the moving specular highlight -------------------------------------*/
+// the moving specular highlight
 
 function trackHighlights() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -575,9 +568,9 @@ function trackHighlights() {
       if (queued) return;
       queued = true;
       requestAnimationFrame(() => {
-        // Measure every panel first, then write. Writing between
-        // measurements made the browser lay the page out again for each
-        // panel, on every pointer move.
+        // Measure every panel first, then write. Writing in between made the
+        // browser lay out the page again for each panel, on every pointer
+        // move.
         const margin = 70;
         const near = [];
 

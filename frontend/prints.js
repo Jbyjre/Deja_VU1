@@ -1,10 +1,9 @@
-/* Deja Vu1 - Prints: a record of every print.
- *
- * Printer › Prints. Running and queued prints first, then every ended print day by day, searchable. A print opens
- * to its end picture, real against estimated time, filament per head and the spools, the cost, a note, and
- * Reprint, Open in Slicer and Time-lapse. The record lives on this computer (backend/print_record.py) and is kept
- * for the time chosen here; the printer's own history fills in prints Deja Vu1 was not running for.
- */
+// Printer › Prints: running and queued prints, then every ended one day by
+// day, with a search. A print opens to its end picture, real against estimated
+// time, filament per head and the spools, the cost, a note, and Reprint, Open
+// in Slicer and Time-lapse. The record is on this computer
+// (backend/print_record.py) for the time chosen here, and the printer's own
+// history fills in prints from when Deja Vu1 wasn't running.
 'use strict';
 (() => {
   const card = $('prints-card');
@@ -66,7 +65,8 @@
 
   const apiWith = path => (demoOn ? `${path}${path.includes('?') ? '&' : '?'}demo=1` : path);
 
-  /* The line under the file name: where, how long against the estimate, how much filament. */
+  // The line under the file name: where, how long against the estimate, how
+  // much filament.
   function subLine(p) {
     const bits = [p.printer_name || p.printer || ''];
     if (p.status === 'running')
@@ -425,7 +425,8 @@
       }
     });
 
-  /* Show only these prints (the ones behind a fact or a file's history), with a way back to every print. */
+  // Show only these prints (the ones behind a fact or a file's history), with
+  // a way back to every print.
   function showOnly(ids, label) {
     only = ids && ids.length ? { ids: new Set(ids), label: label || '' } : null;
     shown = PAGE;

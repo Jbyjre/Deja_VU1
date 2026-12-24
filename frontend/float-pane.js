@@ -1,16 +1,19 @@
-/* float-pane.js: a panel taken out of its place and floated as a small window you can move, size, pin and put back.
- *
- * FloatPane.float(name, el, opts) moves `el` (never a copy: its id, listeners and whatever draws into it stay) into a glass window with a
- * title bar. The bar drags it (pointer events, kept inside its area), the arrow keys move it 12 px (Shift 48) while the bar has the focus,
- * the corner sizes it, Pin keeps it over every screen (only where opts.pin is true; unpinned it shows on the screen it was floated from
- * and hides on the others), and Put back returns the panel to opts.home (an element, or a function that returns one). Where it sits,
- * its size, whether it is pinned and whether it is floating are kept in this browser under dejavu1.layout.float.<name>, so Reset layout
- * (Panes.reset clears every dejavu1.layout key and fires dv-layout-reset) puts every panel back. opts.container floats it inside an area
- * (the Slicer) instead of over the whole window. A window opened with the keyboard takes the focus; Escape on its bar puts it back.
- *
- * Used by the G-code console (pinnable over every screen: cockpit.js) and the Slicer's object list (inside the Slicer: slicer-prepare.js).
- * A deck sheet whose card is floating brings the window forward instead of taking the card (deck.js asks FloatPane.holds).
- */
+// A panel taken out of its place and floated as a small window: the G-code
+// console (cockpit.js) and the Slicer's object list (slicer-prepare.js).
+//
+// FloatPane.float(name, el, opts) moves `el` into a glass window, with its id,
+// its listeners and whatever draws into it. The bar drags it, the arrow keys
+// move it 12 px (Shift 48) while the bar has the focus, and the corner sizes
+// it. Pin (with opts.pin) keeps it over every screen; unpinned it shows on the
+// screen it was floated from. Put back returns the panel to opts.home (an
+// element, or a function that returns one). opts.container floats it inside an
+// area such as the Slicer.
+//
+// Position, size, pin and floating are kept in this browser under
+// dejavu1.layout.float.<name>, so Reset layout (Panes.reset, which fires
+// dv-layout-reset) puts every panel back. A window opened with the keyboard
+// takes the focus, and Escape on its bar puts it back. A deck sheet whose card
+// is floating brings the window forward (deck.js asks FloatPane.holds).
 'use strict';
 window.FloatPane = (() => {
   const KEY = 'dejavu1.layout.float.';
@@ -155,7 +158,8 @@ window.FloatPane = (() => {
       onBack: opts.onBack
     };
 
-    // Where the panel came from, so Put back finds the same place when no home was given
+    // Where the panel came from, so Put back finds the same place when no home
+    // was given
     w.mark = document.createComment(` ${name} floats; it comes back here `);
     el.before(w.mark);
     const win = document.createElement('section');
@@ -176,7 +180,8 @@ window.FloatPane = (() => {
     let width = saved.w || opts.width || 420,
       height = saved.h || opts.height || 360;
 
-    // a first float opens near the right edge, or where opts.at(area, width, height) says ({x, y, w}: the console keeps clear of Halt)
+    // a first float opens near the right edge, or where opts.at(area, width,
+    // height) says ({x, y, w}: the console keeps clear of Halt)
     const first =
       !Number.isFinite(saved.x) && typeof opts.at === 'function'
         ? opts.at(a, width, height) || {}
@@ -262,7 +267,8 @@ window.FloatPane = (() => {
   const isFloating = name => !!wins[name];
   const wasOpen = name => !!read(name).open;
 
-  /* A card with this id is floating: the window comes forward (deck.js uses it so a sheet never takes a floating card). */
+  // Brings the window forward if a card with this id is floating, so deck.js
+  // doesn't take the card into a sheet.
   function holds(id) {
     const w = Object.values(wins).find(x => x.el.id === id || x.el.querySelector('#' + id));
     if (!w) return false;

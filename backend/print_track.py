@@ -40,7 +40,8 @@ def _num(value, places=1):
 
 
 def begin(printer_id, entry_id, now):
-    """Start a trace for the print `entry_id` that just started on `printer_id`. `now` is time.time()."""
+    """Start a trace for the print `entry_id` that just started on `printer_id`.
+    `now` is time.time()."""
     if not _ID.fullmatch(entry_id or ""):
         return
     with _lock:
@@ -107,7 +108,8 @@ def _write(entry_id, points, ended=False):
 
 
 def end(printer_id, state=None, now=None, frames=None):
-    """The print on `printer_id` ended: take a last point and write the trace. Returns the entry id, or None."""
+    """The print on `printer_id` ended: take a last point and write the trace.
+    Returns the entry id, or None."""
     with _lock:
         tr = _active.pop(printer_id, None)
         if tr is None:
@@ -151,7 +153,8 @@ def tracking(printer_id):
 
 
 def load(entry_id):
-    """The trace of a print, or None when none was kept (it ran before Deja Vu1 kept traces, or on another computer)."""
+    """The trace of a print, or None when none was kept (it ran before Deja Vu1
+    kept traces, or on another computer)."""
     with _lock:
         live = next((tr for tr in _active.values() if tr["id"] == entry_id), None)
         if live is not None:

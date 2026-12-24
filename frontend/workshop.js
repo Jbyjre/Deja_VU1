@@ -1,28 +1,10 @@
-/* Deja Vu1 - live connection, fleet, files, automations and Liquid Glass 2.0.
- *
- * Loaded after app.js and viewer3d.js, and uses app.js's helpers ($, esc,
- * api, getJSON, postJSON, runCommand, toast, render* functions). Plain
- * JavaScript, nothing to install, nothing fetched from anywhere but this
- * dashboard's own server.
- *
- * Contents
- *   1. small helpers + easing (the Block World movement pattern)
- *   2. the live connection: WebSocket, with a 1 s polling fallback
- *   3. printer selection, fleet overview, the printer chip
- *   4. overview: digital twin, print health gauge, chamber climate
- *   5. the live print pill (follows you across tabs)
- *   6. files: library, 3D + G-code viewer, edits, convert, compare
- *   7. Confirm Print gate and the print queue
- *   8. automations
- *   9. maintenance swap, filament forecast, side-by-side, camera,
- *      time-lapse, demo tools, handoff
- *  10. phone layout: bottom nav, quick actions, hold-to-cancel
- *  11. Liquid Glass 2.0: morphing, depth, tint, ambient motion
- */
+// Starts the live connection, the fleet, files, automations and the glass
+// effects, whose code is in the workshop-*.js files. Loaded after them, app.js
+// and viewer3d.js.
 'use strict';
 
 const Workshop = (() => {
-  /* The rest of this closure lives in workshop-status.js, workshop-twin.js, workshop-camera.js, workshop-files.js, workshop-live.js (loaded before this file). */
+  // from the workshop-*.js files, loaded before this one
   const {
     fmtHours,
     isLive,
@@ -66,7 +48,8 @@ const Workshop = (() => {
     $('rb-live').classList.toggle('is-stale', age > 3);
   }, 250);
 
-  // "Show on the printer" in the Slicer: its plate on the twin's bed, and the button that takes it off again.
+  // "Show on the printer" in the Slicer: its plate on the twin's bed, and the
+  // button that takes it off again.
   window.addEventListener('dv-slicer-plate', e => {
     showSlicerPlate(e.detail && e.detail.objects);
     if (e.detail) e.detail.openedCase = !!twin.plateOpenedCase;
@@ -83,14 +66,11 @@ const Workshop = (() => {
     showTab(tab);
   });
 
-  /* ================================================================
-   * 5. the live print pill
-   * ================================================================ */
+  // 5. the live print pill
 
-  /* The status ribbon at the top of the page already carries the print's
-   * progress, so the floating pill only appears once the ribbon has been
-   * scrolled out of view - otherwise the two say the same thing and the
-   * pill sits on top of whatever is in the bottom-right corner. */
+  // The ribbon at the top already has the print's progress, so the floating
+  // pill appears once that has been scrolled out of view. Before that both say
+  // the same, and the pill covers the bottom-right corner.
   if ('IntersectionObserver' in window && $('printer-chip')) {
     new IntersectionObserver(([entry]) =>
       document.body.classList.toggle('ribbon-in-view', entry.isIntersecting)

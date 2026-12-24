@@ -1,19 +1,23 @@
-/* The Slicer's painting, the parts with no screen: Node tests them (tests/slicer_paint_check.js).
- *
- * A painted object keeps one number per triangle of its shape: for colours, 0 is the object's own head and 1 to 4 are heads T0 to T3; for
- * supports, 0 is nothing, 1 "put supports here" and 2 "never put supports here". These are the states Snapmaker Orca keeps for a triangle
- * (TriangleSelector, read in its 2.4.1 source; nothing copied), so a painted object is saved as a 3MF whose triangles carry `paint_color`
- * and `paint_supports`, the attributes Orca reads and writes, and the engine prints it as painted.
- *
- * Painting follows the model's own triangles: a large flat triangle is painted whole. "Finer triangles" splits every triangle into four
- * (the shape stays exactly the same) so a brush can paint smaller patches. */
+// The Slicer's painting without the screen, so Node can test it
+// (tests/slicer_paint_check.js).
+//
+// A painted object keeps one number per triangle. For colours, 0 is the
+// object's own head and 1 to 4 are heads T0 to T3. For supports, 0 is nothing,
+// 1 "put supports here" and 2 "no supports here". These are the states
+// Snapmaker Orca keeps for a triangle (TriangleSelector, version 2.4.1), saved
+// as `paint_color` and `paint_supports` in a 3MF.
+//
+// Painting follows the model's own triangles, so a large flat one is painted
+// whole. "Finer triangles" splits every triangle into four without changing
+// the shape.
 'use strict';
 (root => {
   const MAX_TRIANGLES = 1500000;
 
-  /* ---- the code of one triangle's state ------------------------------------------------------------------------------------------ */
-  /* A whole (unsplit) triangle in state n: one hex digit for n up to 2 (n times 4), else "C" followed by n - 3 in base-15 digits, F meaning
-     "15 more", and the digits written from last to first. */
+  // the code of one triangle's state
+  // A whole (unsplit) triangle in state n: one hex digit for n up to 2 (n
+  // times 4), else "C" followed by n - 3 in base-15 digits, where F means "15
+  // more", written from last to first.
   function encode(state) {
     let n = state | 0;
     if (n <= 0) return '';
@@ -33,8 +37,9 @@
       .join('');
   }
 
-  /* ---- the shape as triangles that share corners --------------------------------------------------------------------------------- */
-  /* For each triangle, the triangles across its three edges (-1 at an open edge). Corners closer than a micron are the same corner. */
+  // the shape as triangles that share corners
+  // For each triangle, the triangles across its three edges (-1 at an open
+  // edge). Corners closer than a micron are the same corner.
   function adjacency(positions) {
     const n = positions.length / 9,
       ids = new Int32Array(n * 3),
@@ -78,8 +83,9 @@
     return out;
   }
 
-  /* ---- where the pointer meets the model ------------------------------------------------------------------------------------------ */
-  /* The shape where it stands (no turning back of mirrored triangles: only distances are needed). */
+  // where the pointer meets the model
+  // The shape where it stands (no turning back of mirrored triangles: only
+  // distances are needed).
   function placed(positions, m) {
     const out = new Float32Array(positions.length);
     for (let i = 0; i < positions.length; i += 3) {
@@ -94,7 +100,8 @@
     return out;
   }
 
-  /* The nearest triangle a ray { o, d } goes through, either side facing: { tri, t, point } or null. */
+  // The nearest triangle a ray { o, d } goes through, either side facing: {
+  // tri, t, point } or null.
   function raycast(world, ray) {
     const [ox, oy, oz] = ray.o,
       [dx, dy, dz] = ray.d;
@@ -140,7 +147,8 @@
       : { tri, t: best, point: [ox + dx * best, oy + dy * best, oz + dz * best] };
   }
 
-  /* The closest point of triangle abc to p, squared distance (Ericson, Real-Time Collision Detection, 5.1.5). */
+  // The closest point of triangle abc to p, squared distance (Ericson,
+  // Real-Time Collision Detection, 5.1.5).
   function distance2(w, i, p) {
     const ax = w[i],
       ay = w[i + 1],
@@ -244,8 +252,9 @@
     return [nx / l, ny / l, nz / l];
   }
 
-  /* The surface the fill spreads over from triangle `seed`: across every edge where the two triangles meet at no more than `angle` degrees
-     (180: the whole connected piece). */
+  // What the fill spreads over from triangle `seed`: across every edge where
+  // the two triangles meet at no more than `angle` degrees (180: the whole
+  // connected piece).
   function fill(world, adj, seed, angle) {
     const n = world.length / 9,
       seen = new Uint8Array(n),
@@ -268,9 +277,10 @@
     return out;
   }
 
-  /* ---- finer triangles ----------------------------------------------------------------------------------------------------------- */
-  /* Every triangle into four through the middles of its edges. Two triangles that share an edge share its middle exactly, so the shape stays
-     closed. The states and the colours follow. Returns null when the result would be too large to paint. */
+  // finer triangles
+  // Every triangle into four, through the middles of its edges. Triangles that
+  // share an edge share its middle, so the shape stays closed. States and
+  // colours follow. Returns null when the result would be too large to paint.
   function subdivide(mesh, layers) {
     const p = mesh.positions,
       n = p.length / 9;
@@ -327,7 +337,8 @@
       }
     }
 
-    // the faces are flat, so a corner's normal is the face's: recompute from the new corners
+    // the faces are flat, so a corner's normal is the face's: recompute from
+    // the new corners
     for (let o = 0; o < pos.length; o += 9) {
       const ux = pos[o + 3] - pos[o],
         uy = pos[o + 4] - pos[o + 1],
@@ -366,9 +377,10 @@
     return { mesh: made, layers: out };
   }
 
-  /* ---- what the view shows --------------------------------------------------------------------------------------------------------- */
-  /* One colour per corner: a painted triangle in its head's colour, the rest in the object's own head's colour, or the colours the file
-     had (`fileColours`) where nothing is painted. heads: [[r, g, b] x 4] from 0 to 1. */
+  // what the view shows
+  // One colour per corner: a painted triangle in its head's colour, the rest
+  // in the object's own head's, or the file's colours (`fileColours`) where
+  // nothing is painted. heads: [[r, g, b] x 4] from 0 to 1.
   function colours(n, paint, tool, heads, fileColours) {
     const out = new Float32Array(n * 9),
       own = heads[tool] || [0.7, 0.7, 0.7];
@@ -385,7 +397,8 @@
     return out;
   }
 
-  /* Support painting is shown over a quiet grey: green where supports are wanted, red where they are kept away. */
+  // Support painting is shown over a quiet grey: green where supports are
+  // wanted, red where they are kept away.
   const ENFORCE = [0.2, 0.75, 0.42],
     BLOCK = [0.86, 0.3, 0.3],
     PLAIN = [0.62, 0.65, 0.7];
@@ -401,15 +414,16 @@
     return out;
   }
 
-  /* ---- the painted object as a 3MF ------------------------------------------------------------------------------------------------- */
+  // the painted object as a 3MF
   const xmlEscape = s =>
     String(s).replace(
       /[<>&"']/g,
       c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]
     );
 
-  /* The model part: one object, its corners shared (so the file is smaller and the engine sees one closed shape), each triangle with its
-     paint. `tool` is the object's own head (0 to 3); `name` its name. Numbers keep 6 decimals: a micron. */
+  // The model part: one object with shared corners, so the file is smaller and
+  // the engine sees one closed shape, and each triangle with its paint. `tool`
+  // is the object's own head (0 to 3). Numbers keep 6 decimals.
   function modelXml(positions, paint, supports, name) {
     const corners = new Map(),
       verts = [],
@@ -436,7 +450,8 @@
       const a = id(t * 9),
         b = id(t * 9 + 3),
         c = id(t * 9 + 6);
-      if (a === b || b === c || a === c) continue; // a triangle with no area: the engine would drop it anyway
+      // a triangle with no area: the engine would drop it anyway
+      if (a === b || b === c || a === c) continue;
       let extra = '';
       if (paint && paint[t]) extra += ` paint_color="${encode(paint[t])}"`;
       if (supports && supports[t]) extra += ` paint_supports="${encode(supports[t])}"`;
@@ -476,7 +491,8 @@
     return (c ^ 0xffffffff) >>> 0;
   }
 
-  /* A zip of [[name, bytes]]: each part deflated when `deflate(bytes)` is given (it returns raw deflate bytes, or null to store it). */
+  // A zip of [[name, bytes]]: each part deflated when `deflate(bytes)` is
+  // given (it returns raw deflate bytes, or null to store it).
   async function zip(parts, deflate) {
     const enc = new TextEncoder(),
       chunks = [],

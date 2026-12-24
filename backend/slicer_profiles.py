@@ -26,7 +26,8 @@ FILAMENT_NUMBERS = {
     'nozzle_temperature_initial_layer': (170, 320),
     'hot_plate_temp': (0, 110),
     'hot_plate_temp_initial_layer': (0, 110),
-    # The U1's own plate is the textured one (its machine preset's default_bed_type), so this is the bed temperature its slices use.
+    # The U1's own plate is the textured one (its machine preset's
+    # default_bed_type), so this is the bed temperature its slices use.
     'textured_plate_temp': (0, 110),
     'textured_plate_temp_initial_layer': (0, 110),
     'filament_flow_ratio': (0.5, 1.5),
@@ -36,7 +37,8 @@ FILAMENT_NUMBERS = {
     'overhang_fan_speed': (0, 100),
     'close_fan_the_first_x_layers': (0, 20),
     'slow_down_layer_time': (0, 100),
-    # Calibration results (calibration.py): the engine's own filament settings, `pressure_advance` is capped at 2 in its definition.
+    # Calibration results (calibration.py): the engine's own filament settings,
+    # `pressure_advance` is capped at 2 in its definition.
     'pressure_advance': (0, 2),
     'filament_retraction_length': (0, 10),
 }
@@ -80,13 +82,15 @@ def material_options(options):
     return result
 
 
-# What the engine's own check for printing one object at a time reads from the printer preset (Print.cpp, sequential_print_clearance_valid).
+# What the engine's own check for printing one object at a time reads from the
+# printer preset (Print.cpp, sequential_print_clearance_valid).
 CLEARANCE_KEYS = ('extruder_clearance_radius', 'extruder_clearance_height_to_lid',
                   'extruder_clearance_height_to_rod', 'printable_height')
 
 
 def clearance_of(facts):
-    """The clearance numbers a printer preset states, as numbers in millimetres; a key the preset does not state is left out."""
+    """The clearance numbers a printer preset states, as numbers in millimetres; a
+    key the preset does not state is left out."""
     out = {}
     for key in CLEARANCE_KEYS:
         value = (facts or {}).get(key)
@@ -528,7 +532,8 @@ def _nozzle_of(row):
 
 
 def stock_rank(row, kind):
-    """How well a filament preset suits a material as the stock choice: Snapmaker's own Basic first, then Generic, then any other of theirs."""
+    """How well a filament preset suits a material as the stock choice:
+    Snapmaker's own Basic first, then Generic, then any other of theirs."""
     n = row['name']
     base = n.split(' @')[0]
     return (0 if base == f'Snapmaker {kind} Basic' else

@@ -280,7 +280,8 @@ _EDGE = 1e-4        # the engine's own tolerance (EPSILON in libslic3r), in mill
 
 
 def _bed_box(area):
-    """printable_area (["0.5x1", "270.5x1", ...] or "0.5x1,270.5x1,...") -> (x0, y0, x1, y1), or None."""
+    """printable_area (["0.5x1", "270.5x1", ...] or "0.5x1,270.5x1,...") -> (x0,
+    y0, x1, y1), or None."""
     corners = area.split(',') if isinstance(area, str) else area
     try:
         points = [tuple(float(n) for n in str(c).lower().split('x')) for c in corners]
@@ -353,7 +354,8 @@ def volume_check(data, machine, limit=3):
 
 
 def engine_input(data, filaments):
-    """What the engine is given for a 3MF: unused points left out, then the source preset identity slots aligned."""
+    """What the engine is given for a 3MF: unused points left out, then the source
+    preset identity slots aligned."""
     data, notes = _compact_sources(data)
     data, aligned = _align_identity(data, filaments)
     return data, notes + aligned

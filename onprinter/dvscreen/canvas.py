@@ -63,7 +63,8 @@ class Font:
         return sum(self.glyph(c)[2] for c in str(text))
 
     def rows(self, ch, fg, bg, order):
-        """The character's pixel rows, already blended from bg to fg, in the display's byte order. Cached."""
+        """The character's pixel rows, already blended from bg to fg, in the
+        display's byte order. Cached."""
         key = (ch, fg, bg)
         hit = self._cache.get(key)
         if hit is not None:
@@ -125,7 +126,8 @@ _RINGS = {}
 
 
 def _split(v):
-    """A position as a whole pixel and a fraction in quarters (0, 0.25, 0.5 or 0.75), so the tables below stay few."""
+    """A position as a whole pixel and a fraction in quarters (0, 0.25, 0.5 or
+    0.75), so the tables below stay few."""
     whole = int(math.floor(v))
     q = round((v - whole) * 4) / 4.0
     if q >= 1.0:
@@ -180,7 +182,8 @@ def _band(i, q, t):
 
 
 def _ring_corner(r, t, qx, qy):
-    """The ring's corner square: the outer shape's coverage minus the inner shape's, as rows of shares."""
+    """The ring's corner square: the outer shape's coverage minus the inner
+    shape's, as rows of shares."""
     key = (r, t, round(qx * 4), round(qy * 4))
     got = _RINGS.get(key)
     if got is None:
@@ -257,7 +260,8 @@ class Canvas:
             out.append((int(edge), edge - int(edge)))
         return out
 
-    # smooth rounded shapes: every edge pixel takes the exact share of it the shape covers
+    # smooth rounded shapes: every edge pixel takes the exact share of it the
+    # shape covers
     def _blend(self, x, y, col, v):
         """One pixel moved toward col by v (0 to 1), inside the clip."""
         cx0, cy0, cx1, cy1 = self.clip
@@ -321,7 +325,8 @@ class Canvas:
             yy = y0 + j
             if yy < self.clip[1] or yy >= self.clip[3]:
                 continue
-            # between the corners the row is covered fully, except the first and last, which take their fractional share
+            # between the corners the row is covered fully, except the first
+            # and last, which take their fractional share
             vm = top if j == 0 else (bottom if j == rows - 1 else 1.0)
             if j < R:
                 lrow, rrow = tl[j], tr[j]
@@ -338,7 +343,8 @@ class Canvas:
             col = c
             if alpha < 1.0:
                 col = mix(self.get(x0 + w // 2, yy), c, alpha)
-            # an outlined card: no fill at all, so what is behind it stays (the dot field)
+            # an outlined card: no fill at all, so what is behind it stays (the
+            # dot field)
             if alpha < 0.12:
                 continue
             if hi > lo and vm > 0.0:
@@ -356,7 +362,8 @@ class Canvas:
             self.hline(xi + inset + 1, xi + w - inset - 1, yi, rim)
 
     def outline(self, x, y, w, h, r, c, thick=2):
-        """A rounded outline `thick` pixels wide with nothing filled inside, for a chosen item's ring. Smooth edges."""
+        """A rounded outline `thick` pixels wide with nothing filled inside, for a
+        chosen item's ring. Smooth edges."""
         w, h = int(round(w)), int(round(h))
         t = max(1, int(thick))
         if w < 2 * t + 1 or h < 2 * t + 1:
@@ -397,7 +404,8 @@ class Canvas:
                             self._blend(x0 + i if left else x0 + w - i, yy, c, share)
 
     def blit_canvas(self, src, x, y):
-        """Copy a whole canvas of the same pixel order onto this one with its top-left at (x, y), cut to the clip."""
+        """Copy a whole canvas of the same pixel order onto this one with its
+        top-left at (x, y), cut to the clip."""
         cx0, cy0, cx1, cy1 = self.clip
         x, y = int(x), int(y)
         x0, x1 = max(cx0, x), min(cx1, x + src.w)
@@ -409,7 +417,8 @@ class Canvas:
             self.buf[o:o + (x1 - x0) * 4] = src.buf[a:a + (x1 - x0) * 4]
 
     def blend_mask(self, m, x, y, c):
-        """Paint colour c through a vec.Mask whose top-left sits at (x, y): solid runs copied, edges blended."""
+        """Paint colour c through a vec.Mask whose top-left sits at (x, y): solid
+        runs copied, edges blended."""
         full, edges = m.runs()
         x, y = int(x), int(y)
         for yy, a, b in full:
@@ -452,7 +461,8 @@ class Canvas:
             self.rrect(x, y, max(fw, min(w, h)), h, r, fillc)
 
     def text(self, x, y, s, fg, fontname="body", bg=None, maxw=None):
-        """Draw s with its top-left at (x, y). bg is sampled from the canvas when not given. Returns the width."""
+        """Draw s with its top-left at (x, y). bg is sampled from the canvas when
+        not given. Returns the width."""
         f = font(fontname)
         s = str(s)
         if maxw is not None and f.width(s) > maxw:
@@ -513,7 +523,8 @@ class Canvas:
         return y
 
     def blit(self, img, x, y):
-        """Copy an Image (w, h, rgb rows) onto the canvas, cut to the clip. One slice copy per row and channel."""
+        """Copy an Image (w, h, rgb rows) onto the canvas, cut to the clip. One
+        slice copy per row and channel."""
         w, h, data = img
         cx0, cy0, cx1, cy1 = self.clip
         x0, x1 = max(cx0, x), min(cx1, x + w)

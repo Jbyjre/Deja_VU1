@@ -139,7 +139,8 @@ def ask_network(wait=1.5):
         try:
             sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 255)
             if addr:
-                # Out of this connection, and the answers back to it (RFC 6762 legacy unicast).
+                # Out of this connection, and the answers back to it (RFC 6762
+                # legacy unicast).
                 sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(addr))
             sock.bind((addr, 0))
             sock.setblocking(False)
@@ -316,7 +317,8 @@ def sweep(network, port=MOONRAKER_PORT, timeout=0.4):
 
 
 def sweep_many(networks, port=MOONRAKER_PORT, timeout=0.4, singles=()):
-    """Every address on these networks (and these single addresses) with something listening on `port`."""
+    """Every address on these networks (and these single addresses) with something
+    listening on `port`."""
     hosts = [h for net in networks
              for h in list(net.hosts())[:254]] + [ipaddress.ip_address(h) for h in singles]
     with ThreadPoolExecutor(max_workers=128) as pool:

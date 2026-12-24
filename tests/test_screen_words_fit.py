@@ -98,7 +98,8 @@ class WordsFit(unittest.TestCase):
 
 class FadeAndNames(unittest.TestCase):
     def test_a_fade_row_blends_each_pixel_and_stays_in_its_span(self):
-        # one light pixel in a dark row must not turn the whole row grey (a box blend samples one pixel per row)
+        # one light pixel in a dark row must not turn the whole row grey (a box
+        # blend samples one pixel per row)
         for order in ("bgrx", "rgbx"):
             cv = canvas.Canvas(10, 3, order)
             cv.fill(0, 0, 10, 3, (10, 10, 10))

@@ -32,7 +32,8 @@ def _model(paint, app="BambuStudio-02.03.00.70", attr="paint_color"):
 
 
 def five_colour_project(extra_unused=True):
-    """A painted Benchy-like part: object on filament 1, paint in 2..5, filament 6 unused (an AMS slot)."""
+    """A painted Benchy-like part: object on filament 1, paint in 2..5, filament 6
+    unused (an AMS slot)."""
     colours = ["#F2F2F2", "#E02020", "#1030C0", "#0A1A60", "#20A040", "#FFD000"]
     if not extra_unused:
         colours = colours[:5]
@@ -65,7 +66,8 @@ def five_colour_project(extra_unused=True):
         '<metadata key="extruder" value="1"/></part></object><plate>'
         '<metadata key="plater_id" value="1"/>'
         f'<metadata key="filament_maps" value="{" ".join(["1"] * n)}"/></plate></config>')
-    # States 2..5 painted: "8" = 2, "0C" = 3, "1C" = 4, "2C" = 5, and one split triangle (4 children 1,2,0,3).
+    # States 2..5 painted: "8" = 2, "0C" = 3, "1C" = 4, "2C" = 5, and one split
+    # triangle (4 children 1,2,0,3).
     paint = ["8", "0C", "1C", "2C", "", "0C084" + "3"]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
@@ -166,7 +168,8 @@ class TestReadAndSuggest(unittest.TestCase):
                   {"colour": "#00FF00"}]
         plan = colour_map.suggest(info["filaments"], loaded)
         self.assertEqual(plan[:5], [0, 1, 2, 2, 3])
-        # Chosen as a set: red and pink are both nearest to the red spool, but a pink one is loaded too.
+        # Chosen as a set: red and pink are both nearest to the red spool, but
+        # a pink one is loaded too.
         two = [_fil(1, "#E02020", "red"), _fil(2, "#E0506A", "pink")]
         spools = [{"colour": "#E8203A"}, {"colour": "#F078A8"}, {"colour": "#101010"}, {}]
         self.assertEqual(
@@ -184,7 +187,8 @@ class TestReadAndSuggest(unittest.TestCase):
             [0, 0],
         )
 
-        # The search finds the lowest total there is: checked against every combination, written out here on its own.
+        # The search finds the lowest total there is: checked against every
+        # combination, written out here on its own.
         def total(plan, wanted, heads):
             d = colour_map.distance
             pairs = [(a, b) for a in range(len(plan)) for b in range(a) if plan[a] == plan[b]]
@@ -346,7 +350,8 @@ class TestHowWellAHeadFits(unittest.TestCase):
 
 
 class TestMeasuredColourWins(unittest.TestCase):
-    """The colour checker's fresh reading replaces what the printer reports; anything else is ignored."""
+    """The colour checker's fresh reading replaces what the printer reports;
+    anything else is ignored."""
 
     def setUp(self):
         import app_shared

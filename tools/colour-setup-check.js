@@ -1,19 +1,16 @@
-#!/usr/bin/env node
-/* Browser check of the colour checker's setup window, end to end on this computer.
- *
- *   node tools/colour-setup-check.js [--shots <folder>] [--only wifi|usb|toml|first-run|entry]
- *
- * `--only entry` is its own run (the test wrapper starts it separately): it opens the window from the toolbar, the card, the search bar
- * and Settings with the module off, in a browser session of its own.
- *
- * Starts the real server and a stand-in printer (tools/stand-in-printer.py), then the real firmware file as a
- * stand-in Pico (tools/colour_pico_sim.py) that posts over a real socket, and drives the setup window in Chromium:
- * the Wi-Fi details and the file they make, finding the Pico and giving it a head, the channel test, the brightness,
- * the white and dark references and the measured colour. A second stand-in Pico, with no Wi-Fi, is reached through a
- * fake USB port (navigator.serial) to check the USB route and sending the Wi-Fi details down the cable.
- *
- * Everything the sensor "sees" is a model: this proves the chain works, not how close a real sensor comes to a
- * spool's colour. Exit code 1 on any failed check. */
+// /usr/bin/env node The colour checker's setup window in a real browser, end
+// to end on this computer. The real server, a stand-in printer
+// (tools/stand-in-printer.py) and the real firmware file on a stand-in Pico
+// (tools/colour_pico_sim.py), which posts over a real socket. A second Pico
+// without Wi-Fi is reached through a fake USB port (navigator.serial). What
+// the sensor sees is a model, so this tests the chain and not a real sensor's
+// accuracy. Exit code 1 on any failed check.
+//
+//     node tools/colour-setup-check.js [--shots <folder>] [--only wifi|usb|toml|first-run|entry]
+//
+// `--only entry` runs on its own, in a browser session of its own (the test
+// starts it separately): it opens the window from the toolbar, the card, the
+// search bar and Settings with the module off.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -31,7 +28,8 @@ try {
 
 const ROOT = path.resolve(__dirname, '..');
 
-// The firmware version the checks expect, read from the firmware itself so a new version needs no edit here
+// The firmware version the checks expect, read from the firmware itself so a
+// new version needs no edit here
 const FIRMWARE = /^FIRMWARE = "([^"]+)"/m.exec(
   fs.readFileSync(path.join(ROOT, 'hardware', 'colour-checker', 'code.py'), 'utf8')
 )[1];
@@ -113,7 +111,8 @@ function startStandIn() {
   });
 }
 
-/* The firmware as a process: lines it prints go to `onLine`; `say` writes a line to it. */
+// The firmware as a process: lines it prints go to `onLine`; `say` writes a
+// line to it.
 function startPico(env, onLine) {
   const child = spawn('python3', [path.join(ROOT, 'tools', 'colour_pico_sim.py')], {
     cwd: ROOT,
@@ -149,8 +148,8 @@ async function probe() {
   }
 }
 
-/* Waits for words in the window's reference note; when they do not come it says what the window said instead, so a slow computer's
- * failure reads as a reason. It runs only after a failure, so it changes no timing. */
+// Waits for a text in the window's reference note. If it doesn't come, say
+// what the window showed, which explains a failure on a slow computer.
 async function waitCal(page, re, timeout) {
   try {
     await page.waitForFunction(
@@ -228,7 +227,8 @@ async function main() {
 
     const getJson = url => page.evaluate(async u => (await fetch(u)).json(), url);
 
-    // A returning person's browser: the first-run setup has been seen, so it does not cover the page.
+    // A returning person's browser: the first-run setup has been seen, so it
+    // does not cover the page.
     await page.addInitScript(() => {
       try {
         localStorage.setItem('dejavu1.setup-seen', '1');
@@ -237,7 +237,8 @@ async function main() {
       }
     });
 
-    /* A fake USB port wired to a stand-in Pico process: what the page writes goes to the process, its lines come back. */
+    // A fake USB port wired to a stand-in Pico process: what the page writes
+    // goes to the process, its lines come back.
     await page.addInitScript(() => {
       window.__serialQueue = [];
       let push = null;
@@ -364,7 +365,8 @@ async function main() {
     }
 
     if (only === 'entry') {
-      /* The setup is easy to find: with the module off, every place that offers it is there and opens the window. */
+      // The setup is easy to find: with the module off, every place that
+      // offers it is there and opens the window.
       await post('/api/modules/color_check/toggle', { enabled: false });
       await page.evaluate(() => {
         location.hash = '#/filament';
@@ -433,8 +435,10 @@ async function main() {
         modGate.off.delete('color_check');
       });
 
-      /* A dialog's close event arrives as a late task. Closing the window and opening it again in one go must leave the new window refreshing
-         every two seconds: the late event used to stop its timer, so Turn it on stayed on "Turning on…". With the timer stopped nothing asks again. */
+      // A dialog's close event arrives as a late task. Closing the window and
+      // opening it again in one go must leave the new one refreshing every two
+      // seconds: the late event used to stop its timer, and Turn it on stayed
+      // on "Turning on…".
       let asked = 0;
 
       const countAsked = r => {
@@ -460,7 +464,8 @@ async function main() {
     }
 
     if (!only || only === 'first-run') {
-      /* The module starts switched off: the window says so and turns it on in one press. */
+      // The module starts switched off: the window says so and turns it on in
+      // one press.
       await post('/api/modules/color_check/toggle', { enabled: false });
       await page.evaluate(() => ColourSetup.open(null));
       await page.locator('#colour-setup[open]').waitFor();
@@ -494,7 +499,8 @@ async function main() {
       );
       await page.locator('#colour-setup-close').click();
 
-      /* A VPN or a virtual adapter can put a wrong address first, so up to three of this computer's addresses are offered ticked. */
+      // A VPN or a virtual adapter can put a wrong address first, so up to
+      // three of this computer's addresses are offered ticked.
       await page.route('**/api/colorcheck/connection*', route =>
         route.fulfill({
           contentType: 'application/json',
@@ -788,7 +794,8 @@ async function main() {
       if (shots)
         await page.screenshot({ path: path.join(shots, 'colour-setup-1366-measured.png') });
 
-      /* The report for a message: what the app and the Pico say, and never the Wi-Fi name or the password. */
+      // The report to copy: what the app and the Pico say, without the Wi-Fi
+      // name or the password.
       await page.fill('#cs-ssid', 'HomeNet');
       await page.fill('#cs-pass', 'correct-horse');
       await page.locator('summary', { hasText: 'If nothing works' }).click();
@@ -829,7 +836,8 @@ async function main() {
       if (shots) await page.screenshot({ path: path.join(shots, 'colour-setup-report.png') });
       await page.fill('#cs-ssid', 'HomeNet');
 
-      /* The bench: three readings of a spool whose colour is known, the file for the report tool, and the report. */
+      // The bench: three readings of a spool whose colour is known, the file
+      // for the report tool, and the report.
       await page.locator('#cs-bench summary').click();
       await page.fill('#cs-b-brand', 'Acme');
       await page.fill('#cs-b-material', 'PLA');
@@ -913,8 +921,10 @@ async function main() {
       );
       check(true, 'putting the gain back brings the calibration back');
 
-      /* ---- Step 5 and 6 looked after: the window waits for a steady reading, fixes a clipped white itself, keeps a colour from
-       * flickering and says where to go next. The sensor's answers are rewritten only where the stand-in cannot be made to misbehave. ---- */
+      // Steps 5 and 6: the window waits for a steady reading, fixes a clipped
+      // white itself, keeps a colour from flickering and says where to go
+      // next. The sensor's answers are rewritten where the stand-in can't be
+      // made to misbehave.
       const calEntries = () => {
         const found = [];
 
@@ -963,7 +973,8 @@ async function main() {
         post('/api/colorcheck/calibration' + q, { toolhead: 'T0', step: 'clear' });
       const calText = () => page.locator('#cs-cal-live').innerText();
 
-      /* A white target that is too bright: the window sets the brightness itself, then records. */
+      // A white target that is too bright: the window sets the brightness
+      // itself, then records.
       await clearRefs();
       wifiPico.spool('white');
       await post('/api/colorcheck/command' + q, {
@@ -1008,7 +1019,8 @@ async function main() {
       if (shots)
         await page.screenshot({ path: path.join(shots, 'colour-setup-1366-references.png') });
 
-      /* A steady target is recorded without any help, and the dark one with the target taken away. */
+      // A steady target is recorded without any help, and the dark one with
+      // the target taken away.
       await clearRefs();
       wifiPico.spool('white');
       await page.waitForTimeout(1500);
@@ -1119,7 +1131,8 @@ async function main() {
       );
       check(true, 'the quiet warning goes away when readings come again');
 
-      /* The pointer: after the references are forgotten it says to record them, and its button goes to that step. */
+      // The pointer: after the references are forgotten it says to record
+      // them, and its button goes to that step.
       await clearRefs();
       await page.waitForFunction(
         () => /Next, step 6/.test(document.getElementById('cs-next').innerText),
@@ -1147,8 +1160,9 @@ async function main() {
       );
       check(true, 'after the white reference the pointer moves on to step 7');
 
-      /* The window on a phone and in the dark: nothing wider than the window, every button big enough to press, and the pointer, meter
-       * and held colour keep their words readable. */
+      // The window on a phone and in the dark: nothing wider than the window,
+      // every button big enough, and readable text on the pointer, the meter
+      // and the held colour.
       const fit = () =>
         page.evaluate(() => {
           const d = document.getElementById('colour-setup');
@@ -1282,8 +1296,9 @@ async function main() {
       wifiPico.spool('orange');
       await page.locator('#colour-setup-close').click();
 
-      /* Confirm Print: the file's colour, the printer's report and the sensor, side by side, and the record of a start
-       * that went ahead against the sensor. */
+      // Confirm Print: the file's colour, the printer's report and the sensor
+      // side by side, and the record of a start that went ahead against the
+      // sensor.
       wifiPico.spool('red');
       await sleep(6000); // a few new readings, so none of the orange ones is left
       let seen = null;
@@ -1427,8 +1442,9 @@ async function main() {
         'the card shows the head with the sensor'
       );
 
-      /* What the checker sees, in words, beside the printer's report, and the button that fills the spool form. */
-      // The checker's tile in the comparison: its name in words and its code.
+      // What the checker sees beside the printer's report, and the button that
+      // fills the spool form.
+      // the checker's tile in the comparison: its name and its code
       const checkerTile = () =>
         [...document.querySelectorAll('#colors .cl-tile')].find(t =>
           /checker sees/i.test((t.querySelector('.cl-who') || {}).textContent || '')
@@ -1455,7 +1471,8 @@ async function main() {
           .evaluate(el => !!el.offsetParent)
           .catch(() => false)
       ) {
-        // The card redraws with every sensor reading, so read what it shows and press its button in one step.
+        // The card redraws with every sensor reading, so read what it shows
+        // and press its button in one step.
         const pressed = await page.evaluate(`(() => {
           const button = document.querySelector('#colors [data-use-colour]');
           const tile = (${checkerTile})();
@@ -1475,9 +1492,11 @@ async function main() {
         );
       }
 
-      /* The Printer screen's spool card gets a Colour checker line from the same server answer. */
+      // The Printer screen's spool card gets a Colour checker line from the
+      // same server answer.
       const cardFacts = await page.evaluate(async () => {
-        // the stand-in's reading is flagged now and then on a busy computer: wait for one the checker can read
+        // the stand-in's reading is flagged now and then on a busy computer:
+        // wait for one the checker can read
         let colour = await getJSON(api('/api/colorcheck'));
         for (
           let i = 0;

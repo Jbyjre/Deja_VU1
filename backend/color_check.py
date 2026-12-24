@@ -55,7 +55,8 @@ DEMO_MISMATCH_TOOLHEADS = {"T1"}
 def _demo_wrong_spool(toolhead_id):
     return toolhead_id in DEMO_MISMATCH_TOOLHEADS and mock_moonraker.in_trouble()
 
-# A reference reading must be this fresh, so the white target is already in the housing when it is taken.
+# A reference reading must be this fresh, so the white target is already in the
+# housing when it is taken.
 REFERENCE_MAX_AGE_S = 5
 
 
@@ -363,7 +364,8 @@ def record_override(filename, gate):
 
 
 def overrides(limit=50):
-    """The recorded starts that went ahead against the sensor's reading, newest first, for the selected printer."""
+    """The recorded starts that went ahead against the sensor's reading, newest
+    first, for the selected printer."""
     pid = mock_moonraker.selected_printer_id()
     with _overrides_lock:
         rows = [

@@ -32,7 +32,8 @@ from fake_moonraker import FakeMoonraker
 
 
 def picture(width, colour):
-    """A small valid PNG: a flat square of one colour with a lighter band, so a browser really decodes it."""
+    """A small valid PNG: a flat square of one colour with a lighter band, so a
+    browser really decodes it."""
     rows = b"".join(
         b"\x00" + bytes(colour if (y // 4) % 2 else [min(255, c + 60) for c in colour]) * width
         for y in range(width)

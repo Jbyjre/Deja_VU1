@@ -29,12 +29,14 @@ COVERED = 0.8
 NOTHING = 0.25                  # under this share, nothing is there
 # CIEDE2000 a spot must differ from the plate (raised for a noisy plate)
 MIN_DIFFERENCE = 9.0
-# "nothing there" means something only for a colour that would differ this much in any light
+# "nothing there" means something only for a colour that would differ this much
+# in any light
 MUST_SHOW = 16.0
 EXPOSURES = (0.45, 0.7, 1.0, 1.35)
 # brightness change between pictures that says something moved over the spot
 UNSTABLE = 36
-# a spot this close to the nozzle is behind the print head: the picture says nothing of it
+# a spot this close to the nozzle is behind the print head: the picture says
+# nothing of it
 HEAD_HIDES_MM = 45.0
 ORDER = ("square", "circle", "triangle", "ring")
 # Not judged: purge lines and the tower mix colours, supports and sparse infill
@@ -160,7 +162,8 @@ def _walk(x0, y0, x1, y1, out):
 
 
 def interior(spots):
-    """The spots with plastic all round them: the camera reads these without seeing the plate at an edge."""
+    """The spots with plastic all round them: the camera reads these without
+    seeing the plate at an edge."""
     return {(i, j) for i, j in spots
             if all((i + a, j + b) in spots for a in (-1, 0, 1) for b in (-1, 0, 1))}
 
@@ -215,7 +218,8 @@ def corner_problem(bed_points, picture_points):
         return (
             "Those points do not make the outline of the four shapes: pick them in the order asked"
         )
-    # Picture y grows downward and bed y grows toward the back, so a camera above the bed turns the order round.
+    # Picture y grows downward and bed y grows toward the back, so a camera
+    # above the bed turns the order round.
     if (_area(picture_points) > 0) == (_area(bed_points) > 0):
         return "Those points are mirrored: pick the shapes in the order asked"
     return None
@@ -296,7 +300,8 @@ def lab(rgb):
 
 
 def de2000(first, second, light_weight=1.0):
-    """CIEDE2000 between two L*a*b* colours; `light_weight` above 1 makes brightness count for less."""
+    """CIEDE2000 between two L*a*b* colours; `light_weight` above 1 makes
+    brightness count for less."""
     l1, a1, b1 = first
     l2, a2, b2 = second
     mean_c = (math.hypot(a1, b1) + math.hypot(a2, b2)) / 2
@@ -377,7 +382,8 @@ def _pixels(h, spots, width, height):
 
 
 def _open(frames, heads_at, i, j):
-    """The pictures in which the print head was not over the spot (bed mm). `heads_at` holds each picture's nozzle places."""
+    """The pictures in which the print head was not over the spot (bed mm).
+    `heads_at` holds each picture's nozzle places."""
     if not heads_at:
         return frames
     near = HEAD_HIDES_MM * HEAD_HIDES_MM
@@ -400,7 +406,8 @@ def _read(frames, px, py):
 
 
 def _plate(frames, h, grown, width, height, box, heads_at=None):
-    """Bare plate near a head's printing: at least 6 mm from anything printed, close to the head's own spots."""
+    """Bare plate near a head's printing: at least 6 mm from anything printed,
+    close to the head's own spots."""
     x0, y0, x1, y1 = box
     near, far = [], []
     for j in range(8, GRID - 8, 3):
@@ -509,7 +516,8 @@ def shows_against(expected, plate, light=None):
 
 
 def _verdict(expected, seen, plate, coverage, visible, threshold, light=None):
-    """`visible` is how far the spots that differ from the plate differ: a part that shows in places is patchy."""
+    """`visible` is how far the spots that differ from the plate differ: a part
+    that shows in places is patchy."""
     if max(seen[0], plate[0]) < 12:
         return "too_dark"
     if coverage >= COVERED:
@@ -593,7 +601,8 @@ HEADLINES = {
 
 
 def headline(verdict, rows):
-    """The one sentence on top. Two heads the wrong way round are named there, with what to do, when nothing else is wrong."""
+    """The one sentence on top. Two heads the wrong way round are named there,
+    with what to do, when nothing else is wrong."""
     swapped = sorted((row for row in rows if row["verdict"] == "swapped"), key=lambda r: r["tool"])
     if (len(swapped) == 2
             and not any(row["verdict"] in BAD and row["verdict"] != "swapped" for row in rows)):
@@ -628,7 +637,8 @@ def say(head, other=None, verdict=None, coloured=True):
 # The setup shapes: print them once, then pick each in the camera picture
 
 def setup_points(first):
-    """The centres of the four setup shapes as the file places them, in ORDER (bed mm); None for any other file."""
+    """The centres of the four setup shapes as the file places them, in ORDER (bed
+    mm); None for any other file."""
     spots = set()
     for found in first["cells"].values():
         spots |= found
@@ -664,7 +674,8 @@ def setup_points(first):
 
 
 def _prism(outline, hole, height):
-    """Triangles of a flat shape `height` thick: `outline` and `hole` are matching counter-clockwise loops."""
+    """Triangles of a flat shape `height` thick: `outline` and `hole` are matching
+    counter-clockwise loops."""
     triangles = []
     n = len(outline)
 

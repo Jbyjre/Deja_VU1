@@ -82,7 +82,8 @@ _thread = {"started": False, "port": None}
 # the programs it needs
 
 def _registry_path():
-    """The PATH Windows gives to programs started now: a program that is already running keeps the one it started with."""
+    """The PATH Windows gives to programs started now: a program that is already
+    running keeps the one it started with."""
     try:
         import winreg
     except ImportError:
@@ -103,7 +104,8 @@ def _registry_path():
 
 
 def _more_folders(windows=None, env=None):
-    """Where installers put these programs, looked at after the PATH, so one installed a minute ago is found with no restart."""
+    """Where installers put these programs, looked at after the PATH, so one
+    installed a minute ago is found with no restart."""
     windows = os.name == "nt" if windows is None else windows
     env = os.environ if env is None else env
     home = os.path.expanduser("~")
@@ -128,7 +130,8 @@ def _more_folders(windows=None, env=None):
 
 
 def find_program(name):
-    """The full path of a program: on the PATH Deja Vu1 started with, or in a folder an installer has added since."""
+    """The full path of a program: on the PATH Deja Vu1 started with, or in a
+    folder an installer has added since."""
     found = shutil.which(name)
     if found:
         return found
@@ -149,7 +152,8 @@ def _env():
 
 
 def ytdlp_command():
-    """The command that runs yt-dlp, or None: DEJAVU_YTDLP, then yt-dlp on the PATH, then the Python package."""
+    """The command that runs yt-dlp, or None: DEJAVU_YTDLP, then yt-dlp on the
+    PATH, then the Python package."""
     named = os.environ.get("DEJAVU_YTDLP", "").strip()
     if named:
         return [named] if os.path.isfile(named) or shutil.which(named) else None
@@ -226,7 +230,8 @@ def _listening_here_only():
 
 
 def busy():
-    """Words for idle_stop while a video plays on a printer, so the server does not stop under it."""
+    """Words for idle_stop while a video plays on a printer, so the server does
+    not stop under it."""
     with _lock:
         return "a video playing on the printer screen" if _live["playing"] else ""
 
@@ -234,7 +239,8 @@ def busy():
 # which videos may be asked for
 
 def allowed_ids():
-    """The YouTube ids Snapmaker's wiki links from the error table: a code's own video or a guide's."""
+    """The YouTube ids Snapmaker's wiki links from the error table: a code's own
+    video or a guide's."""
     import error_codes
     table = error_codes._table()
     ids = {v for v in (table.get("videos") or {}) if _ID.match(str(v))}
@@ -253,7 +259,8 @@ _YOUTUBE = ("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.co
 
 
 def id_from_link(text):
-    """The YouTube id in a link as people copy it (watch, youtu.be, Shorts, live, embed) or a bare id. Raises VideoProblem."""
+    """The YouTube id in a link as people copy it (watch, youtu.be, Shorts, live,
+    embed) or a bare id. Raises VideoProblem."""
     text = str(text or "").strip()[:500]
     if _ID.match(text):
         return text
@@ -301,7 +308,8 @@ def key_ok(given):
 # the offer each printer reads
 
 def address_towards(host, port=7125):
-    """This computer's address on the network that reaches `host` (no packet is sent: a UDP socket only picks a route)."""
+    """This computer's address on the network that reaches `host` (no packet is
+    sent: a UDP socket only picks a route)."""
     try:
         probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try:
@@ -490,7 +498,8 @@ def pick_format(info):
 
 
 def caption_url(info):
-    """A WebVTT captions address: English written by people first, then YouTube's own English captions."""
+    """A WebVTT captions address: English written by people first, then YouTube's
+    own English captions."""
     for field in ("subtitles", "automatic_captions"):
         tracks = info.get(field) or {}
         names = [n for n in tracks if n == "en" or n.startswith("en-")]
@@ -596,7 +605,8 @@ def record(kind, data):
 
 
 class Packer:
-    """Turns RGB pictures into stream records: a whole picture every KEY, the change from the last one otherwise."""
+    """Turns RGB pictures into stream records: a whole picture every KEY, the
+    change from the last one otherwise."""
 
     def __init__(self):
         self.count, self.prev = 0, None
@@ -630,7 +640,8 @@ def ffmpeg_args(ffmpeg, url, headers, start, fps):
 
 
 def plan(video_id, start, fps):
-    """Everything a stream needs before the first picture: the head and the FFmpeg command. Raises VideoProblem."""
+    """Everything a stream needs before the first picture: the head and the FFmpeg
+    command. Raises VideoProblem."""
     if not may_play(video_id):
         raise VideoProblem(
             "Deja Vu1 plays Snapmaker's videos for the U1's error codes here, and links sent from its Printer "
@@ -650,7 +661,8 @@ def plan(video_id, start, fps):
 
 
 def asked_for(video_id, problem=""):
-    """The printer's screen asked for this video (and why it could not have it): what the computer's page waits to see."""
+    """The printer's screen asked for this video (and why it could not have it):
+    what the computer's page waits to see."""
     with _lock:
         _live["asked"], _live["problem"] = video_id, problem
 

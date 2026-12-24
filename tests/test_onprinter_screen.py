@@ -289,7 +289,8 @@ def _fake_screen_package(base):
 
 @unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the keeper is a printer shell script")
 class KeeperCase(unittest.TestCase):
-    """screen-keeper.sh: runs one copy of Deja Vu1's screen at a time and gives the screen back when it should."""
+    """screen-keeper.sh: runs one copy of Deja Vu1's screen at a time and gives
+    the screen back when it should."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -472,7 +473,8 @@ class KeeperCase(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("already running", out)
         self.assertEqual(len(self.read(self.runs).splitlines()), 1)
-        # Stopping the keeper stops its screen and leaves the flag alone: whoever stopped it decides what comes next.
+        # Stopping the keeper stops its screen and leaves the flag alone:
+        # whoever stopped it decides what comes next.
         first.terminate()
         first.wait(timeout=10)
         self.assertEqual(self.read(self.flag), "")
@@ -497,7 +499,8 @@ class KeeperCase(unittest.TestCase):
 
 @unittest.skipIf(os.name == "nt" or not shutil.which("sh"), "the stand-in is a printer shell script")
 class StandInCase(unittest.TestCase):
-    """gui-launcher.sh: holds Snapmaker's screen's place, draws nothing, and starts Snapmaker's screen when it should."""
+    """gui-launcher.sh: holds Snapmaker's screen's place, draws nothing, and
+    starts Snapmaker's screen when it should."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -572,7 +575,8 @@ class StandInCase(unittest.TestCase):
         self.assertIn("restart brings it back", done.stderr)
 
     def test_the_console_goes_off_before_snapmakers_screen_starts(self):
-        # A line of text from the printer (the address a router handed out) must not land on Snapmaker's screen.
+        # A line of text from the printer (the address a router handed out)
+        # must not land on Snapmaker's screen.
         order = os.path.join(self.tmp, "order")
         quiet = os.path.join(self.tmp, "quiet.sh")
         with open(quiet, "w") as fh:
@@ -908,7 +912,8 @@ class InstallScriptCase(unittest.TestCase):
         self.assertIn("Nothing was changed", out)
         self.assertEqual(self.ran_scripts(), [])
         self.assertFalse(os.path.exists(self.boot))
-        # Before the first install the folder isn't there yet; the free space is read from the nearest parent.
+        # Before the first install the folder isn't there yet; the free space
+        # is read from the nearest parent.
         self.env["DEJAVU_DIR"] = os.path.join(self.tmp, "not", "made", "yet")
         code, out = self.run_install("check")
         self.assertIn("MB free", out)

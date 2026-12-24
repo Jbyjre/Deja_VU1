@@ -18,7 +18,8 @@ NAMES = ("home", "files", "controls", "help", "settings", "heat", "print", "paus
          "hex", "tray", "pencil", "arrow_up", "arrow_down", "tri_up", "tri_down", "tri_left",
          "tri_right", "gauge", "bulb", "plus", "minus", "wifi0", "wifi1", "wifi2", "wifi3",
          "target")
-# Icons whose drawing changes with the phase; the rest are drawn once per size and colour and copied.
+# Icons whose drawing changes with the phase; the rest are drawn once per size
+# and colour and copied.
 MOVING = {
     "settings": 24, "heat": 24, "print": 32, "fan": 24, "speaker": 16, "spool": 24, "spark": 16,
     "layers": 24, "light": 16, "warn": 16, "controls": 24, "eye": 24, "queue": 16, "bell": 16,
@@ -44,7 +45,8 @@ def tri(cv, pts, c):
 
 
 class _Pen:
-    """Draws on a mask in a 24-unit grid, so every icon shares one stroke weight and set of proportions."""
+    """Draws on a mask in a 24-unit grid, so every icon shares one stroke weight
+    and set of proportions."""
 
     def __init__(self, m, size):
         self.m = m
@@ -340,7 +342,8 @@ def _wifi(d, p):
 
 
 def _nozzle(d, p):
-    # the heater block and nozzle; while it heats a drop of warmth slides down and fades at the tip
+    # the heater block and nozzle; while it heats a drop of warmth slides down
+    # and fades at the tip
     d.box(6.5, 3.5, 11, 7, 1.6)
     d.lines([(8.5, 10.5), (10.6, 16), (13.4, 16), (15.5, 10.5)])
     d.line(11, 18.2, 13, 18.2, 2.4)
@@ -364,7 +367,8 @@ def _bed(d, p):
         d.lines(pts, w=1.7)
 
 
-# the stock screen's icons: lines on the same 24 grid, drawn the way Snapmaker's own are (thin, round, plain)
+# the stock screen's icons: lines on the same 24 grid, drawn the way
+# Snapmaker's own are (thin, round, plain)
 def _frame(d, x, y, w, h, r, t):
     """A rounded outline: the box, then the same box a stroke smaller cut out of it."""
     d.box(x, y, w, h, r)
@@ -386,7 +390,8 @@ def _chev_down(d, p):
 
 
 def _badge(d, p):
-    # the toolhead badge: a shield, flat on top, with the head's number written over it by the caller
+    # the toolhead badge: a shield, flat on top, with the head's number written
+    # over it by the caller
     d.lines([(5.5, 3.8), (18.5, 3.8), (18.5, 13), (12, 20.2), (5.5, 13)], closed=True, w=1.9)
 
 
@@ -505,7 +510,8 @@ def _target(d, p):
 
 
 def _signal(level, d, p):
-    """The Wi-Fi fan with `level` of its three arcs lit; the lit ones take turns to glow while the link is up."""
+    """The Wi-Fi fan with `level` of its three arcs lit; the lit ones take turns
+    to glow while the link is up."""
     d.disc(12, 19, 1.7)
     for i, r in enumerate((4.5, 8.5, 12.5)):
         lit = i < level
@@ -553,7 +559,8 @@ BUILD_START = 0.25
 
 
 def build_seconds():
-    """How long one part takes to print in the start-up animation, from the empty plate to the last layer."""
+    """How long one part takes to print in the start-up animation, from the empty
+    plate to the last layer."""
     return BUILD_START + LAYERS * LAYER_SECONDS
 
 
@@ -633,7 +640,8 @@ def build_loop(cv, cx, plate_y, scale, t, colours, hold=1.6):
 
 
 def _hotend(cv, x, tip_y, s, body, shade, glow, hot):
-    """A hot end seen from the front: a block, a heat sink line and a tapered nozzle whose tip sits at (x, tip_y)."""
+    """A hot end seen from the front: a block, a heat sink line and a tapered
+    nozzle whose tip sits at (x, tip_y)."""
     bw, bh = 24 * s, 14 * s
     cv.rrect(x - bw / 2, tip_y - 7 * s - bh, bw, bh, max(2, int(3 * s)), body)
     cv.hline(int(x - bw / 2 + 3), int(x + bw / 2 - 3), int(tip_y - 7 * s - bh + 4 * s), shade)

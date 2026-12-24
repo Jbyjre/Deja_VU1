@@ -527,7 +527,8 @@ def pid_plan(heater, target):
 
 
 def run_pid(plan):
-    """Send a checked heater tuning. The printer answers when it has finished, which takes minutes."""
+    """Send a checked heater tuning. The printer answers when it has finished,
+    which takes minutes."""
     return mock_moonraker.tune("pid_calibrate", plan["script"],
                                {"heater": plan["heater"], "target": plan["target"]})
 
@@ -558,7 +559,8 @@ def run_shaper(plan):
 
 
 def shaper_read(after_run=False):
-    """Ask the printer which input shaper it uses now. A bare SET_INPUT_SHAPER changes nothing: it only reports."""
+    """Ask the printer which input shaper it uses now. A bare SET_INPUT_SHAPER
+    changes nothing: it only reports."""
     reading = _calibration_reading("Reading the vibration compensation", busy_check=not after_run)
     _listed_command(reading, "SET_INPUT_SHAPER")
     return mock_moonraker.tune("shaper_read", "SET_INPUT_SHAPER", {})
@@ -575,7 +577,8 @@ def _listed(kind, name, what):
 
 
 def set_fan_generic(name, percent):
-    """SET_FAN_SPEED for one of the printer's own fans (fan_generic only: the others follow a heater)."""
+    """SET_FAN_SPEED for one of the printer's own fans (fan_generic only: the
+    others follow a heater)."""
     fan, _ = _listed("fans", name, "fan")
     if not fan.get("settable"):
         raise ValueError(
@@ -589,7 +592,8 @@ def set_fan_generic(name, percent):
 
 
 def set_led(name, red=0, green=0, blue=0, white=0):
-    """SET_LED with each channel 0 to 1. A white-only light ignores the colour channels, as Klipper does."""
+    """SET_LED with each channel 0 to 1. A white-only light ignores the colour
+    channels, as Klipper does."""
     led, _ = _listed("leds", name, "light")
     color = [_number(v if v not in (None, "") else 0, label, 0, 1)
              for v, label in ((red, "Red"), (green, "Green"), (blue, "Blue"), (white, "White"))]
@@ -610,7 +614,8 @@ def set_runout(name, enabled):
 
 
 def mesh_profile(action, profile=None):
-    """Load a saved bed mesh (BED_MESH_PROFILE LOAD=) or stop using one (BED_MESH_CLEAR). Not mid-print."""
+    """Load a saved bed mesh (BED_MESH_PROFILE LOAD=) or stop using one
+    (BED_MESH_CLEAR). Not mid-print."""
     _idle_for("Changing the bed mesh")
     if action == "clear":
         return mock_moonraker.tune("mesh_profile", "BED_MESH_CLEAR", {"profile": None})

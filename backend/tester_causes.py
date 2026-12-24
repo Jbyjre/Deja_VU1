@@ -25,7 +25,8 @@ MIN_ROUTES = 2
 LOSS_GAP_S = 60             # failures closer together than this are one loss of the server
 # a route whose usual answer is quicker than this is not what a stall was waiting for
 FAST_MS = 1500
-# no sample from the server for this long: the computer slept or Deja Vu1 was not running
+# no sample from the server for this long: the computer slept or Deja Vu1 was
+# not running
 QUIET_GAP_S = 15 * 60
 
 # what a long request is doing; the first match wins
@@ -75,7 +76,8 @@ ROUTE_CODE = (
     ("/api/connection", ["backend/app_get.py", "backend/mock_moonraker.py"]),
 )
 
-# Where a screen's code lives, for a slow press or a freeze that has no script error to point at.
+# Where a screen's code lives, for a slow press or a freeze that has no script
+# error to point at.
 AREA_CODE = {
     "Overview": ["frontend/telemetry.js", "frontend/app-shell.js"],
     "Printers": ["frontend/desk.js", "frontend/workshop-live.js"],
@@ -215,7 +217,8 @@ def find_stalls(waits, busy, quiet, typical=None):
             # many of the same route: that route was slow
             if waiting_keys.get(key, 0) >= 2:
                 del running[key]
-        # no server-side record: the longest request of the stall, if it clearly outlasted the rest
+        # no server-side record: the longest request of the stall, if it
+        # clearly outlasted the rest
         if not running:
             longest = max(rows, key=lambda r: r[1] - r[0])
             others = [r[1] - r[0] for r in rows if r is not longest]

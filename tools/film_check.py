@@ -19,7 +19,8 @@ LIMIT = 25 * 1024 * 1024    # Cloudflare refuses a bigger file
 
 
 def moving_picture_seconds(path):
-    """How long a moving AVIF picture runs, from its movie header (version 0: a time scale, then a length in it)."""
+    """How long a moving AVIF picture runs, from its movie header (version 0: a
+    time scale, then a length in it)."""
     data = path.read_bytes()[:65536]
     at = data.find(b"mvhd")
     if at < 0:

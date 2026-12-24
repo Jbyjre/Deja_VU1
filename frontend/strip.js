@@ -1,17 +1,15 @@
-/* strip.js: Halt, and the floating dock.
- *
- * There is no bar along the bottom any more. The dock (#strip) floats at the corner and holds the notification orb (orb.js), the Ask button
- * (assistant.js), the "continue on this computer" offer and a word about the link only when something is off (demo data, watch-only, no answer).
- * The printers are chosen in the sidebar, Find is in the toolbar, and Halt sits on the Printer screen (cockpit.js builds its button): it is
- * on screen while you are looking at the printer and nowhere else.
- *
- * Halt stops the selected printer with one press (M112: every motor and heater stops at once). The two-key shortcut H H works from every
- * place, because an emergency stop should never depend on which screen is open; it is simply not drawn anywhere but the Printer screen.
- * Afterwards the Printer screen says in one line what happened and offers Restart firmware, which calls the same route the Printer screen's
- * own restart does and is refused in words unless the printer reports an error. Settings › Advanced "Ask before Halt" turns on a second
- * press (the button asks "Press again to halt" for four seconds). A refusal from the printer, the server or watch-only mode is shown as a
- * refusal, never as a stop.
- */
+// Halt, and the floating dock (#strip) at the corner. The dock holds the
+// notification orb (orb.js), the Ask button (assistant.js), the "continue on
+// this computer" offer, and a word about the link when something is off (demo
+// data, watch-only, no answer).
+//
+// Halt stops the selected printer with one press (M112: every motor and heater
+// stops at once). Its button is on the Printer screen (cockpit.js), and the
+// shortcut H H works from every screen. Afterwards the Printer screen offers
+// Restart firmware, which is refused unless the printer reports an error.
+// Settings › Advanced "Ask before Halt" adds a second press within four
+// seconds. A refusal by the printer, the server or watch-only mode shows as a
+// refusal.
 (() => {
   const $ = id => document.getElementById(id);
   const ASK_KEY = 'dejavu1.pref.haltAsk';
@@ -44,7 +42,6 @@
     return STATE_WORD[p.state] || (p.state ? p.state[0].toUpperCase() + p.state.slice(1) : 'Ready');
   }
 
-  /* ---- Halt ---- */
   function paintHalt(here) {
     const btn = $('strip-halt');
     if (!btn) return;
@@ -162,15 +159,16 @@
     }
   }
 
-  /* ---- wiring ---- */
-  // The connection orb (linkorb.js) offers Halt too, so it runs the same function with the same refusals.
+  // The connection orb (linkorb.js) offers Halt too, through the same
+  // function.
   window.Halt = { run: halt };
 
   function init() {
     const haltKey = document.querySelector('#strip-halt .halt-key');
     if (haltKey) haltKey.dataset.keys = 'H H';
 
-    // Halt and its follow-ups live on the Printer screen, which builds them after this file is parsed: one listener on the page.
+    // Halt and its follow-ups live on the Printer screen, which builds them
+    // after this file is parsed: one listener on the page.
     document.addEventListener('click', e => {
       if (e.target.closest('#strip-halt')) {
         halt();
@@ -216,7 +214,7 @@
     window.addEventListener('dv-fleet', e => {
       fleet = Array.isArray(e.detail) ? e.detail : [];
 
-      // The note goes by itself once the printer is out of its error.
+      // the note goes once the printer is out of its error
       if (halted && !halted.failed) {
         const p = fleet.find(f => f.id === halted.id);
         if (
@@ -236,7 +234,8 @@
 
     window.addEventListener('dv-printer', () => paintHalt());
 
-    // The assistant's Ask button is built later by assistant.js; it belongs in the strip too.
+    // The assistant's Ask button is built later by assistant.js; it belongs in
+    // the strip too.
     const adopt = () => {
       const ask = $('ai-launch');
       const end = document.querySelector('#strip .strip-end');
@@ -271,13 +270,16 @@
     }
     paintHalt();
 
-    // A control reached with the keyboard is never left under the floating dock: if the dock (or the "continue here" offer) sits over it, the screen
-    // scrolls it to the middle. (A browser only scrolls a focused control that is out of view, and one under the dock is in view.)
+    // A control reached with the keyboard must not stay under the floating
+    // dock, so the screen scrolls it to the middle. (A browser scrolls to a
+    // focused control only if it is out of view, and one under the dock is in
+    // view.)
     //
-    // Only for the keyboard. A press with the mouse or a finger focuses what is under the pointer, which is already where the person is
-    // looking, and it also focuses a scroll area when the press lands on plain text (the panes are tab stops so a keyboard can scroll them).
-    // Centring that big area moved the whole screen under the pointer between the press and the release and lost the click: a radio or a
-    // checkbox row in a scrolled Settings group did nothing (measured 38 px at every window size). A scroll area is never centred.
+    // Only for the keyboard. A press also focuses a scroll area when it lands
+    // on plain text, since the panes are tab stops, and centring that big area
+    // moved the screen between the press and the release and lost the click: a
+    // radio or checkbox row in a scrolled Settings group did nothing (38 px at
+    // every window size). A scroll area isn't centred at all.
     document.addEventListener('focusin', e => {
       const el = e.target;
       if (!el || !el.closest || !el.closest('.wrap') || el.closest('.cp-sheet')) return;

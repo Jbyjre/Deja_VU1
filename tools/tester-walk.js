@@ -1,32 +1,33 @@
-#!/usr/bin/env node
-/* Tester mode in a real browser.
- *
- *   node tools/tester-walk.js --zip FILE [--shots DIR]   the walk: a run kept off, then the tester build as shipped, then save the report
- *   node tools/tester-walk.js --overhead [--pages N --pairs N --secs N --reps N] [--same-server]   what recording costs on the Printer page with the 3D twin
- *                                                     (--same-server: one server; the "off" pages run a copy of tester.js whose start() does nothing)
- *   node tools/tester-walk.js --profile [--secs N]       the main-thread time spent inside tester.js, from a CPU profile
- *   node tools/tester-walk.js --probe                    only says whether Playwright and a Chromium are available
- *
- * The walk starts its own servers and a stand-in printer (tests/fake_moonraker.py, a pretend printer, not a real one).
- *   1. A run started with DEJAVU_TESTER=0 (a developer's off): the pages are used, the browser sends nothing to /api/tester and
- *      the routes answer 403.
- *   2. Tester mode switched on, as a tester does in Settings: the first-run setup is clicked through, and no tester pop-up, chip,
- *      panel or button appears with it or on any screen; every place is opened, controls are pressed (also double and right presses, a list choice, keys,
- *      the tour), a file is checked and printed on the stand-in printer, paused and cancelled, and three things go wrong on
- *      purpose: a request held back for 2.6 s, a button that freezes the page for 1.4 s, and an error, a failed promise and an
- *      error toast.
- *   3. Settings > Tester mode is checked (its one switch is on, no days to pick, the 22 questions' progress, View report, Save tester report), the
- *      questions are opened from there with no round to run out, some of the 22 are answered (only 16 and 17 have a "Didn't try it") and
- *      the zip is saved from the last step (kept at --zip).
- *   4. A phone-sized touch browser taps something, and the server's record says it was a touch.
- *   4. With --shots, screenshots of the card and the saved report.html (opened from the zip with no network, at 1366 and
- *      390 px, light and dark) go to DIR.
- * Prints one line per check and exits 0 only when every check passed. tests/test_tester_browser.py runs it and then
- * reads the zip.
- *
- * The overhead mode alternates Tester mode off and on in fresh browsers, measures the page's frame time over a stretch that
- * includes a smoothness sample, and the time from a press to the next paint for five twin controls, and prints the medians
- * and the difference in percent. */
+// /usr/bin/env node Tester mode in a real browser.
+// tests/test_tester_browser.py runs the walk and then reads the zip.
+//
+//     node tools/tester-walk.js --zip FILE [--shots DIR]   the walk, which saves the report to FILE
+//     node tools/tester-walk.js --overhead [--pages N --pairs N --secs N --reps N] [--same-server]
+//                                                          what recording costs on the Printer page with the 3D twin
+//                                                          (--same-server: the "off" pages run a tester.js whose start() does nothing)
+//     node tools/tester-walk.js --profile [--secs N]       the main-thread time spent inside tester.js, from a CPU profile
+//     node tools/tester-walk.js --probe                    only says whether Playwright and a Chromium are available
+//
+// The walk, on servers of its own and a stand-in printer
+// (tests/fake_moonraker.py):
+//
+// 1. With DEJAVU_TESTER=0 the browser sends nothing to /api/tester and the
+//    routes answer 403.
+// 2. With Tester mode switched on in Settings, no tester pop-up, chip or
+//    button appears on any screen. Every place is opened, controls are
+//    pressed, a file is checked and printed, paused and cancelled, and three
+//    things go wrong: a request held back for 2.6 s, a button that freezes the
+//    page for 1.4 s, and an error, a failed promise and an error toast.
+// 3. Settings > Tester mode: some of the 22 questions are answered (only 16
+//    and 17 have a "Didn't try it") and the zip is saved from the last step.
+// 4. A phone-sized touch browser taps something, and the server's record says
+//    it was a touch. With --shots, pictures of the card and of the saved
+//    report.html, opened without a network, go to DIR.
+//
+// The overhead mode alternates Tester mode off and on in new browsers. It
+// measures the frame time over a stretch that includes a smoothness sample,
+// and the time from a press to the next paint for five twin controls, and
+// prints the medians and the difference in percent.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -138,7 +139,8 @@ function check(ok, text) {
 }
 
 /* A page that reports what it sends to /api/tester and what goes wrong in it. */
-/* To find what costs frames, a copy of tester.js with one part taken out can be served instead (--variant NAME). */
+// To find what costs frames, a copy of tester.js with one part taken out can
+// be served instead (--variant NAME).
 // prettier-ignore
 const VARIANTS = {
   nolong: [["watcher.observe({ entryTypes: ['longtask'] });", ''], ['watchLongTasks();', '']],
@@ -196,8 +198,9 @@ async function openPage(
   });
 
   page.on('pageerror', e => {
-    // Playwright's own script reads navigator.serviceWorker in every frame, and that read throws inside a sandboxed
-    // frame such as the report viewer. It is the harness, not the app (it also happens on about:blank).
+    // Playwright's own script reads navigator.serviceWorker in every frame,
+    // which throws inside a sandboxed frame such as the report viewer (also on
+    // about:blank).
     if (
       !/walk: deliberate|Service worker is disabled because the context is sandboxed/.test(
         e.message
@@ -207,8 +210,8 @@ async function openPage(
   });
 
   page.on('console', m => {
-    // 4xx and 5xx lines are the browser logging answers the walk asked for on purpose (a refused move, a stand-in printer
-    // that lacks a feature); they are checked in the report, not here.
+    // 4xx and 5xx lines are answers the walk asked for (a refused move, a
+    // stand-in printer that lacks a feature). They are checked in the report.
     if (
       m.type() === 'error' &&
       !/favicon|Failed to load resource: the server responded with a status of [45]\d\d|deliberate/i.test(
@@ -266,19 +269,23 @@ async function goTo(page, id, width) {
 
 async function openTesterCard(page, width) {
   await goTo(page, 'settings', width);
-  const part = page.locator('.set-groups button:has-text("Tester mode")').first(); // Settings' list of groups
-  await page.mouse.move(width > 800 ? 900 : 200, 500); // the pointer off the sidebar: an open sidebar sits over the list's left edge
+  // Settings' list of groups
+  const part = page.locator('.set-groups button:has-text("Tester mode")').first();
+  // the pointer off the sidebar: an open sidebar sits over the list's left
+  // edge
+  await page.mouse.move(width > 800 ? 900 : 200, 500);
   await sleep(3300);
   await part.click();
   await sleep(500);
 }
 
-/* ---- the walk ---------------------------------------------------------------------------------------- */
+// the walk
 
 const tick = text => console.log('     ' + text);
 
 async function walkOff(browser, offServer, width) {
-  // 1. A run a developer keeps out of the record: the pages are used and nothing is sent.
+  // 1. A run a developer keeps out of the record: the pages are used and
+  //    nothing is sent.
   const off = await openPage(browser, offServer.base, { width });
   for (const id of ['overview', 'printers', 'printer', 'files', 'settings'])
     await goTo(off.page, id, width);
@@ -321,8 +328,9 @@ async function walk(browser, server, standIn, width) {
   const { base } = server;
   const { context, page, seen } = await openPage(browser, base, { width, keepSetup: true });
 
-  // 2. The tester build as shipped. The first run opens the setup by itself, with the Language step first (a language besides English is
-  // installed and none was chosen); it is clicked through the Language step and the two after it, and skipped on the third.
+  // 2. The first run opens the setup by itself, with the Language step first
+  //    (one besides English is installed and none was chosen). It is clicked
+  //    through that step and the next two, and skipped on the third.
   await page.waitForSelector('#setup-dialog[open]', { timeout: 10000 });
   check(true, 'The first run opens the setup by itself');
   await sleep(1500);
@@ -398,7 +406,8 @@ async function walk(browser, server, standIn, width) {
         .click({ button: 'right' })
         .catch(() => {});
       await page.keyboard.press('Escape');
-      await page.evaluate(() => window.Panes && Panes.expandTwin && Panes.expandTwin(true)); // Escape also closes the expanded twin
+      // Escape also closes the expanded twin
+      await page.evaluate(() => window.Panes && Panes.expandTwin && Panes.expandTwin(true));
       await page
         .locator('[data-twin="zoom-in"]')
         .first()
@@ -411,7 +420,7 @@ async function walk(browser, server, standIn, width) {
       await page
         .locator('#rf-trigger')
         .focus()
-        .catch(() => {}); // a choice in a list, made with the keyboard like a person would
+        .catch(() => {}); // a choice in a list, made with the keyboard
       await page.keyboard.press('ArrowDown');
       await sleep(200);
     }
@@ -474,7 +483,8 @@ async function walk(browser, server, standIn, width) {
     await goTo(page, 'printer', width);
     await sleep(1200);
 
-    // The toolbar's Pause presses the screen's own button and shows only while a print runs.
+    // The toolbar's Pause presses the screen's own button and shows only while
+    // a print runs.
     const pause = page.locator(
       width > 720 ? '#pb-actions [data-pb="pause"]' : '#ctrl-pause-resume'
     );
@@ -489,11 +499,12 @@ async function walk(browser, server, standIn, width) {
     await post(page, '/api/printer/control/cancel', {});
     await sleep(1500);
 
-    // The same refusal a person would meet: moving the head during a print is refused with the printer's words.
+    // Moving the head during a print is refused with the printer's own
+    // message.
     await post(page, '/api/printer/control/home', { axes: ['X'] });
   }
 
-  // Three things go wrong on purpose.
+  // three things go wrong
   await page.route('**/api/maintenance/snooze', async route => {
     await sleep(2600);
     await route.continue();
@@ -501,7 +512,8 @@ async function walk(browser, server, standIn, width) {
   await post(page, '/api/maintenance/snooze', { task_id: 'nozzle', days: 1 });
   await page.route('**/api/maintenance/snooze', route => route.continue());
   await goTo(page, 'printer', width);
-  await page.evaluate(() => window.Panes && Panes.expandTwin && Panes.expandTwin(true)); // the twin's buttons show after a click into it
+  // the twin's buttons show after a click into it
+  await page.evaluate(() => window.Panes && Panes.expandTwin && Panes.expandTwin(true));
   await page.evaluate(() => {
     const target = document.querySelector('[data-view="front"]');
     if (target)
@@ -524,7 +536,8 @@ async function walk(browser, server, standIn, width) {
     Promise.reject(new Error('walk: deliberate rejection'));
     if (typeof toast === 'function')
       toast('Walk: deliberate error toast at 192.168.7.7', 'bad', 3000);
-    // The wording the app uses for a command it timed but did not read back (the emergency stop).
+    // The wording the app uses for a command it timed but did not read back
+    // (the emergency stop).
     if (typeof toast === 'function') toast('Walk: Emergency stop sent (123 ms)', 'ok', 2000);
   });
 
@@ -728,7 +741,8 @@ async function walkTouch(browser, server) {
   const { context, page } = await openPage(browser, server.base, { width: 390, touch: true });
   await sleep(1500);
 
-  // A button of the phone's bottom bar: always on screen (the dock's other children, the print pill and the quick actions, show only while a print runs).
+  // A button of the phone's bottom bar that is always on screen. The print
+  // pill and the quick actions show only while a print runs.
   await page
     .locator('#thumb-dock .bottom-nav button[data-tab]:visible')
     .first()
@@ -749,7 +763,8 @@ async function walkTouch(browser, server) {
   await context.close();
 }
 
-/* report.html from the zip, opened with no network, looks right at both widths in both themes. */
+// report.html from the zip, opened with no network, looks right at both widths
+// in both themes.
 async function shots(browser, zipPath, dir) {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'tester-zip-'));
   const done = spawnSync('python3', [
@@ -801,7 +816,7 @@ async function shots(browser, zipPath, dir) {
   fs.rmSync(out, { recursive: true, force: true });
 }
 
-/* ---- the cost of recording -------------------------------------------------------------------------- */
+// the cost of recording
 
 const median = a => {
   const s = a.slice().sort((x, y) => x - y);
@@ -819,16 +834,18 @@ const sd = a => {
   return Math.sqrt(a.reduce((x, y) => x + (y - m) * (y - m), 0) / Math.max(1, a.length - 1));
 };
 
-/* One stretch on the Printer page with Tester mode as asked: wait for it to settle, time every frame for `secs` seconds (the
- * stretch includes one smoothness sample, the recorder's most active moment), then press five twin controls and time
- * every press from the click to the next paint. */
+// One stretch on the Printer page with Tester mode on or off: let it settle,
+// time every frame for `secs` seconds (with one smoothness sample in it, the
+// recorder's busiest moment), then press five twin controls and time each from
+// the click to the next paint.
 const metricsOf = async cdp =>
   Object.fromEntries(
     (await cdp.send('Performance.getMetrics')).metrics.map(m => [m.name, m.value])
   );
 
 async function stretch(page, mode, secs, cdp) {
-  // The page was opened on a server with recording on, or one started with DEJAVU_TESTER=0 (off). Check it is as asked.
+  // The page was opened on a server with recording on, or one started with
+  // DEJAVU_TESTER=0 (off). Check it is as asked.
   await sleep(1800);
   const state = await page.evaluate(() => !!(window.Tester && window.Tester.isOn()));
 
@@ -857,7 +874,8 @@ async function stretch(page, mode, secs, cdp) {
   );
   const m1 = await metricsOf(cdp);
 
-  // Main-thread seconds spent per second of the stretch: all tasks, script, layout, style recalculation, in the page's renderer.
+  // Main-thread seconds spent per second of the stretch: all tasks, script,
+  // layout, style recalculation, in the page's renderer.
   const busy = Object.fromEntries(
     ['TaskDuration', 'ScriptDuration', 'LayoutDuration', 'RecalcStyleDuration'].map(k => [
       k,
@@ -890,9 +908,11 @@ async function stretch(page, mode, secs, cdp) {
   return { frames, clicks, busy };
 }
 
-/* One fresh page on the server for `mode`, settled on the Printer page with the 3D twin, then one timed stretch. */
+// One fresh page on the server for `mode`, settled on the Printer page with
+// the 3D twin, then one timed stretch.
 async function oneStretch(browser, servers, mode, secs) {
-  // --same-server: both kinds of page use one server; the "off" page runs a copy of tester.js whose start() does nothing.
+  // --same-server: both kinds of page use one server; the "off" page runs a
+  // copy of tester.js whose start() does nothing.
   const variantName = flag('--same-server') && mode === 'off' ? 'norecorder' : option('--variant');
   const { context, page } = await openPage(browser, servers[mode].base, {
     width: 1366,
@@ -907,13 +927,15 @@ async function oneStretch(browser, servers, mode, secs) {
     location.hash = '#/printer';
   });
 
-  // A steady workload: the twin turning slowly draws every frame the same way, so a small cost shows above the noise.
+  // A steady workload: the twin turning slowly draws every frame the same way,
+  // so a small cost shows above the noise.
   if (flag('--spin')) await page.locator('#twin-spin').click();
   await sleep(6000);
   await page.evaluate(() => {
     window.__paints = [];
 
-    // Capture phase on window: it runs before the recorder's own listener, so the press is timed from the start.
+    // Capture phase on window: it runs before the recorder's own listener, so
+    // the press is timed from the start.
     window.addEventListener(
       'click',
       () => {
@@ -1064,8 +1086,9 @@ async function overhead(browser, servers) {
   return out;
 }
 
-/* The CPU time the recorder itself uses: a V8 profile of the page over a busy stretch with Tester mode on, adding up the time
- * the main thread spent in tester.js. It does not depend on the twin's frame-time noise, so it can show a small cost. */
+// The CPU time the recorder uses: a V8 profile of a busy stretch with Tester
+// mode on, adding up the main thread's time in tester.js. It isn't affected by
+// the twin's frame-time noise, so it can show a small cost.
 async function profile(browser, server) {
   const secs = +(option('--secs') || 60);
   const { context, page } = await openPage(browser, server.base, { width: 1366 });
@@ -1146,7 +1169,7 @@ async function profile(browser, server) {
   return out;
 }
 
-/* ---- main ------------------------------------------------------------------------------------------- */
+// main
 
 (async () => {
   let playwright;
@@ -1171,7 +1194,8 @@ async function profile(browser, server) {
   if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
   const server = await startServer();
 
-  // Tester mode is off until the person switches it on in Settings; the walk switches it on the same way (the same route).
+  // Tester mode is off until it is switched on in Settings, so switch it on
+  // through the same route.
   check(
     (await postServer(server.base, '/api/modules/tester/toggle', { enabled: true })) === 200,
     'Tester mode switched on, as from Settings'

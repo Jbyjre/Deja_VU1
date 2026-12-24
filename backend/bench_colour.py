@@ -61,7 +61,8 @@ STRAND_LIGHTNESS = 2.0
 
 
 def de2000(first, second, k_lightness=1.0):
-    """CIEDE2000 difference between two CIELAB colours. `k_lightness` 2 halves the weight of a lightness step."""
+    """CIEDE2000 difference between two CIELAB colours. `k_lightness` 2 halves the
+    weight of a lightness step."""
     L1, a1, b1 = first
     L2, a2, b2 = second
     mean_c = (math.hypot(a1, b1) + math.hypot(a2, b2)) / 2
@@ -104,7 +105,8 @@ def de2000(first, second, k_lightness=1.0):
 
 
 def strand_difference(measured_hex, reference_hex):
-    """How far a strand's reading is from a colour, for deciding which spool it is (0 is identical)."""
+    """How far a strand's reading is from a colour, for deciding which spool it is
+    (0 is identical)."""
     return de2000(lab(reference_hex), lab(measured_hex), STRAND_LIGHTNESS)
 
 
@@ -123,7 +125,8 @@ def compare(measured_hex, reference_hex):
         "de": round(total, 2),
         "words": words,
         "key": key,
-        # The same difference with the lightness taken out: "the colour is right, only the brightness is off".
+        # The same difference with the lightness taken out: "the colour is
+        # right, only the brightness is off".
         "de_hue_only": round(de2000(want, (want[0], seen[1], seen[2])), 2),
         "d_lightness": round(seen[0] - want[0], 1),
         "d_chroma": round(c_seen - c_want, 1),

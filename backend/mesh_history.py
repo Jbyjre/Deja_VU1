@@ -121,7 +121,8 @@ def _spot(r, c, rows, cols, area, z):
 
 
 def _coords(spot):
-    """The point's place on the bed as a sentence of its own, or nothing when the mesh has no area."""
+    """The point's place on the bed as a sentence of its own, or nothing when the
+    mesh has no area."""
     if "x" in spot:
         return [f"That point is at X {spot['x']:g}, Y {spot['y']:g} mm."]
     return []
@@ -136,7 +137,8 @@ def _mm(value):
 
 
 def _regressors(rows, cols):
-    """The five simple shapes over the grid, each with mean zero; on an even grid they are all at right angles."""
+    """The five simple shapes over the grid, each with mean zero; on an even grid
+    they are all at right angles."""
     us = [_unit(c, cols) for c in range(cols)]
     vs = [_unit(r, rows) for r in range(rows)]
     mean_uu = sum(u * u for u in us) / cols
@@ -347,7 +349,8 @@ def same_shape(older, newer):
 
 
 def compare(older, newer):
-    """How the newer mesh differs from the older one, in figures and words; None when either has no heights."""
+    """How the newer mesh differs from the older one, in figures and words; None
+    when either has no heights."""
     a, b = _grid(older), _grid(newer)
     if a is None or b is None:
         return None
@@ -419,7 +422,8 @@ def layer_value(value):
 
 
 def advice(analysis, change=None, layer=DEFAULT_LAYER, kept=0):
-    """One next step with where it comes from. `change` is the comparison with the mesh before it, if any."""
+    """One next step with where it comes from. `change` is the comparison with the
+    mesh before it, if any."""
     layer = layer_value(layer)
     if analysis is None:
         return {
@@ -567,7 +571,8 @@ def listing(printer_id=None, demo=False, layer=DEFAULT_LAYER, current=None):
     held = next((e["id"] for e in entries if current and _same_heights(e, current)), None)
     latest = entries[0] if entries else None
     have_current = bool(current) and _grid(current) is not None
-    # What to do rests on the mesh the printer holds now, or on the newest one kept when it holds none.
+    # What to do rests on the mesh the printer holds now, or on the newest one
+    # kept when it holds none.
     if have_current and held is None:
         basis, change = analyse(current), (compare(latest, current) if latest else None)
     elif have_current:

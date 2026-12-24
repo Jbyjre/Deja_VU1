@@ -1,15 +1,13 @@
-/* recall.js: Deja Vu1 remembers (RECALL).
- *
- * The print record (prints.js, backend/print_record.py) keeps every print; this script connects it to the files you
- * open. A file that comes back, in Files, in Confirm Print or in the Slicer, gets a short line with its history: how
- * often it printed, how the last time ended, where it stopped and what the AI watch noted. A file that once finished
- * offers "Print it like the time it worked": the same G-code, and Confirm Print says what is on the heads now that was
- * not then. Printer › Prints gets plain facts from your own ended prints, each with the prints behind it.
- *
- * The server works out each file's fingerprint on this computer (backend/recall.py); nothing is sent anywhere. Every
- * sentence here is whole, so a translation can order it its own way, and every figure comes from the record: when the
- * record holds nothing, nothing is shown.
- */
+// Connects the print record (prints.js, backend/print_record.py) to the files
+// you open. In Files, Confirm Print and the Slicer a file gets a short line:
+// how often it printed, how the last time ended, where it stopped, what the AI
+// watch noted. If it once finished there is "Print it like the time it
+// worked": the same G-code, and Confirm Print says what is different on the
+// heads now. Printer › Prints gets facts from your ended prints, each with the
+// prints behind it.
+//
+// The server works out each file's fingerprint (backend/recall.py). Without a
+// record nothing is shown. Every sentence is whole, so it can be translated.
 'use strict';
 window.Recall = (() => {
   const cache = new Map(); // file -> { at, info } for a few seconds, so two screens ask once
@@ -73,7 +71,7 @@ window.Recall = (() => {
     return out;
   }
 
-  /* The history of a file as plain sentences. Nothing when it has never been printed. */
+  // A file's history as sentences, or nothing if it hasn't been printed.
   function sentences(info, file) {
     if (!info || !info.count || !info.last) return [];
     const done = (info.counts || {}).finished || 0;
@@ -100,7 +98,8 @@ window.Recall = (() => {
     return out;
   }
 
-  /* One difference on one head as whole sentences, one for each thing that changed: material, colour, roll. */
+  // One difference on one head as whole sentences, one for each thing that
+  // changed: material, colour, roll.
   function differenceLines(d) {
     const out = [],
       then = d.then || {},
@@ -122,7 +121,8 @@ window.Recall = (() => {
     return out;
   }
 
-  /* The block shown in Files and Confirm Print. `opts.repeat` adds "Print it like the time it worked". */
+  // The block shown in Files and Confirm Print. `opts.repeat` adds "Print it
+  // like the time it worked".
   function block(info, file, opts = {}) {
     const lines = sentences(info, file);
     if (!lines.length) return '';
@@ -151,8 +151,9 @@ window.Recall = (() => {
       </div></div>`;
   }
 
-  /* "Print it like the time it worked": the G-code of the last print that finished, checked again by Confirm Print, which
-   * also lists what is loaded differently now. */
+  // "Print it like the time it worked": the G-code of the last print that
+  // finished, checked again by Confirm Print, which also lists what is loaded
+  // differently.
   async function repeat(file, fromEl) {
     const r = await getJSON(api(`/api/prints/repeat?file=${encodeURIComponent(file)}`)).catch(
       e => ({ error: e.message })
@@ -218,8 +219,9 @@ window.Recall = (() => {
     bind(host);
   }
 
-  /* Confirm Print: the history at the top of the dialog, and, when the file once finished, what differs on the heads
-   * now. `repeat` is the answer of /api/prints/repeat when the dialog was opened from "Print it like the time it worked". */
+  // In Confirm Print: the history at the top, and what differs on the heads if
+  // the file once finished. `repeat` is the answer of /api/prints/repeat when
+  // the dialog came from "Print it like the time it worked".
   async function intoConfirm(body, file, repeatAnswer) {
     if (!body) return;
     const info = await about(file);
@@ -244,14 +246,15 @@ window.Recall = (() => {
     bind(wrap);
   }
 
-  /* The Slicer: one sentence in its status line when a model from Files has a history. */
+  // The Slicer: one sentence in its status line when a model from Files has a
+  // history.
   async function intoSlicer(file, say) {
     const info = await about(file);
     const lines = sentences(info, file);
     if (lines.length) say(lines.slice(0, 2).join(' '));
   }
 
-  /* ---- what the history says, for Printer › Prints ---- */
+  // what the history says, for Printer › Prints
   function factSentence(f) {
     if (f.kind === 'time') {
       if (Math.abs(f.percent) < 2)

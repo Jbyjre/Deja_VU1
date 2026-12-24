@@ -147,7 +147,8 @@ def status(now=None):
 
 
 def should_stop(now=None):
-    """Called every CHECK_EVERY seconds. Counts the time with no page and nothing under way; True once it is long enough."""
+    """Called every CHECK_EVERY seconds. Counts the time with no page and nothing
+    under way; True once it is long enough."""
     now = time.monotonic() if now is None else now
     if not armed():
         with _lock:

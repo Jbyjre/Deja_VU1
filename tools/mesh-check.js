@@ -1,15 +1,11 @@
 #!/usr/bin/env node
-/*
- * In a real browser: the Bed mesh card's notes, the guided measure, the kept meshes and the mesh on the twin's bed.
- *
- * Runs on demo data (a simulated printer), so nothing here reaches a printer. It opens the Bed mesh sheet on the idle demo printer and checks:
- * the shape of the mesh in words and the one thing to do, the layer height remembered, Keep it, the guided measure (the checkbox that must be
- * ticked, its steps, its end, the new mesh kept and compared with the one before), View, Forget in two steps, the same card refusing to
- * measure while a print runs, the twin painting the mesh the right way round (front left is front left), and that nothing overflows a phone.
- * Light, dark and a phone.
- *
- *   node tools/mesh-check.js [--shots <folder>]
- */
+// The Bed mesh card, the guided measure, the kept meshes and the mesh on the
+// twin's bed, in a real browser on demo data. The shape and what to do about
+// it, Keep it, a measure from the checkbox to the comparison with the last
+// mesh, View, Forget in two steps, no measuring during a print, and the twin
+// painting the mesh the right way round. Light, dark and a phone.
+//
+//     node tools/mesh-check.js [--shots <folder>]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -99,7 +95,8 @@ async function main() {
       [1366, 'dark desktop', 'dark', false],
       [390, 'phone', 'light', true]
     ]) {
-      // A fresh data folder for each look would need a restart; the kept list is emptied through the page's own Forget instead.
+      // A fresh data folder for each look would need a restart; the kept list
+      // is emptied through the page's own Forget instead.
       const context = await browser.newContext({
         viewport: { width, height: phone ? 844 : 900 },
         reducedMotion: 'reduce',
@@ -157,18 +154,21 @@ async function main() {
           const before = await rows();
           await page.locator('#mcare-kept [data-mcare="forget"]').first().click();
           await page.locator('#mcare-kept [data-mcare="forget-yes"]').click();
-          // the row stays, asking "Forget this record?", until the server answers: wait for it to go, not a set time
+          // the row stays, asking "Forget this record?", until the server
+          // answers, so wait for it to go
           await waitFor(async () => (await rows()) < before, 10000);
         }
       };
 
-      // The demo printer keeps its mesh between looks: start each look from "no mesh in use".
+      // The demo printer keeps its mesh between looks: start each look from
+      // "no mesh in use".
       if (await page.locator('#pp-mesh-body [data-mesh="clear"]').count()) {
         await page.locator('#pp-mesh-body [data-mesh="clear"]').click();
         await waitFor(async () => /holds no mesh right now/.test(await text('#mcare-say')), 10000);
       }
 
-      // A printer that holds no mesh says so and asks for one measure; the printer's own card then loads a saved mesh.
+      // A printer that holds no mesh says so and asks for one measure; the
+      // printer's own card then loads a saved mesh.
       const empty = await text('#mcare-say');
 
       check(
@@ -248,7 +248,8 @@ async function main() {
         `${label}: the kept record says it is the printer's mesh now`
       );
 
-      // The measure: the checkbox is required, the steps show, the result is kept and compared.
+      // The measure: the checkbox is required, the steps show, the result is
+      // kept and compared.
       const start = page.locator('[data-mcare="start"]');
 
       check(
@@ -335,7 +336,8 @@ async function main() {
         `${label}: No keeps the record`
       );
 
-      // The twin paints the mesh: the Workshop hands its model over, the box paints it, unticking takes it off, and the picture really changes.
+      // The twin paints the mesh: workshop.js hands its model over, the box
+      // paints it, unticking takes it off, and the picture changes.
       const canvas = page.locator('#twin-model canvas').first();
 
       await waitFor(async () => (await canvas.count()) > 0 && (await canvas.isVisible()), 20000);
@@ -397,7 +399,8 @@ async function main() {
         document.querySelector('#wf-views [data-view="iso"]').click();
       });
 
-      // Orientation: a mesh that is low at the front left and high at the back right must paint that way on the plate.
+      // Orientation: a mesh that is low at the front left and high at the back
+      // right must paint that way on the plate.
       const spots = await page.evaluate(() => {
         const rows = 5,
           cols = 5;

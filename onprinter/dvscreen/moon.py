@@ -58,7 +58,8 @@ OBJECTS = {
     "idle_timeout": ["state"],
 }
 HEADS = ("extruder", "extruder1", "extruder2", "extruder3")
-# The enclosure's sensor, found by its name the same way the app finds it: the name differs between firmware versions.
+# The enclosure's sensor, found by its name the same way the app finds it: the
+# name differs between firmware versions.
 CHAMBER_RE = re.compile(
     r"^(temperature_sensor|temperature_fan|heater_generic) .*(chamber|cavity|enclosure)",
     re.IGNORECASE)
@@ -104,8 +105,8 @@ class Moonraker:
         return got.get("result", got)
 
     def db_get(self, namespace, key):
-        """(True, value) from Moonraker's database, (False, None) when nothing is kept under that key, (None, None) when
-        Moonraker didn't answer."""
+        """(True, value) from Moonraker's database, (False, None) when nothing is
+        kept under that key, (None, None) when Moonraker didn't answer."""
         try:
             got = self._req("GET",
                             "/server/database/item", {"namespace": namespace, "key": key},
@@ -129,7 +130,8 @@ class Moonraker:
         return status if isinstance(status, dict) else None
 
     def roots(self):
-        """Moonraker's folders ([{name, path}]), or [] when it doesn't say; the screen's live picture goes in the logs one."""
+        """Moonraker's folders ([{name, path}]), or [] when it doesn't say; the
+        screen's live picture goes in the logs one."""
         try:
             rows = self._req("GET", "/server/files/roots")
         except NET_ERRORS:
@@ -148,7 +150,8 @@ class Moonraker:
         self.chamber = next((n for n in names if isinstance(n, str) and CHAMBER_RE.match(n)), None)
 
     def webcams(self):
-        """The cameras the printer has set up: a list of {name, enabled}, or None when it can't say."""
+        """The cameras the printer has set up: a list of {name, enabled}, or None
+        when it can't say."""
         try:
             rows = (self._req("GET", "/server/webcams/list") or {}).get("webcams")
         except NET_ERRORS:
@@ -230,7 +233,8 @@ class Moonraker:
             return {}
 
     def info(self):
-        """Klipper's and Moonraker's versions, and whether Moonraker asks for a key. {} when it doesn't answer."""
+        """Klipper's and Moonraker's versions, and whether Moonraker asks for a
+        key. {} when it doesn't answer."""
         out = {}
         try:
             out["klipper"] = (self._req("GET", "/printer/info") or {}).get("software_version")
@@ -349,7 +353,8 @@ def normalise(status):
             seen.add(code)
             problems.append({"code": code, "message": str(text)[:300]})
     if not problems:
-        # A message with no code ("Timer too close", "Move out of range") still gets its plain words.
+        # A message with no code ("Timer too close", "Move out of range") still
+        # gets its plain words.
         for text in texts + [r.get("message") for r in raw_rows if isinstance(r, dict)]:
             key = errors.match_message(text)
             if key and key not in seen:
@@ -414,7 +419,8 @@ def normalise(status):
 class Poller(threading.Thread):
     """Keeps the latest normalised state fresh in the background, slower when idle or asleep."""
 
-    # a printer that misses answers for this long is shown as not answering; until then the last
+    # a printer that misses answers for this long is shown as not answering;
+    # until then the last
     GRACE_S = 8.0
                            # keep the reading, marked stale
 
@@ -441,7 +447,8 @@ class Poller(threading.Thread):
 
     @staticmethod
     def moving(state):
-        """True while a heater is climbing, or a hot head or bed is cooling: the numbers change every second."""
+        """True while a heater is climbing, or a hot head or bed is cooling: the
+        numbers change every second."""
         bed = state.get("bed") or {}
         readings = [bed] + list(state.get("heads") or [])
         for r in readings:
@@ -567,7 +574,8 @@ def scan_pauses(path, max_bytes=None):
 
 
 def heads_done(scan, file_position):
-    """Heads the file used and won't pick up again after this point. Needs at least one tool change in the file."""
+    """Heads the file used and won't pick up again after this point. Needs at
+    least one tool change in the file."""
     tools = scan.get("tools") or []
     if not tools:
         return []
@@ -582,7 +590,8 @@ def heads_done(scan, file_position):
 
 
 def next_pause(scan, file_position, now_minutes_left=None):
-    """The next pause after where the printer is in the file: (minutes from now or None, note) or None."""
+    """The next pause after where the printer is in the file: (minutes from now or
+    None, note) or None."""
     for at, r_at, note in scan.get("pauses", []):
         if at <= file_position:
             continue

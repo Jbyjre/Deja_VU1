@@ -48,7 +48,8 @@ def default_policy(pause=False, notify=False):
 
 
 def clean_policy(value, fallback):
-    """A stored or sent policy with every kind present and every action known; anything else keeps the fallback."""
+    """A stored or sent policy with every kind present and every action known;
+    anything else keeps the fallback."""
     out = dict(fallback)
     if isinstance(value, dict):
         for k in SEVERITIES:
@@ -91,7 +92,8 @@ def answer_format(policy):
 
 
 def read_answer(data, verdict):
-    """The severity, reasoning and decision from the AI's parsed answer, made safe. `verdict` is already checked."""
+    """The severity, reasoning and decision from the AI's parsed answer, made
+    safe. `verdict` is already checked."""
     severity = str(data.get("severity") or "").lower()
     if severity not in SEVERITIES and severity != "none":
         severity = {"ok": "none", "worry": "fixable", "failed": "failing"}[verdict]
@@ -203,7 +205,8 @@ def save_log(log):
 
 
 def keep_picture(look_id, picture):
-    """Store the picture a look studied. `picture` is (mime, base64) as the watch sends it to the AI."""
+    """Store the picture a look studied. `picture` is (mime, base64) as the watch
+    sends it to the AI."""
     if not _ID.fullmatch(look_id or "") or not picture:
         return False
     mime, b64 = picture
@@ -233,7 +236,8 @@ def picture(look_id):
 
 
 def picture_from_upload(data_url):
-    """A frame the browser took from a time-lapse video for a rehearsal, as (mime, base64). JPEG, PNG or WebP only."""
+    """A frame the browser took from a time-lapse video for a rehearsal, as (mime,
+    base64). JPEG, PNG or WebP only."""
     m = re.fullmatch(r"data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)",
                      str(data_url or "").strip())
     if not m:

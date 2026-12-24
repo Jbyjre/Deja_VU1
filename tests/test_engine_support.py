@@ -40,11 +40,13 @@ class TestAssess(unittest.TestCase):
         self.assertIn("2.4.2", result["title"])
 
     def test_the_release_name_and_the_build_name_are_one_engine(self):
-        # `--help` says 01.10.01.50; the settings file, which is all a Windows build gives the app, says 2.4.1 (the same download).
+        # `--help` says 01.10.01.50; the settings file, which is all a Windows
+        # build gives the app, says 2.4.1 (the same download).
         for name in ("2.4.1", "01.10.01.50"):
             self.assertEqual(
                 support.assess("Snapmaker_Orca", name, "Linux")["level"], "tested", name)
-        # The Windows engine reads only "2.4.1", and a recorded Windows run of that release makes it tested.
+        # The Windows engine reads only "2.4.1", and a recorded Windows run of
+        # that release makes it tested.
         windows = support.assess("Snapmaker_Orca", "2.4.1", "Windows")
         self.assertEqual(windows["level"], "tested")
         self.assertIn("sliced on Windows", windows["title"])

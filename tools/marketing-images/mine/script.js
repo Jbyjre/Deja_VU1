@@ -1,6 +1,6 @@
-// A sample of "Your changes": what an AI writes into the person's own folder when asked for
-// "a card with my four heads: colour, temperature and how many times each one was swapped in".
-// shots.js copies it into the picture app's folder and the page loads it the usual way.
+// A sample of "Your changes": what an AI writes for "a card with my four
+// heads: colour, temperature and how many times each one was swapped in".
+// shots.js copies it into the picture app's folder.
 YourChanges.ready(() => {
   const card = document.createElement('section');
   card.className = 'mine-heads';

@@ -53,12 +53,14 @@ def _box(faces, x0, x1, y0, y1, z0, z1, colour, inside=None, skip=()):
 
 
 def shell_faces():
-    """The printer's body: floor, top frame, walls and the front around its open door. Nothing moves in it."""
+    """The printer's body: floor, top frame, walls and the front around its open
+    door. Nothing moves in it."""
     b, d = BODY, DOOR
     faces = []
     x0, x1, y0, y1, z0, z1 = b["x0"], b["x1"], b["y0"], b["y1"], b["z0"], b["z1"]
     _box(faces, x0, x1, y0, y1, z0, z0 + WALL, WHITE, inside=("+z",))                      # floor
-    # The grey top frame; its smoked cover is left out so you can see down into the chamber.
+    # The grey top frame; its smoked cover is left out so you can see down into
+    # the chamber.
     rims = (
         (x0, x1, y0, y0 + 28),
         (x0, x1, y1 - 28, y1),
@@ -73,7 +75,8 @@ def shell_faces():
     _box(faces, x1 - WALL, x1, y0, y1, z0 + WALL, z1 - WALL, WHITE, inside=("-x",))
     # back
     _box(faces, x0 + WALL, x1 - WALL, y1 - WALL, y1, z0 + WALL, z1 - WALL, WHITE, inside=("-y",))
-    # The front, around the door: the door glass is left open so you see into the chamber.
+    # The front, around the door: the door glass is left open so you see into
+    # the chamber.
     _box(faces, x0 + WALL, d["x0"], y0, y0 + WALL, z0 + WALL, z1 - WALL, WHITE, inside=("+y",))
     _box(faces, d["x1"], x1 - WALL, y0, y0 + WALL, z0 + WALL, z1 - WALL, WHITE, inside=("+y",))
     _box(faces, d["x0"], d["x1"], y0, y0 + WALL, d["z1"], z1 - WALL, WHITE, inside=("+y",))
@@ -99,7 +102,8 @@ def model(heads=None, active=0, plate_z=170.0, made=0.0, head_x=135.0):
     # the nozzle
     _box(faces, hx - 3, hx + 3, 127, 133, hb - 12, hb, RAIL)
     _box(faces, hx - 14, hx + 14, 100, 104, hb + 50, hb + 80, colours[active % len(colours)])
-    # The heads waiting in their docks at the back, each with its filament colour on top.
+    # The heads waiting in their docks at the back, each with its filament
+    # colour on top.
     for i, dx in enumerate(DOCK_XS):
         if i == active:
             continue
@@ -130,7 +134,8 @@ def _project(p, yaw, pitch, scale, cx, cy):
 
 def _viewer(yaw, pitch):
     cp, sp = math.cos(pitch), math.sin(pitch)
-    # In view space the viewer looks along +depth, so towards the viewer is (0, -cp, sp) before turning back by yaw.
+    # In view space the viewer looks along +depth, so towards the viewer is (0,
+    # -cp, sp) before turning back by yaw.
     vx, vy, vz = 0.0, -cp, sp
     c, s = math.cos(-yaw), math.sin(-yaw)
     return (vx * c - vy * s, vx * s + vy * c, vz)
@@ -195,7 +200,8 @@ def render(w, h, yaw, pitch=0.58, background=(20, 21, 24), **kw):
 
 
 def frame(w, h, step, steps, background, made=0.0, heads=None):
-    """A kept picture: the model turned to `step` of `steps` positions on a slow swing from left to right."""
+    """A kept picture: the model turned to `step` of `steps` positions on a slow
+    swing from left to right."""
     made_q = round(made * 8) / 8.0
     key = (w, h, step % steps, steps, repr(background), made_q,
            tuple(tuple(c) for c in heads or ()))
@@ -214,7 +220,8 @@ def frame(w, h, step, steps, background, made=0.0, heads=None):
 
 
 def forget():
-    """Drop the kept frames once the start-up is over, so they hold no memory while the screen runs."""
+    """Drop the kept frames once the start-up is over, so they hold no memory
+    while the screen runs."""
     _FRAMES.clear()
 
 

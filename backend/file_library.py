@@ -127,7 +127,8 @@ def exists(name):
 
 
 def stamp(name):
-    """(size in bytes, modified time) of a library file, or None when it is not there. Cheap: no reading."""
+    """(size in bytes, modified time) of a library file, or None when it is not
+    there. Cheap: no reading."""
     try:
         st = os.stat(_path(name))
     except (OSError, ValueError):
@@ -166,7 +167,8 @@ def read_text(name):
 
 
 def save(name, data, origin="upload", note=None, source=None):
-    """Add or replace a file. Returns its library entry. source: where a model came from (site, page, designer...)."""
+    """Add or replace a file. Returns its library entry. source: where a model
+    came from (site, page, designer...)."""
     name = clean_name(name)
     if not data:
         raise ValueError("The file is empty")
@@ -325,7 +327,8 @@ def describe(name):
         if entry is None:
             raise ValueError(f"No file called {name} in the library")
         summary = entry.get("summary")
-        # a 3MF summarised before the project's own sliced time was read is read again once
+        # a 3MF summarised before the project's own sliced time was read is
+        # read again once
         if (not summary or
             (kind_of(name) == "3mf" and "sliced" not in summary and not summary.get("error"))):
             entry["summary"] = _summarize(name)
@@ -451,7 +454,8 @@ def delete_folder(name):
 
 
 def set_folder(name, folder):
-    """Put a file in a folder, made if it is new, or take it out of its folder when `folder` is empty."""
+    """Put a file in a folder, made if it is new, or take it out of its folder
+    when `folder` is empty."""
     name = clean_name(name)
     with _lock:
         index = _load_index()
@@ -472,7 +476,8 @@ def set_folder(name, folder):
 
 
 def move_files(names, folder):
-    """Put several files in one folder (or none). Refuses all of them if one name is wrong, so nothing moves halfway."""
+    """Put several files in one folder (or none). Refuses all of them if one name
+    is wrong, so nothing moves halfway."""
     if not isinstance(names, list) or not names:
         raise ValueError("Choose the files to move")
     if len(names) > 500:

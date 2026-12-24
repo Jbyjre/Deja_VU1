@@ -107,7 +107,8 @@ def annotations(report):
 
 
 def expand(names, patterns):
-    """The files to check: names as given, and every match of each pattern (** reaches into folders)."""
+    """The files to check: names as given, and every match of each pattern (**
+    reaches into folders)."""
     found = list(names)
     for pattern in (patterns or "").split():
         found += sorted(p for p in glob.glob(pattern, recursive=True) if os.path.isfile(p))

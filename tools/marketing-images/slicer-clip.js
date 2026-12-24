@@ -1,9 +1,10 @@
-#!/usr/bin/env node
-/* Records the product page's short slicer clip (frontend/media/slicer.webm and .mp4): the online demo's Slicer turning a Benchy, painting it, slicing it and
- * drawing it layer by layer. Every frame is a real picture of the app, taken one after another, so a slow computer makes the same clip as a fast one.
- *
- *   node tools/marketing-images/slicer-clip.js            the clip (about two minutes)
- *   node tools/marketing-images/slicer-clip.js --test     six frames, to look at first */
+// /usr/bin/env node Records the product page's short slicer clip
+// (frontend/media/slicer.webm and .mp4): the online demo's Slicer turning a
+// Benchy, painting it, slicing it and drawing it layer by layer. Frames are
+// taken one after another, so a slow computer makes the same clip.
+//
+//     node tools/marketing-images/slicer-clip.js            the clip (about two minutes)
+//     node tools/marketing-images/slicer-clip.js --test     six frames, to look at first
 const fs = require('fs'),
   http = require('http'),
   os = require('os'),
@@ -39,7 +40,8 @@ const server = http.createServer((req, res) => {
 });
 const wait = ms => new Promise(done => setTimeout(done, ms)),
   ease = u => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2);
-const HIDE = '#link-orb, .orb-dock, .strip, .toast, #sl-engine-btn { display: none !important }'; // no demo label in the clip
+// no demo label in the clip
+const HIDE = '#link-orb, .orb-dock, .strip, .toast, #sl-engine-btn { display: none !important }';
 
 (async () => {
   await new Promise(done => server.listen(0, '127.0.0.1', done));

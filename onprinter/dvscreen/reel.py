@@ -20,7 +20,8 @@ CLIP_EVERY = 2                  # the printer's file keeps every second picture:
 SECONDS = 31.0
 T0 = 1797350000.0
 
-# (seconds, action, argument): a finger presses the button that has this action and argument.
+# (seconds, action, argument): a finger presses the button that has this action
+# and argument.
 SCRIPT = ((5.0, "nav", "controls"), (7.0, "adjust_open",
                                      "bed"), (8.2, "adj", ("bed", 60)), (9.9, "close", None),
           (10.7, "tab", "heads"), (12.1, "sel_head", 2), (13.5, "tab", "move"), (14.7, "step", 1),
@@ -32,7 +33,8 @@ HEAT_FROM, PRINT_FROM = 8.2, 25.5
 
 
 def state_at(t, idle, printing):
-    """The made-up printer at t seconds: answering after a moment, a bed that warms once it is asked to, a print later."""
+    """The made-up printer at t seconds: answering after a moment, a bed that
+    warms once it is asked to, a print later."""
     if t < 0.8:
         return {"connected": False}
     if t < 1.6:
@@ -68,7 +70,8 @@ def _rgb(cv):
 
 
 def make(out_dir, seconds=SECONDS, progress=None):
-    """Play the script, write reel.dvc and (with ffmpeg) reel.mp4 into out_dir. Returns the paths written."""
+    """Play the script, write reel.dvc and (with ffmpeg) reel.mp4 into out_dir.
+    Returns the paths written."""
     os.makedirs(out_dir, exist_ok=True)
     scenes = {sc[0]: sc[1] for sc in sim.scenes()}
     idle, printing = scenes["home-idle"], sim.DEMO

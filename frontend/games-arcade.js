@@ -1,24 +1,18 @@
-/* Deja Vu1 arcade, part 3 of 7: the arcade Pac-Man and Breakout and the canvas fitting.
- * Loaded right after games-classic.js by app.js loadGames(); the parts share one global scope.
- */
-/* Moved here from games.js when the arcade was split: these two aliases need the functions defined in this part.
- * Arcade Plus: authoritative offline arcade runtime. Installed after legacy declarations
- * Compatibility aliases keep the delayed picker installer safe while the legacy
- * declarations remain below this offline-only block.
- */
+// Pac-Man, Breakout and the canvas fitting. Loaded after games-classic.js
+// (app.js loadGames) and shares the arcade's global names.
+// These two aliases need functions from this file and keep the delayed picker
+// installer working.
 const newPacmanPlus = newPacmanArcade;
 const newDoodleBreak = newBreakoutDeep;
 
 function newPacmanArcade() {
-  /* A maze chase played at a fixed 60 steps a second (frameEvery keeps
-     the steps in time with the screen), so Pac-Man glides between tiles
-     instead of jumping. The ghosts start inside their house and come out
-     one at a time, and every life starts with a two-second READY, so a
-     round can't be lost before you've had a chance to move.
-
-     Maze key: # wall · . dot · o power pellet · space open floor ·
-     X outside the maze · - ghost-house door · G inside the ghost house.
-     Row 9 is the tunnel: leave one side and you come out of the other. */
+  // A maze chase at a fixed 60 steps a second (frameEvery), so Pac-Man glides
+  // between tiles. The ghosts leave their house one at a time, and every life
+  // starts with a two-second READY.
+  //
+  // Maze key: # wall · . dot · o power pellet · space open floor · X outside
+  // the maze · - ghost-house door · G inside the ghost house. Row 9 is the
+  // tunnel: leave one side and you come out of the other.
   const t = plusTools(),
     key = 'dejavu1.pacman.v3.best',
     host = $('game-host');
@@ -195,8 +189,8 @@ function newPacmanArcade() {
 
   const chasing = () => waveIndex % 2 === 1;
 
-  /* Move one actor `dist` tiles along its direction. At each tile centre
-     `decide` picks the next direction (or null to stop there). */
+  // Move one actor `dist` tiles along its direction. At each tile centre
+  // `decide` picks the next direction, or null to stop there.
   function advance(e, dist, who, decide) {
     let guard = 0;
     while (dist > 0 && guard++ < 6) {
@@ -540,7 +534,7 @@ function newPacmanArcade() {
     message(paused ? 'Paused. Press P or Resume to carry on.' : 'Back in the maze.');
   }
 
-  /* ---- drawing ---- */
+  // drawing
   const wall = (c, r) => at(c, r) === '#';
 
   function drawWalls() {
@@ -718,7 +712,7 @@ function newPacmanArcade() {
     }
   }
 
-  /* ---- controls ---- */
+  // controls
   const KEYS = {
     ArrowUp: 'up',
     ArrowDown: 'down',
@@ -797,7 +791,8 @@ function newPacmanArcade() {
 }
 
 function newBreakoutDeep() {
-  // Breakout fidelity: the first screen follows the original eight-row formation, then expands into Arkanoid-style patterns.
+  // Breakout fidelity: the first screen follows the original eight-row
+  // formation, then expands into Arkanoid-style patterns.
   const t = plusTools(),
     key = 'dejavu1.breakout.deep.best',
     W = 720,
@@ -876,8 +871,8 @@ function newBreakoutDeep() {
     wideTicks = 0;
   }
 
-  // Classic Breakout starts with eight colored rows; later rounds borrow Arkanoid's
-  // varied formations while preserving a readable first screen.
+  // Classic Breakout starts with eight coloured rows. Later rounds use
+  // Arkanoid-like formations.
   function buildLevel() {
     const rows = level === 1 ? 8 : Math.min(4 + Math.floor((level - 1) / 2), 9),
       pattern = level % 3;
@@ -1129,7 +1124,8 @@ function newBreakoutDeep() {
   }
 
   function draw() {
-    // Atari Breakout dressing: flat black field, classic red/orange/green/yellow rows, Vaus-style paddle.
+    // Atari Breakout dressing: flat black field, classic
+    // red/orange/green/yellow rows, Vaus-style paddle.
     ctx.fillStyle = '#07070b';
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,255,255,.12)';
@@ -1281,9 +1277,9 @@ function newBreakoutDeep() {
   resetRun();
 }
 
-/* The biggest canvas in a game is its playing field: tag it, and tell the
-   CSS its shape (theme.css "Games fit the window") so the whole field fits
-   on screen. Runs again if a game resizes or replaces its canvas. */
+// The biggest canvas in a game is its playing field: tag it and give the CSS
+// its shape (theme-screens.css), so the whole field fits on screen. Runs again
+// if a game resizes or replaces its canvas.
 let gameCanvasWatch = null;
 
 /* Scroll so the whole game (toolbar, field, controls) is in view. */
@@ -1313,7 +1309,8 @@ function fitGameCanvas() {
     main.classList.add('game-main');
     if (!main.width || !main.height) return;
 
-    // Room across: the game's box, less anything beside the field (Tetris's side panel).
+    // Room across: the game's box, less anything beside the field (Tetris's
+    // side panel).
     const cs = getComputedStyle(host);
     let across = host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const row = main.closest('.tetris-v2');

@@ -1,11 +1,8 @@
-/* The notification orb: a glass orb in the bottom-right corner. Each message
-   rises out of it as a bubble, stays a few seconds (longer while you point at
-   it), then sinks back in. The orb keeps the last 30, plus the app's own
-   version and update news, in a panel it opens on click.
-
-   Only transform and opacity animate, so a message costs no layout or blur
-   work per frame. The bubbles share one live region (the old #toasts), so a
-   screen reader hears what a sighted user sees. */
+// The notification orb in the bottom-right corner. Each message rises out of
+// it as a bubble, stays a few seconds (longer while you point at it) and sinks
+// back in. Its panel keeps the last 30, with the app's version and update
+// news. Only transform and opacity animate, so a message costs no layout or
+// blur. The bubbles share one live region (#toasts) for screen readers.
 'use strict';
 window.Orb = (() => {
   const dock = $('orb-dock'),
@@ -18,7 +15,7 @@ window.Orb = (() => {
   const MAX_SHOWN = 3,
     KEEP = 30;
 
-  // A phone shows one message at a time, so pop-ups never bury the page under them; the rest wait in the orb.
+  // one message at a time on a phone; the rest wait in the orb
   const maxShown = () => (matchMedia('(max-width: 720px)').matches ? 1 : MAX_SHOWN);
   const history = [];
   let unread = 0,
@@ -34,7 +31,8 @@ window.Orb = (() => {
     orb.classList.toggle('has-unread', !!n);
   }
 
-  // The orb takes in a message: a short squeeze, and the whole sphere takes the message's colour.
+  // The orb takes in a message: a short squeeze, and the whole sphere takes
+  // the message's colour.
   function gulp(kind) {
     orb.dataset.kind = kind;
     if (still()) return;
@@ -55,9 +53,9 @@ window.Orb = (() => {
     setTimeout(() => item.wrap.remove(), still() ? 0 : 520);
   }
 
-  /* A bubble's life: `left` ms to go, paused while pointed at, focused, or
-   * while the tab is hidden (a message that arrives while you are away waits
-   * for you). The thin line along its bottom shows the time left. */
+  // A bubble's life: `left` ms to go, paused while pointed at, focused, or in
+  // a hidden tab, so a message that arrives while you are away waits. The thin
+  // line along its bottom shows the time left.
   function arm(item, left = item.ms) {
     clearTimeout(item.timer);
     item.left = left;
@@ -229,7 +227,8 @@ window.Orb = (() => {
     bubble.addEventListener('pointercancel', end);
   }
 
-  // The list survives a page reload in this tab (not the buttons: they belonged to the old page).
+  // The list survives a page reload in this tab (not the buttons: they
+  // belonged to the old page).
   function save() {
     try {
       sessionStorage.setItem(

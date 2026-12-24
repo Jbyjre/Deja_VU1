@@ -324,7 +324,8 @@ def signin(provider, action, value=None):
 
 
 def forget(provider):
-    """Disconnect: forget the key (or, for a plan, just stop using its program) and fall back to another."""
+    """Disconnect: forget the key (or, for a plan, just stop using its program)
+    and fall back to another."""
     ai_providers.forget(provider)
     with _lock:
         s = _settings()
@@ -567,7 +568,8 @@ def _watch_one(printer, w, st, reason, wait=None):
                 entry["paused"] = ok
                 if not ok:
                     entry["why"] += " It was not paused: " + str(result.get("refused") or "")
-    # Nothing is at risk while nothing prints: what it saw is in the log and on the screen, without an alert.
+    # Nothing is at risk while nothing prints: what it saw is in the log and on
+    # the screen, without an alert.
     alert = printing and (action == "notify" or (action == "pause" and entry["paused"]))
     if alert:
         try:
@@ -591,7 +593,8 @@ def _watch_one(printer, w, st, reason, wait=None):
 
 
 def watch_tick(now=None, wait=None):
-    """One pass over the real printers: check each one that is printing and due. Returns the new log rows."""
+    """One pass over the real printers: check each one that is printing and due.
+    Returns the new log rows."""
     now = time.time() if now is None else now
     s = _settings()
     w = s["watch"]
@@ -624,7 +627,8 @@ def watch_tick(now=None, wait=None):
 
 
 def watch_now(printer_id=None, reason="checked on request", demo=False):
-    """Look now (the Check now button, an automation, or the assistant). Works on a real printer, printing or not."""
+    """Look now (the Check now button, an automation, or the assistant). Works on
+    a real printer, printing or not."""
     st = status()
     if not st["ready"]:
         raise ValueError("Connect an AI first")
@@ -647,7 +651,8 @@ def watch_once_for_rule(printer_id, rule_name, pause):
     if not modules.is_enabled("camera"):
         raise ValueError("the camera is switched off in Settings")
     w = dict(_settings()["watch"])
-    # The rule says whether this look may pause: failing prints and crash risks pause only if it does.
+    # The rule says whether this look may pause: failing prints and crash risks
+    # pause only if it does.
     w["policy"] = {
         **w["policy"],
         **{
@@ -661,7 +666,8 @@ def watch_once_for_rule(printer_id, rule_name, pause):
 
 
 def watch_loop():
-    """Started by the server: a pass every 20 seconds, which does nothing while print watch is off."""
+    """Started by the server: a pass every 20 seconds, which does nothing while
+    print watch is off."""
     while True:
         try:
             watch_tick()
@@ -1272,7 +1278,8 @@ def _needs_yes(name, args, mode, never_ask=()):
 
 
 def _check_allowed(name, ctx):
-    """The gates every sender passes: module switches, a printer to talk to, watch-only, the restart hold."""
+    """The gates every sender passes: module switches, a printer to talk to,
+    watch-only, the restart hold."""
     if name in _FILE_TOOLS and not modules.is_enabled("file_library"):
         raise Refused("The file library is switched off")
     gate = _GATES.get(name)
@@ -1492,7 +1499,8 @@ def _waits_for_a_yes(actions, settings):
 
 
 def _other_ais():
-    """The other AIs that have answered a check and are still set up, for the "Ask again with" buttons after an error."""
+    """The other AIs that have answered a check and are still set up, for the "Ask
+    again with" buttons after an error."""
     try:
         s = status()
         return [c for c in s["connections"] if c["id"] != s["provider"]][:4]
@@ -1557,7 +1565,8 @@ def _run(thread, ctx):
                     "actions": actions, "index": 0, "results": [], "images": [], "done": 0
                 }
     except ai_providers.AIError as error:
-        # An AI that is busy or down (a 503 "high demand") leaves the others you connected ready: offer them in one press.
+        # An AI that is busy or down (a 503 "high demand") leaves the others
+        # you connected ready: offer them in one press.
         _add(thread, "error", text=str(error), alternatives=_other_ais())
     except Exception as error:
         _add(thread, "error", text=f"The assistant stopped: {error}")
@@ -1604,7 +1613,8 @@ def _start(thread, ctx):
 
 
 def retry(tid, provider, printer_id, demo=False):
-    """Ask the last question again with another AI you have connected, after the one in use answered with an error."""
+    """Ask the last question again with another AI you have connected, after the
+    one in use answered with an error."""
     if provider not in [c["id"] for c in status()["connections"]]:
         raise ValueError("That AI is not connected")
     thread = _thread(tid, printer_id)

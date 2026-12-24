@@ -1,13 +1,11 @@
-/* settings.js: Settings as one place, with a left list of groups and a search that finds any setting.
- *
- * Settings and Preferences were two screens; Preferences' cards move into the Settings screen (their ids and listeners come
- * with them) and app.js SECTIONS.modules sorts every card into one of the groups: Printers & connection, Look, Preferences,
- * Phone & away, Security, Alerts & smart home, Tester mode, Updates, Plugins, Advanced and Help. The left list shows one group at a time; typing in the
- * search shows every card that mentions the words, from every group, and clearing it goes back to the group you were in.
- * This file also adds the two small cards that belong to the SHELL frame: Words and layout (your experience, the sidebar, Reset
- * layout) and Halt (Ask before Halt). Demo data lives in Advanced, still labelled in the strip whenever it is on. The
- * printer-finding card of All printers is lent to Printers & connection while Settings is open (`lend`).
- */
+// Settings, with a list of groups on the left and a search over every setting.
+// The old Preferences cards move in with their ids and listeners, and
+// SECTIONS.modules (app-shell.js) sorts every card into a group. The list
+// shows one group at a time. A search shows every card that mentions the
+// words, and clearing it goes back to the group you were in.
+//
+// This file also adds two small cards: Words and layout (your experience, the
+// sidebar, Reset layout) and Halt (Ask before Halt).
 (() => {
   const $ = id => document.getElementById(id);
   const ASK_KEY = 'dejavu1.pref.haltAsk';
@@ -117,7 +115,8 @@
     panel.append(grid);
     wire(nav, body);
 
-    // The cards just moved in are sorted now, not whenever the section engine next notices them.
+    // Sort the cards just moved in now; otherwise they wait until the section
+    // engine next notices them.
     Sections.choose('modules', Sections.current('modules') || SECTIONS.modules[0][0], false);
     sync();
     if (document.body.dataset.tab === 'modules') lend(true);
@@ -175,9 +174,10 @@
     });
   }
 
-  /* Finding, testing and adding a printer is one card (#fleet-add-card) whose home is Printer > All printers. While Settings
-   * is open it is lent to Printers & connection (moved, never rebuilt, so its ids and listeners stay) and it goes home when
-   * All printers opens again: both places offer the same controls, and the connection orb's "Connection settings" lands on them. */
+  // The card that finds, tests and adds a printer (#fleet-add-card) lives in
+  // Printer > All printers. While Settings is open it is moved to Printers &
+  // connection, and it goes back when All printers opens. The connection orb's
+  // "Connection settings" lands on it.
   const lent = { card: null, home: null };
 
   function lend(toSettings) {
@@ -209,7 +209,8 @@
     else if (tab === 'fleet') lend(false);
   });
 
-  /* What floats now, in whole sentences (float-pane.js and the camera window), refreshed when a window floats or goes back. */
+  // What floats now, in whole sentences (float-pane.js and the camera window),
+  // refreshed when a window floats or goes back.
   function floatWords() {
     const fl = window.FloatPane ? FloatPane.state() : {};
     const said = [];
@@ -272,7 +273,7 @@
     };
   }
 
-  /* ---- search: every card that mentions the words, whatever group it is in ---- */
+  // search: every card that mentions the words, whatever group it is in
   const unitsOf = () => [
     ...$('set-body').querySelectorAll(
       ':scope > section.card, :scope > section.stats, :scope > .tab-sub'

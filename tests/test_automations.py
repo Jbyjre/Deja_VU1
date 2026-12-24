@@ -190,7 +190,8 @@ if __name__ == "__main__":
 
 
 class TestNewTriggersAndActions(AutomationCase):
-    """November 2026: progress, minutes left, layer, error and lost-link triggers; cool-down and macro actions."""
+    """November 2026: progress, minutes left, layer, error and lost-link triggers;
+    cool-down and macro actions."""
 
     def state(self, **changes):
         s = mock_moonraker.get_printer_state()

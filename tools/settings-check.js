@@ -1,32 +1,31 @@
-#!/usr/bin/env node
-/* Two checks of every screen with demo data: settings that stick after a reload, and edits kept while the screen refreshes.
- *
- *   node tools/settings-check.js                 starts its own server on a scratch data folder, 1366 px, both checks
- *   node tools/settings-check.js --width 390     a phone-width window
- *   node tools/settings-check.js --only stick    only the first check (or --only edits)
- *   node tools/settings-check.js --view modules  only the screens and parts whose name has this text (several: a,b)
- *   node tools/settings-check.js --list          only lists the controls each check would use, changes nothing
- *   node tools/settings-check.js --wait 6000     how long the edits check leaves the screen refreshing (milliseconds)
- *   node tools/settings-check.js --json FILE     also writes the findings as JSON
- *   node tools/settings-check.js --probe         only says whether Playwright and a Chromium are available
- *
- * A view is a screen, or one part of it where a screen shows one part at a time (Settings, the Printer, Files).
- *
- * Settings that stick. On each view every visible switch, choice, slider, number and text field outside the sidebar is
- * changed once, the way a person would (a press on a switch, another option, the next step of a slider). A control is a
- * setting when that change writes to the browser's storage or sends a change to the server within a short wait, beyond
- * what the page writes and sends by itself in the same time. Then the page is reloaded, the view opened again, and every
- * setting is read back: one that shows its old value is listed as "did not stick". At the end each setting is put back.
- * A control that stores nothing (a search box, a field with a Save button) is counted, not judged.
- *
- * Edits kept. On each view every visible text, number and search field gets new words typed in, the first field keeps the
- * focus, and the screen is left alone for --wait while its live readings come in. A field that no longer holds what was
- * typed is listed as "edit lost" (with "redrawn" when the field itself was replaced), and the first field losing the focus
- * as "focus lost". The page is reloaded after each view, and anything the typing saved is put back.
- *
- * Left alone on purpose: demo data, the language, who may use the app, password fields, file pickers, colour pickers and
- * dates. Findings are leads to read, not verdicts. Exit code 1 when anything is listed.
- * Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file if it is somewhere unusual). */
+// /usr/bin/env node Two checks of every screen with demo data: settings that
+// stick after a reload, and typed text that survives the screen refreshing.
+// Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file).
+// Exit code 1 when anything is listed; read the findings as leads.
+//
+//     node tools/settings-check.js                 starts its own server on a scratch data folder, 1366 px, both checks
+//     node tools/settings-check.js --width 390     a phone-width window
+//     node tools/settings-check.js --only stick    only the first check (or --only edits)
+//     node tools/settings-check.js --view modules  only the screens and parts whose name has this text (several: a,b)
+//     node tools/settings-check.js --list          only lists the controls each check would use, changes nothing
+//     node tools/settings-check.js --wait 6000     how long the edits check leaves the screen refreshing (milliseconds)
+//     node tools/settings-check.js --json FILE     also writes the findings as JSON
+//     node tools/settings-check.js --probe         only says whether Playwright and a Chromium are available
+//
+// stick: every visible switch, choice, slider, number and text field outside
+// the sidebar is changed once. It counts as a setting if the change writes to
+// the browser's storage or sends something to the server beyond what the page
+// does by itself. After a reload each is read back, "did not stick" if it
+// shows its old value, and then put back. A control that stores nothing (a
+// search box, a field with a Save button) is only counted.
+//
+// edits: every visible field gets text typed in, the first keeps the focus,
+// and the screen is left alone for --wait while live readings come in. A field
+// that lost its text is "edit lost" ("redrawn" if the field itself was
+// replaced), and a lost focus is "focus lost".
+//
+// Demo data, the language, who may use the app, password fields, file pickers,
+// colour pickers and dates are left alone.
 'use strict';
 const fs = require('fs');
 const {
@@ -52,7 +51,8 @@ const LIST = args.includes('--list');
 const WAIT = Number(option('--wait') || 6000);
 const JSON_OUT = option('--json');
 
-/* Controls that change what the check itself relies on: demo data, the page's language, who may use the app. */
+// Controls that change what the check itself relies on: demo data, the page's
+// language, who may use the app.
 const LEAVE = [
   '#demo-toggle',
   '#demo-setting',
@@ -69,9 +69,11 @@ const LEAVE = [
   '#set-search'
 ];
 
-/* In the page: number every control a person can change outside the sidebar, and describe it. `kind` is 'stick' (every
- * control) or 'edits' (fields that take typing). The key of a control is its id, or its name and value, or its place
- * under the nearest element with an id, so it can be found again after a reload or a redraw. */
+// In the page: number every control outside the sidebar and describe it.
+// `kind` is 'stick' (every control) or 'edits' (fields that take typing). A
+// control's key is its id, or its name and value, or its place under the
+// nearest element with an id, so it can be found again after a reload or a
+// redraw.
 function markControls({ kind, leave }) {
   const typing = ['text', 'search', 'number', 'url', 'email', 'tel', ''];
   const out = [];
@@ -125,10 +127,12 @@ function markControls({ kind, leave }) {
     if (leave.some(sel => el.matches(sel))) continue;
     if (el.disabled || el.readOnly || el.getAttribute('aria-disabled') === 'true') continue;
 
-    // A button that keeps a choice: one of a row of round choices (role=radio) or a switch button (aria-pressed).
+    // A button that keeps a choice: one of a row of round choices (role=radio)
+    // or a switch button (aria-pressed).
     const button = el.tagName !== 'INPUT' && el.tagName !== 'SELECT' && el.tagName !== 'TEXTAREA';
 
-    // Switch buttons side by side (°C and °F, a row of colours) keep one choice between them, like round choices.
+    // Switch buttons side by side (°C and °F, a row of colours) keep one
+    // choice between them, like round choices.
     const row =
       button && el.parentElement
         ? el.parentElement.querySelectorAll(':scope > [aria-pressed]').length
@@ -166,7 +170,8 @@ function markControls({ kind, leave }) {
     )
       continue;
 
-    // A switch hides its own box and shows a drawn track: the label is what a person sees and presses.
+    // a switch hides its own box and shows a drawn track, so the label is what
+    // gets pressed
     const shown = visible(el) || [...(el.labels || [])].some(visible);
     if (!shown) continue;
     if (el.closest('dialog') && !el.closest('dialog[open]')) continue;
@@ -235,7 +240,8 @@ function markControls({ kind, leave }) {
   return out;
 }
 
-/* In the page: change one control as a person would, or put a value back. Returns the value it now shows, or null. */
+// In the page: change one control as a person would, or put a value back.
+// Returns the value it now shows, or null.
 function changeControl({ key, to }) {
   const el = [...document.querySelectorAll('[data-check]')].find(
     e => e.getAttribute('data-check') === key
@@ -338,7 +344,7 @@ async function main() {
   page.on('popup', p => p.close().catch(() => {}));
   let sent = [];
 
-  // Reports of where the person is (the hand-off to another device) and the tester record are not settings.
+  // the hand-off to another device and the tester record aren't settings
   const REPORTS = /^\/api\/(handoff|tester)\b/;
 
   page.on('request', r => {
@@ -410,7 +416,8 @@ async function main() {
     }
 
     if (ONLY !== 'edits') {
-      // What the page writes and sends by itself in a moment, so it is not taken for a setting.
+      // What the page writes and sends by itself in a moment, so it isn't
+      // taken for a setting.
       await writesNow();
       sent = [];
       await page.waitForTimeout(3500);
@@ -425,7 +432,8 @@ async function main() {
         if (!c) break;
         done.add(c.key);
 
-        // One choice per group of round buttons: the one that is not chosen yet. The chosen one is what goes back.
+        // One choice per group of round buttons: the one that is not chosen
+        // yet. The chosen one is what goes back.
         if (c.type === 'radio' || c.type === 'choice') {
           for (const x of controls) if (x.group === c.group) done.add(x.key);
           const pick = controls.find(x => x.group === c.group && !x.value);
@@ -441,7 +449,8 @@ async function main() {
         await page.waitForTimeout(800);
         const wrote = [...(await writesNow()), ...sent].filter(w => !background.has(w));
 
-        // What the control shows once the screen has answered the change (a redraw may have replaced it).
+        // What the control shows once the screen has answered the change (a
+        // redraw may have replaced it).
         const shown = (await page.evaluate(markControls, { kind: 'stick', leave: LEAVE })).find(
           x => x.key === c.key
         );
@@ -462,8 +471,9 @@ async function main() {
 
       found.settings = settings.length;
 
-      // Read every setting back after a reload, then put them all back. A setting that a later change hid (a colour set
-      // that only the Glass look shows) is tried once more on its own, with the others back as they were.
+      // Read every setting back after a reload, then put them all back. A
+      // setting that a later change hid (a colour set that only the Glass look
+      // shows) is tried again on its own.
       const readBack = async (list, alsoBack = []) => {
         await reload();
         await open(view);
@@ -495,7 +505,8 @@ async function main() {
             });
         }
 
-        // Put everything back, the last change first, so one setting that hides another comes back in order.
+        // Put everything back, the last change first, so one setting that
+        // hides another comes back in order.
         for (const s of [...alsoBack, ...list].reverse()) {
           await page.evaluate(markControls, { kind: 'stick', leave: LEAVE });
           if (s.type === 'radio' || s.type === 'choice') {
@@ -511,7 +522,8 @@ async function main() {
         return hidden;
       };
 
-      // A control that stored nothing is put back too, in case it stored something later than the wait.
+      // A control that stored nothing is put back too, in case it stored
+      // something later than the wait.
       if (others.length && !settings.length) {
         for (const s of others.slice().reverse()) {
           await page.evaluate(markControls, { kind: 'stick', leave: LEAVE });
@@ -571,8 +583,9 @@ async function main() {
               : `Typed ${i + 1}`;
           if (value === null) continue;
 
-          // Typed with the keyboard into the focused field, as a person would: a screen that redraws on focus or Tab
-          // and puts the focus back gets the keys in its new field.
+          // Typed with the keyboard into the focused field: a screen that
+          // redraws on focus or Tab and puts the focus back gets the keys in
+          // its new field.
           const focused = await page.evaluate(key => {
             const el = [...document.querySelectorAll('[data-check]')].find(
               e => e.getAttribute('data-check') === key
@@ -633,7 +646,8 @@ async function main() {
             return { lost, focus };
           }, typed);
 
-          // A field the screen replaced is found again by its key: when the new one shows the typed words, nothing was lost.
+          // A field the screen replaced is found again by its key: when the
+          // new one shows the typed words, nothing was lost.
           await page.evaluate(markControls, { kind: 'edits', leave: LEAVE });
           for (const l of result.lost) {
             const again = await page.evaluate(key => {

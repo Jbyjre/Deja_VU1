@@ -336,7 +336,8 @@ class RoutesCase(RealPrinterAPI):
         self.assertEqual((body["look"], body["watch_s"]), ("dots", 180))
         ask = self.fake.database["dejavu1"]["remote"]
         self.assertEqual((ask["look"], ask["live_for"]), ("dots", 180))
-        # A stock U1 refuses uploads to its settings folder: nothing went there (the 19 December 2026 409 "Bad Request").
+        # A stock U1 refuses uploads to its settings folder: nothing went there
+        # (the 19 December 2026 409 "Bad Request").
         self.assertEqual(self.fake.config_files, {})
         status, state = self.request("/api/screen-remote?printer=" + self.pid)
         self.assertEqual((status, state["seen"], state["live"]), (200, False, False))
@@ -605,7 +606,8 @@ const tick = () => new Promise(r => setImmediate(r));
         self.assertIn('data-ps-look="dots"', out["list"])
         self.assertIn('aria-pressed="true"', out["list"])
         self.assertIn('POST /api/screen-remote/ask {"look":"dots","seconds":180}', out["afterPick"])
-        # The printer keeps only the newest ask, so one sent right after a pick still names the look
+        # The printer keeps only the newest ask, so one sent right after a pick
+        # still names the look
         self.assertEqual(out["afterStop"],
                          ['POST /api/screen-remote/ask {"look":"dots","seconds":0}'])
         self.assertIn("Not watching", out["sayStopped"])

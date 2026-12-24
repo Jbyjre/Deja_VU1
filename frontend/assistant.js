@@ -1,27 +1,18 @@
-/* assistant.js: the AI assistant.
- *
- * The panel is a strip on the right edge (a sheet on a phone), so the twin and the camera stay in view
- * while the assistant works. It has four views:
- *   chat      the conversation: your message shows the moment you send it, the steps it takes are drawn
- *             like a toolpath, and results come back as small cards (readings, a sliced file, a new model,
- *             spools) with buttons that go straight there
- *   history   every saved conversation, newest first, to pick up where you left off
- *   connect   your own AI: a Claude or ChatGPT plan first (signed in from here), then a model on this
- *             computer, then an API key
- *   settle    a short moment after connecting while it reads the printer
- * It also draws the AI screen (#ai-page): the features first (print watch, print doctor, a spool from a
- * photo, rules in your own words, making a part, catching up), and the set-up in small cards below.
- *
- * With no AI connected the app looks as it does without this file, apart from a small Ask button and the
- * AI screen: the shortcuts in SPOTS, html.ai-on and every AI hint around the app exist only while an AI
- * answers, and go away the moment the last one is disconnected.
- * The server (backend/ai_assistant.py) decides what is allowed; this file only shows it. In the online
- * demo there is no server, so a small scripted helper answers and says that it is one.
- */
+// The AI assistant: the panel on the right edge (a sheet on a phone) and the
+// AI screen (#ai-page).
+//
+// The panel has four views: the chat, the history of saved conversations,
+// connect (a Claude or ChatGPT plan, a model on this computer, an API key),
+// and a short "settle" after connecting while it reads the printer. The AI
+// screen lists the features and has the set-up in small cards below.
+//
+// Without an AI connected there is only a small Ask button and the AI screen;
+// the shortcuts in SPOTS, html.ai-on and every AI hint go away with the last
+// connection. The server (backend/ai_assistant.py) decides what is allowed.
+// The online demo has none, so a small scripted helper answers and says so.
 (function () {
-  /* The rest of this closure lives in assistant-view.js, assistant-chat.js (loaded before this file). */
-  const { aiState, deleteChat, demo, el, glow, pickPhoto, ready, shrink, threadId } =
-    AssistantView;
+  // from assistant-view.js and assistant-chat.js, loaded before this file
+  const { aiState, deleteChat, demo, el, glow, pickPhoto, ready, shrink, threadId } = AssistantView;
   const {
     addPlugin,
     applyProposal,
@@ -154,7 +145,7 @@
     demoPaint(false);
   }
 
-  /* ---- start ------------------------------------------------------------ */
+  // start
 
   document.addEventListener('DOMContentLoaded', () => {
     build();
@@ -170,7 +161,8 @@
       window.addEventListener(name, () => setTimeout(decorate, 0))
     );
 
-    // Warnings and refusals anywhere in the app become something the assistant can explain, while one is connected.
+    // Warnings and refusals anywhere in the app become something the assistant
+    // can explain, while one is connected.
     const plain = window.toast;
 
     if (typeof plain === 'function')

@@ -63,7 +63,8 @@ class Bench(unittest.TestCase):
         self.addCleanup(bench_test.reset)
 
     def collect(self, kind, spool=None, level=1.0, shape=None, count=3, **extra):
-        """Press the button, then let the readings arrive (the first one after a press is left out)."""
+        """Press the button, then let the readings arrive (the first one after a
+        press is left out)."""
         bench_test.start({"kind": kind, "spool": spool, "count": count})
         for _ in range(count + 1):
             bench_test.observe(message(level, shape, **extra), "usb")
@@ -304,7 +305,8 @@ class TheResults(Bench):
     def setUp(self):
         super().setUp()
         self.references()
-        # Each spool gets its own made-up spectrum, measured twice (taken out and put back).
+        # Each spool gets its own made-up spectrum, measured twice (taken out
+        # and put back).
         for number, spool in enumerate(bench_test.catalogue()["spools"]):
             shape = {
                 name: 0.15 + 0.8 * (((number + 1) * (index + 3) * 7) % 23) / 23.0

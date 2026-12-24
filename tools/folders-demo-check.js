@@ -1,13 +1,10 @@
-#!/usr/bin/env node
-/* Library folders on the online demo (the recording played from a static host, frontend/app-demo.js `tourFolders`), in a real browser.
- *
- *   node tools/folders-demo-check.js
- *   node tools/folders-demo-check.js --probe     only says whether Playwright and a Chromium are available
- *
- * Serves frontend/ from disk on a spare port with no Deja Vu1 server behind it (so the page plays the recording), opens Files > Library
- * and makes a folder, puts a file in it from the file's panel, renames the folder, refuses a taken name in words and deletes the folder,
- * checking each step on the page. Prints one line per check; exits 0 only when all passed. It never contacts anything but itself.
- */
+// /usr/bin/env node Library folders on the online demo in a real browser
+// (frontend/app-demo.js `tourFolders`). Serves frontend/ from disk without a
+// server behind it, so the page plays the recording, then makes, fills,
+// renames and deletes a folder.
+//
+//     node tools/folders-demo-check.js
+//     node tools/folders-demo-check.js --probe     only says whether Playwright and a Chromium are available
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -144,7 +141,8 @@ const server = http.createServer((req, res) => {
       `a renamed folder keeps its file (${JSON.stringify(await chips())})`
     );
 
-    // A name that differs only in capitals opens the folder that exists, as the real server does; renaming onto a taken name is refused.
+    // A name that differs only in capitals opens the existing folder, as on
+    // the real server. Renaming onto a taken name is refused.
     await bar.locator('[data-fo-new]').click();
     await page.fill('#fo-name', 'demo SHELF');
     await page.keyboard.press('Enter');

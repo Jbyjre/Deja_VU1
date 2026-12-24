@@ -25,7 +25,8 @@ from test_real_printer import RealPrinterAPI, wait_for
 
 
 def ring(cx, cy, r, z, kind, sides=120):
-    """One round loop of one feature: `sides` straight pieces, fine enough that a looser tolerance drops points."""
+    """One round loop of one feature: `sides` straight pieces, fine enough that a
+    looser tolerance drops points."""
     import math
     lines = [f";TYPE:{kind}", f"G1 Z{z:.2f} F600", f"G1 X{cx + r:.3f} Y{cy:.3f} F6000"]
     for k in range(1, sides + 1):
@@ -40,7 +41,8 @@ _E = [0.0]
 
 
 def two_colour_file(layers=30, with_colours=True, round_walls=False):
-    """A small multi-colour print: two heads, outer walls, infill, top surfaces, supports and a prime tower on every layer."""
+    """A small multi-colour print: two heads, outer walls, infill, top surfaces,
+    supports and a prime tower on every layer."""
     head = ["; filament_colour = #FF0000;#00FF00"] if with_colours else []
     out = []
     for n in range(layers):
@@ -214,7 +216,8 @@ class TestBoundedRead(unittest.TestCase):
         return sorted(layers)
 
     def test_walls_that_cannot_be_thinned_enough_keep_every_second_or_fourth_layer(self):
-        # Square walls have corners that no tolerance can drop, so only fewer layers can bring them under the budget.
+        # Square walls have corners that no tolerance can drop, so only fewer
+        # layers can bring them under the budget.
         text = two_colour_file(64)
         whole = print_preview.build(text)
         every = self.walls_by_layer(whole)
@@ -287,7 +290,8 @@ class TestBoundedRead(unittest.TestCase):
 
 @contextlib.contextmanager
 def _paced(real, gate, slice_size=4096, only=None):
-    """Wraps mock_moonraker.stream_gcode: pieces of `slice_size` bytes, each waiting for `gate` (a Semaphore) when the name matches."""
+    """Wraps mock_moonraker.stream_gcode: pieces of `slice_size` bytes, each
+    waiting for `gate` (a Semaphore) when the name matches."""
     def make(name):
         @contextlib.contextmanager
         def one():
@@ -305,7 +309,8 @@ def _paced(real, gate, slice_size=4096, only=None):
 
 
 class TestBigFileJob(RealPrinterAPI):
-    """A real printer's file bigger than INLINE_FILE_BYTES is read in the background and the route reports how far it is."""
+    """A real printer's file bigger than INLINE_FILE_BYTES is read in the
+    background and the route reports how far it is."""
 
     def setUp(self):
         super().setUp()

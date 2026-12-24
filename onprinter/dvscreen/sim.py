@@ -82,7 +82,8 @@ class FakeClient:
 
 
 class FakeWifi:
-    """A made-up Wi-Fi: three networks in reach, one joined. Joining checks the password against WIFI_PASSWORD."""
+    """A made-up Wi-Fi: three networks in reach, one joined. Joining checks the
+    password against WIFI_PASSWORD."""
     PASSWORD = "printer-garden"
 
     def __init__(self):
@@ -171,7 +172,8 @@ SETTINGS_STATUS = {
 
 
 def _picture(colours):
-    """A made-up preview: a few coloured bins on a plate, so the file pictures can be seen in the simulator."""
+    """A made-up preview: a few coloured bins on a plate, so the file pictures can
+    be seen in the simulator."""
     from .ui_more import rgba_from_canvas
     cv = canvas.Canvas(48, 48)
     cv.fill(0, 0, 48, 48, (52, 56, 64))
@@ -431,7 +433,8 @@ class SimStream:
 
 
 def sim_picture(w=480, h=270):
-    """A calm made-up picture for the player page: a grey workshop wall, a darker bench, a blue panel."""
+    """A calm made-up picture for the player page: a grey workshop wall, a darker
+    bench, a blue panel."""
     rows = []
     for y in range(h):
         if y < 170:
@@ -514,7 +517,8 @@ def _step(app, step):
     elif step[0] == "glance_sim":
         app.glance = True
     elif step[0] == "boot_sim":
-        # The printer answers half a second in, its heads are read at 0.8 s and its firmware is ready at 1.6 s.
+        # The printer answers half a second in, its heads are read at 0.8 s and
+        # its firmware is ready at 1.6 s.
         idle = dict(DEMO, state="standby", progress=0.0, filename="", left=None)
         app.sim_timeline = [(0.0, {"connected": False}),
                             (0.5, dict(idle, heads=[], bed={"temp": None}, klippy="startup")),
@@ -555,7 +559,8 @@ def render_all(out, which_looks=None):
 
 
 def sim_moment(app, t):
-    """Set the simulator's clock to `t` seconds, and the printer's state to what a timeline says it was then."""
+    """Set the simulator's clock to `t` seconds, and the printer's state to what a
+    timeline says it was then."""
     app.anim_clock = (lambda t=t: t)
     for at, state in getattr(app, "sim_timeline", ()):
         if at <= t:
@@ -621,7 +626,8 @@ PREVIEW_SCENES = ("home-printing", "home-idle", "pause-card", "error", "files", 
 
 
 def preview_png(look, scene="home-printing"):
-    """One frame of the real screen drawn with a look that is not saved anywhere yet (Deja Vu1's look maker)."""
+    """One frame of the real screen drawn with a look that is not saved anywhere
+    yet (Deja Vu1's look maker)."""
     checked = looks.clean(look)
     pick = scene if scene in PREVIEW_SCENES else "home-printing"
     _name, state, first, second = next(s for s in scenes() if s[0] == pick)

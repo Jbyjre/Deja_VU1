@@ -1,18 +1,24 @@
-/* Reads a sliced G-code file into the arrays the Preview draws, off the page's thread. Nothing is sent anywhere.
- *
- * It keeps every move (up to MAX_SEGMENTS), with what the slicer wrote about it: the line type (";TYPE:"), the line width and layer height
- * (";WIDTH:", ";HEIGHT:"), the layer (";LAYER_CHANGE") and the head (T0 to T3). Times are nominal: the length of a move divided by its
- * requested speed, with no acceleration, heating or pauses, and the Preview says so. The slicer's own estimates (its header comments) are
- * passed along as they are. It is not Confirm Print's check (backend/gcode_tools.py) and claims nothing about safety.
- *
- * Objects: the engine labels each object's moves (";printing object <name> id:<n> copy <k>" up to ";stop printing object", or Klipper's
- * EXCLUDE_OBJECT_START NAME= ... EXCLUDE_OBJECT_END when the file has no such comments). Each object gets the filament it uses per head, its
- * nominal time, the box its lines fill (`lo`, `hi`) and its first layer (the area its lines cover, length times width, brim apart; `first` is the
- * first layer's [x0, y0, x1, y1] without the brim). Moves outside every object (the prime tower,
- * the purge line, a skirt) are summed as `outside`.
- *
- * Reply: { n, p: Float32Array(6n), a: Float32Array(4n), c: Uint8Array(4n), layers, features, tools, bounds, markers, meta, totals, objects, outside, capped } with
- * a = [feature + 32 x head + 256 x extruding, layer, speed mm/s, order] and c = [width x 100, height x 100, object (0 none, 1 to 255), 0]. */
+// Reads a sliced G-code file into the arrays the Preview draws, off the page's
+// thread.
+//
+// Keeps every move (up to MAX_SEGMENTS) with what the slicer wrote about it:
+// the line type (";TYPE:"), line width and layer height (";WIDTH:",
+// ";HEIGHT:"), the layer (";LAYER_CHANGE") and the head (T0 to T3). Times are
+// nominal: length divided by requested speed, without acceleration, heating or
+// pauses. The slicer's own estimates in the header are passed on. This isn't
+// Confirm Print's check (backend/gcode_tools.py).
+//
+// Objects are labelled by the engine (";printing object <name> id:<n> copy
+// <k>" up to ";stop printing object", or Klipper's EXCLUDE_OBJECT_START NAME=
+// ... EXCLUDE_OBJECT_END). Each gets its filament per head, its nominal time,
+// the box its lines fill (`lo`, `hi`) and its first layer (the area its lines
+// cover without the brim; `first` is [x0, y0, x1, y1]). Moves outside every
+// object (the prime tower, the purge line, a skirt) are summed as `outside`.
+//
+// Reply: { n, p: Float32Array(6n), a: Float32Array(4n), c: Uint8Array(4n),
+// layers, features, tools, bounds, markers, meta, totals, objects, outside,
+// capped } with a = [feature + 32 x head + 256 x extruding, layer, speed mm/s,
+// order] and c = [width x 100, height x 100, object (0 none, 1 to 255), 0].
 'use strict';
 const MAX_SEGMENTS = 2500000;
 const MAX_OBJECTS = 255;
@@ -114,7 +120,8 @@ function parse(text) {
     lastLayerOrder = 0,
     layerTime = 0;
 
-  // objects by their label: [{ name, id, copy, mm: [4], time, firstArea, brimArea }], `obj` the one being printed (null outside every object)
+  // [{ name, id, copy, mm: [4], time, firstArea, brimArea }]; `obj` is the one
+  // being printed (null outside every object)
   const objects = [],
     objectByKey = new Map(),
     outside = { mm: [0, 0, 0, 0], time: 0, firstArea: 0 };
@@ -244,8 +251,10 @@ function parse(text) {
     } else totals.travel += len;
   };
 
-  // The slicer's own layer markers decide the layers. Without any, a new layer starts where an extruding move reaches a new height. The purge line the
-  // U1's start code lays down before the first marker belongs to no layer: counted as one it shifted every layer number against the slicer's own.
+  // The slicer's own markers decide the layers. Without any, a new layer
+  // starts where an extruding move reaches a new height. The purge line in the
+  // U1's start code comes before the first marker and belongs to no layer;
+  // counting it shifted every layer number.
   const hasMarkers = text.indexOf(';LAYER_CHANGE') >= 0;
   const lines = text.length;
   let at = 0;

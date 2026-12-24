@@ -148,7 +148,8 @@ def _live_snapshot():
 # Routes that return printer figures: the module that owns each one, and the
 # function that makes the data from the parsed query string.
 def _cost_read(read):
-    """The cost calculator runs as a built-in plugin: reading the printer for it needs that permission."""
+    """The cost calculator runs as a built-in plugin: reading the printer for it
+    needs that permission."""
     if not plugins.granted("cost-calculator", "printer.read"):
         raise PermissionError("Not allowed: the Print cost plugin hasn't been granted \""
                               + plugins.PERMISSIONS["printer.read"]
@@ -199,7 +200,8 @@ _DATA_ROUTES = {
         "printer_control",
         lambda q: {"log": printer_control.get_console_log(80)},
     ),
-    # Read on request from the printer itself (printer_extras.py); a simulated printer's answers say "demo".
+    # Read on request from the printer itself (printer_extras.py); a simulated
+    # printer's answers say "demo".
     "/api/printer/macros": ("printer_control", lambda q: mock_moonraker.printer_reading("macros")),
     "/api/printer/mesh": ("printer_control", lambda q: mock_moonraker.printer_reading("mesh")),
     "/api/printer/heads": ("maintenance", lambda q: _head_wear()),
@@ -472,7 +474,8 @@ _APP_ROUTES = {
 
 
 def _record_history(q):
-    """The printer's own job history for the print record: a real printer's outside demo mode, a simulated one's in it."""
+    """The printer's own job history for the print record: a real printer's
+    outside demo mode, a simulated one's in it."""
     demo, connected = _demo(q), mock_moonraker.is_connected()
     if demo == connected:
         return None
@@ -483,7 +486,8 @@ def _record_history(q):
 
 
 def _prints(q):
-    """The print record: running, queued and ended prints for the selected printer's view, newest first."""
+    """The print record: running, queued and ended prints for the selected
+    printer's view, newest first."""
     pid = mock_moonraker.selected_printer_id()
     out = print_record.listing(_demo(q), _q(q, "q", ""), _record_history(q), pid,
                                mock_moonraker.printer_name(pid), _q(q, "status", ""))
@@ -513,7 +517,8 @@ def _print_item(q):
 
 
 def _recall(q, ask):
-    """What the record knows about a file in Files, or the print to repeat ("print it like the time it worked")."""
+    """What the record knows about a file in Files, or the print to repeat ("print
+    it like the time it worked")."""
     pid = mock_moonraker.selected_printer_id()
     return ask(_q(q, "file"), _demo(q), _record_history(q), pid, mock_moonraker.printer_name(pid))
 
@@ -531,7 +536,8 @@ def _replay(q, ask):
 
 
 def _tester_study(q):
-    """The tester's progress, and with ?questions=1 the 22 questions, the saved answers and what the app saw next to each."""
+    """The tester's progress, and with ?questions=1 the 22 questions, the saved
+    answers and what the app saw next to each."""
     info = tester_study.describe()
     if _q(q, "questions", "") in ("1", "true", "yes"):
         info = {
@@ -557,7 +563,8 @@ def _confirm_print(name):
 
 
 def _loaded_heads(demo=False):
-    """What each head of the selected printer holds now, for matching a project's colours; None if unknown."""
+    """What each head of the selected printer holds now, for matching a project's
+    colours; None if unknown."""
     if not (mock_moonraker.is_connected() or demo):
         return None
     heads = (mock_moonraker.get_printer_state() or {}).get("toolheads") or {}
@@ -585,7 +592,8 @@ def _measured_colour(toolhead):
 
 
 def _colour_plan(name, demo=False):
-    """A project's filaments, which the model uses, and the suggested heads (GET /api/colours/plan)."""
+    """A project's filaments, which the model uses, and the suggested heads (GET
+    /api/colours/plan)."""
     data = file_library.read_bytes(name)
     info = colour_map.read(data)
     loaded = _loaded_heads(demo)
@@ -594,11 +602,13 @@ def _colour_plan(name, demo=False):
     info["fit"] = colour_map.head_fit(info["filaments"], loaded) if loaded else None
     info["loaded"] = loaded
     info["heads"] = colour_map.HEADS
-    # What sharing a head costs: the panel works it out again after every change from these (no new request).
+    # What sharing a head costs: the panel works it out again after every
+    # change from these (no new request).
     info["distances"] = colour_map.colour_distances(info["filaments"])
     info["bands"] = {"close": colour_map.CLOSE, "far": colour_map.FAR}
     info["over"] = colour_map.over_heads(info["filaments"])
-    # A copy made for hand swaps says so, with its pauses, so Files can offer to slice it with them.
+    # A copy made for hand swaps says so, with its pauses, so Files can offer
+    # to slice it with them.
     try:
         info["hand_swaps"] = colour_split.stored_plan(data)
     except colour_split.SplitError as exc:
@@ -607,7 +617,8 @@ def _colour_plan(name, demo=False):
 
 
 def _colour_split(name):
-    """More colours than heads (GET /api/colours/split): the jobs and hand swaps a project allows, or why not."""
+    """More colours than heads (GET /api/colours/split): the jobs and hand swaps a
+    project allows, or why not."""
     try:
         return colour_split.options(file_library.read_bytes(name))
     except (colour_split.SplitError, colour_map.ColourMapError, mesh_tools.MeshError) as exc:
@@ -666,7 +677,8 @@ _CONTROL_ACTIONS = {
     "/api/printer/control/gcode": lambda body: printer_control.send_gcode(body.get("command")),
     "/api/printer/control/restart": lambda body: printer_control.clear_error(),
     "/api/printer/control/discard-saved-print": lambda body: printer_control.discard_saved_print(),
-    # Hands-on controls (printer_control.jog and the rest): every value checked before any G-code.
+    # Hands-on controls (printer_control.jog and the rest): every value checked
+    # before any G-code.
     "/api/printer/control/jog": lambda b: printer_control.jog(
         b.get("axis"), b.get("distance"), b.get("speed")
     ),
@@ -753,7 +765,8 @@ class _Gone(Exception):
     """The browser went away mid-stream."""
 
 
-# What the open port really is, for Settings > Security: set by app._listen each time the server starts.
+# What the open port really is, for Settings > Security: set by app._listen
+# each time the server starts.
 LISTENING = {"loopback_only": False}
 # Requests answered at once. A household uses a few dozen (each page's live
 # link and camera hold one); past this a new connection is closed, so a runaway

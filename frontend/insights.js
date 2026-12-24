@@ -1,17 +1,13 @@
-/* Deja Vu1 - memory, history and proof.
- *
- * Small panels that help the dashboard remember, pick up where you are and
- * show its work:
- *   - Overview, "What your history says": findings from the printer's own
- *     print history (backend/insights.py), each with what it is based on.
- *   - Settings, "Your data is safe": the safety copies backend/memory.py
- *     keeps, with any repairs it made, a copy-now button and restore.
- *   - Files, "Pick up where you left off": presets and recent projects
- *     found in Snapmaker Orca or OrcaSlicer on this computer
- *     (backend/orca_import.py), brought in with a click.
- *   - Settings, "About Deja Vu1": what it adds, credits, and "Check it
- *     yourself" (backend/selfcheck.py), real checks run in this copy.
- */
+// What the dashboard remembers and where to pick up:
+//
+// - Overview, "What your history says": findings from the printer's print
+//   history (backend/insights.py), with what each is based on.
+// - Settings, "Your data is safe": the safety copies from backend/memory.py,
+//   with any repairs, a copy-now button and restore.
+// - Files, "Pick up where you left off": presets and recent projects from
+//   Snapmaker Orca or OrcaSlicer on this computer (backend/orca_import.py).
+// - Settings, "About Deja Vu1": credits, and "Check it yourself"
+//   (backend/selfcheck.py), which runs checks on this copy.
 'use strict';
 (() => {
   const when = iso => {
@@ -30,7 +26,7 @@
     return `${Math.round(s / 86400)} days ago`;
   };
 
-  /* ---- Overview: what your history says ---------------------------------- */
+  // Overview: what your history says
   const card = $('insights-card');
   let seq = 0;
 
@@ -105,7 +101,7 @@
     setTimeout(loadInsights, 600);
   }
 
-  /* ---- Settings: your data is safe ---------------------------------------- */
+  // Settings: your data is safe
   const mem = $('memory-card');
 
   async function loadMemory() {
@@ -194,7 +190,7 @@
     loadMemory();
   }
 
-  /* ---- Settings: about, and check it yourself ------------------------------ */
+  // Settings: about, and check it yourself
   const about = $('about-card');
 
   if (about) {
@@ -238,7 +234,8 @@
     };
   }
 
-  /* After an update or restore the server restarts: wait for the new one, then reload. */
+  // After an update or restore the server restarts: wait for the new one, then
+  // reload.
   async function waitForRestart(statusEl) {
     let before = null;
     try {
@@ -271,7 +268,7 @@
 
   window.DVWaitForRestart = waitForRestart;
 
-  /* ---- Files: pick up where you left off ---------------------------------- */
+  // Files: pick up where you left off
   const files = $('tab-files');
 
   if (files && !$('orca-import')) {
@@ -320,8 +317,8 @@
         return;
       }
 
-      // One line first, then a folded row per slicer (the first one open), so a computer
-      // with several slicers and dozens of projects doesn't pour everything out at once.
+      // A folded row per slicer, the first one open, because a computer can
+      // have several slicers and dozens of projects.
       const count = a =>
         a.presets.machine.length + a.presets.process.length + a.presets.filament.length;
       const summary = `<p class="oi-summary">Found <b>${data.apps.length}</b> slicer${data.apps.length === 1 ? '' : 's'}: ${data.apps

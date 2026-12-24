@@ -78,8 +78,8 @@ class FakeMoonraker:
         self.refuse_start_busy = u1        # the U1's 200-with-error start refusal
         self.corrupt_uploads = False
         self.http_faults = {}              # path -> {"status", "body", "delay", "truncate", "html"}
-        # (root, path) -> bytes of a recorded video, served at /server/files/<root>/<path> for
-        # "camera" and "timelapse"
+        # (root, path) -> bytes of a recorded video, served at
+        # /server/files/<root>/<path> for "camera" and "timelapse"
         self.videos = {}
         # seconds to wait after each 64 KB of a video, to mimic a slow link
         self.video_chunk_delay = 0.0
@@ -166,7 +166,8 @@ class FakeMoonraker:
                 "file_size": 0,
                 "pl_env_valid": False,
             },
-            # kinematics get_status adds the axis limits (klippy/kinematics/cartesian.py, corexy.py)
+            # kinematics get_status adds the axis limits
+            # (klippy/kinematics/cartesian.py, corexy.py)
             "toolhead": {
                 "extruder": "extruder",
                 "position": [135.0, 135.0, 10.0, 0.0],
@@ -214,7 +215,8 @@ class FakeMoonraker:
                 "filament_color_rgba": ["F26A1BFF", "1C1C1EFF", "FFFFFFFF", "3B82F6FF"],
                 "extruder_map_table": list(range(4)) + [0] * 28,
             }
-            # The RFID reader's record per head, in the U1 firmware's documented field names (filament_detect.info).
+            # The RFID reader's record per head, in the U1 firmware's
+            # documented field names (filament_detect.info).
             self.status["filament_detect"] = {
                 "info": [{
                     "VENDOR": "Snapmaker", "MAIN_TYPE": "PLA", "SUB_TYPE": "SnapSpeed",
@@ -226,7 +228,8 @@ class FakeMoonraker:
         if chamber:
             self.status[chamber] = {"temperature": 31.5}
         if not u1:
-            # configfile get_status: {"settings": {section: {option: value}}} (klippy/configfile.py)
+            # configfile get_status: {"settings": {section: {option: value}}}
+            # (klippy/configfile.py)
             self.status["configfile"] = {
                 "settings": {
                     "printer": {"kinematics": kinematics},
@@ -234,8 +237,9 @@ class FakeMoonraker:
                 }
             }
         self.layer_info = layer_info
-        # Moonraker's temperature_store (components/data_store.py): one reading a second per
-        # sensor, "temperatures"/"targets"/"powers"; None means the endpoint isn't there.
+        # Moonraker's temperature_store (components/data_store.py): one reading
+        # a second per sensor, "temperatures"/"targets"/"powers"; None means
+        # the endpoint isn't there.
         self.temperature_store = None
         # extras/query_endstops.py _handle_web_request: {name: "open" | "TRIGGERED"}
         self.endstops = {"x": "open", "y": "open", "z": "TRIGGERED"}
@@ -270,7 +274,8 @@ class FakeMoonraker:
                 pass
 
     def system_info(self):
-        """u1-moonraker components/machine.py: product_info names the model, the serial and the name set."""
+        """u1-moonraker components/machine.py: product_info names the model, the
+        serial and the name set."""
         return {
             "system_info": {
                 "product_info": {
@@ -285,7 +290,8 @@ class FakeMoonraker:
         with self.lock:
             self.status.setdefault(obj, {}).update(copy.deepcopy(fields))
             if obj == "print_stats" and fields.get("state") in ("complete", "cancelled", "error"):
-                # The firmware gives the head map back to the identity when a print ends, fails or is cancelled.
+                # The firmware gives the head map back to the identity when a
+                # print ends, fails or is cancelled.
                 ptc = self.status.get("print_task_config")
                 if ptc and "extruder_map_table" in ptc:
                     ptc["extruder_map_table"] = list(range(4)) + [0] * 28
@@ -395,7 +401,8 @@ class FakeMoonraker:
                                "params": [diff, time.monotonic()]})
 
     def say(self, line):
-        """What Klipper's respond_info prints: every line marked "// " (gcode.py), kept in the gcode store and sent to every client as
+        """What Klipper's respond_info prints: every line marked "// " (gcode.py),
+        kept in the gcode store and sent to every client as
         notify_gcode_response."""
         line = "// " + "\n// ".join(part.strip() for part in line.strip().split("\n"))
         with self.lock:
@@ -432,7 +439,8 @@ class FakeMoonraker:
             ptc["filament_type"][n] = args["FILAMENT_TYPE"]
             self.set("print_task_config", **ptc)
         elif word == "SET_PRINT_EXTRUDER_MAP":
-            # The firmware's own rules: refused while a print runs or is paused, one slot per command, both ends checked.
+            # The firmware's own rules: refused while a print runs or is
+            # paused, one slot per command, both ends checked.
             if self.status["print_stats"]["state"] in ("printing", "paused"):
                 return 400, "not allowed to set extruder map during printing!"
             args = dict(p.split("=", 1) for p in script.split()[1:] if "=" in p)
@@ -467,7 +475,8 @@ class FakeMoonraker:
             self.set("print_stats", filename=name)
             self.later(self.start_delay, lambda: self.begin_print(name))
         elif word == "PID_CALIBRATE":
-            # Klipper's PID_CALIBRATE: the heater must exist; the result is printed once the tuning ends.
+            # Klipper's PID_CALIBRATE: the heater must exist; the result is
+            # printed once the tuning ends.
             args = dict(p.split("=", 1) for p in script.split(" ")[1:] if "=" in p)
             heater = args.get("HEATER")
             if (heater not in self.status
@@ -659,7 +668,8 @@ class FakeMoonraker:
                              unquote(parsed.path[len("/server/files/%s/" % video_root):])))
                         if data is None:
                             return self._error(404, "File does not exist")
-                        # Moonraker's file server answers a single "Range: bytes=a-b" with 206, as a browser's scrub needs.
+                        # Moonraker's file server answers a single "Range:
+                        # bytes=a-b" with 206, as a browser's scrub needs.
                         import re as _re
                         wanted = _re.fullmatch(
                             r"bytes=(\d*)-(\d*)", (self.headers.get("Range") or "").strip()
@@ -689,7 +699,8 @@ class FakeMoonraker:
                                 time.sleep(fake.video_chunk_delay)
                         return
                 if parsed.path.startswith("/server/files/logs/"):
-                    # The logs root, read-only to clients: Deja Vu1's screen writes its live picture and note there.
+                    # The logs root, read-only to clients: Deja Vu1's screen
+                    # writes its live picture and note there.
                     from urllib.parse import unquote
                     data = fake.logs_files.get(unquote(parsed.path[len("/server/files/logs/"):]))
                     if data is None:
@@ -714,7 +725,8 @@ class FakeMoonraker:
                     self.wfile.write(data)
                     return
                 if parsed.path == "/server/files/directory":
-                    # file_manager.py get_directory: one folder, no recursion; a folder that isn't there is a 400.
+                    # file_manager.py get_directory: one folder, no recursion;
+                    # a folder that isn't there is a 400.
                     want = q.get("path", "gcodes").strip("/")
                     if not want.startswith("config/"):
                         return self._error(400, "Only config folders are kept by this stand-in")
@@ -739,7 +751,8 @@ class FakeMoonraker:
                         return self._error(404, f"Metadata not available for <{q.get('filename')}>")
                     return self._reply(200, {"result": meta})
                 if parsed.path == "/server/files/list":
-                    # file_manager.py get_file_list(list_format=True): newest first, path/modified/size.
+                    # file_manager.py get_file_list(list_format=True): newest
+                    # first, path/modified/size.
                     items = [{
                         "path": n, "modified": 1_700_000_000.0 + i, "size": len(d),
                         "permissions": "rw"
@@ -759,7 +772,8 @@ class FakeMoonraker:
                         return self._error(404, "Not Found")
                     return self._reply(200, {"result": fake.system_info()})
                 if parsed.path == "/printer/objects/query":
-                    # HTTP form of printer.objects.query: ?name=field1,field2 (an empty value: every field).
+                    # HTTP form of printer.objects.query: ?name=field1,field2
+                    # (an empty value: every field).
                     raw = parse_qs(parsed.query, keep_blank_values=True)
                     wanted = {k: (v[0].split(",") if v[0] else None) for k, v in raw.items()}
                     return self._reply(200, {"result": {"eventtime": time.monotonic(),
@@ -771,7 +785,9 @@ class FakeMoonraker:
                 if parsed.path == "/printer/query_endstops/status":
                     return self._reply(200, {"result": dict(fake.endstops)})
                 if parsed.path == "/server/gcode_store":
-                    # Moonraker's gcode store (documentation: server.gcode_store): the last `count` lines, oldest first.
+                    # Moonraker's gcode store (documentation:
+                    # server.gcode_store): the last `count` lines, oldest
+                    # first.
                     count = int((parse_qs(parsed.query).get("count") or ["100"])[0])
                     with fake.lock:
                         rows = list(fake.gcode_store)[-count:]
@@ -896,7 +912,8 @@ class FakeMoonraker:
                 return self._error(404, "Not Found")
 
             def _db(self, method, args):
-                # Moonraker's database.py: an unknown namespace or key is 404; "moonraker" is protected from writes.
+                # Moonraker's database.py: an unknown namespace or key is 404;
+                # "moonraker" is protected from writes.
                 ns, key = str(args.get("namespace") or ""), str(args.get("key") or "")
                 if not ns:
                     return self._error(400, "No namespace given")
@@ -944,7 +961,8 @@ class FakeMoonraker:
                 return self._error(404, "Not Found")
 
             def _in_use(self, path):
-                # file_manager.py _handle_operation_check: the file a print is running or has paused.
+                # file_manager.py _handle_operation_check: the file a print is
+                # running or has paused.
                 ps = fake.status["print_stats"]
                 return ps["state"] in ("printing", "paused") and ps["filename"] == path
 
@@ -1100,23 +1118,27 @@ class FakeMoonraker:
             if self.camera_failed and method == "camera.start_monitor":
                 return ok({"state": "failed", "message": self.camera_failed})
             if method == "camera.start_monitor" and getattr(self, "camera_reply_delay", 0):
-                # The camera starts at once; only its answer is slow (the repeater can wait 10 s).
+                # The camera starts at once; only its answer is slow (the
+                # repeater can wait 10 s).
                 self.camera_monitoring = True
                 time.sleep(self.camera_reply_delay)
             self.camera_monitoring = method == "camera.start_monitor"
             self.camera_client = client["id"]
             reply = {"monitoring": self.camera_monitoring}
             if method == "camera.start_monitor":
-                # Snapmaker's camera service: {"state": "success", "url": <where the pictures are>}.
+                # Snapmaker's camera service: {"state": "success", "url":
+                # <where the pictures are>}.
                 reply.update(state="success",
                              url=getattr(self, "camera_url", None)
                              or "/server/files/camera/monitor.jpg")
             return ok(reply)
         if method == "machine.system_info" and self.device_name is not None:
-            # u1-moonraker components/machine.py: product_info holds the name set on the printer.
+            # u1-moonraker components/machine.py: product_info holds the name
+            # set on the printer.
             return ok(self.system_info())
         if method == "server.exception.query":
-            # u1-moonraker components/exception_manager.py: the problems it holds, as {"state": "success", "exceptions": [...]}
+            # u1-moonraker components/exception_manager.py: the problems it
+            # holds, as {"state": "success", "exceptions": [...]}
             if "exception_manager" not in self.status:
                 return err(-32601, "Method not found")
             return ok({

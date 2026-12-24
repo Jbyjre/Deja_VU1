@@ -1,17 +1,14 @@
-#!/usr/bin/env node
-/*
- * The first-run walk: the setup screens a new user sees, in a real Chromium.
- *
- *   node tools/setup-walk.js            runs the walk and prints one line per check
- *   node tools/setup-walk.js --probe    only says whether Playwright and a Chromium are available
- *   node tools/setup-walk.js --shots DIR   also saves a screenshot of each step into DIR
- *
- * It starts its own server on an empty data folder and a stand-in printer (tools/stand-in-printer.py, a pretend
- * printer, not a real one). It checks that an address typed on the printer step is kept, that a bad address is
- * explained and can be skipped, that replaying setup does not add the printer twice, that a phone gets its own
- * short list of steps, that a browser blocking saved settings does not bring the setup back on every reload,
- * and that the printer step and the background picker are laid out with room around their parts.
- */
+// /usr/bin/env node The setup screens a new user sees, in a real browser, on
+// an empty data folder with a stand-in printer (tools/stand-in-printer.py).
+//
+//     node tools/setup-walk.js            runs the walk and prints one line per check
+//     node tools/setup-walk.js --probe    only says whether Playwright and a Chromium are available
+//     node tools/setup-walk.js --shots DIR   also saves a screenshot of each step into DIR
+//
+// A typed address is kept, a bad one is explained and can be skipped,
+// replaying setup doesn't add the printer twice, a phone gets its own short
+// list of steps, and a browser that blocks saved settings doesn't bring setup
+// back on every reload.
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -126,8 +123,8 @@ const PHONE = {
 };
 
 async function visit(browser, server, options, init) {
-  // A visit has chosen English already, so the steps below are the same ones as before translations existed; the language visits
-  // at the end of the walk start with nothing chosen.
+  // This visit has already chosen English. The language visits at the end
+  // start with nothing chosen.
   const { freshLanguage, initArg, ...contextOptions } = options;
   const context = await browser.newContext(contextOptions);
 
@@ -164,7 +161,8 @@ async function walk(browser, server, address, shots) {
     if (shots) await page.screenshot({ path: path.join(shots, name + '.png') });
   };
 
-  // A laptop: every step opens, the printer step has room around its parts, the picker's checkbox is not stretched.
+  // A laptop: every step opens, the printer step has room around its parts,
+  // the picker's checkbox is not stretched.
   let page = await visit(browser, server, LAPTOP);
 
   check(/Step 1 of 9/.test(await stepText(page)), 'A laptop sees nine setup steps');
@@ -196,7 +194,7 @@ async function walk(browser, server, address, shots) {
     'The chosen printer option says it is pressed'
   );
 
-  // An address that was typed but not tested is connected by Continue, not thrown away.
+  // An address that was typed but not tested is connected by Continue.
   await page.fill('#setup-url', address);
   await page.click('#setup-next');
   await page
@@ -224,7 +222,8 @@ async function walk(browser, server, address, shots) {
   );
   await page.context().close();
 
-  // Replaying setup with the same printer uses it and adds nothing; Enter in the address field connects.
+  // Replaying setup with the same printer uses it and adds nothing; Enter in
+  // the address field connects.
   page = await visit(browser, server, LAPTOP);
   await toStep(page, 3);
   await page.fill('#setup-url', address);
@@ -250,7 +249,8 @@ async function walk(browser, server, address, shots) {
   );
   await page.context().close();
 
-  // A bad address stays on the step with the reason in words; a second Continue skips it.
+  // A bad address stays on the step with the reason, and a second Continue
+  // skips it.
   page = await visit(browser, server, LAPTOP);
   await toStep(page, 3);
   await page.fill('#setup-url', '127.0.0.1:1');
@@ -306,7 +306,8 @@ async function walk(browser, server, address, shots) {
   );
   await page.context().close();
 
-  // A browser that blocks saved settings: setup still closes for good where the tab can remember, and nothing throws.
+  // A browser that blocks saved settings: setup still closes for good where
+  // the tab can remember, and nothing throws.
   const blockLocal = () =>
     Object.defineProperty(window, 'localStorage', {
       get() {
@@ -330,8 +331,9 @@ async function walk(browser, server, address, shots) {
   check(page.errors.length === 0, 'No script errors with localStorage blocked');
   await page.context().close();
 
-  // The Language step: first, while a translation is installed and none was chosen; a language other than the one on screen is saved
-  // and the page reloads in it; the browser's own language is suggested, never applied by itself.
+  // The Language step comes first while a translation is installed and none
+  // was chosen. Another language is saved and the page reloads in it. The
+  // browser's own language is suggested and not applied by itself.
   page = await visit(browser, server, { ...LAPTOP, freshLanguage: true });
   check(
     /Step 1 of 10 · Language/.test(await stepText(page)),
@@ -403,9 +405,11 @@ async function walk(browser, server, address, shots) {
   );
   await page.context().close();
 
-  // The header in every language: the title, the strip of steps and the Skip button never overlap, and the page never scrolls sideways.
-  // Longer words (French, German, Spanish, and the pseudo language's longer ones) are what push the strip out of its column. The strip
-  // sits on its own row on a phone, so there it only has to stay inside the window. Step 1 and step 8 (the longest name) are measured.
+  // The header in every language: the title, the strip of steps and the Skip
+  // button must not overlap, and the page must not scroll sideways. Longer
+  // texts (French, German, Spanish, the pseudo language) push the strip out of
+  // its column. On a phone the strip has its own row and only has to stay
+  // inside the window. Step 1 and step 8, the longest name, are measured.
   const setLanguage = code => localStorage.setItem('dejavu1.lang', code);
 
   const headerProblem = () => {

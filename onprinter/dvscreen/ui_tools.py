@@ -320,7 +320,8 @@ class Tools(Style):
 
     # the dashboard layout: dials like a car's
     def dial(self, cv, cx, cy, r, thick, frac, colour, ticks=10, target=None, shine=None):
-        """One dial: the arc, tick marks inside it, a mark for the set temperature and a bright tip where it ends."""
+        """One dial: the arc, tick marks inside it, a mark for the set temperature
+        and a bright tip where it ends."""
         # a plain arc: no glowing tip
         walls.arc(cv, cx, cy, r, thick, frac, self.c("track"), colour, shine=None)
         muted = self.c("muted")
@@ -338,7 +339,8 @@ class Tools(Style):
             cv.disc(tx, ty, thick / 2.0 + 1.5, mix(colour, self.c("text"), 0.55))
 
     def heat_dial(self, cv, cx, cy, r, name, reading, most):
-        """A small temperature dial, 0 to `most` degrees, amber while heating and green once it holds."""
+        """A small temperature dial, 0 to `most` degrees, amber while heating and
+        green once it holds."""
         f = self.fonts()
         reading = reading or {}
         t, target = reading.get("temp"), reading.get("target") or 0
@@ -405,7 +407,8 @@ class Tools(Style):
                            f["s"],
                            maxw=inner)
             readout = self.fun_line("done" if s.get("state") == "complete" else "idle")
-        # When nothing prints, the middle of the dial is empty: the line sits there, clear of the ring.
+        # When nothing prints, the middle of the dial is empty: the line sits
+        # there, clear of the ring.
         ry = cy + r * (0.38 if busy else 0.08)
         if self.hint():
             self.draw_hint(cv, cx - r * 0.62, ry, r * 1.24, lines=2, bottom=y + h - strip - 2)
@@ -598,7 +601,8 @@ class Tools(Style):
         steps = self.job_steps()
         done = sum(1 for _, ok in steps if ok)
         top = y + font(f["t"]).line + 14
-        # one bar in as many parts as there are steps: a part fills only when the printer shows that step done
+        # one bar in as many parts as there are steps: a part fills only when
+        # the printer shows that step done
         seg_w = (w - 6 * (len(steps) - 1)) / len(steps)
         for i, (_, ok) in enumerate(steps):
             sx = x + i * (seg_w + 6)

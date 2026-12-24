@@ -38,7 +38,8 @@ def _blur_line(vals, n, r):
 
 
 def frost(wall_key, wall_buf, w, h, order, tint, strength, saturation=1.45, scale=4):
-    """The wall blurred, a little more colourful and tinted, at full size, in the canvas's byte order."""
+    """The wall blurred, a little more colourful and tinted, at full size, in the
+    canvas's byte order."""
     key = (wall_key, tint, round(strength, 3), saturation)
     got = _FROST.get(key)
     if got is not None:
@@ -116,7 +117,8 @@ def _sd(px, py, cx, cy, hx, hy, r):
 
 
 def tile(cv, wall_key, wall_buf, frost_buf, x, y, w, h, r, light, rim=None, shadow=1.0, lens=6.0):
-    """Work out (once) and draw a glass panel. light: True on a pale look (softer shadow, gentler highlight)."""
+    """Work out (once) and draw a glass panel. light: True on a pale look (softer
+    shadow, gentler highlight)."""
     x, y, w, h = int(x), int(y), int(w), int(h)
     r = max(0, min(int(r), w // 2, h // 2))
     key = (wall_key, id(frost_buf), x, y, w, h, r, light, rim, round(shadow, 2), lens)
@@ -157,7 +159,8 @@ def _build(cv, wall_buf, frost_buf, x, y, w, h, r, light, rim, shadow, lens):
         x0, x1 = max(0, x - m_side), min(W, x + w + m_side)
         row = bytearray(wall_buf[(yy * W + x0) * 4:(yy * W + x1) * 4])
         lift = int(spec * max(0.0, 1.0 - (yy - y) / spec_h) ** 1.6) if y <= yy < y + h else 0
-        # the fully inside run: frost copied in one slice, lifted by the highlight for this row
+        # the fully inside run: frost copied in one slice, lifted by the
+        # highlight for this row
         if y + band <= yy < y + h - band:
             a, b = int(x + band), int(x + w - band)
             seg = frost_buf[(yy * W + a) * 4:(yy * W + b) * 4]
@@ -173,7 +176,8 @@ def _build(cv, wall_buf, frost_buf, x, y, w, h, r, light, rim, shadow, lens):
             d, nx, ny = _sd(px, py, cx, cy, hx, hy, r)
             o = (xx - x0) * 4
             if d > 0.5:
-                # outside: the wall, darkened by the two shadows (the panel lifted 2 and 5 pixels above it)
+                # outside: the wall, darkened by the two shadows (the panel
+                # lifted 2 and 5 pixels above it)
                 dc = _sd(px, py - 1.5, cx, cy, hx, hy, r)[0]
                 da = _sd(px, py - 4.0, cx, cy, hx, hy, r)[0]
                 s = 0.0

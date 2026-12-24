@@ -26,7 +26,8 @@ def _table(headers, rows, caption=None, cls=""):
     if not rows:
         return ""
     if len(headers) >= 4:
-        # wide tables scroll sideways inside their frame instead of squeezing their columns
+        # wide tables scroll sideways inside their frame instead of squeezing
+        # their columns
         cls = (cls + " wide").strip()
     head = "".join("<th scope=\"col\"%s>%s</th>" % (" class=\"n\"" if h in _NUMERIC else "", _h(h))
                    for h in headers)
@@ -34,7 +35,8 @@ def _table(headers, rows, caption=None, cls=""):
                                            for c in row)
                    for row in rows)
     cap = "<caption class=\"sr\">%s</caption>" % _h(caption) if caption else ""
-    # A frame that scrolls sideways on a phone must be reachable with the keyboard, and have a name.
+    # A frame that scrolls sideways on a phone must be reachable with the
+    # keyboard, and have a name.
     name = caption or "%s table" % ", ".join(headers[:3])
     return "<div class=\"scroll\" tabindex=\"0\" role=\"region\" aria-label=\"%s\"><table class=\"%s\">%s<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>" % (
         _h(name), cls, cap, head, body)
@@ -102,7 +104,8 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 
 
 def _beat(days):
-    """The signature: one bar per day (how much they used it), a red mark for errors, an amber one for slow spots."""
+    """The signature: one bar per day (how much they used it), a red mark for
+    errors, an amber one for slow spots."""
     if not days:
         return ""
     count = len(days)
@@ -208,7 +211,8 @@ def render_html(report, theme=None, sample=False):
             "yourself.</p></header>"
             % (_h(report["generated"].replace("T", " ")), span))
 
-    # What to fix: the headline strip, the ten worst faults, the conditions around the app, the rest by part of the app
+    # What to fix: the headline strip, the ten worst faults, the conditions
+    # around the app, the rest by part of the app
     add(top_html(report))
 
     # The short version

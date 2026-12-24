@@ -1,13 +1,10 @@
-/* Deja Vu1 dashboard, part 5 of 7: skipping one object on the plate, watch-only mode, the filament inventory and
- * "what changed".
- * Loaded right after app-modules.js (index.html keeps the order). The parts share one global scope: names from
- * earlier parts are used here as is, and code that runs at load only calls what is already defined above.
- */
-/* ---- Objects on the plate: skip one, keep the rest ------------------------
- * Klipper's exclude_object lists what the file labelled. The list is the
- * control (real buttons, keyboard and screen-reader friendly); the map
- * shows where each one is on the bed. Skipping asks twice, because it
- * can't be undone for this print. */
+// Skipping one object on the plate, watch-only mode, the filament inventory
+// and "what changed". Loaded after app-modules.js and shares the global names
+// of the app-*.js files before it.
+// Objects on the plate, from the ones Klipper's exclude_object knows. The list
+// has the buttons, for the keyboard and screen readers; the map shows where
+// each object is. Skipping asks twice, because it can't be undone for this
+// print.
 const plateUI = { selected: null, confirmUntil: 0, sig: '' };
 
 function plateShape(o) {
@@ -83,7 +80,7 @@ function renderPlate(state) {
     return m ? `#${+m[1] + 1}${+m[2] ? `.${+m[2] + 1}` : ''}` : '';
   };
 
-  // Klipper upper-cases names; show them the way a person would write them.
+  // Klipper upper-cases names
   const words = s => {
     const w = s.replace(/_/g, ' ').toLowerCase().trim();
     return w ? w[0].toUpperCase() + w.slice(1) : s;
@@ -91,10 +88,10 @@ function renderPlate(state) {
 
   const label = n => `${words(short(n))} ${copies(n)}`.trim();
 
-  // The map is a top-view drawing, like the digital twin: the bed in a
-  // heavy line, a 30 mm grid, each object outlined with a numbered balloon
-  // that matches the list, skipped ones section-hatched, and the bed's
-  // size dimensioned. Bed Y points away from you; SVG's points down.
+  // A top view like the digital twin's: the bed in a heavy line, a 30 mm grid,
+  // each object outlined with a numbered balloon that matches the list,
+  // skipped ones hatched, and the bed's size dimensioned. Bed Y points away
+  // from you, SVG's points down.
   const grid = [30, 60, 90, 120, 150, 180, 210, 240]
     .map(
       v => `<line x1="${v}" y1="0" x2="${v}" y2="270"/><line x1="0" y1="${v}" x2="270" y2="${v}"/>`
@@ -177,7 +174,7 @@ function renderPlate(state) {
       if (Date.now() >= plateUI.confirmUntil) {
         plateUI.confirmUntil = Date.now() + 6000;
         renderPlate(lastPrinterState);
-        setTimeout(() => renderPlate(lastPrinterState), 6100); // the question times out by itself
+        setTimeout(() => renderPlate(lastPrinterState), 6100); // the question times out
         $('plate-skip').focus();
         return;
       }
@@ -217,7 +214,8 @@ function renderPlate(state) {
   });
 }
 
-/* Pause and Cancel only while there is a print to pause or cancel; otherwise the next step. */
+// Pause and Cancel only while there is a print to pause or cancel; otherwise
+// the next step.
 function showIdleActions(runButtons, idleButton, active) {
   runButtons.forEach(b => {
     if (b && b.dataset.phase !== 'sending' && b.hidden !== !active) b.hidden = !active;
@@ -264,9 +262,9 @@ function renderOverviewControl(state) {
   }
 
   // A printer stopped with an error recovers with Klipper's firmware restart,
-  // offered only then (a restart at any other time would end a print).
-  // A printer the dashboard can't reach isn't "stopped with an error": a
-  // restart couldn't reach it either, so the card says what is wrong instead.
+  // offered only then, since at any other time it would end a print. A printer
+  // the dashboard can't reach couldn't get a restart either, so the card says
+  // what is wrong.
   const lost = !!state.link_lost;
   const errored = state.state === 'error' && !lost;
 
@@ -329,7 +327,7 @@ const CONTROL_LABELS = {
   restart: { sending: 'Restarting…', done: 'Firmware restarted', failed: 'Restart failed', expect: s => s.state !== 'error' },
 };
 
-/* A real printer the dashboard has lost (or never reached), in words. */
+// why a real printer can't be reached
 function linkLostWords(state) {
   const name = state.printer_name || 'The printer';
   if (state.never_connected) {
@@ -349,9 +347,9 @@ function linkLostWords(state) {
   );
 }
 
-/* Cancelling a print can't be undone, so one click (or a stray tap on a
- * phone) only arms the button; a second press within 4 s cancels. The fleet
- * bar and the quick-action bar already ask the same way. */
+// Cancelling can't be undone, so the first press only arms the button, and a
+// second within 4 s cancels. Same as in the fleet bar and the quick-action
+// bar.
 function confirmCancel(button) {
   if (button.dataset.armed) {
     clearTimeout(Number(button.dataset.armed));
@@ -385,9 +383,9 @@ async function controlAction(action, button) {
   return outcome;
 }
 
-/* Console helpers: Up and Down bring back earlier commands (kept in this browser,
- * newest first, at most 50), and the box suggests the printer's own macros and the
- * common commands with what each does. */
+// Up and Down bring back earlier commands (kept in this browser, newest first,
+// at most 50). The box suggests the printer's own macros and the common
+// commands, with what each does.
 const GCODE_HINTS = [
   ['G28', 'Home all axes'],
   ['G28 X Y', 'Home X and Y'],
@@ -439,7 +437,8 @@ function rememberGcode(command) {
 }
 
 function gcodeKeys(e) {
-  if (window.ConsoleView && ConsoleView.key(e)) return; // the suggestions list, when it is open (console-view.js)
+  // the suggestions list, when it is open (console-view.js)
+  if (window.ConsoleView && ConsoleView.key(e)) return;
   if (e.key === 'Enter') {
     sendGcode();
     return;
@@ -557,10 +556,11 @@ async function loadPrinterControl() {
   loadPrinterConsole();
 }
 
-/* ---- Watch-only mode -----------------------------------------------------*/
+// Watch-only mode
 
-/* The server refuses every command to a real printer while it is on; this only
-   shows it (the Watch-only label in the strip, the Settings switch). Checked with the update watcher. */
+// The server refuses every command to a real printer while this is on; here it
+// only shows (the Watch-only label in the strip, the Settings switch). Checked
+// with the update watcher.
 function showWatchOnly(w) {
   const on = !!(w && w.on);
   const pill = $('watch-only-pill'),
@@ -617,10 +617,10 @@ function initWatchOnly() {
     .catch(() => {});
 }
 
-/* ---- Filament inventory --------------------------------------------------*/
+// Filament inventory
 
-/* A spool's weight in words, with how far to trust it: "Weight unknown" is
-   never shown as 0 g, and an estimate carries a ≈. Used by workshop.js too. */
+// A spool's weight and how far to trust it: "Weight unknown", or an estimate
+// with a ≈. workshop.js uses it too.
 let spoolLowLine = 100;
 
 function spoolWeight(s) {
@@ -852,8 +852,8 @@ function initSpoolLow() {
   });
 }
 
-/* Finished prints and the roll each was charged to, with the one correction:
-   move a charge to the roll that really printed it. */
+// Finished prints and the roll each was charged to, with a way to move a
+// charge to the roll that printed it.
 async function loadCharges(spools) {
   const wrap = $('spool-charges-wrap');
   if (!wrap) return;
@@ -907,8 +907,9 @@ async function loadCharges(spools) {
     });
 }
 
-/* A spool from a photo. With an AI connected it reads the label and adds the spool itself; without one, the
- * colour is measured from the middle of the photo (bright glare and dark shadow left out) and the form fills in. */
+// A spool from a photo. With an AI connected it reads the label and adds the
+// spool. Without one, the colour is measured from the middle of the photo,
+// leaving out glare and dark shadow, and fills in the form.
 const COLOUR_NAMES = [
   ['Red', 0],
   ['Orange', 28],
@@ -1022,7 +1023,7 @@ function initSpoolForm() {
     const colorName = $('spool-color-name').value.trim() || 'Unnamed';
     const colorHex = $('spool-color-hex').value;
 
-    // An empty field is "not known", never 0 g (which would mean an empty roll).
+    // an empty field is unknown; 0 g would mean an empty roll
     const typed = $('spool-grams').value.trim();
     const grams = typed === '' ? null : parseFloat(typed);
     const r = await postJSON(api('/api/filament/spools'), {
@@ -1079,7 +1080,7 @@ function initSpoolForm() {
   });
 }
 
-/* ---- What changed? / repeat last settings --------------------------------*/
+// What changed? / repeat last settings
 
 async function loadCompare() {
   const [compareData, sanityData] = await Promise.all([

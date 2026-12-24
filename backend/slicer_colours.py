@@ -52,7 +52,8 @@ MAX_NOTE = 60
 MIN_Z = 0.05
 MAX_Z = 270.0                      # the U1's build height
 PAUSE_COMMANDS = ("M600", "M601", "PAUSE")
-# The patterns offered for a blend: the share of each head, and the engine's one-character-per-layer pattern.
+# The patterns offered for a blend: the share of each head, and the engine's
+# one-character-per-layer pattern.
 PATTERNS = {"1:1": "12", "2:1": "112", "1:2": "122", "3:1": "1112", "1:3": "1222"}
 # the engine's number for the first mixed filament on a four-head printer
 FIRST_BLEND = HEADS + 1
@@ -86,7 +87,8 @@ def _note(value):
 
 
 def blend_problem(material_a, material_b):
-    """Why two heads should not be blended, or None. Snapmaker's U1 FAQ advises blending filaments of the same kind (PLA with PLA)."""
+    """Why two heads should not be blended, or None. Snapmaker's U1 FAQ advises
+    blending filaments of the same kind (PLA with PLA)."""
     a, b = str(material_a or "").strip().upper(), str(material_b or "").strip().upper()
     if not a or not b:
         return None
@@ -190,7 +192,8 @@ def mode(plan, heads_used):
 
 
 def _running_heads(plan, heads_used):
-    """The head printing just below each change: the plate's one head, then each switch. 1 when several heads print."""
+    """The head printing just below each change: the plate's one head, then each
+    switch. 1 when several heads print."""
     used = sorted(heads_used or [1])
     current = used[0] if len(used) == 1 else 1
     out = []
@@ -235,7 +238,8 @@ def _attr(value):
 
 
 def layer_xml(plan, heads_used, colours=None, pause_gcode="M600"):
-    """The same changes as the project part `Metadata/custom_gcode_per_layer.xml`, so the engine's own window shows them."""
+    """The same changes as the project part `Metadata/custom_gcode_per_layer.xml`,
+    so the engine's own window shows them."""
     data = custom_gcodes(plan, heads_used, colours)
     if not data:
         return None
@@ -333,7 +337,8 @@ def tower_choice(materials, heads_used):
 
 
 def interlocking_advised(materials, heads_used):
-    """True when two materials on the plate bond only weakly: Snapmaker says Beam Interlocking strengthens that joint."""
+    """True when two materials on the plate bond only weakly: Snapmaker says Beam
+    Interlocking strengthens that joint."""
     used = sorted({h for h in heads_used or [] if 1 <= h <= HEADS})
     mats = list(materials or [])
     names = [str(mats[h - 1] if len(mats) >= h else "") for h in used]
@@ -363,7 +368,8 @@ def read(data):
 
 
 def scan(text):
-    """Per layer of a G-code file: its top, the heads selected in it (from 0) and whether a pause command is in it."""
+    """Per layer of a G-code file: its top, the heads selected in it (from 0) and
+    whether a pause command is in it."""
     layers = [{"z": 0.0, "tools": set(), "pause": False}]
     for raw in text.splitlines():
         line = raw.strip()

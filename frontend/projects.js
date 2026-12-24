@@ -1,14 +1,12 @@
-/* projects.js: the Projects part of Files (#projects-card).
- *
- * One list of everything Files can open: the library and the recent projects of every slicer found on this computer
- * (GET /api/projects, which reads the slicers' own lists and never changes them). Open is the main action: it asks
- * POST /api/projects/open to bring the project in and set it up for the U1, then puts it on the Slicer's plate, and
- * says in words anything that could not carry over. A project changed in its slicer since it was brought in is
- * marked, and Open brings the new version in (the earlier copy stays in Files).
- *
- * The list refreshes by itself while this part is on screen and when the window gets focus again (coming back from a
- * slicer), so a project saved there shows up without a button. Every text that reaches innerHTML goes through esc().
- */
+// The Projects part of Files (#projects-card): the library and the recent
+// projects of every slicer on this computer (GET /api/projects, which only
+// reads the slicers' lists). Open (POST /api/projects/open) brings a project
+// in, sets it up for the U1 and puts it on the Slicer's plate, and says what
+// couldn't carry over. A project that changed in its slicer since is marked,
+// and Open brings the new version in; the earlier copy stays in Files.
+//
+// The list refreshes while this part is on screen and when the window gets
+// focus again, so a project saved in a slicer shows up.
 'use strict';
 (() => {
   const host = document.getElementById('projects-card');
@@ -100,7 +98,7 @@
       : `/api/files/thumb?name=${enc(row.name)}&v=${row.modified}`;
   };
 
-  /* ---- what a row says about itself ---------------------------------------------------------------------------------- */
+  // what a row says about itself
   function figures(row) {
     const d = row.details || {};
     const out = [];
@@ -139,7 +137,7 @@
     return out.join('');
   }
 
-  /* ---- filtering, sorting ---------------------------------------------------------------------------------------------- */
+  // filtering, sorting
   function shown() {
     const q = state.q.trim().toLowerCase();
     const list = state.list.filter(
@@ -169,7 +167,7 @@
     return Object.entries(count).sort((a, b) => b[1] - a[1]);
   };
 
-  /* ---- drawing ---------------------------------------------------------------------------------------------------------- */
+  // drawing
   function rowHtml(r) {
     const sel = state.selected === r.key;
     const busy = state.busy === r.key;
@@ -238,7 +236,8 @@
     const thumb = thumbUrl(r);
     const slicerKey = r.from && r.from.id ? `slicer:${r.from.id}` : '';
 
-    // Snapmaker Orca by name: a slicer's project or a .3mf in the library, when the server found the program (slicer_app)
+    // Snapmaker Orca by name: a slicer's project or a .3mf in the library,
+    // when the server found the program (slicer_app)
     const orcaKey =
       slicerKey ||
       (/\.3mf$/i.test(r.name || '') && String(r.key || '').startsWith('file:') ? r.key : '');
@@ -285,7 +284,8 @@
       : '';
   }
 
-  // The question is asked once. The answer is the server's (POST /api/projects/settings): without a yes it never opens a slicer's folder.
+  // Asked once, and the server keeps the answer (POST /api/projects/settings).
+  // Without a yes it doesn't open a slicer's folder.
   const askHtml =
     () => `<div class="pj-ask" role="group" aria-labelledby="pj-ask-t"><b id="pj-ask-t">Show the projects from your slicers here?</b>
     <p>Deja Vu1 reads the list of recent projects that Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, Elegoo Slicer, QIDI Studio, Flashforge Orca and PrusaSlicer keep on this computer. It only reads. It never changes a slicer's files, and nothing leaves this computer.</p>
@@ -344,7 +344,7 @@
     $id('pj-preview').hidden = !state.list.length;
   }
 
-  /* ---- loading ---------------------------------------------------------------------------------------------------------- */
+  // loading
   async function load() {
     if (state.loading) return;
     state.loading = true;
@@ -391,8 +391,8 @@
     );
   };
 
-  /* ---- Open ------------------------------------------------------------------------------------------------------------- */
-  // A dialog interrupts only when something could not carry over (a warning from the converter, a problem, more colours than heads).
+  // A dialog opens only when something couldn't carry over: a converter
+  // warning, a problem, more colours than heads.
   const needsNote = r =>
     !!(r.problem || r.over_heads || (r.report && r.report.warnings && r.report.warnings.length));
 
@@ -424,7 +424,7 @@
     if (!row || state.busy) return;
     state.selected = row.key;
     if (kindOf(row) === 'gcode') {
-      // already sliced: Files' own viewer, not the plate
+      // already sliced, so open Files' viewer
       if (window.Sections) Sections.choose('files', 'library');
       if (window.Workshop && Workshop.openFile) Workshop.openFile(row.name);
       return;
@@ -495,7 +495,6 @@
     await load();
   }
 
-  /* ---- events ------------------------------------------------------------------------------------------------------------ */
   host.addEventListener('click', e => {
     const t = e.target.closest('button');
     if (!t) return;

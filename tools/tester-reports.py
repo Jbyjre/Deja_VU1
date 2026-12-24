@@ -191,7 +191,8 @@ def combine(reports):
         notes += len(report.get("notes") or [])
         if (report.get("thinning") or {}).get("happened"):
             thinned_testers += 1
-        # Schema 2: the test round and answers, the work list, the first run and how people pressed.
+        # Schema 2: the test round and answers, the work list, the first run
+        # and how people pressed.
         study = report.get("study") or {}
         if study.get("answered") is not None:
             answered_counts.append(study.get("answered") or 0)

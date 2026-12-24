@@ -170,7 +170,8 @@ _CORNER = re.compile(rb'''(?<=\s)(v[123]\s*=\s*)(["'])(\d+)\2''')
 
 
 def _block(data, name, start, end):
-    """The span between <name ...> and </name> (a prefix is allowed) inside data[start:end], or None."""
+    """The span between <name ...> and </name> (a prefix is allowed) inside
+    data[start:end], or None."""
     opening = re.compile(rb'<' + _NS + name + rb'\b[^>]*>').search(data, start, end)
     if not opening or opening.group(0).endswith(b'/>'):
         return None
@@ -335,7 +336,8 @@ def _flatten(archive, root):
 
 MAX_PLATES = 16
 MAX_PER_PLATE = 32
-# Snapmaker Orca lays plates out one bed and a fifth apart (PartPlate.cpp, LOGICAL_PART_PLATE_GAP)
+# Snapmaker Orca lays plates out one bed and a fifth apart (PartPlate.cpp,
+# LOGICAL_PART_PLATE_GAP)
 PLATE_GAP = 1.0 / 5.0
 # whole millimetres of the U1's printable area, 0.5 to 270.5 by 1 to 271
 # (converter_3mf.U1_PRINTABLE_AREA)
@@ -343,7 +345,8 @@ U1_BED = (270, 270)
 
 
 def plate_columns(count):
-    """How many plates Snapmaker Orca puts side by side for `count` plates (PartPlate.hpp compute_colum_count)."""
+    """How many plates Snapmaker Orca puts side by side for `count` plates
+    (PartPlate.hpp compute_colum_count)."""
     value = math.sqrt(count)
     rounded = math.floor(value + 0.5)
     return int(rounded + 1 if value > rounded else rounded)
@@ -475,7 +478,9 @@ def build(body):
                             if not isinstance(contract, dict):
                                 raise ValueError('This image project has damaged layer settings')
                         if colour_split.PLAN_PART in archive.namelist():
-                            # A plate rebuilds the project's settings, which would leave its colours on the wrong heads at the pauses.
+                            # A plate rebuilds the project's settings, which
+                            # would leave its colours on the wrong heads at the
+                            # pauses.
                             raise ValueError(
                                 f"{name} prints with pauses to swap spools by hand. Slice it as it "
                                 "is with Slice with the pauses in Files")
@@ -641,7 +646,8 @@ def build(body):
             project['mixed_filament_definitions'] = slicer_colours.mixed_definitions(colours)
         target.writestr('Metadata/project_settings.config', json.dumps(project))
         if colours:
-            # The engine's own part for changes by height, so its window shows them too, and the plan itself.
+            # The engine's own part for changes by height, so its window shows
+            # them too, and the plan itself.
             xml = slicer_colours.layer_xml(colours, colours['heads'], palette)
             if xml:
                 target.writestr(slicer_colours.LAYER_PART, xml)
@@ -670,7 +676,8 @@ def build(body):
 
 
 def _colours_of(body, rows, materials):
-    """The plate's colour changes by height and blends (slicer_colours.clean), with the heads its objects print with on their own."""
+    """The plate's colour changes by height and blends (slicer_colours.clean),
+    with the heads its objects print with on their own."""
     raw = body.get('colours')
     if raw is None:
         if any(isinstance(row, dict) and row.get('blend') is not None for row in rows):

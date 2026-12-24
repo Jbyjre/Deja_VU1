@@ -65,7 +65,8 @@ def _recordings(printer):
     return {"recordings": out, "failed_by_head": rows["by_head"], "pattern": rows["pattern"]}
 
 
-# Three things an app outside asks for that the built-in assistant has buttons for: (level, words, arguments, how).
+# Three things an app outside asks for that the built-in assistant has buttons
+# for: (level, words, arguments, how).
 _OWN = {
     "check_print": (
         "read",
@@ -100,7 +101,8 @@ def _offered(now):
 
 
 def tools():
-    """The list an AI app reads: name, words, a schema of the arguments, and whether it only looks."""
+    """The list an AI app reads: name, words, a schema of the arguments, and
+    whether it only looks."""
     now, out = level(), []
     for name, tool in sorted(_offered(now).items()):
         wanted = [p for p in inspect.signature(tool["run"]).parameters.values()

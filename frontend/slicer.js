@@ -1,5 +1,6 @@
-/* The Slicer, part 5 of 5: starts it all when the screen opens, creates the 3D scene once, and follows the parts (Prepare, Preview), the
- * theme and the size of the window. Everything else is in slicer-ui.js, slicer-prepare.js, slicer-settings.js and slicer-preview.js. */
+// Starts the Slicer when its screen opens: creates the 3D scene once, and
+// follows the page (Prepare, Preview), the theme and the size of the window.
+// Loads after the other slicer-*.js files.
 'use strict';
 (() => {
   const { state, q, on } = SL;
@@ -108,7 +109,7 @@
     requestAnimationFrame(SL.setInsets);
   }
 
-  // again: the same screen for another printer, so the view the person set stays
+  // the same screen for another printer, so keep the view
   window.addEventListener('dv-tab', e => {
     if (e.detail.tab === 'slicer' && !e.detail.again) onShow();
   });
@@ -143,7 +144,8 @@
       ensure();
       await SL.addFiles([file]);
     },
-    /* show the Slicer at one of its parts: 'engine' opens the engine card; 'printer', 'heads', 'process' and 'objects' light that dock block */
+    // show the Slicer at one of its parts: 'engine' opens the engine card;
+    // 'printer', 'heads', 'process' and 'objects' light that dock block
     show(spot) {
       if (typeof showTab === 'function') showTab('slicer');
       if (window.Sections) Sections.choose('slicer', 'prepare');

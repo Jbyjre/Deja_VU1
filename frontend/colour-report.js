@@ -1,12 +1,11 @@
-/* colour-report.js: the text the colour checker's setup window copies for a message ("If nothing works: copy a report to send").
- *
- * Plain English for whoever helps: what the window, Deja Vu1 and the Pico say. Whatever is in `secrets` (the Wi-Fi name, the
- * password, a pairing code) is blanked wherever it shows up. Pure (no page, no requests), so Node can run it. Loads before
- * colour-setup.js, which gathers the facts (collectDiagnostics) and draws the text. */
+// The text behind "If nothing works: copy a report to send" in the colour
+// checker's setup window. Runs in Node too. colour-setup.js gathers the facts
+// (collectDiagnostics) and draws it.
 const ColourReport = (() => {
-  /* Plain text with what this window, the app and the Pico say, for whoever helps. Whatever is in `secrets` (the Wi-Fi
-   * name, the password, a pairing code) is blanked wherever it shows up, because the Pico's own sentences can name the
-   * Wi-Fi. Kept as English on purpose: it goes to a person who may not read the app's language. */
+  // What this window, the app and the Pico say, as plain text. Whatever is in
+  // `secrets` (the Wi-Fi name, the password, a pairing code) is blanked
+  // everywhere, because the Pico's own sentences can name the Wi-Fi. Always in
+  // English, since the person helping may not read the app's language.
   function diagnosticsText(d) {
     const out = [];
     const line = text => out.push(text);

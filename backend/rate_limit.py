@@ -86,7 +86,8 @@ def check(address, route, now=None):
 
 
 def _forget_idle(now):
-    """Called with the lock held when too many addresses are tracked: drop the ones with nothing recent."""
+    """Called with the lock held when too many addresses are tracked: drop the
+    ones with nothing recent."""
     for key in [k for k, t in _seen.items() if not t or now - t[-1] >= WINDOW_SECONDS]:
         del _seen[key]
     # still full: drop the least recently active

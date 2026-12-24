@@ -1,10 +1,14 @@
-/* The online demo's slicer: cuts the models on the plate into layers in the visitor's browser. The installed app slices with Snapmaker Orca; a web page
- * cannot run that program, so the demo has this small one: walls, floors, roofs, straight infill, a prime tower and head changes. It adds no
- * supports, seams, bridges or painted colours, and its files say they are not for printing. The same idea as backend/sample_slicer.py.
- *
- * In:  { objects: [{ name, tool (0 to 3), positions: Float32Array of triangles where they stand on the plate }], opts, heads, changes, tower }
- * Out: { step } while it works, then { done: { gcode, preview, segments, stats } } or { error }. `preview` has the shape of
- * backend/print_preview.py's answer, so the twin and the camera draw a sliced plate like any other print. */
+// The online demo's slicer: cuts the models on the plate into layers in the
+// visitor's browser. The installed app uses Snapmaker Orca, which a web page
+// can't run. This one does walls, floors, roofs, straight infill, a prime
+// tower and head changes, like backend/sample_slicer.py; no supports, seams,
+// bridges or painted colours. Its files say they are not for printing.
+//
+// In: { objects: [{ name, tool (0 to 3), positions: Float32Array of triangles
+// where they stand on the plate }], opts, heads, changes, tower } Out: { step
+// } while it works, then { done: { gcode, preview, segments, stats } } or {
+// error }. `preview` has the shape of backend/print_preview.py's answer, for
+// the twin and the camera.
 'use strict';
 const FILAMENT = Math.PI * (1.75 / 2) ** 2,
   DENSITY = {
@@ -24,8 +28,9 @@ const MAX_LAYERS = 1500,
   TRAVEL = 400,
   SWAP_SECONDS = 8;
 
-/* ---- outlines ------------------------------------------------------------------------------------------ */
-/* A cut point is worked out from its edge in the same direction every time, so neighbouring triangles give the same point and the loops close. */
+// outlines
+// Every cut point is worked out from its edge in the same direction, so
+// neighbouring triangles give the same point and the loops close.
 const KEY = 8388608;
 const keyOf = (x, y) => Math.round((x + 200) * 5000) * KEY + Math.round((y + 200) * 5000);
 const point = k => [Math.floor(k / KEY) / 5000 - 200, (k % KEY) / 5000 - 200];
@@ -129,7 +134,8 @@ function join(links) {
   return loops;
 }
 
-/* Drops points closer than a quarter of a millimetre to the last one kept, then points on a straight run. */
+// Drops points closer than a quarter of a millimetre to the last one kept,
+// then points on a straight run.
 function tidy(loop) {
   const kept = [loop[0]];
   for (const p of loop) {
@@ -181,7 +187,8 @@ function sideOf(loop, loops) {
     : -1;
 }
 
-/* A loop moved d into the plastic. Where the part is too thin for it, the pieces that would turn back on themselves are left out. */
+// A loop moved d into the plastic. Where the part is too thin, the pieces that
+// would turn back on themselves are left out.
 function inset(loop, side, d) {
   const n = loop.length,
     moved = [],
@@ -228,7 +235,7 @@ function inset(loop, side, d) {
     : null;
 }
 
-/* ---- infill: straight lines, worked out as spans along each line ---------------------------------------- */
+// infill: straight lines, worked out as spans along each line
 function crossings(loops, angle, step) {
   const c = Math.cos(angle),
     s = Math.sin(angle),
@@ -294,7 +301,7 @@ function without(a, b) {
   return out;
 }
 
-/* ---- the file and what the app draws from it ------------------------------------------------------------ */
+// the file and what the app draws from it
 class File {
   constructor(head) {
     this.text = head;
@@ -660,7 +667,8 @@ function slice({ objects, opts, heads, changes, tower }) {
           for (const [lo, hi] of spanned) if (hi - lo > 0.5) list.push([lo, hi, k * width]);
         };
 
-        const wide = rows => rows.filter(([lo, hi]) => hi - lo > MIN_SOLID); // a sliver left open by a leaning wall is covered by the wall itself
+        // a sliver left open by a leaning wall is covered by the wall itself
+        const wide = rows => rows.filter(([lo, hi]) => hi - lo > MIN_SOLID);
         const room = spans.map(([lo, hi]) => [lo + trim, hi - trim]).filter(([lo, hi]) => hi > lo);
         const solid = wide(without(room, deep)),
           floor = bottom ? wide(without(solid, under)) : [],

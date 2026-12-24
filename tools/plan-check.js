@@ -1,22 +1,17 @@
-#!/usr/bin/env node
-/* A Slicer plan from the assistant (frontend/slicer-plan.js, backend/assistant_create.py), run in a real browser against the stand-in engine.
- *
- *   node tools/plan-check.js                   every check
- *   node tools/plan-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
- *   node tools/plan-check.js --probe           only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 on a spare port in a temporary data folder with the stand-in engine (tools/stand-in-engine.py, slices take 3 s so Stop can be pressed)
- * and demo data. The plans are made by the real `slicer_plan` tool, so the browser reads exactly what the server would send; the chat route answers
- * with them and no AI is asked. tests/test_plan_browser.py runs it.
- *
- *   card      the steps in words, a button, and what it will and will not do
- *   run       clear, add three, arrange, orient, settings, slice, Confirm Print: each step ticks, the plate and settings are what the plan said, a slice exists,
- *             Confirm Print is open and nothing started a print
- *   queue     a plan ending in the queue puts the G-code there, waiting; the Slicer's own "Add to the queue" works too
- *   stop      a step that cannot work stops the plan with its reason and the later steps never run; Stop ends a slice; no engine says so in words
- *   context   while the Slicer is on screen a message carries the plate; elsewhere it does not
- *   phone     at 390 px the card fits
- */
+// /usr/bin/env node A Slicer plan from the assistant in a real browser
+// (frontend/slicer-plan.js, backend/assistant_create.py), with a stand-in
+// engine (tools/stand-in-engine.py; slices take 3 s so Stop can be pressed)
+// and demo data. The real `slicer_plan` tool makes the plans, and the chat
+// route answers with them. tests/test_plan_browser.py runs it.
+//
+//     node tools/plan-check.js                   every check
+//     node tools/plan-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
+//     node tools/plan-check.js --probe           only says whether Playwright and a Chromium are available
+//
+// One plan clears the plate, adds three models, arranges, orients, changes
+// settings, slices and opens Confirm Print, without starting a print. Another
+// ends in the queue. A step that can't work stops the plan with its reason,
+// and Stop ends a slice.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -75,7 +70,9 @@ const get = url =>
 const getJSON = async url => JSON.parse((await get(url)).body);
 const QUEUE = '/api/queue?demo=1&printer=u1-studio';
 
-/* A bracket in the library, a connected stand-in AI, and the plans the real tool makes for it (the ghost plan is made by hand: the tool refuses a missing file). */
+// A bracket in the library, a connected stand-in AI, and the plans the real
+// tool makes. The ghost plan is made by hand, because the tool refuses a
+// missing file.
 const SEED = `
 import json, os, sys
 sys.path.insert(0, os.path.join(sys.argv[1], 'backend'))
@@ -295,7 +292,6 @@ async function main() {
       plans
     );
 
-    /* ---- the card ---- */
     const first = await cardText(page, 1);
 
     check(
@@ -329,7 +325,7 @@ async function main() {
       'and the plate has not been touched'
     );
 
-    /* ---- run the whole plan ---- */
+    // run the whole plan
     await press(page, 1);
     await page.waitForFunction(
       () => document.querySelector('.ai-plan[data-plan="1"] [data-plan-stop]'),
@@ -396,7 +392,7 @@ async function main() {
     await page.evaluate(() => document.getElementById('confirm-cancel').click());
     await page.waitForFunction(() => !document.getElementById('confirm-dialog').open);
 
-    /* ---- what a message carries ---- */
+    // what a message carries
     const ctx = await page.evaluate(() => SlicerPlan.context());
 
     check(
@@ -423,7 +419,7 @@ async function main() {
     );
     if (shots) await page.screenshot({ path: path.join(shots, 'plan-1366-light.png') });
 
-    /* ---- a plan that ends in the queue, and the Slicer's own queue button ---- */
+    // a plan that ends in the queue, and the Slicer's own queue button
     await press(page, 2);
     await settled(page, 2);
     const m2 = await marks(page, 2);
@@ -451,7 +447,7 @@ async function main() {
     );
     await page.evaluate(() => Assistant.open());
 
-    /* ---- a step that cannot work ---- */
+    // a step that cannot work
     const before = posts.filter(u => u === '/api/slicer/slice').length;
 
     await page.evaluate(() => {
@@ -482,7 +478,7 @@ async function main() {
       'the first step had run: the plate is empty'
     );
 
-    /* ---- no engine ---- */
+    // no engine
     await page.evaluate(() => {
       window.__engineReady = SL.engineReady;
       SL.engineReady = () => false;
@@ -500,7 +496,7 @@ async function main() {
       SL.engineReady = window.__engineReady;
     });
 
-    /* ---- Stop ---- */
+    // Stop
     await press(page, 4);
     await page.waitForFunction(() => SL.state && SL.state.slice.state === 'slicing', null, {
       timeout: 60000
@@ -540,7 +536,8 @@ async function main() {
       'a plan stopped before a step runs nothing from there on'
     );
 
-    /* the card promises Ctrl Z brings back what an Empty-the-plate step removed: hold it to that */
+    // the card promises Ctrl Z brings back what an Empty-the-plate step
+    // removed: hold it to that
     const undone = await page.evaluate(async () => {
       const m = SL.state.model;
       const before = m.onPlate().length;
@@ -560,7 +557,7 @@ async function main() {
     );
     await context.close();
 
-    /* ---- phone, dark ---- */
+    // phone, dark
     const phone = await openPage(browser, server.base, { width: 390, height: 844 }, false, plans);
     const fit = await phone.page.evaluate(() => {
       const c = document.querySelector('.ai-plan').getBoundingClientRect();

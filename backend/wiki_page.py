@@ -61,7 +61,8 @@ def youtube_in(url):
 
 
 def safe_link(url, base=WIKI_ORIGIN):
-    """An https address worth following, or None. Wiki-relative addresses are completed; anchors are dropped."""
+    """An https address worth following, or None. Wiki-relative addresses are
+    completed; anchors are dropped."""
     url = str(url or "").strip()
     if not url or url.startswith("#"):
         return None
@@ -73,7 +74,8 @@ def safe_link(url, base=WIKI_ORIGIN):
 
 
 def media_source(url, kind):
-    """The wiki's own picture or clip as a full https address, else None (nothing from anywhere else is shown)."""
+    """The wiki's own picture or clip as a full https address, else None (nothing
+    from anywhere else is shown)."""
     url = str(url or "").strip()
     if not url or url.startswith("//"):
         return None
@@ -169,7 +171,8 @@ class _Reader(HTMLParser):
         return self._runs
 
     def _flush_text(self):
-        """The text read so far becomes a paragraph, a list item, a note paragraph or part of a table cell."""
+        """The text read so far becomes a paragraph, a list item, a note paragraph
+        or part of a table cell."""
         runs = _tidy(self._runs)
         self._runs = []
         if not runs:
@@ -393,7 +396,8 @@ class _Reader(HTMLParser):
 
 
 def _video_title(text):
-    """A link's words without the minute marks the wiki adds after them ("... Troubleshooting 10:15-11:11")."""
+    """A link's words without the minute marks the wiki adds after them ("...
+    Troubleshooting 10:15-11:11")."""
     text = re.sub(r"\s*\b\d{1,2}:\d{2}\s*[-–—]+\s*\d{1,2}:\d{2}\s*$", "", str(text or "").strip())
     text = re.sub(r"\s*\b\d{1,2}:\d{2}\s*$", "", text)
     return text.strip(" :⁠")[:160]

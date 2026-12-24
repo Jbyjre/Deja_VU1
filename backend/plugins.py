@@ -229,7 +229,8 @@ def safe_start():
 
 
 def module_blocked(module_id):
-    """True when a built-in plugin owns this module and safe start is on (modules.is_enabled asks)."""
+    """True when a built-in plugin owns this module and safe start is on
+    (modules.is_enabled asks)."""
     return (_load()["safe_start"]
             and any(m.get("module") == module_id for m, _, b, _ in _discover().values() if b))
 
@@ -241,7 +242,8 @@ def owner_of(module_id):
 
 
 def granted(pid, permission, state=None, found=None):
-    """Does this plugin hold this permission? Built-in plugins start with theirs; anyone else's start with none."""
+    """Does this plugin hold this permission? Built-in plugins start with theirs;
+    anyone else's start with none."""
     with _lock:
         state = state or _load()
         found = found or _discover()
@@ -410,7 +412,8 @@ def install(files):
                 f.write(text)
         state = _load()
         entry = _entry(state, pid)
-        # A new or changed plugin starts off, keeps only grants it still asks for, and goes back to the practice printer.
+        # A new or changed plugin starts off, keeps only grants it still asks
+        # for, and goes back to the practice printer.
         entry.update(on=False,
                      granted=[p for p in entry.get("granted", []) if p in manifest["permissions"]],
                      trial=[])
@@ -612,7 +615,8 @@ def call(pid, method, args=None, printer_id=None):
 
 
 def run_gcode(pid, lines, target, practice):
-    """Send a plugin's G-code through the same guards as the console: watch-only and the update hold included."""
+    """Send a plugin's G-code through the same guards as the console: watch-only
+    and the update hold included."""
     import mock_moonraker
     import printer_control
     import update_hold
@@ -675,7 +679,8 @@ def _matches(when, job):
 
 
 def gate_checks(job):
-    """(refusals, warnings) from every plugin that is on, each said with the plugin's name in front."""
+    """(refusals, warnings) from every plugin that is on, each said with the
+    plugin's name in front."""
     refuse, warn = [], []
     found = _discover()
     state = _load()

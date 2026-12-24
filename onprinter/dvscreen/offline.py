@@ -20,7 +20,8 @@ def waited(seconds):
 
 
 def words(why=None, seconds=None, detail=""):
-    """(short, title, text): the top bar's few words, the page's heading and the page's sentences."""
+    """(short, title, text): the top bar's few words, the page's heading and the
+    page's sentences."""
     long = seconds is not None and seconds >= LONG_S
     if why == "klipper":
         if long:

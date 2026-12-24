@@ -140,7 +140,8 @@ def start(clear, bed_c=None, settle_min=0, heat_off_after=True):
         }
         _jobs[printer_id] = job
     _step(job, "clear", "done", "You said the bed is clear")
-    # before the thread starts: a quick demo run could otherwise answer "done" to its own start
+    # before the thread starts: a quick demo run could otherwise answer "done"
+    # to its own start
     view = _view(job)
     threading.Thread(target=_run, args=(job, ), name=f"mesh-measure-{printer_id}",
                      daemon=True).start()

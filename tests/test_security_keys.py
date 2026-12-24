@@ -33,7 +33,8 @@ HOLDERS = {
     "ai_keys.json", "fleet.json", "home_assistant_settings.json", "notification_settings.json"
 }
 
-# Routes outside the two tables that a page reads (the same list tools/security-audit.py asks).
+# Routes outside the two tables that a page reads (the same list
+# tools/security-audit.py asks).
 DIRECT = [
     "/api/connection", "/api/modules", "/api/pairing/devices", "/api/pairing/status",
     "/api/security", "/api/models/inbox", "/api/sandbox", "/api/demo/status", "/api/app/alive",
@@ -85,7 +86,8 @@ class KeysStayWhereTheyBelong(PlantedKeys, Served):
             for path in (route, route + ("&" if "?" in route else "?") + "demo=1"):
                 status, body, _ = self.call(path)
                 answers[path] = (status, json.dumps(body) if not isinstance(body, str) else body)
-        # Keys typed into forms: the AI key form, the alert tokens, a printer's key from another (paired) device.
+        # Keys typed into forms: the AI key form, the alert tokens, a printer's
+        # key from another (paired) device.
         self.call("/api/assistant/key", {"provider": "openai", "api_key": self.AI_KEY})
         self.call("/api/notifications/settings",
                   {"telegram_bot_token": self.TELEGRAM, "discord_webhook_url": self.DISCORD})

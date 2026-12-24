@@ -1,21 +1,16 @@
-#!/usr/bin/env node
-/*
- * The page policy check: does the real app run under its own Content-Security-Policy?
- *
- *   node tools/csp-check.js                starts its own server (demo data on) and checks
- *   node tools/csp-check.js --base URL     checks a server that is already running
- *   node tools/csp-check.js --json FILE    also writes what it found
- *   node tools/csp-check.js --probe        only says whether Playwright and a Chromium are available
- *
- * It opens every place and every part of every screen in Chromium with the server's policy enforced, and fails on:
- *   violation   the browser blocked something the page tried to load or run (directive, address, file and line)
- *   script      a script error on a page
- *   enforced    the policy is not enforced in this browser (a probe script and a probe handler must both be refused),
- *               which would make "no violations" mean nothing
- *   live        the live link (WebSocket) did not open
- *   pane        a plugin's pane (its own frame, its own policy) did not run its script
- *   boundary    the phone-sized page differs in what it loads (it is walked too, at 390 px)
- */
+// /usr/bin/env node Does the real app run under its own
+// Content-Security-Policy? Opens every place and every part of every screen in
+// Chromium, at 1366 and 390 px, with the server's policy on.
+//
+//     node tools/csp-check.js                starts its own server (demo data on) and checks
+//     node tools/csp-check.js --base URL     checks a server that is already running
+//     node tools/csp-check.js --json FILE    also writes what it found
+//     node tools/csp-check.js --probe        only says whether Playwright and a Chromium are available
+//
+// It fails when the browser blocks something the page tried to load or run, on
+// a script error, when the live link (WebSocket) doesn't open, and when a
+// plugin's pane doesn't run. A probe script and a probe handler must both be
+// refused, or "no violations" would mean nothing.
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -195,8 +190,9 @@ async function walk(browser, base, width) {
     }
   }
 
-  // A plugin's pane is a frame with a policy of its own. A frame built from text would inherit the page's script policy and the
-  // plugin's script would be refused, so this installs the example plugin, opens its pane and waits for it to draw.
+  // A plugin's pane is a frame with its own policy, because one built from
+  // text would inherit the page's and the plugin's script would be refused.
+  // Install the example plugin, open its pane and wait for it to draw.
   if (width > 700) {
     const dir = path.join(ROOT, 'docs', 'plugins', 'house-rules');
     const files = {};
@@ -245,10 +241,11 @@ async function walk(browser, base, width) {
     });
   }
 
-  // Is the policy really enforced here? A script written into the page and a handler written into markup must both be refused.
-  // (Not probed: eval and new Function. Playwright runs this code through the browser's debugging channel, which is allowed
-  // to use them whatever the page says. The policy has no 'unsafe-eval' (tests/test_security.py) and any use by the app's own
-  // scripts would show up above as a violation.)
+  // Is the policy enforced here? A script written into the page and a handler
+  // written into markup must both be refused. eval and new Function aren't
+  // probed: Playwright runs this code through the debugging channel, which may
+  // use them whatever the page says. The policy has no 'unsafe-eval'
+  // (tests/test_security.py).
   const probe = await page.evaluate(async () => {
     window.__ran = [];
     const s = document.createElement('script');

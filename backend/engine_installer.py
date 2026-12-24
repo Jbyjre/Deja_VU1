@@ -60,7 +60,8 @@ PINNED = {
         "name": "Snapmaker_Orca_Mac_universal_V2.4.1.dmg", "size": 274143110,
         "sha256": "7a590830a39835d103cd00f06f558eb0332fb4feda761e9397724c554720815f"},
 }
-# Which release file is the right one for each system: a pattern, because Snapmaker's file names carry the version.
+# Which release file is the right one for each system: a pattern, because
+# Snapmaker's file names carry the version.
 ASSET_PATTERNS = {
     "linux-x86_64": re.compile(
         r"^Snapmaker_Orca_Linux_AppImage(?:_Ubuntu2404)?_V[\d.]+\.AppImage$"),
@@ -150,7 +151,8 @@ def managed_program():
 
 
 def is_managed(path):
-    """True when this program lives in the managed folder, so slicing it uses the engine's own settings folder."""
+    """True when this program lives in the managed folder, so slicing it uses the
+    engine's own settings folder."""
     try:
         return bool(path) and os.path.realpath(path).startswith(os.path.realpath(folder()) + os.sep)
     except OSError:
@@ -245,7 +247,8 @@ def _pinned_offer(key, tag="v2.4.1"):
 
 
 def newest(key=None):
-    """The offer for this system from what is known without the network: the last answer from GitHub, or the pinned release."""
+    """The offer for this system from what is known without the network: the last
+    answer from GitHub, or the pinned release."""
     key = key or platform_key()
     if key not in ASSET_PATTERNS:
         return None
@@ -372,7 +375,8 @@ def _run(cmd, timeout, cwd=None):
 
 
 def unpack_appimage(path, root):
-    """A Linux AppImage is a program that carries its files; its own --appimage-extract unpacks them without needing FUSE."""
+    """A Linux AppImage is a program that carries its files; its own
+    --appimage-extract unpacks them without needing FUSE."""
     target = os.path.join(root, "engine.AppImage")
     shutil.move(path, target)
     os.chmod(

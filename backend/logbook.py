@@ -140,7 +140,8 @@ def record_event(printer_id, event, state, demo):
 
 
 def problems_view(printer_id=None):
-    """What the printer reports now, what it has reported before (the incident timeline) and what it said lately."""
+    """What the printer reports now, what it has reported before (the incident
+    timeline) and what it said lately."""
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     demo = not mock_moonraker.is_connected(printer_id)
     state = mock_moonraker.get_printer_state()
@@ -150,7 +151,8 @@ def problems_view(printer_id=None):
 
 
 def remember_readings(printer_id, state):
-    """A reading every few seconds, kept briefly, so a problem can say what the printer was doing just before it."""
+    """A reading every few seconds, kept briefly, so a problem can say what the
+    printer was doing just before it."""
     now = time.monotonic()
     if now - _sampled.get(printer_id, float("-inf")) < SAMPLE_EVERY or state.get("never_connected"):
         return
@@ -187,7 +189,8 @@ def _incident(problem, state, before):
 
 
 def _open_entry(printer_id, code, demo):
-    """The entry of a problem that is still open, if this one was already recorded (before a restart, say)."""
+    """The entry of a problem that is still open, if this one was already recorded
+    (before a restart, say)."""
     cutoff = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - ADOPT_HOURS * 3600))
     for e in sorted(_load(printer_id), key=lambda e: e.get("at", ""), reverse=True):
         inc = e.get("incident") or {}

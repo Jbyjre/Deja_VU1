@@ -1,14 +1,15 @@
-/* deck.js: sheets that open from tiles, for the Printer screen (cockpit.js) and Overview (overview.js).
- *
- * A screen made of glance tiles keeps its deep controls in cards that already exist. A deck moves those cards, never rebuilds them: a moved
- * node keeps its id, its listeners and whatever draws into it, so nothing that reads a card by id changes. Cards that are not on show wait in
- * a holder that is laid out at a real size but invisible, so a chart or a field inside is drawn properly. Pressing anything with data-open="name"
- * inside the screen opens that sheet: it grows out of what was pressed, holds the cards it is defined with (main) and brings others in beside
- * them (side), so a sheet can be made smart: Move, for instance, docks the 3D printer and the camera next to the pad.
- *
- * Everything a sheet took goes back where it lived when it closes (Escape, the close button, the dim area). Focus stays inside an open sheet and
- * returns to what opened it. Nothing about a sheet is remembered between visits: a sheet is a pop-up, not a place.
- */
+// Sheets that open from tiles, on the Printer screen (cockpit.js) and Overview
+// (overview.js).
+//
+// A deck moves existing cards into its sheets. A moved node keeps its id, its
+// listeners and whatever draws into it, so code that finds a card by id goes
+// on working. Cards that aren't on show wait in an invisible holder laid out
+// at a real size, or a chart inside would draw wrong.
+//
+// Anything with data-open="name" opens that sheet with its own cards (main)
+// and others beside them (side): Move docks the 3D printer and the camera next
+// to the pad. On closing (Escape, the close button, the dim area) everything
+// goes back to its place, and the focus to what opened the sheet.
 window.Deck = (() => {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const decks = [];
@@ -75,7 +76,8 @@ window.Deck = (() => {
       const def = sheets[name];
       if (!def) return;
 
-      // A card floating as its own window (float-pane.js) stays there: the window comes forward instead of an empty sheet
+      // A card floating as its own window (float-pane.js) stays there: the
+      // window comes forward instead of an empty sheet
       if (window.FloatPane && def.main.some(id => FloatPane.holds(id))) return;
       if (!sheet.hidden) release();
       openName = name;
@@ -117,7 +119,8 @@ window.Deck = (() => {
         return;
       }
 
-      // The sheet grows out of what opened it: its clip starts at that box and opens to the whole sheet, so nothing inside is stretched.
+      // The clip starts at the box of what opened the sheet and grows to the
+      // whole of it, so nothing inside is stretched.
       const t = Math.max(0, r.top - s.top),
         l = Math.max(0, r.left - s.left),
         rr = Math.max(0, s.right - r.right),
@@ -176,7 +179,8 @@ window.Deck = (() => {
     const isOpen = () => !!openName;
     const current = () => openName;
 
-    /* A card somebody points at (a tour, the search, a "Print a file…" button) opens the sheet that holds it. */
+    // A card somebody points at (a tour, the search, a "Print a file…" button)
+    // opens the sheet that holds it.
     function unfold(el) {
       if (!el || !el.closest || !root.isConnected) return false;
       const card = el.closest('.card[id], [data-deck-card]');

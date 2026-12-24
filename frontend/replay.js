@@ -1,14 +1,13 @@
-/* replay.js: replay an ended print on the 3D twin.
- *
- * Printer › Prints and the history line in Files open a print here. The twin draws the print from its own G-code up to
- * the layer you pick, with the head where it was at the end of that layer. Beside it: the time-lapse frame taken nearest
- * that layer, the temperatures the print ran at, and what happened along the way (the AI watch's notes, pauses, how it
- * ended), all on one scrub bar by layer. "Jump to where it went wrong" goes to the first of those.
- *
- * Everything comes from the record (backend/print_track.py keeps a light trace while a print runs). A print that ran
- * before Deja Vu1 kept traces, or one from the printer's own history, replays its layers alone and says so: no
- * temperature or time is made up for it. The twin is one instance for the page, made the first time a replay opens.
- */
+// Replays an ended print on the 3D twin, from Printer › Prints or the history
+// line in Files. The twin draws the G-code up to the layer you pick, with the
+// head where it ended that layer. Beside it are the nearest time-lapse frame,
+// the temperatures, and what happened on the way (the AI watch's notes,
+// pauses, how it ended), on one scrub bar by layer. "Jump to where it went
+// wrong" goes to the first of those.
+//
+// The data is the light trace backend/print_track.py keeps while a print runs.
+// An older print, or one from the printer's own history, replays its layers
+// only and says so. The twin is made the first time a replay opens.
 'use strict';
 window.Replay = (() => {
   const HEADS = ['T0', 'T1', 'T2', 'T3'];
@@ -102,7 +101,8 @@ window.Replay = (() => {
     return dialog;
   }
 
-  /* The G-code's timeline as rows [byte, seconds, z] (print_preview.py sends it as steps from the row before). */
+  // The G-code's timeline as rows [byte, seconds, z] (print_preview.py sends
+  // it as steps from the row before).
   function timelineRows(data) {
     const tl = data && data.timeline,
       flat = tl && tl.track,
@@ -123,7 +123,8 @@ window.Replay = (() => {
     return rows.length ? rows : null;
   }
 
-  /* The last timeline row at or below layer n's height: where the file is when that layer is done. */
+  // The last timeline row at or below layer n's height: where the file is when
+  // that layer is done.
   function rowAtLayer(n) {
     const L = st.layers && st.layers.layers,
       rows = st.rows;
@@ -263,7 +264,8 @@ window.Replay = (() => {
 
   const xOf = n => (st.n > 1 ? ((n - 1) / (st.n - 1)) * 600 : 0);
 
-  /* The temperatures the print ran at, by layer, with a mark at each event. Nothing when no trace was kept. */
+  // The temperatures the print ran at, by layer, with a mark at each event.
+  // Nothing when no trace was kept.
   function chart() {
     const pts = ((st.info.track && st.info.track.points) || []).filter(
       p => typeof p[1] === 'number' && p[1] >= 1 && p[1] <= st.n
@@ -341,7 +343,8 @@ window.Replay = (() => {
     const list = (st.info.events || []).filter(e => eventSentence(e));
     const jumpable = list.filter(e => e.layer && e.layer <= st.n).sort((a, b) => a.layer - b.layer);
 
-    // A finished print can still carry a note or a pause; only a failed or stopped one "went wrong".
+    // A finished print can still carry a note or a pause; only a failed or
+    // stopped one "went wrong".
     const wrong = ['failed', 'cancelled', 'stopped', 'error'].includes(
       (st.info.print || {}).status
     );
@@ -494,8 +497,8 @@ window.Replay = (() => {
     if (st.n) go(st.n);
     else $('replay-read').innerHTML = '';
 
-    // The panel grows out of the button that opened it, so the twin's first picture is sized to the shrunk panel: draw
-    // it again once the panel has its own size.
+    // The panel grows out of the button that opened it, so the twin's first
+    // picture has the shrunk size. Draw it again once the panel has its own.
     const panel = dialog.querySelector('.dialog-panel');
     const moving = panel && panel.getAnimations ? panel.getAnimations() : [];
 
@@ -511,7 +514,8 @@ window.Replay = (() => {
     else settled();
   }
 
-  /* A replay opens close on the print; the whole printer is a press away (a double-click on the twin does the same). */
+  // A replay opens close on the print; the whole printer is a press away (a
+  // double-click on the twin does the same).
   function view(name) {
     if (!st.twin || !st.twin.setView) return;
     st.twin.setView(name);
@@ -523,7 +527,8 @@ window.Replay = (() => {
       b.setAttribute('aria-pressed', String(b.dataset.rview === name));
   }
 
-  /* A frame of another printer's time-lapse is asked for by that printer's id (player.js does the same). */
+  // A frame of another printer's time-lapse is asked for by that printer's id
+  // (player.js does the same).
   function withPrinter(url, printer) {
     const u = printer ? `${url}&printer=${encodeURIComponent(printer)}` : url;
     return typeof demoOn !== 'undefined' && demoOn ? `${u}&demo=1` : u;

@@ -53,7 +53,8 @@ class TestMulticastDNS(unittest.TestCase):
         records = discovery.parse_response(snapmaker_answer())
         self.assertEqual(records["ptr"], ["U1-ABC123456._snapmaker._tcp.local"])
         found = discovery._from_records(records)
-        # "sn" is the serial number the U1 announces (u1-moonraker zeroconf.py zc_service_props).
+        # "sn" is the serial number the U1 announces (u1-moonraker zeroconf.py
+        # zc_service_props).
         self.assertEqual(found, [{
             "ip": "192.168.1.50", "port": 7125, "name": "Bench U1", "u1": True,
             "serial": "ABC123456"
@@ -201,7 +202,8 @@ class TestPortCheck(unittest.TestCase):
         fleet.check_url("http://u1.local")
 
     def test_an_incomplete_ip_address_is_refused_not_read_as_another_device(self):
-        # 192.168.1 is read by the system as 192.168.0.1, which would test (and could add) a different device.
+        # 192.168.1 is read by the system as 192.168.0.1, which would test (and
+        # could add) a different device.
         for typed in ("192.168.1", "192.168", "10", "192.168.1.500", "192.168.1.5.9",
                       "http://192.168.1:7125"):
             with self.subTest(typed=typed), self.assertRaises(ValueError) as e:

@@ -19,7 +19,8 @@ class DamagedArchive(ValueError):
 
 
 def open_archive(data, what="3MF file"):
-    """data is the file's bytes, or a path to read it from (only the parts asked for are unpacked)."""
+    """data is the file's bytes, or a path to read it from (only the parts asked
+    for are unpacked)."""
     try:
         archive = zipfile.ZipFile(
             io.BytesIO(data) if isinstance(data, (bytes, bytearray, memoryview)) else data)

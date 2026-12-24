@@ -88,7 +88,8 @@ def update(body):
 
 
 def tolerances(match, warn, sensitivity=None):
-    """The (match, close) distances for the chosen sensitivity; normal keeps the colour check's own figures."""
+    """The (match, close) distances for the chosen sensitivity; normal keeps the
+    colour check's own figures."""
     level = sensitivity or get()["sensitivity"]
     return TOLERANCES.get(level, (match, warn))
 
@@ -119,7 +120,8 @@ def _middle(hexes):
 
 
 def _agreeing(hexes):
-    """The newest readings, newest last, that sit within CHANGE of the newest one, stopping at the first that doesn't."""
+    """The newest readings, newest last, that sit within CHANGE of the newest one,
+    stopping at the first that doesn't."""
     run = []
     for h in reversed(hexes):
         if run and _distance(h, hexes[-1]) > CHANGE:

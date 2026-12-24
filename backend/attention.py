@@ -75,7 +75,8 @@ def heads_up_due(stop, lead_minutes=DEFAULT_LEAD_MINUTES):
 def check_once(
     printer_ids, read_state, read_colour, is_real, send, lead_minutes=DEFAULT_LEAD_MINUTES
 ):
-    """One look at every printer; announce each stop that is close and was not announced. Returns what was sent."""
+    """One look at every printer; announce each stop that is close and was not
+    announced. Returns what was sent."""
     sent = []
     for pid in printer_ids:
         if not is_real(pid):

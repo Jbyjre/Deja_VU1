@@ -1,23 +1,24 @@
-/* console-view.js: the G-code console.
- *
- * The log shows what the printer said, not only that a command ran: each line is one of
- *   command  a line typed here (the printer's G-code response log marks it `gcode`)
- *   action   something a button sent (pause, a temperature, a macro)
- *   info     Klipper's own notes, which begin with //
- *   response any other reply the printer gave
- *   error    a reply that begins !! (Klipper's marker for a failure)
- *   refused  a command Deja Vu1 or the printer turned down, with the reason in words (kept here; the server never ran it)
- * Each kind has its own colour and its own small tag, so colour is never the only signal. Filters (All, Commands, Answers, Problems),
- * Copy (the lines in view, as plain text) and Clear (this view only: the printer keeps its own log, and the page says so).
- *
- * Saved commands are kept in this browser (dejavu1.gcode.snippets, 30 at most): Save keeps what is typed, a press puts it back in
- * the box to edit and send. Suggestions come from the printer's own macros (with their descriptions), the common commands, the
- * commands already sent and the printer's own HELP list, matched on the first word as you type: the arrow keys pick, Tab or Enter
- * takes the pick, Escape closes; with the list closed the arrows walk through the history as before.
- *
- * The page's own functions call in: loadPrinterConsole -> render, sendGcode -> refused, gcodeSuggestions -> setSuggestions,
- * gcodeKeys -> key. classify() is pure so a browser check can ask it questions.
- */
+// The G-code console. Each line in the log is one of these, with a colour and
+// a small tag:
+//
+//     command  a line typed here (the printer's G-code response log marks it `gcode`)
+//     action   something a button sent (pause, a temperature, a macro)
+//     info     Klipper's own notes, which begin with //
+//     response any other reply
+//     error    a reply that begins with !!, Klipper's marker for a failure
+//     refused  a command Deja Vu1 or the printer turned down, with the reason
+//
+// Filters, Copy (the lines in view) and Clear work on this view; the printer
+// keeps its own log. Saved commands stay in this browser
+// (dejavu1.gcode.snippets, 30 at most), and a press puts one back in the box.
+//
+// Suggestions come from the printer's macros, the common commands, the
+// commands already sent and the printer's HELP list, matched on the first
+// word: the arrow keys pick, Tab or Enter takes the pick, Escape closes. With
+// the list closed the arrows walk through the history.
+//
+// The page calls in with loadPrinterConsole -> render, sendGcode -> refused,
+// gcodeSuggestions -> setSuggestions and gcodeKeys -> key.
 (() => {
   const $ = id => document.getElementById(id);
   const FILTER_KEY = 'dejavu1.console.filter';
@@ -99,9 +100,10 @@
     return { ...classify(entry), t };
   };
 
-  /* ---- the log ---- */
+  // the log
   function render(entries) {
-    const server = Array.isArray(entries) ? entries.slice().reverse().map(toRow) : []; // the server lists newest first
+    // the server lists newest first
+    const server = Array.isArray(entries) ? entries.slice().reverse().map(toRow) : [];
     rows = [...server, ...local].sort((a, b) => a.t - b.t);
     draw();
   }
@@ -136,7 +138,8 @@
     if (clear) clear.disabled = !rows.some(r => r.t > clearedAt);
   }
 
-  /* A command that was turned down: said in the log, in words. The server never ran it, so only this view knows. */
+  // A command that was turned down. The server didn't run it, so only this
+  // view knows.
   function refused(command, words) {
     const row = {
       type: 'refused',
@@ -206,7 +209,7 @@
     draw();
   }
 
-  /* ---- saved commands ---- */
+  // saved commands
   const snippets = () => {
     const l = read(SNIPPET_KEY, []);
     return Array.isArray(l) ? l.filter(s => typeof s === 'string' && s).slice(0, MAX_SNIPPETS) : [];
@@ -246,7 +249,6 @@
     if (typeof toast === 'function') toast('Saved. It stays in this browser.', 'ok');
   }
 
-  /* ---- suggestions ---- */
   function setSuggestions(list) {
     suggestions = (list || []).filter(x => x && x[0]);
   }
@@ -301,7 +303,8 @@
 
   function move(by) {
     if (!shown.length) return;
-    active = (active + by + shown.length + 1) % (shown.length + 1); // one step past the ends is "none"
+    // one step past the ends is "none"
+    active = (active + by + shown.length + 1) % (shown.length + 1);
     if (active === shown.length) active = -1;
     document
       .querySelectorAll('#gcode-suggest li')
@@ -350,7 +353,7 @@
     return false;
   }
 
-  /* ---- keep it current while it is on screen ---- */
+  // keep it current while it is on screen
   function onScreen() {
     const card = $('pp-console');
     if (!card || document.visibilityState !== 'visible') return false;
@@ -383,8 +386,9 @@
       if (save) save.disabled = !input.value.trim();
     });
 
-    // The delay lets a press on a suggestion land first; if the box has the keyboard again by then (clicked away and straight back),
-    // the list belongs to what is being typed now and stays.
+    // The delay lets a press on a suggestion land first. If the box has the
+    // keyboard again by then, the list belongs to what is being typed now and
+    // stays.
     input.addEventListener('blur', () =>
       setTimeout(() => {
         if (document.activeElement !== input) close();

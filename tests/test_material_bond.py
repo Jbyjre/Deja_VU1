@@ -10,7 +10,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 
 import material_bond
 
-# Snapmaker's matrix as printed on its U1 FAQ page (https://wiki.snapmaker.com/en/FAQ/u1, read 11 December 2026): columns PLA PETG TPU PET ABS ASA PC PA.
+# Snapmaker's matrix as printed on its U1 FAQ page
+# (https://wiki.snapmaker.com/en/FAQ/u1, read 11 December 2026): columns PLA
+# PETG TPU PET ABS ASA PC PA.
 PAGE = {
     "PLA": ["/", "-", "-", "-", "-", "-", "+", "-"],
     "PETG": ["-", "/", "+", "+", "+", "+", "+", "-"],

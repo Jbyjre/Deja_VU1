@@ -1,11 +1,9 @@
-/* mesh-care.js: the bed mesh kept, read in words and measured on request.
- *
- * Sits under the map in the Bed mesh card on the Printer screen. Every figure and sentence comes from
- * /api/printer/mesh/history (backend/mesh_history.py: the shape in words, the change from the mesh before it, the one thing to do and where
- * that comes from). The guided measure runs on the server (backend/mesh_measure.py), so closing this page or a phone going to sleep does not
- * stop it; this card only starts it, shows its steps and asks it to stop. Stop works until the probe begins: once the printer is probing it
- * runs that to the end, and the card says so before it starts.
- */
+// Under the map in the Bed mesh card: the shape as a sentence, the change
+// since the last mesh, and what to do (/api/printer/mesh/history,
+// backend/mesh_history.py). The guided measure runs on the server
+// (backend/mesh_measure.py) and goes on when this page closes or the phone
+// sleeps. Stop works until the probe begins; after that the printer runs it to
+// the end, which the card says before it starts.
 'use strict';
 window.MeshCare = (() => {
   const LAYERS = [0.08, 0.12, 0.16, 0.2, 0.24, 0.28];
@@ -55,7 +53,8 @@ window.MeshCare = (() => {
     window.PrinterExtras ? PrinterExtras.meshColour(v, lo, hi) : '#ccc';
   const safeUrl = u => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
 
-  /* One scale for every picture in the card, so the same colour means the same height in each. */
+  // One scale for every picture in the card, so the same colour means the same
+  // height in each.
   function scale() {
     const heights = [];
     ((hist && hist.entries) || []).forEach(e => {
@@ -101,7 +100,7 @@ window.MeshCare = (() => {
       <ul class="mcare-words">${(c.words || []).map(w => `<li>${esc(w)}</li>`).join('')}</ul>${figures(c)}</details>`;
   }
 
-  /* ---------- what the mesh says ---------- */
+  // what the mesh says
   function drawSay() {
     const host = $('mcare-say');
     if (!host) return;
@@ -134,7 +133,7 @@ window.MeshCare = (() => {
       ${hist.demo ? '<p class="demo-note">Demo meshes, made up</p>' : ''}`;
   }
 
-  /* ---------- the measure ---------- */
+  // the measure
   function stepsList(j) {
     return `<ol class="mcare-steps">${j.steps
       .map(
@@ -220,7 +219,7 @@ window.MeshCare = (() => {
       });
   }
 
-  /* ---------- the kept meshes ---------- */
+  // the kept meshes
   function rowHtml(e) {
     const a = e.analysis,
       open = viewId === e.id;
@@ -266,7 +265,6 @@ window.MeshCare = (() => {
       }`;
   }
 
-  /* ---------- the twin ---------- */
   function drawTwin() {
     const host = $('mcare-twin');
     if (!host) return;
@@ -275,7 +273,7 @@ window.MeshCare = (() => {
       ${onTwin ? '<div class="mcare-buttons"><button type="button" class="btn small" data-mcare="look">Make the case see-through and look from above</button></div>' : ''}`;
   }
 
-  /* The Workshop script owns the twin and hands its model over (as it does for the layer slider), so this card never reaches for it. */
+  // workshop.js hands over the twin's model, as it does for the layer slider.
   function paintTwin() {
     if (!twinModel || typeof twinModel.setBedMesh !== 'function') return false;
     return twinModel.setBedMesh(onTwin ? current : null, colour);
@@ -297,7 +295,7 @@ window.MeshCare = (() => {
     drawTwin();
   }
 
-  /* ---------- loading ---------- */
+  // loading
   async function load() {
     const [h, m] = await Promise.all([
       read(`/api/printer/mesh/history?layer=${layer}`),
@@ -328,7 +326,7 @@ window.MeshCare = (() => {
     load();
   }
 
-  /* ---------- actions ---------- */
+  // actions
   async function act(button) {
     const what = button.dataset.mcare,
       id = button.dataset.id;

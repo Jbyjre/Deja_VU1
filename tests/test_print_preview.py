@@ -32,7 +32,8 @@ _E = [0.0]
 
 
 def square(x, y, size, z, kind, loops=1):
-    """One layer of one feature as G-code: a square outline, `loops` times (absolute E, so it keeps rising)."""
+    """One layer of one feature as G-code: a square outline, `loops` times
+    (absolute E, so it keeps rising)."""
     lines = [f";TYPE:{kind}", f"G1 Z{z:.2f} F600", f"G1 X{x} Y{y} F6000"]
     for _ in range(loops):
         for dx, dy in ((size, 0), (0, size), (-size, 0), (0, -size)):
@@ -120,7 +121,8 @@ class TestKindsOfExtrusion(unittest.TestCase):
         points = []
         for n in range(3):
             z = 0.2 * (n + 1)
-            # a long zig-zag a third of a millimetre deep: the finest tolerance keeps every point, a looser one drops most of them
+            # a long zig-zag a third of a millimetre deep: the finest tolerance
+            # keeps every point, a looser one drops most of them
             line = [";TYPE:Support", f"G1 Z{z:.2f} F600", "G1 X10 Y10 F6000"]
             for k in range(1, 400):
                 _E[0] += 0.01
@@ -153,7 +155,8 @@ class TestBuild(unittest.TestCase):
         self.assertLess(p["points"], print_preview.MAX_WALL_POINTS + print_preview.MAX_FILL_POINTS)
 
     def test_the_timeline_says_when_the_nozzle_lays_plastic(self):
-        # A wall (10 mm at 60 mm/s: 1/6 s), a travel of 10 mm, then a second wall: two stretches of extrusion.
+        # A wall (10 mm at 60 mm/s: 1/6 s), a travel of 10 mm, then a second
+        # wall: two stretches of extrusion.
         text = "\n".join([
             "G90", "M83", "T0", "G1 Z0.2 F600", ";TYPE:Outer wall", "G1 X10 Y10 F3600",
             "G1 X20 Y10 E1", "G1 X30 Y10", "G1 X40 Y10 E1", ""

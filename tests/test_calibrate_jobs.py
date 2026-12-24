@@ -323,7 +323,8 @@ class OverHttp(APITestCase):
 
 
 class ReadingTheReplies(unittest.TestCase):
-    """`calibrate_jobs._heard`: the live lines may trail the command's answer, and the printer's own store is complete."""
+    """`calibrate_jobs._heard`: the live lines may trail the command's answer, and
+    the printer's own store is complete."""
 
     FULL = [
         "// Fitted shaper 'mzv' frequency = 53.4 Hz (vibrations = 1.7%, smoothing ~= 0.121)",
@@ -335,7 +336,8 @@ class ReadingTheReplies(unittest.TestCase):
     ]
 
     class Heard:
-        """A listener whose lines grow by one on every look until all are in (`stall` stops it growing at that many)."""
+        """A listener whose lines grow by one on every look until all are in
+        (`stall` stops it growing at that many)."""
 
         def __init__(self, lines, start=1, stall=None):
             self.lines, self.n, self.stall = lines, start, stall

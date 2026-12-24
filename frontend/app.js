@@ -1,29 +1,21 @@
-/* The dashboard logic is split into seven files, loaded in this order by index.html: app.js, app-demo.js,
- * app-shell.js, app-modules.js, app-print.js, app-extras.js, app-start.js.
- * They are classic scripts sharing one global scope, so a name defined in an earlier file is used in a later one
- * as is.
- * This file: small helpers, the server check and the online demo's routing.
- */
-/* Deja Vu1 dashboard logic.
- *
- * Asks the Python backend for data and draws it. Plain JavaScript - no
- * framework, no build step, nothing to install.
- *
- * The important rule here: with no printer connected, the backend returns no
- * figures at all. The dashboard shows empty states until the user explicitly
- * turns on demo data, which adds ?demo=1 to every request. Simulated numbers
- * are always badged as such.
- */
+// Small helpers, the server check and the online demo's routing. The
+// dashboard's main scripts are app.js, app-demo.js, app-shell.js,
+// app-modules.js, app-print.js, app-extras.js and app-start.js. They are
+// classic scripts that share one global scope, so index.html has to keep that
+// order.
+// Without a connected printer the backend returns no figures, and the
+// dashboard shows empty states until demo data is switched on, which adds
+// ?demo=1 to every request. Practice figures always carry a badge.
 
-/* ---- small helpers ----------------------------------------------------- */
+// small helpers
 
 const $ = id => document.getElementById(id);
 
-/* A picture that fails to load, or loads, can act without an inline onerror or onload attribute: the page's security policy
- * (backend/security_headers.py) lets scripts run only from the app's own files, so markup that a script builds says what it
- * wants with a data attribute and these two listeners do it. Those events do not bubble, so they are caught on the way down.
- *   data-hide-on-error   remove the picture if it cannot be loaded (a model or project with no thumbnail)
- *   data-tiny-check      mark a picture of 64 pixels or less wide with is-tiny once it has loaded */
+// The page's security policy (backend/security_headers.py) refuses inline
+// onerror and onload, so markup that a script builds uses data attributes and
+// these two listeners act on them. The events don't bubble, so they are caught
+// on the way down. data-hide-on-error removes a picture that can't be loaded,
+// and data-tiny-check marks one of 64 pixels or less with is-tiny.
 document.addEventListener(
   'error',
   e => {
@@ -42,10 +34,10 @@ document.addEventListener(
   true
 );
 
-/* Live readings arrive four times a second. Writing the same text or
- * markup back each time still makes the browser re-measure that part of
- * the page (and restarts any animation inside replaced markup), so these
- * only touch the page when the value has actually changed. */
+// Live readings arrive four times a second. Writing the same text or markup
+// back still makes the browser measure that part of the page again, and
+// restarts animations inside it, so these write only when the value has
+// changed.
 function setText(el, text) {
   if (!el) return;
   text = String(text);
@@ -78,19 +70,18 @@ function esc(text) {
   );
 }
 
-/* A file name, escaped, that may wrap after "_", "-", "." or a space and nowhere else:
- * "benchy_gear_vase.gcode" breaks before "gcode", never inside a word. */
+// A file name, escaped, that may wrap only after "_", "-", "." or a space:
+// "benchy_gear_vase.gcode" breaks before "gcode".
 function escName(text) {
   return esc(text).replace(/([_.\-])(?=[^_.\-])/g, '$1<wbr>');
 }
 
-/* Which module owns each data route (the server lists them with the
- * modules), and which modules are off. A route of a switched-off module
- * would only answer 403, which every browser logs as an error, so it isn't
- * asked: the caller gets the same {module_disabled: true} answer at once.
- * The picture refreshes whenever the module list is read, when a module is
- * toggled here, and at least every 20 s, so a module switched on from
- * another device is noticed. */
+// Which module has each data route (the server lists them with the modules),
+// and which modules are off. A route of a switched-off module would answer
+// 403, which browsers log as an error, so it isn't asked and the caller gets
+// {module_disabled: true} at once. Refreshed when the module list is read,
+// when a module is toggled here, and at least every 20 s for a switch on
+// another device.
 const modGate = {
   routes: {},
   off: new Set(),
@@ -105,7 +96,8 @@ const modGate = {
 function noteModules(body) {
   if (!body || !Array.isArray(body.modules)) return;
   modGate.off = new Set(body.modules.filter(m => !m.enabled).map(m => m.id));
-  modGate.locked = new Set(body.modules.filter(m => m.locked_off).map(m => m.id)); // off for this run by the server
+  // off for this run by the server
+  modGate.locked = new Set(body.modules.filter(m => m.locked_off).map(m => m.id));
   body.modules.forEach(m => {
     modGate.idOf[m.name] = m.id;
     modGate.nameOf[m.id] = m.name;
@@ -118,8 +110,8 @@ function noteModules(body) {
   document.dispatchEvent(new Event('dv-modules'));
 }
 
-/* The few features that are ordinary settings (the camera, time-lapses, continue on another
- * device) have their switch in their own card: <input data-setting-module="camera">. */
+// The camera, time-lapses and continue on another device have their switch in
+// their own card: <input data-setting-module="camera">.
 function syncSettingSwitches() {
   document.querySelectorAll('[data-setting-module]').forEach(input => {
     if (!input.disabled) input.checked = !modGate.off.has(input.dataset.settingModule);
@@ -154,9 +146,8 @@ document.addEventListener('change', async e => {
   refreshAll();
 });
 
-/* Controls that belong to a module ([data-module-body]) hide while it is
- * off, and its [data-module-off] slot says so, with the switch right there:
- * a form that could only answer "module disabled" isn't offered. */
+// Controls that belong to a module ([data-module-body]) hide while it is off,
+// and its [data-module-off] slot says so with the switch.
 function syncModuleBodies() {
   document.querySelectorAll('[data-module-body]').forEach(el => {
     el.hidden = modGate.off.has(el.dataset.moduleBody);
@@ -185,14 +176,11 @@ function freshModules() {
   return modGate.pending;
 }
 
-/* ---- is the dashboard server here? ----------------------------------------
- * These pages can be published on their own, with no Deja Vu1 server behind
- * them (a static host such as the public Cloudflare link). Then every /api
- * request fails, and without this check each card would quietly show
- * "No printer connected" and offer demo data that can't run. So one request
- * asks first: a JSON answer from /api/health means the server is here; a
- * network error, a 404 or a web page instead means it isn't. After that,
- * requests aren't sent at all - each caller gets the same answer at once. */
+// Is there a dashboard server here? On a static host every /api request fails,
+// and each card would show "No printer connected" and offer demo data that
+// can't run. So one request asks first: JSON from /api/health means yes; a
+// network error, a 404 or a web page means no. After a no, requests aren't
+// sent and each caller gets the same answer at once.
 const server = { missing: false, checked: null };
 const SERVER_MISSING =
   "The Deja Vu1 server isn't running at this address, so this part can't work here.";
@@ -211,7 +199,8 @@ async function checkServer() {
   const timer = setTimeout(() => stop.abort(), 8000);
 
   try {
-    // The public copy (theme-boot.js sets DVStaticHost) never has a server: asking would only wait for the host's 404.
+    // The public copy (theme-boot.js sets DVStaticHost) has no server, so skip
+    // the wait for the host's 404.
     if (!window.DVStaticHost) {
       const response = await fetch('/api/health', { cache: 'no-store', signal: stop.signal });
       here =
@@ -231,19 +220,13 @@ async function checkServer() {
   return here;
 }
 
-/* ---- the online demo -------------------------------------------------------
- * The public Cloudflare link has no server, so instead of an empty dashboard
- * it plays a recording of the simulated farm (frontend/demo/, made by
- * tools/online-demo/record.py): every answer the dashboard asks for, for
- * each of the three simulated printers, and 150 seconds of the live feed on
- * a loop, with a jam halfway. The page answers its own /api requests from
- * the recording. The main printer actions (start, pause, resume, cancel,
- * skip an object, temperatures, homing, console) and the Bambu/MakerWorld
- * converter work in a small in-browser simulation layered over the
- * recording (tourSim, below), labelled as the demo everywhere it shows;
- * other changes say it's a recording. It starts only where no Deja Vu1
- * server answers /api/health, so a real install never plays it and never
- * shows its figures as real. */
+// The online demo. Without a server the page answers its own /api requests
+// from a recording of the practice printers (frontend/demo/, made by
+// tools/online-demo/record.py): every answer the dashboard asks for, for each
+// of the three, and 150 seconds of the live feed on a loop. The main printer
+// actions and the Bambu/MakerWorld converter run in a small simulation over it
+// (tourSim, app-demo.js), labelled as the demo; other changes say it's a
+// recording. A real install answers /api/health and so can't end up here.
 const realFetch = window.fetch.bind(window);
 const tour = {
   on: false,
@@ -278,7 +261,8 @@ function tourOn() {
 
 async function startTour() {
   try {
-    // theme-boot.js starts this download on the public copy, before the scripts load; a body can be read once.
+    // theme-boot.js starts this download on the public copy, before the
+    // scripts load; a body can be read once.
     const early = window.DVDemoRecording;
     window.DVDemoRecording = null;
     const r = await (early || realFetch('demo/recording.json', { cache: 'no-cache' }));
@@ -335,8 +319,8 @@ function tourFrame() {
   };
 }
 
-// Events replay each time round the loop, with fresh ids so the dashboard
-// treats them as new.
+// Events replay each time round, with new ids so the dashboard takes them as
+// new.
 function tourEvents(since) {
   const { at, loop } = tourFrame(),
     len = tour.rec.frames.length,
@@ -345,7 +329,7 @@ function tourEvents(since) {
     if (l < 0) return;
     tour.rec.events.forEach(({ frame, event }) => {
       const id = l * 100000 + event.id;
-      // Stamped with the time it happens in this playback, not when it was recorded.
+      // the time it happens in this playback
       const when = new Date(tour.started + (l * len + frame) * (tour.rec.step || 1) * 1000);
       const local = new Date(when.getTime() - when.getTimezoneOffset() * 60000)
         .toISOString()
@@ -370,9 +354,10 @@ async function tourGet(url) {
   const path = url.pathname,
     q = url.searchParams;
   const printer = q.get('printer') || tour.rec.default_printer;
-  const set = window.DemoDeck && (await DemoDeck.answer(path, printer)); // answers that follow what the visitor did (demo-controls.js)
+  // answers that follow what the visitor did (demo-controls.js)
+  const set = window.DemoDeck && (await DemoDeck.answer(path, printer));
   if (set) return tourReply(set);
-  const sliced = window.DemoSlicer && DemoSlicer.get(url, printer); // the Slicer and what was sliced in it (demo-slicer.js)
+  const sliced = window.DemoSlicer && DemoSlicer.get(url, printer);
   if (sliced) return sliced;
   if (path === '/api/live/snapshot')
     return tourReply({
@@ -500,8 +485,8 @@ async function tourGet(url) {
   }
 
   if (path === '/api/print/preview') {
-    // The layers of whatever file is on the plate here: a print started in the demo is drawn from its own
-    // G-code, like the recorded one, not from the recording's.
+    // The layers of the file on the plate here: a print started in the demo is
+    // drawn from its own G-code.
     const file = tourState(printer).current_file;
     if (!file) return tourReply({ file: null, reason: 'Nothing is printing' });
     const hit = tour.rec.get[tourKey(path, new URLSearchParams({ printer, file }))];
@@ -513,7 +498,8 @@ async function tourGet(url) {
 
   if (path === '/api/live/events') return tourReply({ events: tourEvents(+(q.get('since') || 0)) });
   if (path === '/api/errors/guide') {
-    // Snapmaker's guides are read from their wiki by the app; the demo has no server to do that, so it says so and links to the page.
+    // The app reads Snapmaker's guides from their wiki. The demo has no server
+    // for that, so it links to the page.
     const slug = q.get('slug') || '';
     return tourReply({
       ok: false,

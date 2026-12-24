@@ -22,7 +22,8 @@ import ai_providers
 import ai_watch_policy
 import mock_moonraker
 import modules
-import test_ai_assistant as helpers  # a module import, so its tests aren't collected here a second time
+# a module import, so its tests aren't collected here a second time
+import test_ai_assistant as helpers
 from test_api import APITestCase
 
 FRAME = "data:image/jpeg;base64," + base64.b64encode(helpers.FakeJpeg.data).decode()

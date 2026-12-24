@@ -52,7 +52,8 @@ class CornerHold:
             self.since = None
 
     def state(self, now):
-        """None while nothing is held, "hint" after a few seconds, "go" once the hold is long enough."""
+        """None while nothing is held, "hint" after a few seconds, "go" once the
+        hold is long enough."""
         if self.since is None:
             return None
         held = now - self.since

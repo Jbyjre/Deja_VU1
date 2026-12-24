@@ -1,16 +1,12 @@
-#!/usr/bin/env node
-/* "Show on the printer" (the Slicer's plate on the 3D printer's bed), in a real browser.
- *
- *   node tools/plate-twin-check.js                   every check
- *   node tools/plate-twin-check.js --shots <folder>  also writes pictures at 1366 and 390 px
- *   node tools/plate-twin-check.js --probe           only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 on a spare port in a temporary data folder with demo data, puts a model on the Slicer's plate, presses Show on the printer
- * and checks that the Printer screen opens, the quiet line says the plate is shown, the 3D view draws something new where the bed is (pixels
- * compared with the plate taken off), Take the Slicer's plate off takes it away, and at 390 px the button fits the window. Nothing is sent to
- * a printer. It also checks the inspector's "A temperature for this object alone" offer (a head nothing else uses, and its button).
- * tests/test_plate_twin_browser.py runs it.
- */
+// /usr/bin/env node "Show on the printer" in a real browser: the Slicer's
+// plate on the 3D printer's bed. Puts a model on the plate, presses the
+// button, and compares the 3D view's pixels with the plate shown and taken
+// off. Also the panel's "A temperature for this object alone" offer.
+// tests/test_plate_twin_browser.py runs it.
+//
+//     node tools/plate-twin-check.js                   every check
+//     node tools/plate-twin-check.js --shots <folder>  also writes pictures at 1366 and 390 px
+//     node tools/plate-twin-check.js --probe           only says whether Playwright and a Chromium are available
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -177,7 +173,8 @@ async function open(browser, base, size) {
   return { context, page, errors };
 }
 
-/* The twin's picture around the bed: a grey value per 4 px cell, so two pictures can be compared. */
+// The twin's picture around the bed: a grey value per 4 px cell, so two
+// pictures can be compared.
 const bedPixels = async page => {
   const at = await page.evaluate(() => Workshop.twinAnchor('bed'));
   const canvas = await page.$('#twin-model canvas');
@@ -378,7 +375,8 @@ async function main() {
       );
 
       check(closedAgain, `${w}: taking the plate off puts the case back on`);
-      await page.evaluate(() => document.querySelector('#twin-case [data-case="glass"]').click()); // compare like with like: see-through both times
+      // compare like with like: see-through both times
+      await page.evaluate(() => document.querySelector('#twin-case [data-case="glass"]').click());
       await page.waitForTimeout(1500);
       const without = await bedPixels(page);
 
@@ -388,7 +386,8 @@ async function main() {
           ? await page.evaluate(
               ([a, b]) =>
                 new Promise(done => {
-                  // Decode both pictures and count pixels that differ by more than a little in any channel.
+                  // Decode both pictures and count pixels that differ by more
+                  // than a little in any channel.
                   const load = src =>
                     new Promise(r => {
                       const i = new Image();

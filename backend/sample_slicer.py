@@ -144,7 +144,8 @@ def _inside(pt, loops):
 
 
 def inset(loop, loops, d):
-    """Move every point of a loop inward by d (miter, clamped). Simple and good enough for samples."""
+    """Move every point of a loop inward by d (miter, clamped). Simple and good
+    enough for samples."""
     n = len(loop)
     a, b = loop[0], loop[1]
     ex, ey = b[0] - a[0], b[1] - a[1]

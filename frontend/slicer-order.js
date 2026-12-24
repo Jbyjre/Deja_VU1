@@ -1,10 +1,15 @@
-/* The Slicer, part 3f: print order. A card from the toolbar for printing one object at a time (the engine's "by object" print sequence): a switch, the
- * objects of the plate in the order they will print with a button to move each earlier or later, the three clearance numbers, and a check of both
- * rules the engine applies when it slices (objects far enough apart; every object but the last low enough), run on the plate so the person sees
- * which object is the trouble before a slice fails. The geometry is slicer-sequence.js (pure). The order is written into the plate's 3MF in that
- * sequence when the plate is saved for a slice (`arrange`, called by savePlate in slicer-preview.js); that is the order the engine prints in.
- * The clearance numbers come from the engine's printer preset (served in the working profile) or from what the person typed; a typed number goes to
- * the engine as a printer setting for the working profile only (slicer_profiles.machine_options) and never into the person's saved presets. */
+// The Slicer's print order, a card for printing one object at a time (the
+// engine's "by object" sequence): a switch, the objects in the order they will
+// print, the three clearance numbers, and the engine's two rules (objects far
+// enough apart; every object but the last low enough), so you see which object
+// is the trouble before a slice fails.
+//
+// slicer-sequence.js has the geometry. The order goes into the plate's 3MF
+// when it is saved for a slice (`arrange`, called by savePlate in
+// slicer-preview.js), and the engine prints in that order. The clearance
+// numbers come from the engine's printer preset; a typed one goes to the
+// engine as a printer setting for the working profile
+// (slicer_profiles.machine_options) and isn't saved into your presets.
 'use strict';
 (() => {
   const { state, ic, q, qa, on, esc, say, fmt } = SL;
@@ -19,8 +24,8 @@
   ];
   const MAX = 400;
 
-  state.order = []; // every object's id in the order the person set; each plate reads its own objects out of it
-  const typed = {}; // { radius, lid, rod }: numbers the person typed, in millimetres
+  state.order = []; // every object's id in the chosen order; each plate reads its own out of it
+  const typed = {}; // { radius, lid, rod }: typed numbers, in millimetres
 
   try {
     const saved = JSON.parse(store.get(KEY) || '{}');
@@ -32,9 +37,11 @@
 
   const P = () => state.model;
   const W = () => SL.settings && SL.settings.w;
-  const cache = new Map(); // id -> { mesh, lin, t, fp }: an outline stays valid while the object is only moved
+  // id -> { mesh, lin, t, fp }: an outline stays valid while the object is
+  // only moved
+  const cache = new Map();
 
-  /* ---- the switch ---------------------------------------------------------------------------------------------------------------------- */
+  // the switch
   function presetSequence() {
     const p = SL.settings && SL.settings.baseProcess ? SL.settings.baseProcess() : null;
     let v = p && p.options ? p.options.print_sequence : undefined;
@@ -57,7 +64,7 @@
     if (SL.prepare) SL.prepare.afterChange('settings', []);
   }
 
-  /* ---- the numbers --------------------------------------------------------------------------------------------------------------------- */
+  // the numbers
   function fromEngine() {
     const w = W(),
       c = w && w.data && w.data.machine ? w.data.machine.clearance || {} : {};
@@ -74,7 +81,8 @@
     return out;
   }
 
-  /* What a slice sends the engine in place of the printer preset's own numbers: only the ones typed, and only while printing one at a time. */
+  // What a slice sends the engine in place of the preset's numbers: only the
+  // typed ones, and only while printing one at a time.
   function machine() {
     const out = {};
     if (!sequenceOn()) return out;
@@ -82,7 +90,7 @@
     return out;
   }
 
-  /* ---- the order ----------------------------------------------------------------------------------------------------------------------- */
+  // the order
   const visible = () =>
     P()
       .onPlate()
@@ -132,7 +140,8 @@
     });
   }
 
-  /* The plate's rows in print order, for the file the engine reads. `objs` are the shown objects of the plate in the same order as `rows`. */
+  // The plate's rows in print order, for the file the engine reads. `objs` are
+  // the shown objects in the same order as `rows`.
   function arrange(objs, rows) {
     if (!sequenceOn() || objs.length !== rows.length) return rows;
     syncOrder();
@@ -148,14 +157,16 @@
       hit = cache.get(o.id);
     if (hit && hit.mesh === o.mesh && hit.lin === lin) {
       if (hit.t[0] === m[9] && hit.t[1] === m[10] && hit.t[2] === m[11]) return hit.fp;
-      return Seq.shift(hit.fp, m[9] - hit.t[0], m[10] - hit.t[1], m[11] - hit.t[2]); // only moved: no need to read the mesh again
+      // only moved: no need to read the mesh again
+      return Seq.shift(hit.fp, m[9] - hit.t[0], m[10] - hit.t[1], m[11] - hit.t[2]);
     }
     const fp = Seq.footprint(o.mesh.positions, m);
     cache.set(o.id, { mesh: o.mesh, lin, t: [m[9], m[10], m[11]], fp });
     return fp;
   }
 
-  /* The two checks on the plate in print order, or null when there is nothing to compare. */
+  // The two checks on the plate in print order, or null when there is nothing
+  // to compare.
   function analyse() {
     const objs = ordered().filter(o => o.mesh && o.mesh.positions);
     if (objs.length < 2) return null;
@@ -176,7 +187,7 @@
     }));
   }
 
-  /* ---- the card ------------------------------------------------------------------------------------------------------------------------ */
+  // the card
   function open() {
     close();
     if (SL.calibrate) SL.calibrate.close();
@@ -288,7 +299,8 @@
     paintResetRow();
   }
 
-  /* A typed number replaces the engine's; empty, or the engine's own number, puts the engine's back. */
+  // A typed number replaces the engine's; empty, or the engine's own number,
+  // puts the engine's back.
   function read(input) {
     const k = input.dataset.ordF,
       n = input.value === '' ? NaN : Number(input.value),
@@ -379,14 +391,15 @@
           : '') + lines.map(t => `<p class="sl-hint">${esc(t)}</p>`).join('');
   }
 
-  /* The order or the plate changed: the engine reads the order from the file, so the Preview's slice is out of date. */
+  // The order or the plate changed: the engine reads the order from the file,
+  // so the Preview's slice is out of date.
   function changed() {
     paintList();
     paintCheck();
     if (SL.prepare) SL.prepare.afterChange('order', []);
   }
 
-  /* ---- joining the rest of the Slicer -------------------------------------------------------------------------------------------------- */
+  // joining the rest of the Slicer
   const baseProblems = SL.towerProblems;
 
   SL.towerProblems = () => (baseProblems ? baseProblems() : []).concat(sequenceProblems());

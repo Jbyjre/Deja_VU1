@@ -1,10 +1,9 @@
-/* sounds.js: this device tells you out loud, and plays the radio while you work.
- *
- * Two cards in Settings, Alerts. Sounds: a tune or a spoken sentence for each thing a printer can report, made here in
- * the browser (no sound files), with a volume, quiet hours and a repeat until someone looks. Radio: any station's
- * address, or a search of a public directory (backend/radio.py); it turns itself down while a printer speaks. The
- * settings belong to this device, so the workshop's tablet can ring while your phone stays silent.
- */
+// Sounds and radio, two cards in Settings, Alerts. Sounds: a tune or a spoken
+// sentence for each thing a printer can report, made in the browser, with a
+// volume, quiet hours and a repeat until someone looks. Radio: a station's
+// address, or a search of a public directory (backend/radio.py); it turns
+// itself down while a printer speaks. The settings belong to this device, so a
+// tablet in the workshop can ring while your phone stays silent.
 'use strict';
 window.Sounds = (() => {
   const KEY = 'dejavu1.sounds',
@@ -80,7 +79,7 @@ window.Sounds = (() => {
 
   const demoSite = () => typeof tour !== 'undefined' && tour.on;
 
-  /* ---------- making a sound ---------- */
+  // making a sound
   function context() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!audio && AC) audio = new AC();
@@ -171,7 +170,7 @@ window.Sounds = (() => {
     return set.from < set.to ? at >= set.from && at < set.to : at >= set.from || at < set.to;
   }
 
-  /* ---------- what to say ---------- */
+  // what to say
   function sentence(kind, event) {
     const who = event.printer_name || 'The printer',
       file = String(event.file || '')
@@ -194,7 +193,8 @@ window.Sounds = (() => {
     return null;
   }
 
-  /* One stop can arrive as three events (paused, a code, the black box). They are gathered for a moment and the most urgent one speaks. */
+  // One stop can arrive as three events (paused, a code, the black box). They
+  // are gathered for a moment and the most urgent one speaks.
   function onEvent(event) {
     const kind = kindOf(event);
     if (!set.on || !kind) return;
@@ -239,7 +239,7 @@ window.Sounds = (() => {
     repeating = null;
   }
 
-  /* ---------- the Sounds card ---------- */
+  // the Sounds card
   function soundsHtml() {
     const rows = Object.entries(EVENTS)
       .map(
@@ -290,7 +290,7 @@ window.Sounds = (() => {
     if (set.on && !host.contains(document.activeElement)) paint(host, soundsHtml());
   }
 
-  /* ---------- the radio ---------- */
+  // the radio
   function stationRow(s, kept) {
     const on = playing && playing.url === s.url;
     const about = [s.country, (s.tags || []).join(', '), s.kbps ? `${s.kbps} kbps` : '']
@@ -454,7 +454,7 @@ window.Sounds = (() => {
     }
   }
 
-  /* ---------- wiring ---------- */
+  // wiring
   function init() {
     window.addEventListener('dv-live-event', e => {
       if (e.detail) onEvent(e.detail);

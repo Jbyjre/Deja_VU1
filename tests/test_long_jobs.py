@@ -148,7 +148,7 @@ class TestLongJobs(RealPrinterAPI):
         try:
             with urlopen(req, timeout=20) as resp:
                 status, body, got = resp.status, resp.read(), resp.headers
-        except HTTPError as err:                      # pragma: no cover - the failure shows in the message
+        except HTTPError as err:  # pragma: no cover - the failure shows in the message
             self.fail("the printer video route answered %s" % err.code)
         self.assertEqual(status, 206)
         self.assertEqual(body, VIDEO[100:200])

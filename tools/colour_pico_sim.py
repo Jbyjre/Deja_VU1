@@ -41,13 +41,16 @@ FIRMWARE_PATH = os.path.join(ROOT, "hardware", "colour-checker", "code.py")
 LED_SHAPE = (364, 3358, 3096, 3085, 3390, 3601, 2748, 1241)  # the real reading's eight bands
 LED_CLEAR = 11453
 LED_NIR = 443
-# an assumption: how much brighter the target is in the holder than in the hand-held reading
+# an assumption: how much brighter the target is in the holder than in the
+# hand-held reading
 HOUSING = 4.0
-# an assumption: the share of the white level the sensor sees with nothing in front of it
+# an assumption: the share of the white level the sensor sees with nothing in
+# front of it
 STRAY = 0.02
 OFFSET = 3.0  # an assumption: counts the sensor reads in the dark
 
-# Reflectance of each synthetic spool at 415, 445, 480, 515, 555, 590, 630 and 680 nm, then NIR.
+# Reflectance of each synthetic spool at 415, 445, 480, 515, 555, 590, 630 and
+# 680 nm, then NIR.
 SPOOLS = {
     "none": ((0.0,) * 8, 0.0),
     "white": ((1.0,) * 8, 1.0),
@@ -178,7 +181,8 @@ class SimSensor:
 
 
 class Rig:
-    """The firmware loaded against stand-in modules, plus the things a test or the command line changes."""
+    """The firmware loaded against stand-in modules, plus the things a test or the
+    command line changes."""
 
     def __init__(self,
                  real_time=False,

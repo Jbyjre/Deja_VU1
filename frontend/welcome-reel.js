@@ -1,5 +1,6 @@
-/* The four cards at the top of the product page. Pressing one opens a stage over the page and plays that feature, and the next one follows by itself, so one press
- * shows all four in about forty seconds. Each scene is a function of time (welcome-motion.js). Escape, the cross or a press beside it closes it. */
+// The four cards at the top of the product page. Pressing one opens a stage
+// over the page and plays that feature, and the next ones follow, about forty
+// seconds for all four. Escape, the cross or a press beside it closes it.
 (() => {
   'use strict';
   const doors = [...document.querySelectorAll('[data-reel]')];

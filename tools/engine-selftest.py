@@ -106,7 +106,8 @@ def main():
 
 
 def arrange_orient(program, profile, plate):
-    """The engine's own arrange and orient, exported as a 3MF, with the object's transform before and after."""
+    """The engine's own arrange and orient, exported as a 3MF, with the object's
+    transform before and after."""
     settings = slicer_bridge.get_settings()
     entry = next(p for p in settings["profiles"] if p["id"] == profile["profile_id"])
     data = file_library.read_bytes(plate["name"])

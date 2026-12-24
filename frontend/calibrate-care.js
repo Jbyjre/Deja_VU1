@@ -1,14 +1,15 @@
-/* calibrate-care.js: the Calibrate sheet on the Printer screen.
- *
- * Four blocks, each drawn alone: heater tuning, vibration compensation, head offsets, flow and pressure advance. Every figure and sentence comes
- * from /api/printer/calibrate (backend/calibrate_view.py: what the printer reports, the records kept here, the run in progress, Snapmaker's own
- * guidance with its source). A run happens on the server (backend/calibrate_jobs.py), so closing this page or a phone going to sleep does not
- * stop it; this card starts it, shows its steps and polls only while one runs. Once a run has started nothing here can stop it: the printer
- * runs it to the end and only Halt stops it, which the card says before a run starts.
- */
+// The Calibrate sheet on the Printer screen: heater tuning, vibration
+// compensation, head offsets, flow and pressure advance. The figures and
+// sentences come from /api/printer/calibrate (backend/calibrate_view.py).
+//
+// A run happens on the server (backend/calibrate_jobs.py), so it goes on when
+// this page closes or the phone sleeps. This card starts it, shows its steps
+// and polls while one runs. Only Halt can stop a run, and the card says so
+// before it starts.
 'use strict';
 window.CalibrateCare = (() => {
-  // Each step's word, through I18n.t so a translated page shows it in its language (a bare lowercase word is not catalogued by itself).
+  // Each step's word goes through I18n.t, because a bare lowercase word isn't
+  // put in the catalogue by itself.
   const STATE_WORDS = {
     done: () => I18n.t('done'),
     doing: () => I18n.t('now'),
@@ -61,7 +62,7 @@ window.CalibrateCare = (() => {
     h.heater === 'heater_bed' ? 'Bed' : `Head ${String(h.head).replace(/^T/, '')}`;
   const records = kind => (data && data.records && data.records[kind]) || [];
 
-  /* ---------- the run in progress, or the last one ---------- */
+  // the run in progress, or the last one
   function stepsList(j) {
     return `<ol class="ccal-steps">${j.steps
       .map(
@@ -96,7 +97,7 @@ window.CalibrateCare = (() => {
       <p><b>${esc(jobName(job))}: ${words}</b> at ${esc(when(job.finished_at))}.${job.message ? ' ' + esc(job.message) : ''}</p>${stepsList(job)}</div>`;
   }
 
-  /* ---------- why a run cannot start now ---------- */
+  // why a run cannot start now
   function whyNot(kind) {
     const r = reading();
     if (!state || !canDrive(state))
@@ -118,7 +119,7 @@ window.CalibrateCare = (() => {
     return '';
   }
 
-  /* ---------- heater tuning ---------- */
+  // heater tuning
   function keptWords(h) {
     if (h.pid_kept === true) return 'The printer keeps the result itself.';
     if (h.pid_kept === false)
@@ -179,7 +180,7 @@ window.CalibrateCare = (() => {
       </div>`;
   }
 
-  /* ---------- vibration compensation ---------- */
+  // vibration compensation
   function axisWords(letter, a) {
     const pick = a.now || a.selected;
     if (!pick) return '';
@@ -236,7 +237,7 @@ window.CalibrateCare = (() => {
       </div>`;
   }
 
-  /* ---------- head offsets ---------- */
+  // head offsets
   function offsetsTable() {
     const r = reading();
     const since = data && data.offsets_since_kept;
@@ -299,7 +300,7 @@ window.CalibrateCare = (() => {
       <p class="field-hint">These are the printer's own figures, read back, never changed here. A copy lets you see what moved after a hot end change, a crash or a move.</p>`;
   }
 
-  /* ---------- flow and pressure advance ---------- */
+  // flow and pressure advance
   function drawFlow() {
     const host = $('ccal-flow');
     if (!host) return;
@@ -351,7 +352,7 @@ window.CalibrateCare = (() => {
     drawOffsets();
   }
 
-  /* ---------- loading ---------- */
+  // loading
   async function load() {
     const body = await read('/api/printer/calibrate');
     data = live(body) ? body : null;
@@ -391,7 +392,7 @@ window.CalibrateCare = (() => {
     return Boolean(host && host.offsetParent !== null && document.visibilityState === 'visible');
   }
 
-  /* ---------- actions ---------- */
+  // actions
   async function started(r) {
     if (!r.ok) return;
     job = r.result.body.job;

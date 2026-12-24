@@ -81,7 +81,8 @@ class TestTheScript(unittest.TestCase):
             self.assertRegex(script, r"esc\([^)]*" + re.escape(field), field)
 
     def test_a_source_line_stays_for_people_who_hid_the_hints(self):
-        # A figure without its source is worse than no figure: ".keep" stops "I know my way around" from hiding it.
+        # A figure without its source is worse than no figure: ".keep" stops "I
+        # know my way around" from hiding it.
         self.assertRegex(read("safe-controls.js"), r'class="field-hint keep psb-source"')
 
     def test_the_old_confirm_for_a_macro_during_a_print_is_gone(self):

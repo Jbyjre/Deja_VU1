@@ -1,6 +1,8 @@
-/* The Slicer's cost and history-corrected time (frontend/slicer-estimates.js) in Node. Prints one line per check ("ok ..." or "FAIL ...");
- * tests/test_slicer_estimates.py runs it. With a file argument it reads a list of { settings, heads, hours } cases and prints the figures as JSON,
- * so the test can compare them with backend/cost_calculator.py. */
+// The Slicer's cost and corrected time (frontend/slicer-estimates.js) in Node.
+// Prints one line per check ("ok ..." or "FAIL ...");
+// tests/test_slicer_estimates.py runs it. With a file argument it reads a list
+// of { settings, heads, hours } cases and prints the figures as JSON, to
+// compare with backend/cost_calculator.py.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -23,7 +25,9 @@ if (process.argv[2]) {
     const r = E.cost(c.settings, c.heads, c.hours);
     return r && { filament: r.filament, energy: r.energy, total: r.total };
   });
-  fs.writeSync(1, JSON.stringify(out) + '\n'); // not console.log: exiting right after it cuts a long answer off at the pipe's 64 KB
+  // not console.log: exiting right after it cuts a long answer off at the
+  // pipe's 64 KB
+  fs.writeSync(1, JSON.stringify(out) + '\n');
   process.exit(0);
 }
 
@@ -40,7 +44,6 @@ const settings = {
   printer_watts: 250
 };
 
-/* cost */
 const one = E.cost(settings, [{ head: 0, material: 'PLA', grams: 100 }], 2);
 
 check(

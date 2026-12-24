@@ -1,40 +1,32 @@
-/* Deja Vu1 - Photo-to-Print Studio.
- *
- * A photo in, a colour-layered relief model out, built from filament
- * colours you own - all of it in this page. The photo is never uploaded;
- * only the finished STL / 3MF is sent to the dashboard's file library.
- *
- * The technique is the well-known "HueForge" one, not an invention here:
- * every filament is slightly see-through, so a thin layer of white over
- * black reads grey and a thick one reads white. Stack colours in bands
- * (darkest at the bottom), make each pixel of the print a column exactly
- * as tall as it needs to be, and the colour you see at that pixel is the
- * top band's colour blended with what shows through from below.
- *
- *   1. model    each layer of filament c, h mm thick, lets through
- *               exp(-3·h / TD_c) of the light (Beer–Lambert: absorption
- *               grows exponentially with thickness; the factor 3 makes the
- *               "transmission distance" TD the thickness that hides ~95%).
- *               Layers are composited top-down in linear light.
- *   2. table    for every possible column height, the colour it shows
- *   3. solve    each pixel takes the height whose colour is closest to
- *               the photo's (distance in OKLab, so "closest" means closest
- *               to the eye)
- *   4. bands    where each colour starts is optimised by coordinate descent
- *               on the total error over a sample of the photo
- *   5. mesh     one column per pixel, joined into a single closed solid,
- *               written as STL or as a 3MF that also carries the tool
- *               changes (Metadata/custom_gcode_per_layer.xml, the layout
- *               OrcaSlicer's own 3MF reader expects - see photo_studio.py)
- *
- * StudioCore (sections 1-5) is plain functions with no DOM, so it can be
- * checked outside a browser; the page (section 6) uses DV3D.parseSTL and
- * DV3D.Viewer from viewer3d.js to preview the result like any other model.
- */
+// Photo-to-Print Studio: turns a photo into a relief model in layers of the
+// filament colours you own. The photo stays in this page; only the finished
+// STL / 3MF goes to the file library.
+//
+// This is the technique known from HueForge. Filament is slightly see-through,
+// so a thin layer of white over black reads grey and a thick one white.
+// Colours are stacked in bands, darkest at the bottom, and each pixel becomes
+// a column just tall enough that the top band blended with what shows through
+// gives the photo's colour.
+//
+// - model: a layer of filament c, h mm thick, lets through exp(-3·h / TD_c) of
+//   the light (Beer–Lambert; the factor 3 makes the "transmission distance" TD
+//   the thickness that hides about 95%). Layers are composited top-down in
+//   linear light.
+// - table: the colour of every possible column height.
+// - solve: each pixel takes the height whose colour is closest to the photo's,
+//   by distance in OKLab.
+// - bands: where each colour starts, by coordinate descent on the total error
+//   over a sample of the photo.
+// - mesh: one column per pixel in one closed solid, as STL or as a 3MF with
+//   the tool changes (Metadata/custom_gcode_per_layer.xml, the layout
+//   OrcaSlicer's reader expects; see photo_studio.py).
+//
+// StudioCore holds these as plain functions that run in Node. The page
+// previews the result with DV3D.parseSTL and DV3D.Viewer (viewer3d.js).
 'use strict';
 
 const StudioCore = (() => {
-  /* ---------------- 1. colour ---------------- */
+  // 1. colour
 
   const hexRGB = hex => {
     const v = parseInt(String(hex).replace('#', ''), 16);
@@ -62,7 +54,7 @@ const StudioCore = (() => {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
 
-  /* ---------------- 2. the stack ---------------- */
+  // 2. the stack
 
   /* Which colour prints layer j (0-based, counting the base layers). */
   function colourAt(j, plan) {
@@ -86,9 +78,9 @@ const StudioCore = (() => {
       trans *= 1 - a;
     }
 
-    // Light that gets through every layer is counted as lost, not as a
-    // bright backing: front-lit prints are seen by what they reflect, and
-    // inventing a light wall behind them would flatter thin bases.
+    // Light that gets through every layer counts as lost. Front-lit prints are
+    // seen by what they reflect, and a light wall behind them would flatter
+    // thin bases.
     return out;
   }
 
@@ -101,7 +93,7 @@ const StudioCore = (() => {
     return rows;
   }
 
-  /* ---------------- 3. solve ---------------- */
+  // 3. solve
 
   /* target: Float32Array of OKLab triples. Returns layer counts per pixel. */
   function solve(target, rows) {
@@ -156,12 +148,11 @@ const StudioCore = (() => {
     return total;
   }
 
-  /* Fit the photo's light and dark to what this stack can print. A phone
-   * photo rarely spans the same range as a column of filament: a hazy one
-   * would use only the middle heights and print flat, a contrasty one
-   * would clip. The photo's 1st and 99th percentile lightness (OKLab L)
-   * are mapped linearly onto the darkest and lightest the stack reaches;
-   * hue and chroma are left alone. Returns a new array, and the ranges. */
+  // Fit the photo's light and dark to what this stack can print. A hazy photo
+  // would use only the middle heights and print flat, a contrasty one would
+  // clip. The 1st and 99th percentile of lightness (OKLab L) are mapped
+  // linearly onto the darkest and lightest the stack reaches; hue and chroma
+  // stay. Returns a new array and the ranges.
   function fitTones(target, lo, hi) {
     const n = target.length / 3,
       bins = new Uint32Array(1001);
@@ -188,15 +179,15 @@ const StudioCore = (() => {
     return { target: out, from, to: [lo, hi] };
   }
 
-  /* ---------------- 4. bands ---------------- */
+  // 4. bands
 
   function evenStarts(k, maxLayers) {
     return Array.from({ length: k }, (_, i) => Math.round((i * maxLayers) / k));
   }
 
-  /* Move each colour's start layer up or down while it lowers the total
-   * error; repeat until nothing improves. starts[0] is always 0 (the first
-   * colour is the base). Deterministic, so the same photo gives the same plan. */
+  // Move each colour's start layer up or down while it lowers the total error,
+  // until nothing improves. starts[0] is always 0. Deterministic, so the same
+  // photo gives the same plan.
   function optimiseStarts(target, plan, sampleSize = 2500) {
     const n = target.length / 3,
       step = Math.max(1, Math.floor(n / sampleSize));
@@ -232,17 +223,15 @@ const StudioCore = (() => {
     return starts;
   }
 
-  /* ---------------- 5. mesh ---------------- */
+  // 5. mesh
 
-  /* A closed solid: one column per pixel, `grid.w` × `grid.h` pixels of
-   * `grid.pitch` mm, column tops at zTop(height). Tops and bottoms are one
-   * quad per pixel; the walls between neighbouring columns are split at
-   * every height that meets them (no T-junctions), so the solid is closed
-   * and every edge is met by as many faces from one side as the other.
-   * The one place more than two faces meet is where two taller columns
-   * touch only corner to corner - four faces along that line, like two
-   * cubes touching along an edge, which slicers read as them touching.
-   * Row 0 of the photo is its top, so it goes at the back (largest Y). */
+  // A closed solid: one column per pixel, `grid.w` × `grid.h` pixels of
+  // `grid.pitch` mm, column tops at zTop(height). Tops and bottoms are one
+  // quad per pixel, and the walls between columns are split at every height
+  // that meets them, so there are no T-junctions. More than two faces meet
+  // only where two taller columns touch corner to corner, which slicers read
+  // as two cubes touching along an edge. Row 0 of the photo is its top, so it
+  // goes at the back (largest Y).
   function buildMesh(grid, zOfCell) {
     const { w, h, pitch } = grid;
     const tris = [];
@@ -271,14 +260,14 @@ const StudioCore = (() => {
       }
     }
 
-    /* A wall on the edge from corner P to corner Q, between heights lo and
-     * hi, facing `out`. Each side carries every height that meets it. */
+    // A wall on the edge from corner P to corner Q, between heights lo and hi,
+    // facing `out`. Each side has every height that meets it.
     const wall = (P, Q, cp, cq, lo, hi, flip) => {
       const inner = zs => [...new Set(zs.filter(z => z > lo && z < hi))].sort((a, b) => a - b);
       const left = [lo, ...inner(cp), hi],
         right = [lo, ...inner(cq), hi];
-      // Fan the strip between the two sides: walk up both, always
-      // advancing the side whose next point is lower.
+      // Fan the strip between the two sides, always advancing the side whose
+      // next point is lower.
       let a = 0,
         b = 0;
       const pa = k => [P[0], P[1], left[k]],
@@ -396,9 +385,9 @@ const StudioCore = (() => {
     );
   }
 
-  /* Tool changes in OrcaSlicer's layout: type 2 is CustomGCode::ToolChange,
-   * extruder is 1-based, top_z is the top of the first layer in the new
-   * colour. The first colour needs no change: it's what the print starts with. */
+  // Tool changes in OrcaSlicer's layout: type 2 is CustomGCode::ToolChange,
+  // extruder is 1-based, top_z is the top of the first layer in the new
+  // colour. The print starts with the first colour, so that needs none.
   function swapsXML(swaps) {
     return (
       '<?xml version="1.0" encoding="utf-8"?>\n<custom_gcodes_per_layer>\n<plate>\n<plate_info id="1"/>\n' +
@@ -412,8 +401,8 @@ const StudioCore = (() => {
     );
   }
 
-  /* ---- a minimal ZIP writer (3MF is a ZIP): stored, or deflated when the
-   * browser has CompressionStream. CRC-32 per the ZIP spec (APPNOTE 4.4.7). */
+  // A small ZIP writer (3MF is a ZIP): stored, or deflated when the browser
+  // has CompressionStream. CRC-32 as in the ZIP spec (APPNOTE 4.4.7).
   const CRC_TABLE = (() => {
     const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
@@ -446,8 +435,8 @@ const StudioCore = (() => {
       local = [],
       central = [];
 
-    // Every entry is stamped 1980-01-01 00:00, the earliest valid MS-DOS
-    // date (APPNOTE 4.4.6) - an all-zero date would mean month 0, day 0.
+    // Entries are stamped 1980-01-01 00:00, the earliest valid MS-DOS date
+    // (APPNOTE 4.4.6); all zeros would mean month 0, day 0.
     const DOS_DATE = (1 << 5) | 1;
     let offset = 0;
 
@@ -523,9 +512,9 @@ const StudioCore = (() => {
     return +(plan.firstLayerH + (layers - 1) * plan.layerH).toFixed(4);
   }
 
-  /* The tool changes to print. `tallest` (colour layers in the tallest
-   * column) drops changes the model never reaches: a colour whose band
-   * starts above every column would add a pointless swap. */
+  // The tool changes to print. `tallest` (colour layers in the tallest column)
+  // drops a colour whose band starts above every column, which would be a
+  // pointless swap.
   function swapPlan(plan, tallest = Infinity) {
     return plan.starts
       .slice(1)
@@ -573,12 +562,12 @@ const StudioCore = (() => {
 
 if (typeof module !== 'undefined') module.exports = StudioCore;
 
-/* ---------------- 6. the page ---------------- */
+// 6. the page
 
 const Studio = (() => {
   if (typeof document === 'undefined') return null;
   const C = StudioCore;
-  const MAX_COLOURS = 4; // one per U1 toolhead: tool changes, not manual swaps
+  const MAX_COLOURS = 4; // one per U1 head
   const s = {
     image: null,
     imageName: 'photo',
@@ -608,7 +597,7 @@ const Studio = (() => {
     };
   }
 
-  /* ---- colours ---- */
+  // colours
 
   function chip(c, action) {
     return `<button class="st-chip" type="button" data-${action}="${esc(c.hex)}" data-name="${esc(c.name)}"
@@ -651,7 +640,8 @@ const Studio = (() => {
     });
   }
 
-  // Same curve as photo_studio.estimate_td, so a custom colour gets the same kind of estimate.
+  // Same curve as photo_studio.estimate_td, so a custom colour gets the same
+  // kind of estimate.
   const estimateTD = hex => Math.round((0.4 + 3.6 * Math.sqrt(C.luminance(hex))) * 10) / 10;
 
   function addColour(c) {
@@ -729,10 +719,9 @@ const Studio = (() => {
     }
   }
 
-  /* Anything that changes the model - a colour, a TD, a size, a new photo -
-   * makes the model on screen out of date. It is greyed out and can't be
-   * saved until it has been rebuilt, which happens by itself a moment
-   * later, so what you see and what you save always match what's set. */
+  // A change to a colour, a TD, a size or the photo makes the model on screen
+  // out of date. It is greyed out and can't be saved until it has been
+  // rebuilt, a moment later.
   function changed() {
     markStale();
     clearTimeout(rebuildTimer);
@@ -755,7 +744,7 @@ const Studio = (() => {
           : 'Updating the model…');
   }
 
-  /* ---- the photo ---- */
+  // the photo
 
   async function loadImage(file) {
     // iPhone photos are often HEIC, which most browsers away from Apple can't open.
@@ -832,7 +821,7 @@ const Studio = (() => {
     }
   }
 
-  /* ---- build ---- */
+  // build
 
   function gridFor(set) {
     const w = Math.round(set.detail);
@@ -878,7 +867,7 @@ const Studio = (() => {
   async function build({ quiet = false } = {}) {
     clearTimeout(rebuildTimer);
 
-    // A change that lands mid-build is built straight after, never dropped.
+    // a change that lands during a build is built straight after
     if (s.busy) {
       s.pending = true;
       return;
@@ -908,8 +897,8 @@ const Studio = (() => {
       let fitted = null;
 
       if (set.fit) {
-        // The darkest and lightest this stack can print, with colours
-        // spread evenly - before the bands are tuned to the photo.
+        // The darkest and lightest this stack can print with the colours
+        // spread evenly, before the bands are tuned.
         const reach = C.table(plan).map(row => row.lab[0]);
         fitted = C.fitTones(target, Math.min(...reach), Math.max(...reach));
         target = fitted.target;
@@ -939,8 +928,8 @@ const Studio = (() => {
       }
       const reach = rows.map(row => row.lab[0]);
 
-      // Lightness of the palest and darkest filament: a stack that already
-      // has near-white or near-black can't be helped by adding more of it.
+      // Lightness of the palest and darkest filament. A stack with near-white
+      // or near-black doesn't gain from more of it.
       const filL = colours.map(c => C.oklab(...C.hexRGB(c.hex).map(C.toLin))[0]);
       const range = {
         photoMin,
@@ -954,7 +943,7 @@ const Studio = (() => {
 
       for (const v of heights) if (v > tallest) tallest = v;
 
-      // Colours no column reaches: said in words, and left out of the 3MF.
+      // colours no column reaches are named and left out of the 3MF
       const unused = colours.filter((c, i) => i > 0 && plan.starts[i] >= tallest).map(c => c.name);
 
       s.result = {
@@ -1013,7 +1002,7 @@ const Studio = (() => {
     const match = r.meanDeltaE < 5 ? 'close' : r.meanDeltaE < 10 ? 'fair' : 'rough';
 
     // A rough match nearly always means the stack can't reach the photo's
-    // lightest or darkest tones - say which, so the fix is one tap away.
+    // lightest or darkest tones, so say which.
     const advice =
       r.meanDeltaE < 5
         ? ''
@@ -1048,8 +1037,8 @@ const Studio = (() => {
     show3D();
   }
 
-  /* The swap ladder: the stack as it will print, bottom colour first, with
-   * the layer each colour starts on - editable when auto is off. */
+  // The stack as it will print, bottom colour first, with the layer each
+  // colour starts on. Editable when auto is off.
   function renderLadder() {
     const r = s.result,
       { plan } = r;
@@ -1132,15 +1121,13 @@ const Studio = (() => {
     const mesh = DV3D.parseSTL(r.stl);
     const bands = r.plan.colours.map((c, i) => ({
       hex: c.hex,
-      // Bottom of the colour's first layer, nudged up so a column that ends
-      // exactly there keeps the colour below on its top face.
+      // The bottom of the colour's first layer, nudged up so a column that
+      // ends exactly there keeps the colour below on its top face.
       z: i === 0 ? -1 : C.zTop(r.plan.baseLayers + r.plan.starts[i], r.plan) + 0.001
     }));
 
     s.viewer.setMesh(mesh, r.plan.colours[0].hex, bands);
   }
-
-  /* ---- save ---- */
 
   /* Straight to this device, for when there's no file library to save to. */
   function download(body, name) {
@@ -1227,11 +1214,11 @@ const Studio = (() => {
     }
   }
 
-  /* ---- wiring ---- */
+  // wiring
 
-  /* The colours to try when the dashboard server can't be reached: the same
-   * six the server suggests (mock_moonraker.FILAMENT_COLORS, TD estimated by
-   * photo_studio.estimate_td). Suggestions only - nothing claims you own them. */
+  // Colours to try without a server: the same six it suggests
+  // (mock_moonraker.FILAMENT_COLORS, TD estimated by
+  // photo_studio.estimate_td).
   const BUILT_IN = [
     { name: 'Black', hex: '#1C1C1E' },
     { name: 'White', hex: '#F2F2F0' },
@@ -1265,8 +1252,8 @@ const Studio = (() => {
     body.hidden = false;
     off.hidden = true;
 
-    // No server, or an answer without colours: the studio itself runs here,
-    // so it carries on with its own suggestions rather than an empty palette.
+    // The studio runs in the page, so without colours from a server it goes on
+    // with its own suggestions.
     if (!data || !Array.isArray(data.suggestions) || !Array.isArray(data.colours)) {
       data = builtInPalette(
         data && data.server_missing

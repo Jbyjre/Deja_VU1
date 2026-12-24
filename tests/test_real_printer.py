@@ -97,7 +97,8 @@ class RealPrinterAPI(unittest.TestCase):
             reset()
 
     def prepare_fake(self):
-        """A test class changes the stand-in here, before the app connects to it (the app reads its object list once)."""
+        """A test class changes the stand-in here, before the app connects to it
+        (the app reads its object list once)."""
 
     def request(self, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
@@ -456,7 +457,8 @@ class TestPrinting(RealPrinterAPI):
         self.assertEqual(self.fake.files[CUBE], file_library.read_bytes(CUBE))
 
     def test_a_printer_refusal_is_a_409_in_its_own_words(self):
-        # The printer answered and said no: a 409. A printer that cannot be reached stays a 502 (the next test).
+        # The printer answered and said no: a 409. A printer that cannot be
+        # reached stays a 502 (the next test).
         file_library.add_samples()
         self.fake.gcode_errors["SDCARD_PRINT_FILE"] = "Must home axis first"
         status, body = self.request("/api/printer/control/start",
@@ -681,7 +683,8 @@ class TestAHaltedPrintTheU1StillHolds(RealPrinterAPI):
 
 
 class TestPrintPreviewFromThePrinter(RealPrinterAPI):
-    """The twin draws a real print from the printer's own copy of the file, with or without its index card."""
+    """The twin draws a real print from the printer's own copy of the file, with
+    or without its index card."""
 
     WALL = "G90\nM83\nT0\nG1 Z0.2 F600\n;TYPE:Outer wall\nG1 X50 Y50 F3600\nG1 X60 Y50 E1\nG1 X60 Y60 E1\n"
 
@@ -691,7 +694,8 @@ class TestPrintPreviewFromThePrinter(RealPrinterAPI):
         return body
 
     def test_the_layers_load_while_the_printer_has_no_metadata_for_the_file(self):
-        # Moonraker reads a big file's metadata after it arrives; the print can start before that is done.
+        # Moonraker reads a big file's metadata after it arrives; the print can
+        # start before that is done.
         self.fake.files["shoe.gcode"] = self.WALL.encode()
         self.assertNotIn("shoe.gcode", self.fake.metadata)
         self.fake.begin_print("shoe.gcode")
@@ -734,7 +738,8 @@ class TestPrintPreviewFromThePrinter(RealPrinterAPI):
                 (velocity, mock_moonraker.real_printer(self.pid).snapshot().get("sync")))
 
     def test_the_extruders_speed_is_in_every_reading_even_when_nothing_prints(self):
-        # A purge or a feed moves filament with no print running: the twin turns the spool and moves the filament.
+        # A purge or a feed moves filament with no print running: the twin
+        # turns the spool and moves the filament.
         for velocity in (3.2, -1.5, 0.0):
             self.fake.set("motion_report", live_extruder_velocity=velocity)
             self.assertTrue(

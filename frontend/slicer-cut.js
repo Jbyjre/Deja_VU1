@@ -1,17 +1,19 @@
-/* Cutting a model with a plane, and the bytes of a model whose shape was edited. No graphics and no network, so Node can test it alone
- * (tests/slicer_cut_check.js, run by tests/test_slicer_cut.py).
- *
- * cut() takes the triangles of a model where it stands (millimetres, three corners of three numbers each) and a plane, and returns the part
- * above the plane and the part below it. Each part gets a flat face where the plane went through the model, closed with triangles, so the
- * part is a solid the slicing engine can read. The plane is moved by up to 5 microns when it would pass through a corner of the model, so every
- * triangle is clearly on one side or crosses it and no sliver of zero thickness is made.
- *
- * Plane: { n: [x, y, z] (a unit vector, pointing to the "upper" side), d } holds the points p where  n . p = d.
- * Pins (13 December 2026): plane.joints = { on: 'lower' | 'upper', d: pin diameter, h: pin height, gap } puts up to two pins on that part's
- * cut face (two, so the parts cannot turn on each other; one where only one fits) and a socket for each in the other part, gap wider and
- * gap deeper. Each pin sits where it is farthest from every edge of its region of the face, and only where a 1.2 mm wall is left around
- * its socket; both parts stay closed solids (the pin's foot and the socket's mouth are holes in the flat face with the same corners).
- * The corners and the cap are written in the same triangle order the model uses (counter-clockwise seen from outside, like STL). */
+// Cutting a model with a plane, and the bytes of an edited model. Runs in Node
+// too (tests/slicer_cut_check.js).
+//
+// cut() takes a model's triangles where it stands (millimetres, three corners
+// of three numbers each) and a plane, and returns the parts above and below.
+// Each gets a flat face where the plane went through, so it is a solid the
+// engine can read. A plane through a corner of the model is moved by up to 5
+// microns, so every triangle is on one side or crosses it and there are no
+// slivers. Corners go counter-clockwise seen from outside, as in STL.
+//
+// Plane: { n: [x, y, z] (a unit vector to the "upper" side), d } holds the
+// points p with n . p = d. plane.joints = { on: 'lower' | 'upper', d: pin
+// diameter, h: pin height, gap } puts up to two pins on that part's cut face,
+// so the parts can't turn on each other, with a socket for each in the other
+// part, gap wider and gap deeper. A pin sits as far from every edge as it can,
+// and only where a 1.2 mm wall is left around its socket.
 'use strict';
 (function (root) {
   const KEY = 1e5; // matching of cut points: a hundredth of a micron
@@ -31,7 +33,7 @@
     return [v[0] / l, v[1] / l, v[2] / l];
   };
 
-  /* ---- the plane ------------------------------------------------------------------------------------------------------------- */
+  // the plane
   function turn(v, axis, degrees) {
     const r = (degrees * Math.PI) / 180,
       c = Math.cos(r),
@@ -42,7 +44,8 @@
     return [c * x - s * y, s * x + c * y, z];
   }
 
-  /* the plane's normal: 'z' is a flat cut, 'x' and 'y' stand upright; a and b tilt it (degrees) about the two world axes that lie in the plane */
+  // The plane's normal. 'z' is a flat cut, 'x' and 'y' stand upright; a and b
+  // tilt it (degrees) about the two world axes in the plane.
   function normalFor(kind, a = 0, b = 0) {
     let n;
     if (kind === 'x') n = turn(turn([1, 0, 0], 1, a), 2, b);
@@ -51,7 +54,8 @@
     return unit(n);
   }
 
-  /* the lowest and highest value of n . p over the triangles: how far the model reaches along the normal */
+  // the lowest and highest value of n . p over the triangles: how far the
+  // model reaches along the normal
   function reach(positions, n) {
     let lo = Infinity,
       hi = -Infinity;
@@ -64,7 +68,7 @@
     return { lo, hi };
   }
 
-  /* ---- numbers about a triangle soup ----------------------------------------------------------------------------------------------- */
+  // numbers about a triangle soup
   function volume(p) {
     let v = 0;
     for (let i = 0; i < p.length; i += 9) {
@@ -126,7 +130,6 @@
     };
   }
 
-  /* ---- the cut ------------------------------------------------------------------------------------------------------------------ */
   function cut(positions, colours, plane) {
     const n = unit(plane.n),
       count = positions.length / 3,
@@ -166,7 +169,9 @@
       }
     };
 
-    /* where an edge crosses the plane: worked out from the end that sorts first, so the two triangles that share the edge get the same point to the last digit */
+    // Where an edge crosses the plane, worked out from the end that sorts
+    // first, so the two triangles that share the edge get the same point to
+    // the last digit.
     const crossing = (a, b) => {
       const pa = vert(a),
         pb = vert(b);
@@ -226,7 +231,9 @@
         colours ? [pab.c, tc, pca.c] : null
       );
 
-      // the cut edge, entering to leaving as the triangle's corners are walked round: loops of these face the way the upper part's flat face must
+      // The cut edge, from entering to leaving as the triangle's corners are
+      // walked round. Loops of these face the way the upper part's flat face
+      // must.
       const from = above[a] ? pca : pab,
         to = above[a] ? pab : pca;
       const fk = key(from.point),
@@ -237,8 +244,10 @@
     const made = capFace(segs, n, !!colours, plane.joints || null, d);
     const issues = { openLoops: made.open, earFallbacks: made.fallbacks };
 
-    // The flat face's triangles are counter-clockwise seen from +n, which is outward for the lower part; the upper part gets them reversed.
-    // With pins each part has its own face (the pin's foot or the socket's mouth cut out of it) and the pin or socket walls added.
+    // The flat face's triangles are counter-clockwise seen from +n, which is
+    // outward for the lower part, so the upper part gets them reversed. With
+    // pins each part has its own face, with the pin's foot or the socket's
+    // mouth cut out of it.
     const faceUp = made.joints
       ? made.joints[made.joints.on === 'upper' ? 'pinFace' : 'socketFace']
       : made.tris;
@@ -263,7 +272,8 @@
     const upper = Float32Array.from(up),
       lower = Float32Array.from(lo);
 
-    // the line where the plane goes through the model, as pairs of points (the Slicer draws it on the model while the plane is being placed)
+    // the line where the plane goes through the model, as pairs of points, for
+    // drawing while the plane is placed
     const outline = new Float32Array(segs.length * 6);
 
     segs.forEach((s, i) => outline.set([s.a[0], s.a[1], s.a[2], s.b[0], s.b[1], s.b[2]], i * 6));
@@ -293,7 +303,8 @@
     };
   }
 
-  /* ---- the flat face: chain the cut edges into loops, find which loops are holes, triangulate each outline with its holes ---------------- */
+  // The flat face: chain the cut edges into loops, find which are holes, and
+  // triangulate each outline with its holes.
   function capFace(segs, n, hasColour, joints, d) {
     const byStart = new Map();
     segs.forEach((s, i) => {
@@ -353,7 +364,8 @@
     const areas = rings.map(signedArea),
       outer = [];
 
-    // how deep each loop sits inside the others: even is an outline, odd is a hole in the outline one level up
+    // how deep each loop sits inside the others: even is an outline, odd is a
+    // hole in the outline one level up
     const inside = (a, b) => within(rings[a][0], rings[b]);
     const depth = rings.map((_, i) =>
       rings.reduce(
@@ -411,7 +423,7 @@
     return result;
   }
 
-  /* ---- pins and sockets on the flat face ------------------------------------------------------------------------------------------- */
+  // pins and sockets on the flat face
   const SIDES = 32,
     WALL = 1.2;
 
@@ -435,8 +447,9 @@
 
   const inRegion = (pt, rg) => within(pt, rg.ring) && !rg.cutouts.some(h => within(pt, h));
 
-  /* Where pins fit in one region: the sample farthest from every edge, then, for a second pin, the sample farthest from the first that
-   * still leaves the wall. A grid of 28 by 28 over the region, refined around the best point. */
+  // Where pins fit in one region: the point farthest from every edge, then the
+  // one farthest from the first that still leaves the wall. A 28 by 28 grid
+  // over the region, refined around the best point.
   function spotsIn(rg, need) {
     let x0 = Infinity,
       y0 = Infinity,
@@ -486,7 +499,8 @@
     ];
   }
 
-  /* A cylinder standing on the plane at (x, y): its foot ring (on the plane), and its walls and far end, facing out of the cylinder. */
+  // A cylinder standing on the plane at (x, y): its foot ring, its walls and
+  // its far end, facing out of the cylinder.
   function cylinder(f, x, y, r, len, dir, colour) {
     const at = (px, py, h) => [
       px * f.u[0] + py * f.v[0] + (f.d + h * dir) * f.n[0],
@@ -515,7 +529,8 @@
         T0 = top[k],
         T1 = top[k1];
 
-      // the ring runs counter-clockwise seen from +n: outward as written when the cylinder goes along +n, turned round when it goes along -n
+      // the ring runs counter-clockwise seen from +n: outward as written when
+      // the cylinder goes along +n, turned round when it goes along -n
       const wall = [
         [B0, B1, T1],
         [B0, T1, T0],
@@ -552,7 +567,8 @@
         pinHoles[ri].push(ccw(pin.foot, false));
         socketHoles[ri].push(ccw(socket.foot, false));
         pinWalls.push(...pin.tris);
-        for (const t of socket.tris) socketWalls.push([t[0], t[2], t[1]]); // a socket is the same cylinder seen from the material around it
+        // a socket is the same cylinder seen from the material around it
+        for (const t of socket.tris) socketWalls.push([t[0], t[2], t[1]]);
         spots.push(pin.foot[0].p.map((_, k) => f.u[k] * s.x + f.v[k] * s.y + f.d * f.n[k]));
       }
     });
@@ -589,7 +605,8 @@
     return s / 2;
   }
 
-  /* an outline runs counter-clockwise (positive area), a hole clockwise, as the triangulation expects */
+  // an outline runs counter-clockwise (positive area), a hole clockwise, as
+  // the triangulation expects
   function ccw(r, wantPositive) {
     return signedArea(r) > 0 === wantPositive ? r.slice() : r.slice().reverse();
   }
@@ -609,7 +626,8 @@
   const orient = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
   const same = (a, b) => Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.y - b.y) < 1e-9;
 
-  /* Each hole is joined to the outline by a double edge to the nearest corner it can see: the result is one ring with no holes (some corners twice). */
+  // Joins each hole to the outline with a double edge to the nearest corner it
+  // can see. The result is one ring without holes, with some corners twice.
   function joinHoles(outline, holes) {
     let ring = outline.slice();
     const order = holes
@@ -661,7 +679,9 @@
         }
       }
 
-      if (pick < 0) pick = candidates[0].i; // nothing is visible (a damaged outline): join to the nearest anyway rather than lose the hole
+      // nothing is visible (a damaged outline): join to the nearest anyway
+      // rather than lose the hole
+      if (pick < 0) pick = candidates[0].i;
       ring = ring
         .slice(0, pick + 1)
         .concat(h.slice(mi), h.slice(0, mi), [h[mi], ring[pick]], ring.slice(pick + 1));
@@ -671,7 +691,8 @@
     return ring;
   }
 
-  /* Ear clipping on one counter-clockwise ring. Only corners that bend inward can sit inside an ear, so only those are tested. */
+  // Ear clipping on one counter-clockwise ring. Only corners that bend inward
+  // can sit inside an ear, so only those are tested.
   function earClip(P) {
     const m = P.length,
       tris = [];
@@ -727,7 +748,8 @@
       }
 
       if (found < 0) {
-        // no clean ear: take the sharpest convex corner, or drop a flat one, so the loop always ends
+        // no clean ear: take the sharpest convex corner, or drop a flat one,
+        // so the loop always ends
         fallbacks++;
         let best = -1,
           bestTurn = -Infinity;
@@ -744,7 +766,8 @@
         found = best;
       }
 
-      // A flat corner (three points in a line) still gets its triangle of no area: leaving it out would open a gap between its neighbours' edges.
+      // A flat corner (three points in a line) still gets its triangle without
+      // area, or a gap opens between its neighbours' edges.
       const a = prev[found],
         c = next[found];
 
@@ -762,13 +785,16 @@
     return { tris, fallbacks };
   }
 
-  /* ---- a model whose shape was edited has to reach the engine as a file ------------------------------------------------------- */
-  /* binary STL: an 80-byte header, the count, then each triangle as its normal, three corners and two spare bytes (millimetres) */
+  // a model whose shape was edited has to reach the engine as a file
+  // binary STL: an 80-byte header, the count, then each triangle as its
+  // normal, three corners and two spare bytes (millimetres)
   function stlBytes(positions) {
     const count = positions.length / 9,
       buffer = new ArrayBuffer(84 + count * 50),
       view = new DataView(buffer);
-    const head = 'DejaVu1-edited-model-mm'; // the 80-byte header of an STL is a comment; no spaces, so it is not taken for a sentence on screen
+    // the 80-byte header of an STL is a comment; no spaces, so it is not taken
+    // for a sentence on screen
+    const head = 'DejaVu1-edited-model-mm';
 
     for (let i = 0; i < head.length; i++) view.setUint8(i, head.charCodeAt(i));
     view.setUint32(80, count, true);
@@ -795,7 +821,8 @@
     return new Uint8Array(buffer);
   }
 
-  /* a short name for the bytes: two 32-bit hashes, so the same edit uploaded twice is one file */
+  // a short name for the bytes: two 32-bit hashes, so the same edit uploaded
+  // twice is one file
   function fingerprint(bytes) {
     let h1 = 0x811c9dc5,
       h2 = 0x01000193 ^ bytes.length;

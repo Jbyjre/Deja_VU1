@@ -1,6 +1,7 @@
-/* The online demo's camera. A practice printer has no camera, so the picture is drawn: the real layers of the file on its plate, stacked up to
- * the layer it is printing, in the colours its heads are loaded with, under a white toolhead. The page labels it "Demo picture, not a photo".
- * Loaded by app-demo.js on the public demo only. */
+// The online demo's camera. A practice printer has none, so the picture is
+// drawn: the real layers of the file on its plate up to the one it is
+// printing, in its heads' colours, under a white toolhead. The page labels it
+// "Demo picture, not a photo".
 window.DemoCamera = (() => {
   'use strict';
   const W = 1120,
@@ -11,7 +12,7 @@ window.DemoCamera = (() => {
     FOCAL = 1230;
   const built = new Map(); // printer -> { file, colours, layer, canvas, ctx }
 
-  /* ---- a plain pinhole camera, in printer millimetres (x right, y back, z up) ---- */
+  // a plain pinhole camera, in printer millimetres (x right, y back, z up)
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
@@ -42,7 +43,8 @@ window.DemoCamera = (() => {
 
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 
-  /* Black filament under a lamp is not a hole in the picture: lift the darkest colours a little before shading. */
+  // Black filament under a lamp is not a hole in the picture: lift the darkest
+  // colours a little before shading.
   const lit = (c, k) =>
     `rgb(${c.map(v => Math.max(0, Math.min(255, Math.round((v * 0.86 + 30) * k)))).join(',')})`;
 
@@ -154,7 +156,8 @@ window.DemoCamera = (() => {
     }
   }
 
-  /* One layer: its outline filled, then each side lit by which way it faces. Drawing from the plate up hides what is behind by itself. */
+  // One layer: its outline filled, then each side lit by the way it faces.
+  // Drawing from the plate up hides what is behind.
   function layerOf(ctx, model, n) {
     const z = model.z[n],
       k = model.unit;
@@ -191,7 +194,8 @@ window.DemoCamera = (() => {
           dy = pts[i][1] - pts[i - 1][1],
           l = Math.hypot(dx, dy) || 1;
 
-        // Outlines run one way round, so the outside is to the right of the line. The lamp is up and to the left.
+        // Outlines run one way round, so the outside is to the right of the
+        // line. The lamp is up and to the left.
         const nx = dy / l,
           ny = -dx / l,
           turn = model.turn.get(line) || 1;
@@ -236,7 +240,8 @@ window.DemoCamera = (() => {
       })
     );
 
-    // The biggest outline of a layer first, so holes and inner walls are drawn on top of it.
+    // The biggest outline of a layer first, so holes and inner walls are drawn
+    // on top of it.
     rows.forEach(r => r && r.sort((a, b) => b.size - a.size));
 
     return {
@@ -275,7 +280,8 @@ window.DemoCamera = (() => {
     ctx.ellipse(px, py + 5, 15 * s, 4 * s, 0, 0, 7);
     ctx.fill();
 
-    // Nozzle, heater block, then the white cover with its round window, as a U1's head looks.
+    // Nozzle, heater block, then the white cover with its round window, as a
+    // U1's head looks.
     ctx.fillStyle = '#c8952f';
     ctx.beginPath();
     ctx.moveTo(px - 1.1 * s, py);

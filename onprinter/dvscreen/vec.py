@@ -23,7 +23,8 @@ class Mask:
         self.alpha = 1.0      # how strongly the next shapes count (a fading sound wave)
         self._runs = None
 
-    # the core: visit every pixel near a shape and ask the shape how much of it is covered
+    # the core: visit every pixel near a shape and ask the shape how much of it
+    # is covered
     def _each(self, x0, y0, x1, y1, cover):
         a, w = self.a, self.w
         for y in range(max(0, int(y0)), min(self.h, int(math.ceil(y1)) + 1)):
@@ -79,7 +80,8 @@ class Mask:
                    cover)
 
     def arc(self, cx, cy, r, a0, a1, width):
-        """Part of a ring from angle a0 to a1 (radians, clockwise on screen from the right), with round ends."""
+        """Part of a ring from angle a0 to a1 (radians, clockwise on screen from
+        the right), with round ends."""
         half = width / 2.0
         span = (a1 - a0) % (2 * math.pi) or 2 * math.pi
         ends = [(cx + math.cos(a) * r, cy + math.sin(a) * r) for a in (a0, a0 + span)]

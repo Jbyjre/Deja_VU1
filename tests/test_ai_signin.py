@@ -26,7 +26,8 @@ sys.path.insert(
 import ai_providers
 import ai_signin
 
-# A 1024-bit key made with `openssl genrsa` for these tests only. It signs nothing anywhere else.
+# A 1024-bit key made with `openssl genrsa` for these tests only. It signs
+# nothing anywhere else.
 N = 0xb4a2795b7ddf5ab0cb58d4ba119fd9f6f04cdde68760dbe4e5868ea897748e2e7f5a21de4b38a193f9b399e4178f3e12c34115d5149fb20836b06d8fd722985da2cb0766b88f4ec7606069579dea641dbe22ad43e96eaff843cd8a4a4335ab22cbf17b7ccc50b382a697e70949206548e69be1b4014556ca28af441a72af695d
 D = 0x736023abb0a66d42e75f81e0a74936eb67697182c18db86667c49e7248eb05b5e55a28afd7d400408809938e010e59539aab83ca6a35e67d20916829abfc48dcd203df73f1b44a70e94b3ca94c4c222aa80a72e61dd4f961ee2f3b0286d3c025ff09ff25a9492ac44ce68c0364f2eb368fa1dc7a8eac1db179459051e2d1f601
 E = 65537

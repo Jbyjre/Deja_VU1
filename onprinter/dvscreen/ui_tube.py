@@ -26,7 +26,8 @@ class TubePlayer(Plus):
         return tube.offer_from(getattr(self, "video_offer", None)) is not None
 
     def tube_open(self, links):
-        """Start the video named in a problem's help links (errors.help_links). Says why when it cannot."""
+        """Start the video named in a problem's help links (errors.help_links).
+        Says why when it cannot."""
         link = next((ln for ln in links or [] if ln[0] == "video"), None)
         vid = tube.video_id(link[2]) if link else None
         offer = tube.offer_from(getattr(self, "video_offer", None))

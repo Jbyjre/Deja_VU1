@@ -1,7 +1,7 @@
-/* twin3d-labels.js: the temperature tags on the 3D twin, the engineering drawing, and which part is under the pointer.
- *
- * create() in twin3d.js calls Twin3DLabels.install(shared) once per twin, with the same `shared` object twin3d-motion.js gets.
- * Loads after twin3d-motion.js and before twin3d.js. */
+// The temperature tags on the 3D twin, the engineering drawing, and which part
+// is under the pointer. create() in twin3d.js calls
+// Twin3DLabels.install(shared) once per twin, with the same `shared` as
+// twin3d-motion.js.
 'use strict';
 
 const Twin3DLabels = (() => {
@@ -27,7 +27,8 @@ const Twin3DLabels = (() => {
       withCase
     } = shared;
 
-    // A temperature in the unit the person chose (formatTemp is the app's own; a bare degree sign where the twin runs on its own).
+    // In the chosen unit through the app's formatTemp, or a bare degree sign
+    // where the twin runs without the app.
     const tagTemp = t =>
       typeof t === 'number' && isFinite(t)
         ? `<b class="t3-t">${esc(typeof formatTemp === 'function' ? formatTemp(t) : Math.round(t) + '°')}</b>`
@@ -39,7 +40,8 @@ const Twin3DLabels = (() => {
         .map(l => ({ ...l, p: project(M.VP, ...l.at) }))
         .sort((a, b) => b.p[1] - a.p[1]);
 
-      // How wide a tag is drawn, its care note included: the placing and the off-picture test must agree, or one tag lands on another.
+      // How wide a tag is drawn, with its care note. The placing and the
+      // off-picture test have to agree, or one tag lands on another.
       const wide = l =>
         26 +
         7.2 *
@@ -65,8 +67,9 @@ const Twin3DLabels = (() => {
         placed.push({ x: l.p[0], y, w });
       });
 
-      // A tag is a button: the keyboard reaches it (Tab), Enter or Space opens the part's card. A tag with less than half of it inside the
-      // picture (the twin in a small sheet) is neither read out nor tabbed to: the keyboard would land on something nobody can see.
+      // A tag is a button: Tab reaches it, and Enter or Space opens the part's
+      // card. One with less than half of it inside the picture is skipped,
+      // because the keyboard would land on something nobody can see.
       const off = l => {
         const w = wide(l);
         const across =
@@ -85,8 +88,9 @@ const Twin3DLabels = (() => {
             .join('');
 
       if (tags._drawn !== html) {
-        // what was drawn, not what the page shows now: a translated page shows other words
-        // Tags are redrawn as the picture turns; a keyboard focus on one must survive that.
+        // What was drawn, since a translated page shows other text. Tags are
+        // redrawn as the picture turns, and a keyboard focus on one has to
+        // survive that.
         const held =
           tags.contains(document.activeElement) && document.activeElement.dataset
             ? document.activeElement.dataset.id
@@ -100,15 +104,14 @@ const Twin3DLabels = (() => {
       }
     }
 
-    /* ---- the engineering drawing ---- */
+    // the engineering drawing
     function renderDrawing(M, items, live) {
       tags.innerHTML = '';
       tags._drawn = null;
       sizeTargets(canvas.width, canvas.height);
 
       // Pass 1: surface direction, part id and depth for every visible solid.
-      // The case, door and spools are left out unless "Show the case" is on,
-      // so the mechanism inside reads clearly.
+      // The case, door and spools are left out unless "Show the case" is on.
       gl.bindFramebuffer(gl.FRAMEBUFFER, gbFb);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0.5, 0.5, 1, 0);
@@ -178,11 +181,10 @@ const Twin3DLabels = (() => {
       drawSheet(M, live);
     }
 
-    /* The sheet over the ink, as SVG so its text stays sharp: a zoned
-     * border, the build volume as a phantom line, the plate's centre lines,
-     * live dimensions, the heads' balloons, numbered item balloons with
-     * leaders, a parts list, notes and a title block. Narrow screens drop the
-     * parts list and notes before anything else. */
+    // The sheet over the ink, as SVG so its text stays sharp: a zoned border,
+    // the build volume as a phantom line, the plate's centre lines, live
+    // dimensions, balloons for the heads and items, a parts list, notes and a
+    // title block. Narrow screens drop the parts list and notes first.
     function drawSheet(M, live) {
       const P2 = (x, y, z) => project(M.VP, x, y, z);
       const f1 = v => v.toFixed(1);
@@ -529,7 +531,7 @@ const Twin3DLabels = (() => {
         tb;
     }
 
-    /* ---- picking: draw ids into an offscreen buffer and read one pixel ---- */
+    // picking: draw ids into an offscreen buffer and read one pixel
     function pickAt(px, py) {
       if (!shared.state) return null;
       resize();

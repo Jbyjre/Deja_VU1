@@ -96,7 +96,8 @@ class More(SettingsPages):
         return mode if mode in ("full", "nav", "off") else "nav"
 
     def motion(self):
-        """'on', 'light' (one frame a second) or 'off' (nothing moves). A look can switch motion off for itself."""
+        """'on', 'light' (one frame a second) or 'off' (nothing moves). A look can
+        switch motion off for itself."""
         if self.look.get("motion") == "off":
             return "off"
         m = self.settings.get("animations")
@@ -130,7 +131,8 @@ class More(SettingsPages):
         return False
 
     def stocky(self):
-        """True for the looks that use the stock screen's shell: a status bar, a back arrow on every page, tabs."""
+        """True for the looks that use the stock screen's shell: a status bar, a
+        back arrow on every page, tabs."""
         return self.layout in looks.STOCK_LAYOUTS
 
     def booting(self):
@@ -178,7 +180,8 @@ class More(SettingsPages):
         return self.status_icon() in ("print", "heat", "pause", "spool") or self.page == "settings"
 
     def frame_gap(self):
-        """Seconds between frames while something moves: quick for a slide, a sheet or the start-up, slow otherwise."""
+        """Seconds between frames while something moves: quick for a slide, a
+        sheet or the start-up, slow otherwise."""
         if self.overlay == "clip" and self.clip is not None:
             return 1.0 / max(1, min(30, self.clip.fps))
         if self.tube_moving():
@@ -192,7 +195,8 @@ class More(SettingsPages):
         return 0.25
 
     def wait_time(self):
-        """How long the main loop waits for a touch before it looks again: short while frames come quickly."""
+        """How long the main loop waits for a touch before it looks again: short
+        while frames come quickly."""
         return min(0.2, self.frame_gap()) if self.animating() else 0.2
 
     # look picking
@@ -236,7 +240,8 @@ class More(SettingsPages):
         walls.paint(cv, lk)
 
     def touch_event(self, kind, x, y):
-        """Every touch the panel reports ('down', 'move', 'up'), so the dot field can follow a finger and a drag."""
+        """Every touch the panel reports ('down', 'move', 'up'), so the dot field
+        can follow a finger and a drag."""
         self.touched_at = self.anim_clock()
         if self.look.get("wall") == "dots" and self.motion() != "off":
             if self.field is None:
@@ -330,7 +335,8 @@ class More(SettingsPages):
 
     # files
     def read_own(self, path):
-        """What the file says about itself (head and tail only), cached by path and modification time."""
+        """What the file says about itself (head and tail only), cached by path
+        and modification time."""
         full = os.path.join(self.gcode_dir, path or "")
         try:
             key = (path, os.path.getmtime(full))
@@ -343,7 +349,8 @@ class More(SettingsPages):
         return got
 
     def picture(self, path, size, under):
-        """The file's preview fitted into a size x size square, or None (asked for in the background)."""
+        """The file's preview fitted into a size x size square, or None (asked for
+        in the background)."""
         got = self.pictures.get(path)
         if got is None:
             if path not in self._picture_queue:
@@ -372,7 +379,8 @@ class More(SettingsPages):
             self._picture_busy = False
 
     def _load_picture(self, path):
-        # Moonraker keeps the slicer's pictures as files beside the print (.thumbs); fall back to the file itself.
+        # Moonraker keeps the slicer's pictures as files beside the print
+        # (.thumbs); fall back to the file itself.
         meta = self.client.metadata(path) or {}
         thumbs = [
             t for t in meta.get("thumbnails") or []
@@ -503,7 +511,8 @@ class More(SettingsPages):
         cv.text(10, self.h - 22, "Tap to wake", self.c("muted"), "small")
 
     def draw_hint(self, cv, x, y, w, fontname=None, lines=1, bottom=None):
-        """The helpful line. With `bottom`, its lines and its press area stop above that edge (the head tiles)."""
+        """The helpful line. With `bottom`, its lines and its press area stop
+        above that edge (the head tiles)."""
         got = self.hint()
         if not got:
             return y
@@ -575,7 +584,8 @@ class More(SettingsPages):
         self.heads_strip(cv, 10, y + h - strip, w - 20, strip - 4, show_target=False)
 
     def look_tile(self, cv, key, tx, ty, tw, th, action="look"):
-        """A look's tile: a small drawing of the home page as that look lays it out, in its own colours."""
+        """A look's tile: a small drawing of the home page as that look lays it
+        out, in its own colours."""
         lk = self.looks[key]
         top, bottom = rgb(lk["wall_top"]), rgb(lk["wall_bottom"])
         panel, accent, track = rgb(lk["panel"]), rgb(lk["accent"]), rgb(lk["track"])
@@ -994,7 +1004,8 @@ class More(SettingsPages):
 
     # error help
     def problem_context(self, state):
-        """What the printer was doing just before a problem: kept with the problem in the history."""
+        """What the printer was doing just before a problem: kept with the problem
+        in the history."""
         s = state or {}
         hd = next((h for h in s.get("heads") or [] if h.get("active")), None)
         ctx = {
@@ -1344,7 +1355,8 @@ __all__ = ["More", "rgba_from_canvas", "Canvas", "luminance"]
 
 
 def shrink(cv, step):
-    """A canvas made `step` times smaller by taking every step-th pixel, as an (w, h, rgb) image for blit."""
+    """A canvas made `step` times smaller by taking every step-th pixel, as an (w,
+    h, rgb) image for blit."""
     w, h = cv.w // step, cv.h // step
     out = bytearray(w * h * 3)
     r, b = (0, 2) if cv.order == "rgbx" else (2, 0)

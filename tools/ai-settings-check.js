@@ -1,21 +1,12 @@
-#!/usr/bin/env node
-/* The AI settings card (frontend/assistant-view.js `settingsCard`, assistant-chat.js, backend/assistant_loop.py), run in a real browser.
- *
- *   node tools/ai-settings-check.js                   every check
- *   node tools/ai-settings-check.js --shots <folder>  also writes pictures at 1366 and 390 px, light and dark
- *   node tools/ai-settings-check.js --probe           only says whether Playwright and a Chromium are available
- *
- * Starts Deja Vu1 on a spare port in a temporary data folder with two stand-in AIs connected (two local services, no key and no
- * network). No AI is asked: the checks press the settings and read back what the server kept. tests/test_ai_settings_browser.py runs it.
- *
- *   card      the card is the first of the set-up cards, holds a row for print watch and one for making parts, each with "Same as chat" and
- *             both AIs, and three hint choices with "All of them" chosen
- *   jobs      choosing an AI for a job and typing a model reaches the server and shows under "Using:"; "Same as chat" clears both
- *   hints     "Only when something is wrong" leaves exactly the shortcuts that explain a problem and takes the rule writer away; "None" takes
- *             every shortcut away; "All of them" brings them back; the choice survives a reload
- *   jump      the buttons for the other settings open their cards
- *   fit       at 1366 and 390 px nothing runs past the window and every control is at least 24 px
- */
+// /usr/bin/env node The AI settings card in a real browser (assistant-view.js
+// `settingsCard`, assistant-chat.js, backend/assistant_loop.py). Starts Deja
+// Vu1 in a temporary data folder with two stand-in AIs, presses the settings
+// and reads back what the server kept, at 1366 and 390 px.
+// tests/test_ai_settings_browser.py runs it.
+//
+//     node tools/ai-settings-check.js                   every check
+//     node tools/ai-settings-check.js --shots <folder>  also writes pictures, light and dark
+//     node tools/ai-settings-check.js --probe           only says whether Playwright and a Chromium are available
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -158,7 +149,7 @@ async function openPage(browser, base, size, dark) {
   return { context, page, errors, posts };
 }
 
-/* A picture of the open card on its own (the toast that announces an update is taken away first so it never covers it). */
+// A picture of the open card, without the toast that announces an update.
 async function cardShot(page, file) {
   await page.evaluate(() => {
     document.querySelectorAll('button').forEach(b => {
@@ -181,7 +172,8 @@ const settle = async (page, ms = 700) => {
   await page.waitForTimeout(ms);
 };
 
-/* Opens the card if a redraw or a reload closed it, then chooses where hints show the way a person does. */
+// Opens the card if a redraw or a reload closed it, then chooses where hints
+// show.
 async function chooseHints(page, level) {
   await page.evaluate(() => {
     window.location.hash = '#/ai';

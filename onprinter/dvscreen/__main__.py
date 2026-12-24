@@ -35,7 +35,8 @@ def version():
 
 
 def printer_address():
-    """This printer's address on the home network (no traffic is sent: a UDP socket only picks a route)."""
+    """This printer's address on the home network (no traffic is sent: a UDP
+    socket only picks a route)."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         s.connect(("10.255.255.255", 1))
@@ -132,12 +133,14 @@ def stop_with_parent():
 
 
 def parent_gone(expected, getppid=os.getppid):
-    """True when the keeper that started this copy has ended (the copy now belongs to the system)."""
+    """True when the keeper that started this copy has ended (the copy now belongs
+    to the system)."""
     return bool(expected) and getppid() != expected
 
 
 def ask_for_stock(reason):
-    """Write why Snapmaker's screen was asked for, where the launcher and Deja Vu1 on a computer read it."""
+    """Write why Snapmaker's screen was asked for, where the launcher and Deja Vu1
+    on a computer read it."""
     try:
         with open(STOCK_FLAG, "w") as fh:
             fh.write(reason + "\n")
@@ -170,7 +173,8 @@ def run(config_dir):
     light.level(st.get("brightness"))
     trouble = safety.Trouble(os.path.join(config_dir, safety.TROUBLE_FILE))
     console = device.Console()
-    # the printer's text console must not draw its messages (an address, say) over the picture
+    # the printer's text console must not draw its messages (an address, say)
+    # over the picture
     console.take()
     try:
         client = moon.Moonraker(st.get("moonraker"), api_key=st.get("moonraker_key") or None)

@@ -24,7 +24,8 @@ OUT = (os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(
 TMP = tempfile.mkdtemp(prefix="dvscreen-marketing-")
 SCENES = {scene[0]: scene for scene in sim.scenes()}
 
-# (look, scene) pairs the marketing pictures use. Add one here, then use "<look>-<scene>.png" in a composition.
+# (look, scene) pairs the marketing pictures use. Add one here, then use
+# "<look>-<scene>.png" in a composition.
 WANTED = [("enhanced", "home-printing"), ("enhanced", "home-idle"), ("enhanced", "error-message"),
           ("enhanced", "filament"), ("enhanced", "temperatures"), ("enhanced", "calibrating"),
           ("enhanced", "up-next"), ("enhanced", "queue"), ("enhanced", "files"),

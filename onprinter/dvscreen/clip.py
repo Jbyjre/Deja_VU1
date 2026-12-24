@@ -21,7 +21,8 @@ _LOW = {0: bytes(v & 0xF8 for v in range(256)), 1: bytes(v & 0xFC for v in range
 
 
 def quantise(rgb):
-    """Cut RGB bytes to what a 565 screen shows, so the pictures compress and nothing the screen could show is lost."""
+    """Cut RGB bytes to what a 565 screen shows, so the pictures compress and
+    nothing the screen could show is lost."""
     out = bytearray(len(rgb))
     out[0::3] = rgb[0::3].translate(_LOW[0])
     out[1::3] = rgb[1::3].translate(_LOW[1])
@@ -61,7 +62,8 @@ def pack(frames, w, h, fps):
 
 
 class Clip:
-    """An opened clip file. `frame(i)` gives picture i as (w, h, rgb bytes); asking in order is cheapest."""
+    """An opened clip file. `frame(i)` gives picture i as (w, h, rgb bytes);
+    asking in order is cheapest."""
 
     def __init__(self, path):
         self.path = path

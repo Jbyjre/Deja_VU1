@@ -42,7 +42,8 @@ def _cross(o, a, b):
 
 
 def _clean(pts):
-    """Drop repeated points, a closing copy of the first, and points on a straight line between neighbours."""
+    """Drop repeated points, a closing copy of the first, and points on a straight
+    line between neighbours."""
     out = []
     for p in pts:
         if not out or abs(p[0] - out[-1][0]) > 1e-6 or abs(p[1] - out[-1][1]) > 1e-6:
@@ -137,7 +138,8 @@ def _inside(p, a, b, c):
 
 
 def _bridge(outer, hole, blockers):
-    """Join a hole (clockwise) into the outline (anticlockwise) with a two-way cut, so one loop holds both."""
+    """Join a hole (clockwise) into the outline (anticlockwise) with a two-way
+    cut, so one loop holds both."""
     m = max(range(len(hole)), key=lambda k: (hole[k][0], hole[k][1]))
     mp = hole[m]
     for k in sorted(range(len(outer)),
@@ -150,7 +152,8 @@ def _bridge(outer, hole, blockers):
 
 
 def triangulate(loop):
-    """Ear clipping. `loop` runs anticlockwise; returns triangles as point triples, anticlockwise."""
+    """Ear clipping. `loop` runs anticlockwise; returns triangles as point
+    triples, anticlockwise."""
     work = list(loop)
     tris = []
     guard = 0
@@ -170,7 +173,8 @@ def triangulate(loop):
             found = True
             break
         if not found:
-            # Only straight or reflex corners remain (a sliver): drop a straight one, or give up.
+            # Only straight or reflex corners remain (a sliver): drop a
+            # straight one, or give up.
             for k in range(len(work)):
                 if abs(_cross(work[k - 1], work[k], work[(k + 1) % len(work)])) <= _EPS:
                     work.pop(k)

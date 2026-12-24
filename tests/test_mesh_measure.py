@@ -26,7 +26,8 @@ PID = "u1-garage"             # the demo printer that is idle
 
 
 def ramp(*values):
-    """A stand-in for the bed's temperature: each reading is the next value, then the last one for ever."""
+    """A stand-in for the bed's temperature: each reading is the next value, then
+    the last one for ever."""
     queue = itertools.chain(values, itertools.repeat(values[-1]))
     return lambda: float(next(queue))
 
@@ -261,7 +262,8 @@ class OverHttp(APITestCase):
         self.assertTrue(entry["analysis"]["words"])
         self.assertIn(body["advice"]["kind"], ("fine", "again", "tilt"))
         self.assertEqual(body["current"]["kept_id"], entry["id"])
-        # The printer's own re-probe is seen and kept on a press; the same mesh twice is one record.
+        # The printer's own re-probe is seen and kept on a press; the same mesh
+        # twice is one record.
         with mock_moonraker.use_printer(PID):
             printer_control.bed_mesh()
         status, kept = self.post("/api/printer/mesh/keep" + q, {})

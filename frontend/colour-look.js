@@ -1,17 +1,20 @@
-/* colour-look.js: how the colour checker's reading looks, everywhere it shows.
- *
- * One plain answer for every state of a head's checker (never an empty box), and four ways to draw it:
- *   strand(hex)     a strand of filament passing the sensor's window, in the colour it sees (the setup window, the card)
- *   hero(sensor)    that strand with the answer in words beside it ("Sees orange") and the one thing to do next
- *   compare(rows)   the file's colour, the printer's report and the checker's view side by side (Confirm Print, the card)
- *   spectrum(read)  the eight bands of light as a rainbow strip with plain colour names (setup step 4)
- *   pill(sensor)    a dot and a name for small places (the 3D twin's spool card, the page bar)
- * The words come from the sensor's status; nothing here decides whether a print may start (the checker only advises).
- * Pure functions on plain objects, so the tests run them in Node. Needs esc() and, when it is on the page, I18n and colourWords(). */
+// How the colour checker's reading looks, everywhere it shows. Every state of
+// a head's checker has a sentence.
+//
+//     strand(hex)     a strand of filament in the colour the sensor sees (the setup window, the card)
+//     hero(sensor)    that strand with the answer beside it ("Sees orange") and what to do next
+//     compare(rows)   the file's colour, the printer's report and the checker's view side by side
+//     spectrum(read)  the eight bands of light with plain colour names (setup step 4)
+//     pill(sensor)    a dot and a name for small places (the 3D twin's spool card, the page bar)
+//
+// The checker advises and doesn't decide whether a print may start. Pure
+// functions, so the tests run them in Node. Needs esc() and, on the page, I18n
+// and colourWords().
 const ColourLook = (() => {
   const HEX = /^#[0-9a-f]{6}$/i;
 
-  /* The page's translator when it is loaded, asked at the moment a text is drawn; the English words otherwise (Node). */
+  // The page's translator when it is loaded, asked at the moment a text is
+  // drawn; the English words otherwise (Node).
   const I18n = {
     t: text => {
       const real = typeof window !== 'undefined' && window.I18n;
@@ -31,7 +34,8 @@ const ColourLook = (() => {
 
   let uid = 0;
 
-  /* The names the server gives (colour_map.colour_name). Each is listed whole so a language can translate it. */
+  // The names the server gives (colour_map.colour_name). Each is listed whole
+  // so a language can translate it.
   const serverNames = () => ({
     white: I18n.t('white'),
     black: I18n.t('black'),
@@ -64,16 +68,18 @@ const ColourLook = (() => {
     'light purple': I18n.t('light purple')
   });
 
-  /* A colour's name: the server's when it sent one (so a sentence from the server and the screen say the same word),
-   * otherwise the page's own namer. */
+  // A colour's name: the server's if it sent one, so its sentences and the
+  // screen agree, otherwise the page's own.
   function name(hex, given) {
     const names = given ? serverNames() : null;
     if (names && Object.prototype.hasOwnProperty.call(names, given)) return names[given];
     if (!HEX.test(hex || '')) return '';
-    return (typeof colourWords === 'function' && colourWords(hex)) || hex.toLowerCase(); // never an empty name
+    // never an empty name
+    return (typeof colourWords === 'function' && colourWords(hex)) || hex.toLowerCase();
   }
 
-  /* -- colour arithmetic for the shading (sRGB, enough for a highlight and a shadow) ---------------------------- */
+  // colour arithmetic for the shading (sRGB, enough for a highlight and a
+  // shadow)
   const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 
   const hexOf = parts =>
@@ -97,10 +103,11 @@ const ColourLook = (() => {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
-  /* -- the answer for one head ------------------------------------------------------------------------------------ */
+  // the answer for one head
 
-  /* tone: ok (a colour), warn (something to fix), wait (nothing new yet), off (no checker).
-   * step: the setup step that fixes it (connect, find, gain, cal, done), or '' when nothing needs doing. */
+  // tone: ok (a colour), warn (something to fix), wait (nothing new yet), off
+  // (no checker). step: the setup step that fixes it (connect, find, gain,
+  // cal, done), or ''.
   function state(sensor) {
     const s = sensor || {};
     const hex = HEX.test(s.detected_hex || '') ? s.detected_hex.toLowerCase() : '';
@@ -211,10 +218,10 @@ const ColourLook = (() => {
     };
   }
 
-  /* -- drawings -------------------------------------------------------------------------------------------------- */
+  // drawings
 
-  /* A strand of filament passing the sensor's window. Without a colour the strand is an outline, so the drawing is
-   * never blank and never pretends. size: 'big' (setup window), 'mid' (card), 'small' (lists). */
+  // A strand of filament passing the sensor's window, an outline when there is
+  // no colour. size: 'big' (setup window), 'mid' (card), 'small' (lists).
   function strand(hex, opts) {
     const o = opts || {};
     const size = o.size || 'mid';
@@ -246,8 +253,9 @@ const ColourLook = (() => {
     </svg>`;
   }
 
-  /* The answer, large: the strand, the words, and the one button that fixes what is missing.
-   * opts.head names the head, opts.act adds the button (data-cl-step, handled by the page that shows it). */
+  // The large answer: the strand, the text, and the button that fixes what is
+  // missing. opts.head names the head, opts.act adds the button (data-cl-step,
+  // handled by the page that shows it).
   function hero(sensor, opts) {
     const o = opts || {};
     const s = state(sensor);
@@ -280,8 +288,9 @@ const ColourLook = (() => {
     done: I18n.t('Check the colour')
   });
 
-  /* Two or three colours side by side. rows: [{ who, hex, name }] in order (the file, the printer, the checker); a row
-   * without a colour says so in words. verdict: match | close | mismatch | '' with the sentence under it. */
+  // Two or three colours side by side. rows: [{ who, hex, name }] in order
+  // (the file, the printer, the checker); a row without a colour says so.
+  // verdict: match | close | mismatch | '' with the sentence under it.
   function compare(rows, verdict, sentence) {
     const tiles = rows
       .map(row => {
@@ -308,8 +317,9 @@ const ColourLook = (() => {
     </div>`;
   }
 
-  /* The sensor's eight bands as colours people know, strongest light marked. This is light coming back, not yet a
-   * colour: the sentence under it says so until the white card is recorded. */
+  // The sensor's eight bands as familiar colours, with the strongest marked.
+  // This is light coming back and not yet a colour, which the sentence under
+  // it says until the white card is recorded.
   const bands = () => [
     ['f1', 415, I18n.t('violet'), 'oklch(52% 0.2 300)'],
     ['f2', 445, I18n.t('deep blue'), 'oklch(50% 0.2 270)'],
@@ -373,7 +383,8 @@ const ColourLook = (() => {
     return `<span class="cl-pill" data-tone="${s.tone}"><i${s.hex ? ` style="background:${s.hex}"` : ''}></i>${safe(words)}</span>`;
   }
 
-  /* The names the person gave each head's sensor (Options in the setup window), from any colour answer's prefs. */
+  // Your name for each head's sensor (Options in the setup window), from any
+  // colour answer's prefs.
   let names = {};
 
   function setNames(prefs) {

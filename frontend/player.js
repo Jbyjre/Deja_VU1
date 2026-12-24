@@ -1,11 +1,9 @@
-/* Deja Vu1 - one time-lapse player.
- *
- * Deja Vu1's own flipbooks (frames kept during a print) and the printer's own videos play here, in one window that
- * behaves the same for both: play and pause, a scrub bar, a frame back and forward, speed, full screen and a Loop
- * switch that is off, so a time-lapse stops at its last frame. A video can be downloaded to open in the computer's
- * own player; a flipbook can be saved as a video. Keys: Space plays and pauses, the arrows step a frame, F fills
- * the screen. Opened from Printer › Camera & time-lapses, Printer › Prints and the finished-print summary.
- */
+// The time-lapse player, for Deja Vu1's own flipbooks (frames kept during a
+// print) and the printer's own videos: play and pause, a scrub bar, single
+// frames, speed, full screen and Loop, which starts off. A video can be
+// downloaded, a flipbook saved as a video. Keys: Space plays and pauses, the
+// arrows step a frame, F fills the screen. Opened from Printer › Camera &
+// time-lapses, Printer › Prints and the finished-print summary.
 'use strict';
 (() => {
   const dialog = $('flip-dialog');
@@ -36,7 +34,7 @@
     playBtn.setAttribute('aria-pressed', String(playing()));
   }
 
-  /* ---- frames ---- */
+  // frames
   function show() {
     const f = st.frames[st.i];
     if (!f) return;
@@ -72,7 +70,7 @@
     label();
   }
 
-  /* ---- the controls, for both kinds ---- */
+  // the controls, for both kinds
   function toggle() {
     if (st.kind === 'video') {
       if (video.paused || video.ended)
@@ -197,7 +195,8 @@
     $('pl-download').hidden = !links.download;
     if (links.download) $('pl-download').href = links.download;
 
-    // Save as a video reads the current printer's frames, so it shows only for a flipbook of that printer.
+    // Save as a video reads the current printer's frames, so it shows only for
+    // a flipbook of that printer.
     const other =
       st.printer &&
       typeof currentPrinter !== 'undefined' &&
@@ -216,7 +215,8 @@
   }
 
   window.Player = {
-    /* Deja Vu1's own flipbook of one print. `printer` picks whose frames (the current printer when left out). */
+    // Deja Vu1's own flipbook of one print. `printer` picks whose frames (the
+    // current printer when left out).
     async frames(session, opts = {}) {
       const who = opts.printer ? `&printer=${encodeURIComponent(opts.printer)}` : '';
       const base = opts.printer ? withDemo : api;

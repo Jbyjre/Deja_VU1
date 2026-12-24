@@ -49,7 +49,8 @@ def parse(argv):
 
 def run(args):
     work = tempfile.mkdtemp(prefix="dejavu-fixtures-")
-    # The data folder and engine path are read when the backend modules load, so set them first.
+    # The data folder and engine path are read when the backend modules load,
+    # so set them first.
     os.environ["DEJAVU_DATA_DIR"] = work
     os.environ["DEJAVU_SLICER_PATH"] = os.path.abspath(args.engine)
     os.environ.setdefault("DEJAVU_NO_REGISTER", "1")

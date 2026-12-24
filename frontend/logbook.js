@@ -1,7 +1,7 @@
-/* Logbook (Care tab): what went wrong on this printer, what fixed it, and the
- * print hours at the time. Pauses and failures the printer reports arrive by
- * themselves (backend/logbook.py), waiting for their fix. Search finds past
- * fixes: type "clog" before you start taking the hotend apart. */
+// Logbook (Care tab): what went wrong on this printer, what fixed it, and the
+// print hours at the time. Pauses and failures the printer reports are added
+// by backend/logbook.py and wait for their fix. Search finds past ones, such
+// as "clog" before you take the hotend apart.
 'use strict';
 window.Logbook = (() => {
   const tab = document.getElementById('tab-maintenance');
@@ -24,7 +24,8 @@ window.Logbook = (() => {
   let timer = null,
     seq = 0;
 
-  // What the printer was doing when it reported a code (backend/logbook.py record_problem): the file, how far along and when it went away.
+  // What the printer was doing when it reported a code (backend/logbook.py
+  // record_problem): the file, how far along and when it went away.
   function incidentFacts(i) {
     const bits = [
       i.file ? `during ${i.file}` : '',

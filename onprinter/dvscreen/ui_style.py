@@ -88,7 +88,8 @@ class Style:
         return luminance(self.c("text")) < 0.5
 
     def on_wall(self, cv, x, y, w, h):
-        """True when nothing but the wall is drawn where this panel goes (so glass can show the wall through)."""
+        """True when nothing but the wall is drawn where this panel goes (so glass
+        can show the wall through)."""
         key, buf = walls.current(cv, self.look)
         x, y, w, h = int(x), int(y), int(w), int(h)
         for px, py in ((x + w // 2, y + h // 2), (x + 3, y + 3), (x + w - 4, y + 3),
@@ -130,7 +131,8 @@ class Style:
         return True
 
     def dot(self, cv, x, y, r, col):
-        """A colour dot that stays visible on any panel: a thin ring when the colour is close to the panel's."""
+        """A colour dot that stays visible on any panel: a thin ring when the
+        colour is close to the panel's."""
         panel = mix(self.c("wall_top"), self.c("panel"), float(self.look["panel_alpha"]))
         if abs(luminance(col) - luminance(panel)) < 0.15:
             cv.disc(x, y, r, self.c("muted"))
@@ -212,7 +214,8 @@ class Style:
         return ease_out(t)
 
     def apply_opening(self, cv, under):
-        """Raise the freshly drawn sheet from a little below and fade it in over the page under it."""
+        """Raise the freshly drawn sheet from a little below and fade it in over
+        the page under it."""
         e = self.opening()
         if e is None or under is None:
             return
@@ -272,7 +275,8 @@ class Style:
             return min(tw - 10, max(isz + 28, 52))
         top = y + (h - (pill_h if (side or not show_icons) else pill_h + lh)) / 2
         if on_i is not None:
-            # The pill is drawn first, so as it glides from the old tab to the new one it passes under the icons.
+            # The pill is drawn first, so as it glides from the old tab to the
+            # new one it passes under the icons.
             pw = pill_width(TABS[on_i][1])
             px = bx + on_i * tw + (tw - pw) / 2
             if sl:
@@ -314,14 +318,16 @@ class Style:
         return red, white if _ratio(white, red) >= max(4.5, _ratio(dark, red)) else dark
 
     def surface_colour(self):
-        """What a panel looks like on the screen: a see-through panel is mostly the wall behind it."""
+        """What a panel looks like on the screen: a see-through panel is mostly
+        the wall behind it."""
         a = float(self.look.get("panel_alpha", 1))
         if self.material() == "glass" or a < 0.6:
             return mix(self.c("wall_top"), self.c("panel"), max(0.10, a) + 0.04)
         return self.c("panel")
 
     def tinted(self, colour):
-        """The surface washed with one working colour, its words in that colour when they read well enough."""
+        """The surface washed with one working colour, its words in that colour
+        when they read well enough."""
         dark = luminance(self.c("wall_bottom")) < 0.5
         base = self.surface_colour() if dark else (255, 255, 255)
         fill = mix(base, colour, 0.20 if dark else 0.11)
@@ -329,11 +335,13 @@ class Style:
         return fill, fg
 
     def soft_selected(self):
-        """A chosen option: the surface tinted with the green, green words and a one-pixel green ring."""
+        """A chosen option: the surface tinted with the green, green words and a
+        one-pixel green ring."""
         return self.tinted(self.c("accent"))
 
     def raised(self):
-        """The chosen segment of a row of choices: one step lighter than its row, the way phones draw it."""
+        """The chosen segment of a row of choices: one step lighter than its row,
+        the way phones draw it."""
         dark = luminance(self.c("wall_bottom")) < 0.5
         return mix(self.surface_colour(), self.c("text"), 0.17 if dark else 0.09)
 
@@ -402,9 +410,11 @@ class Style:
         self.hits.append((int(x), int(y), int(w), int(h), action, arg))
 
     def tile_grid(self, cv, x, y, w, h, items, cols, max_h=96, min_h=44):
-        """Lay tiles out in rows that use the height there is. items: (label, icon, action, arg, kind, sub)."""
+        """Lay tiles out in rows that use the height there is. items: (label,
+        icon, action, arg, kind, sub)."""
         rows = max(1, -(-len(items) // cols))
-        # more columns rather than tiles that fall off the bottom (big text with the queue and note tiles)
+        # more columns rather than tiles that fall off the bottom (big text
+        # with the queue and note tiles)
         while cols < 4 and rows * min_h + (rows - 1) * GAP > h + 1:
             cols += 1
             rows = max(1, -(-len(items) // cols))
@@ -439,7 +449,8 @@ class Style:
                      border=self.c("border"))
         f = self.fonts()["b"]
         pad = 5
-        # In the larger looks a long title leaves the choices too little room: step the words down, title first.
+        # In the larger looks a long title leaves the choices too little room:
+        # step the words down, title first.
         sizes = [f] + [n for n in ("body", "small") if n != f and (n == "small" or f != "small")]
         ft = f
         for ft in sizes:

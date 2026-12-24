@@ -15,7 +15,8 @@ import time
 
 from . import moon, remote, safety
 
-# a reader that has not finished a pass for this long is replaced (each pass is bounded by timeouts)
+# a reader that has not finished a pass for this long is replaced (each pass is
+# bounded by timeouts)
 POLLER_STALL_S = 30.0
 URL_EVERY_S = 30.0          # how often the phone page's address is looked up again
 
@@ -100,7 +101,8 @@ class Loop:
         if app.exit_code is not None:
             return app.exit_code
         if self.gone():
-            # the keeper is gone: a copy on its own would fight the next one for the screen
+            # the keeper is gone: a copy on its own would fight the next one
+            # for the screen
             return 0
         self.attempt("keeping the printer reader going", self.keep_reader_alive)
         events = self.listen()
@@ -142,12 +144,14 @@ class Loop:
         ok, wait = self.attempt("working out how long to wait", self.app.wait_time)
         wait = wait if ok and isinstance(wait, (int, float)) else 0.2
         if self.app.tube_moving():
-            # A video: wait only for what is left of this picture's time, or the drawing itself slows the film down.
+            # A video: wait only for what is left of this picture's time, or
+            # the drawing itself slows the film down.
             wait = max(0.005, wait - max(0.0, self.clock() - self.last_frame))
         return wait
 
     def listen(self):
-        """The touches since the last pass, waiting for them for as long as the screen can afford to."""
+        """The touches since the last pass, waiting for them for as long as the
+        screen can afford to."""
         wait = self.pace()
         if not self.touch:
             self.nap(wait)
@@ -189,7 +193,8 @@ class Loop:
             app.release(x, y)
 
     def settle(self, now, touched):
-        """The reader's wake-up, then the dim clock face or the dark screen after a while without a touch."""
+        """The reader's wake-up, then the dim clock face or the dark screen after
+        a while without a touch."""
         app, st = self.app, self.st
         if self.wake:
             self.wake = False
@@ -280,7 +285,8 @@ class Loop:
             ok, _ = self.attempt("drawing the problem page", app.render_trouble, cv,
                                  seen[1] if seen else "")
             if ok:
-                # drawn again when a reading or a touch changes something, or within 20 seconds
+                # drawn again when a reading or a touch changes something, or
+                # within 20 seconds
                 app.dirty = False
         if not ok:
             return False

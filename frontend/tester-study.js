@@ -1,13 +1,9 @@
-/* tester-study.js: the 22 questions, inside the app.
- *
- * The tester opens them from Settings, Tester mode, whenever they like (there is no round, no end date and no pop-up). They
- * are 22 questions in 9 short sections, saved as the tester types, any of them skippable. Questions 16 and 17 (the phone and
- * the AI assistant) also have a one-press "Didn't try it". The answers are kept on this computer by the server
- * (backend/tester_study.py); nothing is sent anywhere. It runs only while the recorder (tester.js) runs, so never in the
- * online demo.
- *
- * The tester's own panels carry the class tester-ui, which tester.js leaves out of what it records.
- */
+// The 22 tester questions, opened from Settings, Tester mode: 9 short
+// sections, saved while typing, any of them skippable. Questions 16 and 17
+// (the phone and the AI assistant) also have "Didn't try it". The server keeps
+// the answers on this computer (backend/tester_study.py). Runs only while the
+// recorder (tester.js) runs. Its panels have the class tester-ui, which
+// tester.js leaves out of the record.
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -45,7 +41,7 @@
     if (typeof toast === 'function') toast(message, kind || 'info', 4200);
   };
 
-  /* ---- the progress line in Settings ------------------------------------------------------------------ */
+  // the progress line in Settings
 
   function take(next) {
     progress = next;
@@ -71,8 +67,6 @@
     const button = $('tester-answer');
     if (button) button.textContent = progress.answered ? 'Keep answering' : 'Answer the questions';
   }
-
-  /* ---- the questions --------------------------------------------------------------------------------- */
 
   async function openQuestions() {
     const dialog = $('tester-q');
@@ -420,7 +414,8 @@
 
   if (window.Tester) window.Tester.answer = openQuestions;
 
-  // The recorder starts once the app knows a server is here; look for the progress until it does.
+  // The recorder starts once the app knows a server is here; look for the
+  // progress until it does.
   let tries = 0;
   const wait = setInterval(() => {
     tries++;

@@ -1,36 +1,39 @@
-/* i18n.js: the dashboard's words in the language a person chose.
- *
- * The English words stay where they are, in the page and the scripts. frontend/strings/en.json lists every one of them under a short
- * key (tools/i18n.py makes the list from the page files), and frontend/strings/<code>.json holds the same keys translated. This file
- * reads both and puts the translation where the English text appears:
- *
- *   - every piece of text and every title, placeholder, aria-label, alt and data-tip on the page, when it appears and whenever it changes
- *     (a MutationObserver, so no screen has to call anything);
- *   - a sentence made of pieces ("Couldn't change ${name}: ${why}", listed as "Couldn't change {0}: {1}") is matched as a pattern and
- *     the pieces are put into the translated sentence;
- *   - alert, confirm and prompt;
- *   - I18n.t('Saved {name}', { name }) for words that never reach the page as one text node.
- *
- * English is the original and costs nothing: with English chosen nothing is fetched and nothing watches the page. A text with no
- * translation shows in English. Pieces of code (pre, code, kbd, textarea) and anything marked translate="no" or data-no-i18n are left alone.
- *
- * Choosing a language (Settings, Appearance) saves it in this browser (dejavu1.lang) and reloads the page, so every screen starts again
- * in it. ?lang=de uses a language for that visit and saves it; ?lang=pseudo shows every catalogued text accented and about a quarter longer
- * (nothing is saved), which is how text that is not in the catalogue and text that does not fit are found. ?i18n=debug also lists the
- * text that was seen and not found: I18n.misses().
- *
- * Code that needs the English words of something on screen (a heading to look up, a card to find) asks I18n.source(text), which
- * turns a translated text back into its English, I18n.englishText(element) does that for an element a piece at a time, and
- * I18n.same(text, 'English') compares either.
- */
+// The dashboard in another language. The English stays in the page and the
+// scripts. frontend/strings/en.json lists every text under a short key
+// (tools/i18n.py makes it from the page files), and
+// frontend/strings/<code>.json has the same keys translated. This file puts
+// the translation where the English appears:
+//
+// - every text, title, placeholder, aria-label, alt and data-tip on the page,
+//   when it appears and when it changes (a MutationObserver);
+// - a sentence made of pieces ("Couldn't change ${name}: ${why}", listed as
+//   "Couldn't change {0}: {1}"), matched as a pattern;
+// - alert, confirm and prompt;
+// - I18n.t('Saved {name}', { name }), for texts that don't reach the page as
+//   one text node.
+//
+// In English nothing is fetched or watched. A text without a translation stays
+// English. pre, code, kbd, textarea and anything with translate="no" or
+// data-no-i18n are left alone.
+//
+// Choosing a language (Settings, Appearance) saves it in this browser
+// (dejavu1.lang) and reloads the page. ?lang=de does the same from a link.
+// ?lang=pseudo shows every catalogued text accented and about a quarter
+// longer, to find texts that aren't in the catalogue or don't fit. ?i18n=debug
+// lists the texts that weren't found: I18n.misses().
+//
+// Code that needs the English of something on screen asks I18n.source(text),
+// I18n.englishText(element) for an element a piece at a time, or
+// I18n.same(text, 'English') to compare.
 (() => {
   'use strict';
   const STORE = 'dejavu1.lang';
   const ATTRS = ['title', 'placeholder', 'aria-label', 'alt', 'data-tip', 'data-title', 'label'];
   const SKIP = 'script, style, pre, code, kbd, samp, textarea, [translate="no"], [data-no-i18n]';
 
-  // A slot in a translation may choose words by the English piece it gets: {1|=Spule|s=Spulen} or {2|is=ist|are=sind}.
-  // Each choice is "piece=words"; one without "=" is used for any other piece. English never uses this form.
+  // A slot in a translation may choose its text by the English piece it gets:
+  // {1|=Spule|s=Spulen} or {2|is=ist|are=sind}. Each choice is "piece=text",
+  // and one without "=" is for any other piece. English doesn't use this form.
   const TOKEN = /\{([A-Za-z0-9_]+)(?:\|([^{}\n]*))?\}/g;
   const HAS_SLOT = /\{[A-Za-z0-9_]+(?:\|[^{}\n]*)?\}/;
   const WORDS = /[^\W\d_]{2,}/;
@@ -77,13 +80,15 @@
   if (asked === 'en') store.set(STORE, 'en');
   const debug = query.get('i18n') === 'debug';
 
-  // ---- the catalogue, once loaded ------------------------------------------------------------------
+  // the catalogue, once loaded
   let ready = lang === 'en';
   const exact = new Map(); // English text -> translation (plain texts and templates alike)
   const reverse = new Map(); // translation -> English text, for plain texts
   const byHead = new Map(); // first 3 letters of a pattern's opening words -> [pattern]
   const loose = []; // patterns that open with a piece: tested by their longest fixed part
-  const backwards = []; // the translated sentences with pieces, to turn a translated text with figures in it back into English
+  // the translated sentences with pieces, to turn a translated text with
+  // figures in it back into English
+  const backwards = [];
   const cache = new Map(); // text -> translation or null
   const missed = new Map(); // text -> { count, where } (debug only)
   let observer = null;
@@ -135,7 +140,8 @@
     );
     const out = parts.join('');
 
-    return /[áéíóúýçñšž]/.test(out) ? out : out + 'ž'; // a word with nothing to accent still shows that it went through
+    // a word with nothing to accent still shows that it went through
+    return /[áéíóúýçñšž]/.test(out) ? out : out + 'ž';
   }
 
   function choices(spec) {
@@ -150,9 +156,11 @@
     return { map, other };
   }
 
-  // A pattern for one side's text. A slot glued to a word ("spool{1}") or straight after another slot may be empty, because
-  // the code fills it with "" or "s"; any other slot holds at least one character. A choice slot (only in a translation,
-  // read backwards) matches one of its words and gives back the English piece that chose it.
+  // A pattern for one side's text. A slot glued to a word ("spool{1}") or
+  // straight after another slot may be empty, because the code fills it with
+  // "" or "s"; any other slot has at least one character. A choice slot (in a
+  // translation, read backwards) matches one of its texts and gives back the
+  // English piece that chose it.
   function compile(english, translation) {
     const names = [],
       parts = [],
@@ -178,16 +186,20 @@
         names.push({ name, back });
         groups.push('(' + words.map(escapeRe).join('|') + ')');
       } else {
-        // Glued to a word, the slot is first read as that word's ending ("s" in "gates"), so a slot straight after it
-        // ("{0} gate{1}{2}", where {2} is " · best run of 5") cannot take the ending away from it.
+        // Glued to a word, the slot is first read as that word's ending ("s"
+        // in "gates"), so the slot straight after it can't take the ending
+        // ("{0} gate{1}{2}", where {2} is " · best run of 5").
         const ending = before && /[^\W\d_]$/.test(before);
         const afterSlot = !before && names.length > 0;
 
-        // Two slots side by side ("Move {3} {4}{5}", "paired: {2}{3}.") have no word between them to tell where one
-        // ends. When the translation chooses words for one of them ({4|plus=plus|minus=moins}) and has no default, that
-        // slot is read as one of its English pieces, so the other slot keeps the rest.
-        // Space belongs to the piece it came with: a listed slot takes the space before it only when it follows another slot
-        // (" and more" after a name), and the space after it only when another slot does not follow ("{1}{2}" with {2} = " · best run").
+        // Two slots side by side ("Move {3} {4}{5}", "paired: {2}{3}.") have
+        // nothing between them to tell where one ends. If the translation
+        // chooses texts for one of them ({4|plus=plus|minus=moins}) without a
+        // default, that slot is read as one of its English pieces and the
+        // other keeps the rest. Space belongs to the piece it came with: a
+        // listed slot takes the space before it only after another slot (" and
+        // more" after a name), and the space after it only when no slot
+        // follows ("{1}{2}" with {2} = " · best run").
         const choice = theirs.get(name);
         const nextIsSlot = /^\{/.test(english.slice(at + m.length));
         const listed =
@@ -269,7 +281,8 @@
     loose.sort((a, b) => b.size - a.size);
   }
 
-  // `raw` holds the English pieces as found, for a choice slot; `values` what goes into a plain slot.
+  // `raw` holds the English pieces as found, for a choice slot; `values` what
+  // goes into a plain slot.
   function fill(template, values, raw) {
     return template.replace(TOKEN, (m, name, spec) => {
       const have = v => v !== undefined && v !== null;
@@ -317,7 +330,8 @@
     return null;
   }
 
-  // A piece of a sentence ("{0}") is translated too when it is a whole text of its own, such as "on" or "Sign in".
+  // A piece of a sentence ("{0}") is translated too if it is a whole text of
+  // its own, such as "on" or "Sign in".
   function pieceOf(text) {
     const hit = exact.get(collapse(text));
     return hit !== undefined && !HAS_SLOT.test(hit) ? hit : text;
@@ -336,7 +350,7 @@
     return out;
   }
 
-  // ---- the page ------------------------------------------------------------------------------------
+  // the page
   const doneText = new WeakMap(); // a text node -> the text this file wrote into it
   const doneAttr = new WeakMap(); // an element -> { attribute: the value this file wrote }
 
@@ -432,7 +446,7 @@
           else if (m.type === 'attributes') attr(m.target, m.attributeName);
           else m.addedNodes.forEach(n => walk(n));
         } catch (_) {
-          /* a page must never break because a text could not be translated */
+          // the page goes on without the translation
         }
       }
     });
@@ -452,7 +466,8 @@
     observe();
   }
 
-  // alert, confirm and prompt are not on the page, so they are translated where they are called.
+  // alert, confirm and prompt are not on the page, so they are translated
+  // where they are called.
   function nativeDialogs() {
     ['alert', 'confirm', 'prompt'].forEach(name => {
       const original = window[name];
@@ -463,8 +478,9 @@
     });
   }
 
-  // Dates and times written with the page's language ("sábado", "Sa."), wherever the page asks for the browser's own way of writing them.
-  // Numbers are left alone: the page writes them itself with a point, and one screen must not mix points and commas.
+  // Dates and times in the page's language ("sábado", "Sa.") wherever the page
+  // asks for the browser's format. Numbers are left alone: the page writes
+  // them with a point, and one screen shouldn't mix points and commas.
   function dateLanguage() {
     const tag = pseudo ? 'en' : lang;
     ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString'].forEach(name => {
@@ -472,8 +488,9 @@
       if (typeof original !== 'function') return;
 
       Date.prototype[name] = function (locales, ...rest) {
-        // [] means "the browser's own language" to the page's callers (most write toLocaleTimeString([], {...})), so it takes the page's
-        // language too; before this, every such time stayed in the browser's form ("4:34 PM") in a translated page.
+        // [] means "the browser's own language" to the callers (most write
+        // toLocaleTimeString([], {...})), so it takes the page's language too.
+        // Before, those times stayed "4:34 PM" in a translated page.
         const own = locales === undefined || (Array.isArray(locales) && locales.length === 0);
         if (!own) return original.call(this, locales, ...rest);
         try {
@@ -485,8 +502,9 @@
     });
   }
 
-  // ---- the public part -----------------------------------------------------------------------------
-  /* Words for a person, with {name} pieces filled in. Before a language is loaded, or when there is no translation, English. */
+  // the public part
+  // A text with its {name} pieces filled in, in English until a language is
+  // loaded or when there is no translation.
   function translate(english, values) {
     const text = String(english);
     if (lang === 'en' || !ready) return fill(text, values);
@@ -496,7 +514,8 @@
     return matched === null ? fill(text, values) : matched;
   }
 
-  /* The English of a translated text, for code that looks something up by its English words. */
+  // The English of a translated text, for code that looks something up by its
+  // English words.
   function source(text) {
     const core = collapse(String(text == null ? '' : text));
     if (reverse.has(core)) return reverse.get(core);
@@ -515,7 +534,8 @@
     return core;
   }
 
-  /* The English words of an element, a piece at a time (a heading with a badge in it is two texts), for code that looks a title up. */
+  // The English of an element, a piece at a time (a heading with a badge in it
+  // is two texts), for code that looks up a title.
   function englishText(el) {
     if (!el) return '';
     if (lang === 'en' || !ready) return el.textContent || '';
@@ -538,7 +558,8 @@
 
   let languageList = null;
 
-  /* [{ code, name, native, translated, total }] for English and every language with a file. */
+  // [{ code, name, native, translated, total }] for English and every language
+  // with a file.
   function available() {
     if (languageList) return languageList;
 
@@ -568,7 +589,8 @@
     return languageList;
   }
 
-  /* Saves a choice without reloading (the first-run setup does this when the language on screen is the one that was picked). */
+  // Saves a choice without reloading (the first-run setup does this when the
+  // language on screen is the one that was picked).
   function choose(code) {
     store.set(STORE, code);
   }
@@ -578,7 +600,8 @@
     return !!store.get(STORE);
   }
 
-  /* False in a browser that blocks saved settings: a choice would be lost at the reload, so none is offered. */
+  // False in a browser that blocks saved settings: a choice would be lost at
+  // the reload, so none is offered.
   function canSave() {
     try {
       localStorage.setItem(STORE + '.probe', '1');
@@ -593,7 +616,8 @@
     store.set(STORE, code);
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    // Replacing a page with the same address (every address here ends in #/place) only moves within the page: reload it instead.
+    // Replacing a page with the same address (every address here ends in
+    // #/place) only moves within the page: reload it instead.
     if (url.toString() === location.href) location.reload();
     else location.replace(url.toString());
   }
@@ -659,7 +683,8 @@
     return;
   }
 
-  // ---- a language other than English: fetch the catalogue, then translate what is on the page --------
+  // a language other than English: fetch the catalogue, then translate what is
+  // on the page
   const css = document.createElement('style');
 
   css.textContent = 'html.i18n-wait body{visibility:hidden}';

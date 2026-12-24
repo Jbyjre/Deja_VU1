@@ -25,7 +25,8 @@ def _shade(c, k):
 
 
 def _render(colour, size, step, empty, flange):
-    """RGBA pixels (a list of (r, g, b, a) rows) of one spool, supersampled 3 by 3 for smooth edges."""
+    """RGBA pixels (a list of (r, g, b, a) rows) of one spool, supersampled 3 by 3
+    for smooth edges."""
     w = h = int(size)
     cx, cy = w * 0.5, h * 0.5
     R = h * 0.46                 # flange radius
@@ -67,7 +68,8 @@ def _in_ellipse(px, py, ex, ey, rx, ry):
 
 def _sample(px, py, cx, cy, R, a, d, hub, rf, turn, colour, flange, empty):
     fx, bx = cx - d, cx + d           # front flange centre (left, nearer) and back flange centre
-    # front flange, nearest: a smoked plastic disc with three windows, a lit rim and the hub hole
+    # front flange, nearest: a smoked plastic disc with three windows, a lit
+    # rim and the hub hole
     q, dx, dy = _in_ellipse(px, py, fx, cy, a, R)
     if q <= 1.0:
         hq, _, _ = _in_ellipse(px, py, fx, cy, a * 0.30, hub)
@@ -78,7 +80,8 @@ def _sample(px, py, cx, cy, R, a, d, hub, rf, turn, colour, flange, empty):
         rr = math.sqrt(q)
         window = 0.45 < rr < 0.86 and math.cos(3 * ang) > 0.35
         if window:
-            # through the window: the end of the wound filament (or the empty core behind)
+            # through the window: the end of the wound filament (or the empty
+            # core behind)
             if rr * R < rf:
                 ring = 0.92 + 0.08 * math.cos(rr * R * 2.4)
                 return _shade(colour, 0.72 * ring)
@@ -173,7 +176,8 @@ def sprite(colour, size, step=0, empty=False, flange=(52, 56, 62)):
 
 
 def draw(cv, cx, cy, size, colour, phase=0.0, empty=False, flange=(52, 56, 62)):
-    """A spool centred on (cx, cy). phase 0 to 1 turns its windows once round; hold it to keep the spool still."""
+    """A spool centred on (cx, cy). phase 0 to 1 turns its windows once round;
+    hold it to keep the spool still."""
     sp = sprite(colour, size, int(round((phase % 1.0) * STEPS)) % STEPS, empty, flange)
     sp.draw(cv, cx - sp.w / 2.0, cy - sp.h / 2.0)
     return sp

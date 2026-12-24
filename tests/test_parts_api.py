@@ -61,7 +61,8 @@ class TestPartRoutes(APITestCase):
         self.assertEqual((status, two["name"]), (200, "plate-2.stl"))
         self.assertEqual(file_library.read_bytes("plate.stl"), first)
         self.assertEqual(file_library.read_bytes("plate-2.stl"), second)
-        # without the option an upload still behaves as before: the same name is replaced
+        # without the option an upload still behaves as before: the same name
+        # is replaced
         status, three = self.upload("plate.stl", second)
         self.assertEqual((status, three["name"]), (200, "plate.stl"))
         self.assertEqual(file_library.read_bytes("plate.stl"), second)

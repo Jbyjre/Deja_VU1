@@ -361,7 +361,8 @@ def events():
         "k": "resize", "s": "sample03", "w": 390, "h": 844, "bp": "phone",
         "t": stamp(DAYS[3], 21, 0)
     })
-    # Made up: nine requests waited about 27 s together while a time-lapse copy ran, then the page lost the server twice.
+    # Made up: nine requests waited about 27 s together while a time-lapse copy
+    # ran, then the page lost the server twice.
     stall_end = stamp(DAYS[2], 20, 31)
     for number, route in enumerate([
             "/api/connection", "/api/leds", "/api/cost/:id", "/api/health", "/api/queue",
@@ -383,7 +384,8 @@ def events():
         "k": "slowroute", "method": "POST", "route": "/api/timelapse/keep", "ms": 28000,
         "t": stall_end + 500
     })
-    # the server notes itself every five minutes, so the computer was awake and Deja Vu1 was running
+    # the server notes itself every five minutes, so the computer was awake and
+    # Deja Vu1 was running
     for number in range(5):
         out.append({
             "k": "server", "up": 90000 + number * 300, "cpu": 540.0 + number, "rss": 131.0,
@@ -407,7 +409,8 @@ def events():
         out.append(
             dict({"k": "study", "s": "sample05", "ev": ev, "t": stamp(DAYS[5], 17, 20 + number)},
                  **extra_fields))
-    # The two errors carry more: the control pressed, the printer's state and a call stack.
+    # The two errors carry more: the control pressed, the printer's state and a
+    # call stack.
     for e in out:
         if e["k"] == "err" and e.get("kind") == "js":
             e.update(ctl="[data-dest=files] in #rail",

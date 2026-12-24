@@ -1,5 +1,7 @@
-/* The online demo's own help: what to try, what works in a web page and what needs the app. The "Online demo" button in the toolbar opens it.
- * Only the public demo loads this (app-demo.js loadDemoParts). A step ticks itself when the visitor has done it. */
+// The online demo's help, behind the "Online demo" button: what to try, what
+// works in a web page and what needs the app. A step ticks itself once the
+// visitor has done it. app-demo.js (loadDemoParts) loads it on the public
+// demo.
 window.DemoGuide = (() => {
   'use strict';
   const KEY = 'dejavu1.demo.tried',
@@ -226,7 +228,8 @@ window.DemoGuide = (() => {
     if (t.then) setTimeout(t.then, 700);
   }
 
-  /* A press the demo had to refuse: the button in the toolbar says so for a moment, the same way every time. */
+  // A press the demo had to refuse: the button in the toolbar says so for a
+  // moment, the same way every time.
   let pressed = 0;
 
   for (const kind of ['pointerdown', 'keydown'])
@@ -240,7 +243,7 @@ window.DemoGuide = (() => {
 
   function refused() {
     const p = pill();
-    if (!p || Date.now() - pressed > 4000) return; // something the page tried by itself is not worth a word
+    if (!p || Date.now() - pressed > 4000) return; // the page tried this, not the visitor
     p.classList.add('is-needed');
     const long = p.querySelector('.demo-pill-long');
     if (long) long.textContent = 'This needs the app';
@@ -262,7 +265,8 @@ window.DemoGuide = (() => {
     host.prepend(p);
   }
 
-  /* The Printer screen place: the screen itself first, and the steps for a real printer folded under it. */
+  // The Printer screen place: the screen itself first, and the steps for a
+  // real printer folded under it.
   const LOOKS = [
     ['enhanced', 'Enhanced', 'Snapmaker’s own layout, with more in it.'],
     [

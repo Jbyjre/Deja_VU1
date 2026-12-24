@@ -50,7 +50,8 @@ def _at(values, i):
 
 
 def from_tag(record):
-    """One head's tag record (a dict from filament_detect.info), cleaned. None when there is no record."""
+    """One head's tag record (a dict from filament_detect.info), cleaned. None
+    when there is no record."""
     if not isinstance(record, dict) or not record:
         return None
     count = _int(record.get("COLOR_NUMS"), 1, MAX_COLOURS) or 1
@@ -106,7 +107,8 @@ def for_heads(status, heads=4):
         if not tag["sub_type"] and sub:
             tag["sub_type"] = sub
         if isinstance(official, bool):
-            # print_task_config marks a head whose values came from a tag; False means they were set by hand.
+            # print_task_config marks a head whose values came from a tag;
+            # False means they were set by hand.
             tag["from_tag"] = official
             tag["has_data"] = tag["has_data"] or official
         else:

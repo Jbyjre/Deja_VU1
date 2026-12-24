@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-/* Takes the product page's pictures of a sliced plate from the online demo, each one the whole window: the Preview and Confirm Print
- * (frontend/img/slicer-preview.jpg and slicer-confirm.jpg). The other slicer pictures come from shots.js.
- *
- *   node tools/marketing-images/slicer-steps.js            both
- *   node tools/marketing-images/slicer-steps.js preview    one of them
- *
- * The slice is the demo's own: it slices in the browser, so no engine is needed here. */
+// Takes the product page's pictures of a sliced plate from the online demo,
+// which slices in the browser: the Preview and Confirm Print
+// (frontend/img/slicer-preview.jpg and slicer-confirm.jpg). The other slicer
+// pictures come from shots.js.
+//
+//     node tools/marketing-images/slicer-steps.js            both
+//     node tools/marketing-images/slicer-steps.js preview    one of them
 const fs = require('fs'),
   http = require('http'),
   path = require('path');

@@ -11,7 +11,8 @@ from tester_totals import build_report, setup_facts
 
 
 def cached_report(ttl=30.0):
-    """The report as data, rebuilt only when the record changed or half a minute passed (the questions use it for hints)."""
+    """The report as data, rebuilt only when the record changed or half a minute
+    passed (the questions use it for hints)."""
     paths = tester.event_files()
     try:
         key = tuple((path, os.stat(path).st_size, os.stat(path).st_mtime_ns) for path in paths)

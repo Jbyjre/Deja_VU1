@@ -56,7 +56,8 @@ def get(url, data=None, headers=None):
 
 
 def page(path, cache_dir=None):
-    """(status, parsed page) for a wiki path; a page that is missing or private parses to no blocks."""
+    """(status, parsed page) for a wiki path; a page that is missing or private
+    parses to no blocks."""
     if cache_dir:
         name = os.path.join(cache_dir, "pages",
                             re.sub(r"[^A-Za-z0-9_.-]", "_", path.strip("/")) + ".html")
@@ -137,7 +138,8 @@ def read_table(parsed):
 
 
 def candidates(hub, cache_dir):
-    """Wiki paths worth reading: every U1 page the hub links to, plus U1 pages the wiki's own list names."""
+    """Wiki paths worth reading: every U1 page the hub links to, plus U1 pages the
+    wiki's own list names."""
     paths = {}
     for block in hub["blocks"]:
         runs = []
@@ -194,7 +196,8 @@ def slug_of(path):
 
 
 def embeddable(video_id):
-    """(title, channel) when YouTube's own check says the video exists and may be embedded, else None."""
+    """(title, channel) when YouTube's own check says the video exists and may be
+    embedded, else None."""
     url = "https://www.youtube.com/oembed?format=json&url=" + urllib.parse.quote(
         "https://www.youtube.com/watch?v=" + video_id)
     status, body = get(url)
@@ -218,7 +221,8 @@ def build(cache_dir, check_videos):
         if row["link"] and row["link"].startswith(ORIGIN + U1_ROOT):
             target = urllib.parse.urlsplit(row["link"]).path
             wanted.setdefault(target, row["link_words"])
-            # The wiki renames pages; a link that still carries the code after its name often has a plainer twin.
+            # The wiki renames pages; a link that still carries the code after
+            # its name often has a plainer twin.
             wanted.setdefault(re.sub(r"_\d{4}-\d{4}-\d{4}-\d{4}$", "", target), row["link_words"])
     phrases = []
     for title in sorted({r["title"] for r in rows}):
@@ -314,7 +318,8 @@ def build(cache_dir, check_videos):
 
 
 def dump(data):
-    """The file as text: the small parts indented, each code on a line of its own so a search shows a whole entry."""
+    """The file as text: the small parts indented, each code on a line of its own
+    so a search shows a whole entry."""
     codes = data["codes"]
     head = json.dumps({k: v for k, v in data.items() if k != "codes"}, ensure_ascii=False, indent=1)
     lines = [

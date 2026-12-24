@@ -78,7 +78,8 @@ class TestVersionsOfWhatTheAssistantMakes(Clean):
         )
         self.assertEqual(b["part"]["part"], a["part"]["part"])
         self.assertEqual(b["part"]["version"], 2)
-        # An assistant writes one name several ways: a space, a hyphen or an underscore still means the same part.
+        # An assistant writes one name several ways: a space, a hyphen or an
+        # underscore still means the same part.
         hook = ai_assistant._make_shape("box", width=10, depth=10, height=10, name="Phone stand")
         for n, name in enumerate(("phone-stand", "Phone_Stand"), 2):
             again = ai_assistant._make_shape(
@@ -424,10 +425,12 @@ class TestThePlanThroughTheChat(Base):
                          ["clear", "add", "arrange", "set", "slice"])
         self.assertTrue(all(step["words"] for step in row["proposal"]["steps"]))
         self.assertIsNone(view["pending"])
-        # the model is told the plate has not been touched, so it cannot say that it ran the plan
+        # the model is told the plate has not been touched, so it cannot say
+        # that it ran the plan
         self.assertIn("Nothing happens on the plate until the owner presses it",
                       self.script.seen[1][-1]["text"])
-        # and nothing outside the card changed: the printer state and the library are as they were
+        # and nothing outside the card changed: the printer state and the
+        # library are as they were
         self.assertEqual(
             (self.state()["state"], sorted(f["name"] for f in file_library.list_files()["files"])),
             before,

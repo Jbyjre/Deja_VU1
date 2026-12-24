@@ -116,7 +116,8 @@ def _read_tables(body, dc_tables, ac_tables):
 
 
 def _fill_standard(dc_tables, ac_tables):
-    """Adds the standard tables for any number the picture left out; the picture's own tables win."""
+    """Adds the standard tables for any number the picture left out; the picture's
+    own tables win."""
     dc, ac = {}, {}
     _read_tables(_STANDARD_TABLES, dc, ac)
     for found, standard in ((dc_tables, dc), (ac_tables, ac)):
@@ -125,7 +126,8 @@ def _fill_standard(dc_tables, ac_tables):
 
 
 def _basis(n):
-    """The reduced inverse transform: sample x from frequency u, for an n by n output of an 8 by 8 block."""
+    """The reduced inverse transform: sample x from frequency u, for an n by n
+    output of an 8 by 8 block."""
     return [[
         0.5 * (math.sqrt(0.5) if u == 0 else 1.0) * math.cos((2 * x + 1) * u * math.pi / (2 * n))
         for u in range(n)
