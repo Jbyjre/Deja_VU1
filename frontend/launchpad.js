@@ -28,13 +28,15 @@
     generation = 0;
 
   // The printer step: what was typed (kept when the step redraws), the printers
-  // added so far, what the search found, and a note for the next step.
+  // in the list, what the search found and what each found one is doing.
+  const rows = new Map();
   let typedUrl = '',
     added = [],
     found = null,
     searching = false,
-    carry = '',
-    connecting = null,
+    renaming = '',
+    opensOn = '',
+    lastConnect = Promise.resolve(),
     engine = null,
     engineWatch = 0,
     benchy = false,
@@ -145,123 +147,96 @@
     return `<b>iPhone</b><br>${esc(onIphone)}<br><b>Android</b><br>${esc(onAndroid)}`;
   }
 
-  // Tests the typed address and adds the printer. Resolves true once it is
-  // added, false (the reason on screen) when it is not.
-  function connectPrinter() {
-    if (!connecting)
-      connecting = doConnect().finally(() => {
-        connecting = null;
-      });
-    return connecting;
+  const foundUrl = p => `http://${p.ip}:${p.port}`;
+  const isAdded = p =>
+    added.some(a => PrinterList.isSame(a, { url: foundUrl(p), serial: p.serial }));
+
+  // One after another, so pressing Connect on three printers connects three.
+  function connect(target) {
+    const run = async () => {
+      const printer = await PrinterList.add(target);
+      if (added.some(a => a.id === printer.id)) return;
+      added.push(printer);
+      mode = 'real';
+      if (demoOn) setDemo(false);
+      await loadAddedPrinters();
+      // The dashboard opens on the first one connected here.
+      if (!opensOn) {
+        opensOn = currentPrinter = printer.id;
+        store.set(PRINTER_KEY, currentPrinter);
+      }
+      if (window.Workshop) Workshop.reconnect();
+      refreshAll();
+      firstReading(printer);
+    };
+    const mine = lastConnect.then(run);
+    lastConnect = mine.catch(() => {});
+    return mine;
   }
 
-  async function doConnect() {
-    const view = generation,
-      btn = $('setup-test'),
-      status = $('setup-status');
-    const url = $('setup-url').value.trim(),
-      apiKey = $('setup-key').value;
+  // The first reading says more than "added": the bed's temperature, from the
+  // printer in the room.
+  async function firstReading(printer) {
+    for (let i = 0; i < 12 && dialog.open; i++) {
+      await new Promise(done => setTimeout(done, 700));
+      const state = await getJSON(`/api/printer?printer=${encodeURIComponent(printer.id)}`).catch(
+        () => null
+      );
+      const bed = state && state.bed_temperature;
+      const now = bed && typeof bed === 'object' ? bed.current : bed;
+      if (typeof now !== 'number') continue;
+      printer.name = state.printer_name || printer.name;
+      printer.reading = `the bed is at ${Math.round(now)} °C right now`;
+      paintFound();
+      return;
+    }
+  }
 
-    const say = text => {
-      if (view === generation) status.textContent = text;
-    };
+  // Connects the typed address. False, with the reason on screen, when it
+  // can't. A printer that wants a sign-in joins the list, which asks for it.
+  async function connectTyped() {
+    const url = $('setup-url').value.trim(),
+      btn = $('setup-test');
 
     if (!url) {
-      say('Type the printer’s address first. It is on the printer’s screen, like 192.168.1.50.');
+      tell('Type the printer’s address first. It is on the printer’s screen, like 192.168.1.50.');
       $('setup-url').focus();
       return false;
     }
 
     btn.disabled = true;
-    say('Testing the printer connection…');
-    try {
-      const body = { moonraker_url: url, api_key: apiKey };
-
-      // A printer behind a web-page sign-in: read its key with that sign-in first.
-      if (!apiKey && !$('setup-login').hidden && $('setup-pass').value) {
-        say('Signing in to the printer…');
-        const login = await postJSON('/api/printers/login', {
-          moonraker_url: url,
-          username: $('setup-user').value,
-          password: $('setup-pass').value
-        });
-        if (view !== generation) return false;
-        $('setup-pass').value = '';
-        if (!login.ok) throw new Error(login.body.error);
-        body.api_key = login.body.api_key;
-        body.moonraker_url = login.body.url;
-      }
-
-      const test = await postJSON('/api/printers/test', body);
-      if (view !== generation) return false;
-      if (test.ok && test.body.url) body.moonraker_url = test.body.url;
-      if (test.ok && test.body.needs_key) {
-        $('setup-manual').open = true;
-        $('setup-login').hidden = false;
-        $('setup-user').focus();
-      }
-      if (!test.ok || !test.body.ok || test.body.error)
-        throw new Error(test.body.error || 'The printer did not answer.');
-
-      // Replaying setup with a printer that is already in the list uses that
-      // printer instead of failing as a duplicate.
-      const bare = u => String(u || '').replace(/\/+$/, '');
-      const listed = await getJSON('/api/fleet/registry').catch(() => null);
-      const same =
-        listed &&
-        (listed.printers || []).find(p => bare(p.moonraker_url) === bare(body.moonraker_url));
-      let printerId = same && same.id;
-      const others = listed ? (listed.printers || []).length : 0;
-      const name = same ? same.name : others ? `My U1 ${others + 1}` : 'My U1';
-
-      if (!printerId) {
-        const r = await postJSON('/api/fleet/registry', { ...body, name });
-        if (!r.ok) throw new Error(r.body.error);
-        printerId = r.body.id;
-      }
-
-      setDemo(false);
-      currentPrinter = printerId;
-      store.set(PRINTER_KEY, currentPrinter);
-      if (window.Workshop) Workshop.reconnect();
-      refreshAll();
-      mode = 'real';
-      if (!added.some(p => p.id === printerId))
-        added.push({ id: printerId, name, url: bare(body.moonraker_url) });
-      typedUrl = '';
-      if (view === generation) {
-        render();
-        firstReading(printerId, generation);
-      }
-
-      return true;
-    } catch (e) {
-      say(e.message || 'Could not connect. Check the address and try again.');
-      if (view === generation) {
-        btn.disabled = false;
-        $('setup-trouble').hidden = false;
-      }
+    tell('Testing the printer connection…');
+    let failed = null;
+    await connect({ url }).catch(e => {
+      failed = e;
+    });
+    if (!$('setup-url')) return !failed;
+    btn.disabled = false;
+    if (failed && !failed.needsKey) {
+      tell(failed.message || 'Could not connect. Check the address and try again.');
+      $('setup-trouble').hidden = false;
       return false;
     }
+
+    $('setup-url').value = typedUrl = '';
+    $('setup-manual').open = false;
+    tell('');
+    if (failed) {
+      const [host, port] = failed.url.replace(/^https?:\/\//, '').split(':');
+      const row = { ip: host, port: port || 80, needs_key: true };
+      found = (found || []).filter(p => p.ip !== host).concat(row);
+      rowOf(row).ask = true;
+    }
+    paintFound();
+    if (failed) focusSignIn();
+    return !failed;
   }
 
-  // The first reading says more than "added": the bed's temperature, from the
-  // printer in the room.
-  async function firstReading(id, view) {
-    for (let i = 0; i < 12 && view === generation; i++) {
-      await new Promise(done => setTimeout(done, 700));
-      const state = await getJSON(`/api/printer?printer=${encodeURIComponent(id)}`).catch(
-        () => null
-      );
-      const bed = state && state.bed_temperature;
-      const now = bed && typeof bed === 'object' ? bed.current : bed;
-      const line = document.querySelector(`[data-setup-added="${CSS.escape(id)}"]`);
-      if (view !== generation || !line) return;
-      if (typeof now === 'number') {
-        line.textContent = `It answers: the bed is at ${Math.round(now)} °C right now.`;
-        return;
-      }
-    }
+  // The status line is under the address field, which can be below the fold.
+  function tell(text) {
+    const line = $('setup-status');
+    line.textContent = text;
+    if (text) line.scrollIntoView({ block: 'nearest' });
   }
 
   // Continue with an address typed but not connected yet connects it first, so
@@ -318,7 +293,7 @@
     if (names[step] === 'Language') {
       const suggested = suggestedLanguage(),
         now = I18n.lang();
-      content.innerHTML = `<h2 id="setup-title">Choose your language.</h2><p class="setup-lead">Deja Vu1 is available in more than one language. Pick the one you read best. Settings, Appearance changes it later.</p>
+      content.innerHTML = `<h2 id="setup-title">Choose your language.</h2><p class="setup-lead">Deja Vu1 is available in more than one language. Pick the one you read best. Settings › Look changes it later.</p>
         <div class="setup-choices" role="group" aria-label="Language">${installed.map(l => `<button class="btn ${l.code === (suggested ? suggested.code : now) ? 'primary' : ''}" type="button" data-setup-lang="${esc(l.code)}" lang="${esc(l.code)}" translate="no" aria-pressed="${l.code === now}">${esc(languageLabel(l))}</button>`).join('')}</div>
         ${suggested ? `<p class="field-hint">Your browser is set to ${esc(suggested.name)}. Press ${esc(languageLabel(suggested))} to use it, or Continue to stay in English.</p>` : ''}
         <p class="field-hint">A new translation may have mistakes, and a text without one shows in English.</p>`;
@@ -339,7 +314,7 @@
     } else if (names[step] === 'Welcome') {
       renderWelcome();
     } else if (names[step] === 'Your printer') {
-      renderPrinter(view);
+      renderPrinter();
     } else if (names[step] === 'Make it yours') {
       content.innerHTML = `<h2 id="setup-title">Make it yours.</h2>
         <p class="setup-lead">Pick a background and colours. Settings › Look has more.</p><div id="setup-backdrop"></div>`;
@@ -360,8 +335,7 @@
     }
 
     nameNext();
-    $('setup-status').textContent = carry;
-    carry = '';
+    $('setup-status').textContent = '';
     const title = $('setup-title');
 
     title.tabIndex = -1;
@@ -402,7 +376,7 @@
 
   // The search starts by itself, and one press on a printer it finds connects
   // that printer. The address field opens when it finds none.
-  function renderPrinter(view) {
+  function renderPrinter() {
     if (tourOn()) {
       content.innerHTML = `<h2 id="setup-title">Connect your U1.</h2><p class="setup-lead">On your own computer, Deja Vu1 looks for your printer here and connects it with one press.</p>
         <p class="setup-note">Not in the online demo. To connect a printer, run the download on your own computer.</p>`;
@@ -411,88 +385,232 @@
 
     content.innerHTML = `<h2 id="setup-title">Connect your U1.</h2><p class="setup-lead">Connecting only reads from the printer: it doesn't start a print or change a setting. The firmware your U1 came with is fine.</p>
       <div id="setup-found" aria-live="polite"></div>
-      <div class="setup-note" id="setup-trouble" ${found && !found.length && !added.length ? '' : 'hidden'}><strong>No answer yet? One of these is usually why.</strong>
+      <div class="setup-note" id="setup-trouble" hidden><strong>No answer yet? One of these is usually why.</strong>
         <ul><li>The printer is asleep, or still starting.</li>
         <li>It is on another network. The U1 joins 2.4 GHz Wi-Fi only, so it has to be on the same router as this computer and not on a guest network.</li>
         <li>LAN access is off. If the network settings on the printer's screen have a LAN switch, turn it on.</li>
         <li>A VPN on this computer sends the search somewhere else. Pause it and search again.</li>
         ${info && info.icon && info.icon.kind === 'mac' ? '<li>macOS keeps Deja Vu1 off your network. In System Settings › Privacy &amp; Security › Local Network, switch on Deja Vu1, Python or Terminal, whichever is listed.</li>' : ''}</ul></div>
-      <details class="setup-another" id="setup-manual" ${typedUrl || (found && !found.length && !added.length) ? 'open' : ''}><summary>${added.length ? 'Add another printer' : 'Type the address instead'}</summary>
+      <details class="setup-another" id="setup-manual" ${typedUrl ? 'open' : ''}><summary></summary>
       <div id="setup-connect">
         <label for="setup-url">Printer address</label>
         <div class="setup-address"><input id="setup-url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="192.168.1.50" value="${esc(typedUrl)}"><button class="btn" id="setup-test">Test and connect</button></div>
         <p class="field-hint">The printer's screen shows it under Settings, Wi-Fi. Type just the numbers; the app adds the rest.</p>
-        <div id="setup-login" hidden>
-          <p class="field-hint">This printer asks for a sign-in. Use the username and password from its web page. Only the printer’s key is kept, not the password.</p>
-          <label for="setup-user">Printer username</label><input id="setup-user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="admin">
-          <label for="setup-pass">Printer password</label><input id="setup-pass" type="password" autocomplete="current-password">
-        </div>
-        <details class="setup-key-more"><summary>I have an API key instead</summary>
-        <label for="setup-key">API key</label><input id="setup-key" type="password" autocomplete="off"></details>
       </div></details>
-      ${added.length ? '' : '<p class="setup-demo-line">No printer nearby? <button class="btn small" id="setup-demo">Try the demo</button></p>'}`;
-    paintFound(view);
+      <p class="setup-demo-line" id="setup-demo-line">No printer nearby? <button class="btn small" id="setup-demo">Try the demo</button></p>`;
+    paintFound();
+    if (found && !found.length && !added.length) showTrouble();
 
-    if ($('setup-demo'))
-      $('setup-demo').onclick = () => {
-        mode = 'demo';
-        setDemo(true);
-        step++;
-        render();
-      };
+    $('setup-demo').onclick = () => {
+      mode = 'demo';
+      setDemo(true);
+      step++;
+      render();
+    };
     $('setup-url').addEventListener('input', e => {
       typedUrl = e.target.value;
-      nameNext();
-    });
-    $('setup-connect').addEventListener('input', () => {
       skipFor = '';
+      nameNext();
     });
     $('setup-url').addEventListener('keydown', e => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        connectPrinter();
+        connectTyped();
       }
     });
-    $('setup-test').onclick = () => connectPrinter();
-    if (found === null && !searching && !serverMissing()) search();
+    $('setup-test').onclick = () => connectTyped();
+    if (serverMissing()) return;
+    if (found === null && !searching) search();
+    PrinterList.listed().then(list => {
+      list.forEach(p => {
+        if (!added.some(a => a.id === p.id)) added.push(p);
+      });
+      paintFound();
+    });
   }
 
-  function paintFound(view) {
-    const box = $('setup-found');
-    if (!box || view !== generation) return;
-    const have = added.map(
-      p =>
-        `<div class="setup-printer is-added"><span class="setup-tick" aria-hidden="true">✓</span><div><strong>${esc(p.name)}</strong><span data-setup-added="${esc(p.id)}">${esc(p.url.replace(/^https?:\/\//, ''))}</span></div></div>`
-    );
-    const rest = (found || [])
-      .filter(p => !added.some(a => a.url === `http://${p.ip}:${p.port}`))
-      .map(
-        p =>
-          `<div class="setup-printer"><div><strong>${esc(p.name || (p.u1 ? 'Snapmaker U1' : p.ip))}</strong><span>${esc(p.ip)}</span></div>${p.added ? '<span class="field-hint">Already in your list</span>' : `<button class="btn ${added.length ? '' : 'primary'}" type="button" data-setup-found="${esc(`http://${p.ip}:${p.port}`)}" aria-label="Connect ${esc(p.name || p.ip)}">Connect</button>`}</div>`
-      );
-    const again = searching
-      ? `<div class="setup-printer is-looking"><span class="setup-spin" aria-hidden="true"></span><div><strong>Looking on your home network…</strong><span>This takes a few seconds.</span></div></div>`
-      : `<button class="btn small" type="button" id="setup-find">Search again</button>`;
+  function showTrouble() {
+    $('setup-trouble').hidden = false;
+    $('setup-manual').open = true;
+  }
 
-    box.innerHTML = have.concat(rest).join('') + again;
+  // What each found printer's row is doing: busy, the reason it failed, the
+  // sign-in that was typed. Kept outside the page, which is drawn again when
+  // another printer connects.
+  const rowOf = p => {
+    const key = foundUrl(p);
+    if (!rows.has(key)) rows.set(key, {});
+    return rows.get(key);
+  };
+
+  const canConnectNow = p => p.u1 && !p.needs_key && !rowOf(p).busy;
+
+  function foundRow(p, several) {
+    const row = rowOf(p),
+      url = esc(foundUrl(p));
+    const title =
+      p.name || (p.u1 ? 'Snapmaker U1' : p.needs_key ? 'A printer' : 'A Klipper printer');
+    const note = p.needs_key
+      ? 'asks for a sign-in'
+      : p.u1
+        ? ''
+        : 'not a U1, but it can be added too';
+    const button = row.ask
+      ? ''
+      : `<button class="btn ${several || !p.u1 ? '' : 'primary'}" type="button" data-setup-found="${url}" aria-label="Connect ${esc(title)} at ${esc(p.ip)}" ${row.busy ? 'disabled' : ''}>${row.busy ? 'Connecting…' : row.error ? 'Try again' : 'Connect'}</button>`;
+
+    return `<div class="setup-printer"><div><strong>${esc(title)}</strong><span>${esc(p.ip)}${note ? ` · ${note}` : ''}</span>${row.error ? `<span class="setup-why" role="alert">${esc(row.error)}</span>` : ''}</div>${button}
+      ${
+        row.ask
+          ? `<form class="setup-signin" data-setup-signin="${url}">
+        <p class="field-hint">Use the username and password from the printer's web page. Only its key is kept, not the password.</p>
+        <label for="setup-user">Username</label><input id="setup-user" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="admin" value="${esc(row.user || '')}">
+        <label for="setup-pass">Password</label><input id="setup-pass" type="password" autocomplete="current-password" value="${esc(row.pass || '')}">
+        <details class="setup-key-more" ${row.key ? 'open' : ''}><summary>I have an API key instead</summary>
+        <label for="setup-key">API key</label><input id="setup-key" type="password" autocomplete="off" value="${esc(row.key || '')}"></details>
+        <button class="btn primary" type="submit" ${row.busy ? 'disabled' : ''}>${row.busy ? 'Signing in…' : 'Sign in and connect'}</button></form>`
+          : ''
+      }</div>`;
+  }
+
+  function addedRow(p) {
+    const name =
+      renaming === p.id
+        ? `<input class="setup-rename" id="setup-rename" type="text" maxlength="40" autocomplete="off" aria-label="Name of this printer" value="${esc(p.name)}">`
+        : `<strong>${esc(p.name)}</strong>`;
+    return `<div class="setup-printer is-added"><span class="setup-tick" aria-hidden="true">✓</span><div>${name}<span data-setup-added="${esc(p.id)}">${esc(PrinterList.hostOf(p.url))}${p.reading ? ` · ${esc(p.reading)}` : ''}</span></div>${renaming === p.id ? '' : `<button class="btn small" type="button" data-setup-rename="${esc(p.id)}" aria-label="Rename ${esc(p.name)}">Rename</button>`}</div>`;
+  }
+
+  function paintFound() {
+    const box = $('setup-found');
+    if (!box) return;
+    const rest = (found || []).filter(p => !isAdded(p));
+    const ready = rest.filter(canConnectNow);
+    const none = found && !found.length;
+    const again = searching
+      ? `<div class="setup-printer is-looking"><span class="setup-spin" aria-hidden="true"></span><div><strong>Looking on your home network…</strong><span>${none ? 'Nearby address ranges too this time, so it takes about 20 seconds.' : 'This takes a few seconds.'}</span></div></div>`
+      : `<div class="setup-search">${ready.length > 1 ? `<button class="btn primary" type="button" id="setup-all">${ready.length === 2 ? 'Connect both' : `Connect all ${ready.length}`}</button>` : ''}<button class="btn ${ready.length > 1 ? '' : 'small'}" type="button" id="setup-find">Search again</button></div>`;
+    const typing = box.contains(document.activeElement) ? document.activeElement.id : '';
+
+    box.innerHTML =
+      added.map(addedRow).join('') + rest.map(p => foundRow(p, ready.length > 1)).join('') + again;
+    if (typing && $(typing) && $(typing).setSelectionRange) {
+      $(typing).focus();
+      $(typing).setSelectionRange(99, 99);
+    }
+
     box.querySelectorAll('[data-setup-found]').forEach(b => {
-      b.onclick = () => {
-        $('setup-url').value = typedUrl = b.dataset.setupFound;
-        b.disabled = true;
-        connectPrinter().then(ok => {
-          if (!ok) b.disabled = false;
+      b.onclick = () => connectFound(rest.find(p => foundUrl(p) === b.dataset.setupFound));
+    });
+    const signIn = box.querySelector('[data-setup-signin]');
+    if (signIn) {
+      const p = rest.find(x => foundUrl(x) === signIn.dataset.setupSignin);
+      signIn.oninput = () =>
+        Object.assign(rowOf(p), {
+          user: $('setup-user').value,
+          pass: $('setup-pass').value,
+          key: $('setup-key').value
         });
+      signIn.onsubmit = e => {
+        e.preventDefault();
+        connectFound(p);
+      };
+    }
+    box.querySelectorAll('[data-setup-rename]').forEach(b => {
+      b.onclick = () => {
+        renaming = b.dataset.setupRename;
+        paintFound();
+        $('setup-rename').select();
       };
     });
-    if ($('setup-find')) $('setup-find').onclick = search;
+    if ($('setup-rename')) bindRename($('setup-rename'));
+    if ($('setup-all'))
+      $('setup-all').onclick = () => {
+        ready.forEach(connectFound);
+      };
+    if ($('setup-find')) $('setup-find').onclick = () => search(none);
+
+    if (added.length) $('setup-trouble').hidden = true;
+    $('setup-demo-line').hidden = added.length > 0;
+    $('setup-manual').querySelector('summary').textContent = added.length
+      ? 'Add another printer by its address'
+      : 'Type the address instead';
+    nameNext();
   }
 
-  async function search() {
+  async function connectFound(p) {
+    const row = rowOf(p);
+    if (row.busy) return;
+
+    // One sign-in at a time: another row's half-typed one closes.
+    if (p.needs_key && !row.ask) {
+      rows.forEach(r => {
+        r.ask = false;
+      });
+      row.ask = true;
+      row.error = '';
+      paintFound();
+      focusSignIn();
+      return;
+    }
+
+    row.busy = true;
+    row.error = '';
+    paintFound();
+    try {
+      await connect({ url: foundUrl(p), apiKey: row.key, user: row.user, pass: row.pass });
+      rows.delete(foundUrl(p));
+    } catch (e) {
+      row.error = e.message || 'Could not connect. Try again.';
+      row.pass = '';
+      if (e.needsKey) p.needs_key = row.ask = true;
+    }
+    row.busy = false;
+    paintFound();
+    if (row.ask && row.error) $('setup-pass').focus();
+  }
+
+  function focusSignIn() {
+    const form = content.querySelector('.setup-signin');
+    if (!form) return;
+    $('setup-user').focus({ preventScroll: true });
+    form.scrollIntoView({ block: 'nearest' });
+  }
+
+  // Enter or leaving the field saves the name, Escape keeps the old one.
+  function bindRename(input) {
+    const p = added.find(a => a.id === renaming);
+
+    const close = async keep => {
+      if (renaming !== p.id) return;
+      renaming = '';
+      const name = input.value.trim();
+      if (keep && name && name !== p.name) {
+        const r = await PrinterList.change(p.id, { name });
+        if (r.ok) p.name = r.body.name;
+        else tell(r.body.error || 'The name could not be saved.');
+        loadAddedPrinters();
+      }
+      paintFound();
+    };
+
+    input.onblur = () => close(true);
+    input.onkeydown = e => {
+      if (e.key !== 'Enter' && e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      close(e.key === 'Enter');
+    };
+  }
+
+  // A second search after an empty one also tries the address ranges of nearby
+  // routers.
+  async function search(wider) {
     searching = true;
-    paintFound(generation);
+    paintFound();
     let problem = '';
     try {
-      const r = await postJSON('/api/printers/discover', {});
+      const r = await postJSON('/api/printers/discover', { wider: !!wider });
       if (!r.ok) throw new Error(r.body.error);
       found = r.body.printers || [];
     } catch (e) {
@@ -502,11 +620,9 @@
 
     searching = false;
     if (names[step] !== 'Your printer' || !$('setup-found')) return;
-    paintFound(generation);
-    const none = !found.length && !added.length;
-    $('setup-trouble').hidden = !none;
-    if (none) $('setup-manual').open = true;
-    if (problem) $('setup-status').textContent = problem;
+    paintFound();
+    if (!found.length && !added.length) showTrouble();
+    if (problem) tell(problem);
   }
 
   const tourCard = () =>
@@ -726,7 +842,8 @@
     typedUrl = '';
     added = [];
     found = null;
-    carry = '';
+    renaming = opensOn = '';
+    rows.clear();
     skipFor = '';
     aiAfter = false;
     benchy = false;
@@ -750,22 +867,30 @@
       const typed = $('setup-url').value.trim();
 
       // A second Continue for an address that did not connect moves on: the
-      // printer can be added later under Printers.
+      // printer can be added later.
       if (typed !== skipFor) {
         next.disabled = true;
-        const ok = await connectPrinter();
+        const ok = await connectTyped();
         next.disabled = false;
-        if (!ok) {
+        if (!ok && wantsConnect()) {
           skipFor = typed;
-          if ($('setup-url'))
-            $('setup-status').textContent +=
-              ' Press Continue again to skip this and add the printer later under Printers.';
-          return;
+          tell(
+            `${$('setup-status').textContent} Press Continue again to skip this and add the printer later in Printer › All printers.`
+          );
         }
 
         // Connected: this step now shows the printer, and the next press goes on.
         return;
       }
+    }
+
+    // The same for a sign-in that was filled in and not sent.
+    const signingIn =
+      names[step] === 'Your printer' &&
+      (found || []).find(p => !isAdded(p) && rowOf(p).ask && (rowOf(p).pass || rowOf(p).key));
+    if (signingIn) {
+      connectFound(signingIn);
+      return;
     }
 
     if (names[step] === 'Language' && window.I18n && !I18n.chosen()) I18n.choose(I18n.lang());
@@ -847,7 +972,7 @@
       return 'Not in the online demo. Run Deja Vu1 on your computer, then install that copy.';
     if (standalone()) return 'You are using the installed app right now.';
     if (!window.isSecureContext)
-      return 'Install it on the computer that runs Deja Vu1, at http://localhost:8000. On a phone, open More → Install app.';
+      return `Install it on the computer that runs Deja Vu1, at ${localAddress()}. On a phone, open More → Install app.`;
     if (installEvent) return 'Your browser is ready: press Install Deja Vu1.';
 
     return (
@@ -856,8 +981,7 @@
         Chrome:
           'In Chrome: the install icon at the right of the address bar, or the menu (⋮) → Cast, save and share → Install page as app.',
         Safari: 'In Safari on macOS Sonoma or newer: File → Add to Dock.',
-        Firefox:
-          'Firefox cannot install websites as apps. Choose “In its own app window” below, which uses Edge or Chrome, or open localhost:8000 in one of those.'
+        Firefox: `Firefox cannot install websites as apps. Choose “In its own app window” below, which uses Edge or Chrome, or open ${localAddress()} in one of those.`
       }[browserName()] ||
       'Look in your browser’s menu for Install or Add to Dock. The wording varies between browsers and versions.'
     );
@@ -891,7 +1015,7 @@
           ? `Next time you start the launcher, Deja Vu1 opens in its own ${r.body.window_browser} app window.`
           : 'Saved, but neither Edge nor Chrome was found on this computer, so the launcher will open a normal browser tab.'
         : mode === 'none'
-          ? 'Next time, the launcher opens nothing. Open http://localhost:8000 or the installed app yourself.'
+          ? `Next time, the launcher opens nothing. Open ${localAddress()} or the installed app yourself.`
           : 'Next time, the launcher opens a browser tab.';
     if (note) note.textContent = msg;
     toast(msg, 'ok', 7000);
@@ -959,7 +1083,7 @@
 
   // A message with one button after the first real connection, shown once. Not
   // on a phone, in the demo, or when the app is installed or the launcher
-  // opens its own window. Settings, Desktop app has the same.
+  // opens its own window. Settings, Updates has the same.
   const OFFER_KEY = 'dejavu1.desktopOffer';
 
   const offerBusy = () =>

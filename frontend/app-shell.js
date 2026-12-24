@@ -406,6 +406,9 @@ const EMPTY = (title, sub) => {
   </div>`;
 };
 
+// Where this page is on the computer that runs it: 8000 unless that was taken.
+const localAddress = () => `http://localhost:${location.port || 8000}`;
+
 // temperature units. A real user-facing preference: stored per-viewer, used
 // everywhere a temperature is displayed.
 
@@ -502,7 +505,7 @@ function mirrorInTab(data) {
 }
 
 // A status colour from the stylesheet (--ok, --warn, --bad), so the tab icon,
-// the fleet rings and the print check follow Settings › Appearance › Status
+// the fleet rings and the print check follow Settings › Look › Status
 // colours. `fallback` is for before the stylesheet has loaded.
 function stateColour(name, fallback) {
   const v = getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();

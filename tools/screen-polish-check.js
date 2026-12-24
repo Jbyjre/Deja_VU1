@@ -341,12 +341,8 @@ async function main() {
         lent.inSettings && lent.shown,
         JSON.stringify(lent)
       );
-      await page.locator('#add-printer-form summary').click();
-      await page.waitForTimeout(300);
       const parts = await page.evaluate(() =>
-        ['fleet-find', 'fleet-find-wider', 'fleet-add-test'].map(
-          id => !!document.getElementById(id).offsetParent
-        )
+        ['fleet-find', 'fleet-add-test'].map(id => !!document.getElementById(id).offsetParent)
       );
 
       check(

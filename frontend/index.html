@@ -275,38 +275,42 @@
       <div class="pane dock-side" id="fleet-side" role="region" aria-label="Add a printer">
       <section class="card liquid-glass" id="fleet-add-card" aria-labelledby="fleet-add-title">
         <div class="card-head">
-          <div><h2 id="fleet-add-title">Add a printer</h2><p class="card-sub">Your own printers, reached by their address on your home network</p></div>
+          <div><h2 id="fleet-add-title"><span>Add a printer</span></h2><p class="card-sub">Your own printers, reached by their address on your home network</p></div>
         </div>
         <div id="fleet-registry"></div>
         <details class="add-printer" id="add-printer-form">
         <summary class="btn add-printer-toggle">Add another printer</summary>
-        <p class="field-hint">Deja Vu1 connects right away and shows live figures once it's through. If it can't connect, Details says exactly what happened.</p>
-        <p class="field-hint other-printers" id="other-printers">Another printer that runs Klipper with Moonraker adds the same way. Deja Vu1 reads its size and heads from the printer, checks files against them, and labels it as another Klipper printer on its card. If its Moonraker answers on the printer's own web page instead of port 7125, type the full address, such as <code>http://192.168.1.50</code>.</p>
         <div class="find-row">
-          <button class="btn" type="button" id="fleet-find">Find printers on my network</button>
-          <button class="btn" type="button" id="fleet-find-wider" title="Also tries the address ranges home routers often use and your Tailscale network">Look further</button>
-          <span class="find-note" id="fleet-find-note">Asks the network who runs Moonraker, then tries port 7125 on your home network. Look further also tries the ranges a second router or mesh system often uses, and your Tailscale network. Nothing leaves networks you control.</span>
+          <button class="btn primary" type="button" id="fleet-find">Find printers on my network</button>
+          <button class="btn" type="button" id="fleet-find-wider" hidden>Look further</button>
+          <span class="find-note" id="fleet-find-note">The printer needs to be on, and on the same network as this computer.</span>
         </div>
-        <ul class="found-list" id="fleet-found" hidden></ul>
-        <form id="fleet-add-form" class="inline-form">
-          <label class="sr-only" for="fleet-add-name">Printer name</label>
-          <input type="text" id="fleet-add-name" placeholder="Name (Bench U1)" maxlength="40" required>
-          <label class="sr-only" for="fleet-add-url">Moonraker address</label>
-          <input type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" id="fleet-add-url" placeholder="192.168.1.50 or http://192.168.1.50:7125" required>
-          <label class="sr-only" for="fleet-add-key">Moonraker API key (only if your Moonraker asks for one)</label>
-          <input type="password" id="fleet-add-key" placeholder="API key (only if needed)" autocomplete="off" maxlength="128">
-          <button class="btn" type="button" id="fleet-add-test">Test</button>
-          <button class="btn primary" type="submit">Add printer</button>
+        <ul class="found-list" id="fleet-found" aria-live="polite" hidden></ul>
+        <form id="fleet-add-form" class="add-form">
+          <label for="fleet-add-url">Or type its address</label>
+          <input type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" id="fleet-add-url" placeholder="192.168.1.50" required>
+          <p class="field-hint keep">The printer's screen shows it under Settings, Wi-Fi.</p>
+          <label for="fleet-add-name">Name <small>(optional)</small></label>
+          <input type="text" id="fleet-add-name" placeholder="Empty: the printer's own name" maxlength="40" autocomplete="off">
+          <details class="add-key"><summary>I have an API key</summary>
+            <label class="sr-only" for="fleet-add-key">API key</label>
+            <input type="password" id="fleet-add-key" autocomplete="off" maxlength="128">
+          </details>
+          <div class="add-form-acts">
+            <button class="btn primary" type="submit">Add printer</button>
+            <button class="btn" type="button" id="fleet-add-test">Test</button>
+          </div>
         </form>
         <p class="test-result" id="fleet-test-result" role="status" hidden></p>
-        <form id="fleet-login" class="inline-form fleet-login" hidden>
-          <p class="field-hint">This printer's web page asks for a sign-in. Enter that username and password once: the app reads the printer's API key with them and keeps only the key. The password isn't saved.</p>
-          <label class="sr-only" for="fleet-login-user">Printer username</label>
-          <input type="text" id="fleet-login-user" placeholder="Username (often admin)" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="64">
-          <label class="sr-only" for="fleet-login-pass">Printer password</label>
-          <input type="password" id="fleet-login-pass" placeholder="Password" autocomplete="current-password" maxlength="256">
-          <button class="btn" type="submit">Sign in</button>
+        <form id="fleet-login" class="add-form fleet-login" hidden>
+          <p class="field-hint keep">This printer asks for a sign-in. Use the username and password of its web page. Only its key is kept, not the password.</p>
+          <label for="fleet-login-user">Username</label>
+          <input type="text" id="fleet-login-user" placeholder="admin" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="64">
+          <label for="fleet-login-pass">Password</label>
+          <input type="password" id="fleet-login-pass" autocomplete="current-password" maxlength="256">
+          <div class="add-form-acts"><button class="btn primary" type="submit">Sign in and add</button></div>
         </form>
+        <p class="field-hint other-printers" id="other-printers">Another printer that runs Klipper with Moonraker adds the same way. Deja Vu1 reads its size and heads, checks files against them, and labels it as another Klipper printer.</p>
         </details>
       </section>
       </div>
@@ -2296,6 +2300,7 @@
 <script src="workshop-camera.js"></script>
 <script src="file-folders.js"></script>
 <script src="workshop-files.js"></script>
+<script src="printer-list.js"></script>
 <script src="workshop-live.js"></script>
 <script src="workshop.js"></script>
 <script src="player.js"></script>

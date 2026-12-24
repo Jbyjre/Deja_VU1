@@ -560,7 +560,7 @@ def _profile(profile_id, settings):
     pid = profile_id or settings.get("default_profile")
     prof = next((p for p in settings["profiles"] if p["id"] == pid), None)
     if prof is None:
-        raise ValueError("Choose a slicing profile first (Files → Slicing → Profiles)")
+        raise ValueError("Choose a print profile first, in the Slicer")
     return prof
 
 

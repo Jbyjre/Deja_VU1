@@ -217,7 +217,7 @@ const AssistantChat = (() => {
     else refresh();
     if (!aiState.st) {
       el.body.innerHTML =
-        '<p class="ai-empty">The assistant is switched off. Turn it on in Settings, Optional extras.</p>';
+        '<p class="ai-empty">The assistant is switched off. Turn it on in Settings › Advanced › Optional extras.</p>';
       return;
     }
 

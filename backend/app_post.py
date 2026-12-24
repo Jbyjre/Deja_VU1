@@ -1100,12 +1100,19 @@ class PostRoutes:
                 return None
             body = self._read_json_body()
             return self._send_json(
-                fleet.add(body.get("name"), body.get("moonraker_url"), body.get("api_key")))
+                fleet.add(body.get("name"), body.get("moonraker_url"), body.get("api_key"),
+                          body.get("serial"), body.get("own_name")))
 
-        if route.startswith("/api/fleet/registry/") and route.endswith("/remove"):
+        if route.startswith("/api/fleet/registry/") and route.endswith(("/remove", "/update")):
             if self._module_blocked("fleet"):
                 return None
-            return self._send_json({"printers": fleet.remove(route.split("/")[4])})
+            target = route.split("/")[4]
+            if route.endswith("/remove"):
+                return self._send_json({"printers": fleet.remove(target)})
+            body = self._read_json_body()
+            return self._send_json(
+                fleet.update(target, body.get("name"), body.get("moonraker_url"),
+                             body.get("api_key")))
 
         if route == "/api/camera/settings":
             if self._module_blocked("camera"):

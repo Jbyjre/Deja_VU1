@@ -398,6 +398,7 @@ window.PrinterPage = (() => {
     }
 
     let shown = 0,
+      torn = 0,
       began = performance.now();
 
     const next = async () => {
@@ -426,11 +427,20 @@ window.PrinterPage = (() => {
         const pic = new Image();
 
         pic.src = url;
-        await pic.decode().catch(() => {});
-        if (run !== cam.run) {
-          URL.revokeObjectURL(url);
+        const opens = await pic.decode().then(
+          () => true,
+          () => false
+        );
+        if (run !== cam.run || !opens) URL.revokeObjectURL(url);
+        if (run !== cam.run) return;
+        if (!opens) {
+          // one torn picture is skipped, three in a row are a fault
+          torn++;
+          if (torn >= 3) throw new Error("The camera's pictures arrive damaged.");
+          cam.timer = setTimeout(next, 500);
           return;
         }
+        torn = 0;
         cam.img.src = url;
         cam.img.hidden = false;
         if (cam.url) URL.revokeObjectURL(cam.url);
@@ -461,7 +471,7 @@ window.PrinterPage = (() => {
           stopCam(cam, 'No printer connected');
           note(
             cam,
-            'Add your printer under Printers, turn on demo data to look around, or check that a printer you added is on and on the same Wi-Fi as this computer.'
+            'Add your printer under Printer › All printers, or turn on demo data to look around. A printer you added already has to be on, and on the same Wi-Fi as this computer.'
           );
           return;
         }
@@ -469,7 +479,7 @@ window.PrinterPage = (() => {
         stopCam(cam, 'Camera not answering');
         note(
           cam,
-          `${e.message || e} Add a camera address under Printer → Camera & time-lapses if your printer has one.`
+          `${String(e.message || e).replace(/([^.!?])$/, '$1.')} Add a camera address under Printer → Camera & time-lapses if your printer has one.`
         );
       }
     };
@@ -506,7 +516,7 @@ window.PrinterPage = (() => {
       paint(
         body,
         `<div class="ov-quiet"><p class="ov-big">${esc(away ? unreachableWords(away)[0] : 'No printer connected')}</p>
-        <p class="card-sub">${esc(away ? unreachableWords(away)[1] : 'Add your printer under Printers, or turn on demo data to look around.')}</p></div>`
+        <p class="card-sub">${esc(away ? unreachableWords(away)[1] : 'Add your printer under Printer › All printers, or turn on demo data to look around.')}</p></div>`
       );
       setText($('ov-now-sub'), 'The selected printer');
       return;
@@ -1473,7 +1483,10 @@ window.PrinterPage = (() => {
     });
 
     window.addEventListener('dv-state', e => {
+      // A camera that gave up without a printer starts when one connects.
+      const wasLive = !!(state && state.state && !state.link_lost);
       state = e.detail;
+      if (!wasLive && state && state.state && !state.link_lost) setTimeout(syncCams, 0);
       drawSafely('Right now', () => renderNow(state));
       drawSafely('Temperatures', () => renderTemps(state));
       drawSafely('The printer page', () => renderPage(state));

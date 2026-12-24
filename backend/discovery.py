@@ -29,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import outbound
 import remote
+from moonraker_transport import device_name_from
 
 MOONRAKER_PORT = 7125
 SERVICES = ("_snapmaker._tcp.local.", "_moonraker._tcp.local.")
@@ -263,8 +264,8 @@ def network_hint(url, own=None):
                  "different networks (two Wi-Fi names, a guest network or a second router), and "
                  "many routers keep such networks apart. Easiest fix: put this computer and the "
                  "printer on the same Wi-Fi. If your router does pass traffic between them, check "
-                 "that the printer is switched on. Printers > Look further and Settings > "
-                 "Away from home cover other setups."
+                 "that the printer is switched on. Look further, under Printer > All printers, and "
+                 "Away from home, under Settings > Phone & away, cover other setups."
     }
 
 
@@ -349,11 +350,12 @@ def sweep_many(networks, port=MOONRAKER_PORT, timeout=0.4, singles=()):
 
 def probe(url, api_key=None, timeout=3.0):
     """Ask an address what it is. Returns {"ok", "url", "moonraker_version",
-    "klippy_state", "u1", "toolheads", "needs_key", "error"}."""
+    "klippy_state", "u1", "toolheads", "needs_key", "error", "serial", "name"};
+    name is the one set on the printer, None while it has the factory name."""
     url = str(url or "").strip().rstrip("/")
     headers = {"X-Api-Key": api_key} if api_key else None
     out = {"ok": False, "url": url, "moonraker_version": None, "klippy_state": None, "u1": None,
-           "toolheads": None, "needs_key": False, "error": None}
+           "toolheads": None, "needs_key": False, "error": None, "serial": None, "name": None}
     info = outbound.send(
         f"{url}/server/info", "the printer", method="GET", headers=headers, timeout=timeout
     )
@@ -385,11 +387,11 @@ def probe(url, api_key=None, timeout=3.0):
     # Snapmaker's Moonraker reports the model and serial number (u1-moonraker
     # machine.py product_info). The serial identifies the same printer at a new
     # address.
-    out["serial"] = None
     system = outbound.send(
         f"{url}/machine/system_info", "the printer", method="GET", headers=headers, timeout=timeout
     )
     if system["ok"] and isinstance(system["body"], dict):
+        out["name"] = device_name_from(system["body"].get("result"))
         product = (((system["body"].get("result") or {}).get("system_info")
                     or {}).get("product_info") or {})
         if isinstance(product, dict):
@@ -504,7 +506,8 @@ def discover(
             (ip, port), seen = item
             url = f"http://{ip}:{port}"
             r = probe(url, timeout=2.5)
-            return {**r, "ip": ip, "port": port, "name": seen["name"], "source": seen["source"],
+            return {**r, "ip": ip, "port": port, "name": r["name"] or seen["name"],
+                    "source": seen["source"],
                     "where": seen.get("where"), "serial": r.get("serial") or seen.get("serial"),
                     "u1": r["u1"] if r["u1"] is not None else seen["u1"], "added": url in known}
         with ThreadPoolExecutor(max_workers=16) as pool:

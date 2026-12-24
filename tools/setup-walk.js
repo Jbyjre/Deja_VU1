@@ -198,6 +198,16 @@ async function walk(browser, server, address, shots) {
   );
   await page.context().close();
 
+  // The demo is one press away until a printer is added.
+  page = await visit(browser, server, LAPTOP);
+  await toStep(page, 2);
+  await page.click('#setup-demo');
+  check(
+    /Step 3 of 5/.test(await stepText(page)) && (await page.isChecked('#demo-toggle')),
+    'Try the demo turns demo data on and goes on'
+  );
+  await page.context().close();
+
   // A laptop: every step opens, the printer step has room around its parts,
   // the picker's checkbox is not stretched.
   page = await visit(browser, server, LAPTOP);
@@ -243,7 +253,7 @@ async function walk(browser, server, address, shots) {
   await page
     .waitForFunction(
       () =>
-        /It answers: the bed is at \d+/.test(
+        /the bed is at \d+/.test(
           (document.querySelector('[data-setup-added]') || {}).textContent || ''
         ),
       null,
@@ -256,8 +266,9 @@ async function walk(browser, server, address, shots) {
   check(/bed is at \d+ °C/.test(line), 'It shows a live reading from the printer: ' + line);
   check(
     (await page.textContent('#setup-next')) === 'Continue' &&
-      (await page.isHidden('#setup-trouble')),
-    'Then the button says Continue and the list of problems is gone'
+      (await page.isHidden('#setup-trouble')) &&
+      (await page.isHidden('#setup-demo-line')),
+    'Then the button says Continue, and the list of problems and the demo offer are gone'
   );
   await page.click('#setup-next');
   await shot(page, 'step3-make-it-yours');
@@ -357,16 +368,6 @@ async function walk(browser, server, address, shots) {
   );
   await page.click('#setup-next');
   check(/Step 3 of 5/.test(await stepText(page)), 'Continue a second time skips the printer');
-  await page.context().close();
-
-  // The demo is one press away and goes on.
-  page = await visit(browser, server, LAPTOP);
-  await toStep(page, 2);
-  await page.click('#setup-demo');
-  check(
-    /Step 3 of 5/.test(await stepText(page)) && (await page.isChecked('#demo-toggle')),
-    'Try the demo turns demo data on and goes on'
-  );
   await page.context().close();
 
   // Enter in the name field goes on.

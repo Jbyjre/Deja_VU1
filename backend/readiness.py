@@ -153,13 +153,13 @@ def _printers():
     if not rows:
         return [
             _check('printers', 'Printers', 'ok',
-                   'None added yet. Add yours under Printers > Add printer')
+                   'None added yet. Add yours under Printer > All printers')
         ]
     if not modules.is_enabled('printer_link'):
         return [
             _check('printers', 'Printers', 'note',
                    f'{len(rows)} added, but the printer link is switched off',
-                   'Turn on Settings > Modules > Printer link to connect them')
+                   'Turn it on in Settings > Advanced > Optional extras to connect them')
         ]
     out = []
     for row in rows:
@@ -173,7 +173,7 @@ def _printers():
                 _check(
                     'printer', name, 'note', words, hint or
                     'Check the printer is switched on and that this computer can reach its network. '
-                    'Printers > Test connection says what it hears; Look further searches other '
+                    'Printer > All printers has its address, and Look further there searches other '
                     'networks'))
     return out
 

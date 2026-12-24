@@ -907,7 +907,7 @@ const AssistantView = (() => {
     if (!host || host.closest('[hidden]')) return;
     if (!aiState.st) {
       host.innerHTML =
-        '<section class="card liquid-glass"><div class="card-head"><div><h2>AI assistant</h2><p class="card-sub">Switched off. Turn it on in Settings, Optional extras.</p></div></div></section>';
+        '<section class="card liquid-glass"><div class="card-head"><div><h2>AI assistant</h2><p class="card-sub">Switched off. Turn it on in Settings › Advanced › Optional extras.</p></div></div></section>';
       return;
     }
 

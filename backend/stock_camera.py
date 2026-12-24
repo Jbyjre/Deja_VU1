@@ -46,6 +46,12 @@ _sessions = {}
 _lock = threading.Lock()
 
 
+def _sentences(parts):
+    """Each reason once, as sentences of their own."""
+    said = [p.strip().rstrip('.') for p in dict.fromkeys(parts) if p and p.strip()]
+    return '. '.join(p[0].upper() + p[1:] for p in said)
+
+
 class Monitor:
     def __init__(self, printer):
         self.printer = printer
@@ -191,7 +197,8 @@ class Monitor:
             else:
                 conn.close()
             if response.status != 200:
-                raise ValueError(f'{what} answered {response.status}. Check its camera is enabled')
+                raise ValueError(f'{what} answered with an error ({response.status}). '
+                                 f'Check that the camera is switched on')
             return response, data
         raise ValueError(f"Can't reach {what}")
 
@@ -231,7 +238,7 @@ class Monitor:
         tls, port, path = self.webcam_url
         sep = '&' if '?' in path else '?'
         _, data = self._get(self.printer.endpoint.host, port, tls,
-                            path + sep + 't=' + str(time.time_ns()), 'The printer camera',
+                            path + sep + 't=' + str(time.time_ns()), 'the printer camera',
                             keep=True)
         if len(data) > MAX_FRAME or not data.startswith(b'\xff\xd8'):
             raise ValueError('The printer camera returned no JPEG picture')
@@ -316,7 +323,7 @@ class Monitor:
             sep = '&' if '?' in path else '?'
             try:
                 response, data = self._get(host, port, tls, path + sep + 't=' + str(time.time_ns()),
-                                           f'The printer camera (port {port})', keep=True)
+                                           f'the printer camera on port {port}', keep=True)
             except ValueError as exc:
                 reasons.append(str(exc))
                 continue
@@ -326,7 +333,7 @@ class Monitor:
                 continue
             self.target = target
             return response, data
-        raise ValueError(' '.join(dict.fromkeys(reasons)) or 'The printer camera gave no picture')
+        raise ValueError(_sentences(reasons) or 'The printer camera gave no picture')
 
     def _monitor_picture(self):
         if not self.started or time.monotonic() - self.started > RENEW_SECONDS:
@@ -390,7 +397,7 @@ class Monitor:
                     data = self._monitor_picture()
                 except (ValueError, mc.PrinterCommandError) as exc:
                     reasons.append(str(exc))
-                    raise ValueError(' Also: '.join(reasons)) from None
+                    raise ValueError(_sentences(reasons)) from None
                 self.source, self.frame = 'monitor', data
                 return data
             except Exception:

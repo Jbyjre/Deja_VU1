@@ -52,11 +52,12 @@ from moonraker_transport import (
     CLIENT_VERSION, COMMAND_TIMEOUT, ComputerWoke, DEAD_AFTER, Endpoint, FILAMENT_REQUERY,
     GCODE_TIMEOUT, HISTORY_MAX_JOBS, HISTORY_PAGE, HOME_TIMEOUT, HttpTransport, KLIPPY_RETRY,
     LOG_LINES, PING_INTERVAL, PrinterCommandError, PrinterRefused, PrinterUnreachable,
-    QUIET_PRINTING, READ_TIMEOUT, RECONNECT_MAX, START_WAIT, STATE_WAIT, STATUS_CHECK, VERBOSE,
+    QUIET_PRINTING, READ_TIMEOUT, RECONNECT_MAX, START_WAIT, STATE_WAIT, STATUS_CHECK,
+    SignInNeeded, VERBOSE,
     WebSocketClient, _BASE_OBJECTS, _CHAMBER_RE, _EXTRUDER_FIELDS, _grams_used, _iso, _num, _obj,
     _slept_between, _str, _summary, clean_error, device_name_from, exclude_refusal, extras_from,
     extruder_for, filament_from_metadata, heads_named, multipart, packages_from_update_status,
-    placeholder_state, refused_words, toolhead_for, translate_history_job)
+    placeholder_state, shown_name, sign_in_words, toolhead_for, translate_history_job)
 from moonraker_state import _count, job_from_metadata, translate_state
 
 # Notifications moonraker_announce.py keeps (see printer_announcements.py for
@@ -81,6 +82,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         self.id = printer_id
         self.typed_name = str(name or printer_id)
         self.device_name = None        # the name set on the printer itself (machine.system_info)
+        self.chosen_over = None        # see shown_name
         self.url = str(url).rstrip("/")
         self.endpoint = Endpoint(self.url)
         self.lock = threading.RLock()
@@ -142,6 +144,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
         self._link_lost_at = None
         self._connected_at = None
         self._last_error = None        # None until a first attempt says otherwise: "connecting"
+        self.needs_key = False         # the last attempt failed for want of a sign-in
         self._stop = threading.Event()
         self._wake = threading.Event()
         self._retry_now = threading.Event()
@@ -257,6 +260,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             try:
                 self._connect_once()
             except (PrinterCommandError, ws.ProtocolError, ws.ConnectionClosed, OSError, ValueError) as exc:
+                self.needs_key = isinstance(exc, SignInNeeded)
                 self._down(str(exc) or exc.__class__.__name__)
                 # No answer twice in a row (refused, timed out, unreachable):
                 # try the printer's other port. Its own web page uses 80.
@@ -415,8 +419,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
 
     @property
     def name(self):
-        """The name given on the printer itself, unless it still has the factory name."""
-        return self.device_name or self.typed_name
+        return shown_name(self.typed_name, self.device_name, self.chosen_over)
 
     def _read_device_name(self):
         # The printer's own name is in system_info.product_info.device_name,
@@ -464,8 +467,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
     def _setup(self):
         """server.info, then (Klipper willing) list objects and subscribe. True when live."""
         info = self._call("server.info")
-        if self.device_name is None or self._machine_type is None:
-            self._read_device_name()
+        self._read_device_name()
         state = info.get("klippy_state") if isinstance(info, dict) else None
         with self.lock:
             self._klippy_state = state
@@ -530,6 +532,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             self._link_lost_at = None
             self._connected_at = datetime.now().isoformat(timespec="seconds")
             self._last_error = None
+            self.needs_key = False
         self._note("subscribed", {"objects": sorted(subscription), "klippy_state": state})
         self._read_standing(objects)
         self._read_updates()
@@ -620,11 +623,12 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                    if isinstance(reply["error"], dict) else {"message": reply["error"]})
             words = clean_error(err.get("message"))
             # Over the WebSocket too, a missing or wrong API key says how to fix it.
-            if err.get("code") in (401, 403):
-                words = refused_words(err.get("code"), words)
+            locked = err.get("code") in (401, 403)
+            if locked:
+                words = sign_in_words(err.get("code"), words)
             entry["error"] = words
             self._record(entry)
-            raise PrinterRefused(words)
+            raise (SignInNeeded if locked else PrinterRefused)(words)
         entry["received"] = _summary(reply.get("result"))
         self._record(entry)
         return reply.get("result")

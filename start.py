@@ -4,7 +4,7 @@ Double-click start-windows.bat (Windows), start-mac.command (macOS) or
 start-linux.sh (Linux), or run python3 start.py. Deja Vu1 runs apart from that
 window, so closing the window doesn't stop it. It stops 5 minutes after its
 last page closes, once no print, slice or download is under way
-(backend/idle_stop.py), or with Settings -> Version & updates -> Stop. It
+(backend/idle_stop.py), or with Settings, Updates, Stop. It
 doesn't start with the computer.
 
     python3 start.py --background   the same (the install line uses this)
@@ -396,7 +396,7 @@ def ready_report():
             readiness._check(
                 "program", "Program", "note", f"Version {found.get('version', '?')} answers. It is "
                 "older than the full check, so only the address, page and demo data were checked",
-                "Update it from Settings > Version & updates")
+                "Update it from Settings > Updates")
         ] if exc.code == 404 else [
             readiness._check("program", "Program", "bad", f"The ready check answered {exc.code}",
                              "Paste the line below, which also restarts it")
@@ -627,7 +627,7 @@ def supervise(ensure=False):
             words = str(exc) if isinstance(exc, ValueError) else f"{type(exc).__name__}: {exc}"
             say(f"The update could not be finished: {words}")
             say("Deja Vu1 starts with the files it has. If something looks wrong, paste the update "
-                "block (Settings > Version & updates, or the README) to put fresh app files in "
+                "block (Settings > Updates, or the README) to put fresh app files in "
                 "place.")
             readiness.record_update(DATA_DIR, False, "the new version", before, words)
             if child is not None and child.poll() is None:
@@ -673,7 +673,7 @@ def supervise(ensure=False):
                 show_port_in_use()
                 return 0
             if code in (0, 75, -2, -15):
-                # 0: stopped by hand (Settings > Stop, Ctrl+C); 75: an update
+                # 0: stopped by hand (Settings > Updates > Stop, Ctrl+C); 75: an update
                 # restart; -2 / -15: interrupted, or ended by the system.
                 if code != 75:
                     log(f"Stopped (exit code {code})")
@@ -917,7 +917,7 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         try:
             import autostart
-            autostart.mark_stopped(DATA_DIR)  # Ctrl+C counts as Settings > Stop
+            autostart.mark_stopped(DATA_DIR)  # Ctrl+C counts as Stop Deja Vu1
         except Exception:
             pass
         print("Stopped.")

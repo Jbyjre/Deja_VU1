@@ -1,4 +1,4 @@
-// Printer → Live readings: every head's temperature against its target with a
+// Printer › Readings: every head's temperature against its target with a
 // short trace, filament, nozzle and dock counters; bed, chamber, position,
 // layer and timing. From the live state (dv-state). When the printer reports
 // no remaining time it is worked out from progress, and says so. Traces are

@@ -277,8 +277,7 @@ html[data-theme="dark"]
 html[data-theme="dark"] .world-hotbar button:not(.selected),
 html[data-theme="dark"] .touch-pad button,
 html[data-theme="dark"] .pi-copy code,
-html[data-theme="dark"] details.oi-app,
-html[data-theme="dark"] #setup-login {
+html[data-theme="dark"] details.oi-app {
   background-color: var(--raised);
   border-color: var(--edge);
 }

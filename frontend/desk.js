@@ -595,7 +595,7 @@ window.FarmDesk = (() => {
           <td>${have == null ? '<span class="dk-tag">no spools tracked</span>' : short > 0 && unknownW ? `<span class="dk-tag">weigh ${unknownW === 1 ? 'a spool' : 'spools'} to know</span>` : short > 0 ? `<span class="dk-tag is-bad">short ${Math.round(short)} g</span>` : `<span class="dk-tag is-ok">covered</span>`}</td></tr>`;
         })
         .join('')}</tbody></table>
-      <p class="dk-note">From the slicer's per-head figures for each queued file${unknown ? `; ${unknown} file${unknown > 1 ? 's' : ''} had none and ${unknown > 1 ? 'are' : 'is'} left out` : ''}. Spools are matched by material and a close colour. Track spools in Maintenance → Filament inventory.</p>`;
+      <p class="dk-note">From the slicer's per-head figures for each queued file${unknown ? `; ${unknown} file${unknown > 1 ? 's' : ''} had none and ${unknown > 1 ? 'are' : 'is'} left out` : ''}. Spools are matched by material and a close colour. Track spools in Maintenance › Filament.</p>`;
   }
 
   // Heads across your printers: their tool change counts side by side, with
@@ -730,7 +730,7 @@ window.FarmDesk = (() => {
         <div><dt>Cost per piece</dt><dd>${money(each)}</dd></div><div><dt>Print time</dt><dd>${fmtH(s.estimated_hours)}</dd></div>
         <div><dt>Plate brings in</dt><dd>${money(revenue)}</dd></div><div><dt>Margin</dt><dd>${revenue != null && total != null ? money(revenue - total) + (revenue ? ` · ${Math.round(((revenue - total) / revenue) * 100)}%` : '') : '—'}</dd></div>
         <div class="is-key"><dt>Per printer hour</dt><dd>${money(perHour)}</dd></div></dl>
-        <p class="dk-note">${note}Rates from Printer → Prints &amp; upkeep → Print cost. Labour, wear and failed prints are not included. Prices are kept in this browser.</p>`
+        <p class="dk-note">${note}Rates from Printer › Prints, Print cost. Labour, wear and failed prints are not included. Prices are kept in this browser.</p>`
       : '<p class="log-empty">Prices aren’t available right now. Reload the page and try again.</p>';
   }
 

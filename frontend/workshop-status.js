@@ -53,7 +53,7 @@ const WorkshopStatus = (() => {
   };
 
   // The state colours come from the stylesheet's --ok, --warn and --bad, so
-  // Settings › Appearance › Status colours reaches the rings and dots drawn
+  // Settings › Look › Status colours reaches the rings and dots drawn
   // here.
   const STATE_FALLBACK = {
     printing: '#34c759',
@@ -242,7 +242,7 @@ const WorkshopStatus = (() => {
   // Printers: selection, fleet overview, chip
 
   function printerName(id) {
-    const hit = live.fleet.find(p => p.id === id);
+    const hit = [...live.fleet, ...wsState.registry].find(p => p.id === id);
     return hit ? hit.name : id || 'Default printer';
   }
 
@@ -489,203 +489,11 @@ const WorkshopStatus = (() => {
             )
             .join('') +
             (items.length > 6
-              ? `<li class="att-more">+${items.length - 6} more on the Fleet tab</li>`
+              ? `<li class="att-more">+${items.length - 6} more under Printer › All printers</li>`
               : '')
         : `<li class="att-item clear"><span class="att-dot" aria-hidden="true"></span>
           <span class="att-text"><b>Nothing needs you right now</b><small>Faults, paused or finished prints, idle printers with work waiting and overdue care show up here as they happen.</small></span></li>`
     );
-  }
-
-  async function loadRegistry() {
-    const host = $('fleet-registry');
-    const data = await getJSON('/api/fleet/registry').catch(() => ({}));
-
-    if (isModuleDisabled(data)) {
-      host.innerHTML = moduleDisabledEmpty('Printer fleet');
-      return;
-    }
-    wsState.registry = data.printers || [];
-    addedPrinters = wsState.registry;
-
-    // The add form stays folded until asked for (Add a printer stays small and
-    // expandable).
-    const form = $('add-printer-form');
-
-    if (form)
-      setText(
-        qs('summary', form),
-        wsState.registry.length ? 'Add another printer' : 'Add your printer'
-      );
-
-    // The link's text is a state and, when it is down, a reason ("Not
-    // connected: 192.168.1.50:7125 refused..."). The state is the short label
-    // and the reason goes under it, because a label stays on one line and a
-    // reason ran off the card.
-    const linkWords = p => {
-      const text = p.link || (p.connected ? 'Connected' : 'Not connected');
-      const cut = p.connected ? -1 : text.indexOf(': ');
-      return cut > 0 ? [text.slice(0, cut), text.slice(cut + 2)] : [text, ''];
-    };
-
-    host.innerHTML = wsState.registry.length
-      ? wsState.registry
-          .map(p => {
-            const [state, why] = linkWords(p);
-            return `
-      <div class="reg-row">
-        <span class="reg-name">${esc(p.name)}</span>
-        <code class="reg-url">${esc(p.moonraker_url)}</code>
-        <span class="pill reg-pill ${p.connected ? 'is-ok' : 'is-bad'}" role="status">${esc(state)}</span>
-        ${why ? `<p class="reg-why">${esc(why.charAt(0).toUpperCase() + why.slice(1))}</p>` : ''}
-        ${p.connected ? '' : `<button class="btn small" data-reg-retry="${esc(p.id)}" type="button">Try again now</button>`}
-        <button class="btn small" data-reg-details="${esc(p.id)}" type="button" aria-expanded="false">Details</button>
-        <button class="btn small" data-reg-remove="${esc(p.id)}" type="button">Remove</button>
-        ${!p.connected && p.network_hint ? `<p class="reg-hint" role="note">${esc(p.network_hint.words)}</p>` : ''}
-        <div class="reg-details" id="reg-details-${esc(p.id)}" hidden></div>
-      </div>`;
-          })
-          .join('')
-      : '<p class="field-hint">None added yet. Until you add one, the demo printers show what Deja Vu1 does.</p>';
-    qsa('[data-reg-details]', host).forEach(b =>
-      b.addEventListener('click', async () => {
-        const box = $(`reg-details-${b.dataset.regDetails}`);
-        const open = box.hidden;
-
-        box.hidden = !open;
-        b.setAttribute('aria-expanded', String(open));
-        if (!open) return;
-        box.textContent = 'Loading…';
-        const d = await getJSON(
-          `/api/printers/diagnostics?printer=${enc(b.dataset.regDetails)}`
-        ).catch(() => null);
-
-        if (!d || d.error) {
-          box.textContent = (d && d.error) || "Couldn't load the connection details.";
-          return;
-        }
-
-        // prettier-ignore
-        const facts = [
-        ['Connection', d.connected ? `open since ${d.connected_at || '?'}` : `closed: ${d.last_error || 'connecting…'}`],
-        ['Klipper', d.klippy_state || '—'],
-        ['Toolheads', (d.toolheads || []).join(', ') || '—'],
-        ['Chamber sensor', d.chamber_sensor || 'none reported'],
-        ['Print history', d.history_error ? `couldn't read it: ${d.history_error}` : `${d.history_jobs ?? 0} jobs`],
-      ];
-        const log = (d.log || [])
-          .slice(0, 14)
-          .map(
-            e =>
-              `<li><span class="reg-t">${esc((e.t || '').slice(11))}</span> ${esc(e.method || '')} ${esc(e.path || '')}${e.status ? ` → ${esc(e.status)}` : ''}${e.error ? ` <strong class="reg-err">${esc(e.error)}</strong>` : ''}</li>`
-          )
-          .join('');
-
-        box.innerHTML = `<dl class="reg-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-        <p class="reg-log-head">Last exchanges with its Moonraker (newest first)</p><ol class="reg-log">${log || '<li>Nothing yet.</li>'}</ol>`;
-      })
-    );
-
-    // The same "Try again now" as the connection orb: ends the wait before the
-    // next attempt and changes nothing saved.
-    qsa('[data-reg-retry]', host).forEach(b =>
-      b.addEventListener('click', async () => {
-        b.disabled = true;
-        const r = await postJSON('/api/printers/retry', { printer: b.dataset.regRetry });
-
-        toast(
-          r.ok
-            ? r.body.connected
-              ? 'The printer is connected'
-              : 'Trying to reach the printer now'
-            : r.body.error || 'Could not try again',
-          r.ok ? 'ok' : 'bad',
-          4000
-        );
-        setTimeout(loadRegistry, 1500);
-      })
-    );
-    qsa('[data-reg-remove]', host).forEach(b =>
-      b.addEventListener('click', async () => {
-        const r = await postJSON(`/api/fleet/registry/${enc(b.dataset.regRemove)}/remove`, {});
-        toast(r.ok ? 'Printer removed' : `Couldn't remove: ${r.body.error}`, r.ok ? 'ok' : 'bad');
-        loadRegistry();
-      })
-    );
-    renderChip();
-  }
-
-  // finding and testing printers (backend/discovery.py)
-  function describeProbe(r) {
-    if (r.ok && !r.error)
-      return `Moonraker ${r.moonraker_version || ''} answered, Klipper is ready${r.u1 ? ", and it reports Snapmaker's U1 objects" : ''}${r.toolheads ? ` · ${r.toolheads} toolhead${r.toolheads === 1 ? '' : 's'}` : ''}.`;
-    return r.error || 'No answer';
-  }
-
-  async function findPrinters(btn, wider) {
-    const label = btn.textContent;
-    qsa('#fleet-find, #fleet-find-wider').forEach(b => {
-      b.disabled = true;
-    });
-    btn.textContent = 'Looking…';
-    $('fleet-find-note').textContent = wider
-      ? "Looking on this computer's networks, the address ranges home routers often use and your Tailscale network: about 20 seconds."
-      : 'Asking the network, then trying port 7125 on each address. This takes a few seconds.';
-    const r = await postJSON('/api/printers/discover', { wider: !!wider });
-
-    qsa('#fleet-find, #fleet-find-wider').forEach(b => {
-      b.disabled = false;
-    });
-    btn.textContent = label;
-    const list = $('fleet-found');
-
-    if (!r.ok) {
-      $('fleet-find-note').textContent = r.body.error || "Couldn't look";
-      list.hidden = true;
-      return;
-    }
-
-    const found = r.body.printers || [];
-
-    $('fleet-find-note').textContent =
-      `${found.length ? `Found ${found.length}` : 'Found nothing'} in ${r.body.seconds} s (${(r.body.how || []).join('; ')}).` +
-      (found.length
-        ? ''
-        : r.body.wider
-          ? ' Check the printer is on. If it is on another network, type its address below, or see how to reach it from anywhere in Away from home.'
-          : ' Check the printer is on, press Look further, or type its address below.');
-    list.hidden = !found.length;
-    list.innerHTML = found
-      .map(
-        (p, i) => `<li class="found">
-      <span class="found-main"><b>${esc(p.name || p.ip)}</b>${p.u1 ? '<span class="found-tag">U1</span>' : ''}
-        <small>http://${esc(p.ip)}:${p.port} · ${esc(p.where && p.where !== 'this network' ? `found on ${p.where}` : p.source)}${p.serial ? ` · serial ${esc(p.serial)}` : ''}</small>
-        <small class="${p.ok && !p.error ? 'is-ok' : 'is-warn'}">${esc(describeProbe(p))}</small></span>
-      ${p.added ? '<span class="found-added">Added</span>' : `<button class="btn small" type="button" data-use="${i}">Use this</button>`}</li>`
-      )
-      .join('');
-    list.querySelectorAll('[data-use]').forEach(b =>
-      b.addEventListener('click', () => {
-        const p = found[+b.dataset.use];
-        $('fleet-add-url').value = `http://${p.ip}:${p.port}`;
-        if (!$('fleet-add-name').value)
-          $('fleet-add-name').value = (p.name || `U1 ${p.ip.split('.').pop()}`).slice(0, 40);
-        if (p.needs_key) $('fleet-add-key').focus();
-        else $('fleet-add-name').focus();
-        showTest(p);
-      })
-    );
-  }
-
-  function showTest(r) {
-    const out = $('fleet-test-result');
-    out.hidden = false;
-    out.className = `test-result ${r.ok && !r.error ? 'is-ok' : 'is-warn'}`;
-    out.textContent = describeProbe(r);
-
-    // A printer behind a web-page sign-in: offer that sign-in, not an API key
-    // nobody has seen.
-    $('fleet-login').hidden = !r.needs_key;
-    if (r.url) $('fleet-add-url').value = r.url;
   }
 
   // Overview: digital twin, health gauge, chamber
@@ -1527,13 +1335,11 @@ const WorkshopStatus = (() => {
     drawDims,
     empty,
     enc,
-    findPrinters,
     fmtHours,
     headSolid,
     hullOf,
     isLive,
     live,
-    loadRegistry,
     markView,
     money,
     pathOf,
@@ -1549,7 +1355,6 @@ const WorkshopStatus = (() => {
     renderSync,
     ringSVG,
     setPath,
-    showTest,
     since,
     smooth,
     sortEdges,

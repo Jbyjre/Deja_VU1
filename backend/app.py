@@ -566,8 +566,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             self._send_json(
                 {
                     "error": "This dashboard only answers devices that have been paired with it. "
-                             "Enter the pairing code shown on a paired device (Settings, Pair a "
-                             "phone), or open it on the computer it runs on.",
+                             "Enter the pairing code shown on a paired device (Settings, Phone & "
+                             "away), or open it on the computer it runs on.",
                     "pairing_required": True,
                 },
                 status=401,
@@ -1073,7 +1073,7 @@ def main():
         print("  connection problems are printed here.")
     else:
         print("  No printer added yet: demo data is available, and a real")
-        print("  printer can be added by address under Fleet > Add printer.")
+        print("  printer can be added under Printer > All printers.")
     print("  Live updates every 250 ms over /api/live (WebSocket).")
     print("  Press Ctrl+C to stop.")
     print("=" * 58)

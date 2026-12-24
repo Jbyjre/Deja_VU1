@@ -3,7 +3,7 @@ last window closed.
 
 It stops once no page has been open on any device for IDLE_MINUTES and nothing
 is under way: no print on a real printer, slice, engine install, app update or
-time-lapse copy. The server then ends with exit code 0, as Settings > Stop
+time-lapse copy. The server then ends with exit code 0, as Stop Deja Vu1
 does, and the launcher ends too. The offline page's Start button starts it
 again (launch_link.py).
 
@@ -128,7 +128,7 @@ def busy():
 # the watcher
 
 def status(now=None):
-    """For Settings > Desktop app: whether it stops when unused, and when."""
+    """For Settings > Updates, Desktop app: whether it stops when unused, and when."""
     now = time.monotonic() if now is None else now
     on = armed()
     with _lock:

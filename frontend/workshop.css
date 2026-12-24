@@ -745,8 +745,8 @@ dialog.glass-dialog:has(.wide) {
 .reg-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 0;
+  gap: 6px 12px;
+  padding: 12px 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   flex-wrap: wrap;
 }
@@ -763,16 +763,27 @@ dialog.glass-dialog:has(.wide) {
 }
 
 .reg-url {
+  flex-basis: 100%;
   font-size: 12px;
   color: var(--text-faint);
 }
 
+.reg-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-basis: 100%;
+  margin-top: 2px;
+}
+
 .reg-pill.is-ok {
+  --task-color: var(--ok); /* what dark.css mixes a pill from */
   color: var(--ok-text);
   background: color-mix(in srgb, var(--ok) 14%, transparent);
 }
 
 .reg-pill.is-bad {
+  --task-color: var(--bad);
   color: var(--bad-text);
   background: color-mix(in srgb, var(--bad) 12%, transparent);
   white-space: normal;
@@ -781,7 +792,7 @@ dialog.glass-dialog:has(.wide) {
 
 .reg-why {
   flex-basis: 100%;
-  margin: -4px 0 0;
+  margin: 0;
   font-size: 13px;
   line-height: 1.45;
   color: var(--bad-text);
@@ -859,18 +870,60 @@ dialog.glass-dialog:has(.wide) {
   min-width: 0;
 }
 
-.fleet-login {
-  padding-top: 4px;
+/* Printer › All printers: adding a printer, and editing one in its row. */
+.add-form {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
 }
 
-.fleet-login .field-hint {
-  flex: 1 1 100%;
+.add-form label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.add-form label small {
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
+.add-form input {
+  width: 100%;
+  min-width: 0;
+}
+
+.add-form .field-hint,
+.add-form .reg-why {
   margin: 0;
 }
 
-.fleet-login input[type="password"] {
-  flex: 1 1 160px;
-  min-width: 0;
+.add-form .reg-why:empty {
+  display: none;
+}
+
+.add-key summary {
+  cursor: pointer;
+  min-height: 28px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.add-key[open] {
+  display: grid;
+  gap: 6px;
+}
+
+.add-form-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.reg-row.reg-edit {
+  display: grid;
+  gap: 6px;
+  margin-top: 0;
 }
 
 /* overview: live row */

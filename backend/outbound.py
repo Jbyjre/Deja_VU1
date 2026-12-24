@@ -43,6 +43,12 @@ def _reason_from(body):
 
 
 def explain(exc, what, url, timeout):
+    """Why a request failed, as a sentence. `what`: "the printer"."""
+    words = _reason(exc, what, url, timeout)
+    return words[0].upper() + words[1:]
+
+
+def _reason(exc, what, url, timeout):
     host = _host(url)
     reason = getattr(exc, "reason", exc)
     if isinstance(reason, socket.gaierror):

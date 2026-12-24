@@ -11,7 +11,7 @@
 // aria-valuenow, min and max. The arrow keys move it 12 px (48 with Shift),
 // Home and End go to the limits, Enter collapses and restores the pane, and
 // mouse and touch drag it. Sizes are kept in this browser (dejavu1.layout.*),
-// and Panes.reset() puts the defaults back (Settings › Look and layout). On a
+// and Panes.reset() puts the defaults back (Settings › Preferences). On a
 // phone the panes stack without dividers.
 (() => {
   const $ = id => document.getElementById(id);

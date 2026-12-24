@@ -30,6 +30,7 @@ import print_gate
 import print_queue
 import printer_control
 import storage
+from moonraker_transport import shown_name
 
 _DATA_DIR = storage.DATA_DIR
 _PATH = os.path.join(_DATA_DIR, "fleet.json")
@@ -78,13 +79,20 @@ def sync_real_printers():
                 or current.api_key != (entry.get("api_key") or None)):
             mock_moonraker.detach_real_printer(pid)
     for pid, entry in wanted.items():
-        if mock_moonraker.real_printer(pid) is None:
+        printer = mock_moonraker.real_printer(pid)
+        if printer is None:
             try:
-                mock_moonraker.attach_real_printer(pid, entry["name"], entry["moonraker_url"],
-                                                   api_key=entry.get("api_key") or None,
-                                                   on_change=_changed)
+                printer = mock_moonraker.attach_real_printer(
+                    pid, entry["name"], entry["moonraker_url"],
+                    api_key=entry.get("api_key") or None, on_change=_changed, start=False)
             except ValueError:
                 continue                  # an address saved before validation was this strict
+            # what it called itself last time, until it answers
+            printer.device_name = entry.get("own_name")
+            printer.start()
+        printer.typed_name = entry["name"]
+        printer.chosen_over = entry.get("chosen_over")
+    mock_moonraker.order_real_printers(list(wanted))
 
 
 def normalise_url(url):
@@ -124,7 +132,8 @@ def web_port_variant(url):
 def check_url(url):
     """A Moonraker address the dashboard can connect to, or the reason it can't."""
     if not _URL.match(str(url or "").strip()):
-        raise ValueError("Enter the printer's Moonraker address, like http://192.168.1.50:7125")
+        raise ValueError("That isn't an address. Type the numbers the printer's screen shows under "
+                         "Settings, Wi-Fi, like 192.168.1.50")
     m = re.search(r":(\d+)/?$", str(url).strip())
     port = int(m.group(1)) if m else None
     if port is not None and not 1 <= port <= 65535:
@@ -143,44 +152,149 @@ def check_url(url):
                 "devices shows it")
 
 
-def add(name, moonraker_url, api_key=None):
-    name = str(name or "").strip()[:40]
-    url = normalise_url(moonraker_url)
+def _clean_name(name):
+    return " ".join(str(name or "").split())[:40]
+
+
+def _clean_key(api_key):
     api_key = str(api_key or "").strip()
-    if not name:
-        raise ValueError("Give the printer a name")
-    check_url(url)
     if api_key and not re.fullmatch(r"[A-Za-z0-9_\-]{8,128}", api_key):
         raise ValueError(
             "That doesn't look like a Moonraker API key (letters and digits, 32 of them usually)")
+    return api_key
+
+
+def _clean_serial(serial):
+    return str(serial or "").strip().upper()[:40]
+
+
+def _shown_name(entry):
+    return shown_name(entry["name"], entry.get("own_name"), entry.get("chosen_over"))
+
+
+def _free_name(items):
+    taken = {_shown_name(p).casefold() for p in items} | {p["name"].casefold() for p in items}
+    names = ["My U1"] + [f"My U1 {n}" for n in range(2, len(items) + 3)]
+    return next(n for n in names if n.casefold() not in taken)
+
+
+def _is_connected(entry):
+    printer = mock_moonraker.real_printer(entry["id"])
+    return printer is not None and printer.is_connected()
+
+
+def add(name, moonraker_url, api_key=None, serial=None, own_name=None):
+    """Put a printer in the list. serial and own_name are what a test of the
+    address read from the printer. Without a name it goes by its own, or by the
+    next free "My U1". A printer whose serial number is in the list under an
+    address that no longer answers keeps its place, its history and its name,
+    and only gets the new address."""
+    name, own_name = _clean_name(name), _clean_name(own_name)
+    url = normalise_url(moonraker_url).rstrip("/")
+    api_key, serial = _clean_key(api_key), _clean_serial(serial)
+    check_url(url)
     with _lock:
         items = registered()
-        if len(items) >= 12:
-            raise ValueError("At most 12 printers")
-        if any(p["moonraker_url"] == url.rstrip("/") for p in items):
+        if any(p["moonraker_url"] == url for p in items):
             raise ValueError("That printer is already in the list")
-        entry = {"id": f"printer-{uuid.uuid4().hex[:6]}", "name": name,
-                 "moonraker_url": url.rstrip("/"),
-                 "added_at": datetime.now().isoformat(timespec="seconds")}
+        same = next((p for p in items if serial and p.get("serial") == serial), None)
+        if same and _is_connected(same):
+            raise ValueError(f"That is {_shown_name(same)}, which is already in the list at "
+                             f"{same['moonraker_url']}")
+        if not same and len(items) >= 12:
+            raise ValueError("The list holds 12 printers at most. Remove one to add another")
+        if same:
+            entry = same
+            entry.update(moved_from=entry["moonraker_url"], moonraker_url=url,
+                         moved_at=datetime.now().isoformat(timespec="seconds"))
+        else:
+            entry = {"id": f"printer-{uuid.uuid4().hex[:6]}",
+                     "name": name or own_name or _free_name(items), "moonraker_url": url,
+                     "added_at": datetime.now().isoformat(timespec="seconds")}
+            if own_name:
+                entry["own_name"] = own_name
+            if name and name != own_name:
+                entry["chosen_over"] = own_name
+            if serial:
+                entry["serial"] = serial
+            items.append(entry)
         if api_key:
             entry["api_key"] = api_key
-        items.append(entry)
+        _save(items)
+    sync_real_printers()
+    return {**_public(entry), "was_listed": bool(same)}
+
+
+def update(printer_id, name=None, moonraker_url=None, api_key=None):
+    """Change a printer's name, address or API key; None leaves one as it is. The
+    printer keeps its id, and with it its history, queue and upkeep. An empty
+    name goes back to the one set on the printer. A saved key isn't sent to
+    another address, so a new address needs the key again."""
+    with _lock:
+        items = registered()
+        entry = next((p for p in items if p["id"] == printer_id), None)
+        if entry is None:
+            raise ValueError("Unknown printer")
+        if name is not None:
+            name = _clean_name(name)
+            own = _live_own_name(entry)
+            if name and name != own:
+                entry.update(name=name, chosen_over=own)
+            elif own:
+                entry.pop("chosen_over", None)
+            else:
+                raise ValueError("Give the printer a name")
+            if own:
+                entry["own_name"] = own
+        if moonraker_url is not None:
+            url = normalise_url(moonraker_url).rstrip("/")
+            check_url(url)
+            if any(p["moonraker_url"] == url and p is not entry for p in items):
+                raise ValueError("Another printer in the list already uses that address")
+            if _host(url) != _host(entry["moonraker_url"]):
+                entry.pop("api_key", None)
+            if url != entry["moonraker_url"]:
+                # Another address can be another printer: what it says about
+                # itself is read again.
+                entry.pop("serial", None)
+                entry["moonraker_url"] = url
+        if api_key is not None:
+            api_key = _clean_key(api_key)
+            entry.pop("api_key", None)
+            if api_key:
+                entry["api_key"] = api_key
         _save(items)
     sync_real_printers()
     return _public(entry)
 
 
-def remember_serial(printer_id, serial):
-    """Keep the serial number a printer reported, so it can be recognised at a new address."""
-    serial = str(serial or "").strip().upper()[:40]
-    if not serial:
-        return False
+def _host(url):
+    return re.sub(r"^https?://", "", url).split("/")[0].split(":")[0].lower()
+
+
+def _live_own_name(entry):
+    printer = mock_moonraker.real_printer(entry["id"])
+    return (printer.device_name if printer else entry.get("own_name")) or ""
+
+
+def remember(printer_id, serial=None, own_name=None):
+    """Keep what a connected printer says about itself: the serial number finds it
+    again at a new address, and the name shows while it is switched off."""
+    serial, own_name = _clean_serial(serial), _clean_name(own_name)
     with _lock:
         items = registered()
         entry = next((p for p in items if p["id"] == printer_id), None)
-        if entry is None or entry.get("serial") == serial:
+        if entry is None:
             return False
-        entry["serial"] = serial
+        before = (entry.get("serial"), entry.get("own_name"))
+        if serial:
+            entry["serial"] = serial
+        if own_name:
+            entry["own_name"] = own_name
+        else:
+            entry.pop("own_name", None)
+        if before == (entry.get("serial"), entry.get("own_name")):
+            return False
         _save(items)
     return True
 
@@ -217,8 +331,11 @@ def remove(printer_id):
 
 
 def _public(entry):
-    """A registry entry for the browser: the API key masked, the link described."""
-    out = {k: v for k, v in entry.items() if k != "api_key"}
+    """A registry entry for the browser: the API key masked, the link described,
+    and the name every other screen shows."""
+    out = {k: v for k, v in entry.items() if k not in ("api_key", "chosen_over")}
+    live = mock_moonraker.real_printer(entry["id"])
+    out["name"] = live.name if live else _shown_name(entry)
     out["api_key"] = storage.mask_secret(entry.get("api_key"))
     # a login in an address counts as a key, and the page doesn't need it
     for field in ("moonraker_url", "camera_url"):
@@ -226,6 +343,7 @@ def _public(entry):
             out[field] = storage.mask_address(out[field])
     diag = mock_moonraker.diagnostics(entry["id"])
     out["connected"] = bool(diag and diag["connected"])
+    out["needs_key"] = bool(live and live.needs_key and not out["connected"])
     if diag is None:
         out["link"] = ("The printer connection module is off"
                        if not _link_module_on() else "Connecting...")
@@ -233,7 +351,7 @@ def _public(entry):
         out["link"] = "Connected" + (f" - Klipper is {diag['klippy_state']}"
                                      if diag["klippy_state"] not in (None, "ready") else "")
     else:
-        out["link"] = f"Not connected: {diag['last_error'] or 'connecting...'}"
+        out["link"] = f"Not connected: {diag['last_error']}" if diag["last_error"] else "Connecting..."
         try:
             import discovery
             hint = discovery.network_hint(entry.get("moonraker_url"))
@@ -357,6 +475,7 @@ def summary_for(printer_id, state=None):
         # "blocked" while Confirm Print would refuse the loaded job
         "health_band": health["band"],
         "link_lost": bool(state.get("link_lost")),
+        "never_connected": bool(state.get("never_connected")),
         "sandbox": mock_moonraker.is_sandbox_printer(printer_id),
         "machine": state.get("machine"),  # machines.public(); None while never connected
     }

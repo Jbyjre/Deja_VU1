@@ -16,7 +16,7 @@
 // English. pre, code, kbd, textarea and anything with translate="no" or
 // data-no-i18n are left alone.
 //
-// Choosing a language (Settings, Appearance) saves it in this browser
+// Choosing a language (Settings, Look) saves it in this browser
 // (dejavu1.lang) and reloads the page. ?lang=de does the same from a link.
 // ?lang=pseudo shows every catalogued text accented and about a quarter
 // longer, to find texts that aren't in the catalogue or don't fit. ?i18n=debug
@@ -622,7 +622,7 @@
     else location.replace(url.toString());
   }
 
-  // The picker in Settings, Appearance.
+  // The picker in Settings, Look.
   function picker() {
     const select = document.getElementById('language-choice');
     if (!select) return;
