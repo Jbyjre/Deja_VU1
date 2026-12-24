@@ -564,6 +564,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.23.14 (24 December 2026): Clearer messages in the app, and guides in plainer words
+
+- Clearer messages in the app, and guides in plainer words
+
 ## 0.23.13 (24 December 2026): One folder for your own AI's pages
 
 - The pages for your own AI are in one folder, and the code says plainly what each file does

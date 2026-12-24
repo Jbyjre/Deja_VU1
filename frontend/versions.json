@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.14",
+      "date": "2026-12-24",
+      "name": "Clearer messages in the app, and guides in plainer words",
+      "published": true,
+      "summary": "Clearer messages in the app, and guides in plainer words.",
+      "changes": [
+        "Clearer messages in the app, and guides in plainer words"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.13",
       "date": "2026-12-24",
       "name": "One folder for your own AI's pages",
