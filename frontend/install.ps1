@@ -58,7 +58,12 @@ function Install-DejaVu1 {
         }
     }
 
-    function Get-Sum($file) { (Get-FileHash $file -Algorithm SHA256).Hash.ToLower() }
+    # Get-FileHash is missing when 5.1 was opened from a PowerShell 7 window.
+    function Get-Sum($file) {
+        $sha = [Security.Cryptography.SHA256]::Create()
+        $bytes = $sha.ComputeHash([IO.File]::ReadAllBytes($file))
+        return [BitConverter]::ToString($bytes).Replace('-', '').ToLower()
+    }
 
     function Expand-Zip($file, $folder) {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -240,7 +245,7 @@ function Install-DejaVu1 {
                 if (-not $mine) {
                     throw "The download from GitHub didn't work ($($_.Exception.Message)). Check the internet connection and paste the line again."
                 }
-                Write-Host "The newest version couldn't be downloaded, so the copy you have starts instead."
+                Write-Host "The newest version couldn't be downloaded ($($_.Exception.Message)), so the copy you have starts instead."
             }
             if ($zip) {
                 $new = Join-Path $temp 'app'
