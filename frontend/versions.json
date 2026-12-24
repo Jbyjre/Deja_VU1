@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.15",
+      "date": "2026-12-24",
+      "name": "One line installs Deja Vu1 on Windows, Mac or Linux, with a shorter setup",
+      "published": true,
+      "summary": "One line installs Deja Vu1 on Windows, Mac or Linux, with a shorter setup.",
+      "changes": [
+        "One line installs Deja Vu1 on Windows, Mac or Linux, with a shorter setup"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.14",
       "date": "2026-12-24",
       "name": "Clearer messages in the app, and guides in plainer words",
