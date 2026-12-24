@@ -28,6 +28,7 @@ import json
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 import socket
+import textwrap
 import sys
 import threading
 import time
@@ -71,6 +72,7 @@ HEALTH_EVERY = 20              # seconds between the launcher's checks that the 
 HEALTH_MISSES = 5
 HEARTBEAT_EVERY = 5            # seconds between the launcher's "I am here" notes
 HEARTBEAT_STALE = 30           # a note older than this means that launcher is gone
+WIDTH = 68
 LOG_LIMIT = 256 * 1024
 # Requests to this computer's own address must skip a proxy set for the
 # internet.
@@ -117,8 +119,8 @@ def register_starters():
         log(f"Start with this computer couldn't be checked: {exc!r}")
 
 
-def say(message):
-    print(message, flush=True)
+def say(message, width=None):
+    print(textwrap.fill(message, width) if width else message, flush=True)
     log(message)
 
 
@@ -421,7 +423,7 @@ def ready_report():
     return readiness.summarise(outside + checks, PORT)
 
 
-def show_ready(report=None):
+def show_ready(report=None, everything=False, here=False):
     import readiness
     try:
         report = report or ready_report()
@@ -430,7 +432,7 @@ def show_ready(report=None):
             readiness._check("program", "Check", "bad", f"The check stopped: {exc!r}",
                              "Paste the line below")
         ], PORT)
-    print(readiness.render(report), flush=True)
+    print(readiness.render(report, everything=everything, here=here), flush=True)
     log(report["headline"] + "".join(f" | {c['label']}: {c['detail']}" for c in report["checks"]
                                      if c["state"] != "ok"))
     return report
@@ -438,7 +440,7 @@ def show_ready(report=None):
 
 def check_only():
     sys.path.insert(0, os.path.join(HERE, "backend"))
-    return 0 if show_ready()["ready"] else 1
+    return 0 if show_ready(everything=True)["ready"] else 1
 
 
 def supervise(ensure=False):
@@ -575,7 +577,7 @@ def supervise(ensure=False):
             if proc.poll() is not None:
                 return
             if answering(proc):
-                show_ready()
+                show_ready(here=not os.environ.get("DEJAVU_BACKGROUND"))
                 watch_health(proc)
                 return
             time.sleep(0.3)
@@ -802,22 +804,40 @@ def start_in_background():
                     "background: the entry an older version made is removed.")
         except (OSError, ValueError, KeyError) as exc:
             log(f"Starting with this computer couldn't be checked: {exc!r}")
-    show_ready()
+    report = show_ready()
     if os.environ.get("DEJAVU_NO_BROWSER") != "1":
         open_when_ready()
-    if no_screen():
-        say("This computer has no screen, so open the Phone address above on your phone or another "
-            "computer. To keep Deja Vu1 running while no page is open, stop it in Settings, Updates, "
-            "and start it with:")
-        say(f"  DEJAVU_IDLE_MINUTES=0 sh {shlex.quote(os.path.join(HERE, 'start-linux.sh'))}")
-        return 0
+    if not report["ready"]:
+        return 0        # what to do next is the last thing on the screen
     n = idle_minutes()
-    say(f"You can close this window. Deja Vu1 stops by itself {n} minute{'' if n == '1' else 's'} "
-        "after its last page closes, unless a print, a slice or a download is still under way. To "
-        f"start it again, open http://localhost:{PORT} or the installed app and press Start, or "
-        "use its icon or the launcher file."
-        )
+    stops = (f"You can close this window. Deja Vu1 stops by itself {n} minute"
+             f"{'' if n == '1' else 's'} after its last page closes, unless a print, a slice or a "
+             "download is still under way.")
+    if no_screen():
+        if any(c.get("urls") for c in report["checks"]):
+            say("This computer has no screen, so open the phone address above on your phone or "
+                "another computer.", WIDTH)
+        if n != "0":
+            say(f"{stops} To keep it running, stop it in Settings, Updates, and start it with:",
+                WIDTH)
+            say(f"  DEJAVU_IDLE_MINUTES=0 sh {shlex.quote(os.path.join(HERE, 'start-linux.sh'))}")
+    elif n == "0":
+        say("You can close this window. Deja Vu1 keeps running until you stop it in Settings, "
+            "Updates.", WIDTH)
+    else:
+        say(f"{stops} To start it again, {how_to_start_again()}.", WIDTH)
     return 0
+
+
+def how_to_start_again():
+    try:
+        import start_icon
+        icon = start_icon.status()
+    except Exception:  # an older backend/ without start_icon.py
+        icon = {}
+    if not icon.get("on"):
+        return f"open http://localhost:{PORT} and press Start, or use the launcher file"
+    return f"open Deja Vu1 from {icon['where']}"
 
 
 def no_screen():

@@ -2578,7 +2578,7 @@ colour-blind safe colours · radio · ten games · sounds
 Every part that works with the printer has run on my U1, with Snapmaker's own firmware on it, except WLED light strips. Snapmaker
 sponsored that printer through its Innovation Fund.
 
-There are 4656 automated tests too, run with stand-in printers. On 24 December 2026, 4647 passed and 9 were skipped. The install line
+There are 4657 automated tests too, run with stand-in printers. On 24 December 2026, 4648 passed and 9 were skipped. The install line
 also runs on GitHub's own Windows, Mac and Linux computers before a change goes out. That's the only Mac the app has been on so far,
 and the WLED strips have only met a stand-in.
 
@@ -4376,7 +4376,7 @@ URL: https://github.com/Jbyjre/Deja_VU1/blob/main/docs/technical-overview.md
 
 This is a ten-minute read about how Deja Vu1 is put together: its parts, how it talks to a Snapmaker U1, where each figure on the screen comes from, how it fails safely, how it's tested and what has run on a real printer. Each section links to the longer document. I wrote it for release 0.20.72 and checked it against the code on 12 December 2026.
 
-![By the numbers: 4656 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](img/explainer-by-the-numbers.jpg)
+![By the numbers: 4657 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](img/explainer-by-the-numbers.jpg)
 
 ## The parts
 

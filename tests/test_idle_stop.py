@@ -127,7 +127,7 @@ class TestAStartByHandLeavesTheComputerAlone(unittest.TestCase):
             self.start, "already_running", return_value="0.21.0"
         ), mock.patch.object(self.start, "register_starters"), mock.patch.object(
             self.start, "show_ready"
-        ), mock.patch.object(self.start, "say", side_effect=calls.append), mock.patch.object(
+        ), mock.patch.object(self.start, "say", side_effect=lambda text, width=None: calls.append(text)), mock.patch.object(
             autostart, "status", return_value={"on": on, "supported": True}
         ), mock.patch.object(autostart, "set_on", return_value={"on": False}) as set_on:
             self.start.start_in_background()

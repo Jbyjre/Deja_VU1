@@ -271,6 +271,24 @@ class ReadyCheck(unittest.TestCase):
         text.encode('ascii')
         self.assertIn('OK', text)
 
+    def test_a_good_start_shows_the_addresses_and_only_what_needs_attention(self):
+        with patch('discovery.home_addresses', return_value=['192.168.1.20', '10.0.0.4']):
+            phone = readiness._phone(8000)
+        rep = readiness.summarise([
+            readiness._check('pages', 'Pages', 'ok', 'All 216 files are there'), phone,
+            readiness._check('updates', 'Updates', 'note', 'A newer version is out', 'Get it')
+        ], 8000)
+        text = readiness.render(rep, stream=io.StringIO(), windows=False)
+        self.assertIn('http://localhost:8000', text)
+        self.assertRegex(text, r'On your phone +http://192\.168\.1\.20:8000 +\(same Wi-Fi\)')
+        self.assertRegex(text, r'or +http://10\.0\.0\.4:8000')
+        self.assertIn('What to do: Get it', text)
+        self.assertNotIn('All 216 files', text)
+        self.assertNotIn('window', text)
+        self.assertIn('closing it stops', readiness.render(rep, stream=io.StringIO(), here=True))
+        self.assertIn('All 216 files',
+                      readiness.render(rep, stream=io.StringIO(), everything=True))
+
     def test_the_launcher_note_survives_a_restart(self):
         with tempfile.TemporaryDirectory() as folder:
             readiness.record_update(folder, False, '0.2.0', '0.1.0', 'Version 0.2.0 did not start')

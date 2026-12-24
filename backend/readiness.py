@@ -192,23 +192,27 @@ def _phone(port):
         )
     text = f'A phone on the same Wi-Fi opens http://{addresses[0]}:{port}'
     if len(addresses) > 1:
-        text += (
-            f". This computer has other addresses too ({', '.join(addresses[1:])}); if the phone can't open the "
-            'first, try one of those')
-    return _check('phone', 'Phone', 'ok', text)
+        text += (f". This computer has other addresses too ({', '.join(addresses[1:])}); if the "
+                 "phone can't open the first, try one of those")
+    return dict(_check('phone', 'Phone', 'ok', text),
+                urls=[f'http://{address}:{port}' for address in addresses])
 
 
 def _saved_data():
     folder = Path(storage.DATA_DIR)
-    probe = folder / f'.ready-check-{os.getpid()}'
+    probe = folder / f'.ready-check-{time.time_ns()}'
     try:
         folder.mkdir(parents=True, exist_ok=True)
         probe.write_text('ok', encoding='utf-8')
-        probe.unlink()
     except OSError as exc:
         return _check('data', 'Saved data', 'bad',
                       f"Settings can't be saved: {exc.strerror or exc}",
                       'Check the disk has free space and the Deja Vu1 folder is not read-only')
+    for old in folder.glob('.ready-check-*'):
+        try:
+            old.unlink()
+        except OSError:
+            pass        # a Windows virus scanner still reads it; the next check removes it
     try:
         free = shutil.disk_usage(str(folder)).free
     except OSError:
@@ -344,9 +348,12 @@ def _can_draw(stream):
         return False
 
 
-def render(rep, stream=None, windows=None, width=62):
+def render(rep, stream=None, windows=None, width=62, everything=False, here=False):
     """The display for the launcher window or a terminal: a box with the answer,
-    one line per check, then what to do."""
+    where to open it, the checks that need attention, then what to do.
+
+    everything: list the checks that passed too. here: this copy runs in this
+    window, so closing it stops Deja Vu1."""
     import paste_blocks
     import sys
     import textwrap
@@ -359,8 +366,17 @@ def render(rep, stream=None, windows=None, width=62):
     head = f" {mark['ok'] if rep['ready'] else mark['bad']}  {rep['headline']}"
     inner = max(width, len(head) + 2)
     lines = ['', f'  {tl}{h * inner}{tr}', f'  {v}{head.ljust(inner)}{v}', f'  {bl}{h * inner}{br}']
-    label_w = min(15, max([len(c['label']) for c in rep['checks']] + [8]) + 2)
-    for c in rep['checks']:
+    if rep['ready']:
+        phone = [url for c in rep['checks'] for url in c.get('urls', [])]
+        lines += ['', f"   On this computer   {rep['url']}"]
+        for i, url in enumerate(phone[:3]):
+            lines.append(f"   {'On your phone' if i == 0 else 'or':<18} {url}"
+                         + ('   (same Wi-Fi)' if i == 0 else ''))
+    shown = [c for c in rep['checks'] if everything or c['state'] != 'ok']
+    if shown:
+        lines.append('')
+    label_w = min(15, max([len(c['label']) for c in shown] + [8]) + 2)
+    for c in shown:
         first = f"   {mark[c['state']]:<2} {c['label'][:label_w - 1]:<{label_w}}"
         wrapped = textwrap.wrap(c['detail'], width=max(30, inner + 4 - len(first))) or ['']
         lines.append(first + wrapped[0])
@@ -371,16 +387,14 @@ def render(rep, stream=None, windows=None, width=62):
             ):
                 lines.append(' ' * len(first) + ('What to do: ' if i == 0 else '            ')
                              + more)
+    if not rep['ready'] and len(shown) < len(rep['checks']):
+        lines.append(f"   {mark['ok']:<2} Everything else is fine.")
     lines.append('')
-    if rep['ready']:
-        lines.append(f"  Open {rep['url']} in your browser.")
-        if os.environ.get('DEJAVU_BACKGROUND_PARENT') or os.environ.get('DEJAVU_BACKGROUND'):
-            lines.append('  You can close this window. Deja Vu1 stops by itself once no page has')
-            lines.append('  been open for a while and nothing is under way.')
-        else:
-            lines.append('  This copy runs inside this window: closing it stops Deja Vu1. Start it')
-            lines.append('  with its double-click launcher instead and no window is needed.')
-    elif rep.get('next'):
+    if rep['ready'] and here:
+        lines.append('  This copy runs inside this window: closing it stops Deja Vu1. Start it')
+        lines.append('  with its double-click launcher instead and no window is needed.')
+        lines.append('')
+    elif not rep['ready'] and rep.get('next'):
         windows = os.name == 'nt' if windows is None else windows
         shell = 'PowerShell' if windows else 'Terminal'
         if rep['next'] == 'start':
@@ -393,7 +407,7 @@ def render(rep, stream=None, windows=None, width=62):
         lines.append('')
         lines.extend('    ' + line
                      for line in paste_blocks.for_this_computer(rep['next'], windows).splitlines())
-    lines.append('')
+        lines.append('')
     return '\n'.join(lines)
 
 

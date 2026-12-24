@@ -23,7 +23,7 @@ You need a computer on the same network as the U1. The quickest way is the line 
 
 [Getting started](getting-started.md) has every step in more detail.
 
-Setup looks for your U1 and you press **Connect** next to it. If nothing turns up, type its address, usually `http://<printer address>:7125`.
+Setup looks for your U1 and you press **Connect** next to it. If nothing turns up, open **Printer**, choose **All printers** and type its address there, usually `http://<printer address>:7125`.
 
 ## Using it
 

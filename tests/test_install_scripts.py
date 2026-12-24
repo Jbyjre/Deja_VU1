@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / 'backend'))
 import desktop
 import discovery
 import moonraker_transport
+import readiness
 import start
 import start_icon
 
@@ -210,6 +211,16 @@ class StartInTheWay(unittest.TestCase):
             discovery._by_name['thread'].join()
             self.assertEqual(discovery._addresses_of_this_name(wait=0.1), ['192.168.7.7'])
             discovery._by_name['thread'].join()
+
+    def test_a_virus_scanner_reading_the_test_file_is_not_a_full_disk(self):
+        with tempfile.TemporaryDirectory() as data, \
+                patch.object(readiness.storage, 'DATA_DIR', data):
+            in_use = PermissionError(13, 'used by another process')
+            with patch.object(readiness.Path, 'unlink', side_effect=in_use):
+                self.assertNotEqual(readiness._saved_data()['state'], 'bad')
+            self.assertEqual(len(os.listdir(data)), 1)
+            self.assertNotEqual(readiness._saved_data()['state'], 'bad')
+            self.assertEqual(os.listdir(data), [])
 
     def test_a_mac_that_blocks_the_network_is_told_which_switch_to_turn_on(self):
         link = moonraker_transport.HttpTransport(
