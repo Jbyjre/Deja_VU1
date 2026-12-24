@@ -161,8 +161,6 @@ def described(path):
     return python_doc(path) if path.endswith(".py") else script_doc(path)
 
 
-# ---------------------------------------------------------------- routes
-
 def api_strings(node):
     out = []
     for child in ast.walk(node):
@@ -282,8 +280,6 @@ def routes_md():
     return "\n".join(out) + "\n"
 
 
-# ---------------------------------------------------------------- code map
-
 def files(folder, suffix):
     return sorted(
         p.relative_to(ROOT).as_posix() for p in (ROOT / folder).glob("*" + suffix) if p.is_file())
@@ -357,9 +353,6 @@ def code_map_md():
             out.append("| `%s` | %s |" % (folder, words))
     return "\n".join(out) + "\n"
 
-
-# ---------------------------------------------------------------- switches,
-# settings, languages
 
 def literal(node, names):
     """ast.literal_eval that also reads a name set earlier in the file to a plain
@@ -477,8 +470,6 @@ def switches_md():
     return "\n".join(out) + "\n"
 
 
-# ---------------------------------------------------------------- the one-file edition
-
 RULE = "=" * 78
 
 
@@ -509,8 +500,6 @@ def llms_full(overrides=None):
         head.append("- %s (%d KB)" % (path, max(1, round(size / 1024.0))))
     return "\n".join(head) + "\n\n" + "\n".join(parts)
 
-
-# ---------------------------------------------------------------- the checks
 
 def outputs():
     """Paths this script writes. A link to one is fine before the first run: the run creates it."""
