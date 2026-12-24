@@ -16,7 +16,7 @@ const os = require('os');
 const path = require('path');
 const net = require('net');
 const http = require('http');
-const { spawn } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -153,6 +153,31 @@ const stepText = page => page.textContent('#setup-step');
 const printerCount = async server =>
   JSON.parse((await get(server.base + '/api/fleet/registry')).body).printers.length;
 
+// A real code (http://192.168.1.20:8000/?pair=123456), a row per string.
+const QR = JSON.parse(
+  execFileSync('python3', [
+    '-c',
+    'import json, sys; sys.path.insert(0, sys.argv[1]); import qr; ' +
+      'print(json.dumps(qr.rows(sys.argv[2])))',
+    path.join(ROOT, 'backend'),
+    'http://192.168.1.20:8000/?pair=123456'
+  ])
+);
+
+// Whether an element ends above the buttons at the bottom.
+const fits = (page, selector) =>
+  page.evaluate(
+    s =>
+      document.querySelector(s).getBoundingClientRect().bottom <=
+      document.querySelector('.setup-footer').getBoundingClientRect().top,
+    selector
+  );
+
+const typeAddress = async (page, address) => {
+  if (!(await page.isVisible('#setup-url'))) await page.click('#setup-manual > summary');
+  await page.fill('#setup-url', address);
+};
+
 const toStep = async (page, n) => {
   for (let i = 1; i < n; i++) await page.click('#setup-next');
 };
@@ -199,6 +224,7 @@ async function walk(browser, server, address, shots) {
   );
   await page.click('#setup-find');
   await page.waitForSelector('[data-setup-found]');
+  await page.evaluate(() => (document.getElementById('setup-manual').open = false));
   await shot(page, 'step2-found');
   await page.click('[data-setup-found]');
   await page.waitForSelector('[data-setup-added]', { timeout: 15000 }).catch(() => {});
@@ -224,21 +250,38 @@ async function walk(browser, server, address, shots) {
   );
   await page.click('#setup-next');
   await shot(page, 'step3-make-it-yours');
-  const box = await page.locator('#setup-content [data-surprises]').boundingBox();
-
   check(
-    box && box.height <= 30,
-    'The "Little surprises" checkbox keeps its own size (' +
-      (box && Math.round(box.height)) +
-      ' px tall)'
+    (await page.locator('#setup-backdrop fieldset:visible').count()) === 2 &&
+      (await fits(page, '#setup-backdrop')),
+    'The look step asks two things, the background and its colours, without scrolling'
   );
   await page.click('#setup-back');
   check(
     (await page.locator('[data-setup-added]').count()) === 1,
     'Back on the printer step the printer is still there'
   );
+  // The computer running this may have no home network, so the code is a
+  // stand-in.
+  await page.route('**/api/pairing/link', route =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        origin: 'http://192.168.1.20:8000',
+        code: '123456',
+        others: [],
+        qr: QR
+      })
+    })
+  );
   await toStep(page, 3);
+  await page.waitForSelector('#setup-phone svg', { timeout: 10000 }).catch(() => {});
   await shot(page, 'step4-your-phone');
+  check(
+    (await page.locator('#setup-phone svg').count()) === 1 &&
+      /192\.168\.1\.20:8000/.test(await page.textContent('#setup-phone')) &&
+      (await fits(page, '#setup-phone .phone-grid')),
+    'The phone step shows the code and the address without a press'
+  );
   await page.click('#setup-next');
   await page.waitForTimeout(600);
   await shot(page, 'step5-ready');
@@ -248,8 +291,10 @@ async function walk(browser, server, address, shots) {
       (await page.textContent('#setup-again')).slice(0, 60)
   );
   check(
-    (await page.locator('.setup-extras + .setup-ways > .setup-way').count()) === 5,
-    'The tour, the engine, an AI, a window and updates are cards on the last step'
+    (await page.locator('.setup-extras + .setup-ways > .setup-way').count()) === 4 &&
+      (await page.locator('#setup-content .btn.primary').count()) === 0 &&
+      (await fits(page, '#setup-content')),
+    'The tour, the engine, an AI and a window are cards on the last step, and only Finish is blue'
   );
   await page.click('#setup-next');
   check(!(await page.isVisible('#setup-dialog')), 'Finish setup closes it');
@@ -267,7 +312,7 @@ async function walk(browser, server, address, shots) {
   ]) {
     page = await visit(browser, server, LAPTOP);
     await toStep(page, 2);
-    await page.fill('#setup-url', address);
+    await typeAddress(page, address);
     await act(page);
     await page.waitForSelector('[data-setup-added]', { timeout: 15000 }).catch(() => {});
     check(
@@ -282,7 +327,7 @@ async function walk(browser, server, address, shots) {
   // skips it.
   page = await visit(browser, server, LAPTOP);
   await toStep(page, 2);
-  await page.fill('#setup-url', '127.0.0.1:1');
+  await typeAddress(page, '127.0.0.1:1');
   await page.click('#setup-next');
   await page
     .waitForFunction(

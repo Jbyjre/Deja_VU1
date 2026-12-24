@@ -87,8 +87,6 @@
 
   const languageLabel = l =>
     l.code === 'en' || l.native === l.name ? l.name : `${l.native} (${l.name})`;
-  const privacy =
-    "Saved only in this browser on this device. It isn't sent to the server, logs, backups or update checks. Optional; delete it any time.";
 
   function greeting() {
     const name = read(key);
@@ -136,18 +134,16 @@
     renderDesktop();
   }
 
-  function phoneText() {
-    if (tourOn())
-      return 'Not in the online demo. Run Deja Vu1 on your computer first, then open that computer’s address on your phone.';
-    const address =
-      info && info.phone_address
-        ? `http://${info.phone_address}:${info.port}`
-        : 'the “From a phone” address printed in the launcher window';
-    return `Connect your phone to the same home Wi-Fi and type ${address} into its browser. Use the computer’s address, not localhost or the printer’s address.`;
-  }
+  // Since iOS 26 Safari keeps Share behind its three dots.
+  const onIphone = 'In Safari, tap ⋯ and Share (or Share right away), then Add to Home Screen.';
+  const onAndroid = 'In Chrome, open the menu (⋮) and tap Add to Home screen.';
 
-  const installText =
-    'On iPhone: open Safari → Share → Add to Home Screen. On Android: open Chrome’s menu → Add to Home screen (or Install app, when offered). A normal http:// home-network address may only offer a shortcut; offline support and full app installation need a secure https:// address. Browser options vary.';
+  function homeScreenText() {
+    const ua = navigator.userAgent;
+    if (/iPhone|iPad/.test(ua)) return esc(onIphone);
+    if (/Android/.test(ua)) return esc(onAndroid);
+    return `<b>iPhone</b><br>${esc(onIphone)}<br><b>Android</b><br>${esc(onAndroid)}`;
+  }
 
   // Tests the typed address and adds the printer. Resolves true once it is
   // added, false (the reason on screen) when it is not.
@@ -200,6 +196,7 @@
       if (view !== generation) return false;
       if (test.ok && test.body.url) body.moonraker_url = test.body.url;
       if (test.ok && test.body.needs_key) {
+        $('setup-manual').open = true;
         $('setup-login').hidden = false;
         $('setup-user').focus();
       }
@@ -314,6 +311,7 @@
       )
       .join('');
     $('setup-back').hidden = step === 0;
+    $('setup-skip').style.visibility = step === names.length - 1 ? 'hidden' : '';
     dialog.classList.add('is-full');
     fitSteps();
     document.documentElement.classList.add('setup-full-open');
@@ -344,18 +342,16 @@
       renderPrinter(view);
     } else if (names[step] === 'Make it yours') {
       content.innerHTML = `<h2 id="setup-title">Make it yours.</h2>
-        <p class="setup-lead">Pick a background and colours. Move your mouse or a finger across the screen and it reacts. Settings › Look changes it later.</p><div id="setup-backdrop"></div>`;
+        <p class="setup-lead">Pick a background and colours. Settings › Look has more.</p><div id="setup-backdrop"></div>`;
       if (typeof Backdrop !== 'undefined') Backdrop.picker($('setup-backdrop'));
     } else if (names[step] === 'Your phone') {
-      content.innerHTML = `<h2 id="setup-title">Open it on your phone.</h2><p class="setup-lead">Your phone opens the same dashboard as this computer. No app store, no account, and nothing to type: scan a code with the phone’s camera.</p>
-        <div class="setup-choices setup-phone-go"><button class="btn primary" id="setup-phone">Show the code to scan</button></div>
-        <div class="setup-ways"><div class="setup-way"><strong>No camera handy?</strong><span>${esc(phoneText())}</span></div>
-        <div class="setup-way"><strong>Keep it on your Home Screen</strong><span>${esc(installText)}</span></div></div><details><summary>Phone cannot connect?</summary><p>Keep the computer awake and put both devices on the same home Wi-Fi (not a guest network). Allow Python through the computer’s firewall on your private network. Do not turn the firewall off.</p><p>Typing it instead? Use a colon before the port number (<code>:8000</code>), not a dot; with a dot, phones search the web instead. There is no app login: protect remote access with a private VPN or Cloudflare Access.</p></details>`;
-      $('setup-phone').onclick = () => window.Phone && Phone.open();
+      content.innerHTML = `<h2 id="setup-title">Open it on your phone.</h2><p class="setup-lead">Point your phone’s camera at the code and tap the link. It needs the same Wi-Fi as this computer, no app store and no account.</p>
+        <div id="setup-phone"></div>`;
+      if (window.Phone) Phone.place($('setup-phone'));
     } else if (names[step] === 'Home Screen') {
       content.innerHTML = `<h2 id="setup-title">Keep it on your Home Screen.</h2>
-        <p class="setup-lead">This phone shows the dashboard of the computer that runs Deja Vu1. No app store and no account. Put it on your Home Screen to open it like an app.</p>
-        <div class="setup-ways"><div class="setup-way"><strong>Add it to your Home Screen</strong><span>${esc(installText)}</span></div>
+        <p class="setup-lead">Then it opens like an app, without an app store or an account.</p>
+        <div class="setup-ways"><div class="setup-way"><strong>Add it to your Home Screen</strong><span>${homeScreenText()}</span></div>
         ${tourCard()}</div>
         <p class="field-hint">Updates and the computer’s own settings are changed on the computer. Keep the computer awake and on the same Wi-Fi as this phone.</p>`;
       $('setup-guide').onclick = takeTour;
@@ -375,13 +371,12 @@
   function renderWelcome() {
     const exp = window.DVTheme ? DVTheme.experience() : 'know';
     content.innerHTML = `<div class="setup-mark" aria-hidden="true">◉</div><h2 id="setup-title">Set up your U1 workspace.</h2>
-      <p class="setup-lead">Deja Vu1 runs on this computer and keeps an eye on your Snapmaker U1 printers over your home Wi-Fi. Open it here, in its own window, or on your phone. Your printer data stays at home.</p>
-      <p class="setup-lead">Setting up takes about two minutes, and any step can be skipped.</p>
+      <p class="setup-lead">Deja Vu1 runs on this computer and watches your Snapmaker U1 over your home Wi-Fi. Setup takes about two minutes, and you can skip any step.</p>
       <label for="setup-name">What should we call you? <span class="field-hint">Optional</span></label>
       <input id="setup-name" type="text" maxlength="40" autocomplete="off" placeholder="Your name" value="${esc(read(key))}">
-      <p class="field-hint">${esc(privacy)}</p>
-      <p class="setup-ask" id="setup-exp-ask">How much help should the screens give? Short hints for your first visits, or none. Settings changes it later.</p>
-      <div class="setup-choices" role="group" aria-labelledby="setup-exp-ask"><button class="btn ${exp === 'new' ? 'primary' : ''}" type="button" id="setup-exp-new" aria-pressed="${exp === 'new'}">New to 3D printing</button><button class="btn ${exp === 'know' ? 'primary' : ''}" type="button" id="setup-exp-know" aria-pressed="${exp === 'know'}">I know my way around</button></div>`;
+      <p class="field-hint">Kept only in this browser.</p>
+      <p class="setup-ask" id="setup-exp-ask">How much help should the screens give?</p>
+      <div class="setup-choices" role="group" aria-labelledby="setup-exp-ask"><button class="btn setup-pick" type="button" id="setup-exp-new" aria-pressed="${exp === 'new'}">New to 3D printing</button><button class="btn setup-pick" type="button" id="setup-exp-know" aria-pressed="${exp === 'know'}">I know my way around</button></div>`;
     $('setup-name').addEventListener('input', e => {
       $('setup-status').textContent = save(key, e.target.value.trim().slice(0, 40))
         ? ''
@@ -399,16 +394,14 @@
       $('setup-exp-' + v).onclick = () => {
         if (window.DVTheme) DVTheme.setExperience(v);
         ['new', 'know'].forEach(o => {
-          const b = $('setup-exp-' + o);
-          b.classList.toggle('primary', o === v);
-          b.setAttribute('aria-pressed', String(o === v));
+          $('setup-exp-' + o).setAttribute('aria-pressed', String(o === v));
         });
       };
     });
   }
 
   // The search starts by itself, and one press on a printer it finds connects
-  // that printer. The address field is there for the rest.
+  // that printer. The address field opens when it finds none.
   function renderPrinter(view) {
     if (tourOn()) {
       content.innerHTML = `<h2 id="setup-title">Connect your U1.</h2><p class="setup-lead">On your own computer, Deja Vu1 looks for your printer here and connects it with one press.</p>
@@ -424,7 +417,7 @@
         <li>LAN access is off. If the network settings on the printer's screen have a LAN switch, turn it on.</li>
         <li>A VPN on this computer sends the search somewhere else. Pause it and search again.</li>
         ${info && info.icon && info.icon.kind === 'mac' ? '<li>macOS keeps Deja Vu1 off your network. In System Settings › Privacy &amp; Security › Local Network, switch on Deja Vu1, Python or Terminal, whichever is listed.</li>' : ''}</ul></div>
-      ${added.length ? '<details class="setup-another"><summary>Add another printer</summary>' : ''}
+      <details class="setup-another" id="setup-manual" ${typedUrl || (found && !found.length && !added.length) ? 'open' : ''}><summary>${added.length ? 'Add another printer' : 'Type the address instead'}</summary>
       <div id="setup-connect">
         <label for="setup-url">Printer address</label>
         <div class="setup-address"><input id="setup-url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="192.168.1.50" value="${esc(typedUrl)}"><button class="btn" id="setup-test">Test and connect</button></div>
@@ -436,8 +429,8 @@
         </div>
         <details class="setup-key-more"><summary>I have an API key instead</summary>
         <label for="setup-key">API key</label><input id="setup-key" type="password" autocomplete="off"></details>
-      </div>
-      ${added.length ? '</details>' : '<p class="setup-demo-line">No printer nearby? <button class="btn small" id="setup-demo">Try the demo</button></p>'}`;
+      </div></details>
+      ${added.length ? '' : '<p class="setup-demo-line">No printer nearby? <button class="btn small" id="setup-demo">Try the demo</button></p>'}`;
     paintFound(view);
 
     if ($('setup-demo'))
@@ -510,7 +503,9 @@
     searching = false;
     if (names[step] !== 'Your printer' || !$('setup-found')) return;
     paintFound(generation);
-    $('setup-trouble').hidden = !!(found.length || added.length);
+    const none = !found.length && !added.length;
+    $('setup-trouble').hidden = !none;
+    if (none) $('setup-manual').open = true;
     if (problem) $('setup-status').textContent = problem;
   }
 
@@ -553,16 +548,13 @@
       <div class="setup-ways">
         ${tourCard()}
         <div class="setup-way"><strong>Turn models into prints.</strong><div id="setup-engine" aria-live="polite"></div>
-          ${off ? '' : `<label class="setup-check"><input type="checkbox" id="setup-benchy" ${benchy ? 'checked' : ''}> Open the sample 3DBenchy in the Slicer when I finish</label>`}</div>
+          ${off ? '' : `<label class="setup-check" id="setup-sample" hidden><input type="checkbox" id="setup-benchy" ${benchy ? 'checked' : ''}> Open the sample 3DBenchy in the Slicer when I finish</label>`}</div>
         <div class="setup-way"><strong>An AI of your own, if you want one.</strong><span>It can explain errors in plain words, watch a print through the camera and answer questions. Deja Vu1 works fully without one.</span><button class="btn" type="button" id="setup-ai" ${off ? 'disabled' : ''}>Set up an AI after this</button></div>
-        <div class="setup-way"><strong>A window of its own.</strong><span id="setup-desktop-note">${esc(installHelp())}</span><div class="setup-choices"><button class="btn" id="setup-install" ${off ? 'disabled' : ''}>Install Deja Vu1</button><button class="btn" id="setup-window" ${off ? 'disabled' : ''}>Use an app window</button></div></div>
-        <div class="setup-way"><strong>Stay up to date.</strong><span>Installing keeps your settings and files, and puts the old version back if the new one won’t start.</span>
-          <label class="setup-check"><input type="checkbox" id="setup-auto" ${info && info.automatic ? 'checked' : ''} ${off ? 'disabled' : ''}> Look for updates by itself</label></div>
+        <div class="setup-way"><strong>A window of its own.</strong><span id="setup-desktop-note"></span><button class="btn" type="button" id="setup-own"></button></div>
       </div>
-      <p class="field-hint">Everything here is in the app too, under Settings, the Slicer and the AI screen.</p>`;
+      <label class="setup-check setup-updates"><input type="checkbox" id="setup-auto" ${info && info.automatic ? 'checked' : ''} ${off ? 'disabled' : ''}> Look for updates by itself</label>`;
     $('setup-guide').onclick = takeTour;
-    $('setup-install').onclick = () => install($('setup-desktop-note'));
-    $('setup-window').onclick = () => saveWindow('window', $('setup-desktop-note'));
+    paintOwnWindow();
 
     const chooseAI = () => {
       $('setup-ai').textContent = 'The AI screen opens when you finish';
@@ -590,6 +582,25 @@
       }
     };
     renderEngine(view);
+  }
+
+  // One way to a window of its own: the browser's install when it offers one,
+  // else the launcher's app window, else where the browser's menu has it.
+  function paintOwnWindow() {
+    const note = $('setup-desktop-note'),
+      btn = $('setup-own');
+    if (!btn || btn.disabled) return;
+    const asWindow = info && info.desktop && info.desktop.window_browser;
+    const ready = !tourOn() && !serverMissing() && !standalone() && !!(installEvent || asWindow);
+
+    note.textContent = ready ? 'It opens like an app, without tabs.' : installHelp();
+    btn.hidden = !ready;
+    btn.textContent = installEvent ? 'Install Deja Vu1' : 'Use an app window';
+    btn.onclick = async () => {
+      if (installEvent) return install(note);
+      btn.disabled = true;
+      if (!(await saveWindow('window', note))) btn.disabled = false;
+    };
   }
 
   // The slicing engine card: what is on this computer, and one press to
@@ -637,11 +648,12 @@
         job && job.state === 'failed'
           ? `<p class="setup-note" role="alert">${esc(job.error)}</p>`
           : '';
-      html = `${failed}<div class="setup-choices"><button class="btn primary" type="button" id="setup-engine-go">${(e.offer || {}).size_words ? `Install the engine (${esc(e.offer.size_words)})` : 'Install the engine'}</button></div>
-        <p class="field-hint">A download from Snapmaker’s own GitHub release, checked before it runs. Skip it and the Slicer offers it again.</p>`;
+      html = `${failed}<div class="setup-choices"><button class="btn" type="button" id="setup-engine-go">${(e.offer || {}).size_words ? `Install the engine (${esc(e.offer.size_words)})` : 'Install the engine'}</button></div>
+        <p class="field-hint">Snapmaker’s own engine, checked before it runs. The Slicer offers it later too.</p>`;
     }
 
     box.innerHTML = html;
+    if ($('setup-sample')) $('setup-sample').hidden = !(running || inst || e.own);
     const go = $('setup-engine-go');
 
     if (go)
@@ -878,9 +890,11 @@
     if (note) note.textContent = msg;
     toast(msg, 'ok', 7000);
     renderDesktop();
+    return true;
   }
 
   function renderDesktop() {
+    paintOwnWindow();
     const btn = $('da-install'),
       offline = tourOn() || serverMissing();
     btn.disabled = offline || standalone();

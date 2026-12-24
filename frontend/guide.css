@@ -1400,13 +1400,65 @@ body > .live-pill {
   margin-top: 6px;
 }
 
-.setup-phone-go {
-  margin: 18px 0 4px;
+.setup-dialog .btn.setup-pick[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
-@media (min-width: 720px) {
-  .setup-extras + .setup-ways {
-    grid-template-columns: 1fr 1fr;
+.setup-dialog .setup-updates {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0;
+}
+
+.setup-dialog .setup-updates input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+/* The last step's extras: a row each, with its button on the right. */
+.setup-extras + .setup-ways {
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.setup-extras + .setup-ways > .setup-way {
+  padding-block: 11px;
+}
+
+@media (min-width: 560px) {
+  .setup-extras + .setup-ways > .setup-way {
+    grid-template-columns: 1fr auto;
+    column-gap: 20px;
+  }
+
+  .setup-extras + .setup-ways > .setup-way > * {
+    grid-column: 1;
+  }
+
+  .setup-extras + .setup-ways :is(.btn, .setup-choices) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin: 0;
+  }
+
+  .setup-extras + .setup-ways #setup-engine {
+    display: contents;
+  }
+
+  .setup-extras + .setup-ways #setup-engine > :not(.setup-choices) {
+    grid-column: 1;
+    margin: 0;
+  }
+
+  .setup-extras + .setup-ways .setup-check {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1415,7 +1467,7 @@ body > .live-pill {
 }
 
 .setup-dialog.is-full .setup-extras {
-  margin: 30px 0 0;
+  margin: 22px 0 0;
   font: 600 17px/1.3 var(--font-display);
 }
 
@@ -1568,9 +1620,7 @@ body > .live-pill {
 }
 
 #setup-connect {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--hair);
+  margin-top: 12px;
 }
 
 #setup-login {
