@@ -1,10 +1,6 @@
-"""
-Touching the twin in a real browser (tools/twin-touch-check.js), on demo data: a head, a spool, the bed and the chamber pressed with a real
-pointer and reached with the keyboard, the card beside the part with a ring on it and nothing floating over it, no sheet opened by a press that picked
-a part, the readings following the printer while a typed target is left alone, a target the printer would not take explained and not sent, what each
-control sends, a dropped link and a print in progress switching controls off in words, Escape returning the keyboard to the tag, a part that
-disappears taking its card with it. Light, dark and a phone. It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+"""Touching the twin in a real browser, on demo data, with a pointer and with the
+keyboard (tools/twin-touch-check.js). Skipped without Node, Playwright and
+Chromium."""
 
 import os
 import shutil

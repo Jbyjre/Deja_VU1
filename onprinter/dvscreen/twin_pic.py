@@ -1,13 +1,11 @@
-"""
-The start-up picture: the app's own 3D twin of the U1, swinging slowly from side to side.
+"""The start-up picture: the app's own 3D twin, swinging slowly from side to side.
 
-The printer's screen cannot run WebGL, so it plays pictures of the real twin that tools/bake-screen-twin.js
-photographed in a browser (tools/make-screen-twin.py packs them into twin_frames.bin next to this file). Each picture
-is the whole screen, so the twin's own studio backdrop is the start-up wall and nothing has to be matched. A picture
-opens with zlib when it is first needed and is kept while the start-up shows; `forget()` drops them after.
-
-Standard library only. When the file is missing or damaged `available()` is False and the start-up draws the
-older Python model (twin.py) instead.
+It plays pictures that tools/bake-screen-twin.js took in a browser and
+tools/make-screen-twin.py packed into twin_frames.bin beside this file. Each
+covers the whole screen, so the twin's studio is the wall. A picture is
+unpacked when it is first needed, and `forget()` drops them after start-up.
+When the file is missing or damaged, `available()` is False and the Python
+model (twin.py) is drawn.
 """
 
 import math
@@ -17,7 +15,9 @@ import zlib
 
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "twin_frames.bin")
 PERIOD = 10.0            # seconds for one swing from the left end to the right end and back
-PHASE = -0.9             # where in the swing the start-up begins: side-on, turning through the three-quarter view
+# where in the swing the start-up begins: side-on, turning through the
+# three-quarter view
+PHASE = -0.9
 KEEP = 6                 # pictures kept open at once (the swing moves one step at a time)
 _INFO = {}
 _KEPT = {}
@@ -36,7 +36,9 @@ def _read(path=None):
                 w, h, n = struct.unpack("<3H", head[4:10])
                 sizes = struct.unpack("<%dI" % n, fh.read(4 * n))
                 if n >= 2 and w and h and len(sizes) == n:
-                    info = {"path": path, "w": w, "h": h, "n": n, "sizes": sizes, "start": 10 + 4 * n}
+                    info = {
+                        "path": path, "w": w, "h": h, "n": n, "sizes": sizes, "start": 10 + 4 * n
+                    }
     except (OSError, struct.error):
         info = None
     _INFO[path] = info
@@ -80,7 +82,8 @@ def forget():
 
 
 def position(t, moving=True, steps=None):
-    """Which picture shows `t` seconds in: a smooth swing there and back, or the three-quarter view when still."""
+    """Which picture shows `t` seconds in: a smooth swing there and back, or the
+    three-quarter view when still."""
     n = steps or count()
     if n < 2:
         return 0
@@ -102,15 +105,16 @@ def pixel(i, x, y, path=None):
 
 
 def draw(cv, t, moving=True, path=None):
-    """Paint the picture for `t` seconds in over the whole canvas. Returns the picture's number, or None when there
-    is none to draw (the caller then draws its own)."""
+    """Paint the picture for `t` seconds in over the whole canvas. Returns its
+    number, or None when there is none to draw."""
     i = position(t, moving)
     pic = picture(i, path)
     if not pic:
         return None
     w, h, _raw = pic
     ox, oy = (cv.w - w) // 2, (cv.h - h) // 2
-    if ox > 0 or oy > 0:                           # a screen larger than the picture: the rest takes its edge colour
+    # a screen larger than the picture: the rest takes its edge colour
+    if ox > 0 or oy > 0:
         cv.fill(0, 0, cv.w, cv.h, pixel(i, 0, h - 1, path))
     cv.blit(pic, ox, oy)
     return i

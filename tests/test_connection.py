@@ -1,13 +1,14 @@
 """How the page's files reach the browser, and how the connection holds.
 
-- The page's text files are sent compressed and cached (backend/static_files.py), with a short 304 for a file the
-  browser already has. A browser on this computer gets them plain, since compressing only costs time there.
-- A browser keeps one connection for many files (HTTP/1.1 keep-alive), but a stream, the live link and every POST
-  still close theirs, so nothing waits on a connection that never ends. Replies leave at once (no Nagle wait).
-- The server listens on IPv6 and IPv4 together where it can (DualStackServer), so "localhost" answers at once on
-  either, and falls back to IPv4 alone where IPv6 is missing.
-- A caller on this computer reached over the dual-stack socket still counts as this computer.
-- The live link sends a line of its own every 20 seconds, which the page watches to reconnect a link gone quiet.
+- Text files are sent compressed and cached (backend/static_files.py), with a
+  304 for a file the browser has. A browser on this computer gets them plain.
+- A browser keeps one connection for many files (HTTP/1.1 keep-alive). A
+  stream, the live link and every POST close theirs. Replies leave without the
+  Nagle wait.
+- The server listens on IPv6 and IPv4 together where it can (DualStackServer),
+  else on IPv4. A caller on this computer still counts as this computer.
+- The live link sends a line every 20 seconds, so the page can reconnect one
+  that went quiet.
 """
 
 import errno
@@ -22,9 +23,9 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import app as dv_app  # noqa: E402
-import static_files  # noqa: E402
-from app_part1 import DejaVuServer  # noqa: E402
+import app as dv_app
+import static_files
+from app_shared import DejaVuServer
 
 FRONTEND = os.path.join(ROOT, "frontend")
 
@@ -54,7 +55,8 @@ class ServerCase(unittest.TestCase):
 
 
 class TestCompressedFiles(ServerCase):
-    """These requests come from this computer, so each test stands in for a phone on the same network."""
+    """These requests come from this computer, so each test stands in for a phone
+    on the same network."""
 
     def setUp(self):
         patcher = mock.patch.object(static_files, "same_computer", return_value=False)
@@ -78,7 +80,8 @@ class TestCompressedFiles(ServerCase):
         response, _ = self.get(conn, "/app.js", **{"Accept-Encoding": "gzip"})
         etag = response.getheader("ETag")
         self.assertTrue(etag)
-        response, body = self.get(conn, "/app.js", **{"Accept-Encoding": "gzip", "If-None-Match": etag})
+        response, body = self.get(conn, "/app.js",
+                                  **{"Accept-Encoding": "gzip", "If-None-Match": etag})
         self.assertEqual(response.status, 304)
         self.assertEqual(body, b"")
         conn.close()
@@ -94,10 +97,12 @@ class TestCompressedFiles(ServerCase):
     def test_left_as_they_are(self):
         conn = self.connect()
         cases = [
-            ("/app.js", {}),                                                    # a browser that can't unpack it
+            # a browser that can't unpack it
+            ("/app.js", {}),
             ("/app.js", {"Accept-Encoding": "gzip", "Range": "bytes=0-99"}),    # part of a file
             ("/icon-192.png", {"Accept-Encoding": "gzip"}),                     # already compressed
-            ("/manifest.webmanifest", {"Accept-Encoding": "gzip"}),             # too small to be worth it
+            # too small to be worth it
+            ("/manifest.webmanifest", {"Accept-Encoding": "gzip"}),
         ]
         for path, headers in cases:
             with self.subTest(path=path, headers=headers):
@@ -115,7 +120,9 @@ class TestCompressedFiles(ServerCase):
             self.assertEqual(static_files._compressed(path, fake), b"new")
             compress.assert_called_once()
         static_files._cache.pop(path, None)
-        self.assertEqual(static_files._compressed(path, stat), first)
+        # gzip writes the current second into its header, so compare contents.
+        again = static_files._compressed(path, stat)
+        self.assertEqual(gzip.decompress(again), gzip.decompress(first))
 
 
 class TestThisComputerGetsFilesPlain(ServerCase):
@@ -145,20 +152,27 @@ class TestOneConnectionForManyFiles(ServerCase):
         self.assertIsNotNone(first)
         response, _ = self.get(conn, "/rail.js", **{"Accept-Encoding": "gzip"})
         self.assertEqual(response.status, 200)
-        self.assertIs(conn.sock, first)                    # the same socket answered the second file
+        # the same socket answered the second file
+        self.assertIs(conn.sock, first)
         response, _ = self.get(conn, "/api/app/alive")
         self.assertEqual(response.status, 200)
         self.assertIs(conn.sock, first)
         conn.close()
 
     def test_a_reply_is_not_held_back_on_a_connection_that_stays_open(self):
-        # Without it, each file on a kept-open connection waits about 40 ms for the previous write to be acknowledged.
+        # Without it, each file on a kept-open connection waits about 40 ms for
+        # the previous write to be acknowledged.
         self.assertTrue(dv_app.DejaVuHandler.disable_nagle_algorithm)
 
     def test_a_post_closes_its_connection(self):
         conn = self.connect()
-        conn.request("POST", "/api/nothing-here", body=b"{}", headers={
-            "Host": "localhost", "Content-Type": "application/json", "Origin": f"http://localhost:{self.port}"})
+        conn.request("POST",
+                     "/api/nothing-here",
+                     body=b"{}",
+                     headers={
+                         "Host": "localhost", "Content-Type": "application/json",
+                         "Origin": f"http://localhost:{self.port}"
+                     })
         response = conn.getresponse()
         response.read()
         self.assertEqual((response.getheader("Connection") or "").lower(), "close")
@@ -224,7 +238,8 @@ class TestThisComputer(unittest.TestCase):
     def test_loopback_in_every_form_counts(self):
         self.assertTrue(self.judge("127.0.0.1"))
         self.assertTrue(self.judge("::1", "[::1]:8000"))
-        self.assertTrue(self.judge("::ffff:127.0.0.1"))                # IPv4 on the dual-stack socket
+        # IPv4 on the dual-stack socket
+        self.assertTrue(self.judge("::ffff:127.0.0.1"))
 
     def test_another_device_does_not(self):
         self.assertFalse(self.judge("::ffff:192.168.1.20"))
@@ -238,7 +253,7 @@ class TestTheLiveLinkStaysAwake(unittest.TestCase):
             self.assertIn('conn.send_text(\'{"type":"alive"}\')', f.read())
 
     def test_the_page_reconnects_a_quiet_link(self):
-        with open(os.path.join(FRONTEND, "workshop-part5.js"), encoding="utf-8") as f:
+        with open(os.path.join(FRONTEND, "workshop-live.js"), encoding="utf-8") as f:
             part = f.read()
         with open(os.path.join(FRONTEND, "workshop.js"), encoding="utf-8") as f:
             main = f.read()

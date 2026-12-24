@@ -1,9 +1,6 @@
-"""
-Settings, Look, The printer's screen, in a real browser (tools/screen-looks-check.js): the eight layouts, and the box for what a
-person's own AI wrote. A messy answer is shown with its fixes listed in words, the printer's own drawing arrives, the message back to
-the AI and the instructions reach the clipboard, a clean look has no notes, a text with no look in it changes nothing, and nothing
-scrolls sideways at 1366 and 390 px. It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+"""Settings, Look, The printer's screen in a real browser
+(tools/screen-looks-check.js): the eight layouts, and the box for a look your
+own AI wrote. Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil

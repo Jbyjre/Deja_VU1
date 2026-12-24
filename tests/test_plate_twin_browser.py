@@ -1,19 +1,19 @@
-"""
-"Show on the printer": the Slicer's plate drawn on the 3D printer's bed before slicing.
-
-The source checks run everywhere: the Slicer's button hands the plate over as an event with each object's triangles where it stands, the
-Workshop passes it to the twin, the twin draws it only while nothing prints, and nothing in the path sends a request. The browser check
-(tools/plate-twin-check.js) presses the button on demo data at 1366 and 390 px and compares the picture with the plate on and off; it needs
-Node, Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+""""Show on the printer": the Slicer's plate on the 3D printer's bed before
+slicing. The source checks follow the event from the button to the twin; the
+browser check (tools/plate-twin-check.js) compares pictures with the plate on
+and off, and is skipped without Node, Playwright and Chromium."""
 
 import os
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from frontend_parts import flat
+
 ROOT = os.path.join(HERE, "..")
 TOOL = os.path.join(ROOT, "tools", "plate-twin-check.js")
 
@@ -48,30 +48,31 @@ class TheSource(unittest.TestCase):
 
     def test_the_workshop_passes_it_to_the_twin_and_keeps_it_for_a_new_twin(self):
         main = _read("workshop.js")
-        part2 = _read("workshop-part2.js")
+        part2 = _read("workshop-twin.js")
         self.assertIn("addEventListener('dv-slicer-plate'", main)
-        self.assertIn("$('twin-plate-off').addEventListener('click', () => showSlicerPlate(null))", main)
+        self.assertIn("$('twin-plate-off').addEventListener('click', () => showSlicerPlate(null))",
+                      main)
         show = _function(part2, "showSlicerPlate")
         self.assertIn("twin.model.setSlicerPlate(twin.slicerPlate)", show)
         self.assertNotRegex(show, r"postJSON|fetch\(|runCommand")
         self.assertIn("if (twin.slicerPlate) twin.model.setSlicerPlate(twin.slicerPlate)", part2)
 
     def test_the_twin_draws_it_only_while_nothing_prints(self):
-        part2 = _read("twin3d-part2.js")
+        part2 = flat(_read("twin3d-motion.js"))
         self.assertIn("const planned = !printing && shared.slicerMeshes.length > 0;", part2)
         self.assertIn("const real = !planned &&", part2)
         self.assertIn("} else if (planned) {", part2)
-        twin = _read("twin3d.js")
+        twin = flat(_read("twin3d.js"))
         self.assertIn("setSlicerPlate(list) { return setSlicerPlate(list); }", twin)
         self.assertIn("slicerMeshes.forEach(m => free(m.mesh))", twin)
 
     def test_the_quiet_line_has_whole_sentences_for_each_case(self):
-        part1 = _read("workshop-part1.js")
+        part1 = _read("workshop-status.js")
         words = _function(part1, "plateWords")
         self.assertIn("1 object where it will print.", words)
         self.assertIn("objects where they will print.", words)
         self.assertIn("shows again when this print is over.", words)
-        self.assertNotRegex(words, r"n === 1 \? 'object' : 'objects'")
+        self.assertNotRegex(words, r"n === 1\s*\? 'object'\s*: 'objects'")
 
     def test_a_temperature_for_one_object_is_offered_as_a_head_of_its_own(self):
         prep = _read("slicer-prepare.js")
@@ -85,7 +86,10 @@ class TheSource(unittest.TestCase):
 
     def test_the_button_to_take_it_off_is_in_the_page(self):
         page = _read("index.html")
-        self.assertTrue(re.search(r'<button type="button" class="btn small twin-plate-off" id="twin-plate-off" hidden>', page))
+        self.assertTrue(
+            re.search(
+                r'<button type="button" class="btn small twin-plate-off" id="twin-plate-off" hidden>',
+                page))
 
 
 def _browser_ready():
@@ -114,7 +118,9 @@ class TestShowOnThePrinter(unittest.TestCase):
     def test_it_ran_at_both_widths(self):
         passed = [line for line in self.out.splitlines() if line.startswith("ok")]
         self.assertGreaterEqual(len(passed), 20, self.out[-1500:])
-        self.assertTrue(any(line.startswith("ok   390:") and "draws the model" in line for line in passed), self.out[-1500:])
+        self.assertTrue(
+            any(line.startswith("ok   390:") and "draws the model" in line for line in passed),
+            self.out[-1500:])
 
 
 if __name__ == "__main__":

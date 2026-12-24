@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'backend'))
-import storage  # noqa: F401  (sets the temporary data folder first)
+import storage  # sets the temporary data folder first
 import logbook
 import mock_moonraker
 
@@ -24,7 +24,9 @@ class Logbook(unittest.TestCase):
             hits = logbook.entries('u1-garage', demo=True, query='clog')['entries']
             self.assertEqual([e['id'] for e in hits], [a['id']])
             logbook.update(a['id'], fix='Cold pull at 230 °C, then 260 °C', printer_id='u1-garage')
-            self.assertEqual(logbook.entries('u1-garage', demo=True, query='cold pull')['entries'][0]['id'], a['id'])
+            self.assertEqual(
+                logbook.entries('u1-garage', demo=True, query='cold pull')['entries'][0]['id'],
+                a['id'])
             logbook.delete(a['id'], printer_id='u1-garage')
             self.assertEqual(len(logbook.entries('u1-garage', demo=True)['entries']), 1)
             with self.assertRaises(KeyError):
@@ -42,11 +44,15 @@ class Logbook(unittest.TestCase):
             logbook.add('x' * 700, printer_id='u1-studio')
 
     def test_reported_failures_are_logged_but_own_pauses_are_not(self):
-        e = logbook.record_event('u1-workshop', 'failed', {'state_message': 'Filament jam on T1', 'current_file': 'a.gcode'}, True)
+        e = logbook.record_event('u1-workshop', 'failed',
+                                 {'state_message': 'Filament jam on T1', 'current_file': 'a.gcode'},
+                                 True)
         self.assertIn('Filament jam on T1', e['problem'])
         self.assertTrue(e['auto'])
-        self.assertIsNone(logbook.record_event('u1-workshop', 'paused', {'state_message': 'Paused'}, True))
-        self.assertIsNone(logbook.record_event('u1-workshop', 'resumed', {'state_message': 'x'}, True))
+        self.assertIsNone(
+            logbook.record_event('u1-workshop', 'paused', {'state_message': 'Paused'}, True))
+        self.assertIsNone(
+            logbook.record_event('u1-workshop', 'resumed', {'state_message': 'x'}, True))
 
 
 if __name__ == '__main__':

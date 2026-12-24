@@ -1,5 +1,6 @@
-"""The printer screen's live twin: the file reader, how the head is matched to the file, the picture, and when the
-screen switches to it. Everything runs on a synthetic sliced file and a made-up printer. The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md)."""
+"""The live twin on the printer's screen: reading the file, matching the head to
+it, the picture, and when the screen switches to it. Uses a made-up sliced file
+and printer."""
 
 import math
 import os
@@ -11,7 +12,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "onprinter"))
 
-from dvscreen import canvas, gtrack, live, looks, moon, settings, sim, twin, ui  # noqa: E402
+from dvscreen import canvas, gtrack, live, looks, moon, settings, sim, twin, ui
 
 LAYERS, SIZE = 60, 40.0
 
@@ -34,7 +35,8 @@ class TestTheFileReader(Folder):
         tr = gtrack.Track(path).load()
         self.assertTrue(tr.ready())
         self.assertEqual(tr.percent(), 100)
-        self.assertEqual(tr.count(), LAYERS * 2 * 4 * 8)          # layers x objects x sides x steps, infill is left out
+        # layers x objects x sides x steps, infill is left out
+        self.assertEqual(tr.count(), LAYERS * 2 * 4 * 8)
         self.assertAlmostEqual(tr.top, LAYERS * 0.2, places=3)
 
     def test_the_tool_change_in_the_file_is_followed(self):
@@ -79,28 +81,34 @@ class TestTheFileReader(Folder):
             gtrack.MAX_PIECES = old
         self.assertLessEqual(tr.count(), 500)
         self.assertGreater(tr.count(), 250)
-        self.assertAlmostEqual(tr.top, LAYERS * 0.2, delta=0.5)      # the last layers are still there
+        # the last layers are still there
+        self.assertAlmostEqual(tr.top, LAYERS * 0.2, delta=0.5)
 
     def test_relative_extrusion_and_g92_are_read(self):
         path = os.path.join(self.dir, "rel.gcode")
         with open(path, "w") as fh:
-            fh.write("M83\nG90\n;TYPE:Outer wall\nG1 Z0.2\nG1 X10 Y10 F3000\nG1 X20 Y10 E0.5\nG1 X20 Y20 E0.5\n"
-                     "G92 E0\nM82\nG1 X30 Y20 E0.4\nG1 X30 Y30 E0.8\n")
+            fh.write(
+                "M83\nG90\n;TYPE:Outer wall\nG1 Z0.2\nG1 X10 Y10 F3000\nG1 X20 Y10 E0.5\n"
+                "G1 X20 Y20 E0.5\nG92 E0\nM82\nG1 X30 Y20 E0.4\nG1 X30 Y30 E0.8\n")
         tr = gtrack.Track(path).load()
         self.assertEqual(tr.count(), 4)
 
     def test_travel_moves_and_other_kinds_are_not_drawn(self):
         path = os.path.join(self.dir, "kinds.gcode")
         with open(path, "w") as fh:
-            fh.write("M82\n;TYPE:Sparse infill\nG1 X10 Y10 E1\nG1 X20 Y10 E2\n;TYPE:Outer wall\nG1 X30 Y10\n"
-                     "G1 X40 Y10 E3\n;TYPE:Top surface\nG1 X40 Y20 E4\n")
+            fh.write(
+                "M82\n;TYPE:Sparse infill\nG1 X10 Y10 E1\nG1 X20 Y10 E2\n;TYPE:Outer wall\n"
+                "G1 X30 Y10\nG1 X40 Y10 E3\n;TYPE:Top surface\nG1 X40 Y20 E4\n")
         tr = gtrack.Track(path).load()
-        self.assertEqual(tr.count(), 2)                          # the outer wall line and the top surface line
+        # the outer wall line and the top surface line
+        self.assertEqual(tr.count(), 2)
 
     def test_garbage_does_not_stop_the_reader(self):
         path = os.path.join(self.dir, "junk.gcode")
         with open(path, "wb") as fh:
-            fh.write(b"\xff\xfe G1 X\n;TYPE:Outer wall\nG1 Xabc Y5 E1\nG1 X1 Y1 E2\n\x00\x00\nG1 X2 Y2 E3\n")
+            fh.write(
+                b"\xff\xfe G1 X\n;TYPE:Outer wall\nG1 Xabc Y5 E1\nG1 X1 Y1 E2\n\x00\x00\nG1 X2 Y2 E3\n"
+            )
         tr = gtrack.Track(path).load()
         self.assertTrue(tr.done)
         self.assertFalse(tr.failed)
@@ -117,7 +125,8 @@ class TestMatchingTheHeadToTheFile(Folder):
 
     def test_the_piece_found_is_at_the_head_when_the_file_runs_ahead(self):
         for offset, x, y, z in self._interior()[::97]:
-            for lead in (200, 3000, 40000):          # the file's position runs ahead of the head by the queued moves
+            # the file's position runs ahead of the head by the queued moves
+            for lead in (200, 3000, 40000):
                 i = self.tr.nearest(offset + lead, (x, y, z))
                 _x0, _y0, x1, y1, pz, _t = self.tr.piece(i)
                 self.assertLess(math.hypot(x1 - x, y1 - y), 0.01, (offset, lead))
@@ -152,8 +161,9 @@ class TestFillingShapes(unittest.TestCase):
             cv.fill(0, 0, 120, 60, (0, 0, 0))
             live.fill_poly_aa(cv, pts, (255, 255, 255))
             lit = sum(cv.buf[i] for i in range(0, len(cv.buf), 4)) / 255.0
-            area = 0.5 * abs(sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1]
-                                 for i in range(len(pts))))
+            area = 0.5 * abs(
+                sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1]
+                    for i in range(len(pts))))
             self.assertAlmostEqual(lit / area, 1.0, delta=0.03, msg=str(pts))
 
     def test_a_polygon_that_runs_off_the_picture_is_cut_cleanly(self):
@@ -223,7 +233,8 @@ class TestThePicture(Folder):
         lv.render(0.0)
         x0, y0, x1, y1, pz, _tool = self.tr.piece(lv.drawn)
         px, py, _d = lv.project(x1, y1, live.NOZZLE_Z + pz)
-        py += round(z * lv.cp * lv.scale)                        # the bed has come down by the head's height
+        # the bed has come down by the head's height
+        py += round(z * lv.cp * lv.scale)
         tx, ty, _d = lv.project(x, y, live.NOZZLE_Z)
         self.assertAlmostEqual(px, tx, delta=1.5)
         self.assertAlmostEqual(py, ty, delta=1.5)
@@ -264,7 +275,8 @@ class TestThePicture(Folder):
         lv.feed(dict(sim.DEMO), None, 0.0)
         self.assertEqual(lv.colours[0], canvas.rgb("#1F6FEB"))
         self.assertEqual(lv.colours[2], canvas.rgb("#E5382C"))
-        self.assertEqual(lv.colours[3], live.GREY)               # an empty head has no colour to show
+        # an empty head has no colour to show
+        self.assertEqual(lv.colours[3], live.GREY)
 
     def test_no_position_still_draws_the_machine(self):
         lv = live.Live(200, 180, "corner", "bgrx")
@@ -382,7 +394,8 @@ class TestWhenTheScreenSwitches(unittest.TestCase):
         self.assertIsNone(app.overlay)
 
     def test_a_pause_a_finish_or_a_lost_printer_hands_the_screen_back(self):
-        for change in ({"state": "paused"}, {"state": "complete"}, {"state": "error"}, {"connected": False}):
+        for change in ({"state": "paused"}, {"state": "complete"}, {"state": "error"},
+                       {"connected": False}):
             app, clock = _printing()
             clock["t"] += 130
             app.live_tick()
@@ -430,8 +443,10 @@ class TestTheMachineKeepsUp(unittest.TestCase):
         self.assertGreaterEqual(p.interval(), 5.0)
 
     def test_the_head_position_is_where_the_head_is_not_where_the_queue_ends(self):
-        status = {"print_stats": {"state": "printing"}, "toolhead": {"position": [10.0, 20.0, 3.0, 0.0]},
-                  "motion_report": {"live_position": [9.5, 19.0, 3.0, 0.0]}}
+        status = {
+            "print_stats": {"state": "printing"}, "toolhead": {"position": [10.0, 20.0, 3.0, 0.0]},
+            "motion_report": {"live_position": [9.5, 19.0, 3.0, 0.0]}
+        }
         self.assertEqual(moon.normalise(status)["pos"], [9.5, 19.0, 3.0])
         del status["motion_report"]
         self.assertEqual(moon.normalise(status)["pos"], [10.0, 20.0, 3.0])
@@ -458,7 +473,8 @@ class TestTheFileBeingPrinted(Folder):
 
     def test_a_name_that_leaves_the_printers_folder_is_never_opened(self):
         app, _clock = _printing()
-        app.gcode_dir = os.path.join(self.dir, "gcodes")                  # the file sits beside it, in this test's own folder
+        # the file sits beside it, in this test's own folder
+        app.gcode_dir = os.path.join(self.dir, "gcodes")
         os.makedirs(app.gcode_dir)
         with open(os.path.join(self.dir, "secret.txt"), "w") as fh:
             fh.write("G1 X1 Y1 E1\n")
@@ -471,7 +487,8 @@ class TestTheFileBeingPrinted(Folder):
         clock["t"] += 130
         app.live_tick()
         cv = canvas.Canvas(480, 320)
-        app.render(cv)                                           # draws without the file and does not raise
+        # draws without the file and does not raise
+        app.render(cv)
         self.assertTrue(app.track is not None and app.track.failed)
 
     def test_a_file_in_a_folder_of_the_printer_is_found(self):
@@ -505,13 +522,15 @@ class TestTheScenes(unittest.TestCase):
         self.assertTrue(app.wants_fast())
         app.update(dict(sim.DEMO, state="standby", progress=0.0, left=None))
         self.assertTrue(app.live_showing())
-        self.assertFalse(app.wants_fast())                       # a still printer needs no quick readings
+        # a still printer needs no quick readings
+        self.assertFalse(app.wants_fast())
         app = sim.make(dict(sim.DEMO), "enhanced")
         self.assertFalse(app.live_showing())
 
     def test_the_twin_home_draws_idle_paused_offline_and_without_the_file(self):
-        for state in (dict(sim.DEMO, state="standby", progress=0.0, left=None), dict(sim.DEMO, state="paused"),
-                      {"connected": False}, dict(sim.DEMO, pos=None, filename="")):
+        for state in (dict(sim.DEMO, state="standby", progress=0.0, left=None),
+                      dict(sim.DEMO, state="paused"), {"connected": False},
+                      dict(sim.DEMO, pos=None, filename="")):
             app = sim.make(state, "twin")
             cv = canvas.Canvas(480, 320)
             app.render(cv)
@@ -523,15 +542,20 @@ class TestTheScenes(unittest.TestCase):
         self.every_home_leads_to_settings()
 
     def every_home_leads_to_settings(self):
-        """Settings is where a look is changed, so no look's Home may be a dead end, printing or not."""
+        """Settings is where a look is changed, so no look's Home may be a dead
+        end, printing or not."""
         idle = dict(sim.DEMO, state="standby", progress=0.0, left=None)
-        for state in (idle, dict(sim.DEMO), dict(sim.DEMO, state="complete"), dict(sim.DEMO, state="error")):
+        for state in (idle, dict(sim.DEMO), dict(sim.DEMO, state="complete"),
+                      dict(sim.DEMO, state="error")):
             for look in looks.BUILTIN:
                 app = sim.make(dict(state), look)
                 app.render(canvas.Canvas(480, 320))
-                spots = [(x + w / 2, y + h / 2) for x, y, w, h, action, arg in app.hits if (action, arg) == ("nav", "settings")]
+                spots = [(x + w / 2, y + h / 2)
+                         for x, y, w, h, action, arg in app.hits
+                         if (action, arg) == ("nav", "settings")]
                 self.assertTrue(spots, (look, state["state"]))
-                app.press(*spots[-1])                    # a finger in the middle of it, not only the button in the list
+                # a finger in the middle of it
+                app.press(*spots[-1])
                 app.release(*spots[-1])
                 self.assertEqual(app.page, "settings", (look, state["state"]))
 
@@ -560,19 +584,24 @@ class TestStylesAndTurning(Folder):
                     for y in (y0, y1):
                         for z in (z0, z1):
                             px, py, _d = lv.project(x, y, z)
-                            self.assertTrue(0 <= px <= 338 and 0 <= py <= 320, (style, view, x, y, z, px, py))
+                            self.assertTrue(0 <= px <= 338 and 0 <= py <= 320,
+                                            (style, view, x, y, z, px, py))
 
     def test_the_ink_drawing_is_ink_on_paper_with_a_sheet(self):
         lv = self.lv("drawing")
         pic = lv.render(0.0)
-        corner = (pic.buf[40 * 338 * 4 + 20 * 4 + 2], pic.buf[40 * 338 * 4 + 20 * 4 + 1], pic.buf[40 * 338 * 4 + 20 * 4])
+        corner = (pic.buf[40 * 338 * 4 + 20 * 4 + 2], pic.buf[40 * 338 * 4 + 20 * 4 + 1],
+                  pic.buf[40 * 338 * 4 + 20 * 4])
         self.assertGreater(sum(corner), 600)                              # paper: nearly white
-        dark = sum(1 for i in range(0, len(pic.buf), 4) if pic.buf[i] < 90 and pic.buf[i + 1] < 90 and pic.buf[i + 2] < 90)
-        self.assertGreater(dark, 800)                                     # ink lines, the border, figures
+        dark = sum(1 for i in range(0, len(pic.buf), 4)
+                   if pic.buf[i] < 90 and pic.buf[i + 1] < 90 and pic.buf[i + 2] < 90)
+        # ink lines, the border, figures
+        self.assertGreater(dark, 800)
         lit = self.lv("case")
         shot = lit.render(0.0)
         dark_bg = (shot.buf[0], shot.buf[1], shot.buf[2])
-        self.assertLess(sum(dark_bg), 150)                                # the solid styles keep a dark room
+        # the solid styles keep a dark room
+        self.assertLess(sum(dark_bg), 150)
 
     def test_the_drawing_writes_the_live_figures(self):
         lv = self.lv("drawing", "top")
@@ -612,10 +641,11 @@ class TestStylesAndTurning(Folder):
         self.assertGreaterEqual(lv.pitch, live.PITCH_MIN)
 
     def steady_clock(self, seconds):
-        """Every picture takes exactly `seconds` to draw, so how coarse the strokes are while it turns depends on the
-        printer this stands for and not on how busy the computer running the tests is."""
+        """Every picture takes exactly `seconds` to draw, so how coarse the
+        strokes are while it turns doesn't depend on how busy this computer is."""
         ticks = iter(range(10 ** 9))
-        clock = type("Clock", (), {"perf_counter": staticmethod(lambda: next(ticks) * seconds / 2.0)})
+        clock = type("Clock", (),
+                     {"perf_counter": staticmethod(lambda: next(ticks) * seconds / 2.0)})
         saved = live.time
         live.time = clock
         self.addCleanup(setattr, live, "time", saved)
@@ -628,7 +658,8 @@ class TestStylesAndTurning(Folder):
         lv.look("corner", 0.4, 0.0)
         self.assertTrue(lv.coarse)
         lv.render(0.2)
-        self.assertEqual(lv.drawn, full)                                   # all of it, at once, with longer strokes
+        # all of it, at once, with longer strokes
+        self.assertEqual(lv.drawn, full)
         coarse_pixels = sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i])
         self.assertGreater(coarse_pixels, 200)
         lv.look("corner", 0.41, 0.0)
@@ -642,7 +673,8 @@ class TestStylesAndTurning(Folder):
         self.assertGreaterEqual(fine_pixels, coarse_pixels * 0.9)
 
     def test_a_slow_printer_still_draws_the_whole_print_while_it_turns_and_after(self):
-        self.steady_clock(0.25)                                            # a quarter of a second a picture
+        # a quarter of a second a picture
+        self.steady_clock(0.25)
         lv = self.lv("open")
         lv.render(0.0)
         full = lv.drawn
@@ -650,7 +682,8 @@ class TestStylesAndTurning(Folder):
         for t in (0.2, 0.25, 0.3):
             lv.render(t)
             self.assertTrue(lv.coarse)
-            self.assertEqual(lv.drawn, full)                               # fewer, longer strokes, but all of it
+            # fewer, longer strokes, but all of it
+            self.assertEqual(lv.drawn, full)
         self.assertGreater(sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i]), 200)
         lv.render(1.0)
         lv.render(1.1)
@@ -665,7 +698,8 @@ class TestStylesAndTurning(Folder):
         lv.clear_print()
         lv._chord(0, lv.track.count() - 1)
         pixels = sum(1 for i in range(0, len(lv.mask), 4) if lv.mask[i])
-        self.assertLess(pixels, 120)                                       # two short pieces, not one long diagonal
+        # two short pieces
+        self.assertLess(pixels, 120)
 
 
 class TestInkLines(unittest.TestCase):
@@ -678,7 +712,8 @@ class TestInkLines(unittest.TestCase):
         return sum(cv.buf[i] for i in range(0, len(cv.buf), 4)) / 255.0
 
     def test_a_line_is_one_pixel_thick_with_smooth_edges(self):
-        for a, b, steps in (((5, 10.0), (105, 10.0), 100), ((5, 10.4), (105, 40.8), 100), ((10.2, 5), (60.2, 55), 50)):
+        for a, b, steps in (((5, 10.0), (105, 10.0), 100), ((5, 10.4), (105, 40.8), 100),
+                            ((10.2, 5), (60.2, 55), 50)):
             cv = self.canvas()
             live.ink_line(cv, a[0], a[1], b[0], b[1], (255, 255, 255))
             self.assertAlmostEqual(self.lit(cv) / (steps + 1), 1.0, delta=0.08, msg=str((a, b)))
@@ -770,7 +805,8 @@ class TestTurningOnTheScreen(unittest.TestCase):
             app.render(cv)
         self.assertAlmostEqual(app.turn[0] - before, live.AUTO_RATE * 1.0, delta=0.06)
         pause = app.turn[0]
-        clock["t"] += 30.0                                      # a long gap (the screen was asleep) never jumps the picture
+        # a long gap (the screen was asleep) doesn't make the picture jump
+        clock["t"] += 30.0
         app.render(cv)
         self.assertLess(app.turn[0] - pause, live.AUTO_RATE * 0.5 + 0.01)
         app.touch_event("down", 120, 160)
@@ -786,7 +822,8 @@ class TestTurningOnTheScreen(unittest.TestCase):
         app.settings.set("live_spin", True)
         self.assertTrue(app.live_moving())
         self.assertTrue(app.animating())
-        self.assertFalse(app.wants_fast())                      # still no need to ask the printer four times a second
+        # still no need to ask the printer four times a second
+        self.assertFalse(app.wants_fast())
 
     def test_the_machine_draws_in_every_style_on_both_screens(self):
         for style in live.STYLES:

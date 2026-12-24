@@ -1,8 +1,7 @@
-"""
-The wall behind every page: a gradient, a soft glow, a drafting grid, a dot grid, diagonal stripes or waves. Drawn once per look and screen
-size, then copied each frame, so a glow costs the printer nothing after the first frame.
-Also the progress ring of the focus layout, from a table of ring pixels worked out once per size.
-"""
+"""The wall behind every page: a gradient, a soft glow, a drafting grid, dots,
+diagonal stripes or waves. Drawn once per look and screen size, then copied
+each frame. Also the focus layout's progress ring, from a table of ring pixels
+worked out once per size."""
 
 import math
 
@@ -45,13 +44,15 @@ def _grid(cv, look, step=24):
 
 
 def dot_colours(look):
-    """(quiet dot, lit dot) for a look: the wall nudged toward its quiet words, and toward its highlight."""
+    """(quiet dot, lit dot) for a look: the wall nudged toward its quiet words,
+    and toward its highlight."""
     wall = rgb(look["wall_top"])
     return mix(wall, rgb(look["muted"]), 0.30), rgb(look["accent"])
 
 
 def _dots(cv, look):
-    """The dot field at rest (dotfield.py): the same dots, in the same places, the live field draws."""
+    """The dot field at rest (dotfield.py): the same dots, in the same places, the
+    live field draws."""
     from . import dotfield
     _base(cv, look)
     quiet, _lit = dot_colours(look)
@@ -79,10 +80,16 @@ def _waves(cv, look):
             y0 = int(base_y + math.sin(x / cv.w * math.pi * (2 + band) + band) * cv.h * 0.05)
             for y in range(max(0, y0), cv.h, 1):
                 fade = min(1.0, (y - y0) / 40.0)
-                cv.fill(x, y, 2, 1, mix(cv.get(x, y) if hasattr(cv, "get") else top, glow, strength * 0.25 * fade))
+                cv.fill(
+                    x, y, 2, 1,
+                    mix(cv.get(x, y) if hasattr(cv, "get") else top, glow, strength * 0.25 * fade))
 
 
-DRAW = {"gradient": _base, "glow": _base, "grid": _grid, "dots": _dots, "stripes": _stripes, "waves": _base}   # no glow
+# no glow
+DRAW = {
+    "gradient": _base, "glow": _base, "grid": _grid, "dots": _dots, "stripes": _stripes,
+    "waves": _base
+}
 
 
 def paint(cv, look):
@@ -104,8 +111,8 @@ def paint_plain(cv, look):
 
 def current(cv, look):
     """(key, bytes) of the look's wall at this canvas size: what glass panels see behind them."""
-    key = (cv.w, cv.h, cv.order, look.get("wall"), look["wall_top"], look["wall_bottom"], look.get("glow"),
-           look.get("glow2"), look["accent"], look["muted"])
+    key = (cv.w, cv.h, cv.order, look.get("wall"), look["wall_top"], look["wall_bottom"],
+           look.get("glow"), look.get("glow2"), look["accent"], look["muted"])
     buf = _CACHE.get(key)
     if buf is None:
         tmp = Canvas(cv.w, cv.h, cv.order)
@@ -132,7 +139,8 @@ def _ring_table(r, thick):
 
 
 def ring(cv, cx, cy, r, thick, frac, track, fill):
-    """A ring with the first `frac` of it (clockwise from the top) in `fill`, the rest in `track`."""
+    """A ring with the first `frac` of it (clockwise from the top) in `fill`, the
+    rest in `track`."""
     key = (r, thick)
     table = _RINGS.get(key)
     if table is None:
@@ -148,7 +156,8 @@ def ring(cv, cx, cy, r, thick, frac, track, fill):
 
 
 _ARCS = {}
-GAUGE_START, GAUGE_SWEEP = 0.625, 0.75     # a car-style dial: opens at the bottom, runs clockwise from lower left
+# a car-style dial: opens at the bottom, runs clockwise from lower left
+GAUGE_START, GAUGE_SWEEP = 0.625, 0.75
 
 
 def _arc_table(r, thick, start, sweep):
@@ -161,8 +170,9 @@ def _arc_table(r, thick, start, sweep):
 
 
 def arc(cv, cx, cy, r, thick, frac, track, fill, start=GAUGE_START, sweep=GAUGE_SWEEP, shine=None):
-    """A dial: an arc of `sweep` turns from `start` (turns clockwise from the top), its first `frac` in `fill`.
-    `shine` is (where 0 to 1, colour): a soft bright patch that travels along the filled part."""
+    """A dial: an arc of `sweep` turns from `start` (turns clockwise from the
+    top), its first `frac` in `fill`. `shine` is (where 0 to 1, colour), a soft
+    bright patch that travels along the filled part."""
     key = (r, thick, start, sweep)
     table = _ARCS.get(key)
     if table is None:

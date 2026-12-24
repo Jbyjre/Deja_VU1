@@ -1,4 +1,5 @@
-"""Save-as plate projects with independent source parts and recoverable original files."""
+"""Saves a plate as a 3MF project with its source parts and a copy of the original
+files."""
 
 import io
 import json
@@ -86,7 +87,8 @@ def _write_mesh(target, path, data, name):
             if colour not in lookup:
                 if len(colours) >= 4096:
                     raise ValueError(
-                        'This OBJ has more than 4,096 vertex colours. Save it as a 3MF in its source program to retain them'
+                        'This OBJ has more than 4,096 vertex colours. Save it as a 3MF in its '
+                        'source program to retain them'
                     )
                 lookup[colour] = len(colours)
                 colours.append(colour)
@@ -103,8 +105,9 @@ def _write_mesh(target, path, data, name):
             stream.write(text.encode())
 
         write(
-            f'<model unit="millimeter" xmlns="{CORE}" xmlns:m="http://schemas.microsoft.com/3dmanufacturing/material/2015/02"><resources><object id="1" type="model"><mesh><vertices>'
-        )
+            f'<model unit="millimeter" xmlns="{CORE}" '
+            'xmlns:m="http://schemas.microsoft.com/3dmanufacturing/material/2015/02"><resources><object '
+            'id="1" type="model"><mesh><vertices>')
         triangles = (
             mesh_tools.iter_obj(data, vertex, face)
             if name.lower().endswith('.obj')
@@ -112,9 +115,10 @@ def _write_mesh(target, path, data, name):
         )
         with tempfile.SpooledTemporaryFile(max_size=2 * 1024 * 1024) as faces:
             count = 0
-            # Corners that print the same number are one vertex. A 3MF that gives every triangle its own three corners
-            # reads as a surface in loose pieces: the engine finds "empty layers" in it and refuses to slice a real model
-            # (the 3DBenchy, a gear, a vase), while a 20-triangle part with whole-number corners happened to pass.
+            # Corners that print the same number are one vertex. When every
+            # triangle has its own three corners, the engine reads loose
+            # pieces, finds "empty layers" and refuses a real model (the
+            # 3DBenchy, a gear, a vase).
             shared = {}
             for tri in triangles:
                 ids = []
@@ -130,7 +134,8 @@ def _write_mesh(target, path, data, name):
                     if any(c is not None for c in current)
                     else ''
                 )
-                faces.write(f'<triangle v1="{ids[0]}" v2="{ids[1]}" v3="{ids[2]}"{attrs}/>'.encode())
+                faces.write(
+                    f'<triangle v1="{ids[0]}" v2="{ids[1]}" v3="{ids[2]}"{attrs}/>'.encode())
                 count += 1
             if not count:
                 raise ValueError("The model has no triangles")
@@ -139,7 +144,8 @@ def _write_mesh(target, path, data, name):
             shutil.copyfileobj(faces, stream, 1024 * 1024)
         write('</triangles></mesh></object>')
         if any(c is not None for c in colour_ids):
-            write('<m:colorgroup id="2">' + ''.join(f'<m:color color="{c}"/>' for c in colours) + '</m:colorgroup>')
+            write('<m:colorgroup id="2">' + ''.join(f'<m:color color="{c}"/>' for c in colours)
+                  + '</m:colorgroup>')
         write('</resources><build><item objectid="1"/></build></model>')
     return f'<model unit="millimeter" xmlns="{CORE}"><build><item objectid="1"/></build></model>'.encode()
 
@@ -164,7 +170,8 @@ _CORNER = re.compile(rb'''(?<=\s)(v[123]\s*=\s*)(["'])(\d+)\2''')
 
 
 def _block(data, name, start, end):
-    """The span between <name ...> and </name> (a prefix is allowed) inside data[start:end], or None."""
+    """The span between <name ...> and </name> (a prefix is allowed) inside
+    data[start:end], or None."""
     opening = re.compile(rb'<' + _NS + name + rb'\b[^>]*>').search(data, start, end)
     if not opening or opening.group(0).endswith(b'/>'):
         return None
@@ -173,11 +180,13 @@ def _block(data, name, start, end):
 
 
 def _compact_mesh(data, start, end):
-    """
-    The mesh at data[start:end] without the points no triangle uses, as (the new text between <mesh> and </mesh>, how many
-    points went), or None when nothing needs to go or the mesh has a shape this does not fully understand (then it stays as it is).
-    """
-    vertices, triangles = _block(data, b'vertices', start, end), _block(data, b'triangles', start, end)
+    """The mesh at data[start:end] without points no triangle uses, as (the text
+    between <mesh> and </mesh>, points removed). None when nothing needs to go
+    or the mesh has a shape this doesn't understand."""
+    vertices, triangles = (
+        _block(data, b'vertices', start, end),
+        _block(data, b'triangles', start, end),
+    )
     if not vertices or not triangles:
         return None
     vertex_text, triangle_text = data[vertices[0]:vertices[1]], data[triangles[0]:triangles[1]]
@@ -205,8 +214,8 @@ def _compact_mesh(data, start, end):
         if used[i]:
             kept.append(tag.group(0))
     renumbered = _CORNER.sub(
-        lambda c: c.group(1) + c.group(2) + str(remap[int(c.group(3))]).encode() + c.group(2), triangle_text
-    )
+        lambda c: c.group(1) + c.group(2) + str(remap[int(c.group(3))]).encode() + c.group(2),
+        triangle_text)
     pieces, at = [], start
     for (a, b), text in sorted([(vertices, b''.join(kept)), (triangles, renumbered)]):
         pieces += [data[at:a], text]
@@ -216,12 +225,14 @@ def _compact_mesh(data, start, end):
 
 
 def compact_vertices(data):
-    """
-    A model part (the XML of a 3MF) without the points that no triangle uses, as (bytes, points removed). The engine measures every stored
-    point, used or not, when it decides whether an object is inside the plate: one stray point left in a model file by the program that
-    saved it, even a single one far from the model, makes it refuse a whole plate with "Nothing to slice". The screen measures only
-    the surface, so it shows such a model well inside the plate. Only meshes that have unused points are rewritten (triangles keep their
-    order and are renumbered); everything else, namespaces and vendor data included, stays byte for byte.
+    """A 3MF model part without the points no triangle uses, as (bytes, points
+    removed).
+
+    The engine measures every stored point when it decides whether an object is
+    inside the plate, so one stray point far from the model makes it refuse the
+    plate with "Nothing to slice", though the screen shows the model well
+    inside. Only meshes with unused points are rewritten; everything else stays
+    byte for byte.
     """
     removed, pieces, copied, search = 0, [], 0, 0
     while True:
@@ -250,10 +261,9 @@ def _attribute(tag, name):
 
 
 def _shapes(data):
-    """
-    {object id: (kind, components)} for one model part, read without building the meshes. kind is "mesh" (the object holds a mesh),
-    "group" (it holds only components: [(part path or None, object id, transform text)]) or "mixed" (both, which is not flattened).
-    """
+    """{object id: (kind, components)} for one model part, without building the
+    meshes. "mesh" holds a mesh, "group" only components ([(part path or None,
+    object id, transform text)]), "mixed" both, which isn't flattened."""
     shapes, at = {}, 0
     while True:
         opening = _OBJECT_OPEN.search(data, at)
@@ -267,21 +277,22 @@ def _shapes(data):
         closing = _OBJECT_CLOSE.search(data, opening.end())
         end = closing.start() if closing else len(data)
         mesh = _block(data, b'mesh', opening.end(), end)
-        found = [
-            (_attribute(c.group(0), b'path'), _attribute(c.group(0), b'objectid'), _attribute(c.group(0), b'transform'))
-            for c in _COMPONENT_TAG.finditer(data, mesh[1] if mesh else opening.end(), end)
-        ]
+        found = [(_attribute(c.group(0), b'path'), _attribute(c.group(0), b'objectid'),
+                  _attribute(c.group(0), b'transform'))
+                 for c in _COMPONENT_TAG.finditer(data, mesh[1] if mesh else opening.end(), end)]
         shapes[object_id] = ('mixed' if mesh and found else 'mesh' if mesh else 'group', found)
         at = closing.end() if closing else len(data)
 
 
 def _flatten(archive, root):
-    """
-    For each printable build item of a source 3MF, the mesh objects it is made of as [(part name in the archive, object id, transform)],
-    with the transforms of every level between the item and the mesh combined, or None for an item whose structure is not understood.
-    Slicers that save a project with several parts (Bambu Studio, Orca) make a build item point at an object that only lists components,
-    and those point at the mesh objects in other parts. This app's reader follows that to any depth, but the slicing engine does not:
-    it loads an object whose components are themselves containers as empty, and then reports that no object is inside the plate.
+    """For each printable build item, the mesh objects it is made of as [(part
+    name in the archive, object id, transform)] with the transforms combined,
+    or None when its structure isn't understood.
+
+    Bambu Studio and Orca make a build item point at an object that only lists
+    components in other parts. The slicing engine loads an object whose
+    components are containers as empty, and then reports that nothing is inside
+    the plate.
     """
     names = {n.lower(): n for n in archive.namelist()}
     cache = {}
@@ -305,7 +316,8 @@ def _flatten(archive, root):
             return [(member, object_id, transform)]
         out = []
         for path, child, text in components:
-            out += leaves(path or member, child, mesh_tools._compose(mesh_tools._matrix(text), transform), depth + 1)
+            out += leaves(path or member, child,
+                          mesh_tools._compose(mesh_tools._matrix(text), transform), depth + 1)
         return out
 
     result = []
@@ -313,33 +325,44 @@ def _flatten(archive, root):
         if item.get('printable', '1') == '0':
             continue
         try:
-            result.append((item, leaves('3D/3dmodel.model', item.get('objectid', ''), mesh_tools._matrix(item.get('transform')))))
-        except ValueError:                      # includes MeshError: the item is referenced the way it always was
+            result.append((item,
+                           leaves('3D/3dmodel.model', item.get('objectid', ''),
+                                  mesh_tools._matrix(item.get('transform')))))
+        # includes MeshError: the item is referenced the way it always was
+        except ValueError:
             result.append((item, None))
     return result
 
 
 MAX_PLATES = 16
 MAX_PER_PLATE = 32
-PLATE_GAP = 1.0 / 5.0           # Snapmaker Orca lays plates out one bed and a fifth apart (PartPlate.cpp, LOGICAL_PART_PLATE_GAP)
-U1_BED = (270, 270)             # whole millimetres of the U1's printable area, 0.5 to 270.5 by 1 to 271 (converter_3mf.U1_PRINTABLE_AREA)
+# Snapmaker Orca lays plates out one bed and a fifth apart (PartPlate.cpp,
+# LOGICAL_PART_PLATE_GAP)
+PLATE_GAP = 1.0 / 5.0
+# whole millimetres of the U1's printable area, 0.5 to 270.5 by 1 to 271
+# (converter_3mf.U1_PRINTABLE_AREA)
+U1_BED = (270, 270)
 
 
 def plate_columns(count):
-    """How many plates Snapmaker Orca puts side by side for `count` plates (PartPlate.hpp compute_colum_count)."""
+    """How many plates Snapmaker Orca puts side by side for `count` plates
+    (PartPlate.hpp compute_colum_count)."""
     value = math.sqrt(count)
     rounded = math.floor(value + 0.5)
     return int(rounded + 1 if value > rounded else rounded)
 
 
 def plate_offset(index, count, bed=U1_BED):
-    """Where plate `index` (from 0) of `count` sits in a project file: its column times a bed and a fifth, its row the same way down."""
+    """Where plate `index` (from 0) of `count` sits in a project file: its column
+    times a bed and a fifth, and its row the same way down."""
     columns = plate_columns(count)
-    return ((index % columns) * bed[0] * (1 + PLATE_GAP), -(index // columns) * bed[1] * (1 + PLATE_GAP))
+    return ((index % columns) * bed[0] * (1 + PLATE_GAP),
+            -(index // columns) * bed[1] * (1 + PLATE_GAP))
 
 
 def _plates(body, rows):
-    """The number of plates and their names. A row's `plate` says which plate it is on (from 0); without it, everything is on plate 1."""
+    """The number of plates and their names. A row's `plate` is its plate (from
+    0); without it, plate 1."""
     info = body.get('plates') or {}
     if not isinstance(info, dict):
         raise ValueError('The plate list must be an object')
@@ -354,14 +377,16 @@ def _plates(body, rows):
         raise ValueError(f'A project holds at most {MAX_PLATES} plates')
     for plate in range(count):
         if used.count(plate) > MAX_PER_PLATE:
-            raise ValueError(f'A plate holds at most {MAX_PER_PLATE} objects. Put the rest on another plate')
+            raise ValueError(
+                f'A plate holds at most {MAX_PER_PLATE} objects. Put the rest on another plate')
     names = info.get('names') or []
     if not isinstance(names, list):
         raise ValueError('The plate names must be a list')
     clean = []
     for i in range(count):
         name = names[i] if i < len(names) else ''
-        clean.append(re.sub(r'[\x00-\x1f\x7f]', '', name)[:60].strip() if isinstance(name, str) else '')
+        clean.append(
+            re.sub(r'[\x00-\x1f\x7f]', '', name)[:60].strip() if isinstance(name, str) else '')
     return count, used, clean
 
 
@@ -374,11 +399,13 @@ def _label(row, name):
 
 
 def build(body):
-    """
-    A plate project: every row is one object from a library file (all of a 3MF's printable build items, or only build item `item`),
-    where the Slicer put it, with its head and its own settings. Rows may name a plate (`plate`, from 0) and `plates` may give the
-    count and the names: then the project holds several plates laid out the way Snapmaker Orca lays them out, so it opens there with
-    the same plates. A file used by several rows is stored once.
+    """A plate project. Every row is one object from a library file (all of a
+    3MF's printable build items, or only `item`), where the Slicer put it, with
+    its head and settings.
+
+    Rows may name a plate (`plate`, from 0) and `plates` the count and names;
+    the plates are then laid out as Snapmaker Orca does it. A file used by
+    several rows is stored once.
     """
     rows = body.get('objects')
     if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_PLATES * MAX_PER_PLATE:
@@ -388,8 +415,13 @@ def build(body):
     count, plate_of, plate_names = _plates(body, rows)
     kept_settings = _settings_of(body)
     setup = tool_setup.get()['heads']
-    palette = [next((h['color_hex'] for h in setup if h['toolhead'] == 'T' + str(i)), '#808080') for i in range(4)]
-    materials = [next((h['material'] for h in setup if h['toolhead'] == 'T' + str(i)), '') for i in range(4)]
+    palette = [
+        next((h['color_hex'] for h in setup if h['toolhead'] == 'T' + str(i)),
+             '#808080') for i in range(4)
+    ]
+    materials = [
+        next((h['material'] for h in setup if h['toolhead'] == 'T' + str(i)), '') for i in range(4)
+    ]
     colours = _colours_of(body, rows, materials)
     output = io.BytesIO()
     objects = []
@@ -406,21 +438,21 @@ def build(body):
             if file_library.kind_of(name) not in ('stl', 'obj', '3mf'):
                 raise ValueError("Add STL, OBJ or 3MF models to a plate")
             transform = row.get('transform', IDENTITY)
-            if (
-                not isinstance(transform, list)
-                or len(transform) != 12
-                or any(not isinstance(x, (int, float)) or not math.isfinite(x) or abs(x) > 100000 for x in transform)
-            ):
+            if (not isinstance(transform, list) or len(transform) != 12 or any(
+                    not isinstance(x, (int, float)) or not math.isfinite(x) or abs(x) > 100000
+                    for x in transform)):
                 raise ValueError("The object has an invalid position, rotation or scale")
             tool = row.get('tool', 0)
             if not isinstance(tool, int) or tool not in range(4):
                 raise ValueError("Assign objects to physical tools T0 to T3")
             blend = row.get('blend')
-            if blend is not None and (not colours or not isinstance(blend, int) or isinstance(blend, bool)
-                                      or not 0 <= blend < len(colours['blends'])):
+            if (blend is not None
+                    and (not colours or not isinstance(blend, int) or isinstance(blend, bool)
+                         or not 0 <= blend < len(colours['blends']))):
                 raise ValueError("An object names a blend the plate does not hold")
             pick = row.get('item')
-            if pick is not None and (not isinstance(pick, int) or isinstance(pick, bool) or pick < 0):
+            if (pick is not None
+                    and (not isinstance(pick, int) or isinstance(pick, bool) or pick < 0)):
                 raise ValueError("The object names a part of its file that does not exist")
             options = slicer_profiles.validate_options(row.get('settings') or {})
             source = sources.get(name)
@@ -439,15 +471,19 @@ def build(body):
                     try:
                         if 'DejaVu/generation.json' in archive.namelist():
                             try:
-                                contract = json.loads(safe_zip.read(archive, 'DejaVu/generation.json', limit=4096))
+                                contract = json.loads(
+                                    safe_zip.read(archive, 'DejaVu/generation.json', limit=4096))
                             except (ValueError, UnicodeError):
                                 raise ValueError('This image project has damaged layer settings')
                             if not isinstance(contract, dict):
                                 raise ValueError('This image project has damaged layer settings')
                         if colour_split.PLAN_PART in archive.namelist():
-                            # A plate rebuilds the project's settings, which would leave its colours on the wrong heads at the pauses.
-                            raise ValueError(f"{name} prints with pauses to swap spools by hand. Slice it as it is with "
-                                             "Slice with the pauses in Files")
+                            # A plate rebuilds the project's settings, which
+                            # would leave its colours on the wrong heads at the
+                            # pauses.
+                            raise ValueError(
+                                f"{name} prints with pauses to swap spools by hand. Slice it as it "
+                                "is with Slice with the pauses in Files")
                         if len(archive.infolist()) > 2000:
                             raise ValueError("This project has too many parts to combine")
                         for info in archive.infolist():
@@ -456,14 +492,17 @@ def build(body):
                             part = _name(info.filename)
                             unpacked_total += info.file_size
                             if unpacked_total > MAX_SOURCE_BYTES:
-                                raise ValueError("This project expands beyond the plate editor's memory limit")
+                                raise ValueError(
+                                    "This project expands beyond the plate editor's memory limit")
                             content = safe_zip.read(archive, part, limit=MAX_SOURCE_BYTES)
                             if part.lower().endswith(('.model', '.rels')):
                                 content = _relocate_xml(content, prefix)
                             target.writestr(prefix + part, content)
                             if part.lower().endswith('.model'):
                                 model_parts.append(prefix + part)
-                        original = safe_zip.read(archive, '3D/3dmodel.model', limit=MAX_SOURCE_BYTES)
+                        original = safe_zip.read(archive,
+                                                 '3D/3dmodel.model',
+                                                 limit=MAX_SOURCE_BYTES)
                         root = _xml(original)
                         flat = dict((id(item), leaves) for item, leaves in _flatten(archive, root))
                     finally:
@@ -475,22 +514,28 @@ def build(body):
                     root = _xml(original)
                 if root.get('unit', 'millimeter') != 'millimeter':
                     raise ValueError("Convert this model to millimetres before combining it")
-                # Recovery copies are never modified or interpreted as executable code.
+                # Copies of the originals, stored as they are.
                 target.writestr(f'DejaVu/Sources/{k}/{name}', data)
-                source = sources[name] = {'index': k, 'root': root, 'flat': flat, 'main': main, 'contract': contract}
+                source = sources[name] = {
+                    'index': k, 'root': root, 'flat': flat, 'main': main, 'contract': contract
+                }
             if source['contract'] is not None:
                 if generation is not None and generation != source['contract']:
-                    raise ValueError('Use image projects made for the same printer, tools and layer thickness on one plate')
+                    raise ValueError(
+                        'Use image projects made for the same printer, tools and layer thickness on '
+                        'one plate')
                 if any(abs(transform[i] - v) > 1e-7 for i, v in [(2, 0), (5, 0), (8, 1), (11, 0)]):
                     raise ValueError(
-                        'Keep generated colour layers upright, at their original thickness and on the plate. Move or rotate around Z; regenerate for a different thickness'
+                        'Keep generated colour layers upright, at their original thickness and on '
+                        'the plate. Move or rotate around Z; regenerate for a different thickness'
                     )
                 generation = source['contract']
             items = source['root'].findall('{' + CORE + '}build/{' + CORE + '}item')
             if not items:
                 raise ValueError("The source project has no printable build items")
             if pick is not None:
-                if not name.lower().endswith('.3mf') or pick >= len(items) or items[pick].get('printable', '1') == '0':
+                if (not name.lower().endswith('.3mf') or pick >= len(items)
+                        or items[pick].get('printable', '1') == '0'):
                     raise ValueError("The object names a part of its file that does not exist")
                 items = [items[pick]]
             oid = index + 1
@@ -501,12 +546,15 @@ def build(body):
                 leaves = (source['flat'] or {}).get(id(item))
                 if leaves:
                     for member, leaf, matrix in leaves:
-                        attrs = ' objectid=' + quoteattr(leaf) + ' p:path=' + quoteattr('/' + f"3D/sources/{source['index']}/" + member)
+                        attrs = ' objectid=' + quoteattr(leaf) + ' p:path=' + quoteattr(
+                            '/' + f"3D/sources/{source['index']}/" + member)
                         if matrix:
-                            attrs += ' transform=' + quoteattr(' '.join(format(v, '.9g') for v in matrix))
+                            attrs += ' transform=' + quoteattr(
+                                ' '.join(format(v, '.9g') for v in matrix))
                         comps.append('<component' + attrs + '/>')
                     continue
-                attrs = ' objectid=' + quoteattr(item.get('objectid', '')) + ' p:path=' + quoteattr('/' + source['main'])
+                attrs = (' objectid=' + quoteattr(item.get('objectid', '')) +
+                         ' p:path=' + quoteattr('/' + source['main']))
                 if item.get('transform'):
                     attrs += ' transform=' + quoteattr(item.get('transform'))
                 comps.append('<component' + attrs + '/>')
@@ -520,11 +568,15 @@ def build(body):
                 + '</components></object>'
             )
             settings.append(
-                f'<object id="{oid}"><metadata key="name" value={quoteattr(label)}/><metadata key="extruder" value="{extruder}"/>'
-                + ''.join(f'<metadata key={quoteattr(k)} value={quoteattr(v)}/>' for k, v in options.items())
-                + '</object>'
-            )
-            kept = {k: v for k, v in row.items() if k in ('name', 'label', 'transform', 'tool', 'settings', 'colour', 'blend')}
+                f'<object id="{oid}"><metadata key="name" value={quoteattr(label)}/><metadata '
+                f'key="extruder" value="{extruder}"/>'
+                + ''.join(f'<metadata key={quoteattr(k)} value={quoteattr(v)}/>'
+                          for k, v in options.items()) + '</object>')
+            kept = {
+                k: v
+                for k, v in row.items()
+                if k in ('name', 'label', 'transform', 'tool', 'settings', 'colour', 'blend')
+            }
             kept.update({'src': source['index'], 'plate': plate_of[index]})
             if pick is not None:
                 kept['item'] = pick
@@ -535,33 +587,41 @@ def build(body):
             dx, dy = plate_offset(plate_of[i], count)
             matrix[9] += dx
             matrix[10] += dy
-            placed.append(f'<item objectid="{i + 1}" transform="' + ' '.join(format(v, '.9g') for v in matrix) + '"/>')
+            placed.append(f'<item objectid="{i + 1}" transform="'
+                          + ' '.join(format(v, '.9g') for v in matrix) + '"/>')
         model = (
-            f'<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" xmlns="{CORE}" xmlns:p="{PROD}" requiredextensions="p"><metadata name="Application">Deja Vu1</metadata><resources>'
-            + ''.join(objects)
-            + '</resources><build>'
-            + ''.join(placed)
-            + '</build></model>'
-        )
+            '<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="en-US" '
+            f'xmlns="{CORE}" xmlns:p="{PROD}" requiredextensions="p"><metadata '
+            'name="Application">Deja Vu1</metadata><resources>'
+            + ''.join(objects) + '</resources><build>' + ''.join(placed) + '</build></model>')
         target.writestr('3D/3dmodel.model', model)
         target.writestr(
             '_rels/.rels',
-            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="model" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
+            '<Relationships '
+            'xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship '
+            'Target="/3D/3dmodel.model" Id="model" '
+            'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
         )
         target.writestr(
             '3D/_rels/3dmodel.model.rels',
             '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
             + ''.join(
-                f'<Relationship Target="/{escape(path)}" Id="source{i}" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>'
-                for i, path in enumerate(model_parts)
-            )
-            + '</Relationships>',
+                f'<Relationship Target="/{escape(path)}" Id="source{i}" '
+                'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>'
+                for i, path in enumerate(model_parts)) + '</Relationships>',
         )
         target.writestr(
             '[Content_Types].xml',
-            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/></Types>',
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default '
+            'Extension="model" '
+            'ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>'
+            '<Default Extension="rels" '
+            'ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="png" ContentType="image/png"/>'
+            '<Default Extension="jpg" ContentType="image/jpeg"/></Types>',
         )
-        # Snapmaker Orca reads every plate, empty ones too, numbered from 1 in order; it then puts each object on the plate it stands on.
+        # Snapmaker Orca reads every plate, empty ones too, numbered from 1,
+        # and puts each object on the plate it stands on.
         plates_xml = []
         for plate in range(count):
             members = ''
@@ -571,11 +631,10 @@ def build(body):
                 members += f'<model_instance><metadata key="object_id" value="{i + 1}"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="{i + 1}"/></model_instance>'
             default = 'Deja Vu1 plate' if count == 1 else ''
             plates_xml.append(
-                f'<plate><metadata key="plater_id" value="{plate + 1}"/><metadata key="plater_name" value={quoteattr(plate_names[plate] or default)}/>'
-                + members
-                + '</plate>'
-            )
-        target.writestr('Metadata/model_settings.config', '<config>' + ''.join(settings) + ''.join(plates_xml) + '</config>')
+                f'<plate><metadata key="plater_id" value="{plate + 1}"/><metadata key="plater_name" '
+                f'value={quoteattr(plate_names[plate] or default)}/>' + members + '</plate>')
+        target.writestr('Metadata/model_settings.config',
+                        '<config>' + ''.join(settings) + ''.join(plates_xml) + '</config>')
         project = {
             'filament_colour': palette,
             'filament_type': materials,
@@ -587,7 +646,8 @@ def build(body):
             project['mixed_filament_definitions'] = slicer_colours.mixed_definitions(colours)
         target.writestr('Metadata/project_settings.config', json.dumps(project))
         if colours:
-            # The engine's own part for changes by height, so its window shows them too, and the plan itself.
+            # The engine's own part for changes by height, so its window shows
+            # them too, and the plan itself.
             xml = slicer_colours.layer_xml(colours, colours['heads'], palette)
             if xml:
                 target.writestr(slicer_colours.LAYER_PART, xml)
@@ -598,7 +658,9 @@ def build(body):
                 {
                     'version': 2,
                     'objects': state_rows,
-                    'sources': [n for n, _ in sorted(sources.items(), key=lambda kv: kv[1]['index'])],
+                    'sources': [
+                        n for n, _ in sorted(sources.items(), key=lambda kv: kv[1]['index'])
+                    ],
                     'plates': {'count': count, 'names': plate_names},
                 }
             ),
@@ -614,20 +676,24 @@ def build(body):
 
 
 def _colours_of(body, rows, materials):
-    """The plate's colour changes by height and blends (slicer_colours.clean), with the heads its objects print with on their own."""
+    """The plate's colour changes by height and blends (slicer_colours.clean),
+    with the heads its objects print with on their own."""
     raw = body.get('colours')
     if raw is None:
         if any(isinstance(row, dict) and row.get('blend') is not None for row in rows):
             raise ValueError("An object names a blend the plate does not hold")
         return None
-    heads = sorted({row.get('tool', 0) + 1 for row in rows
-                    if isinstance(row.get('tool', 0), int) and row.get('tool', 0) in range(4) and row.get('blend') is None})
+    heads = sorted({
+        row.get('tool', 0) + 1 for row in rows if isinstance(row.get('tool', 0), int)
+        and row.get('tool', 0) in range(4) and row.get('blend') is None
+    })
     plan = slicer_colours.clean(raw, heads, materials)
     if plan is None:
         return None
     for row in rows:
         blend = row.get('blend')
-        if isinstance(blend, int) and not isinstance(blend, bool) and 0 <= blend < len(plan['blends']):
+        if (isinstance(blend, int) and not isinstance(blend, bool)
+                and 0 <= blend < len(plan['blends'])):
             heads = sorted(set(heads) | {plan['blends'][blend]['a'], plan['blends'][blend]['b']})
     plan['heads'] = heads
     return plan
@@ -638,11 +704,10 @@ MAX_SETTINGS_BYTES = 262144
 
 
 def _settings_of(body):
-    """
-    The Slicer's settings at the moment the plate was saved (a saved set's shape: the print preset's name, the settings changed on top of
-    it, the speed, each head's filament and numbers), kept as DejaVu/settings.json so the project a G-code came from can bring them back.
-    Only that shape is kept and only as plain data; the Slicer checks every value against the engine's list again before it uses one.
-    """
+    """The Slicer's settings when the plate was saved (print preset, changed
+    settings, speed, each head's filament), kept as DejaVu/settings.json so the
+    project can bring them back. The Slicer checks every value again before it
+    uses one."""
     raw = body.get('settings')
     if raw is None:
         return None
@@ -651,8 +716,12 @@ def _settings_of(body):
     kept = {k: raw[k] for k in SETTINGS_KEYS if k in raw}
     if kept.get('format') != 'deja-vu1-slicer-settings':
         raise ValueError("The plate's settings are not the Slicer's")
-    if not isinstance(kept.get('overrides', {}), dict) or not isinstance(kept.get('tune', []), list) \
-            or not isinstance(kept.get('filaments', []), list) or not isinstance(kept.get('process', ''), str):
+    if (
+        not isinstance(kept.get('overrides', {}), dict)
+        or not isinstance(kept.get('tune', []), list)
+        or not isinstance(kept.get('filaments', []), list)
+        or not isinstance(kept.get('process', ''), str)
+    ):
         raise ValueError("The plate's settings are damaged")
     try:
         text = json.dumps(kept, allow_nan=False, separators=(',', ':'))
@@ -666,9 +735,8 @@ def _settings_of(body):
 def save(body):
     data = build(body)
     name = 'plate-' + uuid.uuid4().hex[:10] + '.3mf'
-    return file_library.save(
-        name, data, origin='prepared', note='Plate project; original source files included for recovery'
-    )
+    return file_library.save(name, data, origin='prepared',
+                             note='Plate project; original source files included for recovery')
 
 
 def native(parts, palette, note='Generated model'):
@@ -681,45 +749,50 @@ def native(parts, palette, note='Generated model'):
             continue
         tool = part['tool']
         oid = len(objects) + 1
-        vertices = ''.join('<vertex x="%.7g" y="%.7g" z="%.7g"/>' % tuple(v) for v in part['vertices'])
+        vertices = ''.join('<vertex x="%.7g" y="%.7g" z="%.7g"/>' % tuple(v)
+                           for v in part['vertices'])
         paint = ('4', '8', '0C', '1C')[tool]
-        triangles = ''.join(
-            f'<triangle v1="{a}" v2="{b}" v3="{c}" paint_color="{paint}"/>' for a, b, c in part['triangles']
-        )
+        triangles = ''.join(f'<triangle v1="{a}" v2="{b}" v3="{c}" paint_color="{paint}"/>'
+                            for a, b, c in part['triangles'])
         objects.append(
-            f'<object id="{oid}" type="model" pid="100" pindex="{tool}"><mesh><vertices>{vertices}</vertices><triangles>{triangles}</triangles></mesh></object>'
+            f'<object id="{oid}" type="model" pid="100" '
+            f'pindex="{tool}"><mesh><vertices>{vertices}</vertices><triangles>{triangles}</triangles></mesh></object>'
         )
         settings.append(
-            f'<part id="{oid}" subtype="normal_part"><metadata key="name" value="T{tool} geometry"/><metadata key="extruder" value="{tool + 1}"/></part>'
+            f'<part id="{oid}" subtype="normal_part"><metadata key="name" value="T{tool} '
+            f'geometry"/><metadata key="extruder" value="{tool + 1}"/></part>'
         )
     if not objects:
         raise ValueError('The generated model has no geometry')
-    materials = (
-        '<basematerials id="100">'
-        + ''.join(f'<base name="T{i}" displaycolor="{h["color_hex"]}"/>' for i, h in enumerate(palette))
-        + '</basematerials>'
-    )
+    materials = ('<basematerials id="100">'
+                 + ''.join(f'<base name="T{i}" displaycolor="{h["color_hex"]}"/>'
+                           for i, h in enumerate(palette)) + '</basematerials>')
     assembly = (
         '<object id="1000" type="model"><components>'
         + ''.join(f'<component objectid="{i + 1}"/>' for i in range(len(objects)))
         + '</components></object>'
     )
     model = (
-        f'<model unit="millimeter" xmlns="{CORE}"><metadata name="Application">Deja Vu1</metadata><metadata name="Description">{escape(note)}</metadata><resources>'
-        + materials
-        + ''.join(objects)
-        + assembly
-        + '</resources><build><item objectid="1000"/></build></model>'
-    )
+        f'<model unit="millimeter" xmlns="{CORE}"><metadata name="Application">Deja '
+        f'Vu1</metadata><metadata name="Description">{escape(note)}</metadata><resources>'
+        + materials + ''.join(objects) + assembly
+        + '</resources><build><item objectid="1000"/></build></model>')
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('3D/3dmodel.model', model)
         z.writestr(
             '_rels/.rels',
-            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="model" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
+            '<Relationships '
+            'xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship '
+            'Target="/3D/3dmodel.model" Id="model" '
+            'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
         )
         z.writestr(
             '[Content_Types].xml',
-            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/></Types>',
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default '
+            'Extension="model" '
+            'ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>'
+            '<Default Extension="rels" '
+            'ContentType="application/vnd.openxmlformats-package.relationships+xml"/></Types>',
         )
         z.writestr(
             'Metadata/model_settings.config',

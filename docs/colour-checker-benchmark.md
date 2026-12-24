@@ -15,9 +15,9 @@ The last row went down a little. Getting rid of the false alarms let two more ne
 
 ## What was measured
 
-- **Sensor:** an AS7341, which splits light into eight colour bands, on a Raspberry Pi Pico W. It used its own light, with the strand in the printed holder.
-- **Spools:** 22 of them, from five makers and one without a name, in PLA, PETG and ABS. Some are solid, others are glitter, marble, translucent or clear.
-- **Readings:** ten in a row for each spool. I compared them with the colour its maker publishes, or with a colour meter reading on [FilamentColors.xyz](https://filamentcolors.xyz) (CC BY 4.0).
+- Sensor: an AS7341, which splits light into eight colour bands, on a Raspberry Pi Pico W. It used its own light, with the strand in the printed holder.
+- Spools: 22 of them, from five makers and one without a name, in PLA, PETG and ABS. Some are solid, others are glitter, marble, translucent or clear.
+- Readings: ten in a row for each spool. I compared them with the colour its maker publishes, or with a colour meter reading on [FilamentColors.xyz](https://filamentcolors.xyz) (CC BY 4.0).
 - **The figures above** use the 15 solid spools with a published colour that I measured in the white holder. There are 1,365 ways to load four of those, and all of them were tried.
 
 | Which spools count | Spools | Loads of four | One spool right | All four right |
@@ -28,11 +28,11 @@ The last row went down a little. Getting rid of the false alarms let two more ne
 
 ## What the readings changed
 
-**The holder is white now.** My first one was black, and it swallowed the light. The same green spool read `#001801`, which is close to black and 46 away from its published colour. In a white holder it came within 4 to 9. The three spools I measured in the black holder are still in the file, but they don't count in the scores.
+The holder is white now. My first one was black, and it swallowed the light. The same green spool read `#001801`, which is close to black and 46 away from its published colour. In a white holder it came within 4 to 9. The three spools I measured in the black holder are still in the file, but they don't count in the scores.
 
-**Black corrects itself.** I had recorded the black reference with the holder empty, and a white holder throws light back at the sensor when there's no strand in the way. So the reference came out brighter than real black filament. Black and dark grey both read as pure black, and lavender as a very dark purple. No strand should be darker than black, so if one reads below the reference, the app now uses that lower value. In the scores, a spool never corrects its own reading.
+Black corrects itself: I had recorded the black reference with the holder empty, and a white holder throws light back at the sensor when there's no strand in the way. So the reference came out brighter than real black filament. Black and dark grey both read as pure black, and lavender as a very dark purple. No strand should be darker than black, so if one reads below the reference, the app now uses that lower value. In the scores, a spool doesn't correct its own reading.
 
-**Brightness counts half.** When a strand sits a millimetre further away it reads darker, but its hue hardly changes. The app used to compare plain RGB numbers, where that counts as another colour. Now it uses CIEDE2000 with lightness at half weight (the 2:1:1 form used for textiles).
+Brightness counts half. When a strand sits a millimetre further away it reads darker, but its hue hardly changes. The app used to compare plain RGB numbers, where that counts as another colour. Now it uses CIEDE2000 with lightness at half weight (the 2:1:1 form used for textiles).
 
 All three are in the app and on the printer's own screen. Confirm Print warns you past a difference of 14 and asks for a second look past 9, and Settings has a stricter and a more relaxed choice.
 
@@ -48,13 +48,13 @@ All three are in the app and on the printer's own screen. Confirm Print warns yo
 
 I set the 9 and the 14 after looking at these readings, so it's fair to ask. I checked three things, all from the same file.
 
-- **The 97.1 % doesn't use them.** To name a spool, the app only asks which loaded colour is nearest. The two limits decide when Confirm Print
+- The 97.1 % doesn't use them. To name a spool, the app only asks which loaded colour is nearest. The two limits decide when Confirm Print
   warns you.
-- **I tried limits that never saw the spool.** Take one spool out, set the warning limit from the other fourteen, then judge the one you took
+- I tried limits that never saw the spool. Take one spool out, set the warning limit from the other fourteen, then judge the one you took
   out, and do that for all fifteen. The limit comes out at 14 again fourteen times. Without the azure spool it comes out at 13, and then azure
   sets off a false alarm. So the fair figure is **1 false alarm in 16**, where the table above says none, and 208 of the 224 wrong spools still
   get a warning.
-- **Half weight came from the textile standard**, and it isn't the best number for this shelf:
+- Half weight came from the textile standard, and it isn't the best number for this shelf:
 
 | How much brightness counts | One spool right, four loaded |
 |---|---|

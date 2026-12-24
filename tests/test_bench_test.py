@@ -1,7 +1,5 @@
-"""The colour checker's bench test (backend/bench_test.py, bench_report.py, bench_colour.py, bench_spools.json).
-
-Every reading here is invented: nothing says how a real sensor does.
-"""
+"""The colour checker's bench test (backend/bench_test.py, bench_report.py,
+bench_colour.py, bench_spools.json), with made-up readings."""
 
 import csv
 import io
@@ -17,16 +15,19 @@ from urllib.request import urlopen
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import bench_colour  # noqa: E402
-import bench_report  # noqa: E402
-import bench_test  # noqa: E402
-import companion_sensor as sensor  # noqa: E402
-import modules  # noqa: E402
-import sensor_calibration as cal  # noqa: E402
-from tests.test_real_printer import RealPrinterAPI  # noqa: E402
+import bench_colour
+import bench_report
+import bench_test
+import companion_sensor as sensor
+import modules
+import sensor_calibration as cal
+from tests.test_real_printer import RealPrinterAPI
 
 BANDS = [name for name, _ in cal.AS7341_BANDS]
-SETTINGS = {"gain": 16, "led_ma": 10, "led": True, "atime": 100, "astep": 999, "full_scale": 65535, "average": 3}
+SETTINGS = {
+    "gain": 16, "led_ma": 10, "led": True, "atime": 100, "astep": 999, "full_scale": 65535,
+    "average": 3
+}
 _clock = [time.time() - 5000]
 
 
@@ -35,9 +36,12 @@ def message(level=1.0, shape=None, settings=None, flags=None, device="pico-1"):
     _clock[0] += 2
     raw = {name: int(20000 * level * (shape or {}).get(name, 1.0)) for name in BANDS}
     raw.update(clear=int(40000 * level), nir=int(3000 * level))
-    return {"version": 1, "simulated": False, "captured_at": int(_clock[0]), "calibrated": None, "device_id": device,
-            "channel_id": "inlet-0", "sensor_id": "as7341-1", "sensor_model": "AS7341", "raw": raw,
-            "quality_flags": flags or [], "settings": dict(settings or SETTINGS), "info": {"firmware": "1.0.2"}}
+    return {
+        "version": 1, "simulated": False, "captured_at": int(_clock[0]), "calibrated": None,
+        "device_id": device, "channel_id": "inlet-0", "sensor_id": "as7341-1",
+        "sensor_model": "AS7341", "raw": raw, "quality_flags": flags or [],
+        "settings": dict(settings or SETTINGS), "info": {"firmware": "1.0.2"}
+    }
 
 
 class Bench(unittest.TestCase):
@@ -45,18 +49,22 @@ class Bench(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = os.path.join(folder.name, "bench.json")
-        for patch in (mock.patch.object(bench_test, "_PATH", self.path),
-                      mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
-                      mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
-                      mock.patch.object(sensor, "_readings", {}), mock.patch.object(sensor, "_unassigned", {}),
-                      mock.patch.object(sensor, "_commands", {})):
+        for patch in (
+            mock.patch.object(bench_test, "_PATH", self.path),
+            mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
+            mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
+            mock.patch.object(sensor, "_readings", {}),
+            mock.patch.object(sensor, "_unassigned", {}),
+            mock.patch.object(sensor, "_commands", {}),
+        ):
             patch.start()
             self.addCleanup(patch.stop)
         bench_test.reset()
         self.addCleanup(bench_test.reset)
 
     def collect(self, kind, spool=None, level=1.0, shape=None, count=3, **extra):
-        """Press the button, then let the readings arrive (the first one after a press is left out)."""
+        """Press the button, then let the readings arrive (the first one after a
+        press is left out)."""
         bench_test.start({"kind": kind, "spool": spool, "count": count})
         for _ in range(count + 1):
             bench_test.observe(message(level, shape, **extra), "usb")
@@ -77,8 +85,13 @@ class TheSpools(unittest.TestCase):
     def test_the_list_is_the_three_stacks_as_photographed(self):
         self.assertEqual(len(self.spools), 22)
         self.assertEqual(len({s["id"] for s in self.spools}), 22)
-        stacks = {name: [s["level"] for s in self.spools if s["stack"] == name] for name in ("left", "middle", "right")}
-        self.assertEqual(stacks, {"left": list(range(1, 7)), "middle": list(range(1, 9)), "right": list(range(1, 9))})
+        stacks = {
+            name: [s["level"] for s in self.spools if s["stack"] == name]
+            for name in ("left", "middle", "right")
+        }
+        self.assertEqual(
+            stacks,
+            {"left": list(range(1, 7)), "middle": list(range(1, 9)), "right": list(range(1, 9))})
         self.assertEqual(sorted(s["shot"] for s in self.spools), list(range(1, 23)))
         # The right stack was photographed first, bottom spool first.
         self.assertEqual([s["id"] for s in sorted(self.spools, key=lambda s: s["shot"])][:9],
@@ -93,7 +106,8 @@ class TheSpools(unittest.TestCase):
             for spool in rows:
                 x, y, w, h = spool["at"]
                 self.assertTrue(0 <= x and x + w <= 100 and 0 <= y and y + h <= 100, spool["id"])
-                self.assertGreaterEqual(y + 0.2, bottoms, spool["id"])  # top to bottom, never over the one above
+                # top to bottom, never over the one above
+                self.assertGreaterEqual(y + 0.2, bottoms, spool["id"])
                 bottoms = y + h
 
     def test_every_spool_has_its_picture_and_a_colour_with_a_source(self):
@@ -103,13 +117,15 @@ class TheSpools(unittest.TestCase):
             with open(path, "rb") as fh:
                 data = fh.read()
             self.assertLess(len(data), 60000, spool["id"])
-            self.assertNotIn(b"Exif", data[:200], "a picture must carry no camera or place data: " + spool["id"])
+            self.assertNotIn(b"Exif", data[:200],
+                             "a picture must carry no camera or place data: " + spool["id"])
             self.assertRegex(spool["hex"], r"^#[0-9a-f]{6}$")
             self.assertIn(spool["source"], ("maker", "measured", "estimate"))
             self.assertIn(spool["name_from"], ("label", "match"))
 
     def test_only_real_meter_readings_are_called_measured(self):
-        # FilamentColors.xyz lists Prusa's own codes with no meter reading, so those are the maker's, not measured.
+        # FilamentColors.xyz lists Prusa's codes without a meter reading, so
+        # they are the maker's, not measured.
         for spool in self.spools:
             if spool["brand"] == "Prusament":
                 self.assertEqual(spool["source"], "maker", spool["id"])
@@ -118,10 +134,15 @@ class TheSpools(unittest.TestCase):
 class TheSums(unittest.TestCase):
     def test_ciede2000_matches_the_published_test_pairs(self):
         # Sharma, Wu and Dalal (2005), table of test data.
-        pairs = (((50, 2.6772, -79.7751), (50, 0, -82.7485), 2.0425), ((50, 3.1571, -77.2803), (50, 0, -82.7485), 2.8615),
-                 ((50, 2.8361, -74.0200), (50, 0, -82.7485), 3.4412), ((50, -1.3802, -84.2814), (50, 0, -82.7485), 1.0000),
-                 ((50, 2.5, 0), (73, 25, -18), 27.1492), ((50, 2.5, 0), (50, 0, -2.5), 4.3065),
-                 ((2.0776, 0.0795, -1.1350), (0.9033, -0.0636, -0.5514), 0.9082))
+        pairs = (
+            ((50, 2.6772, -79.7751), (50, 0, -82.7485), 2.0425),
+            ((50, 3.1571, -77.2803), (50, 0, -82.7485), 2.8615),
+            ((50, 2.8361, -74.0200), (50, 0, -82.7485), 3.4412),
+            ((50, -1.3802, -84.2814), (50, 0, -82.7485), 1.0000),
+            ((50, 2.5, 0), (73, 25, -18), 27.1492),
+            ((50, 2.5, 0), (50, 0, -2.5), 4.3065),
+            ((2.0776, 0.0795, -1.1350), (0.9033, -0.0636, -0.5514), 0.9082),
+        )
         for first, second, expected in pairs:
             self.assertAlmostEqual(bench_colour.de2000(first, second), expected, places=4)
             self.assertAlmostEqual(bench_colour.de2000(second, first), expected, places=4)
@@ -133,7 +154,9 @@ class TheSums(unittest.TestCase):
         self.assertEqual(bench_colour.hue_family("#efd006"), "yellow")
         self.assertEqual(bench_colour.hue_family("#04518e"), "blue")
         self.assertEqual(bench_colour.hue_family("#494546"), "grey, black or white")
-        self.assertAlmostEqual(bench_colour.lab(bench_colour.lab_to_hex((52.0, 10.0, -20.0)))[0], 52.0, delta=0.6)
+        self.assertAlmostEqual(bench_colour.lab(bench_colour.lab_to_hex((52.0, 10.0, -20.0)))[0],
+                               52.0,
+                               delta=0.6)
 
 
 class TheReferences(Bench):
@@ -184,7 +207,8 @@ class TheReferences(Bench):
         self.collect("spool", "R4", level=0.2, settings=dimmer)
         view = self.spool_view("R4")["measurements"][0]
         self.assertTrue(view["approx"])
-        self.assertAlmostEqual(view["ratio"]["f1"], 0.39, delta=0.02)  # half the gain, so the counts doubled
+        # half the gain, so the counts doubled
+        self.assertAlmostEqual(view["ratio"]["f1"], 0.39, delta=0.02)
 
 
 class TheFlow(Bench):
@@ -218,16 +242,20 @@ class TheFlow(Bench):
     def test_notes_tags_removing_and_bringing_back(self):
         self.references()
         self.collect("spool", "M1", level=0.7)
-        bench_test.note({"spool": "M1", "note": "speckled, moved it once", "tags": ["It moved", "Looks right"]})
+        bench_test.note({
+            "spool": "M1", "note": "speckled, moved it once", "tags": ["It moved", "Looks right"]
+        })
         bench_test.note({"note": "room light off"})
         spool = self.spool_view("M1")
-        self.assertEqual((spool["my_note"], spool["tags"]), ("speckled, moved it once", ["It moved", "Looks right"]))
+        self.assertEqual((spool["my_note"], spool["tags"]),
+                         ("speckled, moved it once", ["It moved", "Looks right"]))
         self.assertEqual(bench_test.state()["general_note"], "room light off")
         with self.assertRaises(ValueError):
             bench_test.note({"spool": "M1", "tags": ["<b>"]})
         first = spool["measurements"][0]["id"]
         bench_test.delete({"measurement": first})
-        self.assertEqual((len(self.spool_view("M1")["measurements"]), self.spool_view("M1")["hidden"]), (0, 1))
+        self.assertEqual(
+            (len(self.spool_view("M1")["measurements"]), self.spool_view("M1")["hidden"]), (0, 1))
         bench_test.restore_last({"spool": "M1"})
         self.assertEqual(len(self.spool_view("M1")["measurements"]), 1)
 
@@ -244,11 +272,17 @@ class TheFlow(Bench):
         self.assertEqual([m["id"] for m in self.spool_view("M1")["measurements"]], [older])
 
     def test_spools_can_be_corrected_added_and_removed(self):
-        bench_test.spool({"spool": "M5", "brand": "Anycubic", "material": "PLA", "name": "Lavender", "hex": "#8877CC"})
-        self.assertEqual((self.spool_view("M5")["name"], self.spool_view("M5")["hex"]), ("Lavender", "#8877cc"))
+        bench_test.spool({
+            "spool": "M5", "brand": "Anycubic", "material": "PLA", "name": "Lavender",
+            "hex": "#8877CC"
+        })
+        self.assertEqual((self.spool_view("M5")["name"], self.spool_view("M5")["hex"]),
+                         ("Lavender", "#8877cc"))
         bench_test.spool({"spool": "M5", "reset": True})
         self.assertEqual(self.spool_view("M5")["name"], "Lavender (closest: Purple)")
-        added = bench_test.spool({"add": True, "brand": "Acme", "material": "PLA", "name": "Red", "hex": "#c00000"})
+        added = bench_test.spool({
+            "add": True, "brand": "Acme", "material": "PLA", "name": "Red", "hex": "#c00000"
+        })
         self.collect("spool", added["spool"], level=0.3)
         bench_test.spool({"remove": added["spool"]})
         self.assertNotIn(added["spool"], [s["id"] for s in bench_test.state()["spools"]])
@@ -271,24 +305,34 @@ class TheResults(Bench):
     def setUp(self):
         super().setUp()
         self.references()
-        # Each spool gets its own made-up spectrum, measured twice (taken out and put back).
+        # Each spool gets its own made-up spectrum, measured twice (taken out
+        # and put back).
         for number, spool in enumerate(bench_test.catalogue()["spools"]):
-            shape = {name: 0.15 + 0.8 * (((number + 1) * (index + 3) * 7) % 23) / 23.0 for index, name in enumerate(BANDS)}
+            shape = {
+                name: 0.15 + 0.8 * (((number + 1) * (index + 3) * 7) % 23) / 23.0
+                for index, name in enumerate(BANDS)
+            }
             for _ in range(2):
                 self.collect("spool", spool["id"], level=1.0, shape=shape, count=2)
         bench_test.note({"spool": "R7", "note": "=1+1 <script>x</script>", "tags": ["Looks wrong"]})
 
     def test_the_scores_cover_what_they_say_they_cover(self):
         result = bench_report.analyse()
-        self.assertEqual(result["counts"], {"spools": 22, "measured": 22, "measurements": 44, "readings": 88,
-                                            "scored_spools": 10, "approximate": 0})
-        self.assertEqual(result["accuracy"]["spools"], 10)  # only spools whose label names a published colour
+        self.assertEqual(
+            result["counts"], {
+                "spools": 22, "measured": 22, "measurements": 44, "readings": 88,
+                "scored_spools": 10, "approximate": 0
+            })
+        # only spools whose label names a published colour
+        self.assertEqual(result["accuracy"]["spools"], 10)
         self.assertEqual(result["recognition"], {"tried": 44, "right": 44})
         self.assertEqual(result["steadiness"], 0.0)
         names = [m["name"] for m in result["methods"]]
-        self.assertEqual(names, ["Deja Vu1 as it is", "Black as recorded", "White only"])   # too few to learn from
+        # too few to learn from
+        self.assertEqual(names, ["Deja Vu1 as it is", "Black as recorded", "White only"])
         with mock.patch.object(bench_report, "MIN_FOR_CORRECTION", 8):
-            self.assertEqual(bench_report.analyse()["methods"][-1]["name"], "With a learned correction")
+            self.assertEqual(bench_report.analyse()["methods"][-1]["name"],
+                             "With a learned correction")
         self.assertTrue(result["patterns"])
 
     def test_the_report_is_one_page_with_no_script_and_every_reading(self):
@@ -299,7 +343,8 @@ class TheResults(Bench):
         self.assertIn("img-src data:", policy)
         self.assertNotIn("<script", page.lower())
         self.assertIn("&lt;script&gt;", page)
-        self.assertIn("FilamentColors.xyz (CC BY 4.0)", page)  # the licence asks for the credit wherever colours are used
+        # the licence asks for the credit wherever colours are used
+        self.assertIn("FilamentColors.xyz (CC BY 4.0)", page)
         self.assertIn("data:image/jpeg;base64,", page)
         self.assertIn("Show all 88 readings", page)
         self.assertIsNotNone(bench_report.download("report.html", save=True)[2])
@@ -322,11 +367,14 @@ class TheRoutes(RealPrinterAPI):
         super().setUp()
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        for patch in (mock.patch.object(bench_test, "_PATH", os.path.join(folder.name, "bench.json")),
-                      mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
-                      mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
-                      mock.patch.object(sensor, "_readings", {}), mock.patch.object(sensor, "_unassigned", {}),
-                      mock.patch.object(sensor, "_commands", {})):
+        for patch in (
+            mock.patch.object(bench_test, "_PATH", os.path.join(folder.name, "bench.json")),
+            mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
+            mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
+            mock.patch.object(sensor, "_readings", {}),
+            mock.patch.object(sensor, "_unassigned", {}),
+            mock.patch.object(sensor, "_commands", {}),
+        ):
             patch.start()
             self.addCleanup(patch.stop)
         bench_test.reset()

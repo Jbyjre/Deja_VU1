@@ -1,18 +1,10 @@
-"""
-mesh_tools.py
-=============
+"""Reads STL and 3MF models into triangles with the standard library, to size them
+and draw thumbnails for the file library. (The browser's 3D viewer has its own
+reader.)
 
-Reads the two model formats 3D printing uses - STL and 3MF - into plain
-triangles, using only the standard library (struct for binary STL, zipfile
-and xml.etree for 3MF). The browser has its own copy of the same parser for
-the interactive 3D viewer; this one exists so the server can size a model
-and draw a small preview thumbnail for the file library without a browser.
-
-3MF is a zip. Its main part, 3D/3dmodel.model, lists objects as vertices and
-triangles, and a build list of which objects to place and where. Slicers in
-the Bambu Studio / Orca family (Snapmaker Orca included) store each object
-in its own 3D/Objects/*.model part and reference it through a <component>,
-so components are followed across parts, with their transforms.
+A 3MF is a zip. 3D/3dmodel.model lists objects and where to place them. Bambu
+Studio and Orca store each object in its own 3D/Objects/*.model and reference
+it with a <component>, so components are followed with their transforms.
 """
 
 import math
@@ -33,20 +25,15 @@ class MeshError(ValueError):
     """The file isn't a model this reader understands."""
 
 
-# ---------------------------------------------------------------------------
 # STL
-# ---------------------------------------------------------------------------
 
 def _finite(v):
     return all(math.isfinite(c) for c in v)
 
 
 def iter_stl(data):
-    """
-    Binary or ASCII STL, one triangle at a time - so a large model is never
-    held whole as Python objects. Refuses what can't be printed or read:
-    a cut-short file, coordinates that aren't numbers.
-    """
+    """A binary or ASCII STL, one triangle at a time, so a large model isn't held
+    whole. Refuses a cut-short file and coordinates that aren't numbers."""
     view = memoryview(data)
     if len(data) >= 84:
         count = struct.unpack_from("<I", data, 80)[0]
@@ -54,8 +41,9 @@ def iter_stl(data):
         looks_ascii = data[:5].lower() == b"solid" and b"facet" in data[:2048]
         if not looks_ascii and expected <= len(data) <= expected + 1024:
             if count > MAX_TRIANGLES:
-                raise MeshError(f"The model has {count:,} triangles - more than the {MAX_TRIANGLES:,} this "
-                                "dashboard reads")
+                raise MeshError(
+                    f"The model has {count:,} triangles, more than the {MAX_TRIANGLES:,} this "
+                    "dashboard reads")
 
             def binary():
                 for v in struct.iter_unpack("<12fH", view[84:expected]):
@@ -101,9 +89,7 @@ def parse_stl(data):
     return list(iter_stl(data))
 
 
-# ---------------------------------------------------------------------------
 # 3MF
-# ---------------------------------------------------------------------------
 
 def _matrix(text):
     """3MF transform 'm00 m01 m02 m10 ... m32' -> 4x3 list, or identity."""
@@ -149,13 +135,10 @@ _PROD_PATH = PROD_NS + "}path"
 
 
 def _read_model_part(stream, part_name):
-    """
-    One 3MF model part, read with expat callbacks as it streams out of the
-    archive - no document tree is built. Vertices and triangle corners go
-    into compact arrays (8 and 4 bytes a number), which is what lets a
-    large model be read on a Raspberry Pi. Expat also refuses XML entity
-    expansion attacks by itself.
-    """
+    """One 3MF model part, read with expat callbacks as it streams out of the
+    archive. Vertices and corners go into compact arrays (8 and 4 bytes a
+    number), so a Raspberry Pi can read a large model. Expat refuses XML entity
+    expansion attacks."""
     objects, build, metadata = {}, [], {}
     state = {"obj": None, "in_build": False, "meta": None, "text": [], "vertices": 0}
 
@@ -181,7 +164,8 @@ def _read_model_part(stream, part_name):
                 state["obj"] = {"verts": array("d"), "tris": array("l"), "components": []}
                 objects[attrs.get("id")] = state["obj"]
             elif tag == "component" and obj is not None:
-                obj["components"].append((attrs.get(_PROD_PATH), attrs.get("objectid"), attrs.get("transform")))
+                obj["components"].append((attrs.get(_PROD_PATH), attrs.get("objectid"),
+                                          attrs.get("transform")))
             elif tag == "build":
                 state["in_build"] = True
             elif tag == "item" and state["in_build"]:
@@ -191,7 +175,8 @@ def _read_model_part(stream, part_name):
         except (KeyError, ValueError, OverflowError) as exc:
             if isinstance(exc, MeshError):
                 raise
-            raise MeshError(f"A 3MF {tag} in {part_name} is missing a value or has one that isn't a number")
+            raise MeshError(
+                f"A 3MF {tag} in {part_name} is missing a value or has one that isn't a number")
 
     def end(name):
         if not name.startswith(_CORE):
@@ -220,11 +205,10 @@ def _read_model_part(stream, part_name):
 
 
 def iter_3mf(data, points=False):
-    """
-    3MF bytes -> (triangle iterator, info), every build item placed. With points=True the first part is instead an iterator of
-    (build item number, iterator of that item's stored points), every stored vertex placed, used by a triangle or not: the slicing
-    engine's check that an object is inside the plate measures all of them.
-    """
+    """3MF bytes -> (triangle iterator, info), with every build item placed. With
+    points=True the first part is an iterator of (build item number, iterator
+    of its placed points) over every stored vertex, used by a triangle or not,
+    since the slicing engine measures all of them when it checks the plate."""
     try:
         archive = safe_zip.open_archive(data, "3MF file")
     except safe_zip.DamagedArchive as exc:
@@ -260,7 +244,10 @@ def iter_3mf(data, points=False):
             raise MeshError("3MF components nest too deeply")
         part=load(part_path)
         if part[2]['_geometry_unit']!=source_unit:
-            raise MeshError('This project mixes measurement units between parts. Re-save it in millimetres in its source program')
+            raise MeshError(
+                'This project mixes measurement units between parts. Re-save it in millimetres in '
+                'its source program'
+            )
         obj = part[0].get(object_id)
         if obj is None:
             raise MeshError(f"3MF object {object_id} is missing")
@@ -268,7 +255,9 @@ def iter_3mf(data, points=False):
         n_verts = len(verts) // 3
         if points:
             for k in range(n_verts):
-                yield tuple(v * unit_scale for v in _apply(transform, (verts[3 * k], verts[3 * k + 1], verts[3 * k + 2])))
+                yield tuple(v * unit_scale
+                            for v in _apply(transform,
+                                            (verts[3 * k], verts[3 * k + 1], verts[3 * k + 2])))
         for i in range(0, 0 if points else len(tris) - 2, 3):
             count[0] += 1
             if count[0] > MAX_TRIANGLES:
@@ -277,10 +266,12 @@ def iter_3mf(data, points=False):
             for k in (tris[i], tris[i + 1], tris[i + 2]):
                 if not 0 <= k < n_verts:
                     raise MeshError(f"A 3MF triangle refers to vertex {k}, which doesn't exist")
-                corners.append(tuple(v*unit_scale for v in _apply(transform, (verts[3 * k], verts[3 * k + 1], verts[3 * k + 2]))))
+                corners.append(tuple(v * unit_scale for v in _apply(
+                    transform, (verts[3 * k], verts[3 * k + 1], verts[3 * k + 2]))))
             yield tuple(corners)
         for path, child, child_transform in obj["components"]:
-            yield from emit(path or part_path, child, _compose(_matrix(child_transform), transform), depth + 1)
+            yield from emit(path or part_path, child, _compose(_matrix(child_transform), transform),
+                            depth + 1)
 
     def all_triangles():
         for object_id, item_transform in items:
@@ -302,7 +293,7 @@ def parse_3mf(data):
 
 
 def iter_obj(data, on_vertex=None, on_face=None):
-    """Geometry-only triangulated OBJ. Never fetch material or texture paths."""
+    """A triangulated OBJ, geometry only. Material and texture paths are ignored."""
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -324,7 +315,8 @@ def iter_obj(data, on_vertex=None, on_face=None):
                 on_vertex(fields)
         elif fields[0] == "f":
             if len(fields) != 4:
-                raise MeshError("Export OBJ with triangulated faces; polygons are not supported yet")
+                raise MeshError(
+                    "Export OBJ with triangulated faces; polygons are not supported yet")
             indices = []
             for field in fields[1:]:
                 try:
@@ -362,11 +354,8 @@ def parse_model(data, filename):
 
 
 def summarize(data, filename, keep=120_000):
-    """
-    Count, exact bounds, and an even sample of at most `keep` triangles for
-    the thumbnail - in one streaming pass, so memory stays small however
-    large the model is.
-    """
+    """Count, exact bounds and an even sample of at most `keep` triangles for the
+    thumbnail, in one streaming pass."""
     triangles, info = iter_model(data, filename)
     lo, hi = [math.inf] * 3, [-math.inf] * 3
     sample, stride, n = [], 1, 0
@@ -401,13 +390,9 @@ def bounds(triangles):
 
 
 def png_thumbnail(triangles, size=160, color=(255, 122, 47)):
-    """
-    A small isometric, flat-shaded PNG of the model, drawn by a tiny
-    software rasterizer with a depth buffer: every triangle is projected,
-    filled pixel by pixel, and kept only where it is nearer than what is
-    already drawn. Shading is how directly each face points at a fixed
-    light. Output is a standard PNG (zlib + struct), so no image library.
-    """
+    """A small isometric, flat-shaded PNG of the model. Every triangle is
+    projected and filled with a depth buffer, shaded by how directly it faces a
+    fixed light, and written with zlib + struct."""
     if not triangles:
         return None
     b = bounds(triangles)

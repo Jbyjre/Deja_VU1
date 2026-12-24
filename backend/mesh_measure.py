@@ -1,24 +1,16 @@
-"""
-mesh_measure.py
-===============
+"""The guided bed measure: heat the bed, let it settle, probe it, keep the result
+(mesh_history.py). It runs on the server, so a phone that falls asleep can't
+stall it. One at a time per printer.
 
-The guided bed measure: the bed is clear, heat it, let it settle, probe it, keep
-the result. It runs here on the server, not in the page, so a phone that falls asleep
-halfway cannot stall it.
+Commands go through the Printer page's checked functions
+(`printer_control.set_bed_temperature`, `printer_control.bed_mesh`), so
+watch-only mode and the idle check apply.
 
-Every printer command goes through the same checked functions as the Printer page's buttons
-(`printer_control.set_bed_temperature`, `printer_control.bed_mesh`), so watch-only mode, the
-update hold, the idle check and a refusal in words all behave the same. One measure per
-printer at a time. A measure never starts a print and never writes a file but its own record
-(`mesh_history`).
-
-What Stop can and cannot do: until the probe begins, Stop ends the measure and turns the bed
-heater off again if the measure had turned it on. Once the printer is probing, it runs that to
-the end (Klipper's BED_MESH_CALIBRATE cannot be cancelled from here); only Halt stops it, and
-the printer then needs a firmware restart. The page says so before the probe starts.
-
-If Deja Vu1 itself stops while the bed is heating, the bed stays at its target until it is
-turned off on the Printer screen: the heater is the printer's own, and the job lives in memory.
+Stop works until the probe begins, and turns the heater off if the measure had
+turned it on. Klipper can't cancel BED_MESH_CALIBRATE, so after that only Halt
+stops it and the printer needs a firmware restart; the page says so first. If
+Deja Vu1 stops during heating, the bed stays at its target until it is turned
+off on the Printer screen.
 """
 
 import threading
@@ -48,7 +40,7 @@ _jobs = {}                       # printer id -> the latest job (kept in memory 
 
 
 class Stopped(Exception):
-    """The person pressed Stop before the probe began."""
+    """Stop was pressed before the probe began."""
 
 
 def _printer_id():
@@ -71,15 +63,20 @@ def running(printer_id=None):
 
 
 def refuse_if_running(printer_id=None, what="starting a print"):
-    """Used by the print start, and by the older Probe and Load buttons: nothing else may touch the bed or the mesh while the bed is being measured."""
+    """For the print start and the older Probe and Load buttons: nothing else may
+    touch the bed or the mesh during a measure."""
     if running(printer_id):
-        raise ValueError(f"The bed is being measured. Stop the measure or wait for it to finish before {what}")
+        raise ValueError(
+            f"The bed is being measured. Stop the measure or wait for it to finish before {what}")
 
 
 def _view(job):
-    out = {k: job[k] for k in ("id", "printer", "state", "step", "bed_c", "settle_min", "heat_off_after", "started_at",
-                               "finished_at", "message", "can_stop", "stopping", "entry_id", "bed_now", "demo",
-                               "settle_ends_at", "heat_limit_s")}
+    out = {
+        k: job[k]
+        for k in ("id", "printer", "state", "step", "bed_c", "settle_min", "heat_off_after",
+                  "started_at", "finished_at", "message", "can_stop", "stopping", "entry_id",
+                  "bed_now", "demo", "settle_ends_at", "heat_limit_s")
+    }
     out["steps"] = [dict(s) for s in job["steps"]]
     out["now"] = int(time.time())
     return out
@@ -111,7 +108,10 @@ def _step(job, key, state, detail=None):
 def start(clear, bed_c=None, settle_min=0, heat_off_after=True):
     """Begin a measure on the selected printer. Everything is checked first; a refusal says why."""
     if clear is not True:
-        raise ValueError("Confirm the bed is clear first: the printer moves its head across the whole plate to probe it")
+        raise ValueError(
+            "Confirm the bed is clear first: the printer moves its head across the whole plate to "
+            "probe it"
+        )
     printer_id = _printer_id()
     state = printer_control._idle_for("Measuring the bed")
     tuning = state.get("tuning") or {}
@@ -122,21 +122,29 @@ def start(clear, bed_c=None, settle_min=0, heat_off_after=True):
         heat = _number(bed_c, "Bed temperature", 1, printer_control.MAX_BED_TEMP)
     settle = 0.0
     if heat:
-        settle = _number(settle_min if settle_min not in (None, "") else 0, "Settle time", 0, MAX_SETTLE_MIN)
+        settle = _number(settle_min if settle_min not in (None, "") else 0, "Settle time", 0,
+                         MAX_SETTLE_MIN)
     with _lock:
         if running(printer_id):
             raise ValueError("A bed measure is already running on this printer")
-        steps = [{"key": k, "label": label, "state": "waiting", "detail": None} for k, label in STEPS]
-        job = {"id": uuid.uuid4().hex[:10], "printer": printer_id, "state": "running", "step": "clear",
-               "steps": steps, "bed_c": heat or None, "settle_min": settle if heat else 0,
-               "heat_off_after": bool(heat_off_after), "started_at": int(time.time()), "finished_at": None,
-               "message": None, "can_stop": True, "stopping": False, "entry_id": None, "bed_now": None,
-               "demo": not mock_moonraker.is_real(printer_id), "settle_ends_at": None, "heat_limit_s": HEAT_LIMIT_S,
-               "_stop": threading.Event(), "_heated": False}
+        steps = [{"key": k, "label": label, "state": "waiting", "detail": None}
+                 for k, label in STEPS]
+        job = {
+            "id": uuid.uuid4().hex[:10], "printer": printer_id, "state": "running", "step": "clear",
+            "steps": steps, "bed_c": heat or None, "settle_min": settle if heat else 0,
+            "heat_off_after": bool(heat_off_after), "started_at": int(time.time()),
+            "finished_at": None, "message": None, "can_stop": True, "stopping": False,
+            "entry_id": None, "bed_now": None, "demo": not mock_moonraker.is_real(printer_id),
+            "settle_ends_at": None, "heat_limit_s": HEAT_LIMIT_S, "_stop": threading.Event(),
+            "_heated": False
+        }
         _jobs[printer_id] = job
     _step(job, "clear", "done", "You said the bed is clear")
-    view = _view(job)  # before the thread starts: a quick demo run could otherwise answer "done" to its own start
-    threading.Thread(target=_run, args=(job,), name=f"mesh-measure-{printer_id}", daemon=True).start()
+    # before the thread starts: a quick demo run could otherwise answer "done"
+    # to its own start
+    view = _view(job)
+    threading.Thread(target=_run, args=(job,), name=f"mesh-measure-{printer_id}",
+                     daemon=True).start()
     return {"job": view}
 
 
@@ -148,8 +156,9 @@ def stop():
         if not job or job["state"] != "running":
             raise ValueError("No bed measure is running on this printer")
         if not job["can_stop"]:
-            raise ValueError("The printer is probing the bed and runs that to the end. Halt on the Printer screen stops it "
-                             "at once, and the printer then needs a firmware restart")
+            raise ValueError(
+                "The printer is probing the bed and runs that to the end. Halt on the Printer "
+                "screen stops it at once, and the printer then needs a firmware restart")
         job["stopping"] = True
         job["_stop"].set()
         return {"job": _view(job)}
@@ -190,8 +199,9 @@ def _heat(job):
             if abs(now - target) <= HEAT_TOLERANCE_C:
                 break
         if time.monotonic() - began > HEAT_LIMIT_S:
-            raise RuntimeError(f"The bed did not reach {target:g} °C in {HEAT_LIMIT_S / 60:g} minutes, so the measure was "
-                               "given up")
+            raise RuntimeError(
+                f"The bed did not reach {target:g} °C in {HEAT_LIMIT_S / 60:g} minutes, so the "
+                "measure was given up")
         _nap(job, POLL_SECONDS)
     _step(job, "heat", "done", f"Reached {now:.0f} °C")
 
@@ -218,11 +228,13 @@ def _settle(job):
 
 
 def _probe(job):
-    with _lock:                             # Stop and "from here the printer runs it to the end" are decided together
+    # Stop and "from here the printer runs it to the end" are decided together
+    with _lock:
         if job["_stop"].is_set():
             raise Stopped()
         job["can_stop"] = False
-    _step(job, "probe", "doing", "The printer is probing the bed. This can take several minutes and cannot be cancelled")
+    _step(job, "probe", "doing",
+          "The printer is probing the bed. This can take several minutes and cannot be cancelled")
     printer_control.bed_mesh()
     _step(job, "probe", "done", "Probing finished")
 
@@ -231,21 +243,25 @@ def _keep(job):
     _step(job, "keep", "doing")
     mesh = mock_moonraker.printer_reading("mesh")
     if not isinstance(mesh, dict) or not mesh.get("probed"):
-        raise RuntimeError("The printer finished probing but did not report a mesh, so there is nothing to keep")
+        raise RuntimeError(
+            "The printer finished probing but did not report a mesh, so there is nothing to keep")
     result = mesh_history.keep(job["printer"], mesh, "measured", demo=job["demo"], bed_c=_bed_now(),
                                settle_min=job["settle_min"] if job["bed_c"] else None)
     _set(job, entry_id=result["entry"]["id"])
-    _step(job, "keep", "done", "Kept with today's date" if result["new"] else "The printer reported the same mesh as one already kept")
+    _step(
+        job, "keep", "done", "Kept with today's date"
+        if result["new"] else "The printer reported the same mesh as one already kept")
 
 
 def _heater_off(job):
-    """Turn the bed heater off if this measure turned it on and the person wanted that. Returns a note or None."""
+    """Turn the bed heater off if this measure turned it on and that was asked
+    for. Returns a note or None."""
     if not job["_heated"]:
         return None
     try:
         printer_control.set_bed_temperature(0)
         return None
-    except Exception as exc:                # noqa: BLE001 - the reason is shown, whatever it is
+    except Exception as exc:  # the reason is shown, whatever it is
         return f"The bed heater could not be turned off ({exc}). Turn it off on the Printer screen."
 
 
@@ -260,7 +276,7 @@ def _run(job):
                 _keep(job)
             except Stopped:
                 state, message = "stopped", "Stopped before probing. Nothing was measured."
-            except Exception as exc:        # noqa: BLE001 - a refusal or a failure is shown in the printer's own words
+            except Exception as exc:  # a refusal or a failure is shown in the printer's own words
                 state, message = "failed", str(exc) or exc.__class__.__name__
                 _fail_step(job)
             finally:
@@ -268,13 +284,14 @@ def _run(job):
                     note = _heater_off(job)
                     if note:
                         message = f"{message} {note}" if message else note
-    except Exception as exc:                # noqa: BLE001 - the printer vanished from the fleet mid-measure
+    except Exception as exc:  # the printer vanished from the fleet mid-measure
         state, message = "failed", str(exc) or exc.__class__.__name__
     with _lock:
         for s in job["steps"]:
             if s["state"] == "waiting" and state != "done":
                 s["state"] = "skipped"
-        job.update(state=state, message=message, finished_at=int(time.time()), can_stop=False, stopping=False)
+        job.update(state=state, message=message, finished_at=int(time.time()), can_stop=False,
+                   stopping=False)
 
 
 def _fail_step(job):

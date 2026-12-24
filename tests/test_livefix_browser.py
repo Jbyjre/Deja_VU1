@@ -1,15 +1,13 @@
-"""
-The faults the live run on a real U1 found (22 November 2026), in a real browser (tools/livefix-check.js), one scenario each.
+"""Faults found while running on a real U1 (22 November 2026), one scenario each,
+in a real browser with tests/fake_moonraker.py as the printer
+(tools/livefix-check.js). Skipped without Node, Playwright and Chromium.
 
-  resume   a U1 that still holds a halted print shows the Saved print card; Discard asks twice and sends the printer's own command
-  bed      Confirm Print after a print ended on the bed shows where it sat; until the bed is ticked the button says Print anyway
-  dirty    a pause for a dirty bed shows the printer's own words and what to do
-  errcard  the explain button opens the explanation, not the print tile's panel, even when the tile repaints under the mouse
-  looks    switching the look to Workbench and back to Glass leaves the Printer screen drawn (not reproduced as a fault in Chromium here)
-  phone    at 390 px on a phone, the buttons a finger presses are at least 32 px high
-
-The stand-in printer is tests/fake_moonraker.py run as its own process (a pretend printer, not a real U1). It needs Node, Playwright for
-Node and a Chromium, so it is skipped where they are missing.
+    resume   a U1 that still holds a halted print shows the Saved print card; Discard asks twice and sends the printer's own command
+    bed      after a print ended on the bed, Confirm Print shows where it sat; until the bed is ticked the button says Print anyway
+    dirty    a pause for a dirty bed shows the printer's words and what to do
+    errcard  the explain button opens the explanation, also while the tile repaints under the mouse
+    looks    switching to Workbench and back to Glass leaves the Printer screen drawn
+    phone    at 390 px the buttons are at least 32 px high
 """
 
 import os

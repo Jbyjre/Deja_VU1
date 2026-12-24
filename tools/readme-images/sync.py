@@ -1,8 +1,5 @@
-"""Copy the current captures and renders into their places in this repository.
-
-Run capture.js, render.js, then this script from any directory. Historical
-engine captures are retained. Python standard library.
-"""
+"""Copies the current captures and renders into their places in this repository.
+Run capture.js and render.js first. Old engine captures are kept."""
 import json
 import shutil
 import sys
@@ -49,8 +46,8 @@ for source, name in [('twin-model', 'twin'), ('needs-you', 'needs-you')]:
 if '--sources' in sys.argv:
     print('Copied current source captures; render.js can now use them')
     raise SystemExit(0)
-# The product page pictures (frontend/img/) and the link-preview card (frontend/img/social-card.png) come from
-# tools/marketing-images (python3 tools/marketing-images/export.py), so this script no longer writes them.
+# frontend/img/ and the link preview (frontend/img/social-card.png) come from
+# tools/marketing-images/export.py.
 boards = {'b-problem': 'silent-docks', 'b-confirm': 'confirm-print', 'b-arch': 'how-it-connects',
           'b-features': 'whats-in-it', 'b-numbers': 'by-the-numbers'}
 for source, name in boards.items():

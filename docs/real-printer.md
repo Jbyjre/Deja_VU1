@@ -23,18 +23,18 @@ messages too.
 
 ## Finding it without typing an address
 
-**Printers → Add a printer → Find printers on my network** (`backend/discovery.py`) tries this in order:
+Printers → Add a printer → Find printers on my network (`backend/discovery.py`) tries this in order:
 
 1. It asks the network over multicast DNS (mDNS), which is how devices at home announce themselves. Snapmaker's U1 build of Moonraker
    announces `_snapmaker._tcp.local.`, with its IP address in the record and a host name like `U1-<serial>.local.`
    ([Snapmaker/u1-moonraker](https://github.com/Snapmaker/u1-moonraker) `a308cfa`, `moonraker/components/zeroconf.py`, which
    `lava/moonraker.conf` turns on with `[zeroconf]`). Stock Moonraker announces `_moonraker._tcp.local.`.
 2. Some routers block those announcements. So it also tries port 7125, the one in the U1's own `lava/moonraker.conf`, on every address
-   of this computer's home network. That's only ever 10.x, 172.16-31.x or 192.168.x.
+   of this computer's home network. That's always 10.x, 172.16-31.x or 192.168.x.
 3. It checks each answer with `GET /server/info` and `GET /printer/objects/list`, so only real Moonrakers end up in the list. A U1 is
    recognised by Snapmaker's `print_task_config` object, and one that needs an API key says so.
 
-**Test** (`POST /api/printers/test`) does step 3 for an address you typed, before it's added. A port outside 1-65535 is refused and
+Test (`POST /api/printers/test`) does step 3 for an address you typed, before it's added. A port outside 1-65535 is refused and
 you're told why.
 
 ## What happens if something is wrong
@@ -49,14 +49,14 @@ you're told why.
 | A file name with `#`, `*` or `;` in it | "The U1 can't start a file whose name contains #, * or ;". Klipper stops reading a command at those characters (`klippy/gcode.py`), and firmware 2.0.0 refuses the empty name that's left. Rename the file |
 | Moonraker is up but Klipper isn't | "Moonraker is running, but Klipper isn't connected to it". It tries again every 2 s, as Moonraker's docs say to |
 | Klipper is restarting | The printer shows an error ("Moonraker is running, but Klipper isn't connected to it", or "Klipper is starting up") and then recovers by itself |
-| The Wi-Fi drops | A page that's already open keeps its last reading, labelled "No live link to <name> since 14:02", with Pause, Cancel and Home greyed out until the printer answers. A page you open in the meantime shows no numbers and says "<name> isn't answering" with the reason. It reconnects by itself after 1 s, 2 s, 4 s and 8 s, then every 10 s |
+| The Wi-Fi drops | A page that's already open keeps its last reading, labelled "No live link to <name> since 14:02", with Pause, Cancel and Home greyed out until the printer answers. A page you open in the meantime shows no numbers and says "<name> isn't answering" with the reason. It reconnects on its own after 1 s, 2 s, 4 s and 8 s, then every 10 s |
 | The address is some other web page | "…answered "HTTP/1.1 200 OK" instead of opening a live connection - is that address Moonraker?", or "… has no /websocket" when it answers 404 |
 
-A printer that isn't connected never shows numbers, and the app never fills the gap with demo data.
+A printer that isn't connected shows no numbers, and the app doesn't fill the gap with demo data.
 
 ## When the printer reports an error code
 
-When a U1 pauses or stops a print by itself, it gives a code such as `0002-0523-0000-0038`. Deja Vu1 reads it from the printer, shows it
+When a U1 pauses or stops a print on its own, it gives a code such as `0002-0523-0000-0038`. Deja Vu1 reads it from the printer, shows it
 on the Printer screen and the Overview, names it in the status line ("Paused: Printing Anomaly (0002-0523-0000-0038)"), sends you a
 notification and writes it in the logbook. **What does this mean?** opens Snapmaker's own words, guide and videos for that code. If you
 press pause yourself, there's no code. [Error codes](error-codes.md) has the rest.
@@ -103,34 +103,34 @@ These are the versions I read:
 Reading them was worth it. Each of these would have been a bug the first time it met a real printer, and none of them showed up with
 the simulated one:
 
-- **States.** Klipper calls idle `standby`, and a cancelled print stays `cancelled`, while the simulation used `ready` for both. If
-  Klipper ever adds a state, it's reported as an error and never guessed at.
-- **Partial updates.** `notify_status_update` only carries the fields that changed (Klipper's `webhooks.py`), so each one is merged into
+- States: Klipper calls idle `standby`, and a cancelled print stays `cancelled`, while the simulation used `ready` for both. If
+  Klipper ever adds a state, it's reported as an error and not guessed at.
+- Partial updates: `notify_status_update` only carries the fields that changed (Klipper's `webhooks.py`), so each one is merged into
   the last full copy. Replacing the copy would have lost every temperature that hadn't changed.
-- **Commands return "ok" and not a state.** `PAUSE` and `CANCEL` change the state before they reply, but `RESUME` and
+- Commands return "ok" and not a state. `PAUSE` and `CANCEL` change the state before they reply, but `RESUME` and
   `SDCARD_PRINT_FILE` only schedule it (`virtual_sdcard.py`). So the app reads the printer until it moves, and says so if it doesn't.
   `PAUSE` on an idle printer answers "ok" and does nothing useful, which is why the app's own checks come first.
-- **The U1's refusal looks like success.** When it's busy, its Moonraker refuses a start with a *200* whose result is
+- The U1's refusal looks like success. When it's busy, its Moonraker refuses a start with a *200* whose result is
   `{"state": "error", ...}` (`klippy_apis.py`). The app treats that as a failure.
-- **Temperatures name the physical heater.** On the U1, `M104 T1` goes through the print's filament mapping (`extruder_map_table`), so
+- Temperatures name the physical heater. On the U1, `M104 T1` goes through the print's filament mapping (`extruder_map_table`), so
   "heat T1" could heat a different head. The app sends `SET_HEATER_TEMPERATURE HEATER=extruder1`.
-- **The U1's own objects.** Its heads are `extruder` … `extruder3`, and each head's dock sensor reports `PARKED` or `ACTIVATE`.
+- The U1's own objects: its heads are `extruder` … `extruder3`, and each head's dock sensor reports `PARKED` or `ACTIVATE`.
   `print_task_config` says what each head has loaded (`filament_exist`, `filament_type`, `filament_color_rgba`) and how the file's T0–T3
   map to heads. "NONE" there means unknown, so it's shown as unknown and not as white. Confirm Print follows the mapping to the head
   that will really print.
-- **History.** You get 50 jobs a page unless you ask for more, which would have undercounted print hours for maintenance. The newest
+- History: you get 50 jobs a page unless you ask for more, which would have undercounted print hours for maintenance. The newest
   come first, the running job is listed as `in_progress` (it was being counted as a failure), times are in Unix seconds and filament is
   in millimetres. Where the file has the slicer's own weight, that's used.
-- **File metadata.** The U1's Moonraker names some fields differently from upstream (`filament_colour` as one `#RRGGBB;#RRGGBB` string,
+- File metadata: the U1's Moonraker names some fields differently from upstream (`filament_colour` as one `#RRGGBB;#RRGGBB` string,
   `filament_weight` per filament, no `referenced_tools`), and the app reads both.
-- **Uploads.** Each upload has a SHA-256 checksum that Moonraker checks (it answers 422 if the file arrived damaged), so a cut-off
-  upload never gets printed. Its reply is the only one that isn't wrapped in `{"result": ...}`.
-- **Errors.** They come as `{"error": {"code", "message"}}`, and Klipper's refusals are 400 with its own words. The U1 sometimes sends a
+- Uploads: each upload has a SHA-256 checksum that Moonraker checks (it answers 422 if the file arrived damaged), so a cut-off
+  upload doesn't get printed. Its reply is the only one that isn't wrapped in `{"result": ...}`.
+- Errors: they come as `{"error": {"code", "message"}}`, and Klipper's refusals are 400 with its own words. The U1 sometimes sends a
   JSON-coded message, which the app unpacks into words.
 - **M112** typed in the console uses Moonraker's emergency stop (on the U1 only over the WebSocket), because `M112` through the G-code
   endpoint waits behind every queued move.
-- **Homing during a print is refused**, because Klipper would run `G28` between the print's own moves.
-- **Layers.** Klipper only knows the layer if the slicer sends `SET_PRINT_STATS_INFO`. Otherwise it's worked out from the nozzle height
+- Homing during a print is refused, because Klipper would run `G28` between the print's own moves.
+- Layers: Klipper only knows the layer if the slicer sends `SET_PRINT_STATS_INFO`. Otherwise it's worked out from the nozzle height
   and the file's layer height, the way Mainsail and Fluidd do it, and marked as an estimate.
 
 ### Spool tags and plates (14 December 2026)
@@ -149,35 +149,35 @@ Another firmware version, the community Extended Firmware or another Klipper pri
 are the places where you'd notice, and what the app does about each one. The Details panel and the terminal log
 (`DEJAVU_MOONRAKER_LOG=1`) show every message.
 
-- **The size files are checked against.** Snapmaker gives a 270 × 270 × 270 mm build volume for the U1, and Confirm Print and the Slicer
+- The size files are checked against: Snapmaker gives a 270 × 270 × 270 mm build volume for the U1, and Confirm Print and the Slicer
   use that. The firmware reports wider limits for the print head (271 × 335 × 275 mm on firmware 2.1.2, read on 22 November 2026),
   because the head also travels to its docks and parking places. That isn't extra printing space, so a file that prints outside
   270 × 270 × 270 mm is refused even if the head could get there.
-- **The U1's filament and dock objects** (`print_task_config` and the park sensors) follow Snapmaker's source. How a spool you loaded by
+- The U1's filament and dock objects (`print_task_config` and the park sensors) follow Snapmaker's source. How a spool you loaded by
   hand appears there is worked out from the defaults in `print_task_config.py`.
-- **Layer numbers.** The published profiles don't say whether Snapmaker's U1 profile sends them to Klipper. If it doesn't, layers are
+- Layer numbers: the published profiles don't say whether Snapmaker's U1 profile sends them to Klipper. If it doesn't, layers are
   estimated.
 - **The chamber sensor's name** isn't in the published source. Any `temperature_sensor`, `temperature_fan` or `heater_generic` with
   "chamber", "cavity" or "enclosure" in its name is used, and if there's none, the chamber panel says it isn't reported.
-- **Dock errors.** When filament runs out on the U1, the print pauses with the printer's own message. A separate error light per dock
+- Dock errors: when filament runs out on the U1, the print pauses with the printer's own message. A separate error light per dock
   isn't mapped yet.
 - **Moonraker's update manager** may not be turned on in the U1. If it isn't, the Updates panel says so and doesn't claim you're up to
   date.
-- **Timing.** Commands get up to 90 s (macros), homing gets 180 s, and a start is read back for 12 s. Those are generous guesses and I
+- Timing: commands get up to 90 s (macros), homing gets 180 s, and a start is read back for 12 s. Those are generous guesses and I
   haven't measured them.
-- **Authorization.** API keys and trusted clients follow Moonraker's docs.
-- **Skipping one object.** The `exclude_object` status and command follow Snapmaker's u1-klipper source, and Snapmaker's U1 process
+- Authorization: API keys and trusted clients follow Moonraker's docs.
+- Skipping one object: the `exclude_object` status and command follow Snapmaker's u1-klipper source, and Snapmaker's U1 process
   profile turns object labels on. If the printer doesn't list it, the Control tab says the print's objects aren't labelled.
 - **Filament after a change on the touchscreen** is asked for every 30 s and also pushed by the printer. I chose the 30 s; it isn't a
   measured delay.
-- **The U1's own chamber camera.** Camera → Show built-in camera first asks Moonraker which cameras it knows (`/server/webcams/list`,
+- The U1's own chamber camera: Camera → Show built-in camera first asks Moonraker which cameras it knows (`/server/webcams/list`,
   Moonraker's `webcam.py`). The Extended Firmware lists its camera there with `snapshot_url: /webcam/snapshot.jpg` on port 80, and a
   partial address like that is on the printer itself, the way Moonraker reads it. If no listed camera answers, the app opens a separate
   monitor connection with Snapmaker's `camera.start_monitor` (WebSocket only, with the integer `req_id` that `repeater.py` expects, and a
   `{"state": "failed"}` reply counts as a failure), reads `/server/files/camera/monitor.jpg` and closes it when it's idle. It ignores a
   listed address on any other machine. The camera and time-lapses have run on a real U1 with stock firmware. The Extended Firmware's
   camera path has only been checked against its source and a stand-in.
-- **Find my printer's camera** (Printer › Camera & time-lapses) tries the listed camera's MJPEG feed next to its player
+- Find my printer's camera (Printer › Camera & time-lapses) tries the listed camera's MJPEG feed next to its player
   (`/webcam/stream.mjpg` from the Extended Firmware's `stream-http.py`), then `/webcam/?action=stream`. It keeps the first one that
   answers with a picture and saves it as the live feed address. The manual stream and the time-lapse settings are separate, and apply to
   all printers.

@@ -1,9 +1,12 @@
-"""Build a release package. Run with a stable VERSION and upload the ZIP to GitHub Releases.
+"""Builds a release package. Run with a stable VERSION and upload the ZIP to
+GitHub Releases.
 
-    python tools/package-update.py OUT.zip            every app file (Deja_VU1.zip: first downloads, the paste
-                                                      blocks and updaters from 0.20.94 on)
-    python tools/package-update.py --legacy OUT.zip   without the folders updaters from before 0.20.89 refuse
-                                                      (deja-vu1-update.zip, the name those updaters look for)
+    python tools/package-update.py OUT.zip
+        every app file (Deja_VU1.zip: first downloads, the paste blocks and
+        updaters from 0.20.94 on)
+    python tools/package-update.py --legacy OUT.zip
+        without the folders updaters from before 0.20.89 refuse
+        (deja-vu1-update.zip, the name those updaters look for)
 """
 import pathlib
 import re
@@ -12,7 +15,7 @@ import sys
 import zipfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'backend'))
-import app_updates  # noqa: E402
+import app_updates
 args = [a for a in sys.argv[1:] if a != '--legacy']
 legacy = '--legacy' in sys.argv[1:]
 version = app_updates.version()

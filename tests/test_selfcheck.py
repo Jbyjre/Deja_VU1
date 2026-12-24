@@ -1,12 +1,14 @@
-"""'Check it yourself' (backend/selfcheck.py): every check passes on a working copy."""
+"""'Check it yourself' (backend/selfcheck.py): every check passes on a working
+copy."""
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
-import memory      # noqa: E402
-import selfcheck   # noqa: E402
-import storage     # noqa: E402
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+import memory
+import selfcheck
+import storage
 
 
 class TestSelfCheck(unittest.TestCase):
@@ -19,7 +21,8 @@ class TestSelfCheck(unittest.TestCase):
         self.assertEqual(failed, [])
         self.assertEqual(out["passed"], out["total"])
         self.assertEqual(set(os.listdir(storage.DATA_DIR)), before)     # its scratch record is gone
-        self.assertEqual(len(storage.repairs()), repairs)               # and isn't listed as a repair of your data
+        # and isn't listed as a repair of your data
+        self.assertEqual(len(storage.repairs()), repairs)
 
     def test_a_crashing_check_fails_in_words(self):
         r = selfcheck._check("x", "y", lambda: 1 / 0)

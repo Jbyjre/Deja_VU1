@@ -1,10 +1,5 @@
-"""
-Settings, Security in a real browser (tools/security-check.js): the three choices and what the server holds after each, the readouts, the
-paired devices, the list of what other devices did (seeded through the real server with a Host label standing in for another device),
-the restart notice, Unpair all and Clear, a press with the real mouse that must not move the screen under the pointer, contrast measured
-against the room's own gradient, a readable text column and no sideways scroll at 1366 and 390 px in light and dark. It needs Node,
-Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+"""Settings, Security in a real browser (tools/security-check.js), at 1366 and 390
+px, light and dark. Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil
@@ -42,4 +37,6 @@ class TestTheSecurityCard(unittest.TestCase):
 
     def test_all_four_looks_were_walked(self):
         for label in ("desktop", "phone", "dark desktop", "dark phone"):
-            self.assertIn(f"PASS  {label}: pressing a row does not move the screen under the pointer", self.out)
+            self.assertIn(
+                f"PASS  {label}: pressing a row does not move the screen under the pointer",
+                self.out)

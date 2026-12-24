@@ -1,8 +1,6 @@
-"""
-"What the printer said lately" in a real browser (tools/announce-check.js), with the route that feeds it answered by the check: an update waiting, a
-throttled processor, an update's progress, an announcement with a link, a power device and a problem, a link that is not https left out, a hostile line
-shown as text, a live notice making the list ask again; light, dark and a phone. Skipped without Node, Playwright for Node and a Chromium.
-"""
+""""What the printer said lately" in a real browser (tools/announce-check.js),
+including a link that isn't https and text that looks like markup. Skipped
+without Node, Playwright and Chromium."""
 
 import os
 import shutil
@@ -41,5 +39,7 @@ class TestWhatThePrinterSaidLately(unittest.TestCase):
     def test_both_computer_looks_and_the_phone_were_walked(self):
         for label in ("desktop", "dark desktop", "phone"):
             self.assertIn(f"PASS  {label}: only the https link is offered", self.out)
-            self.assertIn(f"PASS  {label}: a hostile line is shown as text, never as markup", self.out)
-            self.assertIn(f"PASS  {label}: a printer_notice event makes the list ask again", self.out)
+            self.assertIn(f"PASS  {label}: a hostile line is shown as text, never as markup",
+                          self.out)
+            self.assertIn(f"PASS  {label}: a printer_notice event makes the list ask again",
+                          self.out)

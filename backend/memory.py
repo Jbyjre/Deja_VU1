@@ -1,29 +1,14 @@
-"""
-memory.py
-=========
+"""Safety copies of the dashboard's JSON records: printers, spools, maintenance,
+logbook, rules, queues, profiles, preferences.
 
-Safety copies of everything the dashboard remembers, kept on this computer.
+One is made every 6 hours while the dashboard runs, at start-up if the newest
+is older, before every app update, and on request. The newest 12 stay in
+<data>/snapshots/. They hold connection keys, since they don't leave this
+computer, but no model files or camera frames (backup.py covers those).
 
-The dashboard's memory is its small JSON files: printers added, spools,
-maintenance done, the logbook, rules, queues, profiles, preferences. Losing
-them (a disk fault, a bad edit, an update gone wrong, a mistaken click)
-means setting everything up again, so this module keeps safety copies:
-
-  - automatically every 6 hours while the dashboard runs, at start-up if the
-    newest copy is older than that, and before every app update;
-  - on request ("Make a safety copy now" in Settings).
-
-The newest 12 are kept, in <data>/snapshots/ (left out of full backups,
-which already hold the same files). A copy holds every JSON record as it
-is on disk, connection keys included, because it never leaves this
-computer; the library's model files and camera frames are not copied (the
-full backup in backup.py covers those).
-
-Restoring writes the chosen copy's files back after taking one more copy of
-how things are now ("before-restore"), so a restore can itself be undone.
-The dashboard then restarts so every module reads the restored files.
-storage.load_json also asks recover() for a damaged file's newest good
-version, so one bad file is repaired without anyone having to ask.
+Restoring first takes a "before-restore" copy, so it can be undone, and then
+restarts the dashboard. storage.load_json asks recover() for a damaged file's
+newest good version.
 """
 
 import hashlib
@@ -44,9 +29,12 @@ KEEP = 12
 EVERY = 6 * 3600
 MAX_FILE_BYTES = 8 * 1024 * 1024
 MAX_TOTAL_BYTES = 48 * 1024 * 1024
-# Folders that are not memory: staging and restore areas, the copies
-# themselves, and bulky content the full backup covers.
-_SKIP_DIRS = {"snapshots", "restore-staging", "restored", "updates", "update-staging", "tester", "layer_pictures", "black_box"}
+# Left out: staging and restore folders, the copies themselves, and large files
+# that the full backup covers.
+_SKIP_DIRS = {
+    "snapshots", "restore-staging", "restored", "updates", "update-staging", "tester",
+    "layer_pictures", "black_box"
+}
 _NAME = re.compile(r"safety-(\d{8}-\d{6})-([a-z-]{1,24})\.zip")
 _lock = threading.Lock()
 
@@ -95,12 +83,17 @@ def snapshot(reason="manual"):
                     continue
                 total += len(data)
                 archive.writestr(rel, data)
-                entries.append({"name": rel, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
-            manifest = {"format": "dejavu1-safety-copy", "version": 1, "reason": reason,
-                        "created_at": datetime.now().isoformat(timespec="seconds"), "entries": entries}
+                entries.append({
+                    "name": rel, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()
+                })
+            manifest = {
+                "format": "dejavu1-safety-copy", "version": 1, "reason": reason,
+                "created_at": datetime.now().isoformat(timespec="seconds"), "entries": entries
+            }
             archive.writestr("manifest.json", json.dumps(manifest, indent=2))
         name = f"safety-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{reason}.zip"
-        while os.path.exists(os.path.join(SNAP_DIR, name)):       # two in the same second: wait for the next
+        # two in the same second: wait for the next
+        while os.path.exists(os.path.join(SNAP_DIR, name)):
             time.sleep(0.25)
             name = f"safety-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{reason}.zip"
         tmp = os.path.join(SNAP_DIR, f".tmp-{name}")
@@ -110,7 +103,10 @@ def snapshot(reason="manual"):
             os.fsync(fh.fileno())
         os.replace(tmp, os.path.join(SNAP_DIR, name))
         _prune()
-    return {"id": name, "reason": reason, "created_at": manifest["created_at"], "files": len(entries), "bytes": total}
+    return {
+        "id": name, "reason": reason, "created_at": manifest["created_at"], "files": len(entries),
+        "bytes": total
+    }
 
 
 def automatic_snapshot(reason="automatic"):
@@ -133,7 +129,8 @@ def _prune():
 
 
 def _open(snapshot_id):
-    if not isinstance(snapshot_id, str) or not _NAME.fullmatch(snapshot_id) or snapshot_id not in _list_names():
+    if (not isinstance(snapshot_id, str) or not _NAME.fullmatch(snapshot_id)
+            or snapshot_id not in _list_names()):
         raise ValueError("Choose one of the safety copies listed")
     return zipfile.ZipFile(os.path.join(SNAP_DIR, snapshot_id))
 
@@ -151,8 +148,11 @@ def list_copies():
         try:
             with zipfile.ZipFile(os.path.join(SNAP_DIR, name)) as archive:
                 m = _manifest(archive)
-            out.append({"id": name, "reason": m.get("reason", ""), "created_at": m.get("created_at", ""),
-                        "files": len(m.get("entries", [])), "bytes": sum(e.get("bytes", 0) for e in m.get("entries", []))})
+            out.append({
+                "id": name, "reason": m.get("reason", ""), "created_at": m.get("created_at", ""),
+                "files": len(m.get("entries", [])),
+                "bytes": sum(e.get("bytes", 0) for e in m.get("entries", []))
+            })
         except (OSError, ValueError, KeyError, zipfile.BadZipFile):
             continue
     return out
@@ -161,9 +161,11 @@ def list_copies():
 def status():
     copies = list_copies()
     newest = copies[0]["created_at"] if copies else None
-    return {"copies": copies, "newest": newest, "keep": KEEP, "every_hours": EVERY // 3600,
-            "records": len(_records()), "repairs": storage.repairs(),
-            "where": "Kept on this computer, in the data folder's snapshots folder. Never uploaded."}
+    return {
+        "copies": copies, "newest": newest, "keep": KEEP, "every_hours": EVERY // 3600,
+        "records": len(_records()), "repairs": storage.repairs(),
+        "where": "Kept on this computer, in the data folder's snapshots folder. Never uploaded."
+    }
 
 
 def due(now=None):
@@ -183,7 +185,8 @@ def recover(path):
     (data, "the safety copy of <time>") or (None, None).
     """
     try:
-        rel = os.path.relpath(os.path.abspath(path), os.path.abspath(_DATA_DIR)).replace(os.sep, "/")
+        rel = os.path.relpath(os.path.abspath(path),
+                              os.path.abspath(_DATA_DIR)).replace(os.sep, "/")
     except ValueError:
         return None, None
     if not _safe(rel):
@@ -198,18 +201,17 @@ def recover(path):
                 data = archive.read(rel)
                 if hashlib.sha256(data).hexdigest() != entry.get("sha256"):
                     continue
-                return json.loads(data.decode("utf-8")), f"the safety copy of {manifest.get('created_at', '')}"
+                return json.loads(
+                    data.decode("utf-8")), f"the safety copy of {manifest.get('created_at', '')}"
         except (OSError, ValueError, KeyError, zipfile.BadZipFile, UnicodeDecodeError):
             continue
     return None, None
 
 
 def restore(snapshot_id, only=None):
-    """
-    Write a safety copy's records back (all of them, or just `only`, one
-    file name). Takes a "before-restore" copy first. Every file is checked
-    against the copy's own list before any is written.
-    """
+    """Write a safety copy's records back, all of them or just the file named in
+    `only`. Takes a "before-restore" copy first and checks every file against
+    the copy's list before writing any."""
     with _open(snapshot_id) as archive:
         manifest = _manifest(archive)
         entries = manifest.get("entries", [])
@@ -221,7 +223,8 @@ def restore(snapshot_id, only=None):
         for e in entries:
             rel = e.get("name")
             if not isinstance(rel, str) or not _safe(rel):
-                raise ValueError("The safety copy contains an unsafe file name. Nothing was restored")
+                raise ValueError(
+                    "The safety copy contains an unsafe file name. Nothing was restored")
             data = archive.read(rel)
             if hashlib.sha256(data).hexdigest() != e.get("sha256"):
                 raise ValueError(f"{rel} in the safety copy is damaged. Nothing was restored")

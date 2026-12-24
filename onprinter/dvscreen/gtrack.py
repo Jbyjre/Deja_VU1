@@ -1,14 +1,13 @@
-"""
-The toolpath of the print that is running, read from its G-code file, for the live twin.
+"""The running print's toolpath, read from its G-code for the live twin.
 
-Only what the twin draws is kept: the outer walls and the top and bottom surfaces (the part's outside), as short straight
-pieces with where each one starts in the file, its height and the head that lays it. The file is read in a background
-thread, a little at a time, so the screen and the printer's own work never wait on it; a file that is too large, or one
-the screen cannot read, gives no track and the twin follows the head alone.
+Keeps the outside of the part (outer walls, top and bottom surfaces) as short
+straight pieces, each with its place in the file, height and head. A background
+thread reads the file a little at a time. A file that is too large or can't be
+read gives no track, and the twin follows the head alone.
 
-`nearest()` is how the print is kept in step with the printer. The printer says how far into the file it is (a byte
-position that runs a little ahead of the head, because it plans moves in advance) and where the head is right now. The
-piece of path nearest the head, among those around that position in the file, is where the print really is.
+The printer's file position runs slightly ahead of the head, because moves are
+planned in advance. `nearest()` takes the piece closest to the head among those
+around that position, which is where the print is.
 """
 
 import array
@@ -44,9 +43,10 @@ class Track:
         self.top = 0.0                         # the tallest layer seen
         self.stop = threading.Event()
         self.lock = threading.Lock()
-        self._heights = None                   # (the z array it was worked out from, layer heights, highest z so far)
+        # (the z array it was worked out from, layer heights, highest z so far)
+        self._heights = None
 
-    # -- reading ----------------------------------------------------------------------------------------------------
+    # reading
     def start(self):
         try:
             self.size = os.path.getsize(self.path)
@@ -62,21 +62,24 @@ class Track:
         return self
 
     def _work(self):
-        self.load(pause=0.002)               # a breath every few thousand lines so the screen stays smooth while it reads
+        # a breath every few thousand lines so the screen stays smooth while it reads
+        self.load(pause=0.002)
 
     def load(self, pause=0.0):
-        """Read the whole file now, in this thread, and mark the track done (or failed, with the reason in words)."""
+        """Read the whole file in this thread and mark the track done, or failed
+        with the reason."""
         try:
             self.size = os.path.getsize(self.path)
             self.parse(self.path, self.stop, pause)
-        except Exception as exc:         # noqa: BLE001 - an odd file is told in words, it never ends the thread unseen
+        except Exception as exc:  # the reason shows on the twin
             self.failed = "The file could not be read: %s" % exc
         finally:
             self.done = True
         return self
 
     def parse(self, path, stop=None, pause=0.0):
-        """Read the whole file. Public so a test (or a caller that wants it done now) can run it in the foreground."""
+        """Read the whole file. Public so a test (or a caller that wants it done
+        now) can run it in the foreground."""
         x = y = z = e = 0.0
         absolute_e, tool, kind, keep = True, 0, "", False
         offset, lines = 0, 0
@@ -141,7 +144,8 @@ class Track:
         self._keep(pieces)
 
     def _keep(self, pieces):
-        if len(pieces) > MAX_PIECES:                      # thin evenly: keep every n-th, never a whole region
+        # thin evenly: every n-th piece
+        if len(pieces) > MAX_PIECES:
             n = -(-len(pieces) // MAX_PIECES)
             pieces = pieces[::n]
         at, xy, zs, tools = array.array("l"), array.array("f"), array.array("f"), array.array("b")
@@ -154,7 +158,7 @@ class Track:
             self.at, self.xy, self.z, self.tool = at, xy, zs, tools
             self.top = max(zs) if len(zs) else 0.0
 
-    # -- asking -----------------------------------------------------------------------------------------------------
+    # asking
     def count(self):
         return len(self.at)
 
@@ -169,8 +173,9 @@ class Track:
         return self.xy[j], self.xy[j + 1], self.xy[j + 2], self.xy[j + 3], self.z[i], self.tool[i]
 
     def nearest(self, position, head, hint=None):
-        """The index of the piece at the head. `position` is how far into the file the printer says it is, `head` is
-        (x, y, z). Looks only at pieces within WINDOW bytes of the position; returns None when there are none."""
+        """The index of the piece at the head. `position` is how far into the file
+        the printer says it is, `head` is (x, y, z). Looks at pieces within
+        WINDOW bytes of the position; None when there are none."""
         with self.lock:
             at = self.at
             if not len(at):
@@ -181,19 +186,22 @@ class Track:
                 return min(len(at) - 1, max(0, lo - 1)) if lo else None
             hx, hy, hz = head
             best, best_d = None, 1e18
-            for i in range(hi - 1, lo - 1, -1):          # newest first: the file runs ahead of the machine
+            # newest first: the file runs ahead of the machine
+            for i in range(hi - 1, lo - 1, -1):
                 j = i * 4
-                d = (self.xy[j + 2] - hx) ** 2 + (self.xy[j + 3] - hy) ** 2 + 100.0 * (self.z[i] - hz) ** 2
+                d = ((self.xy[j + 2] - hx)**2 + (self.xy[j + 3] - hy)**2 +
+                     100.0 * (self.z[i] - hz)**2)
                 if d < best_d:
                     best, best_d = i, d
                     if d < CLOSE:
-                        break                            # within a millimetre of the head: that is the piece
+                        # within a millimetre of the head: that is the piece
+                        break
             return best
 
-    # -- layers (for looking back through the print) ------------------------------------------------------------------
+    # layers (for looking back through the print)
     def _levels(self):
-        """(the heights of the layers, lowest first, and the highest z reached by each piece so far). Worked out once per
-        read of the file."""
+        """(layer heights, lowest first, and the highest z reached by each piece
+        so far). Worked out once per read of the file."""
         with self.lock:
             kept = self._heights
             if kept is not None and kept[0] is self.z:
@@ -205,13 +213,15 @@ class Track:
             return levels, reach
 
     def layers(self):
-        """How many layers the file has: each distinct height, to a hundredth of a millimetre, counts once."""
+        """How many layers the file has: each distinct height, to a hundredth of a
+        millimetre, counts once."""
         return len(self._levels()[0])
 
     def layer_end(self, layer):
-        """The index of the last piece up to the top of layer `layer` (1 is the first layer, the numbers are kept inside
-        the file's range), or None when nothing has been read. A piece that comes later in the file but sits lower is not
-        counted: the part is shown as it stood when that layer was done."""
+        """The index of the last piece of layer `layer` (from 1, kept inside the
+        file's range), or None when nothing has been read. A later piece that
+        sits lower doesn't count, so the part shows as it stood when that layer
+        was done."""
         levels, reach = self._levels()
         if not levels:
             return None
@@ -219,11 +229,13 @@ class Track:
         return max(0, bisect.bisect_right(reach, z + 0.005) - 1)
 
     def height_of(self, layer):
-        """How high the top of layer `layer` is, in millimetres, or None when nothing has been read."""
+        """How high the top of layer `layer` is, in millimetres, or None when
+        nothing has been read."""
         levels = self._levels()[0]
         return levels[max(1, min(len(levels), int(layer))) - 1] if levels else None
 
     def upto_position(self, position):
-        """The index of the last piece that starts before a byte position (the sure part of the print)."""
+        """The index of the last piece that starts before a byte position (the
+        sure part of the print)."""
         with self.lock:
             return bisect.bisect_right(self.at, position) - 1

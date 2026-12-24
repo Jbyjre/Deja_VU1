@@ -1,23 +1,14 @@
-"""
-spoolman_bridge.py
-==================
+"""Imports spools from Spoolman (github.com/Donkie/Spoolman) into the filament
+inventory.
 
-Bring the spools you already track in Spoolman (github.com/Donkie/Spoolman,
-the self-hosted filament tracker) into this dashboard's
-filament inventory, so you don't type them in twice.
+One way and on request. An imported spool keeps its Spoolman id, so importing
+again updates its grams, colour and name. Spools added by hand are left alone.
 
-One way, on request: Spoolman stays the record it is. Each imported spool
-remembers its Spoolman id, so importing again updates it (grams, colour,
-name) instead of adding a duplicate; spools you added here by hand are
-never touched.
+From Spoolman's source (spoolman/api/v1, commit d102f94), GET
+<base>/api/v1/spool lists every spool that isn't archived:
 
-Spoolman's API as read from its source (spoolman/api/v1, commit d102f94):
-  GET <base>/api/v1/spool   every spool that isn't archived, as a JSON list
-  spool:    id, remaining_weight (grams, or null when the starting weight
-            isn't known), archived, location, filament
-  filament: name, material, color_hex ("FF0000", alpha allowed at the end),
-            multi_color_hexes ("FF0000,00FF00") for multi-colour filament,
-            vendor {name}
+    spool:    id, remaining_weight (grams, or null when the starting weight isn't known), archived, location, filament
+    filament: name, material, color_hex ("FF0000", maybe with alpha), multi_color_hexes ("FF0000,00FF00"), vendor {name}
 """
 
 import os
@@ -68,7 +59,8 @@ def _spool_row(spool):
     name = " ".join(str(p) for p in (vendor, f.get("name")) if p) or "Unnamed"
     grams = spool.get("remaining_weight")
     try:
-        grams = max(0.0, min(float(grams), filament_inventory.MAX_GRAMS)) if grams is not None else None
+        grams = (max(0.0, min(float(grams), filament_inventory.MAX_GRAMS))
+                 if grams is not None else None)
     except (TypeError, ValueError):
         grams = None
     return {"spoolman_id": str(spool.get("id")), "material": str(f.get("material") or "PLA")[:20],
@@ -76,7 +68,8 @@ def _spool_row(spool):
 
 
 def import_spools(url=None):
-    """Fetch every active spool from Spoolman and merge it in. Returns counts and reasons, in words."""
+    """Fetch every active spool from Spoolman and merge it in. Returns counts and
+    reasons."""
     base = _base(url if url is not None else get_settings().get("url"))
     storage.save_json(_SETTINGS_PATH, {"url": base})
     reply = outbound.send(f"{base}/api/v1/spool", "Spoolman", timeout=8.0)
@@ -84,7 +77,8 @@ def import_spools(url=None):
         raise ValueError(reply["error"])
     spools = reply.get("body")
     if not isinstance(spools, list):
-        raise ValueError("Spoolman answered, but not with a list of spools - is that address really Spoolman?")
+        raise ValueError(
+            "Spoolman answered, but not with a list of spools. Is that address really Spoolman?")
     rows, skipped = [], []
     for spool in spools:
         row, why = _spool_row(spool)

@@ -1,8 +1,9 @@
-"""How the launcher opens the dashboard: a browser tab, its own app window, or nothing.
+"""How the launcher opens the dashboard: a browser tab, its own app window, or
+nothing.
 
-An app window is the same dashboard in a window with no tabs or address bar,
-using Microsoft Edge or Google Chrome's --app mode. Nothing extra is installed.
-The launcher window still runs the server; closing an app window does not stop it.
+An app window uses Microsoft Edge or Google Chrome's --app mode, so nothing
+extra is installed. The launcher window still runs the server; closing the app
+window doesn't stop it.
 """
 import os
 from pathlib import Path
@@ -34,9 +35,10 @@ def _mac_candidates():
 
 
 def _linux_candidates():
-    for name, command in (('Google Chrome', 'google-chrome'), ('Google Chrome', 'google-chrome-stable'),
-                          ('Chromium', 'chromium'), ('Chromium', 'chromium-browser'),
-                          ('Microsoft Edge', 'microsoft-edge'), ('Brave', 'brave-browser')):
+    for name, command in (('Google Chrome', 'google-chrome'),
+                          ('Google Chrome', 'google-chrome-stable'), ('Chromium', 'chromium'),
+                          ('Chromium', 'chromium-browser'), ('Microsoft Edge', 'microsoft-edge'),
+                          ('Brave', 'brave-browser')):
         found = shutil.which(command)
         if found:
             yield name, found
@@ -44,8 +46,11 @@ def _linux_candidates():
 
 def app_browser(platform=None):
     """(name, path) of a browser that can open an app window, or None."""
-    platform = platform or ('windows' if os.name == 'nt' else 'mac' if sys.platform == 'darwin' else 'linux')
-    candidates = {'windows': _windows_candidates, 'mac': _mac_candidates, 'linux': _linux_candidates}[platform]()
+    platform = (platform or
+                ('windows' if os.name == 'nt' else 'mac' if sys.platform == 'darwin' else 'linux'))
+    candidates = {
+        'windows': _windows_candidates, 'mac': _mac_candidates, 'linux': _linux_candidates
+    }[platform]()
     for name, path in candidates:
         if Path(path).is_file():
             return name, path
@@ -82,8 +87,11 @@ def open_dashboard(url, mode=None):
     found = app_browser() if mode == 'window' else None
     if found:
         try:
-            subprocess.Popen([found[1], f'--app={url}'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL, start_new_session=os.name != 'nt')
+            subprocess.Popen([found[1], f'--app={url}'],
+                             stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL,
+                             start_new_session=os.name != 'nt')
             return 'window'
         except OSError:
             pass  # fall back to an ordinary tab rather than opening nothing

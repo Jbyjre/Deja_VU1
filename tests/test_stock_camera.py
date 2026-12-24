@@ -15,7 +15,9 @@ class StockCamera(unittest.TestCase):
         self.fake = FakeMoonraker(api_key='private-key')
         self.addCleanup(self.fake.close)
         self.addCleanup(stock_camera.stop_all)
-        self.printer = mc.MoonrakerPrinter('camera-test', 'Bench', self.fake.url, api_key='private-key')
+        self.printer = mc.MoonrakerPrinter(
+            'camera-test', 'Bench', self.fake.url, api_key='private-key'
+        )
 
     def test_authenticated_picture_and_stop(self):
         picture = stock_camera.snapshot(self.printer)
@@ -47,8 +49,14 @@ class StockCamera(unittest.TestCase):
         host, port = self.fake.url.split('//')[1].split(':')
         self.fake.webcams = [
             {'name': 'elsewhere', 'enabled': True, 'snapshot_url': 'http://203.0.113.9/snap.jpg'},
-            {'name': 'case', 'enabled': True, 'service': 'webrtc-camerastreamer', 'stream_url': '/webcam/webrtc',
-             'snapshot_url': f'http://{host}:{port}/webcam/snapshot.jpg'}]
+            {
+                'name': 'case',
+                'enabled': True,
+                'service': 'webrtc-camerastreamer',
+                'stream_url': '/webcam/webrtc',
+                'snapshot_url': f'http://{host}:{port}/webcam/snapshot.jpg',
+            },
+        ]
         self.fake.webcam_picture = b'\xff\xd8extended-firmware\xff\xd9'
         self.assertEqual(stock_camera.snapshot(self.printer), self.fake.webcam_picture)
         self.assertEqual(self.fake.camera_params, [])
@@ -56,7 +64,10 @@ class StockCamera(unittest.TestCase):
 
     def test_a_broken_listed_webcam_falls_back_to_the_monitor(self):
         host, port = self.fake.url.split('//')[1].split(':')
-        self.fake.webcams = [{'name': 'case', 'enabled': True, 'snapshot_url': f'http://{host}:{port}/webcam/snapshot.jpg'}]
+        self.fake.webcams = [{
+            'name': 'case', 'enabled': True,
+            'snapshot_url': f'http://{host}:{port}/webcam/snapshot.jpg'
+        }]
         picture = stock_camera.snapshot(self.printer)
         self.assertTrue(picture.startswith(b'\xff\xd8fake-camera-fixture'))
         self.assertEqual(stock_camera._sessions['camera-test'].source, 'monitor')
@@ -82,7 +93,8 @@ class StockCamera(unittest.TestCase):
         self.assertTrue(picture.startswith(b'\xff\xd8fake-camera-fixture'))
 
     def test_a_slow_start_reply_does_not_hold_up_the_picture(self):
-        # The printer's repeater can take up to 10 s to answer; the picture is asked for meanwhile.
+        # The printer's repeater can take up to 10 s to answer; the picture is
+        # asked for meanwhile.
         self.fake.camera_reply_delay = 3
         started = time.monotonic()
         picture = stock_camera.snapshot(self.printer)
@@ -105,7 +117,8 @@ class StockCamera(unittest.TestCase):
         printer2 = mc.MoonrakerPrinter('camera-other', 'Other', other.url)
         stock_camera.snapshot(self.printer)
         stock_camera.snapshot(printer2)
-        self.assertIsNot(stock_camera._sessions['camera-test'], stock_camera._sessions['camera-other'])
+        self.assertIsNot(stock_camera._sessions['camera-test'],
+                         stock_camera._sessions['camera-other'])
         self.assertTrue(other.camera_monitoring)
 
     def test_time_lapse_uses_authenticated_selected_printer_camera(self):
@@ -119,14 +132,20 @@ class StockCamera(unittest.TestCase):
         while not self.printer.is_connected() and time.monotonic() < deadline:
             time.sleep(0.02)
         self.assertTrue(self.printer.is_connected())
-        with tempfile.TemporaryDirectory() as folder,patch.object(timelapse,'_ROOT',folder),patch.dict(fleet._REAL,{'camera-test':self.printer}),patch('modules.is_enabled',return_value=True):
+        with tempfile.TemporaryDirectory() as folder, patch.object(
+            timelapse, '_ROOT', folder
+        ), patch.dict(fleet._REAL, {'camera-test': self.printer}), patch(
+            'modules.is_enabled', return_value=True
+        ):
             session=timelapse.begin('camera-test','fixture.gcode','printer camera')
             try:
                 timelapse._capture_camera('camera-test',5,session)
                 meta=storage.load_json(timelapse._meta_path('camera-test',session),{})
                 self.assertEqual(meta['frames'], 1)
                 self.assertIsNone(meta['last_error'])
-                self.assertTrue(Path(timelapse._dir('camera-test',session),'00001.jpg').read_bytes().startswith(b'\xff\xd8'))
+                self.assertTrue(
+                    Path(timelapse._dir('camera-test', session),
+                         '00001.jpg').read_bytes().startswith(b'\xff\xd8'))
                 self.assertTrue(self.fake.camera_monitoring)
             finally:
                 timelapse._active.pop('camera-test', None)

@@ -1,10 +1,9 @@
-"""
-Privacy you can check: the list of what can leave this computer (frontend/privacy.json) against the code.
+"""What can leave this computer: the list in frontend/privacy.json against the
+code. The Settings card shows it and docs/privacy.md is made from it.
 
-The list is what the Settings card shows, what docs/privacy.md is made from and what the README promises. These tests fail
-when the code can reach somewhere the list does not name: a backend module that opens a connection, a web address written
-in the backend or in a script, a stylesheet or script loaded from another site. To add a connection, add it to the list
-first (frontend/privacy.json), then `python3 tools/privacy_doc.py` to write docs/privacy.md again.
+These fail when a backend module opens a connection, or a page loads something
+from another site, that isn't in the list. To add a connection, put it in
+frontend/privacy.json and run `python3 tools/privacy_doc.py`.
 """
 
 import json
@@ -17,13 +16,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-import privacy_doc  # noqa: E402
+import privacy_doc
 
 BACKEND = os.path.join(ROOT, "backend")
 FRONTEND = os.path.join(ROOT, "frontend")
 
-# What opens a connection from this computer to another one (a server answering requests does not count).
-CLIENT_CALLS = re.compile(r"urlopen\(|build_opener\(|HTTPSConnection|HTTPConnection\(|create_connection\(|socket\.socket\(")
+# What opens a connection from this computer to another one (a server answering
+# requests does not count).
+CLIENT_CALLS = re.compile(
+    r"urlopen\(|build_opener\(|HTTPSConnection|HTTPConnection\(|create_connection\(|socket\.socket\("
+)
 URL_HOST = re.compile(r"https?://([A-Za-z0-9][A-Za-z0-9.-]*\.[a-z]{2,})")
 
 # Web addresses in the code that are not connections. Each has its reason.
@@ -34,12 +36,17 @@ NOT_A_CONNECTION = {
     "www.w3.org": "the SVG namespace name in a picture drawn by the program, never fetched",
     "homeassistant.local": "the example in a message that asks you for Home Assistant's address",
     "www.python.org": "a link in a message about Python, shown as text",
-    "www.klipper3d.org": "a link under the bed mesh advice that the person may open in their own browser; the program never fetches it",
-    "shop.snapmaker.com": "the source links under the plate and glue notes (Snapmaker's plate tables), opened by the person; the program never fetches them",
-    "modelcontextprotocol.io": "the address of the published rules the AI connection follows, in a code comment; the program never fetches it",
-    "deno.land": "Deno's install command shown on the Printer screen page for the person to type; the program never fetches it",
+    "www.klipper3d.org": "a link under the bed mesh advice that the person may open in their own "
+                         "browser; the program never fetches it",
+    "shop.snapmaker.com": "the source links under the plate and glue notes (Snapmaker's plate "
+                          "tables), opened by the person; the program never fetches them",
+    "modelcontextprotocol.io": "the address of the published rules the AI connection follows, in a "
+                               "code comment; the program never fetches it",
+    "deno.land": "Deno's install command shown on the Printer screen page for the person to type; "
+                 "the program never fetches it",
 }
-# Files whose addresses are the services a person connects, or the pages that give out their keys: the "ai" entry covers them.
+# Files whose addresses are the services you connect, or the pages that give
+# out their keys, covered by the "ai" entry.
 SERVICE_FILES = ("ai_providers.py", "ai_signin.py")
 
 
@@ -59,7 +66,8 @@ def listed_hosts(data):
 
 def covered(host, hosts):
     host = host.lower()
-    return any(host == h or host.endswith("." + h) or ("www." + host) == h or host == "www." + h for h in hosts)
+    return any(host == h or host.endswith("." + h) or ("www." + host) == h or host == "www." + h
+               for h in hosts)
 
 
 def source_files(folder, suffix):
@@ -88,21 +96,28 @@ class TestTheListIsComplete(unittest.TestCase):
     def test_every_file_the_list_points_to_exists(self):
         for item in listing()["connections"]:
             for name in item["code"]:
-                self.assertTrue(os.path.isfile(os.path.join(BACKEND, name)), f"{item['id']}: {name}")
+                self.assertTrue(os.path.isfile(os.path.join(BACKEND, name)),
+                                f"{item['id']}: {name}")
 
     def test_every_backend_module_that_opens_a_connection_is_on_the_list(self):
         listed = {name for item in listing()["connections"] for name in item["code"]}
         found = {name for name, text in source_files(BACKEND, ".py") if CLIENT_CALLS.search(text)}
-        missing = sorted(found - listed - {"app.py", "app_get.py", "app_post.py", "app_part1.py", "websocket.py"})
-        self.assertEqual(missing, [], "These modules open a connection and the privacy list does not name them: "
-                         + ", ".join(missing) + ". Add them to frontend/privacy.json first.")
+        missing = sorted(found - listed
+                         - {"app.py", "app_get.py", "app_post.py", "app_shared.py", "websocket.py"})
+        self.assertEqual(
+            missing, [], "These modules open a connection and the privacy list does not name them: "
+            + ", ".join(missing) + ". Add them to frontend/privacy.json first.")
 
     def test_the_servers_own_modules_only_listen(self):
-        # The web server and the WebSocket module answer connections; they are the one place a socket call is not a way out.
-        for name in ("app.py", "app_get.py", "app_post.py", "app_part1.py"):
+        # The web server and the WebSocket module answer connections; they are
+        # the one place a socket call is not a way out.
+        for name in ("app.py", "app_get.py", "app_post.py", "app_shared.py"):
             with open(os.path.join(BACKEND, name), encoding="utf-8") as fh:
                 text = fh.read()
-            self.assertNotRegex(text, r"urlopen\(|build_opener\(|HTTPSConnection|HTTPConnection\(|create_connection\(", name)
+            self.assertNotRegex(
+                text,
+                r"urlopen\(|build_opener\(|HTTPSConnection|HTTPConnection\(|create_connection\(",
+                name)
 
     def test_every_web_address_in_the_backend_is_on_the_list_or_is_not_a_connection(self):
         hosts = listed_hosts(listing())
@@ -114,21 +129,26 @@ class TestTheListIsComplete(unittest.TestCase):
                 if not covered(host, hosts) and host not in NOT_A_CONNECTION:
                     unknown.setdefault(host, set()).add(name)
         found = json.dumps({k: sorted(v) for k, v in unknown.items()})
-        self.assertEqual(unknown, {}, "Web addresses the privacy list does not cover (add them to frontend/privacy.json, "
-                         "or to NOT_A_CONNECTION here with the reason they are not fetched): " + found)
+        self.assertEqual(
+            unknown, {},
+            "Web addresses the privacy list does not cover (add them to frontend/privacy.json, "
+            "or to NOT_A_CONNECTION here with the reason they are not fetched): " + found)
 
     def test_scripts_fetch_nothing_from_another_site_and_load_nothing_from_a_cdn(self):
         for name, text in source_files(FRONTEND, ".js"):
             self.assertNotRegex(text, r"""fetch\(\s*['"`]https?://""", name)
             self.assertNotRegex(text, r"""\bimport\(\s*['"`]https?://""", name)
             self.assertNotRegex(text, r"""new\s+(?:WebSocket|EventSource)\(\s*['"`]wss?://""", name)
-            # Tester mode's beacon goes to this server only, so an absolute address is the thing to refuse.
+            # Tester mode's beacon goes to this server only, so an absolute
+            # address is the thing to refuse.
             self.assertNotRegex(text, r"""sendBeacon\(\s*['"`]https?://""", name)
         for name, text in source_files(FRONTEND, ".html"):
             if name == "welcome.html":
                 continue
             self.assertNotRegex(text, r"""<script[^>]+src=["']https?://""", name)
-            self.assertNotRegex(text, r"""<link[^>]+rel=["']stylesheet["'][^>]+href=["']https?://""", name)
+            self.assertNotRegex(text,
+                                r"""<link[^>]+rel=["']stylesheet["'][^>]+href=["']https?://""",
+                                name)
 
     def test_every_site_a_script_links_to_is_on_the_list(self):
         hosts = listed_hosts(listing())
@@ -137,20 +157,24 @@ class TestTheListIsComplete(unittest.TestCase):
             for host in URL_HOST.findall(text):
                 if not covered(host, hosts) and host not in NOT_A_CONNECTION:
                     unknown.setdefault(host, set()).add(name)
-        self.assertEqual(unknown, {}, "Sites the page links to that the privacy list does not name: "
-                         + json.dumps({k: sorted(v) for k, v in unknown.items()}))
+        self.assertEqual(
+            unknown, {}, "Sites the page links to that the privacy list does not name: "
+            + json.dumps({k: sorted(v) for k, v in unknown.items()}))
 
     def test_tester_mode_has_no_way_out(self):
-        # Tester mode keeps everything on the computer and sends it nowhere: its modules never open a connection.
+        # Tester mode's modules don't open a connection.
         for name, text in source_files(BACKEND, ".py"):
             if name.startswith(("tester", "tester_")):
-                self.assertNotRegex(text, CLIENT_CALLS.pattern + r"|import urllib\.request|import http\.client", name)
+                self.assertNotRegex(
+                    text, CLIENT_CALLS.pattern + r"|import urllib\.request|import http\.client",
+                    name)
 
 
 class TestTheWordsAreKept(unittest.TestCase):
     def test_the_document_is_what_the_list_makes(self):
         with open(os.path.join(ROOT, "docs", "privacy.md"), encoding="utf-8") as fh:
-            self.assertEqual(fh.read(), privacy_doc.render(listing()), "Run python3 tools/privacy_doc.py")
+            self.assertEqual(fh.read(), privacy_doc.render(listing()),
+                             "Run python3 tools/privacy_doc.py")
 
     def test_the_readme_says_what_leaves_and_points_to_the_page(self):
         with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:

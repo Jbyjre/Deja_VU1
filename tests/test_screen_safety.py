@@ -1,6 +1,6 @@
-"""The printer's screen stays on the printer: a surprise inside a page, a button, the touch panel, the reading thread or
-the connection to Moonraker is written down in plain words and the screen carries on, instead of the program ending and the
-printer falling back to Snapmaker's screen."""
+"""The printer's screen keeps running when a page, a button, the touch panel, the
+reading thread or the connection fails: the error is logged and the screen goes
+on, where it used to fall back to Snapmaker's."""
 
 import http.server
 import os
@@ -18,11 +18,13 @@ sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 sys.path.insert(0, os.path.join(HERE, "..", "onprinter"))
 sys.path.insert(0, HERE)
 
-from dvscreen import canvas, loop as loop_mod, moon, remote, safety, settings, sim, ui, watch   # noqa: E402
+from dvscreen import canvas, loop as loop_mod, moon, remote, safety, settings, sim, ui, watch
 
-STATUS = {"print_stats": {"state": "standby"}, "heater_bed": {"temperature": 30.0, "target": 0},
-          "extruder": {"temperature": 30.0, "target": 0}, "toolhead": {"extruder": "extruder", "homed_axes": "xyz"},
-          "webhooks": {"state": "ready"}}
+STATUS = {
+    "print_stats": {"state": "standby"}, "heater_bed": {"temperature": 30.0, "target": 0},
+    "extruder": {"temperature": 30.0, "target": 0},
+    "toolhead": {"extruder": "extruder", "homed_axes": "xyz"}, "webhooks": {"state": "ready"}
+}
 
 
 def idle():
@@ -78,7 +80,8 @@ class Quiet:
 
 
 class Silent(Quiet):
-    """A client whose answer never comes (until the test lets go), so the reader thread leaves the screen's state alone."""
+    """A client whose answer doesn't come until the test lets go, so the reader
+    thread leaves the screen's state alone."""
 
     def __init__(self):
         self.release = threading.Event()
@@ -94,16 +97,18 @@ class Base(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.trouble = safety.Trouble(os.path.join(self.tmp, safety.TROUBLE_FILE))
         self.st = settings.Settings(None)
-        self.st.set("welcomed", True)                    # the first-start hello would cover the pages
+        # the first-start hello would cover the pages
+        self.st.set("welcomed", True)
         self.app = ui.App(sim.FakeClient(), self.st, run_async=False)
         self.app.trouble = self.trouble
         self.app.update(idle())
         self.fb, self.panel, self.client = Screen(), Panel(), Silent()
         self.asks = remote.Remote(self.tmp, self.tmp)
         self.flag = os.path.join(self.tmp, "use-stock")
-        self.loop = loop_mod.Loop(self.app, self.st, self.fb, canvas.Canvas(480, 320), self.panel, Light(),
-                                  self.client, self.asks, watch.Heartbeat(None), watch.CornerHold(480, 320), self.trouble,
-                                  self.flag, nap=lambda _s: None)
+        self.loop = loop_mod.Loop(self.app, self.st, self.fb, canvas.Canvas(480, 320), self.panel,
+                                  Light(), self.client, self.asks, watch.Heartbeat(None),
+                                  watch.CornerHold(480, 320), self.trouble, self.flag,
+                                  nap=lambda _s: None)
         self.addCleanup(self.stop_reader)
 
     def stop_reader(self):
@@ -192,7 +197,8 @@ class ThePageIsDroppedNotTheScreen(Base):
             self.assertTrue(self.loop.paint())
         self.assertEqual(self.app.page, "home")
         self.assertIn("hit a problem", self.app.toast[0])
-        self.assertTrue(self.app.toast[2])                       # shown as a problem, not as good news
+        # shown as a problem
+        self.assertTrue(self.app.toast[2])
         self.assertEqual(self.fb.shown, 1)
         self.assertIn("drawing the screen", self.trouble.last()[0])
 
@@ -210,7 +216,8 @@ class ThePageIsDroppedNotTheScreen(Base):
         shown = self.fb.shown
         self.press(retry[0] + 5, retry[1] + 5)
         self.assertTrue(self.app.dirty)
-        self.assertTrue(self.loop.paint())                        # home draws again now that nothing breaks it
+        # home draws again now that nothing breaks it
+        self.assertTrue(self.loop.paint())
         self.assertEqual(self.fb.shown, shown + 1)
         self.assertEqual(self.app.hits and "retry" in [h[4] for h in self.app.hits], False)
         with mock.patch.object(self.app, "page_home", side_effect=TypeError("None")):
@@ -344,7 +351,8 @@ class ThePollerSurvives(unittest.TestCase):
     def test_an_answer_the_screen_cannot_make_sense_of_is_told_in_words_not_a_dead_thread(self):
         class Odd(Quiet):
             def query(self):
-                return {"print_stats": "oops"}          # a string where the printer always sends an object
+                # a string where the printer always sends an object
+                return {"print_stats": "oops"}
         t = safety.Trouble()
         p = self.poller(Odd(), trouble=t)
         got = p.step()
@@ -416,37 +424,44 @@ class TheConnectionSaysWhatIsWrong(unittest.TestCase):
 
     def test_klipper_not_connected_to_moonraker_is_its_own_reason(self):
         body = b'{"error": {"code": 503, "message": "Klippy Host not connected"}}'
-        base = self.serve(lambda s: s.sendall(b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\n"
-                                              b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(body) + body))
+        base = self.serve(lambda s: s.sendall(
+            b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\n"
+            b"Content-Length: %d\r\nConnection: close\r\n\r\n" % len(body) + body))
         c = moon.Moonraker(base, timeout=2.0)
         self.assertEqual(c.query(), {})
         self.assertEqual((c.problem, c.needs_key, c.detail), ("klipper", False, "HTTP 503"))
 
     def test_a_printer_that_wants_a_key_is_its_own_reason(self):
-        base = self.serve(lambda s: s.sendall(b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))
+        base = self.serve(lambda s: s.sendall(
+            b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))
         c = moon.Moonraker(base, timeout=2.0)
         self.assertEqual(c.query(), {})
         self.assertEqual((c.problem, c.needs_key), ("key", True))
 
     def test_an_answer_that_is_not_json_is_a_reply_problem(self):
-        base = self.serve(lambda s: s.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\n<html>"))
+        base = self.serve(lambda s: s.sendall(
+            b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\n<html>"))
         c = moon.Moonraker(base, timeout=2.0)
         self.assertEqual(c.query(), {})
         self.assertEqual(c.problem, "reply")
 
     def test_an_answer_cut_off_half_way_does_not_raise_and_does_not_end_the_reader(self):
-        base = self.serve(lambda s: s.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 500\r\nConnection: close\r\n\r\n{\"res"))
+        base = self.serve(lambda s: s.sendall(
+            b"HTTP/1.1 200 OK\r\nContent-Length: 500\r\nConnection: close\r\n\r\n{\"res"))
         c = moon.Moonraker(base, timeout=2.0)
-        self.assertEqual(c.query(), {})                           # http.client.IncompleteRead is not an OSError
+        # http.client.IncompleteRead is not an OSError
+        self.assertEqual(c.query(), {})
         self.assertIn(c.problem, ("unreachable", "reply"))
         p = moon.Poller(c)
         self.assertFalse(p.step()["connected"])
 
     def test_the_reason_reaches_the_screens_state_once_the_grace_is_over(self):
-        base = self.serve(lambda s: s.sendall(b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))
+        base = self.serve(lambda s: s.sendall(
+            b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))
         p = moon.Poller(moon.Moonraker(base, timeout=2.0))
         got = p.step()
-        self.assertEqual((got["connected"], got["why"], got["detail"]), (False, "klipper", "HTTP 503"))
+        self.assertEqual((got["connected"], got["why"], got["detail"]),
+                         (False, "klipper", "HTTP 503"))
 
     def test_a_working_stand_in_printer_clears_the_reason(self):
         import fake_moonraker
@@ -472,7 +487,8 @@ class TheProgramWritesDownAFailedStart(unittest.TestCase):
             fh.write('{"fb": "/nonexistent/fb9"}')
         null = open(os.devnull)
         self.addCleanup(null.close)
-        with mock.patch.object(program, "claim_screen", lambda: null), mock.patch.object(program.traceback, "print_exc"):
+        with mock.patch.object(program, "claim_screen", lambda: null), \
+                mock.patch.object(program.traceback, "print_exc"):
             self.assertEqual(program.main(["--config", tmp]), 1)
         with open(os.path.join(tmp, safety.TROUBLE_FILE), encoding="utf-8") as fh:
             self.assertIn("starting up", fh.read())

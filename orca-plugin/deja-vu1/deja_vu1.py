@@ -9,20 +9,23 @@
 # version = "1.0.0"
 # ///
 #
-# Deja Vu1 for OrcaSlicer. Copyright (C) 2026 Deja Vu1 contributors.
-# This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero
-# General Public License version 3 as published by the Free Software Foundation (LICENSE in the folder above).
-# It is distributed WITHOUT ANY WARRANTY; see the licence for details.
-"""
-Two capabilities, written against OrcaSlicer's plugin pages (developer reference, read 14 December 2026):
+# Deja Vu1 for OrcaSlicer. Copyright (C) 2026 Deja Vu1 contributors. This
+# program is free software: you can redistribute it and/or modify it under the
+# terms of the GNU Affero General Public License version 3 as published by the
+# Free Software Foundation (LICENSE in the folder above). It is distributed
+# WITHOUT ANY WARRANTY; see the licence for details.
+"""Two capabilities, written against OrcaSlicer's plugin pages (developer
+reference, 14 December 2026):
 
-- "Deja Vu1 panel" (a script): opens a panel docked beside the 3D view with every printer Deja Vu1 knows, its state,
-  progress and what each head holds. It asks Deja Vu1 again every few seconds while the panel is open.
-- "Check with Deja Vu1" (a slicing-pipeline step at G-code post-processing): after each export the file is copied
-  into Deja Vu1's Files and Confirm Print's verdict comes back in words. The exported file itself is never changed.
+- "Deja Vu1 panel" (a script): a panel beside the 3D view with every printer
+  Deja Vu1 knows, its state, progress and what each head holds. It asks again
+  every few seconds while it is open.
+- "Check with Deja Vu1" (a slicing-pipeline step at G-code post-processing):
+  after each export the file is copied into Deja Vu1's Files and Confirm
+  Print's verdict comes back. The exported file isn't changed.
 
-It talks only to the Deja Vu1 address in its settings (this computer by default) and goes through Deja Vu1's own
-checks: a file still needs Confirm Print in Deja Vu1 before it prints. Standard-library Python only.
+It talks to the Deja Vu1 address in its settings (this computer by default).
+Nothing prints from here; that still goes through Confirm Print in Deja Vu1.
 """
 
 import json
@@ -45,7 +48,8 @@ AFTER_EXPORT = ("check", "off")
 
 
 def clean_address(text):
-    """http(s)://host[:port] from what a person typed, or None. No path, no login inside the address."""
+    """http(s)://host[:port] from what was typed, or None. No path, and no login
+    in the address."""
     text = (text or "").strip().rstrip("/")
     if not text:
         return None
@@ -81,7 +85,7 @@ def settings(raw):
 
 
 class Unreachable(Exception):
-    """Deja Vu1 did not answer, or answered with a refusal; the text says which, in words."""
+    """Deja Vu1 didn't answer, or refused; the text says which."""
 
 
 def _open(request, timeout):
@@ -94,13 +98,16 @@ def _open(request, timeout):
         except (ValueError, AttributeError):
             said = None
         if exc.code == 403:
-            raise Unreachable(said or "Deja Vu1 refused the request. If it lets only paired devices in, run it on this computer "
-                                      "or pair this computer in Settings, Security.")
+            raise Unreachable(
+                said or
+                "Deja Vu1 refused the request. If it lets only paired devices in, run it on this "
+                "computer or pair this computer in Settings, Security.")
         raise Unreachable(said or f"Deja Vu1 answered {exc.code}.")
     except (urllib.error.URLError, OSError) as exc:
         reason = getattr(exc, "reason", exc)
-        raise Unreachable(f"Deja Vu1 is not answering at {request.full_url.split('/api/')[0]} ({reason}). Start Deja Vu1, "
-                          "or set its address in this plugin's Config tab.")
+        raise Unreachable(
+            f"Deja Vu1 is not answering at {request.full_url.split('/api/')[0]} ({reason}). Start "
+            "Deja Vu1, or set its address in this plugin's Config tab.")
     try:
         return json.loads(body.decode("utf-8"))
     except ValueError:
@@ -108,25 +115,32 @@ def _open(request, timeout):
 
 
 def get_json(address, path):
-    return _open(urllib.request.Request(address + path, headers={"Accept": "application/json"}), TIMEOUT)
+    return _open(urllib.request.Request(address + path, headers={"Accept": "application/json"}),
+                 TIMEOUT)
 
 
 def upload(address, path, name):
-    """Copy an exported G-code file into Deja Vu1's Files. Returns the name Deja Vu1 saved it under."""
+    """Copy an exported G-code file into Deja Vu1's Files. Returns the name Deja
+    Vu1 saved it under."""
     with open(path, "rb") as f:
         data = f.read()
     url = f"{address}/api/files/upload?name={urllib.parse.quote(name)}"
-    request = urllib.request.Request(url, data=data, method="POST",
-                                     headers={"Content-Type": "application/octet-stream", "Accept": "application/json"})
+    request = urllib.request.Request(
+        url,
+        data=data,
+        method="POST",
+        headers={"Content-Type": "application/octet-stream", "Accept": "application/json"})
     answer = _open(request, UPLOAD_TIMEOUT)
     saved = answer.get("name") if isinstance(answer, dict) else None
     if not isinstance(saved, str) or not saved:
-        raise Unreachable((answer or {}).get("error") or "Deja Vu1 did not say where it kept the file.")
+        raise Unreachable((answer or {}).get("error")
+                          or "Deja Vu1 did not say where it kept the file.")
     return saved
 
 
 def file_name(output_name, path):
-    """The name the file gets in Deja Vu1: OrcaSlicer's output name, else the working file's, ending in .gcode."""
+    """The name the file gets in Deja Vu1: OrcaSlicer's output name, else the
+    working file's, ending in .gcode."""
     name = (output_name or path or "export.gcode").replace("\\", "/").rsplit("/", 1)[-1]
     if not name.lower().endswith(".gcode"):
         name = name.rsplit(".", 1)[0] + ".gcode"
@@ -136,15 +150,21 @@ def file_name(output_name, path):
 def verdict_words(gate, saved):
     """Confirm Print's answer in a few lines: the verdict, what blocks, what to look at."""
     if not isinstance(gate, dict) or gate.get("connected") is False:
-        return ("warning", f"Deja Vu1 kept {saved} in Files, but no printer is connected, so Confirm Print could not check it yet.")
+        return (
+            "warning",
+            f"Deja Vu1 kept {saved} in Files, but no printer is connected, so Confirm Print could "
+            "not check it yet."
+        )
     verdict = gate.get("verdict")
     blocking = [str(b) for b in gate.get("blocking") or []][:4]
     warnings = [str(w) for w in gate.get("warnings") or []][:4]
     lines = []
     if verdict == "blocked":
-        level, lines = "error", [f"Confirm Print would refuse {saved}:"] + ["- " + b for b in blocking]
+        level, lines = "error", (
+            [f"Confirm Print would refuse {saved}:"] + ["- " + b for b in blocking])
     elif verdict == "confirm":
-        level, lines = "warning", [f"{saved} is ready once you have read:"] + ["- " + w for w in warnings]
+        level, lines = "warning", (
+            [f"{saved} is ready once you have read:"] + ["- " + w for w in warnings])
     elif verdict == "clear":
         level, lines = "info", [f"{saved} passed Confirm Print's checks."]
     else:
@@ -157,7 +177,8 @@ def verdict_words(gate, saved):
 
 
 def panel_data(fleet):
-    """What the panel shows, from GET /api/fleet: names, states and each head's spool. Plain values only."""
+    """What the panel shows, from GET /api/fleet: names, states and each head's
+    spool. Plain values only."""
     if not isinstance(fleet, dict) or fleet.get("connected") is False:
         return {"printers": [], "note": "No printer is connected to Deja Vu1."}
     rows = []
@@ -168,17 +189,21 @@ def panel_data(fleet):
         docks = p.get("docks") if isinstance(p.get("docks"), dict) else {}
         for th in sorted(docks, key=lambda t: int(t[1:]) if t[1:].isdigit() else 99):
             d = docks[th] if isinstance(docks[th], dict) else {}
-            colour = d.get("color") if isinstance(d.get("color"), str) and re.match(r"^#[0-9A-Fa-f]{6}$", d.get("color")) else None
+            colour = (d.get("color") if isinstance(d.get("color"), str)
+                      and re.match(r"^#[0-9A-Fa-f]{6}$", d.get("color")) else None)
             heads.append({"head": th, "colour": colour, "material": str(d.get("material") or ""),
                           "loaded": d.get("loaded") if isinstance(d.get("loaded"), bool) else None,
                           "active": d.get("status") == "active"})
         progress = p.get("progress")
-        rows.append({"name": str(p.get("name") or p.get("id") or "Printer"), "state": str(p.get("state") or ""),
-                     "message": str(p.get("state_message") or ""),
-                     "progress": round(float(progress), 1) if isinstance(progress, (int, float)) else None,
-                     "file": str(p.get("current_file") or ""),
-                     "hours_left": p.get("remaining_hours") if isinstance(p.get("remaining_hours"), (int, float)) else None,
-                     "demo": bool(p.get("demo")), "heads": heads})
+        rows.append({
+            "name": str(p.get("name") or p.get("id") or "Printer"),
+            "state": str(p.get("state") or ""), "message": str(p.get("state_message") or ""),
+            "progress": round(float(progress), 1) if isinstance(progress, (int, float)) else None,
+            "file": str(p.get("current_file") or ""),
+            "hours_left": p.get("remaining_hours")
+                if isinstance(p.get("remaining_hours"), (int, float)) else None,
+            "demo": bool(p.get("demo")), "heads": heads
+        })
     return {"printers": rows, "note": "" if rows else "No printer is connected to Deja Vu1."}
 
 
@@ -226,7 +251,8 @@ def panel_page(refresh_seconds):
 
 
 def ask_for_panel(address):
-    """The message the panel's page gets: {'type': 'data', ...} or {'type': 'error', 'text': ...}."""
+    """The message the panel's page gets: {'type': 'data', ...} or {'type':
+    'error', 'text': ...}."""
     try:
         return {"type": "data", "data": panel_data(get_json(address, "/api/fleet"))}
     except Unreachable as exc:
@@ -234,7 +260,8 @@ def ask_for_panel(address):
 
 
 def check_export(address, gcode_path, output_name):
-    """Copy the export into Deja Vu1 and ask Confirm Print. Returns (level, words); never raises."""
+    """Copy the export into Deja Vu1 and ask Confirm Print. Returns (level,
+    words)."""
     try:
         saved = upload(address, gcode_path, file_name(output_name, gcode_path))
         gate = get_json(address, "/api/print/confirm?file=" + urllib.parse.quote(saved))
@@ -259,13 +286,14 @@ if orca is not None:
             if getattr(self, "_panel", None) is not None and self._panel.is_open():
                 self._panel.show()
                 return orca.ExecutionResult.success("The Deja Vu1 panel is open.")
-            self._panel = orca.host.ui.create_dock_panel(html=panel_page(conf["refresh_seconds"]), title="Deja Vu1",
-                                                         width=300, height=460, on_message=self.on_message,
-                                                         on_close=self.on_close, dock="right")
+            self._panel = orca.host.ui.create_dock_panel(
+                html=panel_page(conf["refresh_seconds"]), title="Deja Vu1", width=300, height=460,
+                on_message=self.on_message, on_close=self.on_close, dock="right")
             return orca.ExecutionResult.success("The Deja Vu1 panel is open.")
 
         def on_message(self, message):
-            if isinstance(message, dict) and message.get("type") == "refresh" and getattr(self, "_panel", None) is not None:
+            if (isinstance(message, dict) and message.get("type") == "refresh"
+                    and getattr(self, "_panel", None) is not None):
                 self._panel.post(ask_for_panel(self._address))
 
         def on_close(self):
@@ -283,10 +311,12 @@ if orca is not None:
                 return orca.ExecutionResult.success()
             conf = settings(self.get_config())
             if conf["after_export"] == "off":
-                return orca.ExecutionResult.skipped("Checking with Deja Vu1 is off in this plugin's Config tab.")
+                return orca.ExecutionResult.skipped(
+                    "Checking with Deja Vu1 is off in this plugin's Config tab.")
             level, words = check_export(conf["address"], ctx.gcode_path, ctx.output_name)
             orca.host.ui.message(words, title="Deja Vu1", buttons="ok", icon=level)
-            # The export always finishes: a refusal is advice, and Confirm Print in Deja Vu1 still decides.
+            # The export always finishes: a refusal is advice, and Confirm
+            # Print in Deja Vu1 still decides.
             return orca.ExecutionResult.success(words.splitlines()[0])
 
     @orca.plugin

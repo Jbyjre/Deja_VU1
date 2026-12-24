@@ -1,19 +1,12 @@
-"""
-sample_slicer.py
-================
+"""A very small slicer that makes the sample G-code files, so the viewer,
+pre-flight check, Confirm Print and the simulated printers have a boat, gear or
+vase to show.
 
-A small, honest slicer used only to build the sample G-code files. It cuts a
-closed triangle mesh into horizontal layers, joins the cut edges into
-outlines, prints two walls per outline and fills the inside with straight
-lines (solid where the part has a floor or a roof nearby, sparse elsewhere).
-
-It is deliberately simple and says so in every file it writes: no seams,
-no overhang handling, no supports, no bridges and no pressure advance.
-Real prints come from the user's own slicing engine. These files exist so
-the viewer, the pre-flight check, Confirm Print and the simulated printers
-have a recognisable boat, gear or vase to show instead of a cube.
-
-Standard library only, like the rest of the backend.
+It cuts a closed mesh into layers, joins the cuts into outlines, prints two
+walls and fills the inside with straight lines (solid near floors and roofs,
+sparse elsewhere). It has no seams, supports, overhang handling, bridges or
+pressure advance, and every file says so. Real prints come from the installed
+slicing engine.
 """
 
 import math
@@ -26,8 +19,8 @@ FILAMENT_AREA = math.pi * (1.75 / 2) ** 2
 SPARSE_EVERY = 6          # one sparse line per this many solid-spaced lines (about 15 %)
 SOLID_SHELLS = 3          # floors and roofs this many layers deep are filled solid
 
-# Feeds in mm/min. Ordinary Snapmaker Orca-style values for a 0.4 mm nozzle
-# in PLA; the file is a sample, so these are not a tuned profile.
+# Feeds in mm/min: ordinary Snapmaker Orca values for a 0.4 mm nozzle in PLA,
+# not a tuned profile.
 FEED = {"Outer wall": 9000, "Inner wall": 15000, "Sparse infill": 16200,
         "Solid infill": 12000, "first": 3000, "travel": 30000}
 ACCEL = 5000.0            # mm/s^2 used only for the time estimate
@@ -69,13 +62,12 @@ def _key(p):
 
 
 def contours(tris, zs):
-    """
-    Outlines for every layer height, as closed point loops. Each triangle is
-    visited only for the layers it spans (sorted sweep), and a cut point is
-    always computed from its edge in the same direction, so neighbouring
-    triangles produce exactly the same point and the loops join up.
-    """
-    spans = sorted(((min(p[2] for p in t), max(p[2] for p in t), t) for t in tris), key=lambda s: s[0])
+    """Outlines for every layer height, as closed point loops. A triangle is
+    visited only for the layers it spans, and a cut point is always computed
+    from its edge in the same direction, so neighbouring triangles give exactly
+    the same point and the loops join up."""
+    spans = sorted(((min(p[2] for p in t), max(p[2] for p in t), t) for t in tris),
+                   key=lambda s: s[0])
     out, active, nxt = [], [], 0
     for z in zs:
         cut = z - LAYER / 2
@@ -120,7 +112,8 @@ def _join(links):
 
 
 def _thin(loop, step=0.25, tolerance=0.012):
-    """Drop points closer than step to the last kept one, then points that lie on a straight run."""
+    """Drop points closer than step to the last kept one, then points on a
+    straight run."""
     kept = [loop[0]]
     for p in loop[1:]:
         if math.dist(p, kept[-1]) >= step:
@@ -151,7 +144,8 @@ def _inside(pt, loops):
 
 
 def inset(loop, loops, d):
-    """Move every point of a loop inward by d (miter, clamped). Simple and good enough for samples."""
+    """Move every point of a loop inward by d (miter, clamped). Simple and good
+    enough for samples."""
     n = len(loop)
     a, b = loop[0], loop[1]
     ex, ey = b[0] - a[0], b[1] - a[1]
@@ -233,12 +227,9 @@ def _subtract(a, b):
 
 
 def infill_paths(layers, index, angle):
-    """
-    Straight infill lines for one layer. Lines are solid-spaced where layers a
-    few above or below do not cover the same spot (a floor or a roof), and
-    sparse elsewhere. Works on 1-D intervals along each scanline, so it needs
-    no polygon library.
-    """
+    """Straight infill lines for one layer: solid spacing where the layers a few
+    above or below don't cover the same spot, sparse elsewhere. Works on
+    intervals along each scanline."""
     spacing = WIDTH
     here = _crossings(layers[index], angle, spacing)
     around = []
@@ -258,7 +249,9 @@ def infill_paths(layers, index, angle):
         wanted = mine if index < SOLID_SHELLS else _subtract(mine, covered)
         keep = [(lo + trim, hi - trim) for lo, hi in wanted if hi - lo > 2 * trim + 0.3]
         if k % SPARSE_EVERY == 0:
-            rest = [(lo + trim, hi - trim) for lo, hi in _subtract(mine, wanted) if hi - lo > 2 * trim + 0.3]
+            rest = [(lo + trim, hi - trim)
+                    for lo, hi in _subtract(mine, wanted)
+                    if hi - lo > 2 * trim + 0.3]
         else:
             rest = []
         y = k * spacing

@@ -1,14 +1,13 @@
-"""
-The screen's main loop, in pieces that can each fail without ending the screen.
+"""The screen's main loop. Each pass listens for a touch, acts on it, keeps the
+clocks and the computer's requests, and draws if something changed.
 
-Each pass listens for a touch, acts on it, keeps the clocks and the computer's asks, then draws if anything changed.
-Before this file one surprise in any of those ended the program, and three of them in ten minutes gave the printer
-back to Snapmaker's screen. Now every piece runs inside safety.attempt: a surprise is written down (safety.py), a
-page or button that met one is dropped back to Home with a note on the screen, and the loop goes on. Only a screen
-that cannot read its touch panel or cannot draw anything at all, pass after pass, stops itself with CRASH_EXIT, and
-the keeper starts a fresh copy.
+Every piece runs inside safety.attempt, so an error is logged, the page or
+button that caused it drops back to Home with a note, and the loop goes on.
+(Before that, three errors in ten minutes gave the printer back to Snapmaker's
+screen.) A screen that can't read its touch panel or draw anything for several
+passes stops with CRASH_EXIT, and the keeper starts a new copy.
 
-The reader thread (moon.Poller) is watched here too: one that ended or went quiet is replaced.
+A reader thread (moon.Poller) that ended or went quiet is replaced here too.
 """
 
 import os
@@ -16,15 +15,18 @@ import time
 
 from . import moon, remote, safety
 
-POLLER_STALL_S = 30.0       # a reader that has not finished a pass for this long is replaced (each pass is bounded by timeouts)
+# a reader that has not finished a pass for this long is replaced (each pass is
+# bounded by timeouts)
+POLLER_STALL_S = 30.0
 URL_EVERY_S = 30.0          # how often the phone page's address is looked up again
 
 
 class Loop:
-    def __init__(self, app, st, fb, cv, touch, light, client, asks, heart, corner, trouble, stock_flag,
-                 gone=lambda: False, url_for=None, ask_stock=None, clock=None, nap=None):
-        # The clock and the nap are looked up in `time` each time they are used (not fixed here), so a test that swaps
-        # them, as the old loop allowed, still steers this one.
+    def __init__(self, app, st, fb, cv, touch, light, client, asks, heart, corner, trouble,
+                 stock_flag, gone=lambda: False, url_for=None, ask_stock=None, clock=None,
+                 nap=None):
+        # Look the clock and the nap up in `time` on each use, so a test can
+        # swap them.
         clock = clock or (lambda: time.time())
         nap = nap or (lambda seconds: time.sleep(seconds))
         self.app, self.st, self.fb, self.cv, self.touch, self.light = app, st, fb, cv, touch, light
@@ -35,7 +37,8 @@ class Loop:
         self.ask_stock = ask_stock or (lambda _why: None)
         self.clock, self.nap = clock, nap
         self.stop_code = None               # set by the signal handlers
-        self.wake = False                   # set by the reader thread when something on the printer needs a look
+        # set by the reader thread when something on the printer needs a look
+        self.wake = False
         self.last_touch = clock()
         self.asleep = False
         self.swallow = False                # the touch that woke the screen does nothing else
@@ -48,7 +51,7 @@ class Loop:
         self.start_poller()
         app.poll_now = self.ask_again       # the offline page's Try now
 
-    # -- the reader thread ------------------------------------------------------------------------------------------
+    # the reader thread
     def changed(self, new):
         if self.app.update(new):
             self.wake = True
@@ -71,19 +74,21 @@ class Loop:
             self.trouble.note("the printer reader", words="had stopped, so a new one was started")
             self.start_poller(p)
 
-    # -- one pass ---------------------------------------------------------------------------------------------------
+    # one pass
     def attempt(self, where, fn, *args):
         return safety.attempt(self.trouble, where, fn, *args)
 
     def step(self):
-        """One pass. Returns the code to end with, or None to go on. Never raises."""
+        """One pass. Returns the code to end with, or None to go on."""
         app = self.app
         if self.stop_code is not None:
             return self.stop_code
         if app.exit_code is not None:
             return app.exit_code
         if self.gone():
-            return 0                # the keeper is gone: a copy on its own would fight the next one for the screen
+            # the keeper is gone: a copy on its own would fight the next one
+            # for the screen
+            return 0
         self.attempt("keeping the printer reader going", self.keep_reader_alive)
         events = self.listen()
         if self.streaks["touch"].tripped:
@@ -93,7 +98,8 @@ class Loop:
         for kind, x, y in events:
             ok, _ = self.attempt("handling a touch", self.one_touch, kind, x, y, now)
             if not ok and kind == "up":
-                self.attempt("saying a button failed", app.say, "That button hit a problem, so it was skipped.", 4.0, True)
+                self.attempt("saying a button failed", app.say,
+                             "That button hit a problem, so it was skipped.", 4.0, True)
         self.attempt("sleeping and waking", self.settle, now, bool(events))
         self.attempt("the screen's clock", app.tick, now)
         self.attempt("the computer's asks", self.asks_and_look, now)
@@ -118,22 +124,25 @@ class Loop:
                 self.poller.stop_flag.set()
                 return code
 
-    # -- the pieces ---------------------------------------------------------------------------------------------------
+    # the pieces
     def pace(self):
         ok, wait = self.attempt("working out how long to wait", self.app.wait_time)
         wait = wait if ok and isinstance(wait, (int, float)) else 0.2
         if self.app.tube_moving():
-            # A video: wait only for what is left of this picture's time, or the drawing itself slows the film down.
+            # A video: wait only for what is left of this picture's time, or
+            # the drawing itself slows the film down.
             wait = max(0.005, wait - max(0.0, self.clock() - self.last_frame))
         return wait
 
     def listen(self):
-        """The touches since the last pass, waiting for them for as long as the screen can afford to."""
+        """The touches since the last pass, waiting for them for as long as the
+        screen can afford to."""
         wait = self.pace()
         if not self.touch:
             self.nap(wait)
             return []
-        ok, events = self.attempt("reading the touch panel", lambda: self.touch.events() if self.touch.wait(wait) else [])
+        ok, events = self.attempt("reading the touch panel",
+                                  lambda: self.touch.events() if self.touch.wait(wait) else [])
         if ok:
             self.streaks["touch"].good()
             return events
@@ -169,7 +178,8 @@ class Loop:
             app.release(x, y)
 
     def settle(self, now, touched):
-        """The reader's wake-up, then the dim clock face or the dark screen after a while without a touch."""
+        """The reader's wake-up, then the dim clock face or the dark screen after
+        a while without a touch."""
         app, st = self.app, self.st
         if self.wake:
             self.wake = False
@@ -183,27 +193,32 @@ class Loop:
         if not self.asleep and not app.glance and minutes and now - self.last_touch > minutes * 60 \
                 and app.overlay not in ("error", "clip", "tube"):
             if busy and st.get("glance"):
-                app.glance = True           # a dim clock face instead of a dark screen while a print runs
+                # a dim clock face instead of a dark screen while a print runs
+                app.glance = True
                 self.light.level(0.25)
                 app.dirty = True
             else:
                 self.asleep = True
                 self.light.power(False)
                 self.poller.asleep = True
-        if app.glance and (touched or not busy or app.state.get("state") == "paused" or app.overlay):
-            app.glance = False              # a tap, a pause or a problem brings the full screen back
+        if (app.glance
+                and (touched or not busy or app.state.get("state") == "paused" or app.overlay)):
+            # a tap, a pause or a problem brings the full screen back
+            app.glance = False
             self.light.level(st.get("brightness"))
             app.dirty = True
 
     def asks_and_look(self, now):
         wanted = self.asks.poll(now)
-        self.app.video_offer = getattr(self.asks, "player", None)      # where the computer sends videos (tube.py)
+        # where the computer sends videos (tube.py)
+        self.app.video_offer = getattr(self.asks, "player", None)
         if wanted:
             remote.use_look(self.app, wanted)
         take = getattr(self.asks, "take_video", None)
         sent = take() if take else None
         if sent:
-            self.wake = True                    # someone at the computer wants to see it, so a dark screen lights up
+            # someone at the computer wants to see it, so a dark screen lights up
+            self.wake = True
             self.app.tube_sent(sent)
 
     def reader_pace(self):
@@ -229,19 +244,22 @@ class Loop:
         self.hinted = held == "hint"
         return None
 
-    # -- drawing --------------------------------------------------------------------------------------------------
+    # drawing
     def due(self, now):
-        """True when a frame is worth drawing. A frame costs tens of milliseconds of Python on the printer, so it is drawn
-        only when something on it changed; the clock in the corner needs one frame a minute. Small animations add a few
-        frames a second while something moves (one a second with motion set to light, none with it off)."""
+        """Is a frame worth drawing? One costs tens of milliseconds on the
+        printer, so only when something changed. The clock needs one a minute;
+        small animations add a few a second (one a second with motion set to
+        light)."""
         app = self.app
         toast_over = app.toast and app.clock() > app.toast[1]
         moving = app.animating() and now - self.last_frame > app.frame_gap()
-        return not self.asleep and bool(app.dirty or toast_over or moving or now - self.last_frame > 20.0)
+        return (not self.asleep
+                and bool(app.dirty or toast_over or moving or now - self.last_frame > 20.0))
 
     def paint(self):
-        """Draw the screen and send it to the panel. A page that can't be drawn is replaced by Home, and if Home can't
-        be drawn either, by a plain page that says so. True when something reached the panel."""
+        """Draw the screen and send it to the panel. A page that can't be drawn is
+        replaced by Home, and that by a plain page that says so. True when
+        something reached the panel."""
         app, cv = self.app, self.cv
         ok, _ = self.attempt("drawing the screen", app.render, cv)
         if not ok:
@@ -249,9 +267,12 @@ class Loop:
             ok, _ = self.attempt("drawing Home", app.render, cv)
         if not ok:
             seen = self.trouble.last()
-            ok, _ = self.attempt("drawing the problem page", app.render_trouble, cv, seen[1] if seen else "")
+            ok, _ = self.attempt("drawing the problem page", app.render_trouble, cv,
+                                 seen[1] if seen else "")
             if ok:
-                app.dirty = False   # drawn again when a reading or a touch changes something, or within 20 seconds
+                # drawn again when a reading or a touch changes something, or
+                # within 20 seconds
+                app.dirty = False
         if not ok:
             return False
         ok, _ = self.attempt("sending the picture to the screen", self.fb.show, cv)
@@ -287,8 +308,10 @@ class Loop:
 
     def share_idle(self, now):
         asks = self.asks
-        if asks.live(now) and (not asks.frames or now - asks.last_frame > 10.0) and asks.wants_frame(now):
-            asks.write_frame(self.cv, now)      # an idle screen: copy what it shows, so a new watcher sees it at once
+        if (asks.live(now) and (not asks.frames or now - asks.last_frame > 10.0)
+                and asks.wants_frame(now)):
+            # an idle screen: copy what it shows, so a new watcher sees it at once
+            asks.write_frame(self.cv, now)
             asks.write_note(now, remote.info(self.app, self.asleep), force=True)
 
     def share_note(self, now):

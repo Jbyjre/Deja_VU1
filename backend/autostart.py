@@ -1,41 +1,20 @@
-"""
-autostart.py
-============
+"""Removes the start-with-the-computer entries that older versions made, and keeps
+the "stopped on purpose" note.
 
-Deja Vu1 no longer starts with the computer (24 November 2026): nothing of it should run while nobody uses it,
-on an 8 GB laptop above all. What is left here finds and removes the start-up entries that earlier versions made
-(retire(), called at every start and by an old 5-minute check that still fires), and the "stopped on purpose" note.
-set_on(True) is kept only so the tests can make an entry to remove; no route or screen calls it any more.
+Deja Vu1 stopped starting with the computer on 24 November 2026, so nothing of
+it runs while nobody uses it. retire() runs at every start, and from an old
+5-minute check that still fires. set_on(True) is left only for the tests, which
+need an entry to remove.
 
-What earlier versions made: "Start Deja Vu1 when this computer starts", and keep it running. The dashboard
-is then already running whenever its address or the installed app is opened,
-instead of showing the offline page because nobody started the launcher.
+Older versions made one of these, each running `start.py --ensure` with
+DEJAVU_NO_BROWSER=1:
 
-  - Windows: a task in Windows' own Task Scheduler, "Deja Vu1", for this user
-    only and without administrator rights. It starts Deja Vu1 hidden
-    (pythonw.exe) at sign-in, again whenever the computer wakes from sleep,
-    and checks every 5 minutes, so a Deja Vu1 that stopped for any reason is
-    back within minutes with no window ever open. Where Task Scheduler refuses
-    (some managed computers), "Deja Vu1.cmd" in the Startup folder
-    (%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup) starts it at
-    sign-in instead.
-  - macOS: a LaunchAgent, ~/Library/LaunchAgents/io.github.jbyjre.dejavu1.plist,
-    with RunAtLoad (it runs start.py at each sign-in) and KeepAlive, so macOS
-    starts it again if it ever stops with an error.
-  - Linux desktops: ~/.config/autostart/deja-vu1.desktop (the XDG autostart
-    folder), which runs start.py.
-
-Each runs `start.py --ensure`: it starts Deja Vu1 when nothing answers and
-exits quietly when Deja Vu1 already runs, so a check every 5 minutes never
-starts a second copy. Each also sets DEJAVU_NO_BROWSER=1, so signing in doesn't
-open a browser tab. Switching it off removes the task or file. Nothing is
-written until the person turns it on.
-
-Why Task Scheduler on Windows: it is part of every Windows, needs nothing
-installed, runs a program with no window, can start it at sign-in, after
-waking and on a timer, and keeps doing so after Deja Vu1 itself has stopped.
-A tray icon or a packaged program would need extra libraries or an installer,
-and Deja Vu1's core uses Python's standard library only.
+- Windows: a Task Scheduler task "Deja Vu1" (pythonw.exe at sign-in, on waking
+  and every 5 minutes), or "Deja Vu1.cmd" in the Startup folder where the
+  scheduler refuses.
+- macOS: ~/Library/LaunchAgents/io.github.jbyjre.dejavu1.plist, with RunAtLoad
+  and KeepAlive.
+- Linux: ~/.config/autostart/deja-vu1.desktop.
 """
 
 import datetime
@@ -51,8 +30,9 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LABEL = "io.github.jbyjre.dejavu1"
 TASK = "Deja Vu1"
 CHECK_EVERY = "PT5M"            # Task Scheduler's own duration format: every 5 minutes
-NO_WINDOW = 0x08000000          # CREATE_NO_WINDOW: schtasks never flashes a console window
-_cache = {}                     # the Task Scheduler answer, kept a minute (the page asks every few seconds)
+NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW, so schtasks doesn't flash a console
+# the Task Scheduler answer, kept a minute (the page asks every few seconds)
+_cache = {}
 
 
 def _platform(platform=None):
@@ -75,7 +55,8 @@ def path(platform=None, env=None):
         appdata = env.get("APPDATA")
         if not appdata:
             return None
-        return os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Deja Vu1.cmd")
+        return os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs", "Startup",
+                            "Deja Vu1.cmd")
     if kind == "mac":
         return os.path.join(home, "Library", "LaunchAgents", LABEL + ".plist")
     if kind == "linux":
@@ -104,23 +85,25 @@ def content(platform=None, here=HERE, python=None):
             run = f'start "" "{quiet}" "{start}" --ensure\r\n'
         else:
             run = f'start "Deja Vu1" /min "{python}" "{start}" --ensure\r\n'
-        return ("@echo off\r\n"
-                "rem Starts Deja Vu1 at sign-in. Turn it off in Deja Vu1: Settings, Desktop app.\r\n"
-                "set DEJAVU_NO_BROWSER=1\r\n"
-                f'cd /d "{here}"\r\n' + run)
+        return (
+            "@echo off\r\n"
+            "rem Starts Deja Vu1 at sign-in. Turn it off in Deja Vu1: Settings, Desktop app.\r\n"
+            "set DEJAVU_NO_BROWSER=1\r\n"
+            f'cd /d "{here}"\r\n' + run)
     if kind == "mac":
-        return ('<?xml version="1.0" encoding="UTF-8"?>\n'
-                '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
-                '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
-                '<plist version="1.0"><dict>\n'
-                f"  <key>Label</key><string>{LABEL}</string>\n"
-                "  <key>ProgramArguments</key><array>"
-                f"<string>{escape(python)}</string><string>{escape(start)}</string><string>--ensure</string></array>\n"
-                f"  <key>WorkingDirectory</key><string>{escape(here)}</string>\n"
-                "  <key>EnvironmentVariables</key><dict><key>DEJAVU_NO_BROWSER</key><string>1</string></dict>\n"
-                "  <key>RunAtLoad</key><true/>\n"
-                "  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>\n"
-                "</dict></plist>\n")
+        return (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
+            '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+            '<plist version="1.0"><dict>\n'
+            f"  <key>Label</key><string>{LABEL}</string>\n"
+            "  <key>ProgramArguments</key><array>"
+            f"<string>{escape(python)}</string><string>{escape(start)}</string><string>--ensure</string></array>\n"
+            f"  <key>WorkingDirectory</key><string>{escape(here)}</string>\n"
+            "  <key>EnvironmentVariables</key><dict><key>DEJAVU_NO_BROWSER</key><string>1</string></dict>\n"
+            "  <key>RunAtLoad</key><true/>\n"
+            "  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>\n"
+            "</dict></plist>\n")
     if kind == "linux":
         # Desktop Entry Exec quoting: double quotes, with \ " ` $ escaped inside them.
         def q(s):
@@ -136,10 +119,11 @@ def content(platform=None, here=HERE, python=None):
     return None
 
 
-# ---- Windows Task Scheduler ----------------------------------------------
+# Windows Task Scheduler
 
 def windows_user(env=None):
-    """DOMAIN\\user for the person signed in: a task for them alone needs no administrator."""
+    r"""DOMAIN\user for the person signed in. A task for one user needs no
+    administrator."""
     env = os.environ if env is None else env
     user = env.get("USERNAME") or getpass.getuser()
     domain = env.get("USERDOMAIN")
@@ -147,11 +131,9 @@ def windows_user(env=None):
 
 
 def task_xml(here=HERE, python=None, user=None, now=None):
-    """
-    The task, in Task Scheduler's own XML format (version 1.2, Windows 7 and
-    later). Three triggers start the same quick check: sign-in, waking from
-    sleep (System log, Power-Troubleshooter event 1) and every 5 minutes.
-    """
+    """The task in Task Scheduler's XML format (version 1.2, Windows 7 and later),
+    with three triggers: sign-in, waking (System log, Power-Troubleshooter
+    event 1) and every 5 minutes."""
     python = quiet_python(python)
     user = escape(user or windows_user())
     start = (now or datetime.datetime.now()).replace(microsecond=0).isoformat()
@@ -238,12 +220,9 @@ _asking = threading.Lock()
 
 
 def _task_on(run, fresh=False, wait=True):
-    """
-    Whether the Task Scheduler task exists. Asking Windows takes a second or more (longer with a
-    virus scanner), and /api/app/info, which the launcher uses to see whether the dashboard is alive,
-    asked on every cache miss. With wait=False the answer is whatever was last known (None before
-    the first) and a fresh one is fetched in the background.
-    """
+    """Whether the Task Scheduler task exists. Asking Windows takes a second or
+    more and /api/app/info needs it often, so with wait=False this returns the
+    last known answer (None before the first) and asks again in the background."""
     hit = _cache.get("task")
     if hit and not fresh and time.monotonic() - hit[0] < 60:
         return hit[1]
@@ -281,12 +260,15 @@ def _set_task(on, here, python, run, env):
     return code == 0, words
 
 
-# ---- on / off -------------------------------------------------------------
+# on / off
 
 def status(platform=None, env=None, run=None, wait=True):
     where = path(platform, env)
     file_on = bool(where and os.path.exists(where))
-    out = {"supported": where is not None, "on": file_on, "where": where, "how": "file" if file_on else None}
+    out = {
+        "supported": where is not None, "on": file_on, "where": where,
+        "how": "file" if file_on else None
+    }
     if _platform(platform) == "windows" and where is not None:
         if _task_on(run or _schtasks, wait=wait):
             out.update(on=True, how="task", where="Task Scheduler: " + TASK, keeps_running=True)
@@ -309,8 +291,10 @@ def set_on(on, platform=None, env=None, here=HERE, python=None, run=None):
             _remove(where)          # one way only: the task replaces the Startup-folder file
             return status(platform, env, run)
         if on:
-            note = ("Task Scheduler refused (" + (words or "no reason given") + "), so Deja Vu1 starts at sign-in "
-                    "from the Startup folder instead. It isn't checked after sleep or every 5 minutes.")
+            note = (
+                "Task Scheduler refused (" +
+                (words or "no reason given") + "), so Deja Vu1 starts at sign-in "
+                "from the Startup folder instead. It isn't checked after sleep or every 5 minutes.")
     if on:
         os.makedirs(os.path.dirname(where), exist_ok=True)
         text = content(platform, here, python)
@@ -327,11 +311,8 @@ def set_on(on, platform=None, env=None, here=HERE, python=None, run=None):
 
 
 def refresh(platform=None, env=None, here=HERE, python=None, run=None):
-    """
-    Rewrite an entry that is on, so it names this copy's folder and Python and
-    uses the newest way (an older Startup-folder file becomes a task). Called at
-    every start; does nothing when starting with the computer is off.
-    """
+    """Rewrite an entry that is on, so it names this copy's folder and Python.
+    Does nothing when starting with the computer is off."""
     current = status(platform, env, run)
     if current["on"]:
         return set_on(True, platform, env, here, python, run)
@@ -356,20 +337,21 @@ def _remove(where):
         pass
 
 
-# ---- "stopped on purpose" ---------------------------------------------------
-# Settings > Stop (and Ctrl+C in Deja Vu1's window) leave this note, so the
-# 5-minute check doesn't start Deja Vu1 straight back up. Starting it any other
-# way removes the note, and so does restarting the computer or waiting STOP_HOURS.
+# Settings > Stop and Ctrl+C leave this note, so the 5-minute check doesn't
+# start Deja Vu1 again. Starting it by hand removes the note; so does a restart
+# of the computer or STOP_HOURS.
 
 STOPPED = "stopped-on-purpose.json"
 
 
 def _boot_time():
-    """When this computer last started, from the clock that counts since start-up (Windows counts sleep too)."""
+    """When this computer last started, from the clock that counts since start-up
+    (Windows counts sleep too)."""
     return time.time() - time.monotonic()
 
 
-STOP_HOURS = 4          # a stop on purpose keeps the 5-minute check away this long, then Deja Vu1 may start again
+# how long a stop keeps the 5-minute check away
+STOP_HOURS = 4
 
 
 def mark_stopped(data_dir):
@@ -393,7 +375,8 @@ def stopped_on_purpose(data_dir):
             at = float(json.load(f).get("at", 0))
     except (OSError, ValueError, AttributeError):
         return False
-    # Ends with a restart of the computer, and in any case after STOP_HOURS. The restart alone was not
-    # enough: where Windows "Shut down" keeps its running-time clock (Fast Startup), the clock above
-    # reads the same after a morning start-up, so a stop from the evening before kept Deja Vu1 off.
+    # Ends with a restart of the computer or after STOP_HOURS. With Windows'
+    # Fast Startup the running-time clock reads the same after a shutdown, so
+    # without the hours a stop in the evening kept Deja Vu1 off the next
+    # morning.
     return at > _boot_time() and time.time() - at < STOP_HOURS * 3600

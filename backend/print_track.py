@@ -1,18 +1,13 @@
-"""
-print_track.py
-==============
+"""Keeps a light trace of each print, so it can be replayed on the 3D twin.
 
-A light trace of each print Deja Vu1 watches, so the print can be replayed later on the 3D twin. A point is
-taken when the layer changes, and otherwise every EVERY_SECONDS while the print runs. Each point holds the seconds since
-the print started, the layer, how far through the file the printer was, the bed's and each head's temperature, the head
-in use, how many time-lapse frames had been taken and whether the print was paused.
+A point is taken at every layer change and every EVERY_SECONDS in between:
+seconds since the start, layer, share of the file, bed and head temperatures,
+head in use, time-lapse frames so far, and whether it was paused. Past
+MAX_POINTS every other point is dropped and points come half as often, so a
+trace stays within a few hundred kilobytes.
 
-A print keeps at most MAX_POINTS points. Past that, every other point is dropped and points are taken half as often, so a
-long print keeps its whole length at a coarser grain. A trace is a few hundred kilobytes at most.
-
-The trace lives in memory while the print runs and is written to <data>/print_record/<id>.track.json every
-WRITE_SECONDS and when the print ends, so a restart in the middle of a print loses at most the last few minutes. It is
-removed with its print (print_record.forget and the record's own clean-up). Nothing is sent anywhere.
+It is written to <data>/print_record/<id>.track.json every WRITE_SECONDS and at
+the end, and removed with its print.
 """
 
 import os
@@ -29,7 +24,8 @@ EVERY_SECONDS = 30
 MAX_POINTS = 3000
 WRITE_SECONDS = 300
 _lock = threading.Lock()
-_active = {}                     # printer id -> {"id", "t0", "points", "every", "last_t", "last_layer", "written"}
+# printer id -> {"id", "t0", "points", "every", "last_t", "last_layer", "written"}
+_active = {}
 
 
 def _path(entry_id):
@@ -39,16 +35,20 @@ def _path(entry_id):
 
 
 def _num(value, places=1):
-    return round(value, places) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    return (round(value, places)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) else None)
 
 
 def begin(printer_id, entry_id, now):
-    """Start a trace for the print `entry_id` that just started on `printer_id`. `now` is time.time()."""
+    """Start a trace for the print `entry_id` that just started on `printer_id`.
+    `now` is time.time()."""
     if not _ID.fullmatch(entry_id or ""):
         return
     with _lock:
-        _active[printer_id] = {"id": entry_id, "t0": now, "points": [], "every": EVERY_SECONDS, "last_t": None,
-                               "last_layer": None, "written": now}
+        _active[printer_id] = {
+            "id": entry_id, "t0": now, "points": [], "every": EVERY_SECONDS, "last_t": None,
+            "last_layer": None, "written": now
+        }
 
 
 def _point(tr, state, now, frames):
@@ -56,10 +56,14 @@ def _point(tr, state, now, frames):
     current = layer.get("current") if isinstance(layer, dict) else layer
     heads = state.get("toolheads") or {}
     active = state.get("active_toolhead")
-    return [round(now - tr["t0"]), current if isinstance(current, int) else None, _num(state.get("progress"), 4),
-            _num(state.get("bed_temperature")), [_num((heads.get(h) or {}).get("temperature")) for h in HEADS],
-            HEADS.index(active) if active in HEADS else -1, frames if isinstance(frames, int) else None,
-            1 if state.get("state") == "paused" else 0]
+    return [
+        round(now - tr["t0"]), current if isinstance(current, int) else None,
+        _num(state.get("progress"), 4),
+        _num(state.get("bed_temperature")),
+        [_num((heads.get(h) or {}).get("temperature")) for h in HEADS],
+        HEADS.index(active) if active in HEADS else -1, frames if isinstance(frames, int) else None,
+        1 if state.get("state") == "paused" else 0
+    ]
 
 
 def sample(printer_id, state, now, frames=None):
@@ -69,7 +73,8 @@ def sample(printer_id, state, now, frames=None):
         return False
     layer = state.get("layer")
     current = layer.get("current") if isinstance(layer, dict) else layer
-    due = tr["last_t"] is None or now - tr["last_t"] >= tr["every"] or (isinstance(current, int) and current != tr["last_layer"])
+    due = (tr["last_t"] is None or now - tr["last_t"] >= tr["every"]
+           or (isinstance(current, int) and current != tr["last_layer"]))
     if not due:
         return False
     write = None
@@ -94,14 +99,17 @@ def sample(printer_id, state, now, frames=None):
 def _write(entry_id, points, ended=False):
     try:
         os.makedirs(_DIR, exist_ok=True)
-        storage.save_json(_path(entry_id), {"fields": list(FIELDS), "heads": list(HEADS), "points": points,
-                                            "ended": bool(ended)}, indent=None)
+        storage.save_json(
+            _path(entry_id),
+            {"fields": list(FIELDS), "heads": list(HEADS), "points": points, "ended": bool(ended)},
+            indent=None)
     except (OSError, ValueError):
-        pass                      # a trace that cannot be written never stops the live readings
+        pass  # the live readings go on without the trace
 
 
 def end(printer_id, state=None, now=None, frames=None):
-    """The print on `printer_id` ended: take a last point and write the trace. Returns the entry id, or None."""
+    """The print on `printer_id` ended: take a last point and write the trace.
+    Returns the entry id, or None."""
     with _lock:
         tr = _active.pop(printer_id, None)
         if tr is None:
@@ -114,10 +122,8 @@ def end(printer_id, state=None, now=None, frames=None):
 
 
 def resume(printer_id, filename):
-    """
-    Deja Vu1 restarted while this printer was printing: carry on with the trace the running print already has (from its
-    last write) instead of starting one with the wrong start time. True when one was taken up.
-    """
+    """Deja Vu1 restarted during a print: carry on with that print's trace, which
+    has the right start time. True when there was one."""
     import print_record
     from datetime import datetime
     if printer_id in _active or not filename:
@@ -134,8 +140,10 @@ def resume(printer_id, filename):
     with _lock:
         if printer_id in _active:
             return False
-        _active[printer_id] = {"id": entry["id"], "t0": t0, "points": points, "every": EVERY_SECONDS, "last_t": None,
-                               "last_layer": None, "written": t0}
+        _active[printer_id] = {
+            "id": entry["id"], "t0": t0, "points": points, "every": EVERY_SECONDS, "last_t": None,
+            "last_layer": None, "written": t0
+        }
     return True
 
 
@@ -145,11 +153,15 @@ def tracking(printer_id):
 
 
 def load(entry_id):
-    """The trace of a print, or None when none was kept (it ran before Deja Vu1 kept traces, or on another computer)."""
+    """The trace of a print, or None when none was kept (it ran before Deja Vu1
+    kept traces, or on another computer)."""
     with _lock:
         live = next((tr for tr in _active.values() if tr["id"] == entry_id), None)
         if live is not None:
-            return {"fields": list(FIELDS), "heads": list(HEADS), "points": list(live["points"]), "ended": False}
+            return {
+                "fields": list(FIELDS), "heads": list(HEADS), "points": list(live["points"]),
+                "ended": False
+            }
     data = storage.load_json(_path(entry_id), None)
     if not isinstance(data, dict) or not isinstance(data.get("points"), list):
         return None

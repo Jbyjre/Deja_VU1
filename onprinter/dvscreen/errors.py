@@ -1,19 +1,17 @@
-"""
-The printer's problem codes in plain words, for the printer screen.
+"""Explains the printer's problem codes on its screen.
 
-The facts come from Snapmaker's own error table (backend/reference/u1_error_codes.json, copied next to this file
-by the installer): its title, its details and the guide or video it points to. This module adds only two things,
-both in Deja Vu1's own words and both drawn from the table itself:
+Title, details and links come from Snapmaker's error table
+(backend/reference/u1_error_codes.json, copied beside this file by the
+installer). This adds a simpler headline for each of the table's 32 titles
+("Toolhead Picking Failure" -> "A toolhead wasn't picked up") and splits the
+details into what happened and numbered steps. What a level means for the print
+comes from the table's severity rows. For a code the table doesn't list, it
+says what the four groups still tell.
 
-  * a plain headline for each of the table's 32 titles ("Toolhead Picking Failure" -> "A toolhead wasn't picked up")
-  * the details split into "what happened" (the first sentence) and numbered steps (the rest)
-
-What the level means for the print (paused, stopped, carries on) and whether you need to act come from the table's
-own severity rows. A code the table does not list says so, with what its four groups still tell.
-
-backend/reference/u1_messages.json adds what the table leaves out, each entry with the page it came from: codes
-only Snapmaker's slicer pages list, known causes Snapmaker published, and the firmware's messages that carry no
-code ("Timer too close", "Move out of range"). Such a message is shown under the key "msg:<id>".
+backend/reference/u1_messages.json has what the table leaves out, each with its
+page: codes only Snapmaker's slicer pages list, known causes, and firmware
+messages without a code ("Timer too close", "Move out of range"), shown under
+the key "msg:<id>".
 """
 
 import json
@@ -103,7 +101,9 @@ def extra():
                     with open(path, encoding="utf-8") as fh:
                         data = json.load(fh)
                     if isinstance(data, dict):
-                        _extra.update({k: data[k] for k in ("codes", "known_causes", "messages") if k in data})
+                        _extra.update({
+                            k: data[k] for k in ("codes", "known_causes", "messages") if k in data
+                        })
                 except (OSError, ValueError):
                     pass
                 break
@@ -137,9 +137,10 @@ def _explain_message(key, message):
         effect_words = "Only that command was refused. The print, if any, carries on."
     else:
         effect_words = EFFECT_WORDS[effect]
-    out = {"code": key, "level": level, "level_name": LEVEL_NAMES.get(level, "Problem"), "effect": effect,
-           "effect_words": effect_words, "known": True, "module_name": "Printer message", "action": "",
-           "head": None, "title": "", "headline": m.get("headline", ""), "happened": m.get("happened", ""),
+    out = {"code": key, "level": level, "level_name": LEVEL_NAMES.get(level, "Problem"),
+           "effect": effect, "effect_words": effect_words, "known": True,
+           "module_name": "Printer message", "action": "", "head": None, "title": "",
+           "headline": m.get("headline", ""), "happened": m.get("happened", ""),
            "steps": list(m.get("steps", [])), "guide": m.get("url"), "video": None,
            "source": m.get("source", ""), "related": m.get("code")}
     if message:
@@ -178,7 +179,7 @@ def _effect(level):
 
 
 def explain(code, message=None):
-    """Everything the screen shows for one code. Never None for a well-formed code."""
+    """What the screen shows for one code. None only for a malformed code."""
     if str(code or "").startswith(MSG_PREFIX):
         return _explain_message(str(code), message)
     m = CODE_RE.search(str(code or ""))
@@ -191,12 +192,11 @@ def explain(code, message=None):
     more = extra()["codes"].get(code) if not entry else None
     effect = _effect(level)
     out = {
-        "code": code, "level": level, "level_name": LEVEL_NAMES.get(level, "Problem"), "effect": effect,
-        "effect_words": EFFECT_WORDS[effect], "known": bool(entry or more),
+        "code": code, "level": level, "level_name": LEVEL_NAMES.get(level, "Problem"),
+        "effect": effect, "effect_words": EFFECT_WORDS[effect], "known": bool(entry or more),
         "module_name": t["modules"].get("%04d" % module) or "Part %04d" % module, "module": module,
         "action": (t["levels"].get(str(level)) or {}).get("user_action", ""),
-        "head": sub + 1 if module in (523, 525) and sub < 4 else None,
-        "guide": None, "video": None,
+        "head": sub + 1 if module in (523, 525) and sub < 4 else None, "guide": None, "video": None,
     }
     if entry:
         said = _sentences(entry.get("details"))
@@ -221,8 +221,8 @@ def explain(code, message=None):
     else:
         out["title"] = ""
         out["headline"] = "%s: %s" % (out["level_name"], out["module_name"])
-        out["happened"] = ("Snapmaker's error table doesn't list this code. It's a %s from the %s." %
-                           (out["level_name"].lower(), out["module_name"].lower()))
+        out["happened"] = ("Snapmaker's error table doesn't list this code. It's a %s from the %s."
+                           % (out["level_name"].lower(), out["module_name"].lower()))
         out["steps"] = []
         out["guide"] = WIKI + "troubleshooting/u1_error_codes"
     cause = extra()["known_causes"].get(code)
@@ -232,26 +232,32 @@ def explain(code, message=None):
     if message and not out["steps"]:
         out["printer_said"] = str(message)[:240]
     if not out["video"]:
-        # No video from Snapmaker for this code: a search, labelled as one, never a guessed link.
-        out["search"] = SEARCH + quote_plus(" ".join(w for w in ("Snapmaker U1", code, out["title"]) if w))
+        # No video from Snapmaker for this code, so link to a search, labelled
+        # as one.
+        out["search"] = SEARCH + quote_plus(" ".join(
+            w for w in ("Snapmaker U1", code, out["title"]) if w))
     return out
 
 
 def _clip(entry):
-    """The code's own video, else the first video in the guide it points to: only links Snapmaker's wiki gives."""
+    """The code's own video, else the first video in the guide it points to: only
+    links Snapmaker's wiki gives."""
     if entry.get("video"):
         return entry["video"]
-    for clip in (table().get("articles", {}).get(entry.get("article") or "") or {}).get("videos", []):
+    for clip in (table().get("articles", {}).get(entry.get("article") or "")
+                 or {}).get("videos", []):
         if isinstance(clip, dict) and clip.get("id"):
             return clip["id"]
     return None
 
 
 def help_links(info):
-    """What the phone sheet can open for a problem, best first: (kind, button word, address, what it is)."""
+    """What the phone sheet can open for a problem, best first: (kind, button
+    word, address, what it is)."""
     links = []
     if info.get("video"):
-        links.append(("video", "Video", info["video"], info.get("video_title") or "Snapmaker's video"))
+        links.append(("video", "Video", info["video"],
+                      info.get("video_title") or "Snapmaker's video"))
     if info.get("guide"):
         links.append(("guide", "Guide", info["guide"], "Snapmaker's guide"))
     if info.get("search"):

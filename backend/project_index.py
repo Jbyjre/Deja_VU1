@@ -1,35 +1,20 @@
-"""
-project_index.py
-================
+"""The Projects part of Files: everything you can open, whichever slicer made it.
 
-The Projects part of Files: one list of everything you can open, whichever
-slicer made it, and the one action that matters, Open.
+listing() puts the library's files beside the recent projects of the slicers on
+this computer (see orca_import.py), newest first, with what each file says
+about itself: slicer, plates, colours, heads, and print time and filament once
+it was sliced. The slicers' folders are read only after you said yes to it in
+Files (set_slicers), and only read.
 
-  - listing()   the library's files and the recent projects of every slicer
-                found on this computer (Snapmaker Orca, OrcaSlicer, Bambu
-                Studio, Creality Print, Elegoo Slicer, QIDI Studio,
-                Flashforge Orca, PrusaSlicer), newest first, each with what the
-                file says about itself: the slicer, plates, colours and heads,
-                and print time and filament when the project was sliced.
-                Nothing in the slicers' folders is changed.
-  - open_project()   brings a project in (a copy in the library) and, when it
-                was made for another printer, sets it up for the U1 by itself
-                with the converter, then says in words what carried over and
-                what did not. A project the slicer changed since it was
-                brought in is brought in again; the earlier copy stays.
-  - reveal()    opens the slicer's own file with this computer's .3mf program
-                or shows it in the folder, so you can carry on there.
+open_project() copies a project into the library and, when it was made for
+another printer, runs the U1 converter on it. A project that changed in the
+slicer since then is brought in again and the earlier copy stays. reveal()
+opens the slicer's own file on this computer.
 
-What a file says about itself is read from the project's own parts. The sliced
-time and weight are in Metadata/slice_info.config: one <plate> per plate with
-<metadata key="prediction"> (estimated seconds) and <metadata key="weight">
-(grams), as the Bambu Studio family writes them (checked against the writer
-and the reader in OrcaSlicer's bbs_3mf.cpp and PartPlate.cpp, 29 November 2026).
-A project that was never sliced has no such part and shows no time.
-
-Paths stay on this computer: the browser only sees names and ids. The slicers' folders are read only after the
-person said yes once (set_slicers, shown in Files as a question with two buttons); with no or no answer they are
-never opened.
+The sliced time and weight come from Metadata/slice_info.config: one <plate>
+per plate with <metadata key="prediction"> in seconds and <metadata
+key="weight"> in grams (OrcaSlicer's bbs_3mf.cpp and PartPlate.cpp, 29 November
+2026). The browser gets names and ids, not paths.
 """
 
 import math
@@ -58,20 +43,19 @@ _lock = threading.RLock()
 SLICE_INFO = "Metadata/slice_info.config"
 THUMB_PARTS = ("Metadata/plate_1.png", "Metadata/thumbnail.png")
 DETAIL_MAX_BYTES = 96 * 1024 * 1024      # larger projects are listed by name, size and date only
-DETAILS_PER_REQUEST = 4                  # uncached projects read per listing; the page asks again for the rest
-DETAILS_SECONDS = 2.5                    # and a listing never spends longer than this reading them
+# uncached projects read per listing; the page asks again for the rest
+DETAILS_PER_REQUEST = 4
+DETAILS_SECONDS = 2.5  # time one listing may spend reading them
 CACHE_LIMIT = 300
 SAFE_OPEN_SUFFIX = ".3mf"
 _cache = {}
 
 
 class ProjectError(ValueError):
-    """A request the Projects list can't carry out; the message says why in plain words."""
+    """A request the Projects list can't carry out. The message says why."""
 
 
-# ---------------------------------------------------------------------------
 # What a project file says about itself
-# ---------------------------------------------------------------------------
 
 def _num(value):
     try:
@@ -82,7 +66,8 @@ def _num(value):
 
 
 def _slice_info(archive):
-    """{"hours", "grams"} summed over the plates that were sliced, or None for a project never sliced."""
+    """{"hours", "grams"} summed over the sliced plates, or None for a project
+    that was never sliced."""
     if SLICE_INFO not in archive.namelist():
         return None
     try:
@@ -120,10 +105,13 @@ def _slice_info(archive):
 
 
 def read_details(source):
-    """What a 3MF project says about itself. source is the file's bytes or a path; never raises."""
-    out = {"slicer": "", "source": "unknown", "ready": False, "has_settings": False, "plates": 1,
-           "colours": [], "types": [], "filaments": 0, "heads": 0, "over_heads": False, "sliced": None,
-           "thumbnail": False, "error": None}
+    """What a 3MF project says about itself. source is the file's bytes or a path.
+    Doesn't raise."""
+    out = {
+        "slicer": "", "source": "unknown", "ready": False, "has_settings": False, "plates": 1,
+        "colours": [], "types": [], "filaments": 0, "heads": 0, "over_heads": False, "sliced": None,
+        "thumbnail": False, "error": None
+    }
     try:
         info = converter_3mf.inspect(source)
     except converter_3mf.ConversionError as exc:
@@ -133,7 +121,8 @@ def read_details(source):
                ready=info["ready"], has_settings=info["has_settings"])
     try:
         filaments = colour_map.read(source)["filaments"]
-        used = [f for f in filaments if f["used"]] or filaments[:1]     # no assignment means the first filament
+        # no assignment means the first filament
+        used = [f for f in filaments if f["used"]] or filaments[:1]
     except (colour_map.ColourMapError, ValueError):
         used = []
     out.update(colours=[f["colour"] for f in used if f.get("colour")][:8],
@@ -167,7 +156,8 @@ def _is_cached(key):
 
 
 def _details_for(key, path, size, budget):
-    """(details, state): state is ready, pending (asked again later) or too_large (never read here)."""
+    """(details, state), where state is ready, pending (asked again later) or
+    too_large (not read here)."""
     if _is_cached(key):
         return _cached(key, None), "ready"
     if size > DETAIL_MAX_BYTES:
@@ -179,19 +169,18 @@ def _details_for(key, path, size, budget):
     return _cached(key, lambda: read_details(path)), "ready"
 
 
-# ---------------------------------------------------------------------------
 # Permission to look in the slicers' folders
-# ---------------------------------------------------------------------------
 
 def slicers_allowed():
-    """True or False once the person has answered, None while they have not been asked."""
+    """True or False once the question was answered, None before that."""
     data = storage.load_json(_SETTINGS_PATH, {})
     value = data.get("slicers") if isinstance(data, dict) else None
     return value if isinstance(value, bool) else None
 
 
 def set_slicers(allowed):
-    """Show the projects in the slicers on this computer (True) or never read their folders (False)."""
+    """Show the projects in the slicers on this computer (True), or leave their
+    folders alone (False)."""
     if not isinstance(allowed, bool):
         raise ProjectError("Choose on or off")
     storage.save_json(_SETTINGS_PATH, {"slicers": allowed})
@@ -199,7 +188,8 @@ def set_slicers(allowed):
 
 
 def _scan():
-    """The slicers' recent projects, only when the person allowed it. Nothing else reads their folders here."""
+    """The slicers' recent projects, if that was allowed. Nothing else here reads
+    their folders."""
     return orca_import.scan(presets=False) if slicers_allowed() else []
 
 
@@ -207,9 +197,7 @@ def _find(item_id):
     return orca_import.find_project(item_id) if slicers_allowed() else None
 
 
-# ---------------------------------------------------------------------------
 # Which library file came from which slicer project
-# ---------------------------------------------------------------------------
 
 def _links():
     data = storage.load_json(_LINKS_PATH, {})
@@ -235,51 +223,79 @@ def _stat(path):
     return int(st.st_mtime), st.st_size
 
 
-# ---------------------------------------------------------------------------
 # The list
-# ---------------------------------------------------------------------------
 
 def _gcode_details(summary):
     colours = [c for c in (summary.get("colours") or []) if isinstance(c, str)]
-    return {"slicer": "", "source": "gcode", "ready": True, "plates": 1, "colours": colours[:8],
-            "types": sorted({t for t in (summary.get("materials") or []) if isinstance(t, str)}),
-            "filaments": len(summary.get("tools_used") or []), "heads": len(summary.get("tools_used") or []),
-            "over_heads": False,
-            "sliced": ({"hours": summary.get("estimated_hours"), "grams": summary.get("filament_grams")}
-                       if summary.get("estimated_hours") else None), "error": None}
+    return {
+        "slicer": "",
+        "source": "gcode",
+        "ready": True,
+        "plates": 1,
+        "colours": colours[:8],
+        "types": sorted({t for t in (summary.get("materials") or []) if isinstance(t, str)}),
+        "filaments": len(summary.get("tools_used") or []),
+        "heads": len(summary.get("tools_used") or []),
+        "over_heads": False,
+        "sliced": (
+            {"hours": summary.get("estimated_hours"), "grams": summary.get("filament_grams")}
+            if summary.get("estimated_hours")
+            else None
+        ),
+        "error": None,
+    }
 
 
 def _row_for_file(entry, budget, links_by_name):
     name = entry["name"]
     summary = entry.get("summary") or {}
     st = _stat(os.path.join(file_library.FILES_DIR, name))
-    row = {"key": "file:" + name, "open_key": "file:" + name, "name": name, "kind": entry["kind"],
-           "origin": entry.get("origin"), "note": entry.get("note"), "bytes": entry.get("size") or (st[1] if st else 0),
-           "modified": _epoch(entry.get("modified_at")) or (st[0] if st else 0),
-           "opened": max(_epoch(entry.get("last_opened")), _epoch(entry.get("last_printed"))),
-           "in_files": True, "thumbnail": bool(summary.get("has_thumbnail")), "plates": summary.get("plates") or 1,
-           "triangles": summary.get("triangles"), "size_mm": summary.get("size_mm"), "details": None,
-           "detail_state": "none", "from": None}
+    row = {
+        "key": "file:" + name,
+        "open_key": "file:" + name,
+        "name": name,
+        "kind": entry["kind"],
+        "origin": entry.get("origin"),
+        "note": entry.get("note"),
+        "bytes": entry.get("size") or (st[1] if st else 0),
+        "modified": _epoch(entry.get("modified_at")) or (st[0] if st else 0),
+        "opened": max(_epoch(entry.get("last_opened")), _epoch(entry.get("last_printed"))),
+        "in_files": True,
+        "thumbnail": bool(summary.get("has_thumbnail")),
+        "plates": summary.get("plates") or 1,
+        "triangles": summary.get("triangles"),
+        "size_mm": summary.get("size_mm"),
+        "details": None,
+        "detail_state": "none",
+        "from": None,
+    }
     if entry["kind"] == "gcode":
         row["details"], row["detail_state"] = _gcode_details(summary), "ready"
     elif entry["kind"] == "3mf" and st:
-        row["details"], row["detail_state"] = _details_for(("file", name, st[0], st[1]),
-                                                           Path(file_library.FILES_DIR) / name, st[1], budget)
+        row["details"], row["detail_state"] = _details_for(
+            ("file", name, st[0], st[1]), Path(file_library.FILES_DIR) / name, st[1], budget
+        )
     link = links_by_name.get(name)
     if link:
-        row["from"] = {"app": link.get("app"), "id": link.get("id"), "name": link.get("name"), "changed": False,
-                       "listed": False, "u1_copy": link.get("u1_copy")}
+        row["from"] = {
+            "app": link.get("app"), "id": link.get("id"), "name": link.get("name"),
+            "changed": False, "listed": False, "u1_copy": link.get("u1_copy")
+        }
     return row
 
 
 def listing():
-    """Everything Files can open, newest first. Reads at most a few uncached projects per call (see pending)."""
+    """Everything Files can open, newest first. Reads at most a few uncached
+    projects per call (see pending)."""
     index = file_library.list_files()
     links = _links()
     by_name = dict(links)
-    budget = {"left": DETAILS_PER_REQUEST, "until": time.monotonic() + DETAILS_SECONDS, "pending": 0}
+    budget = {
+        "left": DETAILS_PER_REQUEST, "until": time.monotonic() + DETAILS_SECONDS, "pending": 0
+    }
     entries = {f["name"]: f for f in index["files"]}
-    # A raw copy whose U1 copy exists is shown as one row: the U1 copy, with the original beside it.
+    # A raw copy whose U1 copy exists is shown as one row: the U1 copy, with
+    # the original beside it.
     hidden = {name for name, link in links.items()
               if link.get("u1_copy") and link["u1_copy"] in entries and name in entries}
     rows = [_row_for_file(f, budget, by_name) for f in index["files"] if f["name"] not in hidden]
@@ -287,8 +303,10 @@ def listing():
         folded = next((n for n, link in links.items() if link.get("u1_copy") == row["name"]), None)
         if folded and not row["from"]:
             link = links[folded]
-            row["from"] = {"app": link.get("app"), "id": link.get("id"), "name": link.get("name"),
-                           "changed": False, "listed": False, "u1_copy": row["name"], "original": folded}
+            row["from"] = {
+                "app": link.get("app"), "id": link.get("id"), "name": link.get("name"),
+                "changed": False, "listed": False, "u1_copy": row["name"], "original": folded
+            }
     # The slicers' own recent lists.
     found = _scan()
     seen_ids, slicers = set(), []
@@ -299,40 +317,46 @@ def listing():
                 continue
             seen_ids.add(item["id"])
             count += 1
-            linked = next((r for r in rows if r["from"] and r["from"].get("id") == item["id"]), None)
+            linked = next((r for r in rows if r["from"] and r["from"].get("id") == item["id"]),
+                          None)
             if linked:
                 now = (item["modified"], item["bytes"])
                 was = links.get(linked["from"].get("original") or linked["name"], {})
                 linked["from"]["listed"] = True
-                linked["from"]["changed"] = bool(was) and (was.get("modified"), was.get("bytes")) != now
+                linked["from"]["changed"] = (bool(was)
+                                             and (was.get("modified"), was.get("bytes")) != now)
                 if linked["from"]["changed"]:
-                    linked["open_key"] = "slicer:" + item["id"]     # Open on a changed row brings the new version in
+                    # Open on a changed row brings the new version in
+                    linked["open_key"] = "slicer:" + item["id"]
                 continue
             rows.append(_row_for_slicer(item, app["app"], budget))
         slicers.append({"app": app["app"], "count": count})
     rows.sort(key=lambda r: max(r["modified"], r["opened"]), reverse=True)
     recent = [n for n in index["recent"] if n in entries]
-    return {"projects": rows, "slicers": slicers, "found": bool(found), "pending": budget["pending"],
-            "slicers_allowed": slicers_allowed(), "last": recent[0] if recent else None, "slicer_app": slicer_app()[1],
-            "note": "Nothing in your slicers' folders is changed. A project is copied into Files when you open it."}
+    return {
+        "projects": rows, "slicers": slicers, "found": bool(found), "pending": budget["pending"],
+        "slicers_allowed": slicers_allowed(), "last": recent[0] if recent else None,
+        "slicer_app": slicer_app()[1],
+        "note": "Nothing in your slicers' folders is changed. A project is copied into Files when "
+                "you open it."
+    }
 
 
 def _row_for_slicer(item, app, budget):
-    details, state = _details_for(("slicer", item["id"], item["modified"], item["bytes"]), Path(item["_path"]),
-                                  item["bytes"], budget)
-    return {"key": "slicer:" + item["id"], "open_key": "slicer:" + item["id"], "name": item["name"], "kind": "3mf",
-            "origin": None, "note": None,
-            "bytes": item["bytes"], "modified": item["modified"], "opened": 0, "in_files": False,
-            "thumbnail": details["thumbnail"] if details else True, "plates": (details or {}).get("plates") or 1,
-            "triangles": None, "size_mm": None,
-            "details": details, "detail_state": state,
-            "from": {"app": app, "id": item["id"], "name": item["name"], "changed": False, "listed": True,
-                     "u1_copy": None}}
+    details, state = _details_for(("slicer", item["id"], item["modified"], item["bytes"]),
+                                  Path(item["_path"]), item["bytes"], budget)
+    return {
+        "key": "slicer:" + item["id"], "open_key": "slicer:" + item["id"], "name": item["name"],
+        "kind": "3mf", "origin": None, "note": None, "bytes": item["bytes"],
+        "modified": item["modified"], "opened": 0, "in_files": False,
+        "thumbnail": details["thumbnail"] if details else True,
+        "plates": (details or {}).get("plates") or 1, "triangles": None, "size_mm": None,
+        "details": details, "detail_state": state, "from": {
+            "app": app, "id": item["id"], "name": item["name"], "changed": False, "listed": True,
+            "u1_copy": None
+        }
+    }
 
-
-# ---------------------------------------------------------------------------
-# Thumbnails
-# ---------------------------------------------------------------------------
 
 def thumbnail(key):
     """The picture a project carries for its first plate, or None."""
@@ -353,9 +377,7 @@ def thumbnail(key):
     return None
 
 
-# ---------------------------------------------------------------------------
 # Open: bring in, set up for the U1, say what happened
-# ---------------------------------------------------------------------------
 
 def _stamp():
     return datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -388,11 +410,14 @@ def _keep_earlier(name, earlier, replacement):
 
 
 def says(report, info, name):
-    """The short list, in plain words, of what happened to a converted project (no setting names)."""
+    """The short list of what happened to a converted project, without setting names."""
     words = [f"Made in {info['source_label']}. It is set up for the Snapmaker U1 now."]
     original = report.get("original_printer")
     if original and report.get("source") != "prusa":
-        words.append(f"The printer was {original}; it is the Snapmaker U1 now, with its real bed and start code.")
+        words.append(
+            f"The printer was {original}; it is the Snapmaker U1 now, with its real bed and start "
+            "code."
+        )
     if report.get("layer_height"):
         kept = len(report.get("kept") or [])
         words.append(f"Layer height {report['layer_height']} mm stays"
@@ -412,24 +437,27 @@ def open_project(key, plan=None, loaded=None, again=False, convert=True):
 
 
 def _open_project(key, plan, loaded, again, convert):
-    """
-    Bring the project in and set it up for the U1. key is "file:<name>" or "slicer:<id>".
+    """Bring a project in and set it up for the U1. key is "file:<name>" or
+    "slicer:<id>".
 
-    Returns {"name": the library file to open in the Slicer, "file": its entry, "original": the copy as it came
-    or None, "converted": bool, "source", "source_label", "words": [...], "report", "earlier": [...],
-    "unchanged": bool, "problem": None or the converter's own error}. A project that cannot be converted still
-    comes in as it is, with "problem" saying why, so nothing is lost.
+    Returns {"name": the library file to open in the Slicer, "file": its entry,
+    "original": the copy as it came or None, "converted": bool, "source",
+    "source_label", "words": [...], "report", "earlier": [...], "unchanged":
+    bool, "problem": None or the converter's own error}. A project that can't
+    be converted still comes in as it is, with the reason in "problem".
     """
     kind, _, value = str(key or "").partition(":")
     earlier, links = [], _links()
     if kind == "slicer":
         if not slicers_allowed():
-            raise ProjectError("Showing the projects in your slicers is switched off, so this one can't be opened "
-                               "from here. Turn it on in Files, Projects.")
+            raise ProjectError(
+                "Showing the projects in your slicers is switched off, so this one can't be opened "
+                "from here. Turn it on in Files, Projects.")
         item = _find(value)
         if not item:
-            raise ProjectError("That project is no longer in your slicer's recent list. Open it in the slicer "
-                               "once more, or add the file to Files by hand.")
+            raise ProjectError(
+                "That project is no longer in your slicer's recent list. Open it in the slicer "
+                "once more, or add the file to Files by hand.")
         if item["bytes"] > file_library.MAX_BYTES:
             raise ProjectError("Projects over 64 MB can't be brought in yet.")
         source_path = Path(item["_path"])
@@ -438,13 +466,15 @@ def _open_project(key, plan, loaded, again, convert):
         if linked and file_library.exists(linked) and not again:
             link = links[linked]
             same = (link.get("modified"), link.get("bytes")) == now
-            ready = link.get("u1_copy") if link.get("u1_copy") and file_library.exists(link["u1_copy"]) else linked
+            ready = (link.get("u1_copy")
+                     if link.get("u1_copy") and file_library.exists(link["u1_copy"]) else linked)
             if same:
                 return _already(ready, linked, link)
         name = linked or file_library.clean_name(item["name"])
         if not linked and file_library.exists(name):
             if file_library.read_bytes(name) == source_path.read_bytes():
-                pass                                    # the same file was added by hand: link it, copy nothing
+                # the same file was added by hand: link it, copy nothing
+                pass
             else:
                 name = _free_name(name)
         data = source_path.read_bytes()
@@ -462,9 +492,11 @@ def _open_project(key, plan, loaded, again, convert):
     else:
         raise ProjectError("Choose a project from the list")
 
-    result = {"name": name, "original": None, "converted": False, "source": None, "source_label": "", "words": [],
-              "report": None, "earlier": earlier, "unchanged": False, "problem": None, "heads": 0,
-              "over_heads": False}
+    result = {
+        "name": name, "original": None, "converted": False, "source": None, "source_label": "",
+        "words": [], "report": None, "earlier": earlier, "unchanged": False, "problem": None,
+        "heads": 0, "over_heads": False
+    }
     if file_library.kind_of(name) == "3mf":
         try:
             info = converter_3mf.inspect(data)
@@ -475,21 +507,33 @@ def _open_project(key, plan, loaded, again, convert):
             result.update(source=info["source"], source_label=info["source_label"])
             if info["ready"]:
                 made_in = info["application"] or "Snapmaker Orca"
-                result["words"] = [f"Already set up for a Snapmaker printer ({made_in}). It opens as it is."]
+                result["words"] = [
+                    f"Already set up for a Snapmaker printer ({made_in}). It opens as it is."
+                ]
             elif not info["has_settings"] or info["source"] == "unknown":
-                result["words"] = ["This file holds a model and no slicer project, so it opens as a model. Pick the "
-                                   "printer's heads and the settings in the Slicer."]
+                result["words"] = [
+                    "This file holds a model and no slicer project, so it opens as a model. Pick "
+                    "the printer's heads and the settings in the Slicer."
+                ]
             elif not convert:
-                result["words"] = ["Converting projects is switched off in Settings, so this one opens as it came."]
+                result["words"] = [
+                    "Converting projects is switched off in Settings, so this one opens as it came."
+                ]
             else:
                 try:
                     converted, report = converter_3mf.convert(data, plan, loaded)
                 except converter_3mf.ConversionError as exc:
                     result["problem"] = exc.as_dict()
                 except (ValueError, KeyError, TypeError, OSError) as exc:
-                    # Anything else the converter trips on still leaves the project in Files, as it came.
-                    result["problem"] = {"error": f"This project could not be set up for the U1 ({exc}). It came in "
-                                                  "as it is.", "code": "CV-900", "stage": "Converting", "action": ""}
+                    # Anything else the converter trips on still leaves the
+                    # project in Files, as it came.
+                    result["problem"] = {
+                        "error": f"This project could not be set up for the U1 ({exc}). It came in "
+                        "as it is.",
+                        "code": "CV-900",
+                        "stage": "Converting",
+                        "action": "",
+                    }
                 else:
                     u1 = converter_3mf.converted_name(name)
                     _keep_earlier(u1, earlier, converted)
@@ -500,7 +544,8 @@ def _open_project(key, plan, loaded, again, convert):
                     if link is not None:
                         link["u1_copy"] = u1
             colours = (read_details(data) if info else {})
-            result["heads"], result["over_heads"] = colours.get("heads", 0), colours.get("over_heads", False)
+            result["heads"], result["over_heads"] = colours.get("heads", 0), colours.get(
+                "over_heads", False)
     if link is not None:
         if not result["converted"]:
             link["u1_copy"] = None
@@ -515,14 +560,15 @@ def _already(ready, raw, link):
     """The project is in Files and its slicer file has not changed since."""
     entry = file_library.describe(ready)
     file_library.touch(ready, "last_opened")
-    return {"name": ready, "file": entry, "original": raw if ready != raw else None, "converted": ready != raw,
-            "source": None, "source_label": link.get("app") or "", "words": [], "report": None, "earlier": [],
-            "unchanged": True, "problem": None, "heads": 0, "over_heads": False}
+    return {
+        "name": ready, "file": entry, "original": raw if ready != raw else None,
+        "converted": ready != raw, "source": None, "source_label": link.get("app") or "",
+        "words": [], "report": None, "earlier": [], "unchanged": True, "problem": None, "heads": 0,
+        "over_heads": False
+    }
 
 
-# ---------------------------------------------------------------------------
 # Carry on in the slicer it came from
-# ---------------------------------------------------------------------------
 
 def _path_for(key):
     kind, _, value = str(key or "").partition(":")
@@ -530,8 +576,9 @@ def _path_for(key):
         item = _find(value)
         if item:
             return Path(item["_path"])
-        raise ProjectError("That project is no longer in your slicer's recent list, or showing your slicers' "
-                           "projects is switched off.")
+        raise ProjectError(
+            "That project is no longer in your slicer's recent list, or showing your slicers' "
+            "projects is switched off.")
     if kind == "file":
         name = file_library.clean_name(value)
         if file_library.exists(name):
@@ -540,11 +587,9 @@ def _path_for(key):
 
 
 def slicer_app():
-    """
-    (program, name) of the Snapmaker Orca on this computer a project can open in by name, or OrcaSlicer when that is the
-    only one, or (None, None). It is the program the Slicer already slices with (a chosen path, the engine Deja Vu1
-    installed, the usual install folders) or one found in the folders the engine search looks through; nothing is run.
-    """
+    """(program, name) of the Snapmaker Orca a project can open in, or OrcaSlicer
+    if that is the only one, or (None, None). Looks where the Slicer looks for
+    its engine; runs nothing."""
     import slicer_bridge
     paths = [slicer_bridge.slicer_path()[0], slicer_bridge.found_elsewhere()]
     usable = [p for p in paths if p and os.path.isfile(p) and os.access(p, os.X_OK)]
@@ -555,28 +600,31 @@ def slicer_app():
 
 
 def _open_in(program, path):
-    """Start the slicer with the project. On a Mac the app is opened by its bundle (open -a), as Finder does."""
+    """Start the slicer with the project. On a Mac the app is opened by its bundle
+    (open -a), as Finder does."""
     lower = program.lower()
     if sys.platform == "darwin" and ".app/" in lower:
         bundle = program[:lower.index(".app/") + 4]
         subprocess.Popen(["open", "-a", bundle, str(path)])
         return
-    kwargs = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    kwargs = {
+        "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL
+    }
     if not sys.platform.startswith("win"):
         kwargs["start_new_session"] = True          # the slicer keeps running when Deja Vu1 stops
     else:
         kwargs["creationflags"] = (getattr(subprocess, "DETACHED_PROCESS", 0x8)
                                    | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200))
-    subprocess.Popen([program, str(path)], **kwargs)  # nosec B603: the slicer program found above, a path from the slicer's own list
+    subprocess.Popen(
+        [program, str(path)],
+        **kwargs)  # nosec B603: the slicer program found above, a path from the slicer's own list
 
 
 def reveal(key, how):
-    """
-    Open the file with the program this computer uses for .3mf files ("open"), in Snapmaker Orca by name ("orca"),
-    or show it in its folder ("show"). The path comes from the slicer's own recent list or the library, never from
-    the browser, and only a .3mf is opened. This starts a program on this computer: the server only calls it for a
-    request from this computer.
-    """
+    """Open the file with this computer's .3mf program ("open") or in Snapmaker
+    Orca ("orca"), or show it in its folder ("show"). The path comes from the
+    slicer's recent list or the library, and only a .3mf is opened. The server
+    calls this only for a request from this computer."""
     if how not in ("open", "show", "orca"):
         raise ProjectError("Choose open, orca or show")
     path = _path_for(key)
@@ -585,8 +633,9 @@ def reveal(key, how):
     if how == "orca":
         program, name = slicer_app()
         if not program:
-            raise ProjectError("Snapmaker Orca was not found on this computer. Install it, or choose its program in the "
-                               "Slicer's Engine settings, then try again.")
+            raise ProjectError(
+                "Snapmaker Orca was not found on this computer. Install it, or choose its program "
+                "in the Slicer's Engine settings, then try again.")
         try:
             _open_in(program, path)
         except OSError as exc:
@@ -595,17 +644,21 @@ def reveal(key, how):
     try:
         if sys.platform.startswith("win"):
             if how == "open":
-                os.startfile(str(path))      # a path from the slicer's own list, suffix checked above
+                # a path from the slicer's own list, suffix checked above
+                os.startfile(str(path))
             else:
                 subprocess.Popen(["explorer", "/select," + str(path)])
         elif sys.platform == "darwin":
             subprocess.Popen(["open", "-R", str(path)] if how == "show" else ["open", str(path)])
         else:
             subprocess.Popen(["xdg-open", str(path.parent if how == "show" else path)],
-                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                             stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
     except (OSError, AttributeError):
-        raise ProjectError("This computer has no program set up to do that. Open the file from your slicer's "
-                           "recent list, or find it in its folder.")
+        raise ProjectError(
+            "This computer has no program set up to do that. Open the file from your slicer's "
+            "recent list, or find it in its folder.")
     return {"ok": True, "how": how,
             "words": ("Opening it with the program this computer uses for .3mf files."
                       if how == "open" else "Showing it in its folder.")}

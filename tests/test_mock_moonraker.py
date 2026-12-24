@@ -1,13 +1,13 @@
-"""Tests for backend/mock_moonraker.py's fleet and live simulation."""
+"""backend/mock_moonraker.py: the fleet and the live simulation."""
 
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import mock_moonraker  # noqa: E402
+import mock_moonraker
 
 
 class TestFleetSimulation(unittest.TestCase):
@@ -37,7 +37,7 @@ class TestFleetSimulation(unittest.TestCase):
                 pass
 
     def test_heaters_settle_toward_their_target(self):
-        # T2: a head the running two-colour print never swaps in.
+        # T2 is a head the running two-colour print doesn't use
         mock_moonraker.set_target_temperature("T2", 200)
         before = mock_moonraker.get_printer_state()["toolheads"]["T2"]["temperature"]
         self.assertEqual(before, 32.5)                     # nothing happens until time passes
@@ -45,8 +45,9 @@ class TestFleetSimulation(unittest.TestCase):
         mid = mock_moonraker.get_printer_state()["toolheads"]["T2"]["temperature"]
         mock_moonraker.advance(200)
         end = mock_moonraker.get_printer_state()["toolheads"]["T2"]["temperature"]
-        # A held heater shows a PID-like ripple of up to about 0.3 °C either side of its
-        # target (mock_moonraker.advance), so the settled reading may sit just above it.
+        # A held heater ripples up to about 0.3 °C around its target
+        # (mock_moonraker.advance), so the settled reading may be just above
+        # it.
         self.assertTrue(before < mid < end <= 200.5)
         self.assertAlmostEqual(end, 200, delta=1)
 
@@ -103,8 +104,9 @@ class TestSandboxHooks(unittest.TestCase):
         mock_moonraker.reset_all()
 
     def test_added_printers_join_and_leave_the_fleet(self):
-        spec = {"state": "ready", "file": None, "progress": 0, "hours": 0, "total_hours": 0, "active": None,
-                "layers": 0, "loaded": {"T0": 2, "T1": 0, "T2": 3, "T3": 4}, "required": []}
+        spec = {"state": "ready", "file": None, "progress": 0, "hours": 0, "total_hours": 0,
+                "active": None, "layers": 0, "loaded": {"T0": 2, "T1": 0, "T2": 3, "T3": 4},
+                "required": []}
         pid = mock_moonraker.add_printer("Sim", 1, spec)
         self.assertIn(pid, mock_moonraker.printer_ids())
         self.assertTrue(mock_moonraker.is_sandbox_printer(pid))
@@ -119,11 +121,13 @@ class TestSandboxHooks(unittest.TestCase):
         self.assertEqual(state["state"], "error")
         self.assertEqual(state["toolheads"]["T2"]["status"], "error")
         last = mock_moonraker.get_print_history()[-1]
-        self.assertEqual((len(mock_moonraker.get_print_history()), last["status"]), (before + 1, "error"))
+        self.assertEqual((len(mock_moonraker.get_print_history()), last["status"]),
+                         (before + 1, "error"))
         with self.assertRaises(ValueError):
             mock_moonraker.inject_jam()               # nothing printing any more
         self.assertEqual(mock_moonraker.clear_error()["state"], "ready")
-        self.assertIn("not heating at expected rate", mock_moonraker.inject_heater_fault("T0")["state_message"])
+        self.assertIn("not heating at expected rate",
+                      mock_moonraker.inject_heater_fault("T0")["state_message"])
 
     def test_runout_on_the_active_toolhead_pauses(self):
         active = mock_moonraker.get_printer_state()["active_toolhead"]

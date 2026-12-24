@@ -1,21 +1,24 @@
-"""
-Docked side panes and floating, pinned panels.
+"""Docked side panes and floating panels.
 
-All printers, Files › Projects and the AI screen are a main pane and a side pane with one named divider between them (Panes.side in
-panes.js, the .side-docked rules in shell-panes.css). The G-code console and the Slicer's object list float as windows
-(float-pane.js); the console can be pinned over every screen. Reset layout puts every pane and window back.
-
-The source tests always run. The browser part runs tools/panes-check.js and needs Node, Playwright for Node and a Chromium, so it is
-skipped where they are missing.
+All printers, Files › Projects and the AI screen are a main and a side pane
+with one divider (Panes.side in panes.js, the .side-docked rules in
+shell-panes.css). The G-code console and the Slicer's object list float
+(float-pane.js), and the console can be pinned over every screen. Reset layout
+puts everything back. The browser part (tools/panes-check.js) is skipped
+without Node, Playwright and Chromium.
 """
 
 import os
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from frontend_parts import flat
+
 ROOT = os.path.join(HERE, "..")
 TOOL = os.path.join(ROOT, "tools", "panes-check.js")
 
@@ -44,7 +47,7 @@ class TestDockedPanesAsSource(unittest.TestCase):
         self.assertIn("'#projects-card > .pj-body'", self.panes)
 
     def test_the_ai_screen_draws_two_panes_and_keeps_their_scroll(self):
-        ai = _read("frontend", "assistant-part1.js")
+        ai = _read("frontend", "assistant-view.js")
         self.assertIn('class="pane dock-main" id="ai-main"', ai)
         self.assertIn('class="pane dock-side" id="ai-side"', ai)
         self.assertIn("Panes.side(host, { name: 'dock-ai'", ai)
@@ -52,13 +55,14 @@ class TestDockedPanesAsSource(unittest.TestCase):
 
     def test_each_divider_is_made_once_per_name_so_reset_layout_covers_it(self):
         self.assertIn("sides[opts.name]", self.panes)
-        self.assertIn("splitter({ host, prop: '--dock-side'", self.panes)
+        self.assertIn("splitter({ host, prop: '--dock-side'", flat(self.panes))
 
     def test_a_hidden_host_does_not_clamp_a_divider_to_its_minimum(self):
         self.assertIn("if (!size) return max;", self.panes)
 
     def test_the_class_name_does_not_clash_with_a_heads_docked_state(self):
-        # .docked is a toolhead's state on the printer cards (.fc-dock.docked); the panes use .side-docked
+        # .docked is a toolhead's state on the printer cards (.fc-dock.docked);
+        # the panes use .side-docked
         self.assertNotRegex(self.css, r"\.docked\b(?<!side-docked)")
         self.assertIn("classList.add('side-docked')", self.panes)
 
@@ -85,7 +89,8 @@ class TestFloatingPanelsAsSource(unittest.TestCase):
 
     def test_the_console_and_the_object_list_have_a_float_button(self):
         self.assertIn('id="gcode-float" data-float-open="console"', self.index)
-        self.assertIn('id="sl-obj-float" data-float-open="objects"', _read("frontend", "slicer-prepare.js"))
+        self.assertIn('id="sl-obj-float" data-float-open="objects"',
+                      _read("frontend", "slicer-prepare.js"))
 
     def test_reset_layout_puts_the_camera_window_back_too(self):
         cam = _read("frontend", "camera-window.js")

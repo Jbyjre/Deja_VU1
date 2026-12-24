@@ -1,4 +1,4 @@
-"""The launcher opens a browser tab, its own app window, or nothing, as chosen."""
+"""The launcher opens a browser tab, its own app window, or nothing."""
 import os
 from pathlib import Path
 import sys
@@ -41,19 +41,24 @@ class DesktopWindow(unittest.TestCase):
     def test_app_window_uses_edge_or_chrome_app_mode(self):
         fake = Path(self.tmp.name) / 'chrome'
         fake.write_text('')
-        with patch.object(desktop, 'app_browser', return_value=('Google Chrome', str(fake))), \
-                patch.object(desktop.subprocess, 'Popen') as popen, patch.object(desktop.webbrowser, 'open') as tab:
+        with patch.object(
+            desktop, 'app_browser', return_value=('Google Chrome', str(fake))
+        ), patch.object(desktop.subprocess, 'Popen') as popen, patch.object(
+            desktop.webbrowser, 'open'
+        ) as tab:
             self.assertEqual(desktop.open_dashboard('http://localhost:8000', 'window'), 'window')
             self.assertEqual(popen.call_args[0][0], [str(fake), '--app=http://localhost:8000'])
             tab.assert_not_called()
 
     def test_without_edge_or_chrome_a_normal_tab_opens(self):
-        with patch.object(desktop, 'app_browser', return_value=None), patch.object(desktop.webbrowser, 'open') as tab:
+        with patch.object(desktop, 'app_browser', return_value=None), \
+                patch.object(desktop.webbrowser, 'open') as tab:
             self.assertEqual(desktop.open_dashboard('http://localhost:8000', 'window'), 'browser')
             tab.assert_called_once_with('http://localhost:8000')
 
     def test_nothing_opens_when_asked(self):
-        with patch.object(desktop.webbrowser, 'open') as tab, patch.object(desktop.subprocess, 'Popen') as popen:
+        with patch.object(desktop.webbrowser, 'open') as tab, \
+                patch.object(desktop.subprocess, 'Popen') as popen:
             self.assertEqual(desktop.open_dashboard('http://localhost:8000', 'none'), 'none')
             tab.assert_not_called()
             popen.assert_not_called()
@@ -65,19 +70,26 @@ class DesktopWindow(unittest.TestCase):
         for f in (edge, chrome):
             f.parent.mkdir(parents=True)
             f.write_text('')
-        env = {'PROGRAMFILES(X86)': str(base / 'x86'), 'PROGRAMFILES': str(base / 'pf'), 'LOCALAPPDATA': str(base / 'none')}
-        with patch.dict(os.environ, env), patch.object(desktop.os.path, 'join', lambda *a: '/'.join(a).replace('\\', '/')):
+        env = {
+            'PROGRAMFILES(X86)': str(base / 'x86'), 'PROGRAMFILES': str(base / 'pf'),
+            'LOCALAPPDATA': str(base / 'none')
+        }
+        with patch.dict(os.environ, env), patch.object(desktop.os.path, 'join',
+                                                       lambda *a: '/'.join(a).replace('\\', '/')):
             self.assertEqual(desktop.app_browser('windows')[0], 'Microsoft Edge')
 
     def test_linux_finds_chromium_on_path(self):
         fake = Path(self.tmp.name) / 'chromium'
         fake.write_text('')
-        with patch.object(desktop.shutil, 'which', lambda c: str(fake) if c == 'chromium' else None):
+        with patch.object(desktop.shutil, 'which',
+                          lambda c: str(fake) if c == 'chromium' else None):
             self.assertEqual(desktop.app_browser('linux'), ('Chromium', str(fake)))
 
     def test_the_server_saves_the_choice(self):
         backend = Path(__file__).resolve().parent.parent / 'backend'
-        app = ''.join((backend / name).read_text() for name in ('app.py', 'app_part1.py', 'app_get.py', 'app_post.py'))  # the server's files
+        # the server's files
+        app = ''.join((backend / name).read_text()
+                      for name in ('app.py', 'app_shared.py', 'app_get.py', 'app_post.py'))
         self.assertIn('if route == "/api/app/desktop":', app)
         self.assertIn('"desktop": desktop.settings()', app)
 

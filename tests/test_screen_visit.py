@@ -1,8 +1,6 @@
-"""
-The way back from Snapmaker's screen (onprinter/dvscreen/visit.py): the watcher that runs while Snapmaker's screen is up
-brings Deja Vu1's screen back when the computer leaves a new id in Moonraker's database or a finger is held in the bottom
-left corner, and never because of an ask or a finger that was already there when it started.
-"""
+"""The way back from Snapmaker's screen (onprinter/dvscreen/visit.py): a new id in
+Moonraker's database, or a finger held in the bottom left corner. An id or a
+finger that was there at the start doesn't count."""
 import os
 import shutil
 import sys
@@ -13,7 +11,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "onprinter"))
 
-from dvscreen import visit   # noqa: E402
+from dvscreen import visit
 
 
 class Client:
@@ -83,13 +81,16 @@ class WatcherCase(unittest.TestCase):
         self.w.held([("up", 12, 305)], now + 6)
         self.assertFalse(self.w.held([("down", 300, 310)], now + 7))           # elsewhere
         self.assertFalse(self.w.held([], now + 20))
-        self.assertFalse(self.w.held([("down", 10, 310), ("move", 200, 200)], now + 21))   # slid away
+        # slid away
+        self.assertFalse(self.w.held([("down", 10, 310), ("move", 200, 200)], now + 21))
         self.assertFalse(self.w.held([], now + 30))
 
     def test_a_finger_still_down_from_the_hand_over_is_not_a_hold(self):
         now = self.clock.now
-        self.assertFalse(self.w.held([("move", 5, 315)], now + 1))             # held over from the 8 s corner hold
-        self.assertFalse(self.w.held([("down", 5, 315)], now + 2))             # a press in the quiet start
+        # held over from the 8 s corner hold
+        self.assertFalse(self.w.held([("move", 5, 315)], now + 1))
+        # a press in the quiet start
+        self.assertFalse(self.w.held([("down", 5, 315)], now + 2))
         self.assertFalse(self.w.held([], now + visit.QUIET_S + visit.HOLD_S))
 
     def test_the_watcher_stops_when_the_flag_is_gone(self):

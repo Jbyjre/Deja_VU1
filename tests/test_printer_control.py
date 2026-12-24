@@ -1,19 +1,15 @@
-"""
-Tests for printer_control.py and the stateful parts of mock_moonraker.py -
-pause/resume/cancel, temperature, homing, and the G-code console.
-
-    python3 -m unittest discover tests
-"""
+"""printer_control.py and the parts of mock_moonraker.py that keep state: pause,
+resume, cancel, temperature, homing and the G-code console."""
 
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import mock_moonraker      # noqa: E402
-import printer_control     # noqa: E402
+import mock_moonraker
+import printer_control
 
 
 class TestPauseResumeCancel(unittest.TestCase):
@@ -57,7 +53,7 @@ class TestPauseResumeCancel(unittest.TestCase):
             printer_control.cancel_print()
 
     def test_get_printer_state_returns_a_copy(self):
-        # Mutating the returned dict must never leak back into live state.
+        # changing the returned dict must not change the live state
         state = mock_moonraker.get_printer_state()
         state["state"] = "corrupted"
         self.assertEqual(mock_moonraker.get_printer_state()["state"], "printing")
@@ -104,7 +100,8 @@ class TestHomeAndGcode(unittest.TestCase):
         self.assertEqual(set(result["homed"]), {"X", "Y", "Z"})
 
     def test_home_is_refused_mid_print(self):
-        # The default printer is printing; a real G28 now would crash the head into the print.
+        # The default printer is printing; a real G28 now would crash the head
+        # into the print.
         with self.assertRaisesRegex(ValueError, "Homing is refused"):
             printer_control.home(["X"])
 
@@ -113,7 +110,8 @@ class TestHomeAndGcode(unittest.TestCase):
             printer_control.home(["Q"])
 
     def test_gcode_round_trips(self):
-        # Not a move: the default simulated printer is mid-print, and the Console refuses moves then (tests/test_console_log.py).
+        # Not a move: the default simulated printer is mid-print, and the
+        # Console refuses moves then (tests/test_console_log.py).
         result = printer_control.send_gcode("M105")
         self.assertEqual(result["command"], "M105")
 
@@ -173,7 +171,8 @@ class TestSkipOneObject(unittest.TestCase):
 
     def test_refusals_are_in_words(self):
         for bad, words in (("", "Choose an object"), ("two words", "Choose an object"),
-                           ('x"; M112', "Choose an object"), ("NOT_ON_THE_PLATE", "no object called")):
+                           ('x"; M112', "Choose an object"),
+                           ("NOT_ON_THE_PLATE", "no object called")):
             with self.assertRaisesRegex(ValueError, words):
                 printer_control.exclude_object(bad)
         for name in self.names[:-1]:
@@ -196,8 +195,10 @@ class TestSkipOneObject(unittest.TestCase):
     def test_a_started_file_brings_its_own_objects(self):
         printer_control.cancel_print()
         import gcode_tools
-        text = ("EXCLUDE_OBJECT_DEFINE NAME=left CENTER=100,135 POLYGON=[[90,125],[110,125],[110,145]]\n"
-                "EXCLUDE_OBJECT_DEFINE NAME=right CENTER=170,135\n")
+        text = (
+            "EXCLUDE_OBJECT_DEFINE NAME=left CENTER=100,135 "
+            "POLYGON=[[90,125],[110,125],[110,145]]\n"
+            "EXCLUDE_OBJECT_DEFINE NAME=right CENTER=170,135\n")
         objects = gcode_tools.analyze(text, want_toolpath=False)["objects"]
         mock_moonraker.upload_file("two.gcode")
         state = mock_moonraker.start_print("two.gcode", {"objects": objects})

@@ -46,15 +46,15 @@ so it doesn't matter who made the spool. The app compares what it saw with your 
 </table>
 
 I tested it on 22 of my own spools. With four of them loaded it names the right one 97.1 % of the time. Azure and cyan still fool
-it, and so does see-through filament, so it only ever gives advice and never blocks a print.
+it, and so does see-through filament, so it only gives advice and won't block a print.
 [The whole bench test](https://deja-vu1.pages.dev/benchmark) has every number. If you'd like to build one,
 [the parts, the files to print and the wiring are here](docs/colour-checker.md).
 
 ## Your own AI keeps an eye on it
 
 You connect an AI you already use: your Claude or ChatGPT plan, a key from any of 29 services, or a model on your own computer.
-It looks through the printer's camera every few minutes while you're out, and if something looks wrong it tells you in plain
-words. It can pause the print as well, but only if you've said it may. When I gave Claude a picture of the duck up top, it pointed
+It looks through the printer's camera every few minutes while you're out, and if something looks wrong it tells you
+what. It can pause the print as well, but only if you've said it may. When I gave Claude a picture of the duck up top, it pointed
 out the thin strand of filament on the front.
 
 ### Ask for a part and it makes one
@@ -68,7 +68,7 @@ and you can turn the stand yourself.
 ### It can change the app for you, too
 
 Ask Claude Code, Codex or any other AI that can edit files, and it builds what you want into your own copy of the app. It keeps its
-work in a folder of yours, so an update never touches it.
+work in a folder of yours, so an update leaves it alone.
 
 ![The app turned orange, with a new card listing the four heads](frontend/img/ai-code.jpg)
 
@@ -78,7 +78,7 @@ AI. [How to connect yours, and what it may do](docs/ai-assistant.md)
 ## A custom UI for the printer's own screen
 
 This replaces what the U1 shows on its touchscreen, and you put it there from the app. You get your print, files, spools,
-temperatures and controls, and help in plain words when there's an error code. There are ten looks to pick from, or you can make
+temperatures and controls, and an explanation when there's an error code. There are ten looks to pick from, or you can make
 your own.
 
 <table>
@@ -105,7 +105,7 @@ browser.
 
 Before anything prints, the app compares the file with what's in the printer and tells you if something doesn't match.
 
-## Those were four features. This is the app.
+## Everything else it does
 
 **On the printer:** a live 3D copy of your U1 · pause, resume, cancel · temperatures · move the heads · extrude and retract ·
 fans and lights · skip one object · chamber climate · WLED lights · G-code console · the printer's own buttons · live readings ·
@@ -134,7 +134,7 @@ colour-blind safe colours · radio · ten games · sounds
 |---|---|---|
 | You loaded the wrong colour | You notice while it's printing. Only Snapmaker's own spools have a tag it can read. | The app tells you before you press print, whoever made the spool. |
 | Something goes wrong while you're out | It can spot spaghetti and things left on the plate. | Your own AI looks through the camera, says what it sees, and pauses if you let it. |
-| An error code comes up | You get a short message and look the rest up on Snapmaker's wiki. | You get the steps in plain words, and Snapmaker's repair video on the printer if there is one. |
+| An error code comes up | You get a short message and look the rest up on Snapmaker's wiki. | You get the steps, and Snapmaker's repair video on the printer if there is one. |
 | Two spools are swapped | You see it when you look at the first layer. | The camera compares the first layer with your file and names the two heads. |
 | A print fails halfway | You start again from the first layer. | You print only the missing part and glue it on. |
 | You want to slice something | You open Snapmaker Orca, which is a separate program. | You do it in the same window as your printer, with the same engine. |

@@ -1,10 +1,10 @@
-"""The colour checker as it will really reach the app: over this computer's network address, not loopback.
+"""The colour checker over this computer's network address, as a real Pico W would
+come in. The device lock treats a caller from there differently from 127.0.0.1,
+which the other Wi-Fi tests use.
 
-Every other Wi-Fi test reaches the server at 127.0.0.1. A real Pico W reaches it at the computer's home-network
-address, and the device lock treats a caller from that address differently: it always lets this computer in, so a
-Pico is the one device that meets the lock. These tests run the real firmware file (stand-in radio, LED and sensor,
-real sockets) against the real server on a non-loopback address, with the lock off and on, including a restart of the
-Pico after it paired. They skip on a computer with no address besides loopback. These tests use no real Pico W.
+The real firmware file (stand-in radio, LED and sensor, real sockets) talks to
+the real server with the lock off and on, and restarts after pairing. Skipped
+on a computer with only a loopback address.
 """
 
 import os
@@ -17,13 +17,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import pairing  # noqa: E402
-from tests.test_colour_wifi import WifiCase  # noqa: E402
-from tests.test_real_printer import dv_app  # noqa: E402
+import pairing
+from tests.test_colour_wifi import WifiCase
+from tests.test_real_printer import dv_app
 
 
 def lan_address():
-    """The address this computer uses to reach another network, or None when it only has loopback."""
+    """The address this computer uses to reach another network, or None when it
+    only has loopback."""
     probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         probe.connect(("192.0.2.1", 9))  # a documentation address: nothing is sent by a UDP connect
@@ -42,7 +43,8 @@ class LanCase(WifiCase):
         if not cls.lan:
             raise unittest.SkipTest("this computer has no network address besides loopback")
         cls.server = dv_app.DejaVuServer(("0.0.0.0", 0), dv_app.DejaVuHandler)
-        cls.base = "http://127.0.0.1:%d" % cls.server.server_port  # the test itself is this computer
+        # the test itself is this computer
+        cls.base = "http://127.0.0.1:%d" % cls.server.server_port
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
     def setUp(self):
@@ -74,7 +76,8 @@ class WithTheLockOn(LanCase):
         pairing.set_lock(True)  # from this computer, which the lock always lets in
 
     def test_the_lock_really_refuses_a_caller_that_is_not_this_computer(self):
-        # Guards the other tests: if the address used here were treated as this computer, they would prove nothing.
+        # Guards the other tests: if the address used here were treated as this
+        # computer, they would prove nothing.
         rig = self.pico_on_lan()
         self.assign()
         self.step()
@@ -105,7 +108,8 @@ class WithTheLockOn(LanCase):
         self.assertEqual(first.checker.link.state, "ok")
         memory = first.nvm
         first.close()
-        # The Pico is unplugged and plugged in again: same non-volatile memory, same settings.toml (code still in it).
+        # The Pico is unplugged and plugged in again: same non-volatile memory,
+        # same settings.toml (code still in it).
         second = self.pico_on_lan(code=code, nvm=memory)
         self.step(2)
         link = second.checker.link

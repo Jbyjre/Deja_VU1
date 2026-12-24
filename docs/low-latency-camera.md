@@ -6,8 +6,8 @@ installed, but over Wi-Fi the picture can slowly fall behind.
 **WebRTC** is what video calls use, and it has almost no delay. Every browser can play it, but the printer's camera can't send it, so
 something has to translate. **[go2rtc](https://github.com/AlexxIT/go2rtc)** does that, and it's free and open source.
 
-It's a separate program that you download and keep running yourself. Deja Vu1 never installs or downloads it, and works the same
-without it. If go2rtc isn't running or can't connect, the camera goes back to MJPEG by itself and says so on the picture.
+It's a separate program that you download and keep running yourself. Deja Vu1 doesn't install or download it, and works the same
+without it. If go2rtc isn't running or can't connect, the camera goes back to MJPEG and says so on the picture.
 
 ## What you'll see
 
@@ -25,7 +25,7 @@ If the WebRTC connection drops later, it switches to MJPEG on its own, and **Rec
 
 1. **Install go2rtc** on a computer on the same network as the printer. A Raspberry Pi is fine. Its own instructions have a download for
    each system, a Docker image and a Home Assistant add-on: [go2rtc: Binary](https://github.com/AlexxIT/go2rtc#go2rtc-binary).
-2. **Tell go2rtc about the camera.** Printer cameras send MJPEG and WebRTC can't carry that, so go2rtc turns it into H.264 with FFmpeg.
+2. Tell go2rtc about the camera. Printer cameras send MJPEG and WebRTC can't carry that, so go2rtc turns it into H.264 with FFmpeg.
    Add a stream in its `go2rtc.yaml`, or on its web page at `http://<that computer>:1984`. You can choose the name, which is `u1` here:
 
    ```yaml
@@ -35,9 +35,9 @@ If the WebRTC connection drops later, it switches to MJPEG on its own, and **Rec
 
    Use your camera's own MJPEG address, the same one you gave Deja Vu1. You need **FFmpeg** for this. It's already in go2rtc's Docker image
    and Home Assistant add-on, but if you took the plain download you have to install it as well.
-3. **Check it in go2rtc first.** Open `http://<that computer>:1984`, find `u1` and play it. If it doesn't play there, it won't play in
+3. Check it in go2rtc first. Open `http://<that computer>:1984`, find `u1` and play it. If it doesn't play there, it won't play in
    Deja Vu1.
-4. **Turn it on in Deja Vu1.** Under **Settings › Advanced › Optional extras**, switch on **Low-latency camera**. Then open **Low-latency
+4. Turn it on in Deja Vu1. Under **Settings › Advanced › Optional extras**, switch on **Low-latency camera**. Then open **Low-latency
    camera** under the camera picture, enter go2rtc's address (like `http://192.168.1.60:1984`) and the stream name (`u1`), and save.
 
 ## How it works, if you're curious
@@ -74,4 +74,4 @@ I've used it with a real go2rtc install, but didn't write down any figures.
 The automated tests run Deja Vu1's side against a small fake go2rtc that behaves like the call above (`tests/test_webrtc_camera.py`). It
 also refuses, goes offline, doesn't have the stream and answers nonsense. The browser side ran in headless Chromium with a second page
 playing go2rtc's part. Real WebRTC video played, the label said "Low latency · WebRTC", and when the other page went away the picture
-switched to MJPEG by itself.
+switched to MJPEG.

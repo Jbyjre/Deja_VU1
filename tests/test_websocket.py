@@ -1,8 +1,5 @@
-"""
-Tests for backend/websocket.py (the hand-written RFC 6455 server side) and
-for the live /api/live endpoint built on it, using a real socket client -
-the same bytes a browser would send.
-"""
+"""backend/websocket.py and the live /api/live endpoint, over a real socket with
+the bytes a browser would send."""
 
 import base64
 import json
@@ -15,14 +12,14 @@ import time
 import unittest
 from urllib.request import Request, urlopen
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import app as dv_app       # noqa: E402
-import live_feed           # noqa: E402
-import mock_moonraker      # noqa: E402
-import modules            # noqa: E402
-import websocket           # noqa: E402
+import app as dv_app
+import live_feed
+import mock_moonraker
+import modules
+import websocket
 
 
 class _Reader:
@@ -50,7 +47,9 @@ class TestHandshake(unittest.TestCase):
         with self.assertRaises(websocket.ProtocolError):
             websocket.handshake_response({"Sec-WebSocket-Version": "13"})
         with self.assertRaises(websocket.ProtocolError):
-            websocket.handshake_response({"Sec-WebSocket-Key": "short", "Sec-WebSocket-Version": "13"})
+            websocket.handshake_response({
+                "Sec-WebSocket-Key": "short", "Sec-WebSocket-Version": "13"
+            })
         with self.assertRaises(websocket.ProtocolError):
             websocket.handshake_response({"Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
                                           "Sec-WebSocket-Version": "8"})
@@ -112,7 +111,8 @@ class TestFrames(unittest.TestCase):
             def flush(self):
                 pass
 
-        conn = websocket.WebSocketConnection(_Reader(bytes(first) + ping + last), W(), threading.Lock())
+        conn = websocket.WebSocketConnection(_Reader(bytes(first) + ping + last), W(),
+                                             threading.Lock())
         opcode, text = conn.receive()
         self.assertEqual((opcode, text), (websocket.OP_TEXT, "hello"))
         self.assertEqual(written[0], websocket.encode_frame(b"!", websocket.OP_PONG))
@@ -132,9 +132,7 @@ class TestFrames(unittest.TestCase):
             conn.receive()
 
 
-# ---------------------------------------------------------------------------
 # The live endpoint, over a real socket
-# ---------------------------------------------------------------------------
 
 class LiveClient:
     """A minimal WebSocket client: enough to talk to /api/live like a browser."""
@@ -236,7 +234,8 @@ class TestLiveEndpoint(unittest.TestCase):
         try:
             client.recv()
             client.send({"type": "subscribe", "printer": "u1-garage", "fleet": True})
-            msg = client.recv_until(lambda m: m.get("type") == "state" and m["printer"] == "u1-garage")
+            msg = client.recv_until(
+                lambda m: m.get("type") == "state" and m["printer"] == "u1-garage")
             self.assertIsNotNone(msg)
             fleet = client.recv_until(lambda m: m.get("type") == "fleet", timeout=3)
             self.assertEqual(len(fleet["printers"]), 3)
@@ -287,9 +286,10 @@ class TestLiveEndpoint(unittest.TestCase):
     def test_a_connection_from_another_website_is_refused(self):
         sock = socket.create_connection(("127.0.0.1", self.port), timeout=5)
         try:
-            sock.sendall(b"GET /api/live?demo=1 HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\n"
-                         b"Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
-                         b"Sec-WebSocket-Version: 13\r\nOrigin: https://evil.example\r\n\r\n")
+            sock.sendall(
+                b"GET /api/live?demo=1 HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\n"
+                b"Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                b"Sec-WebSocket-Version: 13\r\nOrigin: https://evil.example\r\n\r\n")
             self.assertIn(b"403", sock.recv(64))
         finally:
             sock.close()

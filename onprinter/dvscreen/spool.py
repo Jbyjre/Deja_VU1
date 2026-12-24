@@ -1,11 +1,10 @@
-"""
-A filament spool drawn as a small solid object: two plastic flanges seen at three quarters, the wound filament
-between them shaded like a cylinder with its strands showing, and three windows in the front flange that turn as
-the spool turns. Rendered once per colour, size and step, then copied: solid pixels row by row and only the soft
-edge pixels blended, so a spool costs about as much as a small picture.
+"""A filament spool drawn as a solid object: two flanges at three quarters, the
+wound filament shaded like a cylinder, and three windows that turn with the
+spool. Rendered once per colour, size and step, then copied like a small
+picture.
 
-The spool shows the colour and whether a head has filament at all. It never shows an amount left: the printer
-doesn't report one.
+It shows the colour and whether a head has filament. The printer doesn't report
+how much is left, so the spool doesn't either.
 """
 
 import math
@@ -26,7 +25,8 @@ def _shade(c, k):
 
 
 def _render(colour, size, step, empty, flange):
-    """RGBA pixels (a list of (r, g, b, a) rows) of one spool, supersampled 3 by 3 for smooth edges."""
+    """RGBA pixels (a list of (r, g, b, a) rows) of one spool, supersampled 3 by 3
+    for smooth edges."""
     w = h = int(size)
     cx, cy = w * 0.5, h * 0.5
     R = h * 0.46                 # flange radius
@@ -53,7 +53,8 @@ def _render(colour, size, step, empty, flange):
                         acc[2] += c[2]
                         cover += 1
             if cover:
-                row.append((int(acc[0] / cover), int(acc[1] / cover), int(acc[2] / cover), cover / float(ss * ss)))
+                row.append((int(acc[0] / cover), int(acc[1] / cover), int(acc[2] / cover),
+                            cover / float(ss * ss)))
             else:
                 row.append(None)
         rows.append(row)
@@ -67,17 +68,20 @@ def _in_ellipse(px, py, ex, ey, rx, ry):
 
 def _sample(px, py, cx, cy, R, a, d, hub, rf, turn, colour, flange, empty):
     fx, bx = cx - d, cx + d           # front flange centre (left, nearer) and back flange centre
-    # front flange, nearest: a smoked plastic disc with three windows, a lit rim and the hub hole
+    # front flange, nearest: a smoked plastic disc with three windows, a lit
+    # rim and the hub hole
     q, dx, dy = _in_ellipse(px, py, fx, cy, a, R)
     if q <= 1.0:
         hq, _, _ = _in_ellipse(px, py, fx, cy, a * 0.30, hub)
         if hq <= 1.0:
-            return None if hq < 0.70 else _shade(flange, 0.55)     # the hole, with a thin inner edge
+            # the hole, with a thin inner edge
+            return None if hq < 0.70 else _shade(flange, 0.55)
         ang = math.atan2(dy, dx) - turn
         rr = math.sqrt(q)
         window = 0.45 < rr < 0.86 and math.cos(3 * ang) > 0.35
         if window:
-            # through the window: the end of the wound filament (or the empty core behind)
+            # through the window: the end of the wound filament (or the empty
+            # core behind)
             if rr * R < rf:
                 ring = 0.92 + 0.08 * math.cos(rr * R * 2.4)
                 return _shade(colour, 0.72 * ring)
@@ -133,8 +137,10 @@ class Sprite:
     def _bytes(self, order):
         out = getattr(self, "_b_" + order, None)
         if out is None:
-            out = [(y, x0, b"".join(bytes((c[0], c[1], c[2], 255) if order == "rgbx" else (c[2], c[1], c[0], 255))
-                                    for c in pix)) for y, x0, pix in self.runs]
+            out = [(y, x0, b"".join(
+                bytes((c[0], c[1], c[2], 255) if order == "rgbx" else (c[2], c[1], c[0], 255))
+                for c in pix))
+                   for y, x0, pix in self.runs]
             setattr(self, "_b_" + order, out)
         return out
 
@@ -170,7 +176,8 @@ def sprite(colour, size, step=0, empty=False, flange=(52, 56, 62)):
 
 
 def draw(cv, cx, cy, size, colour, phase=0.0, empty=False, flange=(52, 56, 62)):
-    """A spool centred on (cx, cy). phase 0 to 1 turns its windows once round; hold it to keep the spool still."""
+    """A spool centred on (cx, cy). phase 0 to 1 turns its windows once round;
+    hold it to keep the spool still."""
     sp = sprite(colour, size, int(round((phase % 1.0) * STEPS)) % STEPS, empty, flange)
     sp.draw(cv, cx - sp.w / 2.0, cy - sp.h / 2.0)
     return sp

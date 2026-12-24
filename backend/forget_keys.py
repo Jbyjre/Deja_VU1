@@ -1,30 +1,14 @@
-"""
-forget_keys.py
-==============
+"""Settings, Security, Forget all keys: removes every key, token and password Deja
+Vu1 keeps on this computer.
 
-Settings, Security, Forget all keys: take every key, token and password Deja
-Vu1 keeps on this computer out of it, in one press. For someone who is handing
-the computer on, sharing a screen, or just wants to start clean.
+Removed: AI keys and a ChatGPT sign-in, paired devices, every settings field
+named like a key, token, password, secret or webhook, and the login inside a
+saved address (rtsp://user:pass@host), by the rule a backup uses. The copy
+storage.py keeps beside each file (`.name.prev`) is cleaned too, or deleted
+when the file holds nothing but secrets.
 
-What it removes:
-  - every saved AI key (each from the place it rests: the computer's protected
-    store or the owner-only file) and a ChatGPT sign-in;
-  - every paired device (its browser stops being let in);
-  - every field in the app's settings files named like a key, token, password,
-    secret or webhook (printers' API keys, alert and smart-home tokens), and
-    the user name and password inside a saved address (rtsp://user:pass@host).
-    It uses the same rule a backup uses to leave them out.
-  - the earlier copy storage.py keeps beside each file (`.name.prev`), which
-    would otherwise still hold what was just removed. A file that holds only
-    keys and device hashes (the AI keys, the paired devices) loses its copy.
-
-What it leaves alone: printers (they stay in the list and say they need a key
-again), every setting that is not a secret, and the files themselves apart
-from the fields above. Nothing is sent anywhere; this is a local clean-up.
-
-The computer's own programs that hold a sign-in (a Claude Code or ChatGPT
-login made in that program) are not Deja Vu1's to clear: only the connection
-to them is forgotten here.
+Printers stay in the list and ask for a key again. A login made in Claude Code
+or ChatGPT's own program isn't touched; only the connection to it is forgotten.
 """
 
 import json
@@ -41,19 +25,26 @@ import storage
 
 MAX_FILE_BYTES = 2 * 1024 * 1024          # settings files are small; big ones are caches and models
 MAX_FILES = 5000
-SKIP_DIRS = set(backup._EXCLUDED) | {"engine", "slicer-presets", "library", "timelapse", "thumbnails"}
-# Files whose whole content is a secret or a hash of one: their earlier copy is deleted, not cleaned.
+SKIP_DIRS = set(
+    backup._EXCLUDED) | {"engine", "slicer-presets", "library", "timelapse", "thumbnails"}
+# Files that hold nothing but secrets or their hashes: the earlier copy is
+# deleted.
 VAULT_FILES = ("ai_keys.json", "paired_devices.json")
 
 
 def _files(root):
-    """Every settings file and every earlier copy of one in the data folder (hidden copies included)."""
+    """Every settings file and every earlier copy of one in the data folder
+    (hidden copies included)."""
     found = []
     for folder, dirs, names in os.walk(root, followlinks=False):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".") and not (Path(folder) / d).is_symlink()]
+        dirs[:] = [
+            d for d in dirs
+            if d not in SKIP_DIRS and not d.startswith(".") and not (Path(folder) / d).is_symlink()
+        ]
         for name in sorted(names):
             path = Path(folder) / name
-            if path.is_symlink() or not (name.endswith(".json") or (name.startswith(".") and name.endswith(".json.prev"))):
+            if (path.is_symlink() or not (name.endswith(".json") or
+                                          (name.startswith(".") and name.endswith(".json.prev")))):
                 continue
             found.append(path)
             if len(found) >= MAX_FILES:
@@ -62,7 +53,8 @@ def _files(root):
 
 
 def _wipe_file(path, root):
-    """Blank the secrets in one JSON file, writing it back without leaving an earlier copy. Returns the fields removed."""
+    """Blank the secrets in one JSON file, writing it back without leaving an
+    earlier copy. Returns the fields removed."""
     try:
         if path.stat().st_size > MAX_FILE_BYTES:
             return []
@@ -72,7 +64,8 @@ def _wipe_file(path, root):
     removed = []
     cleaned = backup._clean(data, path.relative_to(root).as_posix(), removed, paths=False)
     if removed:
-        storage._write_atomic(str(path), json.dumps(cleaned, indent=2))      # not save_json: it would copy the old file aside
+        # not save_json: it would copy the old file aside
+        storage._write_atomic(str(path), json.dumps(cleaned, indent=2))
     return removed
 
 
@@ -81,13 +74,17 @@ def forget_all():
     root = Path(storage.DATA_DIR)
     ai = []
     with ai_providers._lock:
-        stored = [pid for pid, entry in ai_providers._load().items() if isinstance(entry, dict) and entry]
-    from ai_assistant import forget as forget_ai                         # also forgets its tested models and picks another AI
+        stored = [
+            pid for pid, entry in ai_providers._load().items() if isinstance(entry, dict) and entry
+        ]
+    # also forgets its tested models and picks another AI
+    from ai_assistant import forget as forget_ai
     for pid in stored:
         try:
             forget_ai(pid)
             ai.append(ai_providers.provider(pid)["name"])
-        except Exception:                                                # an unknown name in an old file: the sweep below blanks it
+        # an unknown name in an old file: the sweep below blanks it
+        except Exception:
             continue
     try:
         if ai_signin.status_chatgpt().get("signed_in"):
@@ -108,14 +105,16 @@ def forget_all():
                 files.append(label)
             if not path.name.startswith(".") and label == "fleet.json":
                 printers += sum(1 for r in removed if r.endswith("api_key"))
-    for name in VAULT_FILES:                                             # nothing in their earlier copy is worth keeping
+    # nothing in their earlier copy is worth keeping
+    for name in VAULT_FILES:
         try:
             os.remove(storage.prev_path(str(root / name)))
         except OSError:
             pass
     ai_vault.forget_cache()
     try:
-        fleet.sync_real_printers()                                       # links that held a key are rebuilt without it
+        # links that held a key are rebuilt without it
+        fleet.sync_real_printers()
     except Exception:
         pass
     return {"ai": ai, "devices": devices, "fields": fields, "files": files, "printers": printers,

@@ -1,26 +1,14 @@
-"""
-gcode_tools.py
-==============
+"""Reads a G-code file line by line, tracking position, extrusion, active toolhead
+and temperatures.
 
-Reads a G-code print file the way the printer will: line by line, tracking
-where the nozzle is, whether it is extruding, which toolhead is active and
-what temperature was asked for. One pass produces everything the dashboard
-needs from a file:
+One pass gives the slicer's metadata and thumbnail, the pre-flight findings
+(moves outside the build volume or below the bed, a toolhead the U1 doesn't
+have, travel through printed plastic, commands that rewrite the printer's
+settings), and a down-sampled toolpath for the 3D viewer. It also makes small
+checked edits: change a number, comment a line out, insert a command.
 
-  - metadata the slicer wrote into its comments (time, grams, colours,
-    materials, settings) and any embedded preview thumbnail
-  - a pre-flight risk check: moves outside the U1's build volume, the
-    nozzle below the bed, a toolhead the U1 doesn't have, travel moves
-    below plastic that is already printed (a collision risk), commands that
-    rewrite the printer's own settings (motor current, saved offsets, its
-    configuration file), and more
-  - a down-sampled toolpath for the 3D viewer
-  - small, validated edits: change one number, comment a line out, insert
-    one command - never anything that can't be checked first
-
-This is a reader, not a slicer or a simulator of the firmware. It checks
-the coordinates actually written in the file; it cannot see inside Klipper
-macros such as PRINT_START, which run on the printer.
+It sees only what is written in the file. Macros such as PRINT_START run on the
+printer.
 """
 
 import json
@@ -30,22 +18,24 @@ import re
 import machines
 
 BUILD_X, BUILD_Y, BUILD_Z = 270.0, 270.0, 270.0   # Snapmaker U1, mm
-# Snapmaker Orca's U1 profile places the printable area 0.5-270.5 by
-# 1-271, so allow a little slack before calling an extrusion out of bounds.
+# Snapmaker Orca's U1 profile has a printable area of 0.5-270.5 by 1-271, so
+# allow a little slack.
 BOUNDS_SLACK = 1.5
 TRAVEL_SLACK = 5.0
 VALID_TOOLS = {0, 1, 2, 3}
-_TOWER = re.compile(r"(?:prime|wipe)[ _-]?tower", re.I)   # OrcaSlicer, Snapmaker Orca, PrusaSlicer and Cura name it so
+# OrcaSlicer, Snapmaker Orca, PrusaSlicer and Cura name it so
+_TOWER = re.compile(r"(?:prime|wipe)[ _-]?tower", re.I)
 MAX_NOZZLE_C = 300
 MAX_COMMAND_LENGTH = 200
-MAX_COMMAND_NAMES = 300        # different command words kept per file, for the check against the printer's own list
+# different command words kept per file, for the check against the printer's own list
+MAX_COMMAND_NAMES = 300
 # A colour from a file's metadata: #RRGGBB, optionally with alpha (#RRGGBBAA).
 _HEX_COLOUR = re.compile(r"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?")
 MAX_SEGMENTS = 60000
 FILAMENT_DIAMETER_MM = 1.75
 
-# Typical published densities (g/cm^3) for common filaments. Used only when
-# the slicer didn't already write the grams into the file.
+# Typical published densities (g/cm^3), used when the slicer didn't write the
+# grams.
 DENSITY = {"PLA": 1.24, "PETG": 1.27, "ABS": 1.04, "ASA": 1.07, "TPU": 1.21,
            "PC": 1.20, "PA": 1.14, "PVA": 1.23}
 
@@ -53,45 +43,52 @@ _WORD = re.compile(r"([A-Za-z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
 _KV = re.compile(r"^;\s*([A-Za-z0-9_ \[\]\(\)\-]+?)\s*[=:]\s*(.*)$")
 _COMMAND_OK = re.compile(r"^[GMT]\d{1,4}(\.\d)?(\s+[A-Z][-+]?(\d+\.?\d*|\.\d+)?)*$")
 _MACRO_OK = re.compile(r"^[A-Z_][A-Z0-9_]{1,60}(\s+[A-Z_][A-Z0-9_]*=[^\s;]{1,40})*$")
-_FORBIDDEN = {"M112": "M112 is an emergency stop - it doesn't belong in a print file",
-              "FIRMWARE_RESTART": "A firmware restart would abort the print",
-              "RESTART": "A restart would abort the print",
-              "SAVE_CONFIG": "SAVE_CONFIG rewrites the printer's configuration file and restarts its software, "
-                             "which would end the print"}
+_FORBIDDEN = {
+    "M112": "M112 is an emergency stop. It doesn't belong in a print file",
+    "FIRMWARE_RESTART": "A firmware restart would abort the print",
+    "RESTART": "A restart would abort the print",
+    "SAVE_CONFIG": "SAVE_CONFIG rewrites the printer's configuration file and restarts its "
+                   "software, which would end the print"
+}
 
-# Commands a print file has no reason to run: they change what the printer keeps or how its motors and heaters are
-# driven. Worded from Klipper's own G-Codes reference (docs/G-Codes.md); none is something a slicer writes. A file that
-# holds one is listed by Confirm Print before it prints, and the dashboard won't insert one into a file or take one
-# from the Console on another device. SET_GCODE_VARIABLE is left out on purpose: printer profiles use it to pass
-# settings to their own macros, so flagging it would warn about ordinary files.
+# Commands a print file has no reason to run: they change what the printer
+# keeps or how its motors and heaters are driven (Klipper's docs/G-Codes.md).
+# Confirm Print lists a file that has one, and the dashboard won't insert one
+# or take one from the Console on another device. SET_GCODE_VARIABLE isn't here
+# because printer profiles use it for their own macros.
 FIRMWARE_SETTING = {
-    "Z_OFFSET_APPLY_ENDSTOP": "turns the current Z offset into a permanent change to the printer's Z endstop setting",
-    "Z_OFFSET_APPLY_PROBE": "turns the current Z offset into a permanent change to the probe's saved offset",
-    "PID_CALIBRATE": "runs a heater tuning test (the heater cycles on and off around a target) and can change the "
-                     "printer's saved heater settings",
+    "Z_OFFSET_APPLY_ENDSTOP": "turns the current Z offset into a permanent change to the printer's "
+                              "Z endstop setting",
+    "Z_OFFSET_APPLY_PROBE": "turns the current Z offset into a permanent change to the probe's "
+                            "saved offset",
+    "PID_CALIBRATE": "runs a heater tuning test (the heater cycles on and off around a target) and "
+                     "can change the printer's saved heater settings",
     "SET_TMC_CURRENT": "changes the current sent to a motor driver",
-    "SET_TMC_FIELD": "changes a motor driver's register directly, with no sanity checks on the value",
-    "SET_EXTRUDER_ROTATION_DISTANCE": "changes how far the extruder pushes filament for each motor turn",
+    "SET_TMC_FIELD": "changes a motor driver's register directly, with no sanity checks on the "
+                     "value",
+    "SET_EXTRUDER_ROTATION_DISTANCE": "changes how far the extruder pushes filament for each motor "
+                                      "turn",
     "FORCE_MOVE": "moves a stepper motor without the printer's position and limit checks",
-    "SET_KINEMATIC_POSITION": "tells the printer it is somewhere it may not be, so every limit check after it can be wrong",
+    "SET_KINEMATIC_POSITION": "tells the printer it is somewhere it may not be, so every limit "
+                              "check after it can be wrong",
     "STEPPER_BUZZ": "shakes a stepper motor back and forth ten times (a connection test)",
     "MANUAL_STEPPER": "moves an auxiliary stepper outside the toolhead's own checks",
 }
 
 
 def firmware_setting(command):
-    """Why this one command changes the printer's settings or drive (a sentence), or None. Reads it as Klipper does."""
+    """Why this one command changes the printer's settings or drive (a sentence),
+    or None. Reads it as Klipper does."""
     head = klipper_command(str(command or ""))[0]
-    if head == "SAVE_CONFIG":                      # the other forbidden ones are the Console's emergency tools
+    # the other forbidden ones are the Console's emergency tools
+    if head == "SAVE_CONFIG":
         return _FORBIDDEN[head]
     if head in FIRMWARE_SETTING:
         return f"{head} {FIRMWARE_SETTING[head]}"
     return None
 
 
-# ---------------------------------------------------------------------------
 # Metadata the slicer writes into comments
-# ---------------------------------------------------------------------------
 
 def _duration_to_hours(text):
     """'1h 2m 3s', '2d 1h 5m', or a plain number of seconds."""
@@ -115,8 +112,8 @@ def parse_metadata(text):
     for line in text.splitlines():
         if not line.startswith(";"):
             continue
-        # Embedded preview pictures are base64 text; their padding ("=")
-        # would otherwise read as a "key = value" setting.
+        # Preview pictures are base64 text whose padding ("=") would read as a
+        # "key = value" setting.
         if re.match(r";\s*thumbnail(?:_PNG|_JPG|_QOI)?\s+begin", line):
             in_picture = True
             continue
@@ -148,13 +145,16 @@ def parse_metadata(text):
     if "filament_type" in settings:
         meta["filament_types"] = _split_list(settings["filament_type"])
     if settings.get("curr_bed_type"):
-        # The plate the file was sliced for (Smooth PEI Plate, Textured PEI Plate...): plugin checks read it.
+        # The plate the file was sliced for (Smooth PEI Plate, Textured PEI
+        # Plate...): plugin checks read it.
         meta["bed_type"] = str(settings["curr_bed_type"])[:60]
     for key in ("filament_colour", "filament_color", "extruder_colour"):
         if key in settings:
-            # Only real hex colours: the value ends up in style attributes in
-            # the browser, so anything else (a url(...), say) is dropped here.
-            meta["filament_colours"] = [c for c in _split_list(settings[key]) if _HEX_COLOUR.fullmatch(c)]
+            # Real hex colours only. The value ends up in style attributes, so
+            # anything else, such as url(...), is dropped here.
+            meta["filament_colours"] = [
+                c for c in _split_list(settings[key]) if _HEX_COLOUR.fullmatch(c)
+            ]
             break
     for key in ("total layer number", "total layers count", "total_layer_count"):
         if key in settings and settings[key].isdigit():
@@ -170,11 +170,9 @@ def parse_metadata(text):
 
 
 def extract_thumbnail(text):
-    """
-    The largest embedded preview as a data: URI, or None. Orca, Prusa and
-    Bambu slicers all write it as base64 PNG between
-    '; thumbnail begin WxH LEN' and '; thumbnail end'.
-    """
+    """The largest embedded preview as a data: URI, or None. Orca, Prusa and Bambu
+    slicers write base64 PNG between '; thumbnail begin WxH LEN' and ';
+    thumbnail end'."""
     best, current, size = None, None, 0
     for line in text.splitlines():
         stripped = line.strip()
@@ -194,25 +192,24 @@ def extract_thumbnail(text):
     return "data:image/png;base64," + best[1]
 
 
-# ---------------------------------------------------------------------------
 # The one pass over every move
-# ---------------------------------------------------------------------------
 
 def _words(code):
     return {letter.upper(): float(value) for letter, value in _WORD.findall(code)}
 
 
-# Klipper's own G-code tokeniser (klippy/gcode.py: GCodeDispatch.args_r and
-# _process_commands): the line is stripped, cut at ";", upper-cased and split
-# into letter/value pairs - so "g1x300e5" is G1 X300 E5 and a leading
-# "N123" line number is skipped. Parentheses are NOT comments to Klipper.
+# Klipper's own tokeniser (klippy/gcode.py: GCodeDispatch.args_r and
+# _process_commands): strip, cut at ";", upper-case, split into letter/value
+# pairs. "g1x300e5" is G1 X300 E5 and a leading "N123" is skipped. Klipper
+# doesn't treat parentheses as comments.
 _ARGS_R = re.compile(r"([A-Z_]+|[A-Z*/])")
 # Characters Python's splitlines() breaks on but Klipper (which splits at
 # "\n" only) does not.
 _OTHER_BREAKS = ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")
 _EXT_PARAM = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)=(\S+)")
 MAX_BED_C = 120
-# Snapmaker's U1 specifications give 100 °C as the bed's maximum (snapmaker.com/snapmaker-u1/specs, read 22 December 2026).
+# Snapmaker's U1 specifications give 100 °C as the bed's maximum
+# (snapmaker.com/snapmaker-u1/specs, read 22 December 2026).
 U1_BED_C = 100
 
 
@@ -221,13 +218,11 @@ MAX_POLYGON_POINTS = 64
 
 
 def object_definition(code):
-    """
-    One EXCLUDE_OBJECT_DEFINE line -> {"name", "center"?, "polygon"?}, the
-    shape Klipper keeps it in (extras/exclude_object.py: the name upper-cased,
-    CENTER as "x,y", POLYGON as a JSON list of [x, y] points). Slicers write
-    one per object at the top of the file when "label objects" is on, which
-    Snapmaker's U1 profiles turn on - it's what lets one object be skipped
-    mid-print. None if the line names nothing.
+    """One EXCLUDE_OBJECT_DEFINE line -> {"name", "center"?, "polygon"?}, as
+    Klipper keeps it (extras/exclude_object.py: name upper-cased, CENTER as
+    "x,y", POLYGON as a JSON list of points). Slicers write one per object with
+    "label objects" on, which Snapmaker's U1 profiles do; skipping an object
+    mid-print needs it. None if the line names nothing.
     """
     ext = _extended(code)
     name = ext.get("NAME", "").upper()
@@ -242,8 +237,11 @@ def object_definition(code):
     except ValueError:
         raw = None
     if isinstance(raw, list):
-        points = [[round(float(p[0]), 2), round(float(p[1]), 2)] for p in raw
-                  if isinstance(p, list) and len(p) == 2 and all(isinstance(v, (int, float)) for v in p)]
+        points = [
+            [round(float(p[0]), 2), round(float(p[1]), 2)]
+            for p in raw
+            if isinstance(p, list) and len(p) == 2 and all(isinstance(v, (int, float)) for v in p)
+        ]
         if len(points) >= 3:
             step = max(1, -(-len(points) // MAX_POLYGON_POINTS))
             obj["polygon"] = points[::step]
@@ -313,18 +311,16 @@ def _path_length(start, points):
 
 
 def analyze(text, want_toolpath=True, machine=None):
-    """
-    Walk the whole file. Returns metadata, movement statistics, the
-    pre-flight findings and (optionally) a toolpath for the 3D viewer.
-    machine (machines.py) is the printer it is checked against; the U1 when
-    not given. A printer that didn't report its size gets no bounds check,
-    and a note saying so, rather than a guessed one.
-    """
+    """Walk the whole file. Returns metadata, movement statistics, the pre-flight
+    findings and, if asked, a toolpath for the viewer. machine (machines.py) is
+    the printer to check against, the U1 by default. One that didn't report its
+    size gets no bounds check and a note saying so."""
     m = machine or machines.U1
     who = "U1" if m.get("reference") else "printer"
     valid_tools = VALID_TOOLS if m.get("reference") else set(range(m.get("heads") or 1))
     bounded = bool(m.get("min_mm") and m.get("max_mm"))
-    (lo_x, lo_y, _), (hi_x, hi_y, hi_z) = (m["min_mm"], m["max_mm"]) if bounded else ((0, 0, 0), (0, 0, 0))
+    (lo_x, lo_y, _), (hi_x, hi_y, hi_z) = ((m["min_mm"], m["max_mm"]) if bounded else
+                                           ((0, 0, 0), (0, 0, 0)))
     meta = parse_metadata(text)
     pos = {"X": 0.0, "Y": 0.0, "Z": 0.0, "E": 0.0}
     absolute, abs_e = True, True
@@ -363,12 +359,12 @@ def analyze(text, want_toolpath=True, machine=None):
     line_count = 0
     command_words = {}
 
-    # Lines are split where Klipper splits them - at "\n" only
-    # (virtual_sdcard.py: data.split('\n')) - and each is read with Klipper's
-    # own tokeniser, so what is checked here is what the printer would run.
+    # Split at "\n" only, as virtual_sdcard.py does, and read each line with
+    # Klipper's tokeniser, so this checks what the printer would run.
     for line_no, raw in enumerate(text.split("\n"), start=1):
         line_count = line_no
-        if re.match(r'\s*;\s*(?:LAYER_CHANGE\b|LAYER\s*:\s*\d+|layer num/total_layer_count\s*:)',raw,re.I):
+        if re.match(r'\s*;\s*(?:LAYER_CHANGE\b|LAYER\s*:\s*\d+|layer num/total_layer_count\s*:)',
+                    raw, re.I):
             layer_index += 1
             layer_table.append({'index': layer_index, 'z': None, 'line': line_no})
         height_comment=re.match(r'\s*;\s*(?:Z|Z_HEIGHT)\s*:\s*([-+0-9.eE]+)',raw,re.I)
@@ -395,47 +391,50 @@ def analyze(text, want_toolpath=True, machine=None):
         elif len(command_words) < MAX_COMMAND_NAMES:
             command_words[head] = [1, line_no]
         if any(sep in code for sep in _OTHER_BREAKS):
-            flag("error", "line_break", line_no,
-                 "This line holds a line break Klipper doesn't split on (a lone carriage return or similar), "
-                 "so it would run several commands as one")
+            flag(
+                "error", "line_break", line_no,
+                "This line holds a line break Klipper doesn't split on (a lone carriage return or "
+                "similar), so it would run several commands as one")
 
         if head in _FORBIDDEN:
             flag("error", "forbidden", line_no, _FORBIDDEN[head])
             continue
         if head in FIRMWARE_SETTING:
-            flag("warning", "firmware_" + head.lower(), line_no,
-                 f"{head} {FIRMWARE_SETTING[head]}. A print file has no reason to do this; check the line before printing")
+            flag(
+                "warning", "firmware_" + head.lower(), line_no,
+                f"{head} {FIRMWARE_SETTING[head]}. A print file has no reason to do this; check the "
+                "line before printing")
             if head == "PID_CALIBRATE":
                 ext = _extended(code)
                 target = _num(ext.get("TARGET"))
                 bed = ext.get("HEATER", "").lower() == "heater_bed"
                 if target is not None and target > (MAX_BED_C if bed else MAX_NOZZLE_C):
-                    flag("error", "bed_too_hot" if bed else "nozzle_too_hot", line_no,
-                         f"Heats the bed to {target:.0f}°C for a tuning test; this dashboard allows at most {MAX_BED_C}°C" if bed
-                         else f"Heats the nozzle to {target:.0f}°C for a tuning test; this dashboard allows at most {MAX_NOZZLE_C}°C")
+                    flag(
+                        "error", "bed_too_hot" if bed else "nozzle_too_hot", line_no,
+                        f"Heats the bed to {target:.0f}°C for a tuning test; this dashboard allows "
+                        f"at most {MAX_BED_C}°C"
+                        if bed else
+                        f"Heats the nozzle to {target:.0f}°C for a tuning test; this dashboard "
+                        f"allows at most {MAX_NOZZLE_C}°C"
+                    )
             continue
         if head.startswith("T") and head[1:].isdigit():
             tool = int(head[1:])
             if want_toolpath and len(markers) < 10000:
                 markers.append(
-                    {
-                        "kind": "toolchange",
-                        "line": line_no,
-                        "tool": tool,
-                        "layer": layer_index,
-                        "position": [pos['X'], pos['Y'], pos['Z']],
-                    }
+                    {"kind": "toolchange", "line": line_no, "tool": tool, "layer": layer_index,
+                     "position": [pos['X'], pos['Y'], pos['Z']]}
                 )
             if tool not in valid_tools:
-                # T4 and up are how a slicer numbers the extra slots of a
-                # filament add-on (multiACE: T = unit * 4 + slot, T4-T15).
-                # They mean nothing to a stock U1 until the add-on's own
-                # post-processor rewrites them (multiACE turns them into T0-T3
-                # plus ACE_SWAP_HEAD), so a raw one is still refused - with
-                # the way to fix it.
-                hint = (" - if this file was sliced for multiACE or another filament add-on, run the add-on's "
-                        "post-processor on it first (multiACE rewrites T4-T15 into ACE_SWAP_HEAD swaps)"
-                        if 4 <= tool <= 15 and m.get("reference") else "")
+                # T4 and up are the extra slots of a filament add-on (multiACE:
+                # T = unit * 4 + slot). A stock U1 has no use for them until
+                # the add-on's post-processor turns them into T0-T3 plus
+                # ACE_SWAP_HEAD, so they are refused with the way to fix it.
+                hint = (
+                    " - if this file was sliced for multiACE or another filament add-on, run the "
+                    "add-on's post-processor on it first (multiACE rewrites T4-T15 into "
+                    "ACE_SWAP_HEAD swaps)"
+                    if 4 <= tool <= 15 and m.get("reference") else "")
                 heads = f"T0-T{len(valid_tools) - 1}" if len(valid_tools) > 1 else "only T0"
                 flag("error", "unknown_tool", line_no,
                      f"Asks for toolhead {head}; the {who} has {heads}{hint}")
@@ -468,18 +467,23 @@ def analyze(text, want_toolpath=True, machine=None):
             if s is not None:
                 top = MAX_BED_C if bed else MAX_NOZZLE_C
                 if s > top:
-                    flag("error", "bed_too_hot" if bed else "nozzle_too_hot", line_no,
-                         f"Sets the bed to {s:.0f}°C; this dashboard allows at most {top}°C" if bed
-                         else f"Sets the nozzle to {s:.0f}°C; this dashboard allows at most {top}°C")
+                    flag(
+                        "error", "bed_too_hot" if bed else "nozzle_too_hot", line_no,
+                        f"Sets the bed to {s:.0f}°C; this dashboard allows at most {top}°C" if bed
+                        else f"Sets the nozzle to {s:.0f}°C; this dashboard allows at most {top}°C")
                 elif bed and s > U1_BED_C and m.get("reference"):
-                    flag("warning", "bed_over_u1", line_no,
-                         f"Sets the bed to {s:.0f}°C; the U1's bed is rated to {U1_BED_C}°C, so the printer may refuse it")
+                    flag(
+                        "warning", "bed_over_u1", line_no,
+                        f"Sets the bed to {s:.0f}°C; the U1's bed is rated to {U1_BED_C}°C, so the "
+                        "printer may refuse it"
+                    )
                 if s >= 150 and not bed:
                     heated = True
             continue
         if head == "EXCLUDE_OBJECT_DEFINE":
             obj = object_definition(code)
-            if obj and len(objects) < MAX_OBJECTS and all(o["name"] != obj["name"] for o in objects):
+            if (obj and len(objects) < MAX_OBJECTS
+                    and all(o["name"] != obj["name"] for o in objects)):
                 objects.append(obj)
             continue
         if head == "G92":
@@ -509,15 +513,18 @@ def analyze(text, want_toolpath=True, machine=None):
         start = dict(pos)
         is_arc = head in ("G2", "G3")
         if is_arc:
-            # The U1's own gcode_arcs.py refuses these - the print would stop.
+            # The U1's own gcode_arcs.py refuses these, so the print would stop.
             if not absolute:
-                flag("error", "arc_relative", line_no, f"An arc (G2/G3) in relative mode - the {who} refuses it")
+                flag("error", "arc_relative", line_no,
+                     f"An arc (G2/G3) in relative mode, which the {who} refuses")
                 continue
             if "R" in words:
-                flag("error", "arc_radius", line_no, f"An arc given by R - the {who} only takes I and J")
+                flag("error", "arc_radius", line_no,
+                     f"An arc given by R. The {who} only takes I and J")
                 continue
             if not (words.get("I") or words.get("J")):
-                flag("error", "arc_no_centre", line_no, f"An arc (G2/G3) without I or J - the {who} refuses it")
+                flag("error", "arc_no_centre", line_no,
+                     f"An arc (G2/G3) without I or J, which the {who} refuses")
                 continue
         for axis in ("X", "Y", "Z"):
             if axis in words:
@@ -533,10 +540,14 @@ def analyze(text, want_toolpath=True, machine=None):
             extrusion_balance[tool]=balance
             extrusion_peak[tool]=max(old_peak,balance)
             if want_toolpath and e_delta<0 and len(markers)<10000:
-                markers.append({"kind":"retraction","line":line_no,"tool":tool,"layer":layer_index,"position":[start['X'],start['Y'],start['Z']]})
+                markers.append({
+                    "kind": "retraction", "line": line_no, "tool": tool, "layer": layer_index,
+                    "position": [start['X'], start['Y'], start['Z']]
+                })
             if e_delta > 0:
                 extruding = True
-                fresh = max(0, balance - old_peak)       # pushing back what was retracted is no new plastic
+                # pushing back what was retracted is no new plastic
+                fresh = max(0, balance - old_peak)
                 filament_mm[tool] = filament_mm.get(tool, 0.0) + fresh
                 if fresh:
                     if tool != last_printing:
@@ -545,8 +556,8 @@ def analyze(text, want_toolpath=True, machine=None):
                     if feature in tower_features:
                         tower_mm[tool] = tower_mm.get(tool, 0.0) + fresh
 
-        # Every point the nozzle passes: for an arc, points along the curve
-        # (it can bulge past its end points), otherwise just the end.
+        # Every point the nozzle passes: points along an arc, which can bulge
+        # past its ends, else the end.
         if is_arc:
             points = _arc_points(start, pos, words.get("I", 0.0), words.get("J", 0.0), head == "G2")
         else:
@@ -559,7 +570,7 @@ def analyze(text, want_toolpath=True, machine=None):
         if not homed and dist:
             flag("warning", "move_before_home", line_no,
                  "Moves before the printer is homed (no G28 or PRINT_START yet)")
-            homed = True   # report once, not for every move after
+            homed = True  # report it once
 
         z = pos["Z"]
         if extruding:
@@ -573,8 +584,9 @@ def analyze(text, want_toolpath=True, machine=None):
                 flag("error", "below_bed", line_no,
                      f"Extrudes at Z={z:.2f} - the nozzle would press into the bed")
             for px, py, pz in points:
-                if bounded and not (lo_x - BOUNDS_SLACK <= px <= hi_x + BOUNDS_SLACK and
-                                    lo_y - BOUNDS_SLACK <= py <= hi_y + BOUNDS_SLACK and pz <= hi_z):
+                if (bounded
+                        and not (lo_x - BOUNDS_SLACK <= px <= hi_x + BOUNDS_SLACK and
+                                 lo_y - BOUNDS_SLACK <= py <= hi_y + BOUNDS_SLACK and pz <= hi_z)):
                     flag("error", "out_of_bounds", line_no,
                          f"Extrudes at X{px:.1f} Y{py:.1f} Z{pz:.1f}, outside the {who}'s "
                          f"{hi_x - lo_x:.0f} x {hi_y - lo_y:.0f} x {hi_z:.0f} mm build volume")
@@ -593,7 +605,7 @@ def analyze(text, want_toolpath=True, machine=None):
                                     lo_y - TRAVEL_SLACK <= py <= hi_y + TRAVEL_SLACK and
                                     pz <= hi_z + TRAVEL_SLACK):
                     flag("warning", "travel_out_of_bounds", line_no,
-                         f"Travels to X{px:.1f} Y{py:.1f} Z{pz:.1f}, past the build volume - "
+                         f"Travels to X{px:.1f} Y{py:.1f} Z{pz:.1f}, past the build volume. "
                          "Klipper stops the print on a move beyond its axis limits")
                     break
             if (dx or dy) and top_printed_z > 0.6 and z < top_printed_z - 0.45:
@@ -605,14 +617,16 @@ def analyze(text, want_toolpath=True, machine=None):
             prev = (start["X"], start["Y"], start["Z"])
             for p in points:
                 segments.append((round(prev[0], 2), round(prev[1], 2), round(prev[2], 2),
-                                 round(p[0], 2), round(p[1], 2), round(p[2], 2), tool, 1 if extruding else 0,
-                                 round(feed/60,2),feature,line_no,layer_index))
+                                 round(p[0], 2), round(p[1], 2), round(p[2], 2), tool,
+                                 1 if extruding else 0, round(feed / 60, 2), feature, line_no,
+                                 layer_index))
                 prev = p
 
     has_extrusion = ext_min[0] != math.inf
     if not has_extrusion:
-        flag("error", "no_extrusion", 0, "The file never extrudes plastic - nothing would print")
-    if not seen_print_start and m.get("reference"):     # other printers name their start macro their own way
+        flag("error", "no_extrusion", 0, "The file doesn't extrude any plastic, so nothing would print")
+    # other printers name their start macro their own way
+    if not seen_print_start and m.get("reference"):
         flag("warning", "no_print_start", 0,
              "No PRINT_START line. Snapmaker Orca's U1 profile starts every print with "
              "PRINT_START (homing, auto-feed, flow calibration); this file skips it")
@@ -627,8 +641,10 @@ def analyze(text, want_toolpath=True, machine=None):
     grams_by_tool = {f"T{t}": round(grams(t, length), 2) for t, length in filament_mm.items()}
     tower = sum(grams(t, length) for t, length in tower_mm.items())
     total = sum(grams(t, length) for t, length in filament_mm.items())
-    colour_changes = ({"head_changes": head_changes, "tower_grams": round(tower, 2),
-                       "tower_share": round(100.0 * tower / total, 1) if total else 0.0} if head_changes else None)
+    colour_changes = ({
+        "head_changes": head_changes, "tower_grams": round(tower, 2),
+        "tower_share": round(100.0 * tower / total, 1) if total else 0.0
+    } if head_changes else None)
 
     for f in findings:
         extra = counts[f["code"]] - 5
@@ -636,9 +652,10 @@ def analyze(text, want_toolpath=True, machine=None):
             f["more_like_this"] = extra
 
     if not bounded:
-        flag("warning", "volume_unknown", None,
-             "This printer didn't report its size, so moves weren't checked against its build volume "
-             "(Klipper still stops a move beyond its own limits)")
+        flag(
+            "warning", "volume_unknown", None,
+            "This printer didn't report its size, so moves weren't checked against its build volume "
+            "(Klipper still stops a move beyond its own limits)")
     errors = [f for f in findings if f["level"] == "error"]
     warnings = [f for f in findings if f["level"] == "warning"]
     result = {
@@ -647,27 +664,44 @@ def analyze(text, want_toolpath=True, machine=None):
         "layers": meta.get("layers") or len(layer_zs),
         "layer_heights": sorted(layer_zs),
         "layer_table": layer_table,
-        # Every command word the file calls (as Klipper reads it), with how often and the first line: the Confirm Print check against the
-        # printer's own list (firmware_commands.py). Capped at MAX_COMMAND_NAMES different words.
-        "commands": {word: {"count": n, "line": first} for word, (n, first) in command_words.items()},
+        # Every command word in the file, with its count and first line, for
+        # the check against the printer's list (firmware_commands.py). At most
+        # MAX_COMMAND_NAMES words.
+        "commands": {
+            word: {"count": n, "line": first} for word, (n, first) in command_words.items()
+        },
         "commands_capped": len(command_words) >= MAX_COMMAND_NAMES,
-        "nominal_motion_seconds": round(time_s,3),
-        "nominal_motion_note": "Move lengths divided by requested speeds; excludes acceleration, heating, macros and pauses",
-        "bounds": ({"min": [round(v, 2) for v in ext_min], "max": [round(v, 2) for v in ext_max]}
-                   if has_extrusion else None),
-        "footprint_mm": ([round(ext_max[0] - ext_min[0], 1), round(ext_max[1] - ext_min[1], 1)]
-                         if has_extrusion else None),
+        "nominal_motion_seconds": round(time_s, 3),
+        "nominal_motion_note": "Move lengths divided by requested speeds; excludes acceleration, "
+        "heating, macros and pauses",
+        "bounds": (
+            {"min": [round(v, 2) for v in ext_min], "max": [round(v, 2) for v in ext_max]}
+            if has_extrusion
+            else None
+        ),
+        "footprint_mm": (
+            [round(ext_max[0] - ext_min[0], 1), round(ext_max[1] - ext_min[1], 1)]
+            if has_extrusion
+            else None
+        ),
         "tools_used": sorted(f"T{t}" for t in filament_mm),
         "objects": objects,
         "filament_mm": {f"T{t}": round(v, 1) for t, v in filament_mm.items()},
         "filament_grams_by_tool": grams_by_tool,
-        # What printing several colours costs: how often it swaps heads and the plastic that goes into the prime tower.
+        # What printing several colours costs: how often it swaps heads and the
+        # plastic that goes into the prime tower.
         "colour_changes": colour_changes,
         "filament_grams": meta.get("filament_grams") or round(sum(grams_by_tool.values()), 2),
-        "filament_grams_source": "slicer" if meta.get("filament_grams") else "calculated from extrusion; assumes 1.75 mm filament and reference densities (PLA if material is unknown)",
+        "filament_grams_source": "slicer"
+        if meta.get("filament_grams")
+        else "calculated from extrusion; assumes 1.75 mm filament and reference densities (PLA if "
+        "material is unknown)",
         "estimated_hours": meta.get("estimated_hours") or round(time_s / 3600.0, 3),
-        "estimated_hours_source": ("slicer" if meta.get("estimated_hours")
-                                   else "nominal movement time; excludes acceleration, heating, macros and pauses"),
+        "estimated_hours_source": (
+            "slicer"
+            if meta.get("estimated_hours")
+            else "nominal movement time; excludes acceleration, heating, macros and pauses"
+        ),
         "travel_mm": round(travel_mm, 1),
         "preflight": {
             "verdict": "blocked" if errors else ("check" if warnings else "clear"),
@@ -717,9 +751,7 @@ def required_filament(analysis):
     return out
 
 
-# ---------------------------------------------------------------------------
 # Viewing and small edits
-# ---------------------------------------------------------------------------
 
 def view_lines(text, offset=0, limit=200, query=None):
     lines = text.splitlines()
@@ -730,15 +762,16 @@ def view_lines(text, offset=0, limit=200, query=None):
         hits = [i for i, line in enumerate(lines) if q in line.lower()]
         return {"total": len(lines), "matches": len(hits),
                 "lines": [{"n": i + 1, "text": lines[i]} for i in hits[:limit]]}
-    return {"total": len(lines), "offset": offset,
-            "lines": [{"n": i + 1, "text": lines[i]} for i in range(offset, min(len(lines), offset + limit))]}
+    return {
+        "total": len(lines), "offset": offset,
+        "lines": [{"n": i + 1, "text": lines[i]}
+                  for i in range(offset, min(len(lines), offset + limit))]
+    }
 
 
 def validate_command(command):
-    """
-    Is this a single, well-formed command we'd be willing to put in a file?
-    Returns the cleaned command or raises ValueError saying why not.
-    """
+    """Is this one well-formed command that may go in a file? Returns it cleaned,
+    or raises ValueError with the reason."""
     command = (command or "").strip()
     if not command:
         raise ValueError("The command is empty")
@@ -751,7 +784,8 @@ def validate_command(command):
     if head in _FORBIDDEN:
         raise ValueError(_FORBIDDEN[head])
     if head in FIRMWARE_SETTING:
-        raise ValueError(f"{head} {FIRMWARE_SETTING[head]}, so it can't be put into a file from here")
+        raise ValueError(
+            f"{head} {FIRMWARE_SETTING[head]}, so it can't be put into a file from here")
     if head in ("M117", "M118"):
         # Display / echo a message: free text is the whole point.
         if not command[len(head):].strip() or not command.isprintable():
@@ -769,12 +803,12 @@ def validate_command(command):
 
 
 def apply_edit(text, edit):
-    """
-    Apply one small edit and return the new text. Edit kinds:
-      {"kind": "set_value", "line": n, "param": "S", "value": 215}
-      {"kind": "comment_out", "line": n}
-      {"kind": "insert", "after_line": n, "command": "M117 Hello"}
-    Line numbers are 1-based, as shown in the viewer.
+    """Apply one small edit and return the new text. Line numbers are 1-based, as
+    in the viewer.
+
+        {"kind": "set_value", "line": n, "param": "S", "value": 215}
+        {"kind": "comment_out", "line": n}
+        {"kind": "insert", "after_line": n, "command": "M117 Hello"}
     """
     lines = text.split("\n")
     kind = edit.get("kind")
@@ -810,8 +844,8 @@ def apply_edit(text, edit):
         head = code.strip().split()[0].upper() if code.strip() else ""
         if not re.fullmatch(r"[GM]\d+", head):
             raise ValueError("Only G and M command lines have values to change")
-        # Only look at the parameters after the command word itself, so
-        # changing "M" on "M104 S200" can never rewrite the command number.
+        # Look only after the command word, so changing "M" on "M104 S200"
+        # can't rewrite the command number.
         lead = code[:len(code) - len(code.lstrip())]
         head_text, _, rest = code.strip().partition(" ")
         pattern = re.compile(r"(?<![A-Za-z])" + param + r"[-+]?(\d+\.?\d*|\.\d+)", re.IGNORECASE)
@@ -825,5 +859,5 @@ def apply_edit(text, edit):
         trail = code[len(code.rstrip()):]
         lines[i] = lead + head_text + " " + new_rest + trail + (sep + comment if sep else "")
     else:
-        raise ValueError("Unknown edit - use set_value, comment_out or insert")
+        raise ValueError("Unknown edit. Use set_value, comment_out or insert")
     return "\n".join(lines)

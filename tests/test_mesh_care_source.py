@@ -1,7 +1,5 @@
-"""
-The Bed mesh card's page pieces, read as source (they run everywhere, with no browser): the markup and the script's place in the page, the twin getting its
-model handed over, the plate's centre agreeing with the scene's, every button the card draws being one the script acts on, and nothing inline.
-"""
+"""The Bed mesh card's markup and script, read as source: every button has an
+action, the plate's centre matches the scene's, nothing inline."""
 
 import os
 import re
@@ -17,10 +15,14 @@ def read(name):
 
 
 class TestThePage(unittest.TestCase):
-    def test_the_card_has_one_host_and_the_script_loads_after_what_it_uses_and_before_the_sidebar(self):
+    def test_the_card_has_one_host_and_the_script_loads_after_what_it_uses_and_before_the_sidebar(
+            self):
         page = read("index.html")
         self.assertEqual(page.count('id="pp-mesh-care"'), 1)
-        order = [page.index(f'<script src="{name}"></script>') for name in ("workshop-part2.js", "printer-extras.js", "mesh-care.js", "rail.js")]
+        order = [
+            page.index(f'<script src="{name}"></script>')
+            for name in ("workshop-twin.js", "printer-extras.js", "mesh-care.js", "rail.js")
+        ]
         self.assertEqual(order, sorted(order))
 
     def test_the_card_sits_inside_the_bed_mesh_card_so_its_sheet_carries_it(self):
@@ -30,18 +32,19 @@ class TestThePage(unittest.TestCase):
         self.assertIn('id="pp-mesh-care"', card)
 
     def test_the_bed_mesh_sheet_brings_the_twin_along(self):
-        self.assertRegex(read("cockpit.js"), r"mesh:\s*\{[^}]*main:\s*\['pp-mesh'\][^}]*side:\s*\['twin-card'\]")
+        self.assertRegex(read("cockpit.js"),
+                         r"mesh:\s*\{[^}]*main:\s*\['pp-mesh'\][^}]*side:\s*\['twin-card'\]")
 
 
 class TestTheTwin(unittest.TestCase):
     def test_the_workshop_hands_the_twin_model_to_the_card(self):
-        text = read("workshop-part2.js")
+        text = read("workshop-twin.js")
         self.assertIn("MeshCare.twin(twin.model)", text)
         self.assertIn("MeshCare.twin(null)", text)
 
     def test_the_plate_centre_used_to_paint_is_the_one_the_scene_uses(self):
         scene = re.search(r"const bc = \[([\d.]+), ([\d.]+)\];", read("twin3d-scene.js"))
-        paint = re.search(r"const PLATE_AT = \[([\d.]+), ([\d.]+)\];", read("twin3d-part1.js"))
+        paint = re.search(r"const PLATE_AT = \[([\d.]+), ([\d.]+)\];", read("twin3d-shapes.js"))
         self.assertTrue(scene and paint)
         self.assertEqual(scene.groups(), paint.groups())
 
@@ -72,7 +75,8 @@ class TestTheScript(unittest.TestCase):
         self.assertIn("form.clear && !blocked", script)
 
     def test_the_old_class_names_are_not_reused(self):
-        # printer.css already uses mc-list, mc-label and others for the printer's own buttons.
+        # printer.css already uses mc-list, mc-label and others for the
+        # printer's own buttons.
         self.assertNotRegex(read("mesh-care.js"), r"['\"\s.#]mc-[a-z]")
 
 

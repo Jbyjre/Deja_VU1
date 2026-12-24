@@ -141,7 +141,7 @@ Playwright and Chromium; these are not app runtime dependencies.
 The `readme-*` and `onprinter-*` pictures below are no longer shown in the README, so they are not kept in the
 repository; the scripts still draw them.
 
-**The README's Overview, Printer and Confirm Print pictures** (`readme-overview.jpg`, `readme-printer.jpg`, `readme-confirm.jpg`) and the product page's Overview and phone
+The README's Overview, Printer and Confirm Print pictures (`readme-overview.jpg`, `readme-printer.jpg`, `readme-confirm.jpg`) and the product page's Overview and phone
 pictures come from one script, in the default look (Glass, light) with demo data, at 1366 px and
 390 px and deviceScaleFactor 2:
 
@@ -153,7 +153,7 @@ cp /tmp/readme-shots/readme-*.jpg docs/img/
 Look at every picture before committing. It also saves `readme-gcode.jpg` and `readme-phone.jpg`, which the README no
 longer shows. It starts its own server in a temporary data folder and adds no printer, like `capture.js`.
 
-**The README's feature pictures** (`readme-connect.jpg`, `readme-files.jpg`, `readme-slicer.jpg`, `readme-care.jpg`,
+The README's feature pictures (`readme-connect.jpg`, `readme-files.jpg`, `readme-slicer.jpg`, `readme-care.jpg`,
 `readme-printers.jpg`, `readme-colour.jpg`, one per section of "What you can do") come from `capture-features.js`, at 1366 px
 and deviceScaleFactor 2 with demo data and the stand-in engine (so the Slicer has a plate to show):
 

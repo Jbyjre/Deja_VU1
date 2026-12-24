@@ -1,12 +1,11 @@
-"""
-Deja Vu1 Screen: run it on the printer, or draw it into pictures anywhere.
+"""Deja Vu1's screen: runs on the printer, or draws itself into pictures anywhere.
 
     python3 -m dvscreen --config /home/lava/printer_data/config/dejavu1      # on the printer (the launcher does this)
     python3 -m dvscreen --sim OUT_FOLDER                                      # pictures of every page and look
 
-Exit codes the keeper reads (scripts/screen-keeper.sh): 0 stopped, 3 switch to Snapmaker's screen until the printer
-restarts, 4 the screen couldn't be made the only copy, 5 the screen could not draw or read its touch panel, pass after
-pass (the keeper starts a fresh copy).
+Exit codes for scripts/screen-keeper.sh: 0 stopped, 3 switch to Snapmaker's
+screen until the printer restarts, 4 couldn't become the only copy, 5 couldn't
+draw or read the touch panel for several passes (the keeper starts a new copy).
 """
 
 import argparse
@@ -22,7 +21,9 @@ if __package__ in (None, ""):
     sys.path.insert(0, os.path.dirname(HERE))
     __package__ = "dvscreen"
 
-from dvscreen import canvas, device, loop as loop_mod, moon, remote, safety, settings as settings_mod, ui, watch  # noqa: E402
+from dvscreen import (
+    canvas, device, loop as loop_mod, moon, remote, safety, settings as settings_mod, ui, watch
+)
 
 VERSION_FILE = os.path.join(HERE, "VERSION")
 
@@ -36,7 +37,8 @@ def version():
 
 
 def printer_address():
-    """This printer's address on the home network (no traffic is sent: a UDP socket only picks a route)."""
+    """This printer's address on the home network (no traffic is sent: a UDP
+    socket only picks a route)."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         s.connect(("10.255.255.255", 1))
@@ -73,9 +75,10 @@ def _holder(fh):
 
 
 def claim_screen(path=LOCK, wait=4.0, kill=os.kill, clock=time.monotonic, nap=time.sleep):
-    """Make this the only copy of the screen on the printer. Two copies drawing into the same screen take turns
-    frame by frame, so any earlier copy is asked to stop, then made to stop. Returns the open lock file, which
-    must stay open for as long as this copy runs, or None when the screen couldn't be claimed."""
+    """Make this the only copy of the screen on the printer. Two copies would take
+    turns drawing frame by frame, so an earlier one is asked to stop, then made
+    to. Returns the open lock file, which must stay open while this copy runs,
+    or None."""
     try:
         import fcntl
     except ImportError:          # not on the printer (Windows): there is only ever one copy there
@@ -118,8 +121,9 @@ def claim_screen(path=LOCK, wait=4.0, kill=os.kill, clock=time.monotonic, nap=ti
 
 
 def stop_with_parent():
-    """Ask the kernel to stop this copy when the program that started it ends, so a copy can never be left drawing on
-    its own after its keeper is gone. Linux only; elsewhere the parent check in the main loop does the same."""
+    """Ask the kernel to end this copy with the program that started it, so none
+    is left drawing when its keeper is gone. Linux only; elsewhere the parent
+    check in the main loop does it."""
     if not sys.platform.startswith("linux"):
         return False
     try:
@@ -131,12 +135,14 @@ def stop_with_parent():
 
 
 def parent_gone(expected, getppid=os.getppid):
-    """True when the keeper that started this copy has ended (the copy now belongs to the system)."""
+    """True when the keeper that started this copy has ended (the copy now belongs
+    to the system)."""
     return bool(expected) and getppid() != expected
 
 
 def ask_for_stock(reason):
-    """Write why Snapmaker's screen was asked for, where the launcher and Deja Vu1 on a computer read it."""
+    """Write why Snapmaker's screen was asked for, where the launcher and Deja Vu1
+    on a computer read it."""
     try:
         with open(STOCK_FLAG, "w") as fh:
             fh.write(reason + "\n")
@@ -152,15 +158,16 @@ def run(config_dir):
         return 0
     lock = claim_screen()
     if lock is None:
-        print("Another copy of Deja Vu1's screen wouldn't stop, so this one didn't start.", file=sys.stderr)
+        print("Another copy of Deja Vu1's screen wouldn't stop, so this one didn't start.",
+              file=sys.stderr)
         return ONLY_COPY_FAILED
     os.makedirs(config_dir, exist_ok=True)
     st = settings_mod.Settings(os.path.join(config_dir, "screen.json"))
     fb = device.Framebuffer(st.get("fb"))
     cv = canvas.Canvas(fb.w, fb.h, fb.order)
     try:
-        touch = device.Touch(st.get("touch"), fb.w, fb.h, bool(st.get("swap_xy")), bool(st.get("invert_x")),
-                             bool(st.get("invert_y")))
+        touch = device.Touch(st.get("touch"), fb.w, fb.h, bool(st.get("swap_xy")),
+                             bool(st.get("invert_x")), bool(st.get("invert_y")))
     except OSError:
         touch = None
     light = device.Backlight()
@@ -168,19 +175,23 @@ def run(config_dir):
     light.level(st.get("brightness"))
     trouble = safety.Trouble(os.path.join(config_dir, safety.TROUBLE_FILE))
     console = device.Console()
-    console.take()      # the printer's text console must not draw its messages (an address, say) over the picture
+    # the printer's text console must not draw its messages (an address, say)
+    # over the picture
+    console.take()
     try:
         client = moon.Moonraker(st.get("moonraker"), api_key=st.get("moonraker_key") or None)
-        app = ui.App(client, st, fb.w, fb.h, phone_url(st.get("phone_port")), os.path.join(config_dir, "looks"),
-                     gcode_dir=st.get("gcode_dir"), backlight=light, version=version())
+        app = ui.App(client, st, fb.w, fb.h, phone_url(st.get("phone_port")),
+                     os.path.join(config_dir, "looks"), gcode_dir=st.get("gcode_dir"),
+                     backlight=light, version=version())
         app.trouble = trouble
         app.start_boot(time.time())
         asks = remote.Remote(config_dir, remote.logs_folder(config_dir, client.roots()))
         asks.trouble = trouble
         asks.attach(client, os.path.join(config_dir, "looks"))
-        loop = loop_mod.Loop(app, st, fb, cv, touch, light, client, asks, watch.Heartbeat(HEARTBEAT),
-                             watch.CornerHold(fb.w, fb.h), trouble, STOCK_FLAG, gone=lambda: parent_gone(parent),
-                             url_for=lambda: phone_url(st.get("phone_port")), ask_stock=ask_for_stock)
+        loop = loop_mod.Loop(
+            app, st, fb, cv, touch, light, client, asks, watch.Heartbeat(HEARTBEAT),
+            watch.CornerHold(fb.w, fb.h), trouble, STOCK_FLAG, gone=lambda: parent_gone(parent),
+            url_for=lambda: phone_url(st.get("phone_port")), ask_stock=ask_for_stock)
 
         def bye(_sig, _frm):
             loop.stop_code = 0
@@ -196,8 +207,14 @@ def run(config_dir):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="dvscreen")
     p.add_argument("--config", default="/home/lava/printer_data/config/dejavu1")
-    p.add_argument("--sim", metavar="OUT", help="draw every page and look into PNG files, then stop")
-    p.add_argument("--reel", metavar="OUT", help="play the screen's pages against a made-up printer into reel.mp4 and reel.dvc, then stop")
+    p.add_argument("--sim",
+                   metavar="OUT",
+                   help="draw every page and look into PNG files, then stop")
+    p.add_argument(
+        "--reel",
+        metavar="OUT",
+        help=
+        "play the screen's pages against a made-up printer into reel.mp4 and reel.dvc, then stop")
     a = p.parse_args(argv)
     if a.sim:
         from dvscreen import sim
@@ -206,12 +223,13 @@ def main(argv=None):
         return 0
     if a.reel:
         from dvscreen import reel
-        for path in reel.make(a.reel, progress=lambda f, n: print("%d%%" % (100 * f // n), flush=True)):
+        for path in reel.make(a.reel,
+                              progress=lambda f, n: print("%d%%" % (100 * f // n), flush=True)):
             print(path)
         return 0
     try:
         return run(a.config)
-    except Exception as exc:             # noqa: BLE001 - start-up trouble (no screen device, say) is written down in words
+    except Exception as exc:  # start-up trouble, such as no screen device, goes to the log
         traceback.print_exc()
         safety.Trouble(os.path.join(a.config, safety.TROUBLE_FILE)).note("starting up", exc)
         return 1

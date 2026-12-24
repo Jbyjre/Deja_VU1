@@ -1,16 +1,16 @@
-"""
-Play a Snapmaker error-code video on this screen ("Play here"), with the pictures made on the computer.
+"""Plays a video on this screen ("Play here") from pictures made on the computer.
 
-The screen has no video decoder and no browser, so Deja Vu1 on the computer (backend/screen_video.py) fetches the video
-and sends small pictures over the home network; this file reads them, keeps a short queue and hands the right one to the
-screen for the time. Where to ask comes from the computer's offer in Moonraker's database (namespace "dejavu1", key
-"player"), read with the computer's other asks (remote.py).
+The screen has no video decoder or browser, so Deja Vu1 on the computer
+(backend/screen_video.py) fetches the video and sends small pictures over the
+home network. This keeps a short queue and hands the screen the right one for
+the time. The address comes from the computer's offer in Moonraker's database
+(namespace "dejavu1", key "player").
 
-The stream: b"DVS1", a u32 length and a JSON head (w, h, fps, title, duration, start, captions), then records of a kind
-byte, a u32 length and the bytes: 0 a whole picture, 1 the change from the picture before (byte-wise XOR), both zlib of
-RGB; 2 the end, with a JSON note ({"done": true} or {"why": words}).
-
-Standard library only. Nothing here touches the printer: it only reads from the computer.
+The stream is b"DVS1", a u32 length and a JSON head (w, h, fps, title,
+duration, start, captions), then records of a kind byte, a u32 length and the
+bytes: 0 a whole picture, 1 the change from the one before (byte-wise XOR),
+both zlib of RGB, and 2 the end with a JSON note ({"done": true} or {"why":
+words}).
 """
 import bisect
 import collections
@@ -71,7 +71,8 @@ def _exact(reply, n):
 
 
 class Stream:
-    """One open stream from the computer, read on a thread of its own. `take(i)` gives picture i when it is ready."""
+    """One open stream from the computer, read on a thread of its own. `take(i)`
+    gives picture i when it is ready."""
 
     def __init__(self, offer, vid, start=0.0, fps=RATES[0], opener=urlopen, run=True):
         self.offer, self.vid, self.start, self.fps = offer, vid, max(0.0, float(start)), int(fps)
@@ -88,8 +89,8 @@ class Stream:
             threading.Thread(target=self.run, daemon=True).start()
 
     def address(self):
-        return self.offer["url"] + "?" + urlencode({"v": self.vid, "t": "%.1f" % self.start, "fps": self.fps,
-                                                    "key": self.offer["key"]})
+        return self.offer["url"] + "?" + urlencode(
+            {"v": self.vid, "t": "%.1f" % self.start, "fps": self.fps, "key": self.offer["key"]})
 
     def _fail(self, why):
         with self.cond:
@@ -100,7 +101,7 @@ class Stream:
     def run(self):
         try:
             self._run()
-        except Exception:                # noqa: BLE001 - whatever went wrong, the player hears about it and stops waiting
+        except Exception:  # whatever went wrong, the player hears about it and stops waiting
             self._fail("The video could not be read.")
 
     def _run(self):
@@ -113,11 +114,12 @@ class Stream:
                 why = None
             return self._fail(str(why or "Deja Vu1 refused this video (%s)." % exc.code)[:240])
         except (URLError, OSError, ValueError):
-            # Videos are the one thing that needs Deja Vu1 running on a computer (it fetches them and makes the
-            # pictures), so say that plainly, and say the rest of the screen does not.
-            return self._fail("Videos are made by Deja Vu1 on a computer, and it isn't answering. Start it there and "
-                              "let Python through its firewall, or scan the code to watch on your phone. The rest of "
-                              "this screen works without it.")
+            # Videos are the only thing that needs Deja Vu1 running on a
+            # computer, so the page says that.
+            return self._fail(
+                "Videos are made by Deja Vu1 on a computer, and it isn't answering. Start it there "
+                "and let Python through its firewall, or scan the code to watch on your phone. The "
+                "rest of this screen works without it.")
         try:
             self._read()
         except (OSError, ValueError, struct.error, zlib.error):
@@ -168,7 +170,8 @@ class Stream:
             cur = raw if kind == 0 else _xor(cur, raw)
             with self.cond:
                 while len(self.frames) >= keep and not self.stopped:
-                    self.cond.wait(0.5)          # the screen is behind or paused: wait, and the computer waits too
+                    # the screen is behind or paused: wait, and the computer waits too
+                    self.cond.wait(0.5)
                 self.frames.append((self.done, (w, h, cur)))
                 self.done += 1
                 self.cond.notify_all()
@@ -178,7 +181,8 @@ class Stream:
             self.cond.notify_all()
 
     def take(self, index):
-        """The newest picture at or before `index`, or None when none is ready yet; older ones are dropped."""
+        """The newest picture at or before `index`, or None when none is ready
+        yet; older ones are dropped."""
         pick = None
         with self.cond:
             while self.frames and self.frames[0][0] <= index:
@@ -203,7 +207,8 @@ class Stream:
 
 
 class Player:
-    """What the screen shows for a video: the picture for the time, pause, back and forward, captions, honest waits."""
+    """What the screen shows for a video: the picture for the time, pause, back
+    and forward, captions, and waiting."""
 
     def __init__(self, offer, vid, title="", clock=time.monotonic, make=None):
         self.offer, self.vid, self.title = offer, vid, title or "Snapmaker's video"
@@ -232,7 +237,8 @@ class Player:
     def state(self):
         s = self.stream.state
         if s == "ended" and not self.stream.waiting():
-            s = "playing"                  # every picture has come, but the last ones are still to be shown
+            # every picture has come, but the last ones are still to be shown
+            s = "playing"
         if s == "playing" and self.paused_at is not None:
             return "paused"
         if s == "playing" and (self.began is None or self.waited_from is not None):
@@ -256,7 +262,8 @@ class Player:
         if self.waited_from is not None:
             if s.waiting():
                 return False
-            self.began += now - self.waited_from        # the clock stood still while the pictures were late
+            # the clock stood still while the pictures were late
+            self.began += now - self.waited_from
             self.waited_from = None
         index = int((now - self.began) * fps)
         got = s.take(index)

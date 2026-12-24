@@ -1,7 +1,5 @@
-"""
-The Head care card's page pieces, read as source (they run everywhere, with no browser): the markup and the script's place in the page, the twin being
-handed its model and given a setter, every button the card draws being one the script acts on, and nothing inline.
-"""
+"""The Head care card's markup and script, read as source: every button has an
+action, the twin gets its model, nothing inline."""
 
 import os
 import re
@@ -11,7 +9,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRONTEND = os.path.join(HERE, "..", "frontend")
 sys.path.insert(0, HERE)
-from frontend_parts import read_frontend  # noqa: E402  (a split file comes back whole)
+from frontend_parts import read_frontend  # a split file comes back whole
 
 
 def read(name):
@@ -26,12 +24,18 @@ class TestThePage(unittest.TestCase):
         wrapper = page[:page.index('id="pp-heads"')]
         wrapper = wrapper[wrapper.rindex('<div class="grid-2"'):]
         self.assertIn('data-module-body="maintenance"', wrapper)
-        order = [page.index(f'<script src="{name}"></script>') for name in ("workshop-part2.js", "mesh-care.js", "head-care.js", "cockpit.js", "rail.js")]
+        order = [
+            page.index(f'<script src="{name}"></script>')
+            for name in ("workshop-twin.js", "mesh-care.js", "head-care.js", "cockpit.js",
+                         "rail.js")
+        ]
         self.assertEqual(order, sorted(order))
 
-    def test_the_sheet_brings_the_twin_along_and_its_button_is_gated_by_the_maintenance_module(self):
+    def test_the_sheet_brings_the_twin_along_and_its_button_is_gated_by_the_maintenance_module(
+            self):
         cockpit = read("cockpit.js")
-        self.assertRegex(cockpit, r"heads:\s*\{[^}]*main:\s*\['pp-heads'\][^}]*side:\s*\['twin-card'\]")
+        self.assertRegex(cockpit,
+                         r"heads:\s*\{[^}]*main:\s*\['pp-heads'\][^}]*side:\s*\['twin-card'\]")
         self.assertIn("['heads', 'Head care', 'maintenance']", cockpit)
         self.assertIn("data-module-body=\"${module || 'printer_control'}\"", cockpit)
         self.assertIn("'pp-heads'", cockpit)
@@ -42,7 +46,7 @@ class TestThePage(unittest.TestCase):
 
 class TestTheTwin(unittest.TestCase):
     def test_the_workshop_hands_the_twin_model_to_the_card(self):
-        text = read("workshop-part2.js")
+        text = read("workshop-twin.js")
         self.assertIn("HeadCare.twin(twin.model)", text)
         self.assertIn("HeadCare.twin(null)", text)
 
@@ -82,7 +86,7 @@ class TestTheScript(unittest.TestCase):
 
     def test_the_desk_card_escapes_what_it_draws(self):
         desk = read("desk.js")
-        body = desk[desk.index("function renderHeads()"):desk.index("/* ---- Worth printing ---- */")]
+        body = desk[desk.index("function renderHeads()"):desk.index("function piecesFrom(")]
         for field in ("r.name", "r.head", "r.care"):
             self.assertRegex(body, r"esc\(" + re.escape(field))
 

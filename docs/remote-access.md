@@ -16,19 +16,19 @@ You install it yourself, because it doesn't come with Deja Vu1.
 2. On that computer, open Deja Vu1 at `http://localhost:8000`, go to **Settings → Away from home** and press **Turn on Away from
    home**.
 3. The first time, Tailscale may want you to switch on HTTPS for your account. The card then shows a **Switch on HTTPS in Tailscale**
-   button. Sign in, press Enable and come back, and the card notices by itself.
+   button. Sign in, press Enable and come back, and the card notices.
 4. The card now shows a private `https://<computer>.<tailnet>.ts.net` address and a code. With Tailscale connected on the phone,
    point its camera at the code. Deja Vu1 opens and pairs. **More → Install app** puts it on the home screen, and because this is an
    https address, Chrome installs it without any extra setting.
 5. To test it, turn the phone's Wi-Fi off, leave Tailscale connected and open the app on mobile data.
 
 The button runs Tailscale's own command, `tailscale serve --bg --yes http://127.0.0.1:8000`, which shares Deja Vu1 with your Tailscale
-devices and nobody else (**Serve**). It never uses **Funnel**, Tailscale's public sharing, because that would put an app without a login
+devices and nobody else (**Serve**). It doesn't use **Funnel**, Tailscale's public sharing, because that would put an app without a login
 on the internet. You can only switch sharing on or off from the computer itself (`localhost`), not from a phone or through the shared
 address. **Stop sharing** runs `tailscale serve --https=443 off`.
 
 Only devices your Tailscale access policy allows can reach the address, so limit that policy to people who may control your printers.
-A phone that comes in through Tailscale never counts as "this computer", because Tailscale passes on the address the phone asked for.
+A phone that comes in through Tailscale doesn't count as "this computer", because Tailscale passes on the address the phone asked for.
 That means the optional device lock still works.
 
 If you'd rather do it by hand, run `tailscale serve --bg http://127.0.0.1:8000` in Terminal (Mac or Linux) or PowerShell (Windows),
@@ -58,10 +58,10 @@ over networks you control, and there are three ways to do that:
 
 1. **Keep Deja Vu1 at home with the printer** and open it from anywhere with Tailscale, as above. It's the same idea as Snapmaker's
    cloud, because the side at home connects out and nothing at home is opened to the internet.
-2. **With a second router, a mesh system or an extender at home**, use Printers → Add a printer → **Look further**. It tries the
+2. With a second router, a mesh system or an extender at home, use Printers → Add a printer → **Look further**. It tries the
    address ranges home routers often use, as well as every network this computer is on. You can also type the printer's address, as long
    as your routers pass traffic between their networks.
-3. **With Deja Vu1 somewhere else**, install Tailscale on any computer that stays at home and let it share its home network with your
+3. With Deja Vu1 somewhere else, install Tailscale on any computer that stays at home and let it share its home network with your
    tailnet (your private Tailscale network). That's called a subnet router: run `tailscale set --advertise-routes=192.168.1.0/24` with
    your own range, then approve the route in Tailscale's admin console. **Look further** reads your tailnet
    (`tailscale status --json`) and tries the shared ranges and every Tailscale device that's online. Windows, phones and the Mac app use

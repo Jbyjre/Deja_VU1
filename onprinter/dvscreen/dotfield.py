@@ -1,12 +1,10 @@
-"""
-A quiet field of dots that pulls toward a finger like gravity and swings back when it lets go.
+"""A field of dots that pulls toward a finger and swings back when it lets go.
 
-The dots sit on a grid in the wall's colours. While a finger is down, every dot within reach is drawn toward it (the
-nearer, the harder), the dots near it swell a little and take the highlight colour, and a dragging finger takes the pull
-along with it. Each dot is a spring: let go and they swing back past their places and settle. Flat colours only: no glow,
-no blur. When every dot is back in place and nothing touches the screen the field stops, so an idle screen draws nothing.
-
-The same dots, at rest, are painted into the wall once (walls.py), so the picture does not jump when the field settles.
+Every dot is a spring on a grid in the wall's colours. Dots within reach of the
+finger are drawn toward it, and the ones near it swell and take the highlight
+colour. Once all are back in place the field stops, so an idle screen draws
+nothing. walls.py paints the same dots into the wall, so the picture doesn't
+jump when the field settles.
 """
 
 import math
@@ -47,7 +45,7 @@ class Field:
         self.at = None              # when the field was last stepped
         self.moving = False
 
-    # -- the finger -----------------------------------------------------------------------------------------------
+    # the finger
     def touch(self, kind, x, y, now):
         """kind is 'down', 'move' or 'up', as the touch panel reports it."""
         if kind in ("down", "move"):
@@ -61,7 +59,7 @@ class Field:
     def active(self):
         return self.well is not None or self.moving
 
-    # -- the physics ------------------------------------------------------------------------------------------------
+    # the physics
     def step(self, now):
         """Move the dots on to `now`. Returns True while anything is still moving."""
         if self.at is None:
@@ -96,7 +94,8 @@ class Field:
                 self.dx[i] += self.vx[i] * h
                 self.dy[i] += self.vy[i] * h
         for i in range(len(self.rest)):
-            if abs(self.dx[i]) > SETTLE or abs(self.dy[i]) > SETTLE or abs(self.vx[i]) > 0.4 or abs(self.vy[i]) > 0.4:
+            if (abs(self.dx[i]) > SETTLE or abs(self.dy[i]) > SETTLE or abs(self.vx[i]) > 0.4
+                    or abs(self.vy[i]) > 0.4):
                 settled = False
                 break
         if settled and not self.well:
@@ -107,7 +106,7 @@ class Field:
             self.moving = False
         return self.active()
 
-    # -- the drawing ------------------------------------------------------------------------------------------------
+    # the drawing
     def draw(self, cv, quiet, lit):
         """Every dot, in `quiet` at rest and moving toward `lit` as it is drawn in."""
         for i, (px, py) in enumerate(self.rest):

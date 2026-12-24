@@ -1,35 +1,39 @@
-/* i18n.js: the dashboard's words in the language a person chose.
- *
- * The English words stay where they are, in the page and the scripts. frontend/strings/en.json lists every one of them under a short
- * key (tools/i18n.py makes the list from the page files), and frontend/strings/<code>.json holds the same keys translated. This file
- * reads both and puts the translation where the English text appears:
- *
- *   - every piece of text and every title, placeholder, aria-label, alt and data-tip on the page, when it appears and whenever it changes
- *     (a MutationObserver, so no screen has to call anything);
- *   - a sentence made of pieces ("Couldn't change ${name}: ${why}", listed as "Couldn't change {0}: {1}") is matched as a pattern and
- *     the pieces are put into the translated sentence;
- *   - alert, confirm and prompt;
- *   - I18n.t('Saved {name}', { name }) for words that never reach the page as one text node.
- *
- * English is the original and costs nothing: with English chosen nothing is fetched and nothing watches the page. A text with no
- * translation shows in English. Pieces of code (pre, code, kbd, textarea) and anything marked translate="no" or data-no-i18n are left alone.
- *
- * Choosing a language (Settings, Appearance) saves it in this browser (dejavu1.lang) and reloads the page, so every screen starts again
- * in it. ?lang=de uses a language for that visit and saves it; ?lang=pseudo shows every catalogued text accented and about a quarter longer
- * (nothing is saved), which is how text that is not in the catalogue and text that does not fit are found. ?i18n=debug also lists the
- * text that was seen and not found: I18n.misses().
- *
- * Code that needs the English words of something on screen (a heading to look up, a card to find) asks I18n.source(text), which
- * turns a translated text back into its English, I18n.englishText(element) does that for an element a piece at a time, and
- * I18n.same(text, 'English') compares either.
- */
+// The dashboard in another language. The English stays in the page and the
+// scripts. frontend/strings/en.json lists every text under a short key
+// (tools/i18n.py makes it from the page files), and
+// frontend/strings/<code>.json has the same keys translated. This file puts
+// the translation where the English appears:
+//
+// - every text, title, placeholder, aria-label, alt and data-tip on the page,
+//   when it appears and when it changes (a MutationObserver);
+// - a sentence made of pieces ("Couldn't change ${name}: ${why}", listed as
+//   "Couldn't change {0}: {1}"), matched as a pattern;
+// - alert, confirm and prompt;
+// - I18n.t('Saved {name}', { name }), for texts that don't reach the page as
+//   one text node.
+//
+// In English nothing is fetched or watched. A text without a translation stays
+// English. pre, code, kbd, textarea and anything with translate="no" or
+// data-no-i18n are left alone.
+//
+// Choosing a language (Settings, Appearance) saves it in this browser
+// (dejavu1.lang) and reloads the page. ?lang=de does the same from a link.
+// ?lang=pseudo shows every catalogued text accented and about a quarter
+// longer, to find texts that aren't in the catalogue or don't fit. ?i18n=debug
+// lists the texts that weren't found: I18n.misses().
+//
+// Code that needs the English of something on screen asks I18n.source(text),
+// I18n.englishText(element) for an element a piece at a time, or
+// I18n.same(text, 'English') to compare.
 (() => {
   'use strict';
   const STORE = 'dejavu1.lang';
   const ATTRS = ['title', 'placeholder', 'aria-label', 'alt', 'data-tip', 'data-title', 'label'];
   const SKIP = 'script, style, pre, code, kbd, samp, textarea, [translate="no"], [data-no-i18n]';
-  // A slot in a translation may choose words by the English piece it gets: {1|=Spule|s=Spulen} or {2|is=ist|are=sind}.
-  // Each choice is "piece=words"; one without "=" is used for any other piece. English never uses this form.
+
+  // A slot in a translation may choose its text by the English piece it gets:
+  // {1|=Spule|s=Spulen} or {2|is=ist|are=sind}. Each choice is "piece=text",
+  // and one without "=" is for any other piece. English doesn't use this form.
   const TOKEN = /\{([A-Za-z0-9_]+)(?:\|([^{}\n]*))?\}/g;
   const HAS_SLOT = /\{[A-Za-z0-9_]+(?:\|[^{}\n]*)?\}/;
   const WORDS = /[^\W\d_]{2,}/;
@@ -37,8 +41,20 @@
   const SHOW_ENGLISH_AFTER_MS = 2500;
 
   const store = {
-    get: k => { try { return localStorage.getItem(k); } catch (_) { return null; } },
-    set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* private window: the choice lasts for this visit only */ } },
+    get: k => {
+      try {
+        return localStorage.getItem(k);
+      } catch (_) {
+        return null;
+      }
+    },
+    set: (k, v) => {
+      try {
+        localStorage.setItem(k, v);
+      } catch (_) {
+        /* private window: the choice lasts for this visit only */
+      }
+    }
   };
   const collapse = s => s.replace(/\s+/g, ' ').trim();
   const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -47,33 +63,85 @@
   let lang = 'en';
   let pseudo = false;
   const asked = query.get('lang');
-  if (asked === 'pseudo') { pseudo = true; lang = 'pseudo'; }
-  else if (asked && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(asked)) { lang = asked; store.set(STORE, asked); }
-  else if (store.get(STORE) === 'pseudo') { pseudo = true; lang = 'pseudo'; }      // set by hand or by tools/text-audit.js --lang pseudo
-  else if (store.get(STORE) && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(store.get(STORE))) lang = store.get(STORE);
+
+  if (asked === 'pseudo') {
+    pseudo = true;
+    lang = 'pseudo';
+  } else if (asked && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(asked)) {
+    lang = asked;
+    store.set(STORE, asked);
+  } else if (store.get(STORE) === 'pseudo') {
+    pseudo = true;
+    lang = 'pseudo';
+  } // set by hand or by tools/text-audit.js --lang pseudo
+  else if (store.get(STORE) && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(store.get(STORE)))
+    lang = store.get(STORE);
+
   if (asked === 'en') store.set(STORE, 'en');
   const debug = query.get('i18n') === 'debug';
 
-  // ---- the catalogue, once loaded ------------------------------------------------------------------
+  // the catalogue, once loaded
   let ready = lang === 'en';
-  const exact = new Map();                 // English text -> translation (plain texts and templates alike)
-  const reverse = new Map();               // translation -> English text, for plain texts
-  const byHead = new Map();                // first 3 letters of a pattern's opening words -> [pattern]
-  const loose = [];                        // patterns that open with a piece: tested by their longest fixed part
-  const backwards = [];                    // the translated sentences with pieces, to turn a translated text with figures in it back into English
-  const cache = new Map();                 // text -> translation or null
-  const missed = new Map();                // text -> { count, where } (debug only)
+  const exact = new Map(); // English text -> translation (plain texts and templates alike)
+  const reverse = new Map(); // translation -> English text, for plain texts
+  const byHead = new Map(); // first 3 letters of a pattern's opening words -> [pattern]
+  const loose = []; // patterns that open with a piece: tested by their longest fixed part
+  // the translated sentences with pieces, to turn a translated text with
+  // figures in it back into English
+  const backwards = [];
+  const cache = new Map(); // text -> translation or null
+  const missed = new Map(); // text -> { count, where } (debug only)
   let observer = null;
 
-  const PSEUDO_MAP = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú', y: 'ý', c: 'ç', n: 'ñ', s: 'š', z: 'ž', A: 'Á', E: 'É', I: 'Í', O: 'Ó', U: 'Ú', C: 'Ç', N: 'Ñ', S: 'Š' };
-  const PSEUDO_KEEP = /\{[A-Za-z0-9_]*\}|%[sdif]|<[^<>\n]{1,200}>|`[^`\n]+`|\[\[[^\]\n]+\]\]|https?:\/\/[^\s)<>"]+/g;
+  const PSEUDO_MAP = {
+    a: 'á',
+    e: 'é',
+    i: 'í',
+    o: 'ó',
+    u: 'ú',
+    y: 'ý',
+    c: 'ç',
+    n: 'ñ',
+    s: 'š',
+    z: 'ž',
+    A: 'Á',
+    E: 'É',
+    I: 'Í',
+    O: 'Ó',
+    U: 'Ú',
+    C: 'Ç',
+    N: 'Ñ',
+    S: 'Š'
+  };
+  const PSEUDO_KEEP =
+    /\{[A-Za-z0-9_]*\}|%[sdif]|<[^<>\n]{1,200}>|`[^`\n]+`|\[\[[^\]\n]+\]\]|https?:\/\/[^\s)<>"]+/g;
+
   function pseudoize(text) {
     const parts = [];
     let last = 0;
-    text.replace(PSEUDO_KEEP, (m, at) => { parts.push(text.slice(last, at).replace(/[a-zA-Z]/g, ch => PSEUDO_MAP[ch] || ch).replace(/[aeiouáéíóúý]/g, v => v + v), m); last = at + m.length; return m; });
-    parts.push(text.slice(last).replace(/[a-zA-Z]/g, ch => PSEUDO_MAP[ch] || ch).replace(/[aeiouáéíóúý]/g, v => v + v));
+
+    text.replace(PSEUDO_KEEP, (m, at) => {
+      parts.push(
+        text
+          .slice(last, at)
+          .replace(/[a-zA-Z]/g, ch => PSEUDO_MAP[ch] || ch)
+          .replace(/[aeiouáéíóúý]/g, v => v + v),
+        m
+      );
+      last = at + m.length;
+      return m;
+    });
+
+    parts.push(
+      text
+        .slice(last)
+        .replace(/[a-zA-Z]/g, ch => PSEUDO_MAP[ch] || ch)
+        .replace(/[aeiouáéíóúý]/g, v => v + v)
+    );
     const out = parts.join('');
-    return /[áéíóúýçñšž]/.test(out) ? out : out + 'ž';                 // a word with nothing to accent still shows that it went through
+
+    // a word with nothing to accent still shows that it went through
+    return /[áéíóúýçñšž]/.test(out) ? out : out + 'ž';
   }
 
   function choices(spec) {
@@ -84,20 +152,27 @@
       if (at < 0) other = part;
       else map.set(part.slice(0, at).trim(), part.slice(at + 1));
     }
+
     return { map, other };
   }
 
-  // A pattern for one side's text. A slot glued to a word ("spool{1}") or straight after another slot may be empty, because
-  // the code fills it with "" or "s"; any other slot holds at least one character. A choice slot (only in a translation,
-  // read backwards) matches one of its words and gives back the English piece that chose it.
+  // A pattern for one side's text. A slot glued to a word ("spool{1}") or
+  // straight after another slot may be empty, because the code fills it with
+  // "" or "s"; any other slot has at least one character. A choice slot (in a
+  // translation, read backwards) matches one of its texts and gives back the
+  // English piece that chose it.
   function compile(english, translation) {
-    const names = [], parts = [], groups = [];
+    const names = [],
+      parts = [],
+      groups = [];
     const theirs = new Map();
+
     translation.replace(TOKEN, (m, name, spec) => {
       if (spec !== undefined && !theirs.has(name)) theirs.set(name, choices(spec));
       return m;
     });
     let last = 0;
+
     english.replace(TOKEN, (m, name, spec, at) => {
       const before = english.slice(last, at);
       parts.push(before);
@@ -111,37 +186,75 @@
         names.push({ name, back });
         groups.push('(' + words.map(escapeRe).join('|') + ')');
       } else {
-        // Glued to a word, the slot is first read as that word's ending ("s" in "gates"), so a slot straight after it
-        // ("{0} gate{1}{2}", where {2} is " · best run of 5") cannot take the ending away from it.
+        // Glued to a word, the slot is first read as that word's ending ("s"
+        // in "gates"), so the slot straight after it can't take the ending
+        // ("{0} gate{1}{2}", where {2} is " · best run of 5").
         const ending = before && /[^\W\d_]$/.test(before);
         const afterSlot = !before && names.length > 0;
-        // Two slots side by side ("Move {3} {4}{5}", "paired: {2}{3}.") have no word between them to tell where one
-        // ends. When the translation chooses words for one of them ({4|plus=plus|minus=moins}) and has no default, that
-        // slot is read as one of its English pieces, so the other slot keeps the rest.
-        // Space belongs to the piece it came with: a listed slot takes the space before it only when it follows another slot
-        // (" and more" after a name), and the space after it only when another slot does not follow ("{1}{2}" with {2} = " · best run").
+
+        // Two slots side by side ("Move {3} {4}{5}", "paired: {2}{3}.") have
+        // nothing between them to tell where one ends. If the translation
+        // chooses texts for one of them ({4|plus=plus|minus=moins}) without a
+        // default, that slot is read as one of its English pieces and the
+        // other keeps the rest. Space belongs to the piece it came with: a
+        // listed slot takes the space before it only after another slot (" and
+        // more" after a name), and the space after it only when no slot
+        // follows ("{1}{2}" with {2} = " · best run").
         const choice = theirs.get(name);
         const nextIsSlot = /^\{/.test(english.slice(at + m.length));
-        const listed = choice && choice.other === undefined && choice.map.size && (afterSlot || nextIsSlot);
+        const listed =
+          choice && choice.other === undefined && choice.map.size && (afterSlot || nextIsSlot);
+
         names.push({ name });
-        groups.push(listed ? '(' + (afterSlot ? '\\s*' : '') + '(?:' + [...choice.map.keys()].sort((a, b) => b.length - a.length).map(escapeRe).join('|') + ')' + (nextIsSlot ? '' : '\\s*') + ')'
-          : ending ? '([^\\W\\d_]*|[\\s\\S]+?)' : afterSlot ? '([\\s\\S]*?)' : '([\\s\\S]+?)');
+        groups.push(
+          listed
+            ? '(' +
+                (afterSlot ? '\\s*' : '') +
+                '(?:' +
+                [...choice.map.keys()]
+                  .sort((a, b) => b.length - a.length)
+                  .map(escapeRe)
+                  .join('|') +
+                ')' +
+                (nextIsSlot ? '' : '\\s*') +
+                ')'
+            : ending
+              ? '([^\\W\\d_]*|[\\s\\S]+?)'
+              : afterSlot
+                ? '([\\s\\S]*?)'
+                : '([\\s\\S]+?)'
+        );
       }
+
       last = at + m.length;
+
       return m;
     });
+
     if (!names.length) return null;
     parts.push(english.slice(last));
     const fixed = parts.join('');
     if (!WORDS.test(fixed)) return null;
+
     return {
-      re: new RegExp('^' + parts.map((p, i) => escapeRe(p) + (i < groups.length ? groups[i] : '')).join('') + '$'),
-      names, translation, size: fixed.length, head: parts[0], must: parts.reduce((a, b) => (b.length > a.length ? b : a), ''),
+      re: new RegExp(
+        '^' + parts.map((p, i) => escapeRe(p) + (i < groups.length ? groups[i] : '')).join('') + '$'
+      ),
+      names,
+      translation,
+      size: fixed.length,
+      head: parts[0],
+      must: parts.reduce((a, b) => (b.length > a.length ? b : a), '')
     };
   }
 
   function install(en, tr) {
-    exact.clear(); reverse.clear(); byHead.clear(); loose.length = 0; backwards.length = 0; cache.clear();
+    exact.clear();
+    reverse.clear();
+    byHead.clear();
+    loose.length = 0;
+    backwards.length = 0;
+    cache.clear();
     for (const key of Object.keys(en)) {
       const english = en[key];
       let translation = pseudo ? pseudoize(english) : tr[key];
@@ -163,16 +276,19 @@
         reverse.set(translation, english);
       }
     }
+
     for (const list of byHead.values()) list.sort((a, b) => b.size - a.size);
     loose.sort((a, b) => b.size - a.size);
   }
 
-  // `raw` holds the English pieces as found, for a choice slot; `values` what goes into a plain slot.
+  // `raw` holds the English pieces as found, for a choice slot; `values` what
+  // goes into a plain slot.
   function fill(template, values, raw) {
     return template.replace(TOKEN, (m, name, spec) => {
       const have = v => v !== undefined && v !== null;
       if (spec !== undefined) {
-        const piece = raw && have(raw[name]) ? raw[name] : values && have(values[name]) ? values[name] : null;
+        const piece =
+          raw && have(raw[name]) ? raw[name] : values && have(values[name]) ? values[name] : null;
         if (piece === null) return m;
         const { map, other } = choices(spec);
         const key = String(piece).trim();
@@ -180,28 +296,42 @@
         if (map.has(key.toLowerCase())) return map.get(key.toLowerCase());
         return other !== undefined ? other : String(piece);
       }
+
       return values && have(values[name]) ? String(values[name]) : m;
     });
   }
 
   function matchPattern(core) {
     const lists = [];
-    if (core.length >= 3) { const h = byHead.get(core.slice(0, 3).toLowerCase()); if (h) lists.push(h); }
+    if (core.length >= 3) {
+      const h = byHead.get(core.slice(0, 3).toLowerCase());
+      if (h) lists.push(h);
+    }
     lists.push(loose);
     for (const list of lists) {
       for (const p of list) {
         if (p.must.length > 2 && core.indexOf(p.must) < 0) continue;
         const m = p.re.exec(core);
         if (!m) continue;
-        const values = {}, raw = {};
-        p.names.forEach(({ name }, i) => { if (!(name in values)) { raw[name] = m[i + 1]; values[name] = pieceOf(m[i + 1]); } });
+        const values = {},
+          raw = {};
+
+        p.names.forEach(({ name }, i) => {
+          if (!(name in values)) {
+            raw[name] = m[i + 1];
+            values[name] = pieceOf(m[i + 1]);
+          }
+        });
+
         return fill(p.translation, values, raw);
       }
     }
+
     return null;
   }
 
-  // A piece of a sentence ("{0}") is translated too when it is a whole text of its own, such as "on" or "Sign in".
+  // A piece of a sentence ("{0}") is translated too if it is a whole text of
+  // its own, such as "on" or "Sign in".
   function pieceOf(text) {
     const hit = exact.get(collapse(text));
     return hit !== undefined && !HAS_SLOT.test(hit) ? hit : text;
@@ -220,13 +350,19 @@
     return out;
   }
 
-  // ---- the page ------------------------------------------------------------------------------------
-  const doneText = new WeakMap();          // a text node -> the text this file wrote into it
-  const doneAttr = new WeakMap();          // an element -> { attribute: the value this file wrote }
+  // the page
+  const doneText = new WeakMap(); // a text node -> the text this file wrote into it
+  const doneAttr = new WeakMap(); // an element -> { attribute: the value this file wrote }
 
   const nameOf = el => {
     if (!el || !el.tagName) return '';
-    return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '');
+    return (
+      el.tagName.toLowerCase() +
+      (el.id ? '#' + el.id : '') +
+      (typeof el.className === 'string' && el.className
+        ? '.' + el.className.trim().split(/\s+/)[0]
+        : '')
+    );
   };
 
   function note(text, where) {
@@ -246,9 +382,15 @@
     if (!value || doneText.get(node) === value) return;
     if (skipped(node.parentElement)) return;
     const hit = lookup(value);
-    if (hit === null) { if (debug) note(value, node.parentElement); return; }
-    const lead = value.match(/^\s*/)[0], trail = value.match(/\s*$/)[0];
+
+    if (hit === null) {
+      if (debug) note(value, node.parentElement);
+      return;
+    }
+    const lead = value.match(/^\s*/)[0],
+      trail = value.match(/\s*$/)[0];
     const out = lead + hit + trail;
+
     doneText.set(node, out);
     node.nodeValue = out;
   }
@@ -260,8 +402,13 @@
     if (mine && mine[name] === value) return;
     if (skipped(el)) return;
     const hit = lookup(value);
-    if (hit === null) { if (debug) note(value, el); return; }
+
+    if (hit === null) {
+      if (debug) note(value, el);
+      return;
+    }
     const record = mine || {};
+
     record[name] = hit;
     doneAttr.set(el, record);
     el.setAttribute(name, hit);
@@ -274,11 +421,15 @@
   function walk(root) {
     if (root.nodeType === 3) return text(root);
     if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
-    if (root.nodeType === 1) { if (skipped(root)) return; attrs(root); }
+    if (root.nodeType === 1) {
+      if (skipped(root)) return;
+      attrs(root);
+    }
     const walker = document.createTreeWalker(root, 1 | 4, {
-      acceptNode: n => (n.nodeType === 1 && n.matches(SKIP) ? 2 : 1),
+      acceptNode: n => (n.nodeType === 1 && n.matches(SKIP) ? 2 : 1)
     });
     let n = walker.nextNode();
+
     while (n) {
       if (n.nodeType === 3) text(n);
       else attrs(n);
@@ -294,10 +445,19 @@
           if (m.type === 'characterData') text(m.target);
           else if (m.type === 'attributes') attr(m.target, m.attributeName);
           else m.addedNodes.forEach(n => walk(n));
-        } catch (_) { /* a page must never break because a text could not be translated */ }
+        } catch (_) {
+          // the page goes on without the translation
+        }
       }
     });
-    observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+
+    observer.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ATTRS
+    });
   }
 
   function start() {
@@ -306,34 +466,45 @@
     observe();
   }
 
-  // alert, confirm and prompt are not on the page, so they are translated where they are called.
+  // alert, confirm and prompt are not on the page, so they are translated
+  // where they are called.
   function nativeDialogs() {
     ['alert', 'confirm', 'prompt'].forEach(name => {
       const original = window[name];
       if (typeof original !== 'function') return;
-      window[name] = function (message, ...rest) { return original.call(this, translate(message), ...rest); };
+      window[name] = function (message, ...rest) {
+        return original.call(this, translate(message), ...rest);
+      };
     });
   }
 
-  // Dates and times written with the page's language ("sábado", "Sa."), wherever the page asks for the browser's own way of writing them.
-  // Numbers are left alone: the page writes them itself with a point, and one screen must not mix points and commas.
+  // Dates and times in the page's language ("sábado", "Sa.") wherever the page
+  // asks for the browser's format. Numbers are left alone: the page writes
+  // them with a point, and one screen shouldn't mix points and commas.
   function dateLanguage() {
     const tag = pseudo ? 'en' : lang;
     ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString'].forEach(name => {
       const original = Date.prototype[name];
       if (typeof original !== 'function') return;
+
       Date.prototype[name] = function (locales, ...rest) {
-        // [] means "the browser's own language" to the page's callers (most write toLocaleTimeString([], {...})), so it takes the page's
-        // language too; before this, every such time stayed in the browser's form ("4:34 PM") in a translated page.
+        // [] means "the browser's own language" to the callers (most write
+        // toLocaleTimeString([], {...})), so it takes the page's language too.
+        // Before, those times stayed "4:34 PM" in a translated page.
         const own = locales === undefined || (Array.isArray(locales) && locales.length === 0);
         if (!own) return original.call(this, locales, ...rest);
-        try { return original.call(this, tag, ...rest); } catch (_) { return original.call(this, locales, ...rest); }
+        try {
+          return original.call(this, tag, ...rest);
+        } catch (_) {
+          return original.call(this, locales, ...rest);
+        }
       };
     });
   }
 
-  // ---- the public part -----------------------------------------------------------------------------
-  /* Words for a person, with {name} pieces filled in. Before a language is loaded, or when there is no translation, English. */
+  // the public part
+  // A text with its {name} pieces filled in, in English until a language is
+  // loaded or when there is no translation.
   function translate(english, values) {
     const text = String(english);
     if (lang === 'en' || !ready) return fill(text, values);
@@ -343,7 +514,8 @@
     return matched === null ? fill(text, values) : matched;
   }
 
-  /* The English of a translated text, for code that looks something up by its English words. */
+  // The English of a translated text, for code that looks something up by its
+  // English words.
   function source(text) {
     const core = collapse(String(text == null ? '' : text));
     if (reverse.has(core)) return reverse.get(core);
@@ -352,13 +524,18 @@
       const m = p.re.exec(core);
       if (!m) continue;
       const values = {};
-      p.names.forEach(({ name, back }, i) => { if (!(name in values)) values[name] = back && back.has(m[i + 1]) ? back.get(m[i + 1]) : m[i + 1]; });
+      p.names.forEach(({ name, back }, i) => {
+        if (!(name in values))
+          values[name] = back && back.has(m[i + 1]) ? back.get(m[i + 1]) : m[i + 1];
+      });
       return fill(p.translation, values);
     }
+
     return core;
   }
 
-  /* The English words of an element, a piece at a time (a heading with a badge in it is two texts), for code that looks a title up. */
+  // The English of an element, a piece at a time (a heading with a badge in it
+  // is two texts), for code that looks up a title.
   function englishText(el) {
     if (!el) return '';
     if (lang === 'en' || !ready) return el.textContent || '';
@@ -370,41 +547,77 @@
       out += collapse(v) ? v.match(/^\s*/)[0] + source(v) + v.match(/\s*$/)[0] : v;
       n = walker.nextNode();
     }
+
     return out;
   }
 
-  const same = (text, english) => { const core = collapse(String(text == null ? '' : text)); return core === collapse(english) || core === collapse(translate(english)); };
+  const same = (text, english) => {
+    const core = collapse(String(text == null ? '' : text));
+    return core === collapse(english) || core === collapse(translate(english));
+  };
 
   let languageList = null;
-  /* [{ code, name, native, translated, total }] for English and every language with a file. */
+
+  // [{ code, name, native, translated, total }] for English and every language
+  // with a file.
   function available() {
     if (languageList) return languageList;
-    const get = name => fetch('strings/' + name, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+
+    const get = name =>
+      fetch('strings/' + name, { cache: 'no-cache' })
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null);
+
     languageList = Promise.all([get('languages.json'), get('meta.json')]).then(([all, meta]) => {
       const have = (meta && meta.languages) || {};
       const list = [{ code: 'en', name: 'English', native: 'English', translated: 0, total: 0 }];
+
       for (const item of (all && all.languages) || []) {
-        if (have[item.code]) list.push({ code: item.code, name: item.name, native: item.native, translated: have[item.code].translated || 0, total: meta.strings || 0 });
+        if (have[item.code])
+          list.push({
+            code: item.code,
+            name: item.name,
+            native: item.native,
+            translated: have[item.code].translated || 0,
+            total: meta.strings || 0
+          });
       }
+
       return list;
     });
+
     return languageList;
   }
 
-  /* Saves a choice without reloading (the first-run setup does this when the language on screen is the one that was picked). */
-  function choose(code) { store.set(STORE, code); }
+  // Saves a choice without reloading (the first-run setup does this when the
+  // language on screen is the one that was picked).
+  function choose(code) {
+    store.set(STORE, code);
+  }
+
   /* True once a language, English included, has been chosen on this browser. */
-  function chosen() { return !!store.get(STORE); }
-  /* False in a browser that blocks saved settings: a choice would be lost at the reload, so none is offered. */
+  function chosen() {
+    return !!store.get(STORE);
+  }
+
+  // False in a browser that blocks saved settings: a choice would be lost at
+  // the reload, so none is offered.
   function canSave() {
-    try { localStorage.setItem(STORE + '.probe', '1'); localStorage.removeItem(STORE + '.probe'); return true; } catch (_) { return false; }
+    try {
+      localStorage.setItem(STORE + '.probe', '1');
+      localStorage.removeItem(STORE + '.probe');
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   function setLanguage(code) {
     store.set(STORE, code);
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    // Replacing a page with the same address (every address here ends in #/place) only moves within the page: reload it instead.
+    // Replacing a page with the same address (every address here ends in
+    // #/place) only moves within the page: reload it instead.
     if (url.toString() === location.href) location.reload();
     else location.replace(url.toString());
   }
@@ -418,19 +631,27 @@
       for (const item of list) {
         const option = document.createElement('option');
         option.value = item.code;
-        option.textContent = item.code === 'en' || item.native === item.name ? item.name : `${item.native} (${item.name})`;
+        option.textContent =
+          item.code === 'en' || item.native === item.name
+            ? item.name
+            : `${item.native} (${item.name})`;
         option.setAttribute('translate', 'no');
         select.append(option);
       }
+
       select.value = list.some(i => i.code === lang) ? lang : 'en';
       select.addEventListener('change', () => setLanguage(select.value));
       const noteEl = document.getElementById('language-note');
+
       if (noteEl) {
         const done = list.length > 1;
         noteEl.hidden = false;
         const item = list.find(i => i.code === lang);
-        noteEl.textContent = !done ? 'No translations are installed yet. English is the original.'
-          : item && item.code !== 'en' ? `${item.translated} of ${item.total} texts are translated. A text without a translation shows in English.` : '';
+        noteEl.textContent = !done
+          ? 'No translations are installed yet. English is the original.'
+          : item && item.code !== 'en'
+            ? `${item.translated} of ${item.total} texts are translated. A text without a translation shows in English.`
+            : '';
       }
     });
   }
@@ -446,30 +667,54 @@
     chosen,
     canSave,
     lang: () => lang,
-    misses: () => [...missed].map(([textValue, v]) => ({ text: textValue, count: v.count, where: v.where })).sort((a, b) => b.count - a.count),
-    translateNow: root => { if (lang !== 'en' && ready) walk(root || document.documentElement); },
-    ready: null,
+    misses: () =>
+      [...missed]
+        .map(([textValue, v]) => ({ text: textValue, count: v.count, where: v.where }))
+        .sort((a, b) => b.count - a.count),
+    translateNow: root => {
+      if (lang !== 'en' && ready) walk(root || document.documentElement);
+    },
+    ready: null
   };
 
   document.addEventListener('DOMContentLoaded', picker);
-  if (lang === 'en') { window.I18n.ready = Promise.resolve(); return; }
+  if (lang === 'en') {
+    window.I18n.ready = Promise.resolve();
+    return;
+  }
 
-  // ---- a language other than English: fetch the catalogue, then translate what is on the page --------
+  // a language other than English: fetch the catalogue, then translate what is
+  // on the page
   const css = document.createElement('style');
+
   css.textContent = 'html.i18n-wait body{visibility:hidden}';
   document.head.append(css);
   document.documentElement.classList.add('i18n-wait');
   const reveal = () => document.documentElement.classList.remove('i18n-wait');
   const timer = setTimeout(reveal, SHOW_ENGLISH_AFTER_MS);
 
-  const fetchJSON = name => fetch('strings/' + name, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
-  window.I18n.ready = Promise.all([fetchJSON('en.json'), pseudo ? {} : fetchJSON(lang + '.json')]).then(([en, tr]) => {
+  const fetchJSON = name =>
+    fetch('strings/' + name, { cache: 'no-cache' })
+      .then(r => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
+
+  window.I18n.ready = Promise.all([
+    fetchJSON('en.json'),
+    pseudo ? {} : fetchJSON(lang + '.json')
+  ]).then(([en, tr]) => {
     install(en, tr);
     ready = true;
     nativeDialogs();
     dateLanguage();
-    const go = () => { start(); clearTimeout(timer); reveal(); };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
+
+    const go = () => {
+      start();
+      clearTimeout(timer);
+      reveal();
+    };
+
+    if (document.readyState === 'loading')
+      document.addEventListener('DOMContentLoaded', go, { once: true });
     else go();
   });
 })();

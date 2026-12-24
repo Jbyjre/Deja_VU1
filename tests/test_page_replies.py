@@ -1,9 +1,7 @@
-"""
-A reply that only carries an error is not data, and a list the page reads is checked before it is read.
-
-A tester's record (19 December 2026) held "Cannot read properties of undefined (reading 'filter')" in the print queue and
-"(reading 'length')" in the time-lapse list and the auto-print card: a server reply without its list was taken for data.
-"""
+"""A server reply that only carries an error must not be read as data. A tester's
+record (19 December 2026) had "Cannot read properties of undefined (reading
+'filter')" in the print queue and "(reading 'length')" in the time-lapse list
+and the auto-print card."""
 import os
 import re
 import shutil
@@ -50,11 +48,12 @@ console.log(JSON.stringify(wrong));
 
 class ListsAreCheckedBeforeTheyAreRead(unittest.TestCase):
     def test_the_queue_time_lapses_and_auto_print_check_their_lists(self):
-        queue = _read("workshop-part4.js")
+        queue = _read("workshop-files.js")
         self.assertRegex(queue, r"Array\.isArray\(q\.items\)[\s\S]{0,200}q\.items\.filter")
-        lapse = _read("workshop-part5.js")
-        self.assertRegex(lapse, r"Array\.isArray\(data\.sessions\)[\s\S]{0,300}data\.sessions\.length")
-        auto = _read("farm-part2.js")
+        lapse = _read("workshop-live.js")
+        self.assertRegex(lapse,
+                         r"Array\.isArray\(data\.sessions\)[\s\S]{0,300}data\.sessions\.length")
+        auto = _read("farm-autoprint.js")
         self.assertRegex(auto, r"Array\.isArray\(data\.profiles\)[\s\S]{0,200}renderSlicer\(\)")
         self.assertTrue(re.search(r"const ERROR_ONLY_KEYS", _read("app-shell.js")))
 

@@ -1,4 +1,5 @@
-"""Resolve installed presets and write private working copies, without bundling engine data."""
+"""Resolves the engine's installed presets and writes working copies of them. No
+engine data ships with Deja Vu1."""
 
 import copy
 import hashlib
@@ -17,15 +18,16 @@ import slicing_contract
 _DATA_DIR = storage.DATA_DIR
 MAX_FILES = 5000
 MAX_BYTES = 4 * 1024 * 1024
-# The process settings and their limits live in process_settings.py (the
-# same table the profile editor is drawn from).
+# The process settings and their limits are in process_settings.py, which the
+# profile editor is drawn from too.
 NUMBERS = {k: (o["min"], o["max"]) for k, o in process_settings.OPTIONS.items() if "min" in o}
 FILAMENT_NUMBERS = {
     'nozzle_temperature': (170, 320),
     'nozzle_temperature_initial_layer': (170, 320),
     'hot_plate_temp': (0, 110),
     'hot_plate_temp_initial_layer': (0, 110),
-    # The U1's own plate is the textured one (its machine preset's default_bed_type), so this is the bed temperature its slices use.
+    # The U1's own plate is the textured one (its machine preset's
+    # default_bed_type), so this is the bed temperature its slices use.
     'textured_plate_temp': (0, 110),
     'textured_plate_temp_initial_layer': (0, 110),
     'filament_flow_ratio': (0.5, 1.5),
@@ -35,13 +37,15 @@ FILAMENT_NUMBERS = {
     'overhang_fan_speed': (0, 100),
     'close_fan_the_first_x_layers': (0, 20),
     'slow_down_layer_time': (0, 100),
-    # Calibration results (calibration.py): the engine's own filament settings, `pressure_advance` is capped at 2 in its definition.
+    # Calibration results (calibration.py): the engine's own filament settings,
+    # `pressure_advance` is capped at 2 in its definition.
     'pressure_advance': (0, 2),
     'filament_retraction_length': (0, 10),
 }
 
-# Printer settings the Slicer may change for one slice, and no others: a calibration test asks for firmware retraction, and printing one
-# object at a time uses the person's own clearance numbers (millimetres) in place of the printer preset's.
+# The printer settings the Slicer may change for one slice: firmware retraction
+# for a calibration test, and your own clearances (millimetres) when printing
+# one object at a time.
 MACHINE_FLAGS = ('use_firmware_retraction',)
 MACHINE_NUMBERS = {
     'extruder_clearance_radius': (0, 400),
@@ -67,21 +71,26 @@ def material_options(options):
             raise ValueError(f'{key} must be between {lo} and {hi}')
         result[key] = [f'{number:g}']
     if 'pressure_advance' in result:
-        # The engine only writes the value when the switch is on; a value of 0 is the way to say "leave pressure advance off".
-        result['enable_pressure_advance'] = ['1' if float(result['pressure_advance'][0]) > 0 else '0']
-    if all(k in result for k in ('fan_min_speed', 'fan_max_speed')) and float(result['fan_min_speed'][0]) > float(
-        result['fan_max_speed'][0]
-    ):
+        # The engine writes the value only when the switch is on; 0 leaves
+        # pressure advance off.
+        result['enable_pressure_advance'] = [
+            '1' if float(result['pressure_advance'][0]) > 0 else '0'
+        ]
+    if (all(k in result for k in ('fan_min_speed', 'fan_max_speed'))
+            and float(result['fan_min_speed'][0]) > float(result['fan_max_speed'][0])):
         raise ValueError('Minimum fan speed cannot exceed maximum fan speed')
     return result
 
 
-# What the engine's own check for printing one object at a time reads from the printer preset (Print.cpp, sequential_print_clearance_valid).
-CLEARANCE_KEYS = ('extruder_clearance_radius', 'extruder_clearance_height_to_lid', 'extruder_clearance_height_to_rod', 'printable_height')
+# What the engine's own check for printing one object at a time reads from the
+# printer preset (Print.cpp, sequential_print_clearance_valid).
+CLEARANCE_KEYS = ('extruder_clearance_radius', 'extruder_clearance_height_to_lid',
+                  'extruder_clearance_height_to_rod', 'printable_height')
 
 
 def clearance_of(facts):
-    """The clearance numbers a printer preset states, as numbers in millimetres; a key the preset does not state is left out."""
+    """The clearance numbers a printer preset states, as numbers in millimetres; a
+    key the preset does not state is left out."""
     out = {}
     for key in CLEARANCE_KEYS:
         value = (facts or {}).get(key)
@@ -97,8 +106,9 @@ def clearance_of(facts):
 
 
 def machine_options(options):
-    """Printer settings for one slice: only the names in MACHINE_OPTIONS. A switch is true or false and is written as the engine's '1' or '0';
-    a clearance is a finite number of millimetres inside its range, written as text."""
+    """Printer settings for one slice, limited to MACHINE_OPTIONS. A switch
+    becomes the engine's '1' or '0'; a clearance is a number of millimetres in
+    its range, written as text."""
     if options in (None, {}):
         return {}
     if not isinstance(options, dict):
@@ -142,15 +152,14 @@ def roots(program, preset_folder=None):
 
 
 def _data_folder_roots():
-    """
-    The slicer's own data folder keeps a copy of each vendor's system presets in system/<vendor>/ (PresetBundle.cpp,
-    data_dir() / PRESET_SYSTEM_DIR / vendor_name), so a program folder with an unexpected layout (a different
-    installer, a portable copy) still has presets to read. Used only when the program folder has none.
-    """
+    """Folders where the slicer keeps its copy of each vendor's system presets:
+    system/<vendor>/ in its data folder (PresetBundle.cpp, data_dir() /
+    PRESET_SYSTEM_DIR / vendor_name). Used when the program folder has none, as
+    with a portable copy."""
     try:
         import orca_import
         return [folder / 'system' for _label, folder, _key in orca_import.data_folders()]
-    except Exception:  # noqa: BLE001 - a missing or unreadable data folder just means no fallback
+    except Exception:  # a missing or unreadable data folder just means no fallback
         return []
 
 
@@ -191,8 +200,9 @@ _CATALOG_LOCK = threading.Lock()
 
 
 def _files_signature(program, preset_folder):
-    """Every preset file's path, time and size. Reading thousands of JSON files took seconds on Windows each time the
-    Slicer asked; a stat of each is quick, and any added, removed or changed file makes the next ask read them again."""
+    """Every preset file's path, time and size. Reading thousands of JSON files
+    took seconds on Windows each time, and a stat of each is quick; any
+    difference makes the next request read them again."""
     root = roots(program, preset_folder)
     if root is None:
         return None
@@ -228,10 +238,11 @@ def _catalog(program, preset_folder=None):
     for key, e in entries.items():
         d = e['data']
         name = str(d.get('name') or '')
-        # Snapmaker's own U1 presets don't all say U1 in their names: for the standard 0.4 mm nozzle the
-        # stock materials are "Generic PLA", "Generic PETG" and so on, made for the U1 by their compatible
-        # printers list. Those count too.
-        made_for_u1 = 'u1' in name.lower() or any('snapmaker u1' in str(c).lower() for c in d.get('compatible_printers') or [])
+        # Snapmaker's U1 presets don't all have U1 in their names. For the 0.4
+        # mm nozzle the stock materials are "Generic PLA", "Generic PETG" and
+        # so on, tied to the U1 by their compatible printers list.
+        made_for_u1 = ('u1' in name.lower() or any('snapmaker u1' in str(c).lower()
+                                                   for c in d.get('compatible_printers') or []))
         if str(d.get('instantiation')).lower() != 'true' or not made_for_u1:
             continue
         try:
@@ -248,7 +259,9 @@ def _catalog(program, preset_folder=None):
                 'layer_height': resolved.get('layer_height'),
                 'options': {k: resolved[k] for k in process_settings.OPTIONS if k in resolved},
                 'material_options': {k: resolved[k] for k in FILAMENT_NUMBERS if k in resolved},
-                'machine_facts': {k: resolved[k] for k in CLEARANCE_KEYS if k in resolved} if d['type'] == 'machine' else {},
+                'machine_facts': {k: resolved[k] for k in CLEARANCE_KEYS if k in resolved}
+                if d['type'] == 'machine'
+                else {},
                 'material': (resolved.get('filament_type') or [None])[0],
             }
         )
@@ -257,13 +270,18 @@ def _catalog(program, preset_folder=None):
         'available': bool(rows),
         'problem': None
         if rows
-        else 'No readable U1 presets were found. Some engine builds package presets in an opaque cache; choose an unpacked presets folder or use complete exported JSON files. Open Orca, install its Snapmaker U1 profiles, then check again. An extracted Linux AppImage can expose its resources folder; Advanced setup also accepts exported presets.',
+        else 'No readable U1 presets were found. Some engine builds package presets in an opaque '
+             'cache; choose an unpacked presets folder or use complete exported JSON files. Open '
+             'Orca, install its Snapmaker U1 profiles, then check again. An extracted Linux '
+             'AppImage can expose its resources folder; Advanced setup also accepts exported '
+             'presets.',
     }
 
 
 def resolve(key, entries, stack=()):
     if key in stack or len(stack) >= 12:
-        raise ValueError("Preset inheritance is circular or too deep. Export a complete preset from Orca")
+        raise ValueError(
+            "Preset inheritance is circular or too deep. Export a complete preset from Orca")
     if key not in entries:
         raise ValueError("That installed preset is no longer available. Scan again")
     e = entries[key]
@@ -277,12 +295,13 @@ def resolve(key, entries, stack=()):
             if v['data'].get('name') == parent and v['data'].get('type') == d.get('type')
         ]
         if len(matches) != 1:
-            raise ValueError(f"Cannot resolve parent preset {parent!r}. Export a complete preset from Orca")
+            raise ValueError(
+                f"Cannot resolve parent preset {parent!r}. Export a complete preset from Orca")
         out.update(resolve(matches[0][0], entries, stack + (key,)))
     out.update(d)
     out.pop('inherits', None)
-    # CLI uses a system preset's own name for compatibility; a User preset
-    # without an inherited system name is treated as an unnamed machine.
+    # The command line matches a system preset by its own name. A User preset
+    # without an inherited system name counts as an unnamed machine.
     out['from'] = 'system'
     return out
 
@@ -295,10 +314,8 @@ def validate_options(options):
 
 
 def _apply(config, values):
-    """
-    Write checked values into a preset copy, keeping the preset's own shape:
-    newer engines store some settings as one value per extruder (a list).
-    """
+    """Write checked values into a preset copy and keep its shape: newer engines
+    store some settings as a list with one value per extruder."""
     for key, value in values.items():
         old = config.get(key)
         config[key] = [value] * max(1, len(old)) if isinstance(old, list) else value
@@ -326,7 +343,9 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
             for axis, value in re.findall(r'\b([XYZ])([-+]?\d+(?:\.\d+)?)', code, re.I):
                 if not 0 <= float(value) <= 270:
                     raise ValueError(
-                        f'This preset starts extrusion at {axis.upper()}{value}, outside the supported 270 mm volume. Choose a native U1 startup preset and review it in the engine. No startup instructions or safety limits were changed'
+                        f'This preset starts extrusion at {axis.upper()}{value}, outside the '
+                        'supported 270 mm volume. Choose a native U1 startup preset and review it '
+                        'in the engine. No startup instructions or safety limits were changed'
                     )
     for p in [process] + filaments:
         compatible = p.get('compatible_printers') or []
@@ -338,14 +357,17 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
             )
             if not reviewed:
                 raise ValueError(
-                    f"{p['name']} does not list {machine['name']} as compatible. Choose matching presets, or explicitly review using a U1 material preset with another nozzle variant"
+                    f"{p['name']} does not list {machine['name']} as compatible. Choose matching "
+                    "presets, or explicitly review using a U1 material preset with another nozzle "
+                    "variant"
                 )
     if len(heads) != 4:
         raise ValueError("Save the four-head preparation choices first")
     heads = sorted(heads, key=lambda h: h['toolhead'])
     if body.get('expected_tools') is not None and body['expected_tools'] != heads:
         raise ValueError(
-            'Tool preparation changed while this form was open. Find installed profiles again to review the current fitted heads'
+            'Tool preparation changed while this form was open. Find installed profiles again to '
+            'review the current fitted heads'
         )
     try:
         profile_nozzles = sorted(float(n) for n in machine.get('nozzle_diameter', []))
@@ -359,8 +381,8 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
     )
     if profile_nozzles != sorted(h['nozzle'] for h in heads) and not mixed_review:
         raise ValueError(
-            'The printer preset nozzle sizes do not match the saved tools. Choose a matching nozzle variant or correct the fitted-tool records'
-        )
+            'The printer preset nozzle sizes do not match the saved tools. Choose a matching nozzle '
+            'variant or correct the fitted-tool records')
     machine.update(machine_options(body.get('machine_options')))
     machine['nozzle_diameter'] = [str(h['nozzle']) for h in heads]
     machine['min_layer_height'] = [str(layer_planner.U1_LIMITS[h['nozzle']][0]) for h in heads]
@@ -368,15 +390,15 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
     machine['extruder_colour'] = [h['color_hex'] for h in heads]
     machine['printer_settings_id'] = machine['name']
     process['print_settings_id'] = process['name']
-    # Some CLI builds normalize a process before merging its machine context.
-    # A process with wipe-tower tool selection needs the actual nozzle count
-    # at that stage. Supply the same fitted nozzles in both working copies.
+    # Some builds normalize the process before merging in its machine. A
+    # process with wipe-tower tool selection needs the real nozzle count by
+    # then, so both working copies get the fitted nozzles.
     process['nozzle_diameter'] = machine['nozzle_diameter'][:]
     _apply(process, validate_options(body.get('options') or {}))
     if (capabilities or {}).get('per_tool_heights'):
-        # Older preset files use flow markers that the newer CLI materializes
-        # as empty vectors during merging. Translate the verified standard-flow
-        # format only. Other flow variants require a current engine export.
+        # Older presets use flow markers that the newer command line turns into
+        # empty vectors when merging. Only the verified standard-flow format is
+        # translated; other variants need an export from a current engine.
         for config, old, new in [
             (machine, 'printer_flow_support', 'printer_extruder_variant'),
             (process, 'process_flow_support', 'print_extruder_variant'),
@@ -384,7 +406,8 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
             if old in config:
                 if not config.get(new) and config[old] != ['standard']:
                     raise ValueError(
-                        'This older preset uses flow variants that need a complete export from the selected engine. Standard-flow presets can be migrated here'
+                        'This older preset uses flow variants that need a complete export from the '
+                        'selected engine. Standard-flow presets can be migrated here'
                     )
                 config.setdefault(new, ['Direct Drive Standard'])
                 config.pop(old)
@@ -395,25 +418,31 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
         width = width[0] if isinstance(width, list) and width else width
         if width and not str(width).endswith('%'):
             width = float(width)
-            if not 0.5 * min(h['nozzle'] for h in heads) <= width <= 2 * min(h['nozzle'] for h in heads):
+            if not (0.5 * min(h['nozzle'] for h in heads) <= width <=
+                    2 * min(h['nozzle'] for h in heads)):
                 raise ValueError(
-                    'Line width must fit the smallest fitted nozzle (50–200% of its bore). Use the installed default or review the width'
+                    'Line width must fit the smallest fitted nozzle (50–200% of its bore). Use the '
+                    'installed default or review the width'
                 )
     notes = []
     if mixed_review:
         notes.append(
-            'Fitted nozzles override this installed U1 variant after your explicit review. Its startup and tool-change macros are preserved. Verify each material, line width and physical head before printing'
+            'Fitted nozzles override this installed U1 variant after your explicit review. Its '
+            'startup and tool-change macros are preserved. Verify each material, line width and '
+            'physical head before printing'
         )
     if len(set(h['nozzle'] for h in heads)) > 1:
-        # Percentage bridge widths are evaluated against the largest nozzle,
-        # but engine validation caps bridges at the smallest fitted nozzle.
+        # Bridge widths in percent are taken from the largest nozzle, but the
+        # engine caps bridges at the smallest fitted one.
         process['bridge_line_width'] = str(min(h['nozzle'] for h in heads))
         notes.append(
-            'Bridge line width is limited to the smallest fitted nozzle. Review the material flow limits for every head before printing'
+            'Bridge line width is limited to the smallest fitted nozzle. Review the material flow '
+            'limits for every head before printing'
         )
     if body.get('allow_material_variant') is True:
         notes.append(
-            'You explicitly allowed U1 material presets listed for another nozzle variant. Their temperature and flow settings still need physical verification'
+            'You explicitly allowed U1 material presets listed for another nozzle variant. Their '
+            'temperature and flow settings still need physical verification'
         )
     height = float(process.get('layer_height') or 0.2)
     mode = body.get('layer_mode', 'shared')
@@ -422,7 +451,8 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
     if mode == 'per_tool':
         if not (capabilities or {}).get('per_tool_heights'):
             raise ValueError(
-                'This engine has not demonstrated per-tool layer-height options. Check a capable local engine first; stock Orca cannot consume these settings'
+                'This engine has not demonstrated per-tool layer-height options. Check a capable '
+                'local engine first; stock Orca cannot consume these settings'
             )
         plan = slicing_contract.tool_layers(
             heads,
@@ -432,16 +462,16 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
         )
         machine['extruder_layer_height'] = [f"{h['height']:g}" for h in heads]
         if (capabilities or {}).get('thick_layer_modes'):
-            # Print-process options in engines that list them (read from the
-            # engine's own exported schema, never assumed from a version name).
+            # Print-process options the engine lists in its exported schema.
             process['extruder_layer_height_mode'] = plan['thick_mode']
             process['extruder_layer_height_tolerance'] = f"{plan['thick_tolerance']}%"
         elif plan['thick_mode'] != 'fixed' or plan['thick_tolerance'] != 80:
             notes.append(
-                'This engine does not list thick-layer region options, so it combines layers its own way. The mode and tolerance you chose are kept with the profile but not sent'
+                'This engine does not list thick-layer region options, so it combines layers its '
+                'own way. The mode and tolerance you chose are kept with the profile but not sent'
             )
-        # This integration accepts only exactly coordinated heights. Never allow
-        # an engine to silently round the requested per-head thicknesses.
+        # Accept only heights that line up exactly, so the engine doesn't round
+        # a head's thickness.
         if (capabilities or {}).get('exact_tool_heights'):
             machine['extruder_layer_height_exact'] = '1'
         process['layer_height'] = f"{plan['grid']:g}"
@@ -454,12 +484,11 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
         plan = layer_planner.plan([dict(h, height=height) for h in heads])
     if not all(h['ok'] for h in plan['heads']):
         raise ValueError(
-            "The layer height is outside one or more nozzle limits. Choose a shared height or use a verified mixed-height engine"
-        )
+            "The layer height is outside one or more nozzle limits. Choose a shared height or use a "
+            "verified mixed-height engine")
     first = float(process.get('initial_layer_print_height') or height)
-    if any(
-        not layer_planner.U1_LIMITS[h['nozzle']][0] <= first <= layer_planner.U1_LIMITS[h['nozzle']][1] for h in heads
-    ):
+    if any(not (layer_planner.U1_LIMITS[h['nozzle']][0] <= first <=
+                layer_planner.U1_LIMITS[h['nozzle']][1]) for h in heads):
         raise ValueError('The first-layer height is outside one or more nozzle limits')
     overrides = body.get('material_options', [{}, {}, {}, {}])
     if not isinstance(overrides, list) or len(overrides) != 4:
@@ -467,7 +496,8 @@ def prepare(program, body, heads, capabilities=None, preset_folder=None):
     for h, f, override in zip(heads, filaments, overrides):
         types = f.get('filament_type') or []
         if types and str(types[0]).upper() != h['material']:
-            raise ValueError(f"{h['toolhead']}: the chosen material preset does not match its saved material")
+            raise ValueError(
+                f"{h['toolhead']}: the chosen material preset does not match its saved material")
         f['filament_colour'] = [h['color_hex']]
         f['filament_settings_id'] = [f['name']]
         f.update(material_options(override))
@@ -502,31 +532,34 @@ def _nozzle_of(row):
 
 
 def stock_rank(row, kind):
-    """How well a filament preset suits a material as the stock choice: Snapmaker's own Basic first, then Generic, then any other of theirs."""
+    """How well a filament preset suits a material as the stock choice:
+    Snapmaker's own Basic first, then Generic, then any other of theirs."""
     n = row['name']
     base = n.split(' @')[0]
-    return (0 if base == f'Snapmaker {kind} Basic' else 1 if base == f'Generic {kind}' else
-            2 if base.startswith(f'Snapmaker {kind}') else 3 if base.startswith(f'Generic {kind}') else 4, len(n))
+    return (0 if base == f'Snapmaker {kind} Basic' else
+            1 if base == f'Generic {kind}' else 2 if base.startswith(
+                f'Snapmaker {kind}') else 3 if base.startswith(f'Generic {kind}') else 4, len(n))
 
 
 def stock_choice(presets, heads):
-    """
-    Snapmaker's stock U1 presets that fit the fitted heads: the printer preset for those nozzles, its Standard
-    process nearest 0.2 mm, and for each head the stock material of its type (Snapmaker's own Basic first,
-    then Generic). Returns {"machine", "process", "filaments", "names", "notes"} or raises ValueError in words.
-    """
+    """Snapmaker's stock U1 presets that fit the fitted heads: the printer preset
+    for those nozzles, its Standard process nearest 0.2 mm, and each head's
+    stock material (Snapmaker's own Basic first, then Generic). Returns
+    {"machine", "process", "filaments", "names", "notes"} or raises ValueError."""
     nozzles = sorted(float(h['nozzle']) for h in heads)
     if len(set(nozzles)) != 1:
-        raise ValueError('Your four heads have different nozzles, so no single stock preset fits. Choose presets by hand '
-                         'under Profiles and tools')
+        raise ValueError(
+            'Your four heads have different nozzles, so no single stock preset fits. Choose presets '
+            'by hand under Profiles and tools')
     size = nozzles[0]
     machines = [r for r in presets if r['type'] == 'machine' and _nozzle_of(r) == nozzles]
     machines.sort(key=lambda r: (f'({size:g} nozzle)' not in r['name'], len(r['name'])))
     if not machines:
-        raise ValueError(f'No stock Snapmaker U1 printer preset for a {size:g} mm nozzle was found in your slicer. Open the '
-                         'slicer once, add the Snapmaker U1 there, then try again')
+        raise ValueError(
+            f'No stock Snapmaker U1 printer preset for a {size:g} mm nozzle was found in your '
+            'slicer. Open the slicer once, add the Snapmaker U1 there, then try again')
     machine = machines[0]
-    fits = lambda r: not r['compatible_printers'] or machine['name'] in r['compatible_printers']  # noqa: E731
+    fits = lambda r: not r['compatible_printers'] or machine['name'] in r['compatible_printers']
 
     def layer(r):
         try:
@@ -534,23 +567,38 @@ def stock_choice(presets, heads):
         except (TypeError, ValueError):
             return 0.0
     processes = [r for r in presets if r['type'] == 'process' and fits(r)]
-    processes.sort(key=lambda r: ('standard' not in r['name'].lower(), abs(layer(r) - 0.2), len(r['name'])))
+    processes.sort(
+        key=lambda r: ('standard' not in r['name'].lower(), abs(layer(r) - 0.2), len(r['name'])))
     if not processes:
-        raise ValueError(f'No stock print preset fits {machine["name"]}. Choose presets by hand under Profiles and tools')
+        raise ValueError(
+            f'No stock print preset fits {machine["name"]}. Choose presets by hand under Profiles '
+            'and tools'
+        )
     materials = [r for r in presets if r['type'] == 'filament' and fits(r)]
     notes, filaments, names = [], [], []
     for h in sorted(heads, key=lambda x: x['toolhead']):
         kind = str(h.get('material') or 'PLA').upper()
-        rank = lambda r, kind=kind: stock_rank(r, kind)  # noqa: E731
+        rank = lambda r, kind=kind: stock_rank(r, kind)
         same = [r for r in materials if str(r.get('material') or '').upper() == kind]
         if not same:
             same = [r for r in materials if str(r.get('material') or '').upper() == 'PLA']
-            notes.append(f"{h['toolhead']}: no stock {kind} preset fits, so it uses PLA settings. Pick its material by hand if it matters")
+            notes.append(
+                f"{h['toolhead']}: no stock {kind} preset fits, so it uses PLA settings. Pick its "
+                "material by hand if it matters"
+            )
         if not same:
-            raise ValueError(f'No stock material preset fits {machine["name"]}. Choose presets by hand under Profiles and tools')
+            raise ValueError(
+                f'No stock material preset fits {machine["name"]}. Choose presets by hand under '
+                'Profiles and tools'
+            )
         pick = min(same, key=rank)
         filaments.append(pick['id'])
         names.append(pick['name'])
     process = processes[0]
-    return {'machine': machine['id'], 'process': process['id'], 'filaments': filaments,
-            'names': {'machine': machine['name'], 'process': process['name'], 'filaments': names}, 'notes': notes}
+    return {
+        'machine': machine['id'],
+        'process': process['id'],
+        'filaments': filaments,
+        'names': {'machine': machine['name'], 'process': process['name'], 'filaments': names},
+        'notes': notes,
+    }

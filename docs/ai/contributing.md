@@ -53,12 +53,13 @@ GitHub Actions runs the suite on Python 3.8, 3.10, 3.12 and 3.13 for every pull 
 
 ## Code style
 
-- **Python.** Match the file you are in. One statement per line. About 120 columns at most. Comments only for the why. No parenthesised `with`. Standard library only: do not add a package.
-- **JavaScript.** Prettier style: single quotes, two spaces, 120 columns, no trailing commas, arrows without parentheses for one argument. No framework, no build step, no CDN (fonts are bundled in `frontend/fonts/`).
-- **Markup.** No inline handler and no inline script. A script that builds markup with an `on...=` attribute fails `tests/test_security.py`. Use a `data-` attribute and a listener. Escape everything that reaches `innerHTML` with `esc()`, including file metadata.
-- **Translations.** English is the source. Write a whole sentence as one string. Never compare on-screen text with an English word (use `I18n.same`, `I18n.source` or `I18n.englishText`). Never edit `frontend/strings/*.json` by hand: `python3 tools/i18n.py` writes the catalogue and runs a round (`docs/translating.md`).
+- Python: match the file you are in. One statement per line, 100 columns, comments wrapped at 79. No parenthesised `with`. Standard library only: do not add a package.
+- JavaScript and CSS go through Prettier with the settings in `.prettierrc.json`: two spaces, 100 columns, single quotes in JavaScript, no trailing commas, arrows without parentheses for one argument. No framework, no build step, no CDN (fonts are bundled in `frontend/fonts/`).
+- Comments say why, in a line or two. Leave out what the code already shows, headings that repeat the file's name, step numbers, and notes about who changed what (git has that). A file starts with a short note on what it does.
+- Markup: no inline handler and no inline script. A script that builds markup with an `on...=` attribute fails `tests/test_security.py`. Use a `data-` attribute and a listener. Escape everything that reaches `innerHTML` with `esc()`, including file metadata.
+- Translations: English is the source. Write a whole sentence as one string. Never compare on-screen text with an English word (use `I18n.same`, `I18n.source` or `I18n.englishText`). Never edit `frontend/strings/*.json` by hand: `python3 tools/i18n.py` writes the catalogue and runs a round (`docs/translating.md`).
 - **Formatting-only changes** prove themselves by comparing syntax trees before and after (`ast.dump` for Python, acorn for JavaScript), say so in the commit message and run the whole suite.
-- **Read before editing.** Search first, then read a part with an offset and a limit. Do not read `CHANGELOG.md`, `docs/architecture.md`, `frontend/index.html` or `frontend/tester-report-sample.html` whole. The big source files are split into parts of one area each, named `-part1`, `-part2` and so on; open the part you need.
+- Read before editing. Search first, then read a part with an offset and a limit. Do not read `CHANGELOG.md`, `docs/architecture.md`, `frontend/index.html` or `frontend/tester-report-sample.html` whole. The big source files are split by subject and named after it (`twin3d-motion.js`, `slicer-colours.js`), so open the one you need.
 
 ## By area
 
@@ -66,13 +67,13 @@ Open the files in the second column first, and run the tests in the last one whi
 
 | Area | Where it lives | What usually goes wrong | Nearest tests |
 |---|---|---|---|
-| Server and routes | `backend/app.py` (route tables, security checks), `app_get.py`, `app_post.py`, `app_part1.py` | A route belongs to a module, and the server answers 403 while that module is off. A big file is split into parts, but every name still imports from the original one: add new code to the part for its area. Data goes through `backend/storage.py`. | `test_api`, `test_modules`, `test_security` |
+| Server and routes | `backend/app.py` (route tables, security checks), `app_get.py`, `app_post.py`, `app_shared.py` | A route belongs to a module, and the server answers 403 while that module is off. A big module is split by subject, but every name still imports from the original one: add new code to the file for its subject. Data goes through `backend/storage.py`. | `test_api`, `test_modules`, `test_security` |
 | The printer link | `backend/moonraker_client.py` for a real printer, `backend/mock_moonraker.py` for simulated ones | Both answer through one interface, so a new call goes in both. `printer_control.py` checks every value before it becomes G-code, and motion is refused during a print. | `test_moonraker_client`, `test_mock_moonraker`, `test_printer_control` |
 | Checks before a print | `backend/print_gate.py`, `backend/gcode_tools.py` | The server checks again when the person presses Start, so a check that exists only on the page is not enough. An unknown weight is `None`, never 0. | `test_print_gate` |
 | Slicing | `backend/slicer_bridge.py`, `slicer_working.py`, `engine_installer.py`, `frontend/slicer*.js` | The engine is a separate program: do not bundle it or copy its code. Slicing runs against a stand-in engine in the tests. | `test_slicer_bridge`, `test_slicer_model`, `test_engine_installer` |
 | Install, start, update | `start.py`, the double-click launchers, `backend/app_updates.py`, `backend/paste_blocks.py` | It has to work during a print and on Windows, macOS and Linux. The release job writes `VERSION`, `frontend/versions.json` and the changelog heading: do not edit them by hand. | `test_app_updates`, `test_update_launcher`, `test_install_blocks` |
-| Screens | `frontend/index.html`, `frontend/app.js` and its parts, one script per feature | The order of the scripts and stylesheets in `index.html` matters and is pinned by tests. The scripts share one global scope, so a function in a later file does not exist yet while an earlier one loads. Everything in `frontend/` is published: keep notes and keys out of it. | `test_frontend_refresh`, `test_dark_theme`, `test_pagebar`, `test_i18n` |
-| The 3D twin | `frontend/twin3d.js` and its three parts, `twin3d-scene.js`, `backend/print_preview.py` | WebGL 2 without a library. Its sizes come from Snapmaker's product photos and profiles, and the card says which are estimates. | `test_twin_sync`, `test_twin_fx`, `test_twin_layers` |
+| Screens | `frontend/index.html`, `frontend/app.js` and the `app-*.js` files, one script per feature | The order of the scripts and stylesheets in `index.html` matters and is pinned by tests. The scripts share one global scope, so a function in a later file does not exist yet while an earlier one loads. Everything in `frontend/` is published: keep notes and keys out of it. | `test_frontend_refresh`, `test_dark_theme`, `test_pagebar`, `test_i18n` |
+| The 3D twin | `frontend/twin3d*.js`, `backend/print_preview.py` | WebGL 2 without a library. Its sizes come from Snapmaker's product photos and profiles, and the card says which are estimates. | `test_twin_sync`, `test_twin_fx`, `test_twin_layers` |
 | The printer's own screen | `onprinter/dvscreen/`, `backend/on_printer.py` | It runs on the printer's own Python, so it stays on 3.7 syntax and the standard library. One failed step must never take the screen down. | `test_onprinter_screen`, `test_screen_safety` |
 | Tests | `tests/`, `tests/fake_moonraker.py` | Tests use a temporary data folder, never `backend/data/`, and none contacts a real printer or the internet. | |
 
@@ -82,18 +83,18 @@ The longer description of each part is in `docs/architecture.md`. Search it, bec
 
 The rules that most often catch a change:
 
-1. **No invented figures.** With no printer connected and demo data off, a data route returns exactly `{"connected": false, "demo": false}`.
-2. **Demo data never reaches a real printer.** Demo and sandbox hooks start with `_sim()`.
-3. **Module switches are enforced by the server.** A disabled module's routes answer 403, and its background work stops.
-4. **Honest controls.** A command the printer refuses is shown as refused, in words.
-5. **Security.** There is no login. Never add an exception keyed on a request header (a web page can set one). A tunnel's domain goes in `DEJAVU_ALLOWED_HOSTS`. `docs/security.md` is the threat model: change it with the code.
+1. No invented figures: with no printer connected and demo data off, a data route returns exactly `{"connected": false, "demo": false}`.
+2. Demo data does not reach a real printer. Demo and sandbox hooks start with `_sim()`.
+3. Module switches are enforced by the server. A disabled module's routes answer 403, and its background work stops.
+4. A command the printer refuses is shown as refused, with the reason.
+5. Security: there is no login. Never add an exception keyed on a request header (a web page can set one). A tunnel's domain goes in `DEJAVU_ALLOWED_HOSTS`. `docs/security.md` is the threat model: change it with the code.
 6. **Tester mode is opt-in** and sends nothing anywhere. Never add a route that sends its record to a server.
-7. **Updates never wait for a print.** Printer writes are held during a restart (`update_hold.py`).
-8. **Every change shows in the online demo.** Frontend changes reach it by themselves. A new or changed route needs `python3 tools/online-demo/record.py` and the files in `frontend/demo/`.
+7. Updates never wait for a print. Printer writes are held during a restart (`update_hold.py`).
+8. Every change shows in the online demo. Frontend changes reach it by themselves. A new or changed route needs `python3 tools/online-demo/record.py` and the files in `frontend/demo/`.
 
 ## Licence and sources
 
-Deja Vu1 is MIT. Study other projects' behaviour, then write your own code. Never copy or closely adapt code from GPL or AGPL projects (OrcaSlicer, Snapmaker Orca and the community firmware projects for the U1 among them). Never name a studied project as a feature's source in app text, comments, the README or commits. Facts about Moonraker, Klipper, Snapmaker's firmware or an outside service come from its source or documentation, are tested against a stand-in built from that source, and the docs say so when something could not be checked. `CREDITS.md` lists what Deja Vu1 talks to, ships and builds on, with each licence.
+Deja Vu1 is MIT. Study other projects' behaviour, then write your own code. Never copy or closely adapt code from GPL or AGPL projects (OrcaSlicer, Snapmaker Orca and the community firmware projects for the U1 among them). Facts about Moonraker, Klipper, Snapmaker's firmware or an outside service come from its source or documentation, are tested against a stand-in built from that source, and the docs say so when something could not be checked. `CREDITS.md` lists what Deja Vu1 talks to, ships and builds on, with each licence.
 
 ## Words in the repository
 

@@ -1,8 +1,9 @@
-"""Every page of the printer's own screen, in every look, shows its buttons' and labels' words whole.
+"""Every page of the printer's screen in every look shows its buttons' and labels'
+text whole.
 
-Draws each simulated scene in each look and records every piece of text the canvas shortened with an ellipsis. A file
-name or a note may be shortened (their length is the owner's); fixed words such as a button label may not, because a
-cut label ("Help on ph…") is a bug on a real screen. It also fails on a page that cannot draw at all.
+Draws each scene and records the text the canvas shortened with an ellipsis.
+File names and notes may be cut; a cut label ("Help on ph…") is a bug. Also
+fails on a page that can't be drawn.
 """
 
 import os
@@ -12,9 +13,10 @@ import unittest
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from dvscreen import canvas, looks, sim   # noqa: E402
+from dvscreen import canvas, looks, sim
 
-NAMES_MAY_BE_SHORTENED = ("Last: ", "Note: ")   # a file's name after "Last:", the owner's own note
+# a file's name after "Last:", and the note someone wrote
+NAMES_MAY_BE_SHORTENED = ("Last: ", "Note: ")
 
 
 def shortened_words(look, scene):
@@ -23,7 +25,8 @@ def shortened_words(look, scene):
     original = canvas.Canvas.text
 
     def text(cv, x, y, s, fg, fontname="body", bg=None, maxw=None):
-        if maxw is not None and (cv.w, cv.h) == (480, 320) and canvas.font(fontname).width(str(s)) > maxw:
+        if (maxw is not None and (cv.w, cv.h) == (480, 320)
+                and canvas.font(fontname).width(str(s)) > maxw):
             cut.append(str(s))
         return original(cv, x, y, s, fg, fontname, bg, maxw)
 
@@ -34,8 +37,13 @@ def shortened_words(look, scene):
         app.render(canvas.Canvas(480, 320))
     finally:
         canvas.Canvas.text = original
-    files = [sim.nice_name(f) if hasattr(sim, "nice_name") else f for f in getattr(sim, "FILES", [])]
-    return [s for s in cut if not s.startswith(NAMES_MAY_BE_SHORTENED) and not any(s and s in f for f in files)]
+    files = [
+        sim.nice_name(f) if hasattr(sim, "nice_name") else f for f in getattr(sim, "FILES", [])
+    ]
+    return [
+        s for s in cut
+        if not s.startswith(NAMES_MAY_BE_SHORTENED) and not any(s and s in f for f in files)
+    ]
 
 
 class WordsFit(unittest.TestCase):
@@ -48,15 +56,19 @@ class WordsFit(unittest.TestCase):
         self.assertEqual(found, [], "words cut short with an ellipsis:\n" + "\n".join(found))
 
     def test_no_button_lies_under_another_on_any_page_in_any_look(self):
-        # A button drawn over another hides it (the speaker sheet's seventh alert sat under the Light row). Touching
-        # edges are fine, and so is a whole-screen press area behind the controls (the live view's tap to stop).
+        # A button drawn over another hides it (the speaker sheet's seventh
+        # alert sat under the Light row). Touching edges are fine, and so is a
+        # whole-screen press area behind the controls.
         found = []
         for look in looks.ORDER:
             for name, state, first, second in sim.scenes():
                 app = sim.make(state, look)
                 sim._run(app, first, second)
                 app.render(canvas.Canvas(480, 320))
-                hits = [h for h in app.hits if h[2] > 0 and h[3] > 0 and not (h[2] >= 480 and h[3] >= 320)]
+                hits = [
+                    h for h in app.hits
+                    if h[2] > 0 and h[3] > 0 and not (h[2] >= 480 and h[3] >= 320)
+                ]
                 for i, a in enumerate(hits):
                     for b in hits[i + 1:]:
                         across = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
@@ -86,7 +98,8 @@ class WordsFit(unittest.TestCase):
 
 class FadeAndNames(unittest.TestCase):
     def test_a_fade_row_blends_each_pixel_and_stays_in_its_span(self):
-        # one light pixel in a dark row must not turn the whole row grey (a box blend samples one pixel per row)
+        # one light pixel in a dark row must not turn the whole row grey (a box
+        # blend samples one pixel per row)
         for order in ("bgrx", "rgbx"):
             cv = canvas.Canvas(10, 3, order)
             cv.fill(0, 0, 10, 3, (10, 10, 10))

@@ -1,8 +1,7 @@
-"""
-Reading a print file of any size for the 3D twin (backend/preview_store.py, backend/preview_reader.py and the
-streamed read in backend/print_preview.py): a file arrives in pieces, is never held whole, its answer is the
-same as reading the whole text, and a big file is read by a background job that reports its progress.
-"""
+"""Reading a print file of any size for the 3D twin (preview_store.py,
+preview_reader.py and the streamed read in print_preview.py): the same answer
+as from the whole text, with bounded memory and a background job that reports
+progress."""
 
 import contextlib
 import os
@@ -11,27 +10,30 @@ import threading
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import mock_moonraker       # noqa: E402
-import moonraker_client as mc   # noqa: E402
-import preview_reader       # noqa: E402
-import preview_store        # noqa: E402
-import print_preview        # noqa: E402
-import sample_files         # noqa: E402
-from test_print_preview import file_with, square   # noqa: E402
-from test_real_printer import RealPrinterAPI, wait_for   # noqa: E402
+import mock_moonraker
+import moonraker_client as mc
+import preview_reader
+import preview_store
+import print_preview
+import sample_files
+from test_print_preview import file_with, square
+from test_real_printer import RealPrinterAPI, wait_for
 
 
 def ring(cx, cy, r, z, kind, sides=120):
-    """One round loop of one feature: `sides` straight pieces, fine enough that a looser tolerance drops points."""
+    """One round loop of one feature: `sides` straight pieces, fine enough that a
+    looser tolerance drops points."""
     import math
     lines = [f";TYPE:{kind}", f"G1 Z{z:.2f} F600", f"G1 X{cx + r:.3f} Y{cy:.3f} F6000"]
     for k in range(1, sides + 1):
         a = 2 * math.pi * k / sides
         _E[0] += 0.3
-        lines.append(f"G1 X{cx + r * math.cos(a):.3f} Y{cy + r * math.sin(a):.3f} E{_E[0]:.2f} F1800")
+        lines.append(
+            f"G1 X{cx + r * math.cos(a):.3f} Y{cy + r * math.sin(a):.3f} E{_E[0]:.2f} F1800")
     return lines
 
 
@@ -39,15 +41,18 @@ _E = [0.0]
 
 
 def two_colour_file(layers=30, with_colours=True, round_walls=False):
-    """A small multi-colour print: two heads, outer walls, infill, top surfaces, supports and a prime tower on every layer."""
+    """A small multi-colour print: two heads, outer walls, infill, top surfaces,
+    supports and a prime tower on every layer."""
     head = ["; filament_colour = #FF0000;#00FF00"] if with_colours else []
     out = []
     for n in range(layers):
         z = 0.2 * (n + 1)
-        wall = ring(135, 135, 20, z, "Outer wall") if round_walls else square(100, 100, 20, z, "Outer wall")
+        wall = (ring(135, 135, 20, z, "Outer wall") if round_walls else square(
+            100, 100, 20, z, "Outer wall"))
         out.append([f"T{n % 2}"] + wall + square(102, 102, 16, z, "Inner wall")
-                   + square(104, 104, 12, z, "Sparse infill", loops=2) + square(106, 106, 8, z, "Top surface")
-                   + square(60, 60, 10, z, "Support") + square(180, 60, 12, z, "Prime tower"))
+                   + square(104, 104, 12, z, "Sparse infill", loops=2)
+                   + square(106, 106, 8, z, "Top surface") + square(60, 60, 10, z, "Support")
+                   + square(180, 60, 12, z, "Prime tower"))
     return "\n".join(head) + "\n" + file_with(*out)
 
 
@@ -89,7 +94,9 @@ class TestKept(unittest.TestCase):
     def test_a_thinning_store_drops_points_on_a_line_and_paths_that_shrink_to_one(self):
         kept = preview_store.Kept(0.04)
         kept.add(0, 0, -1, [(0.0, 0.0, 0.0), (1.0, 0.0, 1.0), (2.0, 0.0, 2.0), (3.0, 1.0, 3.0)])
-        self.assertEqual([p[:2] for p in next(kept.paths())[3]], [(0.0, 0.0), (2.0, 0.0), (3.0, 1.0)])
+        self.assertEqual(
+            [p[:2] for p in next(kept.paths())[3]], [(0.0, 0.0), (2.0, 0.0), (3.0, 1.0)]
+        )
         kept.add(0, 0, -1, [(7.0, 7.0, 0.0)])            # a single point can draw nothing
         self.assertEqual(len(list(kept.paths())), 1)
 
@@ -117,7 +124,8 @@ class TestPieces(unittest.TestCase):
             want = list(print_preview._iter_lines(text))
             for size in (1, 2, 3, 5, 64, 4096):
                 with self.subTest(text=text[:12], size=size):
-                    self.assertEqual(list(print_preview._lines_from_chunks(pieces(data, size))), want)
+                    self.assertEqual(list(print_preview._lines_from_chunks(pieces(data, size))),
+                                     want)
 
     def test_bytes_that_are_not_utf8_keep_their_place(self):
         data = b"G90\nM82 ; \xff\xfe odd\nG1 X1 Y1 E1\nG1 X5 Y1 E2\n"
@@ -141,7 +149,8 @@ class TestStreamedEqualsWhole(unittest.TestCase):
     def same(self, text, size, version):
         whole = print_preview.for_file("whole.gcode", text, "test", version)
         data = as_bytes(text)
-        streamed = print_preview.for_stream("streamed.gcode", iter(pieces(data, size)), "test", version)
+        streamed = print_preview.for_stream("streamed.gcode", iter(pieces(data, size)), "test",
+                                            version)
         for got in (whole, streamed):
             got.pop("file"), got.pop("source")
         self.assertEqual(streamed, whole)
@@ -156,13 +165,16 @@ class TestStreamedEqualsWhole(unittest.TestCase):
             self.assertEqual(set(got["kinds"]), {"wall", "fill", "support", "tower"})
 
     def test_every_sample_file_reads_the_same_in_pieces(self):
-        for name in ("3dbenchy_pla.gcode", "two_benchies_two_colours.gcode", "hex_coaster_three_colour.gcode"):
+        for name in ("3dbenchy_pla.gcode", "two_benchies_two_colours.gcode",
+                     "hex_coaster_three_colour.gcode"):
             with self.subTest(name):
                 self.same(sample_files.build(name).decode("utf-8"), 65536, (name, 1))
 
     def test_a_file_whose_version_is_unknown_is_never_remembered(self):
-        first = print_preview.for_stream("a.gcode", iter(pieces(as_bytes(two_colour_file(3)), 999)), "test", (None, None))
-        again = print_preview.for_stream("a.gcode", iter(pieces(as_bytes(two_colour_file(6)), 999)), "test", (None, None))
+        first = print_preview.for_stream("a.gcode", iter(pieces(as_bytes(two_colour_file(3)), 999)),
+                                         "test", (None, None))
+        again = print_preview.for_stream("a.gcode", iter(pieces(as_bytes(two_colour_file(6)), 999)),
+                                         "test", (None, None))
         self.assertEqual((len(first["layers"]), len(again["layers"])), (3, 6))
         self.assertIsNone(print_preview.cached("test", "a.gcode", (None, None)))
 
@@ -177,15 +189,20 @@ class TestBoundedRead(unittest.TestCase):
 
         def spy(kept, *args):
             real_add(kept, *args)
-            if kept.tol == print_preview.WALL_TOLERANCE_MM:      # the walls' store: the other kinds start at twice that
+            # the walls' store: the other kinds start at twice that
+            if kept.tol == print_preview.WALL_TOLERANCE_MM:
                 peak[0] = max(peak[0], kept.points)
 
-        with patch.object(print_preview, "MAX_WALL_POINTS", 3000), patch.object(print_preview, "WORK_FACTOR", 1), \
-                patch.object(preview_store.Kept, "add", spy):
-            got = print_preview.build_lines(print_preview._lines_from_chunks(pieces(as_bytes(text), 777)), bounded=True)
+        with patch.object(print_preview, "MAX_WALL_POINTS", 3000), patch.object(
+            print_preview, "WORK_FACTOR", 1
+        ), patch.object(preview_store.Kept, "add", spy):
+            got = print_preview.build_lines(print_preview._lines_from_chunks(
+                pieces(as_bytes(text), 777)),
+                                            bounded=True)
         self.assertTrue(got["simplified"])
         self.assertLessEqual(got["kinds"]["wall"], 3000)
-        self.assertGreater(got["kinds"]["wall"], 500, "the walls were thinned away instead of simplified")
+        self.assertGreater(got["kinds"]["wall"], 500,
+                           "the walls were thinned away instead of simplified")
         self.assertLessEqual(peak[0], 3000 + 130, "the walls were held far past their working room")
         self.assertEqual(len(got["layers"]), len(whole["layers"]))
         self.assertEqual(got["timeline"]["bytes"], whole["timeline"]["bytes"])
@@ -199,7 +216,8 @@ class TestBoundedRead(unittest.TestCase):
         return sorted(layers)
 
     def test_walls_that_cannot_be_thinned_enough_keep_every_second_or_fourth_layer(self):
-        # Square walls have corners that no tolerance can drop, so only fewer layers can bring them under the budget.
+        # Square walls have corners that no tolerance can drop, so only fewer
+        # layers can bring them under the budget.
         text = two_colour_file(64)
         whole = print_preview.build(text)
         every = self.walls_by_layer(whole)
@@ -209,45 +227,62 @@ class TestBoundedRead(unittest.TestCase):
 
         def spy(kept, *args):
             real_add(kept, *args)
-            if kept.tol == print_preview.WALL_TOLERANCE_MM:      # the walls' store: the other kinds start at twice that
+            # the walls' store: the other kinds start at twice that
+            if kept.tol == print_preview.WALL_TOLERANCE_MM:
                 peak[0] = max(peak[0], kept.points)
 
-        with patch.object(print_preview, "MAX_WALL_POINTS", 100), patch.object(print_preview, "WORK_FACTOR", 1), \
-                patch.object(preview_store.Kept, "add", spy):
-            got = print_preview.build_lines(print_preview._lines_from_chunks(pieces(as_bytes(text), 999)), bounded=True)
+        with patch.object(print_preview, "MAX_WALL_POINTS", 100), patch.object(
+            print_preview, "WORK_FACTOR", 1
+        ), patch.object(preview_store.Kept, "add", spy):
+            got = print_preview.build_lines(print_preview._lines_from_chunks(
+                pieces(as_bytes(text), 999)),
+                                            bounded=True)
         kept = self.walls_by_layer(got)
         self.assertTrue(got["simplified"])
-        self.assertIn("wall", got["kinds"], "the walls were dropped instead of drawn every few layers")
+        self.assertIn("wall", got["kinds"],
+                      "the walls were dropped instead of drawn every few layers")
         self.assertLessEqual(got["kinds"]["wall"], 100)
         self.assertGreater(len(kept), 3)
         self.assertLess(len(kept), 64)
-        self.assertEqual(len({b - a for a, b in zip(kept, kept[1:])}), 1, "the layers kept are not evenly spaced")
+        self.assertEqual(len({b - a for a, b in zip(kept, kept[1:])}), 1,
+                         "the layers kept are not evenly spaced")
         self.assertLessEqual(peak[0], 100 + 10)
         self.assertEqual(len(got["layers"]), 64, "every layer's height is still known")
 
     def test_a_kind_that_cannot_fit_even_every_64th_layer_is_left_out_whole(self):
         text = two_colour_file(64)
-        with patch.object(print_preview, "MAX_WALL_POINTS", 1), patch.object(print_preview, "MAX_LAYER_STEP", 4):
-            got = print_preview.build_lines(print_preview._lines_from_chunks(pieces(as_bytes(text), 999)), bounded=True)
+        with patch.object(print_preview, "MAX_WALL_POINTS", 1), \
+                patch.object(print_preview, "MAX_LAYER_STEP", 4):
+            got = print_preview.build_lines(print_preview._lines_from_chunks(
+                pieces(as_bytes(text), 999)),
+                                            bounded=True)
         self.assertNotIn("wall", got["kinds"])
         self.assertTrue(got["simplified"])
         self.assertIn("fill", got["kinds"])
 
     def test_a_print_inside_its_working_room_is_not_called_simplified(self):
-        got = print_preview.build_lines(print_preview._lines_from_chunks(pieces(as_bytes(two_colour_file(20)), 1000)), bounded=True)
+        got = print_preview.build_lines(print_preview._lines_from_chunks(
+            pieces(as_bytes(two_colour_file(20)), 1000)),
+                                        bounded=True)
         self.assertFalse(got["simplified"])
-        self.assertEqual(got["kinds"].keys(), print_preview.build(two_colour_file(20))["kinds"].keys())
+        self.assertEqual(got["kinds"].keys(),
+                         print_preview.build(two_colour_file(20))["kinds"].keys())
 
     def test_the_extrusion_stretches_are_merged_as_they_pile_up_with_the_same_result(self):
         lines = ["G90", "M82", "G92 E0", "G1 Z0.2 F600", ";TYPE:Outer wall"]
         e = 0.0
         for i in range(900):
             e += 0.2
-            lines += [f"G1 X{10 + i % 50} Y{10 + (i // 50)} E{e:.2f} F1800", f"G1 X{10 + i % 50} Y{80 + (i // 50)} F600"]
+            lines += [
+                f"G1 X{10 + i % 50} Y{10 + (i // 50)} E{e:.2f} F1800",
+                f"G1 X{10 + i % 50} Y{80 + (i // 50)} F600"
+            ]
         text = "\n".join(lines) + "\n"
-        with patch.object(print_preview, "MAX_EXTRUSION_RUNS", 40), patch.object(print_preview, "RUN_MERGE_FACTOR", 2):
+        with patch.object(print_preview, "MAX_EXTRUSION_RUNS", 40), \
+                patch.object(print_preview, "RUN_MERGE_FACTOR", 2):
             whole = print_preview.build(text)["timeline"]["extrusion"]
-            bounded = print_preview.build_lines(print_preview._lines_from_chunks(pieces(as_bytes(text), 500)),
+            bounded = print_preview.build_lines(print_preview._lines_from_chunks(
+                pieces(as_bytes(text), 500)),
                                                 bounded=True)["timeline"]["extrusion"]
         self.assertLessEqual(len(whole) // 2, 40)
         self.assertEqual(bounded, whole)
@@ -255,7 +290,8 @@ class TestBoundedRead(unittest.TestCase):
 
 @contextlib.contextmanager
 def _paced(real, gate, slice_size=4096, only=None):
-    """Wraps mock_moonraker.stream_gcode: pieces of `slice_size` bytes, each waiting for `gate` (a Semaphore) when the name matches."""
+    """Wraps mock_moonraker.stream_gcode: pieces of `slice_size` bytes, each
+    waiting for `gate` (a Semaphore) when the name matches."""
     def make(name):
         @contextlib.contextmanager
         def one():
@@ -273,7 +309,8 @@ def _paced(real, gate, slice_size=4096, only=None):
 
 
 class TestBigFileJob(RealPrinterAPI):
-    """A real printer's file bigger than INLINE_FILE_BYTES is read in the background and the route reports how far it is."""
+    """A real printer's file bigger than INLINE_FILE_BYTES is read in the
+    background and the route reports how far it is."""
 
     def setUp(self):
         super().setUp()
@@ -292,7 +329,9 @@ class TestBigFileJob(RealPrinterAPI):
 
     def start_print(self, name):
         self.fake.begin_print(name)
-        self.assertTrue(wait_for(lambda: mock_moonraker.real_printer(self.pid).snapshot()["state"] == "printing"))
+        self.assertTrue(
+            wait_for(
+                lambda: mock_moonraker.real_printer(self.pid).snapshot()["state"] == "printing"))
 
     def preview(self):
         status, body = self.request(f"/api/print/preview?printer={self.pid}")
@@ -325,7 +364,9 @@ class TestBigFileJob(RealPrinterAPI):
         self.start_print("long.gcode")
         with patch.object(print_preview, "INLINE_FILE_BYTES", 1000):
             first = self.preview()
-            with patch.object(mock_moonraker, "stream_gcode", side_effect=AssertionError("read again")):
+            with patch.object(mock_moonraker,
+                              "stream_gcode",
+                              side_effect=AssertionError("read again")):
                 second = self.preview()
         self.assertEqual(first["layers"], second["layers"])
 
@@ -337,7 +378,8 @@ class TestBigFileJob(RealPrinterAPI):
         with _paced(real, gate):
             first = self.ask("long.gcode", len(data))
             self.assertIn("reading", first)
-            self.assertTrue(wait_for(lambda: self.ask("long.gcode", len(data))["reading"]["bytes"] >= 5 * 4096))
+            self.assertTrue(
+                wait_for(lambda: self.ask("long.gcode", len(data))["reading"]["bytes"] >= 5 * 4096))
             mid = self.ask("long.gcode", len(data))
             self.assertNotIn("layers", mid)
             self.assertEqual(mid["retry_s"], print_preview.RETRY_SECONDS)
@@ -359,10 +401,12 @@ class TestBigFileJob(RealPrinterAPI):
         gate = threading.Semaphore(2)
         with _paced(mock_moonraker.stream_gcode, gate, only="old.gcode"):
             self.ask("old.gcode", len(old))
-            self.assertTrue(wait_for(lambda: list(preview_reader._jobs.values())[0].received >= 2 * 4096))
+            self.assertTrue(
+                wait_for(lambda: list(preview_reader._jobs.values())[0].received >= 2 * 4096))
             got = self.ask("new.gcode", len(new), wait=5)
             self.assertEqual(len(got["layers"]), 3)
-            first = preview_reader._jobs[(f"printer:{self.pid}", "old.gcode", (len(old), 1_700_000_000.0))]
+            first = preview_reader._jobs[(
+                f"printer:{self.pid}", "old.gcode", (len(old), 1_700_000_000.0))]
             self.assertTrue(first.stop)
             for _ in range(len(old) // 4096 + 5):
                 gate.release()
@@ -381,7 +425,8 @@ class TestBigFileJob(RealPrinterAPI):
             self.assertIn("could not be read: The printer did not answer", got["reason"])
             self.assertEqual(got["retry_s"], print_preview.RETRY_SECONDS)
             self.ask("long.gcode", 5000, wait=5)
-            self.assertEqual(len(calls), 1, "a failed read must not be started again inside the wait")
+            self.assertEqual(len(calls), 1,
+                             "a failed read must not be started again inside the wait")
             with patch.object(preview_reader, "FAILURE_RETRY_SECONDS", 0):
                 self.ask("long.gcode", 5000, wait=5)
             self.assertEqual(len(calls), 2)
@@ -400,7 +445,9 @@ class TestBigFileJob(RealPrinterAPI):
 
     def test_a_file_past_the_ceiling_is_not_started(self):
         with patch.object(print_preview, "MAX_STREAM_BYTES", 10 * 1024 ** 2):
-            got = preview_reader.answer(self.pid, "huge.gcode", (11 * 1024 ** 2, 1.0), 11 * 1024 ** 2, wait=0)
+            got = preview_reader.answer(
+                self.pid, "huge.gcode", (11 * 1024**2, 1.0), 11 * 1024**2, wait=0
+            )
         self.assertIn("more than the", got["reason"])
         self.assertNotIn("retry_s", got)
         self.assertEqual(preview_reader._jobs, {})
@@ -408,7 +455,8 @@ class TestBigFileJob(RealPrinterAPI):
     def test_a_file_that_runs_past_the_ceiling_while_it_streams_stops(self):
         data = self.put("grows.gcode", two_colour_file(40))
         with patch.object(print_preview, "MAX_STREAM_BYTES", 20000):
-            got = self.ask("grows.gcode", 100, wait=5)       # the printer said 100 bytes and sent far more
+            # the printer said 100 bytes and sent far more
+            got = self.ask("grows.gcode", 100, wait=5)
         self.assertIn("could not be read: That file is larger than", got["reason"])
         self.assertGreater(len(data), 20000)
 
@@ -416,14 +464,19 @@ class TestBigFileJob(RealPrinterAPI):
         data = self.put("nosize.gcode", two_colour_file(30), meta=False)
         gate = threading.Semaphore(3)
         with _paced(mock_moonraker.stream_gcode, gate):
-            self.assertTrue(wait_for(lambda: "reading" in preview_reader.answer(self.pid, "nosize.gcode", (None, None), None, wait=0)
-                                     and preview_reader.answer(self.pid, "nosize.gcode", (None, None), None, wait=0)["reading"]["bytes"] >= 3 * 4096))
+            self.assertTrue(
+                wait_for(lambda: "reading" in preview_reader.answer(
+                    self.pid, "nosize.gcode", (None, None), None, wait=0) and preview_reader.
+                         answer(self.pid, "nosize.gcode",
+                                (None, None), None, wait=0)["reading"]["bytes"] >= 3 * 4096))
             got = preview_reader.answer(self.pid, "nosize.gcode", (None, None), None, wait=0)
             self.assertNotIn("percent", got["reading"])
             self.assertIn("so far", got["reason"])
             for _ in range(len(data) // 4096 + 5):
                 gate.release()
-            self.assertTrue(wait_for(lambda: "layers" in preview_reader.answer(self.pid, "nosize.gcode", (None, None), None, wait=0)))
+            self.assertTrue(
+                wait_for(lambda: "layers" in preview_reader.answer(
+                    self.pid, "nosize.gcode", (None, None), None, wait=0)))
 
 
 class TestThePageKeepsAsking(unittest.TestCase):
@@ -431,7 +484,7 @@ class TestThePageKeepsAsking(unittest.TestCase):
         from frontend_parts import read_frontend
         src = read_frontend("workshop.js")
         self.assertRegex(src, r"if \(data\.reading\) twin\.printTries = 0;")
-        self.assertRegex(src, r"data\.retry_s\) \{\s*if \(data\.reading\)")
+        self.assertRegex(src, r"data\.retry_s\) \{\s*(//.*\s*)*if \(data\.reading\)")
 
 
 if __name__ == "__main__":

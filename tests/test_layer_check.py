@@ -1,4 +1,5 @@
-"""The first-layer check's pure parts: reading the first layer, tying the bed to the picture and judging pictures."""
+"""The first-layer check's maths: reading the first layer, tying the bed to the
+picture, and judging pictures."""
 
 import importlib.util
 import math
@@ -9,9 +10,9 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"))
 
-import layer_check  # noqa: E402
-import layer_picture  # noqa: E402
-import sample_files  # noqa: E402
+import layer_check
+import layer_picture
+import sample_files
 
 TWO_BENCHIES = "two_benchies_two_colours.gcode"
 ORANGE_BLACK = {"T0": "#F26A1B", "T1": "#1C1C1E"}
@@ -38,7 +39,8 @@ def moving_head(frame, cx, cy, radius=60):
 
 class Colours(unittest.TestCase):
     def test_ciede2000_matches_the_published_test_pairs(self):
-        # Sharma, Wu and Dalal, "The CIEDE2000 color-difference formula", table 1, pairs 1 to 4.
+        # Sharma, Wu and Dalal, "The CIEDE2000 color-difference formula", table
+        # 1, pairs 1 to 4.
         pairs = [((50.0, 2.6772, -79.7751), (50.0, 0.0, -82.7485), 2.0425),
                  ((50.0, 3.1571, -77.2803), (50.0, 0.0, -82.7485), 2.8615),
                  ((50.0, 2.8361, -74.0200), (50.0, 0.0, -82.7485), 3.4412),
@@ -49,11 +51,15 @@ class Colours(unittest.TestCase):
     def test_only_gross_colour_differences_count(self):
         lab = layer_check.lab
         wrong = layer_check.colour_is_wrong
-        self.assertTrue(wrong(lab((220, 30, 30)), lab((30, 90, 200))))          # red file, blue plastic
-        self.assertTrue(wrong(lab((240, 240, 240)), lab((20, 20, 22))))         # white file, black plastic
-        self.assertFalse(wrong(lab((242, 106, 27)), lab((230, 100, 40))))       # the same orange under other light
+        # red file, blue plastic
+        self.assertTrue(wrong(lab((220, 30, 30)), lab((30, 90, 200))))
+        # white file, black plastic
+        self.assertTrue(wrong(lab((240, 240, 240)), lab((20, 20, 22))))
+        # the same orange under other light
+        self.assertFalse(wrong(lab((242, 106, 27)), lab((230, 100, 40))))
         self.assertFalse(wrong(lab((240, 240, 240)), lab((180, 176, 170))))     # white, dimmed
-        self.assertFalse(wrong(lab((240, 240, 240)), lab((45, 45, 45)), 12))    # white in a very dim picture
+        # white in a very dim picture
+        self.assertFalse(wrong(lab((240, 240, 240)), lab((45, 45, 45)), 12))
 
 
 class FirstLayer(unittest.TestCase):
@@ -92,10 +98,12 @@ G1 X250 Y5 E9
         first = layer_check.read_first_layer(self.ORCA.splitlines())
         self.assertEqual(first["tools"], [0, 1])
         self.assertIn((110, 100), first["cells"][0])
-        self.assertNotIn((30, 10), first["cells"][0])           # the skirt is painted but not sampled
+        # the skirt is painted but not sampled
+        self.assertNotIn((30, 10), first["cells"][0])
         self.assertIn((30, 10), first["paint"])
         self.assertNotIn((220, 200), first["cells"][1])         # the prime tower mixes colours
-        self.assertIn((230, 210), first["cells"][1])            # a relative move inside an excluded object
+        # a relative move inside an excluded object
+        self.assertIn((230, 210), first["cells"][1])
         self.assertNotIn((100, 5), first["paint"])              # layer two is never read
         self.assertIn((130, 110), first["cells"][0])            # the end of the arc
         self.assertIn((127, 103), first["cells"][0])            # and its middle
@@ -108,7 +116,8 @@ G1 X250 Y5 E9
         self.assertNotIn((40, 40), first["paint"])
 
     def test_says_why_it_cannot_read_a_file(self):
-        self.assertIn("layer", layer_check.read_first_layer(["G1 X1 Y1 E1", "G1 X9 Y1 E2"])["reason"])
+        self.assertIn("layer",
+                      layer_check.read_first_layer(["G1 X1 Y1 E1", "G1 X9 Y1 E2"])["reason"])
         only_support = [";LAYER_CHANGE", ";TYPE:Support", "G1 X10 Y10", "G1 X60 Y10 E2"]
         self.assertIn("camera", layer_check.read_first_layer(only_support)["reason"])
 
@@ -145,7 +154,9 @@ class Judging(unittest.TestCase):
         cls.first = two_benchies()
         cls.h = layer_picture.camera()
 
-    def judge(self, colours=ORANGE_BLACK, fault=None, light=(1.0, 1.0, 1.0), frames=None, heads_at=None):
+    def judge(
+        self, colours=ORANGE_BLACK, fault=None, light=(1.0, 1.0, 1.0), frames=None, heads_at=None
+    ):
         frames = frames or [layer_picture.draw(self.first, colours, fault=fault, light=light)]
         return layer_check.judge(frames, self.first, self.h, colours, heads_at)
 
@@ -166,12 +177,15 @@ class Judging(unittest.TestCase):
         self.assertEqual(patchy["verdict"], "look")
 
     def test_warm_cool_and_dim_light_raise_no_false_alarm(self):
-        for light in [(1.12, 1.0, 0.82), (0.86, 0.96, 1.14), (0.55, 0.55, 0.55), (1.35, 1.35, 1.35)]:
+        for light in [(1.12, 1.0, 0.82), (0.86, 0.96, 1.14), (0.55, 0.55, 0.55),
+                      (1.35, 1.35, 1.35)]:
             for colours in (ORANGE_BLACK, ORANGE_WHITE):
-                self.assertNotEqual(self.judge(colours=colours, light=light)["verdict"], "look", (light, colours))
+                self.assertNotEqual(
+                    self.judge(colours=colours, light=light)["verdict"], "look", (light, colours))
 
     def test_what_it_cannot_tell_it_does_not_call_right(self):
-        # Black plastic on a near black plate: nothing there looks the same as something there.
+        # Black plastic on a near black plate: nothing there looks the same as
+        # something there.
         plate = layer_picture.PLATE
         layer_picture.PLATE = (44, 44, 46)
         try:
@@ -183,9 +197,14 @@ class Judging(unittest.TestCase):
 
     def test_a_moving_print_head_does_not_count(self):
         clean = layer_picture.draw(self.first, ORANGE_BLACK)
-        frames = [moving_head(clean, 150, 170), moving_head(clean, 240, 150), moving_head(clean, 330, 190)]
+        frames = [
+            moving_head(clean, 150, 170),
+            moving_head(clean, 240, 150),
+            moving_head(clean, 330, 190)
+        ]
         self.assertEqual(self.judge(frames=frames)["verdict"], "ok")
-        # A head resting over one part hides it, so it is neither passed nor called missing; the other part is judged.
+        # A head resting over one part hides it, so it is neither passed nor
+        # called missing; the other part is judged.
         result = self.judge(fault="missing", heads_at=[[(128.0, 185.0)]])
         self.assertEqual(by_tool(result), {"T0": "ok", "T1": "hidden"}, result["heads"])
         self.assertEqual(result["verdict"], "cannot_tell")
@@ -203,14 +222,16 @@ class Judging(unittest.TestCase):
 
 
 def sliced_setup_shapes(shift=(4.0, -3.0)):
-    """G-code that fills the setup shapes line by line, moved as a slicer would when it centres the model."""
+    """G-code that fills the setup shapes line by line, moved as a slicer would
+    when it centres the model."""
     stl = layer_check.setup_stl()
     count = struct.unpack_from("<I", stl, 80)[0]
     tris = []
     for k in range(count):
         values = struct.unpack_from("<12f", stl, 84 + 50 * k)
         if all(abs(values[5 + 3 * c]) < 1e-6 for c in range(3)):      # the flat faces at height 0
-            tris.append([(values[3 + 3 * c] + shift[0], values[4 + 3 * c] + shift[1]) for c in range(3)])
+            tris.append([(values[3 + 3 * c] + shift[0], values[4 + 3 * c] + shift[1])
+                         for c in range(3)])
     lines = [";LAYER_CHANGE", "G90", "M83", ";TYPE:Bottom surface"]
     y = 0.225
     while y < 270:
@@ -247,11 +268,14 @@ class SetupShapes(unittest.TestCase):
 
 class BenchSlice(unittest.TestCase):
     def test_no_false_alarm_and_no_silent_miss_in_a_slice_of_the_bench(self):
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "layer-check-bench.py")
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools",
+                            "layer-check-bench.py")
         spec = importlib.util.spec_from_file_location("layer_check_bench", path)
         bench = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(bench)
-        rows = bench.run(colours={k: bench.COLOURS[k] for k in ("orange and black", "red and blue")},
+        rows = bench.run(colours={
+            k: bench.COLOURS[k] for k in ("orange and black", "red and blue")
+        },
                          lights={k: bench.LIGHTS[k] for k in ("neutral", "warm", "very dim")},
                          plates={k: bench.PLATES[k] for k in ("dark textured", "mid grey")})
         self.assertEqual(len(rows), 48)

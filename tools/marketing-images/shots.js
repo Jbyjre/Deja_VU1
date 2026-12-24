@@ -1,23 +1,30 @@
 #!/usr/bin/env node
-// Takes the clean, raw screenshots every marketing picture starts from.
+// Takes the raw screenshots the marketing pictures start from, into
+// out/shots/.
 //
-//   node tools/marketing-images/shots.js                 every shot, dark and light
-//   node tools/marketing-images/shots.js --only slicer   one shot (comma list)
-//   node tools/marketing-images/shots.js --theme dark    one theme
-//   node tools/marketing-images/shots.js --force         take it again even if the file exists
+//     node tools/marketing-images/shots.js                 every shot, dark and light
+//     node tools/marketing-images/shots.js --only slicer   one shot (comma list)
+//     node tools/marketing-images/shots.js --theme dark    one theme
+//     node tools/marketing-images/shots.js --force         take it again even if the file exists
 //
-// The app runs on its sample printers, renamed in memory (app_for_pictures.py), with the words "demo", "simulated" and
-// "practice" hidden and the camera pictures left out, so a picture looks like the app does when a printer is connected.
-// Desktop shots are 1440 x 900 at two pixels per point; phone shots are 390 x 844 at two. Files go to out/shots/.
+// The app runs on its sample printers (app_for_pictures.py), with "demo",
+// "simulated" and "practice" hidden and the camera pictures left out. Desktop
+// shots are 1440 x 900 at two pixels per point, phone shots 390 x 844 at two.
 const fs = require('fs');
 const path = require('path');
 const L = require('./lib.js');
 
 const out = path.join(__dirname, 'out', 'shots');
+
 const arg = name => {
   const i = process.argv.indexOf('--' + name);
-  return i < 0 ? null : process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true;
+  return i < 0
+    ? null
+    : process.argv[i + 1] && !process.argv[i + 1].startsWith('--')
+      ? process.argv[i + 1]
+      : true;
 };
+
 const only = arg('only') && arg('only') !== true ? String(arg('only')).split(',') : null;
 const themes = arg('theme') && arg('theme') !== true ? [arg('theme')] : ['dark', 'light'];
 const force = !!arg('force');
@@ -29,7 +36,8 @@ const quiet = '#ai-launch,.tester-note,#tester-note-btn{display:none!important}'
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
-// Each shot: a name, the screen size, and what to do on the page before the picture. `clip` names an element to cut out.
+// Each shot: a name, the screen size, and what to do on the page before the
+// picture. `clip` names an element to cut out.
 const SHOTS = [
   {
     name: 'overview',
@@ -114,7 +122,9 @@ const SHOTS = [
     run: async page => {
       await L.go(page, '#/library', 2500);
       await page.locator('#file-samples').click();
-      await page.waitForFunction(() => !document.getElementById('file-samples').disabled, null, { timeout: 120000 });
+      await page.waitForFunction(() => !document.getElementById('file-samples').disabled, null, {
+        timeout: 120000
+      });
       await L.wait(2000);
       await page.evaluate(async () => {
         await Workshop.openFile('two_benchies_two_colours.gcode');
@@ -127,7 +137,8 @@ const SHOTS = [
   {
     name: 'layer',
     run: async page => {
-      // The printer that is printing the two benchies, with the swapped-spool fault: what the check is for.
+      // The printer that is printing the two benchies, with the swapped-spool
+      // fault: what the check is for.
       await page.evaluate(async () => {
         await Workshop.selectPrinter('u1-workshop', null, true);
       });
@@ -136,11 +147,16 @@ const SHOTS = [
         showTab('control');
         Cockpit.open('layer');
       });
-      // Pressed from the script: the row it sits in is folded on a screen that already shows a check.
+
+      // Pressed from the script: the row it sits in is folded on a screen that
+      // already shows a check.
       await page.locator('#pp-layer-body [data-lck="swap"]').evaluate(b => b.click());
       await page.locator('#pp-layer-body image').waitFor();
       await L.wait(2000);
-      await page.addStyleTag({ content: '#pp-layer-body [data-lck="swap"], #pp-layer-body [data-lck="wide"] { display: none !important }' });
+      await page.addStyleTag({
+        content:
+          '#pp-layer-body [data-lck="swap"], #pp-layer-body [data-lck="wide"] { display: none !important }'
+      });
     },
     element: '#pp-layer',
     after: async page => {
@@ -185,41 +201,71 @@ const SHOTS = [
     name: 'slicer',
     engine: true,
     run: async page => {
-      // The sample files carry the 3DBenchy; they are added first so this picture does not depend on which shots ran before it.
+      // The sample files carry the 3DBenchy; they are added first so this
+      // picture does not depend on which shots ran before it.
       await L.go(page, '#/library', 2500);
       await page.locator('#file-samples').click();
-      await page.waitForFunction(() => !document.getElementById('file-samples').disabled, null, { timeout: 120000 });
+      await page.waitForFunction(() => !document.getElementById('file-samples').disabled, null, {
+        timeout: 120000
+      });
       await L.wait(2000);
       await L.showTab(page, 'slicer', 3500);
       await page.evaluate(async () => {
         await SL.openFromLibrary('3dbenchy.stl');
       });
       await L.wait(5000);
-      // The engine here is a stand-in whose version number is made up, so the chip that shows it is not drawn.
+
+      // The engine here is a stand-in whose version number is made up, so the
+      // chip that shows it is not drawn.
       await page.evaluate(() => {
         for (const el of document.querySelectorAll('button, span, div, a')) {
-          if (el.children.length <= 3 && /^\s*Engine\s+\d[\d.]*\s*$/.test(el.textContent)) el.style.visibility = 'hidden';
+          if (el.children.length <= 3 && /^\s*Engine\s+\d[\d.]*\s*$/.test(el.textContent))
+            el.style.visibility = 'hidden';
         }
       });
     }
   },
   {
-    // The same plate with three heads' colours painted on: the brush and the fill at work.
+    // The same plate with three heads' colours painted on: the brush and the
+    // fill at work.
     name: 'slicer-paint',
     engine: true,
     run: async page => {
-      if (!(await page.evaluate(() => !!(window.SL && SL.state && SL.state.model && SL.state.model.objects.length)))) await SHOTS.find(s => s.name === 'slicer').run(page);
+      if (
+        !(await page.evaluate(
+          () => !!(window.SL && SL.state && SL.state.model && SL.state.model.objects.length)
+        ))
+      )
+        await SHOTS.find(s => s.name === 'slicer').run(page);
+
       await page.mouse.move(700, 840);
       await page.keyboard.press('n');
       await page.locator('[data-phead]').first().waitFor();
       await page.locator('[data-pmode="fill"]').click();
-      for (const [head, spots] of [[3, [[790, 372], [716, 344], [700, 372]]], [4, [[905, 520], [640, 590]]]]) {
+      for (const [head, spots] of [
+        [
+          3,
+          [
+            [790, 372],
+            [716, 344],
+            [700, 372]
+          ]
+        ],
+        [
+          4,
+          [
+            [905, 520],
+            [640, 590]
+          ]
+        ]
+      ]) {
         await page.locator(`[data-phead="${head}"]`).click();
         for (const [x, y] of spots) {
           await page.mouse.click(x, y);
           await L.wait(700);
         }
       }
+
       await L.wait(800);
     },
     after: async page => {
@@ -238,10 +284,13 @@ const SHOTS = [
     after: async page => {
       await page.keyboard.press('Escape');
       await page.evaluate(() => {
-        for (const b of document.querySelectorAll('dialog[open] button, .modal button, [role="dialog"] button')) {
+        for (const b of document.querySelectorAll(
+          'dialog[open] button, .modal button, [role="dialog"] button'
+        )) {
           if (/^\s*close\s*$/i.test(b.textContent)) b.click();
         }
       });
+
       await L.wait(800);
     }
   },
@@ -270,16 +319,21 @@ const SHOTS = [
     }
   },
   {
-    // "Your changes" at work: mine/ holds a style.css and a script.js like the ones an AI writes into the person's folder.
-    // The app loads them the usual way, through /api/your-changes. Taken last on the desktop, and taken out again after.
+    // "Your changes" at work: mine/ holds a style.css and a script.js, which
+    // the app loads through /api/your-changes. Taken last on the desktop, and
+    // removed again after.
     name: 'mine',
     run: async (page, app) => {
       const post = body => page.evaluate(b => postJSON('/api/your-changes', b), body);
       await post({ action: 'setup' });
       for (const file of ['style.css', 'script.js']) {
         fs.mkdirSync(path.join(app.data, 'your-changes'), { recursive: true });
-        fs.copyFileSync(path.join(__dirname, 'mine', file), path.join(app.data, 'your-changes', file));
+        fs.copyFileSync(
+          path.join(__dirname, 'mine', file),
+          path.join(app.data, 'your-changes', file)
+        );
       }
+
       await post({ action: 'on', on: true });
       await L.wait(1500);
       await page.reload();
@@ -292,14 +346,28 @@ const SHOTS = [
       await L.go(page, '#/overview', 1200);
       await L.go(page, '#/printer', 5000);
       await page.locator('.mine-heads p').first().waitFor();
-      // The same moment without the card, in the app's own blue and in orange: the product page's "it changes the app" animation goes from one to the other.
-      const dress = await page.addStyleTag({ content: '.mine-heads { display: none !important } html { --accent: #4a8fff !important }' });
-      for (const [name, css] of [['own-plain', null], ['own-orange', '.mine-heads { display: none !important }']]) {
-        if (css) await dress.evaluate((el, text) => { el.textContent = text; }, css);
+
+      // The same moment without the card, in the app's own blue and in orange,
+      // for the product page's "it changes the app" animation.
+      const dress = await page.addStyleTag({
+        content: '.mine-heads { display: none !important } html { --accent: #4a8fff !important }'
+      });
+
+      for (const [name, css] of [
+        ['own-plain', null],
+        ['own-orange', '.mine-heads { display: none !important }']
+      ]) {
+        if (css)
+          await dress.evaluate((el, text) => {
+            el.textContent = text;
+          }, css);
         await page.evaluate(() => window.dispatchEvent(new CustomEvent('dv-theme')));
         await L.wait(900);
-        await page.screenshot({ path: path.join(L.OUT || path.join(__dirname, 'out/shots'), `${name}.png`) });
+        await page.screenshot({
+          path: path.join(L.OUT || path.join(__dirname, 'out/shots'), `${name}.png`)
+        });
       }
+
       await dress.evaluate(el => el.remove());
       await L.wait(400);
     },
@@ -339,13 +407,19 @@ const SHOTS = [
   }
 ];
 
-
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const wanted = SHOTS.filter(s => !only || only.includes(s.name));
-  if (!wanted.length) throw new Error('No shot is called ' + only.join(', ') + '. Names: ' + SHOTS.map(s => s.name).join(', '));
-  const todo = wanted.flatMap(s => themes.map(t => ({ s, t, file: path.join(out, `${s.name}-${t}.png`) })));
+
+  if (!wanted.length)
+    throw new Error(
+      'No shot is called ' + only.join(', ') + '. Names: ' + SHOTS.map(s => s.name).join(', ')
+    );
+  const todo = wanted.flatMap(s =>
+    themes.map(t => ({ s, t, file: path.join(out, `${s.name}-${t}.png`) }))
+  );
   const missing = todo.filter(j => force || !fs.existsSync(j.file));
+
   if (!missing.length) {
     console.log('Nothing to do: every file exists (use --force to take them again).');
     return;
@@ -355,17 +429,23 @@ const SHOTS = [
   const browser = await L.openBrowser();
   const report = [];
   const failed = [];
+
   try {
     for (const theme of themes) {
       for (const sizeKey of ['desktop', 'phone']) {
-        const jobs = missing.filter(j => j.t === theme && (j.s.size ? 'phone' : 'desktop') === sizeKey);
+        const jobs = missing.filter(
+          j => j.t === theme && (j.s.size ? 'phone' : 'desktop') === sizeKey
+        );
         if (!jobs.length) continue;
-        // `confirm` opens a file the sample files make, so those are made first when only `confirm` was asked for.
+
+        // `confirm` opens a file the sample files make, so those are made
+        // first when only `confirm` was asked for.
         if (jobs.some(j => j.s.name === 'confirm') && !jobs.some(j => j.s.name === 'gcode')) {
           jobs.unshift({ s: SHOTS.find(x => x.name === 'gcode'), t: theme, file: null });
         }
         const size = sizeKey === 'phone' ? PHONE : DESKTOP;
         const errors = [];
+
         const fresh = async () => {
           const opened = await L.openPage(browser, app.base, { ...size, scale: 2, theme });
           opened.page.on('pageerror', e => errors.push(e.message));
@@ -373,12 +453,17 @@ const SHOTS = [
           await opened.page.addStyleTag({ content: quiet });
           return opened;
         };
+
         let { page, context } = await fresh();
+
         for (const job of jobs) {
           const started = Date.now();
-          // A shot that fails gets one more try on a new page, because an earlier shot can leave a screen open. After that the
-          // rest still run, and the failures are listed at the end.
+
+          // A shot that fails gets one more try on a new page, because an
+          // earlier one can leave a screen open. After that the rest still
+          // run, and the failures are listed at the end.
           let failure = null;
+
           for (let attempt = 0; attempt < 2; attempt++) {
             try {
               await job.s.run(page, app);
@@ -390,32 +475,49 @@ const SHOTS = [
               ({ page, context } = await fresh());
             }
           }
+
           if (failure) {
             failed.push(`${job.s.name}-${theme}: ${failure.message.split('\n')[0]}`);
             console.log('FAILED', failed[failed.length - 1]);
             continue;
           }
+
           if (!job.file) continue;
           await L.wait(400);
           await page.mouse.move(size.width - 40, size.height / 2);
           const hidden = await L.scrub(page);
-          if (job.s.element) await page.locator(job.s.element).screenshot({ path: job.file, type: 'png' });
+
+          if (job.s.element)
+            await page.locator(job.s.element).screenshot({ path: job.file, type: 'png' });
           else await page.screenshot({ path: job.file, type: 'png' });
           if (job.s.name === 'confirm') {
-            await page.locator('#confirm-dialog').screenshot({ path: job.file.replace('.png', '-box.png'), type: 'png' });
+            await page
+              .locator('#confirm-dialog')
+              .screenshot({ path: job.file.replace('.png', '-box.png'), type: 'png' });
             await page.locator('#confirm-cancel').click();
             await page.evaluate(async () => {
               await Workshop.selectPrinter('u1-workshop', null, true);
             });
           }
+
           if (job.s.after) await job.s.after(page);
-          report.push({ shot: path.basename(job.file), seconds: Math.round((Date.now() - started) / 1000), hidden });
-          console.log('saved', path.basename(job.file), hidden.length ? '(hid: ' + hidden.join(' | ') + ')' : '');
+          report.push({
+            shot: path.basename(job.file),
+            seconds: Math.round((Date.now() - started) / 1000),
+            hidden
+          });
+          console.log(
+            'saved',
+            path.basename(job.file),
+            hidden.length ? '(hid: ' + hidden.join(' | ') + ')' : ''
+          );
         }
+
         if (errors.length) console.log('page errors:', errors.slice(0, 5));
         await context.close();
       }
     }
+
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
     if (failed.length) throw new Error('These shots failed:\n' + failed.join('\n'));
   } finally {

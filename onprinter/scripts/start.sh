@@ -1,9 +1,12 @@
 #!/bin/sh
-# Switch the printer's screen to Deja Vu1 until the next restart (and start the phone page if it was installed).
-# Run as root on the printer. Nothing on the printer's disk is changed: two bind mounts in memory, gone at restart.
-#   /tmp/dejavu1-stock/gui   a way back to Snapmaker's screen program (named gui, so it keeps its usual name)
-#   /usr/bin/gui             the stand-in (gui-launcher.sh), which the printer's supervisor starts in its place
-# Deja Vu1's screen itself runs under screen-keeper.sh, apart from the supervisor, one copy at a time.
+# Switches the printer's screen to Deja Vu1 until the next restart, and starts
+# the phone page if it was installed. Run as root on the printer. Nothing on
+# the disk changes: these are two bind mounts, gone at restart.
+#
+#     /tmp/dejavu1-stock/gui   a way back to Snapmaker's screen program (named gui, its usual name)
+#     /usr/bin/gui             the stand-in (gui-launcher.sh), started by the printer's supervisor
+#
+# The screen itself runs under screen-keeper.sh, apart from the supervisor.
 DIR=${DEJAVU_DIR:-/userdata/dejavu1}
 STOCK=/tmp/dejavu1-stock/gui
 GUI=/usr/bin/gui
@@ -12,7 +15,7 @@ LAUNCHER="$SCRIPTS/gui-launcher.sh"
 KEEPER_PID=/tmp/dejavu1-keeper.pid
 
 mounted() { grep -q " $1 " /proc/mounts 2>/dev/null; }
-# Found by reading /proc, so nothing depends on pkill, pgrep or killall being on the printer.
+# Reads /proc, so the printer doesn't need pkill, pgrep or killall.
 pids_of() {    # programs whose command line holds $1
     for p in /proc/[0-9]*; do
         c=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null) || continue
@@ -24,7 +27,7 @@ named() {      # programs named $1
         [ "$(cat "$p/comm" 2>/dev/null)" = "$1" ] && echo "${p#/proc/}"
     done
 }
-# Every copy of Deja Vu1's screen and its keeper stops, older versions' copies included.
+# Stops every copy of Deja Vu1's screen and its keeper, older versions' too.
 stop_screens() {
     pid=$(cat "$KEEPER_PID" 2>/dev/null)
     case "$pid" in ''|*[!0-9]*) ;; *) kill "$pid" 2>/dev/null ;; esac
@@ -44,15 +47,17 @@ if [ ! -f "$LAUNCHER" ] || [ ! -f "$SCRIPTS/screen-keeper.sh" ]; then
     exit 1
 fi
 
-# Any earlier Deja Vu1 screen stops first, older versions included, so only one copy ever draws. The flag stops an
-# older launcher from starting a new copy meanwhile; it is cleared once everything is in place.
+# Stop any earlier Deja Vu1 screen first, older versions too, so only one copy
+# draws. The flag keeps an older launcher from starting a new one meanwhile and
+# is cleared at the end.
 echo "Deja Vu1's screen is being switched on" > /tmp/dejavu1-use-stock
 stop_screens
 
 # The way back to Snapmaker's screen, kept before anything is switched.
 if ! mounted "$STOCK"; then
     if mounted "$GUI"; then
-        # Something already stands in for Snapmaker's program but no way back was kept: take it off first.
+        # Something already stands in for Snapmaker's program but no way back
+        # was kept: take it off first.
         umount "$GUI" 2>/dev/null || umount -l "$GUI" 2>/dev/null
     fi
     mkdir -p /tmp/dejavu1-stock
@@ -79,13 +84,15 @@ if ! mounted "$GUI"; then
 fi
 
 rm -f /tmp/dejavu1-use-stock /tmp/dejavu1-crashes
-# The printer's text console must not draw over either screen, Deja Vu1's now or Snapmaker's when it comes back.
+# Keep the printer's text console from drawing over either screen, Deja Vu1's
+# now or Snapmaker's later.
 [ -f "$SCRIPTS/console-quiet.sh" ] && sh "$SCRIPTS/console-quiet.sh" >/dev/null 2>&1
 if [ -f "$DIR/phone-page.on" ]; then
     sh "$SCRIPTS/phone-page.sh" start
 fi
-# Deja Vu1's screen starts on its own, apart from the printer's supervisor, and lives past this login. Beside it the
-# network keeper takes over the Wi-Fi and SSH jobs Snapmaker's screen program does (net-keeper.sh says which).
+# Start the screen apart from the printer's supervisor and this login.
+# net-keeper.sh beside it takes over the Wi-Fi and SSH jobs of Snapmaker's
+# screen program.
 detach() {
     if command -v setsid >/dev/null 2>&1; then
         setsid sh "$1" </dev/null >/dev/null 2>&1 &
@@ -97,6 +104,7 @@ detach() {
 }
 [ -f "$SCRIPTS/net-keeper.sh" ] && detach "$SCRIPTS/net-keeper.sh"
 detach "$SCRIPTS/screen-keeper.sh"
-# The supervisor notices its screen program has stopped and starts it again: now the stand-in, which draws nothing.
+# The supervisor notices that its screen program has stopped and starts it
+# again: now the stand-in, which draws nothing.
 for p in $(named gui); do kill "$p" 2>/dev/null; done
 echo "Deja Vu1's screen is on until the printer restarts."

@@ -1,10 +1,6 @@
-"""
-The On the printer part of Files (tools/printer-files-check.js) in a real browser, against the Moonraker stand-in run as its own process:
-the list and the pictures a slicer leaves inside, search and sort that are remembered, the grid, choosing files, a rename that a taken name
-cannot spoil, a delete that asks first, the file being printed held back, Print opening Confirm Print, Download saving the file, a practice
-printer and no printer saying so in words, and readable text in light and dark at 1366 and 390 px. It needs Node, Playwright for Node and a
-Chromium, so it is skipped where they are missing.
-"""
+"""Files > On the printer in a real browser (tools/printer-files-check.js),
+against the Moonraker stand-in in its own process, at 1366 and 390 px. Skipped
+without Node, Playwright and Chromium."""
 
 import os
 import shutil
@@ -41,18 +37,25 @@ class TestThePrintersFilesInABrowser(unittest.TestCase):
         self.assertIn("All printer files checks passed", self.out)
 
     def test_it_was_walked_in_light_dark_and_on_a_phone(self):
-        for text in ("PASS  desktop: the list shows the five files", "PASS  dark desktop: the list shows the five files", "PASS  phone: the list shows"):
+        for text in ("PASS  desktop: the list shows the five files",
+                     "PASS  dark desktop: the list shows the five files",
+                     "PASS  phone: the list shows"):
             self.assertIn(text, self.out)
 
     def test_the_parts_that_could_lose_a_file_were_checked(self):
-        for text in ("PASS  a name the printer already holds is refused in words", "PASS  nothing was replaced on the printer",
-                     "PASS  Keep them leaves every file", "PASS  the file being printed shows \"Printing now\"",
-                     "PASS  the server will not delete it either", "PASS  the file is still on the printer"):
+        for text in ("PASS  a name the printer already holds is refused in words",
+                     "PASS  nothing was replaced on the printer",
+                     "PASS  Keep them leaves every file",
+                     "PASS  the file being printed shows \"Printing now\"",
+                     "PASS  the server will not delete it either",
+                     "PASS  the file is still on the printer"):
             self.assertIn(text, self.out)
 
     def test_print_download_and_the_empty_states_were_checked(self):
-        for text in ("PASS  Print copies the file and opens Confirm Print", "PASS  Download saves the file itself",
-                     "PASS  no printer: the part says so and invents no files", "PASS  practice printer: the part says it holds no files, in words"):
+        for text in ("PASS  Print copies the file and opens Confirm Print",
+                     "PASS  Download saves the file itself",
+                     "PASS  no printer: the part says so and invents no files",
+                     "PASS  practice printer: the part says it holds no files, in words"):
             self.assertIn(text, self.out)
 
 

@@ -1,23 +1,8 @@
-"""
-maintenance.py
-==============
+"""Maintenance reminders, worked out from the print history.
 
-The maintenance reminder engine. This is the fully working module of Deja Vu1
-- it needs no extra hardware, only print history, so it runs today.
-
-The idea in plain terms:
-  * Every printer task (clean the nozzle, level the bed, check belt tension,
-    lubricate the rails) should be repeated after a certain amount of use.
-  * "Use" is measured three ways: hours printed, number of prints, or days
-    passed on the calendar.
-  * We read the print history, add up usage since the last time each task was
-    marked done, and compare it against that task's threshold.
-  * When usage passes the threshold, the task is due.
-  * When the user clicks "mark as done", we write down the date and the
-    printer's total hours at that moment. The counter effectively resets.
-
-Nothing here talks to a printer directly. It asks mock_moonraker for history,
-so swapping in a real printer later changes nothing in this file.
+A task (clean the nozzle, check the belts, lubricate the rails) is due after so
+many print hours, prints or days, whichever comes first. "Mark as done" saves
+the date and the printer's totals, and its count starts again from there.
 """
 
 import os
@@ -27,33 +12,25 @@ import mock_moonraker
 from mock_moonraker import get_print_history
 import storage
 
-# Where the "when did I last do this task" records are saved. A plain JSON
-# file keeps this dependency-free - no database to install.
+# Where the "last done" records are saved.
 _DATA_DIR = storage.DATA_DIR
 _LOG_PATH = os.path.join(_DATA_DIR, "maintenance_log.json")
 
 
 def _log_path():
-    """
-    Each printer in the fleet keeps its own maintenance log. The original
-    (default) printer keeps the original file name, so an existing log is
-    never lost when the fleet feature arrives.
-    """
+    """Each printer has its own maintenance log. The default printer keeps the
+    original file name, so logs from before there were several printers still
+    load."""
     printer_id = mock_moonraker.selected_printer_id()
     if printer_id == mock_moonraker.DEFAULT_PRINTER_ID:
         return _LOG_PATH
     return os.path.join(_DATA_DIR, f"maintenance_log.{printer_id}.json")
 
 
-# ---------------------------------------------------------------------------
-# Task definitions
-# ---------------------------------------------------------------------------
-# Each task can be limited by any combination of:
-#   hours_threshold  - print hours since it was last done
-#   prints_threshold - number of prints since it was last done
-#   days_threshold   - calendar days since it was last done
-# Whichever limit is hit first wins. Intervals are in the range Snapmaker and
-# the wider Klipper community treat as reasonable for a well-used machine.
+# Each task can have any of hours_threshold, prints_threshold and
+# days_threshold, counted since it was last done; the first one reached wins.
+# The intervals are in the range Snapmaker and the Klipper community give for a
+# well-used machine.
 
 TASKS = [
     {
@@ -117,9 +94,8 @@ TASKS = [
         "est_minutes": 10,
     },
     {
-        # Not on a timer: this one comes due the moment a nozzle or hotend
-        # is swapped (record_swap), because offsets and flow calibration no
-        # longer describe the hardware that's installed.
+        # Not on a timer: due as soon as a nozzle or hotend is swapped
+        # (record_swap), since the offsets and flow calibration no longer fit.
         "id": "calibration",
         "name": "Recalibrate after a nozzle/hotend swap",
         "description": "Re-run toolhead offset and flow calibration so the new "
@@ -136,26 +112,17 @@ TASKS = [
 _TASKS_BY_ID = {t["id"]: t for t in TASKS}
 
 
-# ---------------------------------------------------------------------------
 # Reading and writing the maintenance log
-# ---------------------------------------------------------------------------
 
 def _default_log():
-    """
-    Build a starting log for a first run.
-
-    The story we tell: the user did a full maintenance pass roughly halfway
-    through their print history, and has printed plenty since. That produces a
-    realistic mix - a few tasks overdue, one or two approaching, the rest fine
-    - instead of everything reading either "brand new" or "all overdue".
-    """
+    """The starting log for a simulated printer: a full maintenance pass about
+    halfway through its history, so a few tasks are overdue, one or two are
+    close and the rest are fine."""
     history = get_print_history()
 
     if history and mock_moonraker.is_real(mock_moonraker.selected_printer_id()):
-        # A real printer: when each task was really last done isn't known,
-        # so counting starts now, from the printer's current totals. The
-        # "maintenance pass halfway through" story below is for the
-        # simulated printers only - it would invent a past for a real one.
+        # For a real printer nobody knows when a task was last done, so
+        # counting starts from its current totals.
         now = datetime.now().isoformat(timespec="seconds")
         hours = sum(job["print_duration_hours"] for job in history)
         return {
@@ -175,18 +142,14 @@ def _default_log():
         now = datetime.now().isoformat(timespec="seconds")
         return {
             "tasks": {
-                t["id"]: {
-                    "last_done_at": now,
-                    "hours_at_last_done": 0.0,
-                    "prints_at_last_done": 0,
-                }
+                t["id"]: {"last_done_at": now, "hours_at_last_done": 0.0, "prints_at_last_done": 0}
                 for t in TASKS
             },
             "history": [],
         }
 
-    # Find the job at the midpoint of the history and use it as the moment
-    # the maintenance pass happened.
+    # The job at the midpoint of the history is when the maintenance pass
+    # happened.
     midpoint = len(history) // 2
     hours_at_midpoint = sum(
         job["print_duration_hours"] for job in history[:midpoint]
@@ -209,10 +172,9 @@ def _load_log():
     """Read the saved log from disk, creating it on the first run."""
     if not os.path.exists(_log_path()):
         log = _default_log()
-        # A real printer's log starts from its history. Until that has
-        # loaded the starting point isn't saved: saved early (at 0 hours),
-        # every hour already on the printer would later count as "since last
-        # done" and show every task overdue on the first connection.
+        # A real printer's log starts from its history. Saved before that has
+        # loaded (at 0 hours), all its earlier hours would count as "since last
+        # done" and every task would show as overdue.
         if mock_moonraker.history_loaded():
             _save_log(log)
         return log
@@ -223,8 +185,7 @@ def _load_log():
         _save_log(log)
         return log
 
-    # If a new task was added to TASKS after the log was created, give it a
-    # sensible starting point rather than crashing.
+    # A task added after the log was made still needs a starting point.
     for task in TASKS:
         if task["id"] not in log["tasks"]:
             log["tasks"][task["id"]] = _default_log()["tasks"][task["id"]]
@@ -237,19 +198,12 @@ def _save_log(log):
     storage.save_json(_log_path(), log)
 
 
-# ---------------------------------------------------------------------------
 # Usage totals
-# ---------------------------------------------------------------------------
 
 def get_printer_totals():
-    """
-    Add up everything the printer has done, according to the print history.
-
-    Failed and cancelled prints still count toward wear - the machine was
-    moving and extruding either way - so they are included in the hours.
-    Only completed prints count toward the "number of prints" totals, since
-    that is what bed-leveling intervals are really tracking.
-    """
+    """Totals from the print history. Failed and cancelled prints count toward
+    hours, because the machine was moving; only completed ones count as prints,
+    which is what the bed-leveling interval is about."""
     history = get_print_history()
 
     total_hours = sum(job["print_duration_hours"] for job in history)
@@ -269,12 +223,8 @@ def get_printer_totals():
 
 
 def _usage_since(entry):
-    """
-    Work out how much use has accumulated since a task was last done.
-
-    `entry` is one record from the log. We compare the printer's running
-    totals now against the totals recorded when the task was marked done.
-    """
+    """How much use has built up since a task was last done. `entry` is its record
+    in the log."""
     totals = get_printer_totals()
 
     hours_since = max(0.0, totals["total_print_hours"] - entry["hours_at_last_done"])
@@ -291,16 +241,8 @@ def _usage_since(entry):
 
 
 def _evaluate_task(task, entry):
-    """
-    Decide the state of one task: ok, due soon, or overdue.
-
-    For each limit the task defines, we compute how far through the interval
-    we are as a percentage. The limit that is furthest along decides the
-    task's status, because that is the one that will trip first.
-      under 80%  -> ok
-      80% - 100% -> due_soon
-      over 100%  -> overdue
-    """
+    """Is a task ok, due soon or overdue? The limit furthest along decides: under
+    80 % is ok, 80 to 100 % due_soon, over 100 % overdue."""
     usage = _usage_since(entry)
 
     if task.get("event_triggered"):
@@ -352,9 +294,13 @@ def _evaluate_event_task(task, entry, usage):
     if swap:
         status, percent = "overdue", 100.0
         if swap["kind"] == "hotend":
-            reason = f"Hotend swapped on {swap['toolhead']} {swap['at'][:10]} - not recalibrated since"
+            reason = (
+                f"Hotend swapped on {swap['toolhead']} {swap['at'][:10]}, not recalibrated since"
+            )
         else:
-            reason = f"Nozzle swapped on {swap['toolhead']} {swap['at'][:10]} - not recalibrated since"
+            reason = (
+                f"Nozzle swapped on {swap['toolhead']} {swap['at'][:10]}, not recalibrated since"
+            )
     else:
         status, percent = "ok", 0.0
         reason = "No nozzle or hotend swap recorded since the last calibration"
@@ -388,12 +334,9 @@ def snooze(task_id, days):
 
 
 def record_swap(kind, toolhead, note="", nozzle=None):
-    """
-    Record that a nozzle or hotend was swapped. The calibration task becomes
-    due straight away and stays due until it is marked done. With the new
-    nozzle's size, that head's saved tool setup (tool_setup.py) takes it too,
-    so slicing and the pre-print checks use the nozzle that is really fitted.
-    """
+    """Record a swapped nozzle or hotend. The calibration task is due until it is
+    marked done, and that head's saved tool setup (tool_setup.py) gets the new
+    nozzle size, so slicing and the pre-print checks use it."""
     if kind not in ("nozzle", "hotend"):
         raise ValueError("kind must be 'nozzle' or 'hotend'")
     if toolhead not in mock_moonraker.TOOLHEADS:
@@ -418,13 +361,17 @@ def record_swap(kind, toolhead, note="", nozzle=None):
     log = _load_log()
     now = datetime.now().isoformat(timespec="seconds")
     log["tasks"]["calibration"]["swap_pending"] = {"kind": kind, "toolhead": toolhead, "at": now}
-    log["history"].append({
-        "task_id": "hardware_swap",
-        "task_name": f"Hotend swapped on {toolhead}" if kind == "hotend" else f"Nozzle swapped on {toolhead}",
-        "completed_at": now,
-        "printer_hours_at_completion": get_printer_totals()["total_print_hours"],
-        "note": note,
-    })
+    log["history"].append(
+        {
+            "task_id": "hardware_swap",
+            "task_name": f"Hotend swapped on {toolhead}"
+            if kind == "hotend"
+            else f"Nozzle swapped on {toolhead}",
+            "completed_at": now,
+            "printer_hours_at_completion": get_printer_totals()["total_print_hours"],
+            "note": note,
+        }
+    )
     _save_log(log)
     status = get_status()
     if setup_note:
@@ -432,9 +379,7 @@ def record_swap(kind, toolhead, note="", nozzle=None):
     return status
 
 
-# ---------------------------------------------------------------------------
 # Public API - these three functions are what the dashboard calls
-# ---------------------------------------------------------------------------
 
 def get_status():
     """
@@ -450,8 +395,8 @@ def get_status():
         for task in TASKS
     ]
 
-    # A snoozed task keeps its real status and stays on the list, but it doesn't
-    # count as overdue (Needs you, printer cards, automations) until the snooze ends.
+    # A snoozed task keeps its status and stays listed, but doesn't count as
+    # overdue until the snooze ends.
     now = datetime.now()
     for r in results:
         until = (log["tasks"].get(r["id"]) or {}).get("snoozed_until")
@@ -468,8 +413,12 @@ def get_status():
         "totals": get_printer_totals(),
         "tasks": results,
         "summary": {
-            "overdue": sum(1 for r in results if r["status"] == "overdue" and not r["snoozed_until"]),
-            "due_soon": sum(1 for r in results if r["status"] == "due_soon" and not r["snoozed_until"]),
+            "overdue": sum(
+                1 for r in results if r["status"] == "overdue" and not r["snoozed_until"]
+            ),
+            "due_soon": sum(
+                1 for r in results if r["status"] == "due_soon" and not r["snoozed_until"]
+            ),
             "snoozed": sum(1 for r in results if r["snoozed_until"] and r["status"] != "ok"),
             "ok": sum(1 for r in results if r["status"] == "ok"),
         },
@@ -477,13 +426,8 @@ def get_status():
 
 
 def mark_done(task_id, note=""):
-    """
-    "Mark as done."
-
-    Records that the user just performed a task. We save today's date and the
-    printer's current totals, so the countdown for that task starts over from
-    here. Returns the freshly recalculated status.
-    """
+    """Mark a task as done: save today's date and the printer's totals, and return
+    the new status."""
     if not isinstance(task_id, str) or task_id not in _TASKS_BY_ID:
         raise ValueError(f"Unknown maintenance task: {task_id}")
 
@@ -527,7 +471,8 @@ def reset_log():
 
 
 def forget_printer(printer_id):
-    """Delete a removed simulated printer's log (never the default printer's)."""
+    """Delete the log of a removed simulated printer. The default printer's is
+    kept."""
     if printer_id == mock_moonraker.DEFAULT_PRINTER_ID:
         return
     path = os.path.join(_DATA_DIR, f"maintenance_log.{printer_id}.json")
@@ -536,16 +481,14 @@ def forget_printer(printer_id):
 
 
 def reset_all_logs():
-    """Reset every printer's log, not just the selected one's."""
+    """Reset every printer's log."""
     for printer_id in mock_moonraker.printer_ids():
         with mock_moonraker.use_printer(printer_id):
             reset_log()
 
 
-# ---------------------------------------------------------------------------
 # Running this file directly prints a readable report in the terminal.
 #   python3 backend/maintenance.py
-# ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
     _ICONS = {"overdue": "[!]", "due_soon": "[~]", "ok": "[ok]"}
@@ -554,7 +497,7 @@ if __name__ == "__main__":
     t = status["totals"]
 
     print("=" * 62)
-    print("Deja Vu1 - Maintenance Report (simulated printer data)")
+    print("Deja Vu1 maintenance report (simulated printer data)")
     print("=" * 62)
     print(f"Total print hours : {t['total_print_hours']}")
     print(f"Total prints      : {t['total_prints']} "

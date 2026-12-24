@@ -1,4 +1,5 @@
-// The pane runs in a sealed frame: it can only ask Deja Vu1 for what its permissions allow, through dejavu.call.
+// The pane runs in a sealed frame: it can only ask Deja Vu1 for what its
+// permissions allow, through dejavu.call.
 const root = document.getElementById('root');
 
 function row(name, head) {

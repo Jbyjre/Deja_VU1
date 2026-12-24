@@ -1,16 +1,15 @@
-"""
-Deja Vu1 running on the printer itself, for a phone or tablet on the same Wi-Fi with no computer at all.
+"""Deja Vu1 running on the printer itself, for a phone on the same Wi-Fi without a
+computer.
 
-onprinter/scripts/phone-page.sh starts the server on the U1 with DEJAVU_ON_PRINTER=1. Then:
-  - the printer it runs on is added by itself as "This printer" (Moonraker on 127.0.0.1:7125), once;
-  - the phone page can switch the printer's touchscreen between Deja Vu1's screen and Snapmaker's own.
+onprinter/scripts/phone-page.sh starts the server on the U1 with
+DEJAVU_ON_PRINTER=1. The printer is then added as "This printer" (Moonraker on
+127.0.0.1:7125), and the page can switch the touchscreen between Deja Vu1's
+screen and Snapmaker's.
 
-The switch is a small file in /tmp that the screen and its stand-in read (onprinter/scripts/gui-launcher.sh):
-/tmp/dejavu1-use-stock means Snapmaker's screen until the next restart; onprinter/scripts/start.sh switches back.
-Switching the screen touches nothing on the printer's disk. Whether Deja Vu1 starts again after a restart is the one thing
-that does: set_stays() runs onprinter/scripts/install.sh `stay` or `leave`, which put the start-up file in place or take it
-away and leave the screen on show alone. status() says plainly what a restart will do and, when Snapmaker's screen is on, why.
-On a computer every answer is {"on_printer": false} and nothing can be switched.
+The switch is a file that gui-launcher.sh reads: /tmp/dejavu1-use-stock means
+Snapmaker's screen until the next restart, and start.sh switches back.
+set_stays() runs install.sh `stay` or `leave`, which put the start-up file in
+place or take it away. On a computer every answer is {"on_printer": false}.
 """
 
 import os
@@ -26,14 +25,16 @@ import fleet
 LOCAL_MOONRAKER = "http://127.0.0.1:7125"
 FLAG = os.environ.get("DEJAVU_FLAG", "/tmp/dejavu1-use-stock")
 LAUNCHER_MOUNT = "/usr/bin/gui"
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # the folder that holds backend/ and onprinter/
+# the folder that holds backend/ and onprinter/
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALLER = os.path.join(ROOT, "onprinter", "install-from-computer.py")
 INSTALL_MODES = ("check", "try", "keep", "off", "remove")
 START_SCRIPT = os.path.join(os.path.dirname(INSTALLER), "scripts", "start.sh")
 INSTALL_SCRIPT = os.path.join(os.path.dirname(INSTALLER), "scripts", "install.sh")
 BOOT_FILE = os.environ.get("DEJAVU_BOOT_FILE", "/etc/init.d/S99dejavu1")
 OEM_FILE = os.environ.get("DEJAVU_OEM_DEBUG", "/oem/.debug")
-TROUBLE_LOG = os.environ.get("DEJAVU_TROUBLE_LOG", "/home/lava/printer_data/config/dejavu1/screen-trouble.log")
+TROUBLE_LOG = os.environ.get("DEJAVU_TROUBLE_LOG",
+                             "/home/lava/printer_data/config/dejavu1/screen-trouble.log")
 
 
 def active():
@@ -83,9 +84,10 @@ def _last_line(path, limit=200):
 
 
 def persistence():
-    """Will a restart start Deja Vu1 again? Two things must hold: the start-up file is in place, and the printer keeps its
-    own changes through a restart (the Extended Firmware's data persistence page: the /oem/.debug file does that, and a
-    firmware update takes both away again)."""
+    """Will Deja Vu1 start again after a restart? Needs the start-up file, and a
+    printer that keeps its own changes (the Extended Firmware's data
+    persistence page: the /oem/.debug file does that; a firmware update takes
+    both away)."""
     boot = os.path.isfile(BOOT_FILE) and os.access(BOOT_FILE, os.X_OK)
     kept = os.path.exists(OEM_FILE)
     return {"stays": bool(boot and kept), "boot_file": bool(boot), "printer_keeps": bool(kept)}
@@ -109,58 +111,83 @@ def status(mounts_path="/proc/mounts"):
 
 def _said(output):
     """What install.sh said in sentences: its check lines (ok, NO, step, note) left out."""
-    return [line.strip() for line in (output or "").splitlines() if line.strip() and not line.startswith("  ")]
+    return [
+        line.strip()
+        for line in (output or "").splitlines()
+        if line.strip() and not line.startswith("  ")
+    ]
 
 
 def _lines_marked(output, mark):
-    return [line.strip()[len(mark):].strip() for line in (output or "").splitlines() if line.startswith("  " + mark)]
+    return [
+        line.strip()[len(mark):].strip()
+        for line in (output or "").splitlines()
+        if line.startswith("  " + mark)
+    ]
 
 
 def set_stays(stay, run=subprocess.run):
-    """Deja Vu1 starts after every restart (True) or stops doing that (False). The screen on show now is left alone.
-    Returns status() plus `said`, the printer's own sentence about it."""
+    """Start Deja Vu1 after every restart (True) or stop doing that (False). The
+    screen on show stays. Returns status() plus `said`, the printer's own
+    sentence about it."""
     if not active():
-        raise ValueError("Keeping Deja Vu1 through restarts works when Deja Vu1 runs on the printer itself.")
+        raise ValueError(
+            "Keeping Deja Vu1 through restarts works when Deja Vu1 runs on the printer itself.")
     if not os.path.isfile(INSTALL_SCRIPT):
-        raise ValueError("This copy has no start-up script for the printer, so nothing was changed.")
+        raise ValueError(
+            "This copy has no start-up script for the printer, so nothing was changed.")
     try:
-        done = run(["sh", INSTALL_SCRIPT, "stay" if stay else "leave"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                   universal_newlines=True, timeout=30, env=dict(os.environ, DEJAVU_DIR=ROOT))
+        done = run(["sh", INSTALL_SCRIPT, "stay" if stay else "leave"],
+                   stdout=subprocess.PIPE,
+                   stderr=subprocess.STDOUT,
+                   universal_newlines=True,
+                   timeout=30,
+                   env=dict(os.environ, DEJAVU_DIR=ROOT))
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError("The printer didn't take that: %s" % str(exc)[:120])
     out = getattr(done, "stdout", "") or ""
     said = _said(out)
     if done.returncode != 0:
-        raise ValueError(" ".join(said[:2]) or "The printer didn't take that, so nothing was changed.")
+        raise ValueError(" ".join(said[:2])
+                         or "The printer didn't take that, so nothing was changed.")
     answer = status()
-    answer["said"] = " ".join(line for line in said if not line.startswith(("Right now:", "After a restart:")))[:300]
+    answer["said"] = " ".join(line for line in said
+                              if not line.startswith(("Right now:", "After a restart:")))[:300]
     answer["notes"] = _lines_marked(out, "note")
     return answer
 
 
 def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
-    """Show Deja Vu1's screen or Snapmaker's on the printer's touchscreen, until the next restart."""
+    """Show Deja Vu1's screen or Snapmaker's on the printer's touchscreen, until
+    the next restart."""
     if not active():
-        raise ValueError("Switching the printer's screen works when Deja Vu1 runs on the printer itself.")
+        raise ValueError(
+            "Switching the printer's screen works when Deja Vu1 runs on the printer itself.")
     if which not in ("deja_vu1", "snapmaker"):
         raise ValueError("Pick deja_vu1 or snapmaker")
     if which == "snapmaker":
-        # The screen sees the file within a second and hands over to Snapmaker's screen by itself.
+        # The screen sees the file within a second and hands over to
+        # Snapmaker's.
         with open(FLAG, "w", encoding="utf-8") as fh:
             fh.write("asked for from Deja Vu1's phone page\n")
         return status(mounts_path)
     if not os.path.isfile(START_SCRIPT):
-        raise ValueError("This copy has no screen files, so there is no screen to show. Install the newest update.")
+        raise ValueError(
+            "This copy has no screen files, so there is no screen to show. Install the newest "
+            "update."
+        )
     try:
         os.remove(FLAG)
     except OSError:
         pass
     if _screen_installed(mounts_path):
-        # start.sh stops anything left of an earlier copy, starts one copy of Deja Vu1's screen and stops Snapmaker's.
+        # start.sh stops anything left of an earlier copy, starts one copy of
+        # Deja Vu1's screen and stops Snapmaker's.
         run(["sh", START_SCRIPT], capture_output=True, timeout=60)
         return status(mounts_path)
-    # Not switched on yet (a fresh start of the printer): the install script checks the printer, starts the screen and
-    # waits for it to draw, and puts Snapmaker's screen back with its reason if it does not.
+    # After a fresh start of the printer: the install script checks the
+    # printer, starts the screen and waits for it to draw. If it doesn't,
+    # Snapmaker's screen comes back with the reason.
     try:
         done = run(["sh", INSTALL_SCRIPT, "try"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                    universal_newlines=True, timeout=120, env=dict(os.environ, DEJAVU_DIR=ROOT))
@@ -173,13 +200,14 @@ def switch_screen(which, run=subprocess.run, mounts_path="/proc/mounts"):
     return status(mounts_path)
 
 
-# -- putting the screen on a printer from this computer (Settings, The printer's screen) --------------------------------
-# One press opens a window on this computer that runs onprinter/install-from-computer.py. ssh asks for the printer's
-# root password in that window, so the password never passes through Deja Vu1 or the page. The window waits for Enter
-# and then closes; nothing keeps running. Only someone at this computer may open it (app_post.py).
+# Putting the screen on a printer from this computer (Settings, The printer's
+# screen). Opens a window here that runs onprinter/install-from-computer.py,
+# where ssh asks for the printer's root password, so it doesn't pass through
+# Deja Vu1 or the page. Only this computer may open it (app_post.py).
 
 def install_info():
-    """What the Install button needs: the address of the first real printer added here, and whether ssh is there."""
+    """What the Install button needs: the address of the first real printer added
+    here, and whether ssh is there."""
     address = ""
     try:
         for entry in fleet.registered():
@@ -193,7 +221,8 @@ def install_info():
 
 
 def _python():
-    """The Python that runs Deja Vu1, but the one with a console window on Windows (pythonw.exe has none)."""
+    """The Python that runs Deja Vu1, but the one with a console window on Windows
+    (pythonw.exe has none)."""
     exe = sys.executable or "python3"
     if os.path.basename(exe).lower() == "pythonw.exe":
         console = os.path.join(os.path.dirname(exe), "python.exe")
@@ -204,26 +233,32 @@ def _python():
 
 def installer_command(address, mode, phone=True):
     """The words to run the installer by hand, for a window that could not be opened."""
-    argv = ["python3", "onprinter/install-from-computer.py", address, mode] + ([] if phone else ["nophone"])
+    argv = ["python3", "onprinter/install-from-computer.py", address, mode
+            ] + ([] if phone else ["nophone"])
     return " ".join(shlex.quote(a) for a in argv)
 
 
-MISSING_FILES = ("This copy doesn't have the printer-screen files yet. Open Settings, Version & updates and press "
-                 "Check for updates, then Install: the update puts them in place")
+MISSING_FILES = (
+    "This copy doesn't have the printer-screen files yet. Open Settings, Version & updates and "
+    "press Check for updates, then Install: the update puts them in place")
 
 
 def files_present():
-    """True when this copy holds what the printer needs: the installer, its script and the screen program."""
+    """True when this copy holds what the printer needs: the installer, its script
+    and the screen program."""
     folder = os.path.dirname(INSTALLER)
-    return (os.path.isfile(INSTALLER) and os.path.isfile(os.path.join(folder, "scripts", "install.sh"))
+    return (os.path.isfile(INSTALLER)
+            and os.path.isfile(os.path.join(folder, "scripts", "install.sh"))
             and os.path.isfile(os.path.join(folder, "dvscreen", "__init__.py")))
 
 
 def load_installer():
-    """onprinter/install-from-computer.py as a module, or ValueError when this copy has no printer-screen files."""
+    """onprinter/install-from-computer.py as a module, or ValueError when this
+    copy has no printer-screen files."""
     import importlib.util
     if not files_present():
-        # A copy updated by a version from before 0.20.89 gets the onprinter folder with its next update.
+        # A copy updated by a version from before 0.20.89 gets the onprinter
+        # folder with its next update.
         raise ValueError(MISSING_FILES)
     spec = importlib.util.spec_from_file_location("dv_install", INSTALLER)
     installer = importlib.util.module_from_spec(spec)
@@ -231,8 +266,11 @@ def load_installer():
     return installer
 
 
-def open_installer(address, mode, phone=True, platform=None, popen=subprocess.Popen, which=shutil.which):
-    """Open a window that puts Deja Vu1's screen on the printer at `address` (or takes it off). Returns what happened."""
+def open_installer(
+    address, mode, phone=True, platform=None, popen=subprocess.Popen, which=shutil.which
+):
+    """Open a window that puts Deja Vu1's screen on the printer at `address` (or
+    takes it off). Returns what happened."""
     installer = load_installer()
     address = str(address or "").strip()
     if active():
@@ -249,10 +287,12 @@ def open_installer(address, mode, phone=True, platform=None, popen=subprocess.Po
     cwd = os.path.dirname(os.path.dirname(INSTALLER))
     try:
         if platform.startswith("win"):
-            popen(argv, cwd=cwd, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0x10), close_fds=True)
+            popen(argv, cwd=cwd, creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0x10),
+                  close_fds=True)
             return {"opened": True, "command": command}
         if platform == "darwin":
-            # Terminal opens a .command file in a window of its own; the file removes itself as it starts.
+            # Terminal opens a .command file in a window of its own; the file
+            # removes itself as it starts.
             fd, path = tempfile.mkstemp(prefix="dejavu1-install-", suffix=".command")
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 fh.write("#!/bin/sh\nrm -f %s\ncd %s\nexec %s\n" % (
@@ -260,8 +300,8 @@ def open_installer(address, mode, phone=True, platform=None, popen=subprocess.Po
             os.chmod(path, 0o700)
             popen(["open", "-a", "Terminal", path])
             return {"opened": True, "command": command}
-        for term, lead in (("x-terminal-emulator", ["-e"]), ("gnome-terminal", ["--"]), ("konsole", ["-e"]),
-                           ("xfce4-terminal", ["-x"]), ("xterm", ["-e"])):
+        for term, lead in (("x-terminal-emulator", ["-e"]), ("gnome-terminal", ["--"]),
+                           ("konsole", ["-e"]), ("xfce4-terminal", ["-x"]), ("xterm", ["-e"])):
             if which(term):
                 popen([term] + lead + argv, cwd=cwd, start_new_session=True)
                 return {"opened": True, "command": command}

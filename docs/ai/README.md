@@ -17,7 +17,7 @@ If your assistant can't open links, download [`all-pages-in-one-file.txt`](all-p
 
 Read this when: a person asks you about Deja Vu1. That covers installing it, connecting a printer, fixing a problem, explaining what it can and cannot do, judging the project, or changing its code. The table under "Which file to read" sends you to the right page.
 
-Written for version 0.20.102 on 21 December 2026. The file `VERSION` in the repository root has the current number. The three files under `generated/` are produced from the code by `tools/build_ai_docs.py` and hold no version number, so a release never makes them stale.
+Written for version 0.20.102 on 21 December 2026. The file `VERSION` in the repository root has the current number. The three files under `generated/` are produced from the code by `tools/build_ai_docs.py` and hold no version number, so a release does not make them stale.
 
 ## The project in five lines
 
@@ -61,16 +61,16 @@ If you find a statement here that the code contradicts, tell the person, use the
 
 `docs/testing.md` keeps three kinds of evidence apart. These files use the same three labels:
 
-- **Real U1**: run on a real Snapmaker U1 with stock firmware, driven from a Windows 11 computer. The measured run was 22 November 2026 on firmware 2.1.2; every part that works with the printer has since been run on it.
-- **Stand-in**: automated runs against the test suite, a Moonraker stand-in, simulated printers, or a stand-in program for an outside service.
-- **Not built**: planned or in progress.
+- Real U1: run on a real Snapmaker U1 with stock firmware, driven from a Windows 11 computer. The measured run was 22 November 2026 on firmware 2.1.2; every part that works with the printer has since been run on it.
+- Stand-in: automated runs against the test suite, a Moonraker stand-in, simulated printers, or a stand-in program for an outside service.
+- Not built: planned or in progress.
 
 A statement with none of these labels describes how the software is designed, read from the code or a guide.
 
 ## Rules that apply to every answer
 
 - Do not say a feature works on a real printer unless `status-and-evidence.md` marks it Real U1.
-- Do not invent printer figures, temperatures, prices, times or error-code meanings. The app itself never does: with no printer connected and demo data off, its data routes answer exactly `{"connected": false, "demo": false}`.
+- Do not invent printer figures, temperatures, prices, times or error-code meanings. The app itself does not do: with no printer connected and demo data off, its data routes answer exactly `{"connected": false, "demo": false}`.
 - Offer Watch-only mode before any step that could move, heat or start the printer (`connect-printer.md`).
 - Never ask the person to paste an API key, a password or a printer's access key into a chat. Tell them which field in the app takes it.
 - Never suggest forwarding port 8000 through a router, turning off a firewall, or turning off a security setting. The dashboard has no login. `troubleshooting.md` has the safe fixes.

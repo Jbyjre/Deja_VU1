@@ -1,5 +1,6 @@
-"""The screen shows what the printer is doing: a hot head is never drawn cold, a refused command does not stay on screen,
-old numbers are marked old, and what the printer does not report is shown as unknown."""
+"""The screen shows what the printer is doing: a hot head isn't drawn cold, a
+refused command doesn't stay on screen, old numbers are marked old, and
+unreported values show as unknown."""
 
 import os
 import sys
@@ -7,7 +8,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "onprinter"))
 
-from dvscreen import canvas, moon, sim, ui_stock_pages   # noqa: E402
+from dvscreen import canvas, moon, sim, ui_stock_pages
 
 
 class Recording(canvas.Canvas):
@@ -51,9 +52,11 @@ class FakeClient:
         return self.answers.pop(0) if self.answers else {}
 
 
-STATUS = {"print_stats": {"state": "standby"}, "heater_bed": {"temperature": 30.0, "target": 0},
-          "extruder": {"temperature": 30.0, "target": 0}, "toolhead": {"extruder": "extruder", "homed_axes": "xyz"},
-          "webhooks": {"state": "ready"}}
+STATUS = {
+    "print_stats": {"state": "standby"}, "heater_bed": {"temperature": 30.0, "target": 0},
+    "extruder": {"temperature": 30.0, "target": 0},
+    "toolhead": {"extruder": "extruder", "homed_axes": "xyz"}, "webhooks": {"state": "ready"}
+}
 
 
 class ThePollerNeverShowsOldNumbersAsNew(unittest.TestCase):
@@ -114,12 +117,14 @@ class ThePollerNeverShowsOldNumbersAsNew(unittest.TestCase):
         self.assertIsNone(fresh.hint())
         self.assertNotEqual(bytes(draw(fresh).buf), bytes(draw(old).buf))
         old.act("nav", "controls")
-        draw(old)                                                # the Control page draws too, in dim colours
+        # the Control page draws too, in dim colours
+        draw(old)
 
 
 class AHotHeadIsNeverDrawnCold(unittest.TestCase):
     def test_the_status_bar_draws_a_hot_or_heating_head_in_the_warning_colour(self):
-        for temp, target, hot in [(24.0, 0, False), (200.0, 0, True), (120.0, 210, True), (210.0, 210, False)]:
+        for temp, target, hot in [(24.0, 0, False), (200.0, 0, True), (120.0, 210, True),
+                                  (210.0, 210, False)]:
             app = sim.make(with_heads(idle(), temp=temp, target=target), "enhanced")
             cv = draw(app)
             colour = next(c for s, c in cv.said if s.endswith("°C") and "|" in s)
@@ -138,13 +143,16 @@ class AHotHeadIsNeverDrawnCold(unittest.TestCase):
     def test_every_number_on_screen_is_the_printers_reading(self):
         for temp in (0.0, 24.4, 24.6, 59.5, 99.9, 219.5, 300.0):
             for target in (0.0, 60.0, 220.0):
-                state = with_heads(dict(idle(), bed={"temp": temp, "target": target}), temp=temp, target=target)
+                state = with_heads(dict(idle(), bed={"temp": temp, "target": target}),
+                                   temp=temp,
+                                   target=target)
                 app = sim.make(state, "enhanced")
                 shown = words(draw(app))
                 self.assertIn(ui_stock_pages.deg(temp), " ".join(shown), (temp, target))
                 app.act("nav", "controls")
                 shown = words(draw(app))
-                self.assertIn("%s/%s" % (ui_stock_pages.deg(temp), ui_stock_pages.deg(target)), shown, (temp, target))
+                self.assertIn("%s/%s" % (ui_stock_pages.deg(temp), ui_stock_pages.deg(target)),
+                              shown, (temp, target))
 
 
 class ARefusedCommandDoesNotStayOnScreen(unittest.TestCase):
@@ -167,7 +175,8 @@ class ARefusedCommandDoesNotStayOnScreen(unittest.TestCase):
         app.act("adj", ("fan", 80))
         app.act("light")
         self.assertEqual(app._pend, {})
-        self.assertEqual(app.adjust_spec("speed")["target"], round((app.state.get("speed") or 1.0) * 100))
+        self.assertEqual(
+            app.adjust_spec("speed")["target"], round((app.state.get("speed") or 1.0) * 100))
 
     def test_an_accepted_command_shows_at_once_until_the_printer_reports_it(self):
         app = sim.make(idle(), "enhanced")
@@ -203,7 +212,8 @@ class WhatThePrinterDoesNotSayIsShownAsUnknown(unittest.TestCase):
 
     def test_the_time_left_is_called_an_estimate(self):
         app = sim.make(sim.DEMO, "enhanced")
-        self.assertTrue(any(w.startswith("about ") and w.endswith("left") for w in words(draw(app))))
+        self.assertTrue(any(
+            w.startswith("about ") and w.endswith("left") for w in words(draw(app))))
 
 
 if __name__ == "__main__":

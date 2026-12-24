@@ -1,10 +1,11 @@
-"""The colour checker's real firmware file under MicroPython, against the real server over a real socket.
+"""The colour checker's firmware file under MicroPython, against the real server.
+CircuitPython on the Pico is built on MicroPython, and ordinary Python accepts
+things it doesn't.
 
-CircuitPython, the Pico's interpreter, is built on MicroPython, and ordinary Python accepts things it does not. These
-tests run hardware/colour-checker/code.py with tools/colour_micropython_run.py (the sensor, the radio and the memory are
-stand-ins in tools/mp_shim/) and read what it prints. They skip where the `micropython` program is not installed
-(Ubuntu: `sudo apt install micropython`, version 1.22 was used). It is close to the Pico's interpreter, not the same:
-these tests use no real Pico W.
+Runs hardware/colour-checker/code.py through tools/colour_micropython_run.py,
+with the sensor, radio and memory from tools/mp_shim/. Skipped without the
+`micropython` program (Ubuntu: `sudo apt install micropython`; version 1.22 was
+used).
 """
 
 import json
@@ -19,10 +20,10 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import companion_sensor as sensor  # noqa: E402
-import modules  # noqa: E402
-import sensor_calibration as cal  # noqa: E402
-from tests.test_real_printer import RealPrinterAPI  # noqa: E402
+import companion_sensor as sensor
+import modules
+import sensor_calibration as cal
+from tests.test_real_printer import RealPrinterAPI
 
 MICROPYTHON = shutil.which("micropython")
 DRIVER = os.path.join(ROOT, "tools", "colour_micropython_run.py")
@@ -35,39 +36,49 @@ class UnderMicroPython(RealPrinterAPI):
         super().setUp()
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        for patch in (mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
-                      mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
-                      mock.patch.object(sensor, "_readings", {}),
-                      mock.patch.object(sensor, "_unassigned", {}),
-                      mock.patch.object(sensor, "_commands", {})):
+        for patch in (
+            mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
+            mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
+            mock.patch.object(sensor, "_readings", {}),
+            mock.patch.object(sensor, "_unassigned", {}),
+            mock.patch.object(sensor, "_commands", {}),
+        ):
             patch.start()
             self.addCleanup(patch.stop)
         modules.set_enabled("color_check", True)
 
     def run_firmware(self, server, steps=8):
-        env = dict(os.environ, CIRCUITPY_WIFI_SSID="HomeNet", CIRCUITPY_WIFI_PASSWORD="correct-horse",
-                   DV1_SERVER=server, DV1_PRINTER=self.pid)
-        done = subprocess.run([MICROPYTHON, DRIVER, str(steps)], env=env, capture_output=True, text=True, timeout=120)
+        env = dict(os.environ, CIRCUITPY_WIFI_SSID="HomeNet",
+                   CIRCUITPY_WIFI_PASSWORD="correct-horse", DV1_SERVER=server, DV1_PRINTER=self.pid)
+        done = subprocess.run(
+            [MICROPYTHON, DRIVER, str(steps)], env=env, capture_output=True, text=True, timeout=120
+        )
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn("Traceback", done.stderr + done.stdout)
         protocol, plain = [], []
         for line in done.stdout.splitlines():
-            (protocol if line.startswith("DV1 ") else plain).append(json.loads(line[4:]) if line.startswith("DV1 ") else line)
+            (protocol if line.startswith("DV1 ") else plain).append(
+                json.loads(line[4:]) if line.startswith("DV1 ") else line)
         return protocol, plain
 
     def test_every_step_runs_and_the_real_app_accepts_the_readings(self):
-        status, body = self.request("/api/colorcheck/sensors?printer=" + self.pid,
-                                    {"version": 1, "simulated": False, "bindings": [{
-                                        "toolhead": "T0", "device_id": DEVICE, "channel_id": "inlet-0",
-                                        "sensor_id": "as7341-1", "sensor_model": "AS7341"}]})
+        status, body = self.request(
+            "/api/colorcheck/sensors?printer=" + self.pid, {
+                "version": 1, "simulated": False, "bindings": [{
+                    "toolhead": "T0", "device_id": DEVICE, "channel_id": "inlet-0",
+                    "sensor_id": "as7341-1", "sensor_model": "AS7341"
+                }]
+            })
         self.assertEqual(status, 200, body)
         protocol, plain = self.run_firmware("127.0.0.1:%d" % self.server.server_port)
-        self.assertEqual(plain[-1], "MP-DONE failures=0 link=ok", "\n".join(l[:300] for l in plain if l.startswith("Wi-Fi")))
+        self.assertEqual(plain[-1], "MP-DONE failures=0 link=ok",
+                         "\n".join(l[:300] for l in plain if l.startswith("Wi-Fi")))
         self.assertFalse([m for m in protocol if m["t"] == "error"], protocol)
         readings = [m for m in protocol if m["t"] == "reading"]
         self.assertGreaterEqual(len(readings), 7)
         for reading in readings:
-            self.assertEqual(sorted(reading["raw"]), ["clear", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "nir"])
+            self.assertEqual(sorted(reading["raw"]),
+                             ["clear", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "nir"])
             self.assertTrue(all(isinstance(v, int) for v in reading["raw"].values()))
         by_cmd = {(m.get("cmd"), m["t"]): m for m in protocol if m["t"] in ("ack", "autogain")}
         self.assertTrue(by_cmd[("set", "ack")]["ok"] in (True, False))
@@ -75,7 +86,9 @@ class UnderMicroPython(RealPrinterAPI):
         self.assertLessEqual(by_cmd[("autogain", "autogain")]["peak_percent"], 50.0)
         self.assertFalse(by_cmd[("nonsense", "ack")]["ok"])
         self.assertEqual(by_cmd[("nonsense", "ack")]["message"], "Unknown command.")
-        self.assertFalse([m for m in protocol if m["t"] == "ack" and m.get("cmd") is None and m["ok"]])
+        self.assertFalse([
+            m for m in protocol if m["t"] == "ack" and m.get("cmd") is None and m["ok"]
+        ])
         self.assertTrue(by_cmd[("net", "ack")]["ok"])
         self.assertTrue(by_cmd[("wifi_set", "ack")]["ok"])
         self.assertNotIn("12345678", json.dumps(protocol))  # the Wi-Fi password is never repeated

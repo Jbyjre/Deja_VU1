@@ -1,25 +1,15 @@
-"""
-pairing.py
-==========
+"""Pairs a phone or a second browser with this dashboard, without an account.
 
-Lets a phone (or any second browser) find and remember this dashboard,
-without an account or a password. The desktop shows a short numeric code;
-entering that code on the phone adds it to the paired-devices list.
+The desktop shows a short code; typing it on the phone adds the phone to the
+paired devices and gives it a secret key in a cookie, of which only a hash is
+stored here. `mode` (access.json) says who may use the dashboard: "anyone" on
+the network (the default), "paired" (this computer and paired devices), or
+"this_computer", where the network port also closes at the next start
+(app._listen).
 
-Pairing also gives each device a secret key, kept in that browser as a
-cookie (only a hash of it is stored here). Who may use the dashboard is one
-of three choices (`mode`, kept in access.json):
-
-  anyone         Every device on the network may (the default).
-  paired         This computer and paired devices only. Any other device is
-                 asked for a pairing code instead.
-  this_computer  Only this computer. Paired devices are refused too, and the
-                 network port is closed at the next start (app._listen).
-
-This computer, reached as localhost, always works, so the person at that
-computer can never be locked out; a request that arrives through a tunnel's
-domain or a network address counts as another device, even when it comes
-from this machine. Unpairing a device withdraws its key at once.
+This computer at localhost is always let in, so nobody can lock themselves out.
+A request through a tunnel's domain or a network address counts as another
+device, even from this machine. Unpairing withdraws a key at once.
 """
 
 import hashlib
@@ -37,8 +27,7 @@ COOKIE = "dv_device"
 COOKIE_DAYS = 365
 
 CODE_TTL_MINUTES = 10
-# Wrong guesses allowed per code. After that the code stops working and a
-# new one has to be shown, so nobody can simply try all million codes.
+# Wrong guesses allowed per code, so nobody can try all million of them.
 MAX_ATTEMPTS = 5
 MAX_DEVICES = 50
 MODES = ("anyone", "paired", "this_computer")
@@ -48,7 +37,8 @@ _current_code = None
 _code_expires_at = None
 _failed_attempts = 0
 _lock = threading.Lock()
-_seen = {}                   # device id -> last request, seconds since 1970 (memory only between saves)
+# device id -> last request, seconds since 1970 (memory only between saves)
+_seen = {}
 _seen_saved = 0.0
 
 
@@ -72,29 +62,30 @@ def _save_devices(devices):
 
 
 def redeem_code(code, device_name, replaces=None, address=None, agent=None):
-    """Use the waiting code. `replaces` is the id of the device this browser is already paired as:
-    pairing it again swaps its key instead of listing the same phone twice. `address` and `agent` (the
-    browser's own description of itself) are kept so the owner can recognise a device in the list."""
+    """Use the waiting code. `replaces` is the id this browser is already paired
+    as, so pairing again swaps its key and doesn't list the phone twice.
+    `address` and `agent` are kept so a device can be recognised in the list."""
     global _current_code, _code_expires_at, _failed_attempts
     with _lock:
         if _current_code is None or _code_expires_at is None:
-            raise ValueError("There's no pairing code waiting - it was already used, or none was made. "
-                             "Show a new one on the device that's already set up")
+            raise ValueError(
+                "There's no pairing code waiting. It was already used, or none was made. "
+                "Show a new one on the device that's already set up")
         if datetime.now() > _code_expires_at:
             raise ValueError("Pairing code has expired")
         if not secrets.compare_digest(str(code or "").strip(), _current_code):
             _failed_attempts += 1
             if _failed_attempts >= MAX_ATTEMPTS:
                 _current_code = _code_expires_at = None
-                raise ValueError("Too many wrong codes - show a new pairing code and try again")
+                raise ValueError("Too many wrong codes. Show a new pairing code and try again")
             raise ValueError("Incorrect pairing code")
         devices = _load_devices()
         if replaces:
             devices = [d for d in devices if d.get("id") != replaces]
         if len(devices) >= MAX_DEVICES:
-            # Checked before the code is used up, so after unpairing one
-            # device the same code still works.
-            raise ValueError(f"At most {MAX_DEVICES} paired devices - unpair one first")
+            # Checked before the code is used up, so the same code still works
+            # after unpairing a device.
+            raise ValueError(f"At most {MAX_DEVICES} paired devices. Unpair one first")
         # Each code pairs one device, then it is used up.
         _current_code = _code_expires_at = None
 
@@ -134,7 +125,8 @@ def device_for(token):
 
 
 def mode():
-    """Who may use the dashboard: one of MODES. A file from before the choices existed reads by its old switch."""
+    """Who may use the dashboard: one of MODES. A file from before the choices
+    existed reads by its old switch."""
     data = storage.load_json(_ACCESS_PATH, {})
     if data.get("mode") in MODES:
         return data["mode"]
@@ -143,18 +135,23 @@ def mode():
 
 def set_mode(new):
     if new not in MODES:
-        raise ValueError("Choose who may use Deja Vu1: any device, this computer and paired devices, or only this computer")
+        raise ValueError(
+            "Choose who may use Deja Vu1: any device, this computer and paired devices, or only "
+            "this computer"
+        )
     storage.save_json(_ACCESS_PATH, {"mode": new, "require_pairing": new != "anyone"})
     return mode()
 
 
 def lock_enabled():
-    """True when any device other than this computer is held back (the paired or the this-computer choice)."""
+    """True when any device other than this computer is held back (the paired or
+    the this-computer choice)."""
     return mode() != "anyone"
 
 
 def set_lock(on):
-    """The old on/off switch: on means paired devices (a stricter choice already made stays), off means anyone."""
+    """The old on/off switch: on means paired devices (a stricter choice already
+    made stays), off means anyone."""
     if not isinstance(on, bool):
         raise ValueError("Choose whether the device lock is on or off")
     set_mode(("paired" if mode() == "anyone" else mode()) if on else "anyone")
@@ -166,24 +163,30 @@ def _short(value, limit):
 
 
 def browser_name(agent):
-    """A short description of a browser from its User-Agent text, such as "Chrome on Android". Nothing else is kept."""
+    """A short description of a browser from its User-Agent text, such as "Chrome
+    on Android". Nothing else is kept."""
     text = str(agent or "")
     if not text:
         return None
-    system = next((name for key, name in (("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"),
-                                           ("Windows", "Windows"), ("Macintosh", "Mac"), ("Linux", "Linux"),
-                                           ("CrOS", "ChromeOS")) if key in text), None)
-    # Order matters: Edge, Opera and Chrome all say "Chrome"; Chrome and Edge both say "Safari".
-    browser = next((name for key, name in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"),
-                                            ("Chrome/", "Chrome"), ("CriOS/", "Chrome"), ("Safari/", "Safari"),
-                                            ("DejaVu1-sensor/", "Colour checker"), ("Python-urllib", "A script")) if key in text), None)
+    system = next(
+        (name for key, name in (("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"),
+                                ("Windows", "Windows"), ("Macintosh", "Mac"), ("Linux", "Linux"),
+                                ("CrOS", "ChromeOS")) if key in text), None)
+    # Order matters: Edge, Opera and Chrome all say "Chrome"; Chrome and Edge
+    # both say "Safari".
+    browser = next(
+        (name for key, name in (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"),
+                                ("Chrome/", "Chrome"), ("CriOS/", "Chrome"), ("Safari/", "Safari"),
+                                ("DejaVu1-sensor/", "Colour checker"),
+                                ("Python-urllib", "A script")) if key in text), None)
     if browser and system and browser != "Colour checker":
         return f"{browser} on {system}"
     return browser or system or "Unknown browser"
 
 
 def touch(device_id):
-    """Note that a paired device just made a request. Kept in memory; the file is written at most every few minutes."""
+    """Note that a paired device just made a request. Kept in memory; the file is
+    written at most every few minutes."""
     global _seen_saved
     now = time.time()
     with _lock:

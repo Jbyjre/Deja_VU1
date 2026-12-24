@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""
-Runs the real slicing engine through Deja Vu1's own code, on this computer, and prints what happened. It uses a temporary data folder, so it never
-touches your files or settings, and it sends nothing anywhere.
+"""Runs the real slicing engine through Deja Vu1's code on this computer and
+prints what happened. Uses a temporary data folder and sends nothing.
 
     python3 tools/engine-selftest.py                       the engine Deja Vu1 installed (or the one DEJAVU_SLICER_PATH names)
     python3 tools/engine-selftest.py --engine <program>    a program of your own (its file name must contain "orca")
     python3 tools/engine-selftest.py --json                one JSON object, to paste into a bug report
 
-What it does, in order, each step with its own line:
-  1. asks the engine for its help line and settings file (the same check the app runs);
-  2. reads the engine's own Snapmaker U1 presets and says which ones fit four 0.4 mm heads;
-  3. slices the 3DBenchy through the working profile (Deja Vu1's plate project, the engine's command line) and reads the G-code back;
-  4. runs the engine's own arrange and orient on that plate and exports the result as a 3MF, then prints each object's transform before and
-     after. Deja Vu1's Arrange and Auto-orient do not use these yet: the engine's 3MF convention (where an object's origin is after it has
-     been centred) was not verifiable without a real run, and this prints exactly the numbers that settle it.
-Exit status 0 means every step worked.
+It asks the engine for its help line and settings file, reads its Snapmaker U1
+presets, slices the 3DBenchy through the working profile and reads the G-code
+back. Last, it runs the engine's own arrange and orient on that plate, exports
+a 3MF and prints each object's transform before and after. Deja Vu1's Arrange
+and Auto-orient don't use those yet, because it isn't clear from the source
+where an object's origin ends up; the transforms answer that.
+
+Exit code 0 means every step worked.
 """
 import json
 import os
@@ -30,13 +29,13 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 os.environ.setdefault("DEJAVU_DATA_DIR", tempfile.mkdtemp(prefix="dejavu-selftest-"))
 os.environ["DEJAVU_TESTER"] = "0"
 
-import engine_installer  # noqa: E402
-import file_library  # noqa: E402
-import plate_project  # noqa: E402
-import sample_files  # noqa: E402
-import slicer_bridge  # noqa: E402
-import slicer_working  # noqa: E402
-import tool_setup  # noqa: E402
+import engine_installer
+import file_library
+import plate_project
+import sample_files
+import slicer_bridge
+import slicer_working
+import tool_setup
 
 steps = []
 
@@ -54,38 +53,61 @@ def main():
         slicer_bridge.save_settings({"slicer_path": argv[argv.index("--engine") + 1]})
     path, source = slicer_bridge.slicer_path()
     if not path:
-        step("find the engine", False, "none found: install it from the Slicer's printer block, or pass --engine <program>")
+        step("find the engine", False,
+             "none found: install it from the Slicer's printer block, or pass --engine <program>")
         return finish()
     step("find the engine", True, f"{path} ({source})")
     result = slicer_bridge.check()
-    if not step("the engine answers its help line", result.get("ok"), result.get("detail") or result.get("error")):
+    if not step("the engine answers its help line", result.get("ok"),
+                result.get("detail") or result.get("error")):
         return finish()
     step("what it can do", True, json.dumps(result.get("capabilities") or {}))
-    tool_setup.save({"heads": [{"toolhead": f"T{i}", "nozzle": 0.4, "height": 0.2, "material": "PLA", "color_hex": "#808080", "spool_id": ""} for i in range(4)]})
+    tool_setup.save({
+        "heads": [{
+            "toolhead": f"T{i}", "nozzle": 0.4, "height": 0.2, "material": "PLA",
+            "color_hex": "#808080", "spool_id": ""
+        } for i in range(4)]
+    })
     state = slicer_working.state()
-    if not step("the engine's Snapmaker U1 presets", state.get("ready"), state.get("problem") or f"{len(state['processes'])} print presets, machine {state['machine']['name']}"):
+    if not step(
+            "the engine's Snapmaker U1 presets", state.get("ready"),
+            state.get("problem")
+            or f"{len(state['processes'])} print presets, machine {state['machine']['name']}"):
         return finish()
     file_library.save("3dbenchy.stl", sample_files.build("3dbenchy.stl"), origin="sample")
-    plate = plate_project.save({"objects": [{"name": "3dbenchy.stl", "label": "3DBenchy", "transform": [1, 0, 0, 0, 1, 0, 0, 0, 1, 135.5, 136, 0], "tool": 0, "settings": {}}]})
+    plate = plate_project.save({
+        "objects": [{
+            "name": "3dbenchy.stl", "label": "3DBenchy",
+            "transform": [1, 0, 0, 0, 1, 0, 0, 0, 1, 135.5, 136, 0], "tool": 0, "settings": {}
+        }]
+    })
     profile = slicer_working.set_working({})
-    step("the working profile is accepted", True, "; ".join(profile.get("warnings") or []) or "no notes")
+    step("the working profile is accepted", True,
+         "; ".join(profile.get("warnings") or []) or "no notes")
     started = time.monotonic()
     job = slicer_bridge.start_job(plate["name"], profile["profile_id"])
     done = slicer_bridge.wait(job["id"], 900)
     seconds = round(time.monotonic() - started, 1)
     ok = done and done.get("status") == "done"
     files = ((done or {}).get("report") or {}).get("files") or []
-    step("slicing the plate", ok, f"{seconds} s, " + (f"{files[0]['layers']} layers, {files[0].get('estimated_hours')} h, {files[0].get('filament_grams')} g" if files else (done or {}).get("error")))
+    step(
+        "slicing the plate", ok, f"{seconds} s, " +
+        (f"{files[0]['layers']} layers, {files[0].get('estimated_hours')} h, "
+         f"{files[0].get('filament_grams')} g"
+         if files else (done or {}).get("error")))
     if ok:
         gcode = file_library.read_bytes(files[0]["name"]).decode("utf-8", "replace")
         types = sorted(set(re.findall(r";TYPE:([^\r\n]+)", gcode)))
-        step("the G-code carries what the Preview reads", bool(types) and ";LAYER_CHANGE" in gcode and ";WIDTH:" in gcode, f"line types: {', '.join(types[:8])}")
+        step("the G-code carries what the Preview reads",
+             bool(types) and ";LAYER_CHANGE" in gcode and ";WIDTH:" in gcode,
+             f"line types: {', '.join(types[:8])}")
     arrange_orient(path, profile, plate)
     return finish()
 
 
 def arrange_orient(program, profile, plate):
-    """The engine's own arrange and orient, exported as a 3MF, with the object's transform before and after."""
+    """The engine's own arrange and orient, exported as a 3MF, with the object's
+    transform before and after."""
     settings = slicer_bridge.get_settings()
     entry = next(p for p in settings["profiles"] if p["id"] == profile["profile_id"])
     data = file_library.read_bytes(plate["name"])
@@ -96,8 +118,12 @@ def arrange_orient(program, profile, plate):
                 fh.write(data)
             out = os.path.join(work, "out")
             os.makedirs(out)
-            cmd = [program, flag, "1", "--allow-newer-file", "--load-settings", f"{entry['machine']};{entry['process']}", "--load-filaments", ";".join(entry["filaments"]),
-                   "--export-3mf", "arranged.3mf", "--outputdir", out, src]
+            cmd = [
+                program, flag, "1", "--allow-newer-file", "--load-settings",
+                f"{entry['machine']};{entry['process']}", "--load-filaments",
+                ";".join(entry["filaments"]), "--export-3mf", "arranged.3mf", "--outputdir", out,
+                src
+            ]
             if engine_installer.is_managed(program):
                 cmd[1:1] = ["--datadir", engine_installer.data_dir_for_engine()]
             try:
@@ -107,12 +133,17 @@ def arrange_orient(program, profile, plate):
                 continue
             target = os.path.join(out, "arranged.3mf")
             if not os.path.isfile(target):
-                step(f"the engine's {what}", False, f"no 3MF came back (exit {proc.returncode}); it said: {(proc.stderr or proc.stdout).decode('utf-8', 'replace')[-300:]}")
+                step(
+                    f"the engine's {what}", False,
+                    f"no 3MF came back (exit {proc.returncode}); it said: "
+                    f"{(proc.stderr or proc.stdout).decode('utf-8', 'replace')[-300:]}"
+                )
                 continue
             with zipfile.ZipFile(target) as z:
                 model = z.read("3D/3dmodel.model").decode("utf-8", "replace")
             items = re.findall(r'<item[^>]*transform="([^"]+)"', model)
-            step(f"the engine's {what}", True, f"input transform 1 0 0 0 1 0 0 0 1 135.5 136 0; the engine's: {items[:3]}")
+            step(f"the engine's {what}", True,
+                 f"input transform 1 0 0 0 1 0 0 0 1 135.5 136 0; the engine's: {items[:3]}")
 
 
 def finish():

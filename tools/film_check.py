@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Checks that every place the film appears shows the same cut: python3 tools/film_check.py
+"""Checks that every place with the film shows the same cut.
 
-The film is on the product page and the demo's first card, both from YouTube, and in the README. GitHub allows no YouTube player in a
-README, so there it plays as a moving picture (docs/img/film.avif) with the YouTube link below. The film's own tool writes media/film/, the
-poster and the README pictures; this finds what was forgotten: a README that links another video, a piece from an older cut, a length that
-no longer fits.
+    python3 tools/film_check.py
+
+The product page and the demo's first card play it from YouTube. A README can't
+hold a YouTube player, so there it is a moving picture (docs/img/film.avif)
+with the YouTube link below. This finds a README that links another video, a
+piece of an older cut, and a wrong length.
 """
 import hashlib
 import json
@@ -18,7 +20,8 @@ LIMIT = 25 * 1024 * 1024    # Cloudflare refuses a bigger file
 
 
 def moving_picture_seconds(path):
-    """How long a moving AVIF picture runs, from its movie header (version 0: a time scale, then a length in it)."""
+    """How long a moving AVIF picture runs, from its movie header (version 0: a
+    time scale, then a length in it)."""
     data = path.read_bytes()[:65536]
     at = data.find(b"mvhd")
     if at < 0:
@@ -33,15 +36,18 @@ def moving_picture_seconds(path):
 def problems():
     found = []
     needed = [PIECES / n for n in ("film.json", "film.m3u8", "start.mp4", "captions.vtt")]
-    needed += [ROOT / "frontend/img/film-poster.jpg", ROOT / "docs/img/film.jpg", ROOT / "docs/img/film.avif",
-               ROOT / "frontend/film.js"]
+    needed += [
+        ROOT / "frontend/img/film-poster.jpg", ROOT / "docs/img/film.jpg",
+        ROOT / "docs/img/film.avif", ROOT / "frontend/film.js"
+    ]
     missing = [str(p.relative_to(ROOT)) for p in needed if not p.exists()]
     if missing:
         return ["missing " + ", ".join(missing)]
     info = json.loads((PIECES / "film.json").read_text(encoding="utf-8"))
     names = sorted(p.name for p in PIECES.glob("*.m4s"))
     if len(names) != len(info["pieces"]):
-        found.append(f"film.json counts {len(info['pieces'])} pieces, the folder holds {len(names)}")
+        found.append(
+            f"film.json counts {len(info['pieces'])} pieces, the folder holds {len(names)}")
     mark = hashlib.sha256()
     for name in ["start.mp4"] + names:
         data = (PIECES / name).read_bytes()
@@ -49,7 +55,8 @@ def problems():
         if len(data) > LIMIT:
             found.append(f"{name} is over 25 MiB")
     if mark.hexdigest() != info["sha256"]:
-        found.append("the pieces are not the ones film.json was made from: run the film's web.sh again")
+        found.append(
+            "the pieces are not the ones film.json was made from: run the film's web.sh again")
     if abs(sum(info["pieces"]) - info["seconds"]) > 1:
         found.append("the pieces do not add up to the film's length")
     minutes = f"{round(info['seconds'] / 60)} minutes"

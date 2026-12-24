@@ -1,4 +1,5 @@
-"""The clip player (a video made on a computer, played on the printer's screen for filming) and the reel of the screen's pages."""
+"""The clip player on the printer's screen, for filming it, and the reel of the
+screen's pages."""
 
 import os
 import sys
@@ -8,7 +9,7 @@ import unittest
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from dvscreen import canvas, clip, reel, sim   # noqa: E402
+from dvscreen import canvas, clip, reel, sim
 
 W, H = 8, 6
 

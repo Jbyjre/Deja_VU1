@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""
-Translate Deja Vu1's words with the AI you connected in Deja Vu1 (its AI screen).
-tools/i18n.py makes the catalogue and runs a round (docs/translating.md); this tool is one way to fill a language.
+"""Translates Deja Vu1's texts with the AI connected in Deja Vu1. tools/i18n.py
+makes the catalogue and runs a round (docs/translating.md); this is one way to
+fill a language.
 
     python3 tools/translate.py catalogue frontend/strings/en.json --to zh-CN  # fills frontend/strings/zh-CN.json
     python3 tools/translate.py doc docs/getting-started.md --to zh-CN          # writes docs/zh-CN/getting-started.md
     python3 tools/translate.py doc docs/first-connection.md --to ja --dry-run  # counts only, sends nothing
 
-A catalogue is a JSON file of English strings, flat or nested ({"key": "text"}). Only keys the target
-file doesn't have yet are sent, so a second run fills what is new. A document keeps its code blocks,
-inline code, link addresses and pictures exactly as they are; only the words are sent.
+A catalogue is a JSON file of English strings, flat or nested. Only keys the
+target file lacks are sent, so a second run fills what is new. In a document,
+code blocks, inline code, link addresses and pictures stay as they are.
 
-Every answer is checked before it is written: placeholders ({name}, %s), HTML tags, code and links must
-come back unchanged, and names in tools/translation-glossary.json "keep" must stay as written. Anything
-that fails twice stays in English and is listed at the end, so nothing broken reaches the app. Screen
-names under "fixed" are translated once, saved to the glossary under "chosen", and reused after that.
+Placeholders ({name}, %s), HTML tags, code and links in an answer must be
+unchanged, and names under "keep" in tools/translation-glossary.json stay as
+written. A text that fails twice stays English and is listed at the end. Screen
+names under "fixed" are translated once, saved in the glossary under "chosen"
+and reused.
 """
 
 import argparse
@@ -29,16 +30,20 @@ BATCH_CHARS = 6000
 BATCH_ITEMS = 40
 CHARS_PER_TOKEN = 4
 
-LANGUAGES = {"zh-CN": "Simplified Chinese", "zh-TW": "Traditional Chinese", "ja": "Japanese", "ko": "Korean",
-             "de": "German", "fr": "French", "es": "Spanish", "it": "Italian", "pt-BR": "Brazilian Portuguese",
-             "pt": "Portuguese", "ru": "Russian", "uk": "Ukrainian", "pl": "Polish", "nl": "Dutch", "tr": "Turkish",
-             "sv": "Swedish", "cs": "Czech", "vi": "Vietnamese", "th": "Thai", "id": "Indonesian", "ar": "Arabic",
-             "he": "Hebrew", "hi": "Hindi"}
+LANGUAGES = {
+    "zh-CN": "Simplified Chinese", "zh-TW": "Traditional Chinese", "ja": "Japanese", "ko": "Korean",
+    "de": "German", "fr": "French", "es": "Spanish", "it": "Italian",
+    "pt-BR": "Brazilian Portuguese", "pt": "Portuguese", "ru": "Russian", "uk": "Ukrainian",
+    "pl": "Polish", "nl": "Dutch", "tr": "Turkish", "sv": "Swedish", "cs": "Czech",
+    "vi": "Vietnamese", "th": "Thai", "id": "Indonesian", "ar": "Arabic", "he": "Hebrew",
+    "hi": "Hindi"
+}
 
-# What must come back exactly as it went: placeholders, printf codes, tags, inline code, glossary links,
-# link and picture addresses, bare web addresses.
-_PROTECT = re.compile(r"\{[A-Za-z0-9_.]*\}|%\([A-Za-z0-9_]+\)[sd]|%[sdif]|<[^<>\n]{1,200}>|`[^`\n]+`|\[\[[^\]\n]+\]\]"
-                      r"|\]\([^)\s]+(?:\s+\"[^\"]*\")?\)|https?://[^\s)<>\"]+")
+# What has to come back as it went: placeholders, printf codes, tags, inline
+# code, glossary links, link and picture addresses, bare web addresses.
+_PROTECT = re.compile(
+    r"\{[A-Za-z0-9_.]*\}|%\([A-Za-z0-9_]+\)[sd]|%[sdif]|<[^<>\n]{1,200}>|`[^`\n]+`|\[\[[^\]\n]+\]\]"
+    r"|\]\([^)\s]+(?:\s+\"[^\"]*\")?\)|https?://[^\s)<>\"]+")
 _TOKEN = re.compile(r"⟦\d+⟧")
 
 
@@ -58,7 +63,12 @@ def protect(text):
 
 
 def restore(text, pieces):
-    return _TOKEN.sub(lambda m: pieces[int(m.group(0)[1:-1])] if int(m.group(0)[1:-1]) < len(pieces) else m.group(0), text)
+    return _TOKEN.sub(
+        lambda m: (
+            pieces[int(m.group(0)[1:-1])] if int(m.group(0)[1:-1]) < len(pieces) else m.group(0)
+        ),
+        text,
+    )
 
 
 def problems(source, result, keep):
@@ -69,7 +79,8 @@ def problems(source, result, keep):
     if sorted(_TOKEN.findall(source)) != sorted(_TOKEN.findall(result)):
         found.append("a placeholder, tag, code or link changed")
     for name in keep:
-        if re.search(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", source) and name not in result:
+        if (re.search(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", source)
+                and name not in result):
             found.append(f"{name} was translated but must stay as written")
     if result.count("\n") > source.count("\n") + 2:
         found.append("came back with extra lines")
@@ -90,17 +101,19 @@ def _instructions(lang, glossary):
     terms = dict(glossary["terms"].get(lang, {}))
     terms.update(glossary["chosen"].get(lang, {}))
     lines = [
-        f"You translate the words of Deja Vu1, a dashboard for the Snapmaker U1 3D printer, from English into "
-        f"{language_name(lang)}. Write as a careful native speaker would for someone using a 3D printer at home: "
-        "plain, short, friendly, and consistent.",
-        "You receive a JSON object of numbered English texts. Answer with only a JSON object with the same keys and "
-        "each value translated. No other words, no code fence.",
-        "Marks like ⟦0⟧ stand for code, placeholders or links: copy every mark exactly, once each, where it fits "
-        "in the sentence. Keep Markdown markers (#, -, *, |, >, numbered lists) and line breaks where they are.",
+        "You translate the words of Deja Vu1, a dashboard for the Snapmaker U1 3D printer, from "
+        f"English into {language_name(lang)}. Write as a careful native speaker would for someone "
+        "using a 3D printer at home: plain, short, friendly, and consistent.",
+        "You receive a JSON object of numbered English texts. Answer with only a JSON object with "
+        "the same keys and each value translated. No other words, no code fence.",
+        "Marks like ⟦0⟧ stand for code, placeholders or links: copy every mark exactly, once each, "
+        "where it fits in the sentence. Keep Markdown markers (#, -, *, |, >, numbered lists) and "
+        "line breaks where they are.",
         "Never translate these names: " + ", ".join(glossary["keep"]) + ".",
     ]
     if terms:
-        lines.append("Use these translations every time: " + "; ".join(f"{en} = {tr}" for en, tr in sorted(terms.items())) + ".")
+        lines.append("Use these translations every time: "
+                     + "; ".join(f"{en} = {tr}" for en, tr in sorted(terms.items())) + ".")
     return "\n".join(lines)
 
 
@@ -148,7 +161,9 @@ class Translator:
     def choose_fixed(self):
         """Translate each fixed screen name once, so it reads the same everywhere afterwards."""
         chosen = self.glossary["chosen"].setdefault(self.lang, {})
-        missing = {str(i): name for i, name in enumerate(self.glossary["fixed"]) if name not in chosen}
+        missing = {
+            str(i): name for i, name in enumerate(self.glossary["fixed"]) if name not in chosen
+        }
         if not missing:
             return False
         answer = self._send(missing)
@@ -159,7 +174,8 @@ class Translator:
         return True
 
     def run(self, items):
-        """items: {key: English}. Returns {key: translation} for those that passed."""
+        """items: {key: English}. Returns {key: translation} for those that
+        passed."""
         masked = {key: protect(text) for key, text in items.items()}
         out, retry = {}, {}
         for batch in _batches({k: m[0] for k, m in masked.items()}):
@@ -179,7 +195,7 @@ class Translator:
         return out
 
 
-# ---- catalogues ----------------------------------------------------------------
+# catalogues
 
 def flatten(data, prefix=""):
     out = {}
@@ -220,13 +236,14 @@ def translate_catalogue(english, existing, lang, ask, glossary, redo=False):
     return unflatten(done, english), tr
 
 
-# ---- documents -----------------------------------------------------------------
+# documents
 
 _FENCE = re.compile(r"^(```|~~~)")
 
 
 def _blocks(text):
-    """Split Markdown into (kind, text): 'code' for fenced blocks, 'blank', or 'words' paragraphs."""
+    """Split Markdown into (kind, text): 'code' for fenced blocks, 'blank', or
+    'words' paragraphs."""
     blocks, para, fence = [], [], None
     for line in text.split("\n"):
         if fence:
@@ -255,7 +272,7 @@ def _blocks(text):
 
 
 def translate_markdown(text, lang, ask, glossary):
-    """Returns (translated document, Translator). Code blocks never leave this computer's copy."""
+    """Returns (translated document, Translator). Code blocks aren't sent."""
     blocks = _blocks(text)
     items = {str(i): body for i, (kind, body) in enumerate(blocks)
              if kind == "words" and re.search(r"[A-Za-z]{2}", _TOKEN.sub("", protect(body)[0]))}
@@ -266,10 +283,9 @@ def translate_markdown(text, lang, ask, glossary):
     return "\n".join(done.get(str(i), body) for i, (kind, body) in enumerate(blocks)), tr
 
 
-# ---- the connected AI ------------------------------------------------------------
-
 def connected_ask():
-    """The AI in use on Deja Vu1's AI screen, with its model. Reads the same data folder as the app."""
+    """The AI in use on Deja Vu1's AI screen, with its model. Reads the same data
+    folder as the app."""
     sys.path.insert(0, os.path.join(ROOT, "backend"))
     import ai_assistant
     import ai_providers
@@ -294,8 +310,9 @@ def connected_ask():
 
 
 def _report(tr, label):
-    print(f"{label}: {tr.requests} request(s), about {tr.sent_chars // CHARS_PER_TOKEN:,} tokens sent "
-          f"(counted at about {CHARS_PER_TOKEN} characters a token).")
+    print(
+        f"{label}: {tr.requests} request(s), about {tr.sent_chars // CHARS_PER_TOKEN:,} tokens sent "
+        f"(counted at about {CHARS_PER_TOKEN} characters a token).")
     if tr.failed:
         print(f"{len(tr.failed)} stayed in English because the answer didn't pass the checks:")
         for key, english, why in tr.failed:
@@ -303,13 +320,17 @@ def _report(tr, label):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Translate Deja Vu1's words with the AI you connected in Deja Vu1.")
+    parser = argparse.ArgumentParser(
+        description="Translate Deja Vu1's words with the AI you connected in Deja Vu1.")
     parser.add_argument("kind", choices=("catalogue", "doc"))
     parser.add_argument("source")
     parser.add_argument("--to", required=True, help="language code, such as zh-CN, ja, de")
-    parser.add_argument("--out", help="where to write (default: beside the source, named for the language)")
+    parser.add_argument("--out",
+                        help="where to write (default: beside the source, named for the language)")
     parser.add_argument("--redo", action="store_true", help="catalogue: translate every key again")
-    parser.add_argument("--dry-run", action="store_true", help="count what would be sent; send nothing")
+    parser.add_argument("--dry-run",
+                        action="store_true",
+                        help="count what would be sent; send nothing")
     args = parser.parse_args(argv)
     glossary = load_glossary()
     with open(args.source, encoding="utf-8") as f:
@@ -321,14 +342,18 @@ def main(argv=None):
         if os.path.exists(out):
             with open(out, encoding="utf-8") as f:
                 existing = json.load(f)
-        todo = {k: v for k, v in flatten(english).items() if args.redo or k not in flatten(existing)}
+        todo = {
+            k: v for k, v in flatten(english).items() if args.redo or k not in flatten(existing)
+        }
         chars = sum(len(v) for v in todo.values())
     else:
-        out = args.out or os.path.join(os.path.dirname(args.source), args.to, os.path.basename(args.source))
+        out = (args.out or os.path.join(os.path.dirname(args.source), args.to,
+                                        os.path.basename(args.source)))
         todo = [b for k, b in _blocks(raw) if k == "words"]
         chars = sum(len(b) for b in todo)
-    print(f"{len(todo)} piece(s) to translate into {language_name(args.to)}, about {chars // CHARS_PER_TOKEN:,} tokens "
-          "of English plus the instructions with each request.")
+    print(
+        f"{len(todo)} piece(s) to translate into {language_name(args.to)}, about "
+        f"{chars // CHARS_PER_TOKEN:,} tokens of English plus the instructions with each request.")
     if args.dry_run or not todo:
         return 0
     ask = connected_ask()
@@ -347,9 +372,10 @@ def main(argv=None):
     _report(tr, f"Wrote {os.path.relpath(out)}")
     t = ask.totals
     if t["in"] or t["out"]:
-        cost = f", ${t['cost']:.4f}" + (" at list price, which your plan covers" if ask.plan else "") if t["cost"] else ""
-        print(f"The service reported {t['in']:,} tokens in and {t['out']:,} out{cost}."
-              + (" A plan's program adds its own instructions to each request." if ask.plan else ""))
+        cost = (f", ${t['cost']:.4f}" +
+                (" at list price, which your plan covers" if ask.plan else "") if t["cost"] else "")
+        print(f"The service reported {t['in']:,} tokens in and {t['out']:,} out{cost}." +
+              (" A plan's program adds its own instructions to each request." if ask.plan else ""))
     return 1 if tr.failed else 0
 
 

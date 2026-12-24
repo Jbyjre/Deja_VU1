@@ -1,4 +1,5 @@
-"""tools/translate.py: translation through the connected AI, with every answer checked before it is used."""
+"""tools/translate.py: translation through the connected AI, with every answer
+checked before it is used."""
 
 import importlib.util
 import io
@@ -8,7 +9,9 @@ import unittest
 from contextlib import redirect_stdout
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-_spec = importlib.util.spec_from_file_location("translate_tool", os.path.join(ROOT, "tools", "translate.py"))
+_spec = importlib.util.spec_from_file_location(
+    "translate_tool", os.path.join(ROOT, "tools", "translate.py")
+)
 tool = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(tool)
 
@@ -34,14 +37,18 @@ class FakeAI:
 
 
 def glossary():
-    return {"keep": ["Deja Vu1", "G-code"], "fixed": ["Confirm Print"], "terms": {"zh-CN": {"printer": "打印机"}}, "chosen": {}}
+    return {
+        "keep": ["Deja Vu1", "G-code"], "fixed": ["Confirm Print"],
+        "terms": {"zh-CN": {"printer": "打印机"}}, "chosen": {}
+    }
 
 
 class TestTranslate(unittest.TestCase):
     def test_code_placeholders_tags_and_links_are_hidden_from_the_ai_and_come_back_unchanged(self):
         text = "Send `M112` to {name} <b>now</b>, see [the guide](docs/a.md) or https://example.com/x and [[nozzle]]."
         masked, pieces = tool.protect(text)
-        for piece in ("`M112`", "{name}", "<b>", "</b>", "](docs/a.md)", "https://example.com/x", "[[nozzle]]"):
+        for piece in ("`M112`", "{name}", "<b>", "</b>", "](docs/a.md)", "https://example.com/x",
+                      "[[nozzle]]"):
             self.assertIn(piece, pieces)
             self.assertNotIn(piece, masked)
         self.assertEqual(tool.restore(masked, pieces), text)
@@ -57,18 +64,25 @@ class TestTranslate(unittest.TestCase):
         english = {"title": "Your printer", "card": {"go": "Print {file}", "stop": "Stop"}}
         ai = FakeAI()
         out, tr = tool.translate_catalogue(english, {"title": "我的打印机"}, "zh-CN", ai, glossary())
-        self.assertEqual(out, {"title": "我的打印机", "card": {"go": "译:Print {file}", "stop": "译:Stop"}})
+        self.assertEqual(out,
+                         {"title": "我的打印机", "card": {"go": "译:Print {file}", "stop": "译:Stop"}})
         self.assertEqual(tr.failed, [])
-        self.assertNotIn("title", ai.sent[-1])                              # already there, so not sent
-        self.assertIn("printer = 打印机", ai.systems[-1])                    # fixed terms travel with every request
+        # already there, so not sent
+        self.assertNotIn("title", ai.sent[-1])
+        # fixed terms travel with every request
+        self.assertIn("printer = 打印机", ai.systems[-1])
         self.assertIn("Never translate these names: Deja Vu1, G-code", ai.systems[-1])
 
     def test_a_bad_answer_is_tried_once_on_its_own_and_then_stays_in_english(self):
         english = {"a": "Send {code}", "b": "Plain words"}
-        out, tr = tool.translate_catalogue(english, {}, "zh-CN", FakeAI(break_keys={"a"}), glossary())
-        self.assertEqual(out["a"], "译:Send {code}")                         # the retry on its own passed
-        out, tr = tool.translate_catalogue(english, {}, "zh-CN", FakeAI(break_keys={"a"}, break_always=True), glossary())
-        self.assertNotIn("a", out)                                           # the app falls back to English
+        out, tr = tool.translate_catalogue(english, {}, "zh-CN", FakeAI(break_keys={"a"}),
+                                           glossary())
+        # the retry on its own passed
+        self.assertEqual(out["a"], "译:Send {code}")
+        out, tr = tool.translate_catalogue(english, {}, "zh-CN",
+                                           FakeAI(break_keys={"a"}, break_always=True), glossary())
+        # the app falls back to English
+        self.assertNotIn("a", out)
         self.assertEqual(out["b"], "译:Plain words")
         self.assertEqual([f[0] for f in tr.failed], ["a"])
 
@@ -90,11 +104,16 @@ class TestTranslate(unittest.TestCase):
         self.assertIn("译:- Open `localhost`", text)
         self.assertEqual(text.count("\n"), doc.count("\n"))
         self.assertEqual(tr.failed, [])
-        self.assertEqual(tr.requests, 2)                                     # the fixed names once, then the words
+        # the fixed names once, then the words
+        self.assertEqual(tr.requests, 2)
 
     def test_a_dry_run_counts_and_sends_nothing(self):
         with redirect_stdout(io.StringIO()) as printed:
-            self.assertEqual(tool.main(["doc", os.path.join(ROOT, "docs", "getting-started.md"), "--to", "zh-CN", "--dry-run"]), 0)
+            self.assertEqual(
+                tool.main([
+                    "doc",
+                    os.path.join(ROOT, "docs", "getting-started.md"), "--to", "zh-CN", "--dry-run"
+                ]), 0)
         self.assertIn("to translate into Simplified Chinese", printed.getvalue())
 
     def test_the_glossary_file_is_valid_and_keeps_the_product_name(self):

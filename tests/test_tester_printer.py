@@ -1,12 +1,6 @@
-"""
-Tester mode with a printer on the other end (the Moonraker stand-in, tests/fake_moonraker.py).
-
-What these prove:
-  - Tester mode and watch-only mode work together: the printer is sent nothing but reads, the refusals are recorded
-    in the app's words, and the lookup of the printer's version is a read that watch-only allows;
-  - a print's start and its end are recorded against a file that is shown only as "file 3, .gcode";
-  - the printer's own name and address never reach the record.
-"""
+"""Tester mode with a printer (tests/fake_moonraker.py): with watch-only on, the
+printer gets reads only and refusals are recorded; a print is recorded as "file
+3, .gcode"; the printer's name and address stay out of the record."""
 
 import json
 import os
@@ -17,13 +11,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import file_library              # noqa: E402
-import live_feed                 # noqa: E402
-import mock_moonraker            # noqa: E402
-import modules                   # noqa: E402
-import tester                    # noqa: E402
-import tester_report             # noqa: E402
-from test_real_printer import RealPrinterAPI, wait_for   # noqa: E402
+import file_library
+import live_feed
+import mock_moonraker
+import modules
+import tester
+import tester_report
+from test_real_printer import RealPrinterAPI, wait_for
 
 
 class TestTesterWithAPrinter(RealPrinterAPI):
@@ -52,7 +46,8 @@ class TestTesterWithAPrinter(RealPrinterAPI):
         self.request("/api/app/watch-only", {"on": True})
         before = len(self.writes())
         facts = mock_moonraker.real_printer(self.pid).version_facts()
-        self.assertEqual(facts.get("moonraker_version"), "fake")           # what the stand-in reports in server.info
+        # what the stand-in reports in server.info
+        self.assertEqual(facts.get("moonraker_version"), "fake")
         self.assertEqual(self.writes()[before:], [])
 
     def test_refused_commands_are_recorded_in_the_apps_words_and_nothing_reaches_the_printer(self):
@@ -67,21 +62,27 @@ class TestTesterWithAPrinter(RealPrinterAPI):
         self.assertEqual(len(refused), 1)
         self.assertEqual(refused[0]["route"], "/api/printer/control/pause")
         self.assertIn("Watch-only mode is on", refused[0]["words"])
-        # A failed read is a failed request, not a refused command
+        # a failed read is a failed request
         self.request("/api/printer/files?printer=" + self.pid)
         self.assertEqual(len([e for e in self.events("printer") if e["ev"] == "refused"]), 1)
 
     def test_a_print_is_recorded_without_the_file_name_or_the_printers_name_or_address(self):
         file_library.add_samples()
         name = None
-        for sample in (f["name"] for f in file_library.list_files()["files"] if f["name"].endswith(".gcode")):
+        for sample in (f["name"]
+                       for f in file_library.list_files()["files"]
+                       if f["name"].endswith(".gcode")):
             self.fake.files[sample] = b"G28\n"
-            status, body = self.request("/api/printer/control/start?printer=" + self.pid, {"filename": sample, "confirmed": True})
-            if status == 200:                    # one sample is made unsafe on purpose: Confirm Print refuses it
+            status, body = self.request("/api/printer/control/start?printer=" + self.pid,
+                                        {"filename": sample, "confirmed": True})
+            # a sample that Confirm Print refuses
+            if status == 200:
                 name = sample
                 break
         self.assertIsNotNone(name, "no sample G-code file could be started on the stand-in printer")
-        self.assertTrue(wait_for(lambda: mock_moonraker.real_printer(self.pid).snapshot()["state"] == "printing"))
+        self.assertTrue(
+            wait_for(
+                lambda: mock_moonraker.real_printer(self.pid).snapshot()["state"] == "printing"))
         live_feed.refresh(self.pid)
         text = json.dumps(self.events())
         self.assertTrue([e for e in self.events("printer") if e["ev"] == "start_requested"])

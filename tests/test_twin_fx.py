@@ -1,8 +1,7 @@
-"""
-What the 3D twin's filament, spools, belts and lights do with the printer's readings (frontend/twin3d.js,
-Twin3D.fx). The functions are pure, so they run here in Node: a feed is begun by the filament sensor changing,
-the working head's speed is the printer's own reading, and the chamber light is the LED the printer reports.
-"""
+"""What the 3D twin's filament, spools, belts and lights do with the printer's
+readings (frontend/twin3d.js, Twin3D.fx), run in Node. A feed begins when the
+filament sensor changes, the working head's speed is the printer's reading, and
+the chamber light is the LED it reports."""
 
 import json
 import shutil
@@ -41,8 +40,15 @@ process.stdout.write(JSON.stringify(out));
 class TwinFilamentAndLights(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        result = subprocess.run(["node", "-e", RUNNER, str(ROOT / "frontend/twin3d-part1.js"), str(ROOT / "frontend/twin3d.js")], capture_output=True, text=True,
-                                timeout=60, check=True)
+        result = subprocess.run([
+            "node", "-e", RUNNER,
+            str(ROOT / "frontend/twin3d-shapes.js"),
+            str(ROOT / "frontend/twin3d.js")
+        ],
+                                capture_output=True,
+                                text=True,
+                                timeout=60,
+                                check=True)
         cls.out = json.loads(result.stdout)
 
     def test_a_sensor_change_begins_a_feed(self):
@@ -67,8 +73,9 @@ class TwinFilamentAndLights(unittest.TestCase):
         reading, retract, stopped, guess, idle = self.out["active"]
         self.assertEqual(reading, 3.4)
         self.assertEqual(retract, -6)         # a retraction runs the filament backwards
-        self.assertEqual(stopped, 0)          # a reading of zero beats the guess
-        self.assertEqual(guess, 2)            # no reading: a typical rate while a print lays plastic
+        self.assertEqual(stopped, 0)  # a reading of zero wins over the estimate
+        # no reading: a typical rate while a print lays plastic
+        self.assertEqual(guess, 2)
         self.assertEqual(idle, 0)
 
     def test_dashes_show_only_while_filament_moves(self):
@@ -82,14 +89,16 @@ class TwinFilamentAndLights(unittest.TestCase):
         self.assertAlmostEqual(self.out["spool"], 3.1416, places=3)
 
     def test_the_belts_run_as_the_two_corexy_motors_do(self):
-        self.assertEqual(self.out["belts"], [{"a": 140, "b": 60}, {"a": 0, "b": 0}, {"a": 40, "b": -20}])
+        self.assertEqual(self.out["belts"],
+                         [{"a": 140, "b": 60}, {"a": 0, "b": 0}, {"a": 40, "b": -20}])
 
     def test_the_chamber_light_is_the_leds_own_colour(self):
         full, off, picks_cavity, no_colour, none, nothing = self.out["lamp"]
         self.assertEqual(full["k"], 1)
         self.assertGreater(full["rgb"][0], full["rgb"][2])        # a warm white
         self.assertIsNone(off)
-        self.assertEqual(picks_cavity["k"], 0.5)                  # the cavity LED, not the red status one
+        # the cavity LED
+        self.assertEqual(picks_cavity["k"], 0.5)
         self.assertIsNone(no_colour)
         self.assertIsNone(none)
         self.assertIsNone(nothing)

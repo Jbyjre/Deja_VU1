@@ -1,19 +1,13 @@
-"""
-refind.py
-=========
+"""Finds a printer again when its address changed, which home routers do after a
+restart.
 
-A printer that stops answering at its saved address may simply have a new one: most home
-routers hand addresses out for a while and can give a device a different one after a restart,
-and a printer moved to another Wi-Fi gets another one too. Snapmaker's U1 reports its serial
-number (u1-moonraker components/machine.py product_info.serial_number, and "sn" in its mDNS
-announcement), so the same printer can be recognised wherever it answers.
-
-Every printer that has reported a serial number is kept in fleet.json with it. When one has not
-answered for DOWN_FOR seconds, Deja Vu1 looks for it (the wider search: this computer's networks,
-nearby home ranges and the Tailscale network; discovery.discover) at most once every
-SEARCH_EVERY seconds. A printer answering with the same serial number at another address becomes
-that printer's address, and the change is said in words (an event the page shows, and the log).
-A printer with no serial number is never guessed at.
+The U1 reports a serial number (u1-moonraker components/machine.py,
+product_info.serial_number, and "sn" in its mDNS announcement), and fleet.json
+keeps it. When a printer hasn't answered for DOWN_FOR seconds, the wider search
+(discovery.discover) runs at most every SEARCH_EVERY seconds. If the same
+serial number answers elsewhere, that becomes the printer's address, with an
+event on the page and a line in the log. Printers without a serial number are
+left alone.
 """
 
 import threading
@@ -54,7 +48,8 @@ def check(now=None, search=None, publish=None):
                 _down_since.pop(pid, None)
                 continue
             since = _down_since.setdefault(pid, now)
-            if not serial or now - since < DOWN_FOR or now - _searched_at.get(pid, -SEARCH_EVERY) < SEARCH_EVERY:
+            if (not serial or now - since < DOWN_FOR
+                    or now - _searched_at.get(pid, -SEARCH_EVERY) < SEARCH_EVERY):
                 continue
             _searched_at[pid] = now
             try:
@@ -68,10 +63,16 @@ def check(now=None, search=None, publish=None):
                 continue
             moved = fleet.move(pid, match["url"])
             _down_since.pop(pid, None)
-            moves.append({"id": pid, "name": entry["name"], "from": entry["moonraker_url"], "to": moved["moonraker_url"]})
+            moves.append({
+                "id": pid, "name": entry["name"], "from": entry["moonraker_url"],
+                "to": moved["moonraker_url"]
+            })
     for m in moves:
         import console
-        console.write(f"  {m['name']} answered at a new address, {m['to']} (was {m['from']}); Deja Vu1 uses it now\n")
+        console.write(
+            f"  {m['name']} answered at a new address, {m['to']} (was {m['from']}); Deja Vu1 uses "
+            "it now\n"
+        )
         if publish:
             publish({"type": "printer_moved", "printer": m["id"], "printer_name": m["name"],
                      "from": m["from"], "to": m["to"]})
@@ -79,14 +80,14 @@ def check(now=None, search=None, publish=None):
 
 
 def watch(stop_event=None, publish=None):
-    """The background loop, started with the server. It looks only while a page is open: the wider search sweeps the
-    home network, and with nobody using Deja Vu1 there is no one to need the printer found (24 November 2026)."""
+    """The background loop, started with the server. It searches only while a page
+    is open, since that sweeps the home network."""
     import idle_stop
     while not (stop_event and stop_event.is_set()):
         try:
             if idle_stop.pages_open():
                 check(publish=publish)
-        except Exception as exc:          # noqa: BLE001 - a failed look must never stop the next one
+        except Exception as exc:  # try again next time
             import console
             console.write(f"  looking for a moved printer failed: {exc!r}\n")
         if stop_event:

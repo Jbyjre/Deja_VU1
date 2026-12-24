@@ -1,7 +1,5 @@
-"""
-The records the calibration helpers keep for each printer: heater tunings, vibration compensation and copies of the head offsets.
-    python3 -m unittest tests.test_calibrate_records
-"""
+"""The calibration records kept per printer: heater tunings, vibration
+compensation and copies of the head offsets."""
 import os
 import sys
 import unittest
@@ -9,12 +7,17 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 
-import calibrate_records as cr  # noqa: E402
+import calibrate_records as cr
 
 PID = "u1-garage"
-AXES = {"x": {"recommended": {"type": "mzv", "freq": 53.4}, "selected": {"type": "mzv", "freq": 53.4},
-              "fit_for_selected": {"vibrations": 1.7, "smoothing": 0.121}},
-        "y": {"selected": {"type": "mzv", "freq": 47.5}, "default_used": True}}
+AXES = {
+    "x": {
+        "recommended": {"type": "mzv", "freq": 53.4},
+        "selected": {"type": "mzv", "freq": 53.4},
+        "fit_for_selected": {"vibrations": 1.7, "smoothing": 0.121},
+    },
+    "y": {"selected": {"type": "mzv", "freq": 47.5}, "default_used": True},
+}
 
 
 class Base(unittest.TestCase):
@@ -25,8 +28,16 @@ class Base(unittest.TestCase):
 
 class TestHeaterTunings(Base):
     def test_a_tuning_is_kept_with_its_figures_and_date(self):
-        row = cr.add_pid(PID, True, "extruder", "Head 0", 200, {"kp": 22.865432, "ki": 1.29, "kd": 101.1}, True, 130, now=1_700_000_000)
-        self.assertEqual((row["heater"], row["label"], row["target_c"], row["at"]), ("extruder", "Head 0", 200.0, 1_700_000_000))
+        row = cr.add_pid(PID,
+                         True,
+                         "extruder",
+                         "Head 0",
+                         200, {"kp": 22.865432, "ki": 1.29, "kd": 101.1},
+                         True,
+                         130,
+                         now=1_700_000_000)
+        self.assertEqual((row["heater"], row["label"], row["target_c"], row["at"]),
+                         ("extruder", "Head 0", 200.0, 1_700_000_000))
         self.assertEqual(row["values"], {"kp": 22.8654, "ki": 1.29, "kd": 101.1})
         self.assertEqual((row["kept"], row["seconds"], row["demo"]), (True, 130, True))
         self.assertEqual(cr.listing(PID, True)["pid"][0]["id"], row["id"])
@@ -57,17 +68,23 @@ class TestVibrationCompensation(Base):
         got = cr.add_shaper(PID, True, "calibrated", AXES, 300, now=1_700_000_000)
         self.assertTrue(got["new"])
         x, y = got["entry"]["axes"]["x"], got["entry"]["axes"]["y"]
-        self.assertEqual((x["recommended"]["freq"], x["selected"]["freq"], x["vibrations"], x["smoothing"]), (53.4, 53.4, 1.7, 0.121))
+        self.assertEqual(
+            (x["recommended"]["freq"], x["selected"]["freq"], x["vibrations"], x["smoothing"]),
+            (53.4, 53.4, 1.7, 0.121))
         self.assertTrue(y["default_used"])
         self.assertNotIn("recommended", y)
 
     def test_reading_the_same_shaper_again_only_moves_its_seen_date(self):
-        now = {"x": {"now": {"type": "mzv", "freq": 54.0}}, "y": {"now": {"type": "mzv", "freq": 47.5}}}
+        now = {
+            "x": {"now": {"type": "mzv", "freq": 54.0}},
+            "y": {"now": {"type": "mzv", "freq": 47.5}}
+        }
         first = cr.add_shaper(PID, True, "read", now, now=1_700_000_000)
         again = cr.add_shaper(PID, True, "read", now, now=1_700_000_500)
         self.assertEqual((first["new"], again["new"]), (True, False))
         rows = cr.listing(PID, True)["shaper"]
-        self.assertEqual((len(rows), rows[0]["at"], rows[0]["seen_at"]), (1, 1_700_000_000, 1_700_000_500))
+        self.assertEqual((len(rows), rows[0]["at"], rows[0]["seen_at"]),
+                         (1, 1_700_000_000, 1_700_000_500))
 
     def test_a_changed_shaper_is_a_new_record(self):
         cr.add_shaper(PID, True, "read", {"x": {"now": {"type": "mzv", "freq": 54.0}}})
@@ -84,20 +101,25 @@ class TestVibrationCompensation(Base):
 
 class TestHeadOffsets(Base):
     def test_a_copy_holds_each_heads_three_numbers(self):
-        got = cr.keep_offsets(PID, True, {"T0": [0, 0, 0], "T1": [0.12, -0.34, 0.05], "T9": [1, 1, 1], "T2": [1, 2]}, now=1_700_000_000)
+        got = cr.keep_offsets(
+            PID,
+            True, {"T0": [0, 0, 0], "T1": [0.12, -0.34, 0.05], "T9": [1, 1, 1], "T2": [1, 2]},
+            now=1_700_000_000)
         self.assertTrue(got["new"])
         self.assertEqual(got["entry"]["heads"], {"T0": [0.0, 0.0, 0.0], "T1": [0.12, -0.34, 0.05]})
 
     def test_the_same_numbers_twice_are_one_copy(self):
         one = cr.keep_offsets(PID, True, {"T0": [0, 0, 0]}, now=1_700_000_000)
         two = cr.keep_offsets(PID, True, {"T0": [0, 0, 0]}, now=1_700_000_900)
-        self.assertEqual((one["new"], two["new"], two["entry"]["id"]), (True, False, one["entry"]["id"]))
+        self.assertEqual((one["new"], two["new"], two["entry"]["id"]),
+                         (True, False, one["entry"]["id"]))
 
     def test_each_copy_shows_how_far_it_moved_from_the_one_before(self):
         cr.keep_offsets(PID, True, {"T1": [0.10, 0.00, 0.00]}, now=1_700_000_000)
         cr.keep_offsets(PID, True, {"T1": [0.10, 0.00, 0.08]}, now=1_700_000_100)
         rows = cr.listing(PID, True)["offsets"]
-        self.assertIsNone(rows[1]["change"])                                  # the oldest has nothing before it
+        # the oldest has nothing before it
+        self.assertIsNone(rows[1]["change"])
         self.assertEqual(rows[0]["change"]["largest"], {"head": "T1", "axis": "Z", "mm": 0.08})
 
     def test_a_printer_that_reports_no_offsets_has_nothing_to_keep(self):

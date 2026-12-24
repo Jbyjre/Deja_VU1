@@ -1,9 +1,6 @@
-"""
-Races that only show up once commands take real time - a real printer's
-upload and start take seconds, not the simulation's microseconds. Each test
-makes the printer slow on purpose and runs the competing requests on real
-threads, the way two phones and a laptop would.
-"""
+"""Races that only show when commands take real time, as an upload to a real
+printer does. Each test slows the printer down and runs the competing requests
+on threads."""
 
 import os
 import sys
@@ -11,16 +8,17 @@ import threading
 import time
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import file_library     # noqa: E402
-import fleet            # noqa: E402
-import live_feed        # noqa: E402
-import maintenance      # noqa: E402
-import mock_moonraker   # noqa: E402
-import modules          # noqa: E402
-import print_queue      # noqa: E402
-import printer_control  # noqa: E402
+import file_library
+import fleet
+import live_feed
+import maintenance
+import mock_moonraker
+import modules
+import print_queue
+import printer_control
 
 CUBE = "3dbenchy_pla.gcode"
 
@@ -57,7 +55,7 @@ class SlowPrinter(unittest.TestCase):
         def run(i, fn):
             try:
                 results[i] = fn()
-            except Exception as exc:             # noqa: BLE001 - the test inspects it
+            except Exception as exc:  # the test inspects it
                 results[i] = exc
         threads = [threading.Thread(target=run, args=(i, fn)) for i, fn in enumerate(fns)]
         for t in threads:
@@ -85,12 +83,14 @@ class TestQueue(SlowPrinter):
     def test_two_devices_pressing_start_next_start_one_print(self):
         print_queue.add(CUBE, printer_id="u1-workshop")
         print_queue.add(CUBE, printer_id="u1-workshop")
-        a, b = self.run_together(lambda: print_queue.start_next("u1-workshop"),
-                                 lambda: (time.sleep(0.1), print_queue.start_next("u1-workshop"))[1])
+        a, b = self.run_together(
+            lambda: print_queue.start_next("u1-workshop"),
+            lambda: (time.sleep(0.1), print_queue.start_next("u1-workshop"))[1])
         outcomes = sorted(k for r in (a, b) for k in ("started", "busy") if k in r)
         self.assertEqual(outcomes, ["busy", "started"])
         items = print_queue.get("u1-workshop")["items"]
-        self.assertEqual([i["status"] for i in items], ["started", "queued"])   # the second one still waits
+        # the second one still waits
+        self.assertEqual([i["status"] for i in items], ["started", "queued"])
 
     def test_an_item_being_started_cant_be_removed_or_moved(self):
         print_queue.add(CUBE, printer_id="u1-workshop")
@@ -149,7 +149,7 @@ class TestSettingsAndFeed(unittest.TestCase):
             while not stop.is_set():
                 try:
                     live_feed.tick(0.25, n)
-                except Exception as exc:          # noqa: BLE001
+                except Exception as exc:
                     errors.append(exc)
                 n += 1
 

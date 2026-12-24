@@ -1,13 +1,14 @@
-"""
-Wi-Fi on the printer's screen: what the printer is joined to, the networks around it, joining one and forgetting one.
+"""Wi-Fi on the printer's screen: what it is joined to, the networks around it,
+joining and forgetting one.
 
-Snapmaker's screen keeps its saved networks in /home/lava/printer_data/gui/wpa_supplicant.conf and runs the system's
-wpa_supplicant with that file, so everything here goes through wpa_cli (the same supplicant, the same file): a network
-joined on Deja Vu1's screen is there when Snapmaker's screen comes back, and the other way round.
+Snapmaker's screen keeps its networks in
+/home/lava/printer_data/gui/wpa_supplicant.conf and runs the system's
+wpa_supplicant with it. This uses wpa_cli on the same file, so both screens
+know the same networks.
 
-A new network is saved only after the printer has joined it AND been given an address; until then the old network is
-put back, so a wrong password or a router that hands out no address never leaves the printer off the network.
-Network names and passwords are never written to a log. Standard library only.
+A new network is saved once the printer has joined it and got an address. If
+that fails, the old one is put back, so a wrong password doesn't leave the
+printer offline. Network names and passwords aren't logged.
 """
 import os
 import re
@@ -34,15 +35,16 @@ def run_wpa_cli(args, timeout=8.0, tool=None):
     if not tool:
         return None
     try:
-        done = subprocess.run([tool, "-i", IFACE] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              timeout=timeout, check=False)
+        done = subprocess.run([tool, "-i", IFACE] + list(args), stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, timeout=timeout, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
     return done.stdout.decode("utf-8", "replace")
 
 
 def decode_ssid(text):
-    """wpa_cli writes bytes it can't print as \\xNN and a backslash as two; turn them back into the name."""
+    r"""wpa_cli writes bytes it can't print as \xNN and a backslash as two; turn
+    them back into the name."""
     raw = bytearray()
     i = 0
     while i < len(text):
@@ -61,7 +63,8 @@ def decode_ssid(text):
 
 
 def quote(text):
-    """A name or password as wpa_cli takes it: hex for a name it might misread, else a quoted string."""
+    """A name or password as wpa_cli takes it: hex for a name it might misread,
+    else a quoted string."""
     data = text.encode("utf-8")
     if any(c < 0x20 or c > 0x7e or c in b'"\\' for c in data):
         return data.hex()
@@ -86,7 +89,8 @@ class Wifi:
         return answer is not None and answer.strip().endswith("OK")
 
     def status(self):
-        """{available, state, ssid, ip, mac, signal} from wpa_cli; available False when there is no wpa_cli."""
+        """{available, state, ssid, ip, mac, signal} from wpa_cli; available False
+        when there is no wpa_cli."""
         out = self.run(["status"])
         if out is None:
             return {"available": False}
@@ -95,9 +99,15 @@ class Wifi:
             if "=" in line:
                 k, _, v = line.partition("=")
                 kv[k.strip()] = v.strip()
-        st = {"available": True, "state": kv.get("wpa_state") or "UNKNOWN", "ssid": decode_ssid(kv.get("ssid", "")),
-              "ip": kv.get("ip_address") or "", "mac": kv.get("address") or "", "signal": None,
-              "connected": kv.get("wpa_state") == "COMPLETED"}
+        st = {
+            "available": True,
+            "state": kv.get("wpa_state") or "UNKNOWN",
+            "ssid": decode_ssid(kv.get("ssid", "")),
+            "ip": kv.get("ip_address") or "",
+            "mac": kv.get("address") or "",
+            "signal": None,
+            "connected": kv.get("wpa_state") == "COMPLETED",
+        }
         if st["connected"]:
             poll = self.run(["signal_poll"]) or ""
             m = re.search(r"^RSSI=(-?\d+)", poll, re.MULTILINE)
@@ -116,7 +126,8 @@ class Wifi:
         return rows
 
     def scan(self, wait_s=3.0):
-        """The networks in reach, strongest first, one row per name: [{ssid, signal, secure, sae_only, saved, current}]."""
+        """The networks in reach, strongest first, one row per name: [{ssid,
+        signal, secure, sae_only, saved, current}]."""
         self.run(["scan"])
         self.sleep(wait_s)
         out = self.run(["scan_results"]) or ""
@@ -134,15 +145,19 @@ class Wifi:
             except ValueError:
                 continue
             flags = parts[3]
-            row = {"ssid": ssid, "signal": level, "secure": any(k in flags for k in ("WPA", "WEP", "SAE", "RSN")),
-                   "sae_only": "SAE" in flags and "PSK" not in flags,
-                   "saved": ssid in saved, "current": bool(saved.get(ssid, {}).get("current"))}
+            row = {
+                "ssid": ssid, "signal": level,
+                "secure": any(k in flags for k in ("WPA", "WEP", "SAE", "RSN")),
+                "sae_only": "SAE" in flags and "PSK" not in flags, "saved": ssid in saved,
+                "current": bool(saved.get(ssid, {}).get("current"))
+            }
             if ssid not in best or level > best[ssid]["signal"]:
                 best[ssid] = row
         return sorted(best.values(), key=lambda r: (not r["current"], -r["signal"]))
 
     def join(self, ssid, password="", sae_only=False):
-        """(True, words) once joined with an address and saved; (False, words) with the old network put back."""
+        """(True, words) once joined with an address and saved; (False, words)
+        with the old network put back."""
         if not ssid:
             return False, "Pick a network first."
         if password and not 8 <= len(password) <= 63:
@@ -166,11 +181,15 @@ class Wifi:
                 steps.append(["set_network", nid, "ieee80211w", "2"])
         elif made:
             steps.append(["set_network", nid, "key_mgmt", "NONE"])
-        steps += [["set_network", nid, "scan_ssid", "1"], ["enable_network", nid], ["select_network", nid]]
+        steps += [["set_network", nid, "scan_ssid", "1"], ["enable_network", nid],
+                  ["select_network", nid]]
         for step in steps:
             if not self.ok(self.run(step)):
                 self._undo(nid, made, old)
-                return False, "The printer's Wi-Fi refused that. Check the name and password and try again."
+                return (
+                    False,
+                    "The printer's Wi-Fi refused that. Check the name and password and try again.",
+                )
         end = self.clock() + JOIN_WAIT_S
         joined = False
         while self.clock() < end:
@@ -179,8 +198,9 @@ class Wifi:
             if st.get("connected") and st.get("ssid") == ssid:
                 joined = True
                 if st.get("ip"):
-                    # select_network switched every other saved network off; switch them back on before saving, so
-                    # the printer can still fall back to one of them if this network goes away
+                    # select_network switched every other saved network off.
+                    # Switch them on again before saving, so the printer can
+                    # still fall back to one.
                     self.run(["enable_network", "all"])
                     self.run(["save_config"])
                     return True, "Joined %s." % ssid
@@ -191,7 +211,8 @@ class Wifi:
                       "the network it had."
 
     def _undo(self, nid, made, old):
-        """Put back the saved list as it is on disk (nothing was saved yet), then the network the printer had."""
+        """Put back the saved list as it is on disk (nothing was saved yet), then
+        the network the printer had."""
         if self.ok(self.run(["reconfigure"])):
             return
         if made:
@@ -202,7 +223,8 @@ class Wifi:
             self.run(["reconnect"])
 
     def forget(self, ssid):
-        """Remove a saved network and save the list. Forgetting the one in use leaves that network now."""
+        """Remove a saved network and save the list. Forgetting the one in use
+        leaves that network now."""
         row = next((r for r in self.saved() if r["ssid"] == ssid), None)
         if row is None:
             return False, "That network isn't saved."

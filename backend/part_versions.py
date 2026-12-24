@@ -1,15 +1,12 @@
-"""
-Parts: the models the assistant makes, kept as versions you can go back to.
+"""Parts: the models the assistant makes, kept as versions you can go back to.
 
-A part is a name and a list of versions. Every model the assistant saves (a shape, a joined build, a changed
-copy, drilled holes) is the next version of a part, together with what was measured on it: its size, its volume,
-what it weighs if solid, and whether it is a closed shell a slicer can print. A change to a library model that
-is not yet a part starts one, with the model itself as version 1, so "take this STL and make it bigger" has
-its starting point to go back to.
+A part is a name and a list of versions, each a library file with its measured
+size, volume, solid weight and whether it is a closed shell. Every model the
+assistant saves becomes the next version; changing a library model that isn't a
+part yet starts one with that model as version 1.
 
-Versions are library files. Nothing here deletes or replaces one: the library keeps them, and "forget" only
-removes the record. A version whose file has since been edited in Files or deleted says so instead of
-showing figures that no longer fit.
+"Forget" removes only the record and leaves the files. A version whose file was
+edited or deleted since says so.
 """
 
 import os
@@ -29,8 +26,9 @@ MAX_VERSIONS = 100
 MAX_CHECK_BYTES = 30 * 1024 * 1024
 _lock = threading.RLock()
 
-_KEEP = ("triangles", "size_mm", "volume_cm3", "area_cm2", "weight_g", "material", "watertight", "open_edges",
-         "non_manifold_edges", "wrong_way_edges", "inside_out", "pieces", "degenerate_triangles", "verdict", "checked", "why")
+_KEEP = ("triangles", "size_mm", "volume_cm3", "area_cm2", "weight_g", "material", "watertight",
+         "open_edges", "non_manifold_edges", "wrong_way_edges", "inside_out", "pieces",
+         "degenerate_triangles", "verdict", "checked", "why")
 
 
 def _load():
@@ -53,13 +51,16 @@ def _words(text, limit):
 
 
 def facts_of_file(name):
-    """What part_check finds on a library model, as a compact record. A file that cannot be read says why instead of failing."""
+    """What part_check finds on a library model, as a compact record. A file that
+    cannot be read says why instead of failing."""
     name = file_library.clean_name(name)
     if file_library.kind_of(name) not in ("stl", "3mf", "obj"):
         raise ValueError(f"{name} isn't a 3D model (STL, 3MF or OBJ)")
     data = file_library.read_bytes(name)
     if len(data) > MAX_CHECK_BYTES:
-        return {"checked": False, "why": "The file is over 30 MB, which is more than this check reads"}
+        return {
+            "checked": False, "why": "The file is over 30 MB, which is more than this check reads"
+        }
     try:
         triangles, _ = mesh_tools.parse_model(data, name)
     except ValueError as error:
@@ -76,8 +77,8 @@ def _find_file(data, file):
 
 
 def _by_name(data, word):
-    """The part someone means by a name. "Phone stand", "phone-stand" and "phone_stand" are one name: a part is called after its
-    file, where a space becomes a hyphen, and people and assistants write the space."""
+    """Find a part by name. "Phone stand", "phone-stand" and "phone_stand" are the
+    same: a part is named after its file, where a space becomes a hyphen."""
     def plain(text):
         return re.sub(r"[\s_-]+", " ", str(text or "")).strip().lower()
 
@@ -95,8 +96,10 @@ def _stem(file):
 
 
 def _new_part(data, name):
-    part = {"id": "p" + uuid.uuid4().hex[:8], "name": _words(name, 60) or "Part", "created": int(time.time()),
-            "updated": int(time.time()), "current": 0, "versions": []}
+    part = {
+        "id": "p" + uuid.uuid4().hex[:8], "name": _words(name, 60) or "Part",
+        "created": int(time.time()), "updated": int(time.time()), "current": 0, "versions": []
+    }
     data["parts"].append(part)
     if len(data["parts"]) > MAX_PARTS:
         data["parts"].sort(key=lambda p: p.get("updated", 0))
@@ -106,12 +109,15 @@ def _new_part(data, name):
 
 def _add(part, file, how, parent, origin, facts):
     n = max([v["n"] for v in part["versions"]] or [0]) + 1
-    version = {"n": n, "file": file, "how": _words(how, 160), "parent": parent, "at": int(time.time()), "origin": origin,
-               "check": _compact(facts), "stamp": file_library.stamp(file)}
+    version = {
+        "n": n, "file": file, "how": _words(how, 160), "parent": parent, "at": int(time.time()),
+        "origin": origin, "check": _compact(facts), "stamp": file_library.stamp(file)
+    }
     part["versions"].append(version)
     if len(part["versions"]) > MAX_VERSIONS:
         keep = {part.get("current"), parent}
-        drop = [v for v in part["versions"][:-1] if v["n"] not in keep][: len(part["versions"]) - MAX_VERSIONS]
+        drop = [v for v in part["versions"][:-1]
+                if v["n"] not in keep][:len(part["versions"]) - MAX_VERSIONS]
         part["versions"] = [v for v in part["versions"] if v not in drop]
     part["current"] = n
     part["updated"] = int(time.time())
@@ -119,16 +125,20 @@ def _add(part, file, how, parent, origin, facts):
 
 
 def _brief(part, version):
-    return {"part": part["id"], "part_name": part["name"], "version": version["n"], "versions": len(part["versions"])}
+    return {
+        "part": part["id"], "part_name": part["name"], "version": version["n"],
+        "versions": len(part["versions"])
+    }
 
 
 def record(file, how, parent=None, part=None, name=None, facts=None, origin="assistant"):
-    """
-    Keep a saved model as the next version of a part and return where it went (part id, name, version number).
+    """Keep a saved model as the next version of a part and return where it went
+    (part id, name, version number).
 
-    The part is the one named by `part`; else the one the `parent` file belongs to (a library model that is not a part
-    yet becomes version 1 of a new one); else the part already called `name`; else a new part. `facts` are the measurements
-    when the caller has the triangles in hand; otherwise the file is read.
+    The part is the one named by `part`, else the one the `parent` file belongs
+    to (a library model becomes version 1 of a new part), else the one called
+    `name`, else a new one. `facts` are the measurements if the caller has
+    them; otherwise the file is read.
     """
     file = file_library.clean_name(file)
     if facts is None:
@@ -156,7 +166,8 @@ def record(file, how, parent=None, part=None, name=None, facts=None, origin="ass
                     parent_facts = facts_of_file(parent)
                 except ValueError as error:
                     parent_facts = {"checked": False, "why": str(error)}
-                parent_n = _add(found, parent, "The model as it was", None, "library", parent_facts)["n"]
+                parent_n = _add(found, parent, "The model as it was", None, "library",
+                                parent_facts)["n"]
         version = _add(found, file, how, parent_n, origin, facts)
         _save(data)
         return _brief(found, version)
@@ -194,15 +205,21 @@ def _state(version):
 
 def _public(part):
     out = {k: part[k] for k in ("id", "name", "created", "updated", "current")}
-    out["versions"] = [{**{k: x for k, x in v.items() if k != "stamp"}, "state": _state(v)} for v in part["versions"]]
+    out["versions"] = [{**{k: x for k, x in v.items() if k != "stamp"}, "state": _state(v)
+                        } for v in part["versions"]]
     return out
 
 
 def listing():
     with _lock:
         data = _load()
-    parts = [_public(p) for p in sorted(data["parts"], key=lambda p: p.get("updated", 0), reverse=True)]
-    return {"parts": parts, "materials": part_check.density_table(), "default_material": part_check.DEFAULT_MATERIAL}
+    parts = [
+        _public(p) for p in sorted(data["parts"], key=lambda p: p.get("updated", 0), reverse=True)
+    ]
+    return {
+        "parts": parts, "materials": part_check.density_table(),
+        "default_material": part_check.DEFAULT_MATERIAL
+    }
 
 
 def require(part_id):
@@ -233,7 +250,8 @@ def _version(part, n):
 
 
 def use(part_id, n):
-    """Make a version the one the next change builds on. Nothing is copied or lost: the later versions stay."""
+    """Make a version the one the next change builds on. Nothing is copied or
+    lost: the later versions stay."""
     with _lock:
         data = _load()
         part = _get(data, part_id)
@@ -274,13 +292,17 @@ def rename(part_id, name):
 
 
 def forget(part_id):
-    """Remove the record of a part. Its files stay in the library: delete them in Files if they are not wanted."""
+    """Remove the record of a part. Its files stay in the library: delete them in
+    Files if they are not wanted."""
     with _lock:
         data = _load()
         part = _get(data, part_id)
         data["parts"].remove(part)
         _save(data)
-        return {"forgot": part["name"], "files_kept": [v["file"] for v in part["versions"] if file_library.exists(v["file"])]}
+        return {
+            "forgot": part["name"],
+            "files_kept": [v["file"] for v in part["versions"] if file_library.exists(v["file"])]
+        }
 
 
 def find(file):
@@ -295,16 +317,21 @@ def find(file):
 
 
 def for_assistant(limit_parts=12, limit_versions=8):
-    """A short list the assistant reads: each part, its current version and its newest versions with their figures."""
+    """A short list the assistant reads: each part, its current version and its
+    newest versions with their figures."""
     rows = []
     for part in listing()["parts"][:limit_parts]:
         versions = []
         for v in part["versions"][-limit_versions:]:
             c = v.get("check") or {}
-            versions.append({"version": v["n"], "file": v["file"], "how": v["how"], "from_version": v.get("parent"),
-                             "state": v["state"], "size_mm": c.get("size_mm"), "volume_cm3": c.get("volume_cm3"),
-                             "weight_g_if_solid_pla": c.get("weight_g") if c.get("material") == "PLA" else None,
-                             "closed": c.get("watertight"), "pieces": c.get("pieces"), "verdict": c.get("verdict")})
+            versions.append({
+                "version": v["n"], "file": v["file"], "how": v["how"],
+                "from_version": v.get("parent"), "state": v["state"], "size_mm": c.get("size_mm"),
+                "volume_cm3": c.get("volume_cm3"),
+                "weight_g_if_solid_pla": c.get("weight_g") if c.get("material") == "PLA" else None,
+                "closed": c.get("watertight"), "pieces": c.get("pieces"),
+                "verdict": c.get("verdict")
+            })
         rows.append({"part": part["id"], "name": part["name"], "current_version": part["current"],
                      "versions_in_total": len(part["versions"]), "versions": versions})
     return {"parts": rows}

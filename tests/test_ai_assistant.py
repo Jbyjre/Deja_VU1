@@ -1,13 +1,7 @@
-"""
-The AI assistant (backend/ai_assistant.py, backend/ai_providers.py, backend/ai_vault.py).
-
-No test here needs a real AI or a real key. The model is a scripted stand-in (`Script`), the two
-wire formats are checked against small local servers that answer in each format's shape, the
-subscription path runs stand-in `claude` and `codex` programs, and the keyrings are stand-in
-`secret-tool` and `security` programs.
-
-    python3 -m unittest tests.test_ai_assistant
-"""
+"""The AI assistant (backend/ai_assistant.py, ai_providers.py, ai_vault.py)
+without a real AI or key. The model is a scripted stand-in (`Script`), small
+local servers answer in both wire formats, and `claude`, `codex`, `secret-tool`
+and `security` are stand-in programs."""
 
 import json
 import os
@@ -21,17 +15,18 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import ai_assistant        # noqa: E402
-import ai_providers        # noqa: E402
-import backup              # noqa: E402
-import file_library        # noqa: E402
-import mock_moonraker      # noqa: E402
-import modules             # noqa: E402
-import printer_control     # noqa: E402
-import watch_only          # noqa: E402
+import ai_assistant
+import ai_providers
+import backup
+import file_library
+import mock_moonraker
+import modules
+import printer_control
+import watch_only
 
 PRINTER = "u1-workshop"
 
@@ -60,13 +55,15 @@ class Base(unittest.TestCase):
         self.addCleanup(ai_assistant.reset)
         self.addCleanup(mock_moonraker.reset_live_state)
         self.addCleanup(modules.reset_state)
-        # Test machines don't have the Claude Code program installed: stand in for it, so the plan counts as set up.
+        # Test machines don't have the Claude Code program installed: stand in
+        # for it, so the plan counts as set up.
         program = patch.object(ai_providers, "_program", return_value="/usr/bin/true")
         program.start()
         self.addCleanup(program.stop)
         with patch.object(ai_providers, "ask", return_value="ready"):
             ai_assistant.test("claude-code")
-        ai_assistant.select(mode="balanced")     # most tests here are about steps that wait; the default is freer
+        # most tests here are about steps that wait; the default is freer
+        ai_assistant.select(mode="balanced")
         self.tid = "thread-" + self.id().split(".")[-1][:40].replace("_", "-")
 
     def idle(self):
@@ -145,7 +142,9 @@ class TestConversation(Base):
         self.assertIsNone(ai_assistant.view(self.tid)["pending"])
 
     def test_a_provider_failure_is_shown_in_words(self):
-        with patch.object(ai_providers, "ask", side_effect=ai_providers.AIError("Groq refused the key (401).")):
+        with patch.object(ai_providers,
+                          "ask",
+                          side_effect=ai_providers.AIError("Groq refused the key (401).")):
             ai_assistant.chat(self.tid, "hi", PRINTER, demo=True)
             view = self.wait()
         self.assertEqual(view["messages"][-1]["role"], "error")
@@ -197,7 +196,9 @@ class TestLimits(Base):
 
     def test_the_nozzle_is_kept_off_the_bed(self):
         self.idle()
-        view = self.say("down", act("home") + act("move_to", z=0.2) + act("move_by", axis="Z", distance=-250))
+        view = self.say(
+            "down",
+            act("home") + act("move_to", z=0.2) + act("move_by", axis="Z", distance=-250))
         self.assertIn("at least 2 mm above the bed", self.refused(view, n=1))
         self.assertIn("at least 2 mm above the bed", self.refused(view, n=2))
 
@@ -212,7 +213,8 @@ class TestLimits(Base):
         self.assertIn("waits until the print finishes", self.refused(view))
 
     def test_typed_gcode_is_read_only(self):
-        for command in ("G1 Z0 F9000", "M104 S500", "SAVE_CONFIG", "M112", "M114\nG28", "FIRMWARE_RESTART"):
+        for command in ("G1 Z0 F9000", "M104 S500", "SAVE_CONFIG", "M112", "M114\nG28",
+                        "FIRMWARE_RESTART"):
             with self.assertRaises(ai_assistant.Refused, msg=command):
                 ai_assistant._gcode(command)
         with mock_moonraker.selection_only(PRINTER):
@@ -247,16 +249,21 @@ class TestLimits(Base):
         self.assertEqual(self.steps(view), [("fan", "waiting")])
 
     def test_one_request_carries_out_a_limited_number_of_steps(self):
-        view = self.say("spam", "".join(act("fan", percent=10 + i) for i in range(ai_assistant.MAX_ACTIONS + 3)))
+        view = self.say(
+            "spam",
+            "".join(act("fan", percent=10 + i) for i in range(ai_assistant.MAX_ACTIONS + 3)))
         done = [s for s in self.steps(view) if s[1] == "done"]
         self.assertEqual(len(done), ai_assistant.MAX_ACTIONS)
 
     def test_watch_only_holds_a_real_printer(self):
-        with patch.object(mock_moonraker, "is_real", return_value=True), patch.object(watch_only, "is_on", return_value=True):
+        with patch.object(mock_moonraker, "is_real", return_value=True), \
+                patch.object(watch_only, "is_on", return_value=True):
             with self.assertRaises(ai_assistant.Refused) as caught:
-                ai_assistant._check_allowed("fan", {"printer": PRINTER, "live": True, "demo": False})
+                ai_assistant._check_allowed("fan",
+                                            {"printer": PRINTER, "live": True, "demo": False})
             self.assertIn("Watch-only", str(caught.exception))
-            ai_assistant._check_allowed("emergency_stop", {"printer": PRINTER, "live": True, "demo": False})
+            ai_assistant._check_allowed("emergency_stop",
+                                        {"printer": PRINTER, "live": True, "demo": False})
 
     def test_printer_control_switched_off_stops_every_command(self):
         modules.set_enabled("printer_control", False)
@@ -264,7 +271,8 @@ class TestLimits(Base):
         self.assertIn("Printer control is switched off", self.refused(view))
 
     def test_an_unknown_tool_or_broken_block_is_a_refusal_not_a_crash(self):
-        view = self.say("x", act("format_disk") + "```action\n{not json```" + act("fan", percent="lots"))
+        view = self.say("x",
+                        act("format_disk") + "```action\n{not json```" + act("fan", percent="lots"))
         self.assertEqual(view["messages"][-1]["role"], "assistant")
         self.assertIn("There is no tool called format_disk", self.script.seen[1][-1]["text"])
         self.assertIn("wasn't valid JSON", self.script.seen[1][-1]["text"])
@@ -280,7 +288,9 @@ class TestModels(Base):
         made = ai_assistant._make_shape("box", width=20, depth=10, height=5, name="block")
         self.assertEqual(made["size_mm"], [20, 10, 5])
         before = file_library.read_bytes(made["saved_as"])
-        edited = ai_assistant._edit_model(made["saved_as"], fit_mm=40, rotate_axis="Z", rotate_degrees=90, mirror="X")
+        edited = ai_assistant._edit_model(
+            made["saved_as"], fit_mm=40, rotate_axis="Z", rotate_degrees=90, mirror="X"
+        )
         self.assertNotEqual(edited["saved_as"], made["saved_as"])
         self.assertEqual(edited["size_mm"], [20, 40, 10])
         self.assertEqual(file_library.read_bytes(made["saved_as"]), before)
@@ -345,9 +355,12 @@ class TestProviders(unittest.TestCase):
     def test_there_are_29_key_services_and_two_subscriptions(self):
         kinds = [p["kind"] for p in ai_providers.PROVIDERS]
         self.assertEqual(kinds.count("key"), 29)
-        self.assertNotIn("github", ai_providers._BY_ID)                 # retired by GitHub on 30 July 2026
-        self.assertEqual([p["id"] for p in ai_providers.PROVIDERS if p["kind"] == "cli"], ["claude-code", "codex"])
-        self.assertEqual(len({p["id"] for p in ai_providers.PROVIDERS}), len(ai_providers.PROVIDERS))
+        # retired by GitHub on 30 July 2026
+        self.assertNotIn("github", ai_providers._BY_ID)
+        self.assertEqual([p["id"] for p in ai_providers.PROVIDERS if p["kind"] == "cli"],
+                         ["claude-code", "codex"])
+        self.assertEqual(len({p["id"] for p in ai_providers.PROVIDERS}),
+                         len(ai_providers.PROVIDERS))
         for p in ai_providers.PROVIDERS:
             if p["kind"] == "key":
                 self.assertTrue(p["base"].startswith("https://"), p["id"])
@@ -366,11 +379,14 @@ class TestProviders(unittest.TestCase):
         self.assertEqual(headers["Authorization"], "Bearer " + self.KEY)
         self.assertEqual(body["model"], "some-model")
         self.assertEqual(body["messages"][0], {"role": "system", "content": "SYSTEM"})
-        self.assertEqual(body["messages"][3]["content"][1]["image_url"]["url"], "data:image/jpeg;base64,QUJD")
+        self.assertEqual(body["messages"][3]["content"][1]["image_url"]["url"],
+                         "data:image/jpeg;base64,QUJD")
 
     def test_the_anthropic_format(self):
-        Recorder.reply = {"stop_reason": "end_turn", "content": [{"type": "thinking", "thinking": ""},
-                                                                 {"type": "text", "text": "hello"}]}
+        Recorder.reply = {
+            "stop_reason": "end_turn",
+            "content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": "hello"}],
+        }
         ai_providers.save_key("anthropic", self.KEY)
         with self.point("anthropic"):
             answer = ai_providers.ask("anthropic", "", "SYSTEM", [
@@ -383,7 +399,8 @@ class TestProviders(unittest.TestCase):
         self.assertEqual(headers["anthropic-version"], "2026-10-21")
         self.assertEqual(body["model"], "claude-opus-5-5")
         self.assertEqual(body["system"], "SYSTEM")
-        self.assertEqual(body["messages"][0]["content"][0]["source"], {"type": "base64", "media_type": "image/jpeg", "data": "QUJD"})
+        self.assertEqual(body["messages"][0]["content"][0]["source"],
+                         {"type": "base64", "media_type": "image/jpeg", "data": "QUJD"})
         self.assertNotIn("temperature", body)
         self.assertNotIn("thinking", body)
         self.assertEqual(body["cache_control"], {"type": "ephemeral"})
@@ -398,8 +415,9 @@ class TestProviders(unittest.TestCase):
     def test_errors_explain_themselves_and_never_repeat_the_key(self):
         ai_providers.save_key("groq", self.KEY)
         Recorder.reply = {"error": {"message": f"Invalid API Key {self.KEY}"}}
-        for status, words in ((401, "refused the key"), (402, "no credit"), (404, "doesn't know that model"),
-                              (429, "too many requests"), (503, "problem on its side")):
+        for status, words in ((401, "refused the key"), (402, "no credit"),
+                              (404, "doesn't know that model"), (429, "too many requests"),
+                              (503, "problem on its side")):
             Recorder.status = status
             with self.point("groq"), self.assertRaises(ai_providers.AIError) as caught:
                 ai_providers.ask("groq", "m", "S", [{"role": "user", "text": "x"}])
@@ -407,7 +425,10 @@ class TestProviders(unittest.TestCase):
             self.assertNotIn(self.KEY, str(caught.exception))
 
     def test_the_model_list_comes_from_the_service_with_non_chat_models_left_out(self):
-        Recorder.reply = {"data": [{"id": "gpt-9"}, {"id": "gpt-9-mini"}, {"id": "text-embedding-3"}, {"id": "whisper-2"}]}
+        Recorder.reply = {
+            "data": [{"id": "gpt-9"}, {"id": "gpt-9-mini"}, {"id": "text-embedding-3"},
+                     {"id": "whisper-2"}]
+        }
         ai_providers.save_key("openai", self.KEY)
         with self.point("openai"):
             listed = ai_providers.list_models("openai")
@@ -442,7 +463,8 @@ class TestProviders(unittest.TestCase):
     def test_a_model_on_this_computer_needs_no_key(self):
         Recorder.reply = {"choices": [{"message": {"content": "local"}}]}
         ai_providers.save_key("ollama", "", self.base)
-        self.assertEqual(ai_providers.ask("ollama", "m", "S", [{"role": "user", "text": "x"}]), "local")
+        self.assertEqual(ai_providers.ask("ollama", "m", "S", [{"role": "user", "text": "x"}]),
+                         "local")
         self.assertNotIn("Authorization", Recorder.seen[0][2])
         ai_providers.forget("ollama")
         self.assertFalse(ai_providers.describe("ollama").get("has_key"))
@@ -503,7 +525,9 @@ class TestSubscriptions(unittest.TestCase):
                 handle.write(text)
             os.chmod(path, 0o755)
         self.log = os.path.join(self.dir, "log.json")
-        env = patch.dict(os.environ, {"PATH": self.dir + os.pathsep + os.environ["PATH"], "FAKE_AI_LOG": self.log})
+        env = patch.dict(
+            os.environ,
+            {"PATH": self.dir + os.pathsep + os.environ["PATH"], "FAKE_AI_LOG": self.log})
         env.start()
         self.addCleanup(env.stop)
         self.messages = [{"role": "user", "text": "home it"}, {"role": "assistant", "text": "ok"},
@@ -521,7 +545,8 @@ class TestSubscriptions(unittest.TestCase):
         self.assertEqual(args[args.index("--tools") + 1], "")
         self.assertEqual(seen["rules"], "SYSTEM RULES")
         self.assertNotIn("SYSTEM RULES", " ".join(args))
-        for flag in ("-p", "--no-session-persistence", "--strict-mcp-config", "--disable-slash-commands"):
+        for flag in ("-p", "--no-session-persistence", "--strict-mcp-config",
+                     "--disable-slash-commands"):
             self.assertIn(flag, args)
         self.assertNotIn("--model", args)
         self.assertEqual(seen["cwd"], ["instructions.txt"])
@@ -532,7 +557,8 @@ class TestSubscriptions(unittest.TestCase):
         answer = ai_providers.ask("codex", "", "SYSTEM RULES", self.messages)
         self.assertEqual(answer, "from chatgpt")
         seen = self.read_log()
-        self.assertEqual(seen["args"][:5], ["exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only"])
+        self.assertEqual(seen["args"][:5],
+                         ["exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only"])
         self.assertEqual(seen["args"][-1], "-")
         self.assertNotIn("-m", seen["args"])
         self.assertIn("SYSTEM RULES", seen["stdin"])
@@ -546,16 +572,20 @@ class TestSubscriptions(unittest.TestCase):
 
     def test_the_plan_reports_what_it_used(self):
         answer = ai_providers.ask("claude-code", "opus", "S", self.messages)
-        self.assertEqual(answer.usage, {"model": "claude-test-9", "in": 100, "out": 7, "cost_usd": 0.0123})
+        self.assertEqual(answer.usage,
+                         {"model": "claude-test-9", "in": 100, "out": 7, "cost_usd": 0.0123})
         self.assertEqual(self.read_log()["args"][-2:], ["--model", "opus"])
 
     def test_a_camera_picture_reaches_both_plans(self):
-        look = self.messages + [{"role": "user", "text": "results", "images": [("image/jpeg", "QUJD")]}]
+        look = self.messages + [
+            {"role": "user", "text": "results", "images": [("image/jpeg", "QUJD")]}
+        ]
         self.assertEqual(ai_providers.ask("claude-code", "", "S", look), "from the plan")
         seen = self.read_log()
         self.assertIn("stream-json", seen["args"])
         sent = json.loads(seen["stdin"])
-        self.assertEqual(sent["message"]["content"][0]["source"], {"type": "base64", "media_type": "image/jpeg", "data": "QUJD"})
+        self.assertEqual(sent["message"]["content"][0]["source"],
+                         {"type": "base64", "media_type": "image/jpeg", "data": "QUJD"})
         self.assertIn("Owner: results", sent["message"]["content"][1]["text"])
         self.assertEqual(ai_providers.ask("codex", "gpt-9-top", "S", look), "from chatgpt")
         seen = self.read_log()
@@ -569,7 +599,8 @@ class TestSubscriptions(unittest.TestCase):
     def test_the_sign_in_check_uses_each_programs_own_status_command(self):
         for pid, version in (("claude-code", "9.9.9 (Claude Code)"), ("codex", "codex-cli 9.9.9")):
             row = ai_providers.check(pid)
-            self.assertEqual((row["installed"], row["signed_in"], row["version"]), (True, True, version))
+            self.assertEqual((row["installed"], row["signed_in"], row["version"]),
+                             (True, True, version))
             with patch.dict(os.environ, {"FAKE_AI_FAIL": "1"}):
                 self.assertIs(ai_providers.check(pid)["signed_in"], False)
         with self.assertRaises(ValueError):
@@ -584,10 +615,14 @@ class TestSubscriptions(unittest.TestCase):
         self.assertEqual(claude["suggested"], "")
 
     def test_a_program_outside_the_path_is_still_found(self):
-        python = os.path.dirname(sys.executable)          # the stand-in needs python, and nothing else, on the PATH
-        with patch.dict(os.environ, {"PATH": python}), patch.object(ai_providers, "_places", return_value=[self.dir]):
+        # the stand-in needs python, and nothing else, on the PATH
+        python = os.path.dirname(sys.executable)
+        with patch.dict(os.environ, {"PATH": python}), patch.object(
+            ai_providers, "_places", return_value=[self.dir]
+        ):
             self.assertTrue(ai_providers.describe("claude-code")["installed"])
-            self.assertEqual(ai_providers.ask("claude-code", "", "S", self.messages), "from the plan")
+            self.assertEqual(ai_providers.ask("claude-code", "", "S", self.messages),
+                             "from the plan")
 
     def test_a_missing_program_says_so(self):
         with patch.dict(os.environ, {"PATH": "/nonexistent"}):
@@ -607,9 +642,16 @@ class TestApprovals(Base):
     def test_the_default_lets_it_home_heat_and_move_without_asking(self):
         self.assertEqual(ai_assistant.status()["mode"], "free")
         self.idle()
-        view = self.say("get ready", act("home") + act("bed_temp", target=60) + act("nozzle_temp", toolhead="T0", target=210)
-                        + act("move_to", x=100, y=100, z=20), "Ready.")
-        self.assertEqual(self.steps(view), [("home", "done"), ("bed_temp", "done"), ("nozzle_temp", "done"), ("move_to", "done")])
+        view = self.say(
+            "get ready",
+            act("home")
+            + act("bed_temp", target=60)
+            + act("nozzle_temp", toolhead="T0", target=210)
+            + act("move_to", x=100, y=100, z=20),
+            "Ready.",
+        )
+        self.assertEqual(self.steps(view), [("home", "done"), ("bed_temp", "done"),
+                                            ("nozzle_temp", "done"), ("move_to", "done")])
         self.assertIsNone(view["pending"])
         self.assertEqual(self.state()["toolheads"]["T0"]["target_temperature"], 210)
 
@@ -623,7 +665,9 @@ class TestApprovals(Base):
 
     def test_no_approvals_never_asks_and_the_limits_still_hold(self):
         ai_assistant.select(mode="open")
-        view = self.say("cancel and overheat", act("nozzle_temp", toolhead="T0", target=500) + act("cancel_print"), "Cancelled.")
+        view = self.say("cancel and overheat",
+                        act("nozzle_temp", toolhead="T0", target=500) + act("cancel_print"),
+                        "Cancelled.")
         self.assertEqual(self.steps(view), [("nozzle_temp", "refused"), ("cancel_print", "done")])
         self.assertNotEqual(self.state()["state"], "printing")
 
@@ -632,7 +676,9 @@ class TestApprovals(Base):
         view = self.say("fan", act("fan", percent=20))
         self.assertEqual(self.steps(view), [("fan", "waiting")])
         with patch.object(ai_providers, "ask", self.script):
-            ai_assistant.decide(self.tid, view["pending"]["n"], True, PRINTER, demo=True, always=True)
+            ai_assistant.decide(
+                self.tid, view["pending"]["n"], True, PRINTER, demo=True, always=True
+            )
             self.wait()
         self.assertEqual([row["tool"] for row in ai_assistant.status()["never_ask"]], ["fan"])
         ai_assistant.clear(self.tid)
@@ -646,7 +692,9 @@ class TestApprovals(Base):
         ai_assistant.select(mode="ask")
         view = self.say("fan", act("fan", percent=20))
         with patch.object(ai_providers, "ask", self.script):
-            ai_assistant.decide(self.tid, view["pending"]["n"], False, PRINTER, demo=True, always=True)
+            ai_assistant.decide(
+                self.tid, view["pending"]["n"], False, PRINTER, demo=True, always=True
+            )
             self.wait()
         self.assertEqual(ai_assistant.status()["never_ask"], [])
 
@@ -673,14 +721,17 @@ class TestConnections(Base):
         with patch.object(ai_providers, "_program", return_value="/usr/bin/true"):
             self.assertFalse(self.connect("codex")["first"] is False)
             status = self.connect("openai")
-            self.assertEqual([c["id"] for c in status["connections"]], ["claude-code", "codex", "openai"])
+            self.assertEqual([c["id"] for c in status["connections"]],
+                             ["claude-code", "codex", "openai"])
             self.assertEqual(status["provider"], "openai")
             status = ai_assistant.select(provider="claude-code")
             self.assertTrue(status["ready"])
             self.assertEqual(status["provider"], "claude-code")
             status = ai_assistant.select(provider="openai", model="gpt-9")
             self.assertEqual((status["provider"], status["model"]), ("openai", "gpt-9"))
-            self.assertEqual(ai_assistant.select(provider="codex", model="gpt-9-top")["models"]["codex"], "gpt-9-top")
+            self.assertEqual(
+                ai_assistant.select(provider="codex", model="gpt-9-top")["models"]["codex"],
+                "gpt-9-top")
 
     def test_the_first_connection_is_marked_once_for_the_welcome(self):
         ai_providers.save_key("groq", "gsk-test-0123456789abcdef")
@@ -706,16 +757,20 @@ class TestConnections(Base):
         self.assertEqual(status["connections"], [])
 
     def test_a_connection_to_a_retired_service_is_dropped_quietly(self):
-        ai_assistant.storage.save_json(ai_assistant._SETTINGS_PATH, {"provider": "github", "tested": {"github": 1, "claude-code": 1},
-                                                                    "models": {"github": "openai/gpt-9"}})
+        ai_assistant.storage.save_json(
+            ai_assistant._SETTINGS_PATH, {
+                "provider": "github", "tested": {"github": 1, "claude-code": 1},
+                "models": {"github": "openai/gpt-9"}
+            })
         status = ai_assistant.status()
         self.assertEqual(status["provider"], "claude-code")
         self.assertTrue(status["ready"])
         self.assertEqual([c["id"] for c in status["connections"]], ["claude-code"])
 
     def test_a_saved_setup_from_the_first_version_still_works(self):
-        ai_assistant.storage.save_json(ai_assistant._SETTINGS_PATH, {"provider": "claude-code", "tested": "claude-code",
-                                                                    "mode": "balanced", "models": {}})
+        ai_assistant.storage.save_json(
+            ai_assistant._SETTINGS_PATH,
+            {"provider": "claude-code", "tested": "claude-code", "mode": "balanced", "models": {}})
         with patch.object(ai_providers, "_program", return_value="/usr/bin/true"):
             status = ai_assistant.status()
         self.assertTrue(status["ready"])
@@ -724,15 +779,22 @@ class TestConnections(Base):
     def test_the_tokens_a_service_reports_are_added_up_and_nothing_is_estimated(self):
         def answer(text, tokens_in, tokens_out, cost=None):
             reply = ai_providers.Reply(text)
-            reply.usage = {"model": "claude-test-9", "in": tokens_in, "out": tokens_out, "cost_usd": cost}
+            reply.usage = {
+                "model": "claude-test-9", "in": tokens_in, "out": tokens_out, "cost_usd": cost
+            }
             return reply
         self.idle()
-        view = self.say("home", answer(act("home"), 900, 30, 0.01), answer("Homed.", 1000, 12, 0.02))
-        self.assertEqual(view["usage"], {"answers": 2, "in": 1900, "out": 42, "counted": 2, "cost_usd": 0.03,
-                                         "model": "claude-test-9"})
+        view = self.say("home", answer(act("home"), 900, 30, 0.01),
+                        answer("Homed.", 1000, 12, 0.02))
+        self.assertEqual(
+            view["usage"], {
+                "answers": 2, "in": 1900, "out": 42, "counted": 2, "cost_usd": 0.03,
+                "model": "claude-test-9"
+            })
         ai_assistant.clear(self.tid)
         view = self.say("hi", "Plain text with no usage.")
-        self.assertEqual((view["usage"]["answers"], view["usage"]["counted"], view["usage"]["in"]), (1, 0, 0))
+        self.assertEqual((view["usage"]["answers"], view["usage"]["counted"], view["usage"]["in"]),
+                         (1, 0, 0))
 
 
 def closed(triangles):
@@ -746,8 +808,8 @@ def closed(triangles):
 
 
 def volume(triangles):
-    return sum(a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])
-               for a, b, c in triangles) / 6
+    return sum(a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
+               + a[2] * (b[0] * c[1] - b[1] * c[0]) for a, b, c in triangles) / 6
 
 
 def priced(text, tokens_in, tokens_out, cost=None):
@@ -759,7 +821,8 @@ def priced(text, tokens_in, tokens_out, cost=None):
 class TestCosts(Base):
     def use_openrouter(self, listed=True):
         ai_providers.save_key("openrouter", "sk-or-test-0123456789abcdef")
-        rows = [{"id": "maker/model-9", "in_per_million": 3.0, "out_per_million": 15.0}] if listed else []
+        rows = ([{"id": "maker/model-9", "in_per_million": 3.0, "out_per_million": 15.0}]
+                if listed else [])
         ai_providers._models["openrouter"] = {"at": time.time(), "body": {"rows": rows}}
         ai_assistant.select(provider="openrouter", model="maker/model-9")
         with patch.object(ai_providers, "ask", return_value="ready"):
@@ -773,10 +836,15 @@ class TestCosts(Base):
         self.use_openrouter()
         guess = ai_assistant.estimate(self.tid, "x" * 400, PRINTER, demo=True)
         self.assertEqual(guess["basis"], "estimate")
-        self.assertEqual(guess["price"], {"charge": "tokens", "in": 3.0, "out": 15.0, "from": "service"})
-        system = len(ai_assistant._system(ai_assistant._ctx(PRINTER, True), ai_assistant._settings()["mode"]))
-        self.assertEqual(guess["tokens_in"], -(-(system + 400 + ai_assistant.STATE_CHARS + 20) // 4))
-        self.assertIsNone(guess["tokens_out"])                 # unknown until the service has answered once
+        self.assertEqual(guess["price"],
+                         {"charge": "tokens", "in": 3.0, "out": 15.0, "from": "service"})
+        system = len(
+            ai_assistant._system(ai_assistant._ctx(PRINTER, True),
+                                 ai_assistant._settings()["mode"]))
+        self.assertEqual(guess["tokens_in"],
+                         -(-(system + 400 + ai_assistant.STATE_CHARS + 20) // 4))
+        # unknown until the service has answered once
+        self.assertIsNone(guess["tokens_out"])
         self.assertAlmostEqual(guess["cost_usd"], guess["tokens_in"] * 3 / 1e6)
 
     def test_after_an_answer_the_services_own_count_is_the_starting_point(self):
@@ -787,14 +855,17 @@ class TestCosts(Base):
         self.assertEqual(guess["tokens_out"], 40)
         self.assertGreater(guess["tokens_in"], 5000)
         self.assertEqual(guess["answers_per_request"], 1)
-        self.assertEqual(ai_assistant.view(self.tid)["usage"]["priced_usd"], round(5000 * 3 / 1e6 + 40 * 15 / 1e6, 6))
+        self.assertEqual(
+            ai_assistant.view(self.tid)["usage"]["priced_usd"],
+            round(5000 * 3 / 1e6 + 40 * 15 / 1e6, 6))
 
     def test_without_a_listed_price_the_owners_own_price_is_used_and_nothing_is_guessed(self):
         self.use_openrouter(listed=False)
         guess = ai_assistant.estimate(self.tid, "hello")
         self.assertEqual((guess["price"], guess["cost_usd"]), ({"charge": "unknown"}, None))
         status = ai_assistant.budget(price_in=1.25, price_out=10)
-        self.assertEqual(status["price"], {"charge": "tokens", "in": 1.25, "out": 10, "from": "yours"})
+        self.assertEqual(status["price"],
+                         {"charge": "tokens", "in": 1.25, "out": 10, "from": "yours"})
         self.assertIsNotNone(ai_assistant.estimate(self.tid, "hello")["cost_usd"])
         self.assertEqual(ai_assistant.budget(clear_price=True)["price"], {"charge": "unknown"})
         with self.assertRaises(ValueError):
@@ -812,7 +883,8 @@ class TestCosts(Base):
         self.use_openrouter()
         ai_assistant.budget(cap_usd=0.05)
         self.idle()
-        view = self.say("home", priced(act("home"), 1000, 30, 0.03), priced("Homed.", 1000, 12, 0.03))
+        view = self.say("home", priced(act("home"), 1000, 30, 0.03),
+                        priced("Homed.", 1000, 12, 0.03))
         self.assertIn("another answer would pass it", view["messages"][-1]["text"])
         self.assertEqual(view["usage"]["answers"], 1)
         self.assertEqual(self.steps(view), [("home", "done")])
@@ -820,42 +892,64 @@ class TestCosts(Base):
 
 class TestSlicing(Base):
     def job(self, **fields):
-        base = {"id": "job12345", "model": "cube.stl", "profile": "U1 PLA", "status": "done", "step": "Sliced",
-                "report": {"files": [{"name": "cube_plate_1.gcode", "layers": 50, "estimated_hours": 0.4,
-                                      "filament_grams": 7.5, "preflight": "ok", "deposition": None}]}}
+        base = {
+            "id": "job12345", "model": "cube.stl", "profile": "U1 PLA", "status": "done",
+            "step": "Sliced", "report": {
+                "files": [{
+                    "name": "cube_plate_1.gcode", "layers": 50, "estimated_hours": 0.4,
+                    "filament_grams": 7.5, "preflight": "ok", "deposition": None
+                }]
+            }
+        }
         base.update(fields)
         return base
 
     def test_it_slices_a_model_and_reports_the_slicers_own_figures(self):
-        with patch.object(ai_assistant.slicer_bridge, "start_job", return_value=self.job(status="waiting")) as start, \
-                patch.object(ai_assistant.slicer_bridge, "wait", return_value=self.job()):
-            ok, result = ai_assistant._carry_out("slice", {"name": "cube.stl", "profile": "p1"}, ai_assistant._ctx(PRINTER, True))
+        with patch.object(
+            ai_assistant.slicer_bridge, "start_job", return_value=self.job(status="waiting")
+        ) as start, patch.object(ai_assistant.slicer_bridge, "wait", return_value=self.job()):
+            ok, result = ai_assistant._carry_out("slice", {"name": "cube.stl", "profile": "p1"},
+                                                 ai_assistant._ctx(PRINTER, True))
         self.assertTrue(ok)
         start.assert_called_once_with("cube.stl", "p1")
-        self.assertEqual(result["files"][0], {"name": "cube_plate_1.gcode", "layers": 50, "estimated_hours": 0.4,
-                                              "filament_grams": 7.5, "preflight": "ok"})
+        self.assertEqual(
+            result["files"][0], {
+                "name": "cube_plate_1.gcode", "layers": 50, "estimated_hours": 0.4,
+                "filament_grams": 7.5, "preflight": "ok"
+            })
         self.assertIn("start_print", result["note"])
 
     def test_a_long_slice_hands_back_a_job_to_check_and_a_failure_is_refused_in_words(self):
-        with patch.object(ai_assistant.slicer_bridge, "start_job", return_value=self.job(status="waiting")), \
-                patch.object(ai_assistant.slicer_bridge, "wait", return_value=self.job(status="running", step="Slicing")):
-            ok, result = ai_assistant._carry_out("slice", {"name": "cube.stl"}, ai_assistant._ctx(PRINTER, True))
+        with patch.object(
+            ai_assistant.slicer_bridge, "start_job", return_value=self.job(status="waiting")
+        ), patch.object(
+            ai_assistant.slicer_bridge,
+            "wait",
+            return_value=self.job(status="running", step="Slicing"),
+        ):
+            ok, result = ai_assistant._carry_out("slice", {"name": "cube.stl"},
+                                                 ai_assistant._ctx(PRINTER, True))
         self.assertEqual((ok, result["status"], result["job"]), (True, "still slicing", "job12345"))
-        failed = self.job(status="failed", error="The engine stopped", cause={"title": "Missing filament profile"})
+        failed = self.job(status="failed",
+                          error="The engine stopped",
+                          cause={"title": "Missing filament profile"})
         with patch.object(ai_assistant.slicer_bridge, "get_job", return_value=failed):
-            ok, result = ai_assistant._carry_out("slice_status", {"job": "job12345"}, ai_assistant._ctx(PRINTER, True))
+            ok, result = ai_assistant._carry_out("slice_status", {"job": "job12345"},
+                                                 ai_assistant._ctx(PRINTER, True))
         self.assertFalse(ok)
         self.assertEqual(result["refused"], "The engine stopped (Missing filament profile)")
 
     def test_slicing_switched_off_is_refused(self):
         modules.set_enabled("auto_print", False)
-        ok, result = ai_assistant._carry_out("slice", {"name": "cube.stl"}, ai_assistant._ctx(PRINTER, True))
+        ok, result = ai_assistant._carry_out("slice", {"name": "cube.stl"},
+                                             ai_assistant._ctx(PRINTER, True))
         self.assertFalse(ok)
         self.assertIn("Slicing is switched off", result["refused"])
 
     def test_the_instructions_describe_the_path_from_model_to_confirm_print(self):
         system = ai_assistant._system(ai_assistant._ctx(PRINTER, True), "free")
-        for words in ("- slice:", "- slicer_profiles:", "slice it", "start_print opens Confirm Print", "make_shape outline"):
+        for words in ("- slice:", "- slicer_profiles:", "slice it",
+                      "start_print opens Confirm Print", "make_shape outline"):
             self.assertIn(words, system)
         self.assertLess(len(system), 14000)
 
@@ -870,7 +964,10 @@ class TestPrintWatch(Base):
         for book in ("log", "last", "first", "pictures"):
             ai_assistant._watch[book].clear()
         self.waited = []
-        self.state = {"state": "printing", "printer_name": "Workshop U1", "current_file": "bracket.gcode", "progress": 0.4}
+        self.state = {
+            "state": "printing", "printer_name": "Workshop U1", "current_file": "bracket.gcode",
+            "progress": 0.4
+        }
         self.picture = (FakeJpeg.data, "image/jpeg")
         self.paused = []
         from contextlib import contextmanager
@@ -878,19 +975,20 @@ class TestPrintWatch(Base):
         @contextmanager
         def use(pid):
             yield None
-        for target, value in ((mock_moonraker, {"real_printer_ids": lambda: ["real-1"], "use_printer": use,
-                                                "get_printer_state": lambda: self.state,
-                                                "camera_snapshot": lambda: self.picture,
-                                                "is_real": lambda pid: pid == "real-1",
-                                                "is_connected": lambda pid=None: True}),
-                              (ai_assistant.printer_control, {"pause_print": lambda: self.paused.append(1) or {"ok": True}})):
+        for target, value in ((mock_moonraker, {
+                "real_printer_ids": lambda: ["real-1"], "use_printer": use,
+                "get_printer_state": lambda: self.state, "camera_snapshot": lambda: self.picture,
+                "is_real": lambda pid: pid == "real-1", "is_connected": lambda pid=None: True
+        }), (ai_assistant.printer_control,
+             {"pause_print": lambda: self.paused.append(1) or {"ok": True}})):
             for name, fn in value.items():
                 patcher = patch.object(target, name, fn)
                 patcher.start()
                 self.addCleanup(patcher.stop)
 
     def tick(self, *answers, now=1000.0, due=True):
-        """One pass. `due` makes the check due now (a print's first check comes after the interval)."""
+        """One pass. `due` makes the check due now (a print's first check comes
+        after the interval)."""
         if due:
             ai_assistant._watch["last"].setdefault("real-1", -10 ** 6)
         self.asked = Script(*answers)
@@ -905,16 +1003,19 @@ class TestPrintWatch(Base):
     def test_a_check_sends_one_picture_and_records_the_verdict(self):
         ai_assistant.watch_settings(on=True, minutes=10)
         made = self.tick('Looks fine. {"verdict": "ok", "why": "Clean layers."}')
-        self.assertEqual([(m["verdict"], m["why"], m["paused"]) for m in made], [("ok", "Clean layers.", False)])
+        self.assertEqual([(m["verdict"], m["why"], m["paused"]) for m in made],
+                         [("ok", "Clean layers.", False)])
         sent = self.asked.seen[0][0]
         self.assertEqual(sent["images"][0][0], "image/jpeg")
         self.assertIn("Workshop U1", sent["text"])
         self.assertIn("40%", sent["text"])
         self.assertIn("failed only when the picture clearly shows a failure", self.asked.systems[0])
-        self.assertEqual(self.tick('{"verdict": "ok", "why": "x"}', now=1000 + 9 * 60), [])     # not due yet
+        # not due yet
+        self.assertEqual(self.tick('{"verdict": "ok", "why": "x"}', now=1000 + 9 * 60), [])
         later = self.tick('{"verdict": "ok", "why": "x"}', now=1000 + 10 * 60)
         self.assertEqual(len(later), 1)
-        # the second check compares with the first picture: two pictures, earlier one first
+        # the second check compares with the first picture: two pictures,
+        # earlier one first
         self.assertEqual(len(self.asked.seen[0][0]["images"]), 2)
         self.assertIn("The earlier picture is from", self.asked.seen[0][0]["text"])
         self.assertEqual(ai_assistant.status()["watch"]["usage"]["checks"], 2)
@@ -922,14 +1023,17 @@ class TestPrintWatch(Base):
     def test_a_clear_failure_is_only_reported_unless_pausing_is_allowed(self):
         ai_assistant.watch_settings(on=True)
         made = self.tick('{"verdict": "failed", "why": "Spaghetti across the bed."}')
-        self.assertEqual((made[0]["verdict"], made[0]["paused"], self.paused), ("failed", False, []))
+        self.assertEqual((made[0]["verdict"], made[0]["paused"], self.paused),
+                         ("failed", False, []))
         ai_assistant._watch["last"].clear()
         ai_assistant.watch_settings(pause=True)
-        made = self.tick('{"verdict": "failed", "why": "Spaghetti across the bed."}', '{"verdict": "failed", "why": "Still."}',
+        made = self.tick('{"verdict": "failed", "why": "Spaghetti across the bed."}',
+                         '{"verdict": "failed", "why": "Still."}',
                          now=5000)
         self.assertEqual((made[0]["paused"], made[0]["confirmed"], self.paused), (True, True, [1]))
         self.assertEqual(self.waited, [ai_assistant.WATCH_CONFIRM_S])
-        self.assertEqual(ai_assistant.status()["watch"]["log"][0]["why"], "Spaghetti across the bed.")
+        self.assertEqual(ai_assistant.status()["watch"]["log"][0]["why"],
+                         "Spaghetti across the bed.")
 
     def test_watch_only_mode_stops_the_pause_and_says_so(self):
         ai_assistant.watch_settings(on=True, pause=True, confirm=False)
@@ -951,22 +1055,28 @@ class TestPrintWatch(Base):
 
     def test_a_second_picture_that_disagrees_leaves_the_print_running(self):
         ai_assistant.watch_settings(on=True, pause=True)
-        made = self.tick('{"verdict": "failed", "why": "Spaghetti?"}', '{"verdict": "ok", "why": "Glare."}')
+        made = self.tick('{"verdict": "failed", "why": "Spaghetti?"}',
+                         '{"verdict": "ok", "why": "Glare."}')
         self.assertEqual((made[0]["paused"], made[0]["confirmed"], self.paused), (False, False, []))
         self.assertIn("didn't confirm it", made[0]["why"])
 
     def test_the_first_layers_get_their_own_early_check(self):
         ai_assistant.watch_settings(on=True, minutes=30)
         self.state.update(progress=0.01, layer=1)
-        self.assertEqual(self.tick('{"verdict": "ok", "why": "x"}', due=False), [])     # counting starts now
+        # counting starts now
+        self.assertEqual(self.tick('{"verdict": "ok", "why": "x"}', due=False), [])
         self.state.update(progress=0.03, layer=2)
         made = self.tick('{"verdict": "ok", "why": "First layer is down."}', now=1060, due=False)
         self.assertEqual(made[0]["reason"], "first layers")
-        self.assertEqual(self.tick('{"verdict": "ok", "why": "x"}', now=1120, due=False), [])  # only once a print
+        # only once a print
+        self.assertEqual(self.tick('{"verdict": "ok", "why": "x"}', now=1120, due=False), [])
 
     def test_what_to_look_for_sensitivity_and_notes_reach_the_ai(self):
-        ai_assistant.watch_settings(on=True, looks=["warping", "stringing"], sensitivity="careful",
-                                    notes="The mark on the left of the sheet is old. Ignore it.", compare=False)
+        ai_assistant.watch_settings(on=True,
+                                    looks=["warping", "stringing"],
+                                    sensitivity="careful",
+                                    notes="The mark on the left of the sheet is old. Ignore it.",
+                                    compare=False)
         self.tick('{"verdict": "worry", "why": "A corner lifts.", "confidence": 0.7}')
         system, sent = self.asked.systems[0], self.asked.seen[0][0]
         self.assertIn("corners or edges lifting", system)
@@ -982,7 +1092,9 @@ class TestPrintWatch(Base):
     def test_an_alert_goes_out_when_asked(self):
         sent = []
         ai_assistant.watch_settings(on=True, notify=True)
-        with patch.object(ai_assistant.notifications, "notify", lambda m, p="normal", picture=None: sent.append((m, p))):
+        with patch.object(ai_assistant.notifications,
+                          "notify",
+                          lambda m, p="normal", picture=None: sent.append((m, p))):
             made = self.tick('{"verdict": "worry", "why": "A blob near T1."}')
         self.assertTrue(made[0]["alerted"])
         self.assertIn("A blob near T1.", sent[0][0])
@@ -991,8 +1103,11 @@ class TestPrintWatch(Base):
         ai_assistant.watch_settings(on=True, notify=True)
         self.state["state"] = "ready"
         script = Script('{"verdict": "worry", "why": "The bed is empty."}')
-        with patch.object(ai_providers, "ask", script), patch.object(mock_moonraker, "default_printer_id", lambda: "real-1"), \
-                patch.object(ai_assistant.notifications, "notify", side_effect=AssertionError("an alert went out")):
+        with patch.object(ai_providers, "ask", script), patch.object(
+            mock_moonraker, "default_printer_id", lambda: "real-1"
+        ), patch.object(
+            ai_assistant.notifications, "notify", side_effect=AssertionError("an alert went out")
+        ):
             seen = ai_assistant.watch_now()
         self.assertFalse(seen.get("alerted"))
         self.assertIn("Nothing is printing now", str(script.seen))
@@ -1008,13 +1123,21 @@ class TestPrintWatch(Base):
 
     def test_an_automation_can_have_the_ai_look(self):
         import automations
-        rule = automations.validate({"trigger": {"type": "layer", "value": 3}, "action": {"type": "ai_look", "pause": True}})
+        rule = automations.validate({
+            "trigger": {"type": "layer", "value": 3}, "action": {"type": "ai_look", "pause": True}
+        })
         self.assertEqual(rule["action"], {"type": "ai_look", "pause": True})
         self.assertIn("AI checks the camera", rule["name"])
-        with patch.object(ai_providers, "ask", Script('{"verdict": "failed", "why": "Off the bed."}', '{"verdict": "failed", "why": "Yes."}')), \
-                patch.object(ai_assistant.time, "sleep", lambda s: None), \
-                patch.object(mock_moonraker, "printer_name", lambda pid: "Workshop U1", create=True), \
-                patch.object(mock_moonraker, "has_printer", lambda pid: True, create=True):
+        with patch.object(
+            ai_providers,
+            "ask",
+            Script(
+                '{"verdict": "failed", "why": "Off the bed."}',
+                '{"verdict": "failed", "why": "Yes."}',
+            ),
+        ), patch.object(ai_assistant.time, "sleep", lambda s: None), patch.object(
+            mock_moonraker, "printer_name", lambda pid: "Workshop U1", create=True
+        ), patch.object(mock_moonraker, "has_printer", lambda pid: True, create=True):
             done = automations.run_action({**rule, "id": "r1"}, "real-1", "layer 3")
         self.assertTrue(done["ok"], done)
         self.assertIn("Paused", done["detail"])
@@ -1027,7 +1150,8 @@ class TestPrintWatch(Base):
     def test_settings_are_checked(self):
         with self.assertRaises(ValueError):
             ai_assistant.watch_settings(minutes=1)
-        self.assertEqual(ai_assistant.watch_settings(on=True, minutes=15, pause=True)["watch"]["minutes"], 15)
+        self.assertEqual(
+            ai_assistant.watch_settings(on=True, minutes=15, pause=True)["watch"]["minutes"], 15)
 
 
 if __name__ == "__main__":

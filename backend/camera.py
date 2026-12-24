@@ -1,16 +1,5 @@
-"""
-camera.py
-=========
-
-Bridges the printer's camera feed into the dashboard, and watches it: if no
-new frame has arrived in a while, the feed is flagged as frozen instead of
-silently showing a stale image forever.
-
-The video stream itself is nothing this module can simulate - that needs a
-real camera on a real printer. What it can simulate, and what is genuinely
-useful the moment a real camera is connected, is the watchdog logic:
-comparing "when did a frame last arrive" against "now."
-"""
+"""Relays the printer's camera to the dashboard and flags it as frozen when no new
+frame has arrived for a while."""
 
 from datetime import datetime, timedelta
 
@@ -35,7 +24,7 @@ def get_status():
 
 
 def reset():
-    """Pretend the last frame just arrived. Useful for tests."""
+    """Pretend the last frame just arrived (tests)."""
     global _last_frame_at
     _last_frame_at = datetime.now()
 
@@ -46,19 +35,14 @@ def _simulate_age(seconds):
     _last_frame_at = datetime.now() - timedelta(seconds=seconds)
 
 
-# ---------------------------------------------------------------------------
-# The stream itself: an MJPEG bridge
-# ---------------------------------------------------------------------------
-# MJPEG is a stream of ordinary JPEG stills sent one after another in a
-# multipart HTTP response - what mjpg-streamer / crowsnest / camera-streamer
-# serve, and what every browser's <img> tag can show with no player. This
-# dashboard relays it (so it also works through the remote-access tunnel,
-# where the printer's own address isn't reachable), and while relaying it
-# counts frames for the watchdog and keeps the latest one for time-lapses.
+# The stream is MJPEG: JPEG stills one after another in a multipart response,
+# as mjpg-streamer, crowsnest and camera-streamer serve it. An <img> tag shows
+# it without a player. Relaying it makes it work through the remote-access
+# tunnel, counts frames for the watchdog and keeps the latest one for
+# time-lapses.
 #
-# Known property of the method, not a bug: over a weak Wi-Fi link delay can
-# slowly build up, because frames queue instead of being dropped. Reloading
-# the stream resets it; the dashboard has a "Reconnect" button for that.
+# Over weak Wi-Fi the delay builds up, because frames queue and aren't dropped.
+# The dashboard's "Reconnect" button reloads the stream.
 
 import os
 import re
@@ -89,27 +73,24 @@ def get_settings():
 def save_settings(updates):
     url = str(updates.get("stream_url") or "").strip()
     if url and not _URL.match(url):
-        raise ValueError("Enter the camera's stream address, like http://192.168.1.50/webcam/?action=stream")
+        raise ValueError(
+            "Enter the camera's stream address, like http://192.168.1.50/webcam/?action=stream")
     storage.save_json(_SETTINGS_PATH, {"stream_url": url})
     return get_settings()
 
 
 def latest_frame(max_age=None):
-    """
-    The newest camera frame, or None. With max_age (seconds), a frame older
-    than that counts as none - so a time-lapse never stores the same stale
-    picture again as if it were the latest layer.
-    """
+    """The newest camera frame, or None. With max_age (seconds) an older frame
+    counts as none, so a time-lapse doesn't store the same picture twice."""
     with _frame_lock:
         if max_age is not None and time.monotonic() - _latest_frame_mono > max_age:
             return None
         return _latest_frame
 
 
-# Frames normally arrive only while someone watches the stream. A time-lapse
-# of a real printer needs them while nobody does, so the live feed asks for
-# them here: one background reader, only while it keeps being asked, that
-# stops on its own shortly after (and retries a camera that drops).
+# Frames only arrive while someone watches. A time-lapse needs them when nobody
+# does, so the live feed asks here: one background reader that runs while it
+# keeps being asked, stops shortly after and retries a camera that drops.
 _grab = {"until": 0.0, "thread": None, "error": None}
 _grab_lock = threading.Lock()
 
@@ -129,7 +110,8 @@ def keep_frames_coming(seconds=90):
 
 def _grab_loop():
     import modules
-    wanted = lambda: modules.is_enabled("camera") and modules.is_enabled("timelapse") and time.monotonic() < _grab["until"]      # noqa: E731
+    wanted = lambda: modules.is_enabled("camera") and modules.is_enabled(
+        "timelapse") and time.monotonic() < _grab["until"]
     while wanted():
         try:
             upstream = open_stream(timeout=10)
@@ -139,7 +121,8 @@ def _grab_loop():
                     _grab["error"] = None
                     relay(upstream, lambda chunk: None, lambda: not wanted())
                 else:
-                    _grab["error"] = f"The camera address answered with {ctype or 'no content type'}, not a picture"
+                    _grab["error"] = ("The camera address answered with "
+                                      f"{ctype or 'no content type'}, not a picture")
             finally:
                 upstream.close()
         except (ValueError, OSError) as exc:
@@ -180,7 +163,7 @@ class FrameSplitter:
 
 
 def looks_like_camera(content_type):
-    """An MJPEG stream or a single image - nothing else is relayed."""
+    """An MJPEG stream or a single image; nothing else is relayed."""
     kind = (content_type or "").split(";")[0].strip().lower()
     return kind == "multipart/x-mixed-replace" or kind.startswith("image/")
 
@@ -191,10 +174,11 @@ def open_stream(url=None, timeout=10):
     if not url:
         raise ValueError("No camera stream is set up. Add its address in Modules & devices")
     try:
-        return urllib.request.urlopen(url, timeout=timeout)  # nosec B310: the address is checked to be http or https when it is saved
+        return urllib.request.urlopen(
+            url, timeout=timeout
+        )  # nosec B310: the address is checked to be http or https when it is saved
     except (urllib.error.URLError, OSError) as exc:
-        # In words, the same way the other outbound connections say it
-        # ("refused the connection - is it on…"), not Python's own repr.
+        # the same wording as the other outbound connections
         raise ValueError(outbound.explain(exc, "The camera", url, timeout))
 
 
@@ -210,15 +194,11 @@ def relay(upstream, write, should_stop):
         write(chunk)
 
 
-# ---------------------------------------------------------------------------
-# Finding the printer's own camera feed
-# ---------------------------------------------------------------------------
-# Moonraker lists the cameras it knows (GET /server/webcams/list, from
-# moonraker/components/webcam.py); a partial address there is on the printer
-# itself, port 80. The community Extended Firmware lists its camera with the
-# WebRTC player as stream_url ("/webcam/webrtc") and serves the same picture
-# as MJPEG beside it ("/webcam/stream.mjpg", from its stream-http service).
-# The older mjpg-streamer convention is "/webcam/?action=stream".
+# Moonraker lists its cameras at GET /server/webcams/list
+# (moonraker/components/webcam.py); a partial address there is on the printer,
+# port 80. The Extended Firmware gives the WebRTC player as stream_url
+# ("/webcam/webrtc") and the same picture as MJPEG at "/webcam/stream.mjpg".
+# Older mjpg-streamer setups use "/webcam/?action=stream".
 
 _MJPEG_SERVICES = ("mjpegstreamer", "mjpegstreamer-adaptive", "uv4l-mjpeg", "ipstream")
 
@@ -286,5 +266,6 @@ def find_printer_stream(printer, timeout=4):
         if looks_like_camera(ctype):
             return {"stream_url": url, "tried": len(tried) + 1}
         tried.append(f"{url}: answered {ctype or 'with no content type'}, not a picture")
-    raise ValueError("No camera feed answered on the printer. Tried " + "; ".join(tried[:4])
-                     + ". The built-in camera's still pictures still work under U1 built-in camera.")
+    raise ValueError(
+        "No camera feed answered on the printer. Tried " + "; ".join(tried[:4])
+        + ". The built-in camera's still pictures still work under U1 built-in camera.")

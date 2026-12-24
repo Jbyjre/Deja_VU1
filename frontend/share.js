@@ -1,10 +1,17 @@
-/* share.js: "Send to phone". A button marked data-share-kind and data-share-name (a library file, a kept time-lapse) asks this computer
-   for a link that lasts ten minutes (backend/share_links.py); the sheet shows it as a QR code, the phone's camera opens it and the phone
-   saves that one file. The link is the permission, so it is drawn here once, for the person who pressed the button, and never stored by
-   the page. It only works for a computer reached as localhost (the server refuses anything else). Window.Share. */
+// "Send to phone". A button with data-share-kind and data-share-name (a
+// library file, a kept time-lapse) asks this computer for a link that lasts
+// ten minutes (backend/share_links.py) and shows it as a QR code; the phone's
+// camera opens it and saves that one file. Whoever has the link has the file,
+// so the page draws it once and doesn't store it. Works only on localhost.
+// Window.Share.
 'use strict';
 window.Share = (() => {
-  let dialog = null, tick = 0, poll = 0, current = null, until = 0, opener = null;
+  let dialog = null,
+    tick = 0,
+    poll = 0,
+    current = null,
+    until = 0,
+    opener = null;
 
   function sizeWords(bytes) {
     if (!Number.isFinite(bytes) || bytes < 0) return '';
@@ -34,7 +41,11 @@ window.Share = (() => {
     });
   }
 
-  function stop() { clearInterval(tick); clearInterval(poll); tick = poll = 0; }
+  function stop() {
+    clearInterval(tick);
+    clearInterval(poll);
+    tick = poll = 0;
+  }
 
   function onClick(e) {
     if (e.target === dialog) return close();
@@ -43,17 +54,25 @@ window.Share = (() => {
     const act = b.dataset.share;
     if (act === 'close') close();
     else if (act === 'copy' && current) {
-      (navigator.clipboard ? navigator.clipboard.writeText(current.url) : Promise.reject())
-        .then(() => toast('Link copied', 'ok'), () => toast('Select the link and copy it by hand', 'info', 6000));
+      (navigator.clipboard ? navigator.clipboard.writeText(current.url) : Promise.reject()).then(
+        () => toast('Link copied', 'ok'),
+        () => toast('Select the link and copy it by hand', 'info', 6000)
+      );
     } else if (act === 'stop' && current) endIt();
   }
 
-  function close() { if (dialog && dialog.open) dialog.close(); stop(); }
+  function close() {
+    if (dialog && dialog.open) dialog.close();
+    stop();
+  }
 
   async function endIt() {
     const made = current;
     const r = await postJSON(api('/api/share/stop'), { id: made.id });
-    toast(r.ok ? `Stopped sharing ${made.name}` : (r.body && r.body.error) || 'Could not stop the link', r.ok ? 'ok' : 'bad');
+    toast(
+      r.ok ? `Stopped sharing ${made.name}` : (r.body && r.body.error) || 'Could not stop the link',
+      r.ok ? 'ok' : 'bad'
+    );
     if (r.ok) close();
   }
 
@@ -66,6 +85,7 @@ window.Share = (() => {
     current = data;
     until = Date.now() + (data.seconds || 600) * 1000;
     const size = sizeWords(data.size);
+
     $('share-body').innerHTML = `
       <div class="phone-grid">
         <figure class="phone-qr">${Phone.qrSvg(data.qr, `QR code that saves ${name} on your phone`)}<figcaption id="share-timer" aria-live="off"></figcaption></figure>
@@ -96,8 +116,12 @@ window.Share = (() => {
   function countdown() {
     const el = $('share-timer');
     if (!el) return;
-    const left = Math.max(0, until - Date.now()), m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
-    el.textContent = left ? `Link works for ${m}:${String(s).padStart(2, '0')}` : 'This link has ended';
+    const left = Math.max(0, until - Date.now()),
+      m = Math.floor(left / 60000),
+      s = Math.floor(left / 1000) % 60;
+    el.textContent = left
+      ? `Link works for ${m}:${String(s).padStart(2, '0')}`
+      : 'This link has ended';
     if (!left) ended();
   }
 
@@ -105,7 +129,10 @@ window.Share = (() => {
     stop();
     dialog.querySelector('.phone-qr')?.classList.add('is-spent');
     const st = $('share-status');
-    if (st) { st.classList.remove('is-done'); st.innerHTML = 'The link has ended. Press Send to phone again for a new one.'; }
+    if (st) {
+      st.classList.remove('is-done');
+      st.innerHTML = 'The link has ended. Press Send to phone again for a new one.';
+    }
   }
 
   async function watch() {
@@ -116,18 +143,25 @@ window.Share = (() => {
     if (!mine) return ended();
     if (!mine.opened) return;
     const st = $('share-status');
+
     if (st && !st.classList.contains('is-done')) {
       st.classList.add('is-done');
-      st.innerHTML = '<span class="phone-tick" aria-hidden="true">✓</span><span>Your phone opened the link.</span>';
+      st.innerHTML =
+        '<span class="phone-tick" aria-hidden="true">✓</span><span>Your phone opened the link.</span>';
       dialog.querySelector('.phone-qr')?.classList.add('is-done');
     }
   }
 
   async function open(kind, name, from) {
     if (tour.on) {
-      toast('Sending a file to a phone needs the Deja Vu1 program on your computer, so it is not part of the online demo.', 'info', 7000);
+      toast(
+        'Sending a file to a phone needs the Deja Vu1 program on your computer, so it is not part of the online demo.',
+        'info',
+        7000
+      );
       return;
     }
+
     build();
     stop();
     current = null;
@@ -136,7 +170,8 @@ window.Share = (() => {
     if (!dialog.open) dialog.showModal();
     const r = await postJSON(api('/api/share'), { kind, name });
     if (!dialog.open) return;
-    if (!r.ok || !r.body || !r.body.url) return showError((r.body && r.body.error) || 'Deja Vu1 could not make a link for that file.');
+    if (!r.ok || !r.body || !r.body.url)
+      return showError((r.body && r.body.error) || 'Deja Vu1 could not make a link for that file.');
     render(r.body, String(r.body.name || name));
   }
 

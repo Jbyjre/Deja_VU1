@@ -1,9 +1,6 @@
-"""
-Tests for the fleet command center in backend/fleet.py: broadcasting one
-action to several printers, routing files between queues, and the farm's
-history. The rule under test throughout: a broadcast that partly fails
-says exactly which printers failed and why - never a blanket "done".
-"""
+"""The fleet commands in backend/fleet.py: one action to several printers, moving
+files between queues, and the farm's history. When some printers fail, the
+answer names them and says why."""
 
 import os
 import sys
@@ -11,20 +8,21 @@ import unittest
 from datetime import datetime, timedelta
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import file_library    # noqa: E402
-import fleet           # noqa: E402
-import maintenance     # noqa: E402
-import mock_moonraker  # noqa: E402
-import print_queue     # noqa: E402
-import printer_control  # noqa: E402
+import file_library
+import fleet
+import maintenance
+import mock_moonraker
+import print_queue
+import printer_control
 
 
 class FleetCommandTest(unittest.TestCase):
     def setUp(self):
-        mock_moonraker.start_in_trouble()             # the second printer paused on a fault, a dock error on the third
+        # the second printer paused on a fault, a dock error on the third
+        mock_moonraker.start_in_trouble()
         fleet.reset()
         print_queue.reset()
         file_library.reset()
@@ -79,7 +77,8 @@ class TestBroadcast(FleetCommandTest):
             with mock_moonraker.use_printer(pid):
                 state = mock_moonraker.get_printer_state()
             self.assertEqual(state["bed_target"], 65.0)
-            self.assertTrue(all(t["target_temperature"] == 210.0 for t in state["toolheads"].values()))
+            self.assertTrue(
+                all(t["target_temperature"] == 210.0 for t in state["toolheads"].values()))
 
     def test_pausing_a_paused_printer_says_it_is_already_paused(self):
         rows = self.rows(fleet.broadcast("pause", ["u1-studio"]))
@@ -87,8 +86,8 @@ class TestBroadcast(FleetCommandTest):
         self.assertEqual(rows["u1-studio"]["error"], "Print already paused")   # Klipper's wording
 
     def test_preheat_the_printer_did_not_apply_is_not_confirmed(self):
-        # The printer answers without error, but its read-back target never
-        # changes. The same check the single-printer control makes: not done.
+        # The printer answers without error but its target doesn't change, so
+        # this counts as failed, as in the single-printer control.
         with mock.patch.object(printer_control, "set_temperature", lambda th, t: None):
             rows = self.rows(fleet.broadcast("preheat", ["u1-garage"], {"nozzle": 205, "bed": 60}))
         self.assertFalse(rows["u1-garage"]["ok"])
@@ -99,7 +98,8 @@ class TestBroadcast(FleetCommandTest):
     def test_preheat_to_a_tenth_of_a_degree_is_confirmed(self):
         # Real printers are sent targets to 0.1 °C; 204.44 comes back as 204.4.
         real = printer_control.set_temperature
-        with mock.patch.object(printer_control, "set_temperature", lambda th, t: real(th, round(t, 1))):
+        with mock.patch.object(printer_control, "set_temperature",
+                               lambda th, t: real(th, round(t, 1))):
             rows = self.rows(fleet.broadcast("preheat", ["u1-garage"], {"nozzle": 204.44}))
         self.assertTrue(rows["u1-garage"]["ok"], rows["u1-garage"].get("error"))
 
@@ -108,7 +108,7 @@ class TestBroadcast(FleetCommandTest):
         rows = self.rows(fleet.broadcast("preheat", [], {"nozzle": 150, "bed": 40}))
         for pid in ("u1-workshop", "u1-studio"):
             self.assertEqual(rows[pid]["kind"], "refused")
-            self.assertIn("preheat is for idle printers", rows[pid]["error"])
+            self.assertIn("Preheat is for idle printers", rows[pid]["error"])
             with mock_moonraker.use_printer(pid):
                 self.assertNotEqual(mock_moonraker.get_printer_state()["bed_target"], 40.0)
         self.assertTrue(rows["u1-garage"]["ok"])
@@ -164,7 +164,8 @@ class TestRouting(FleetCommandTest):
         item = print_queue.add("hex_coaster_three_colour.gcode", printer_id="u1-studio")["items"][0]
         fleet.route_file(None, "u1-garage", "u1-studio", item["id"])
         self.assertEqual(print_queue.get("u1-studio")["items"], [])
-        self.assertEqual(print_queue.get("u1-garage")["items"][0]["filename"], "hex_coaster_three_colour.gcode")
+        self.assertEqual(
+            print_queue.get("u1-garage")["items"][0]["filename"], "hex_coaster_three_colour.gcode")
         # A refused move (models can't be queued) leaves the source alone.
         with self.assertRaisesRegex(ValueError, "Only G-code"):
             fleet.route_file("spur_gear_24t.stl", "u1-workshop")
@@ -188,7 +189,9 @@ class TestHistory(FleetCommandTest):
         self.assertEqual(farm["prints"], sum(p["prints"] for p in h["printers"]))
         self.assertAlmostEqual(farm["grams"], sum(p["grams"] for p in h["printers"]), places=0)
         self.assertEqual(farm["completed"] + farm["error"] + farm["cancelled"], farm["prints"])
-        self.assertAlmostEqual(farm["completion_rate"], farm["completed"] / farm["prints"], places=3)
+        self.assertAlmostEqual(farm["completion_rate"],
+                               farm["completed"] / farm["prints"],
+                               places=3)
         self.assertEqual(len(farm["series"]), 90)
         self.assertEqual(sum(b["completed"] for b in farm["series"]), farm["completed"])
 
@@ -203,19 +206,20 @@ class TestHistory(FleetCommandTest):
         weekly = fleet.history(28, "week")
         self.assertLessEqual(len(weekly["farm"]["series"]), 5)
         for bucket in weekly["farm"]["series"]:
-            self.assertEqual(__import__("datetime").date.fromisoformat(bucket["bucket"]).weekday(), 0)
+            self.assertEqual(
+                __import__("datetime").date.fromisoformat(bucket["bucket"]).weekday(), 0)
         one_day = fleet.history(1)
         for p in one_day["printers"]:
             if p["prints"] == 0:
-                self.assertIsNone(p["completion_rate"])     # no prints: no rate, not 0%
+                self.assertIsNone(p["completion_rate"])  # no prints, so no rate
         with self.assertRaises(ValueError):
             fleet.history(0)
         with self.assertRaises(ValueError):
             fleet.history(30, "month")
 
     def test_a_print_counts_on_the_day_it_ended(self):
-        # Started before today's window, failed inside it: it is today's
-        # failure, whatever the time of day the test runs.
+        # Started before today's window and failed inside it, so it is today's
+        # failure at any time of day.
         now = datetime.now()
         job = {"job_id": "x", "filename": "overnight.gcode", "status": "error",
                "start_time": (now - timedelta(days=1, hours=2)).isoformat(timespec="seconds"),
@@ -224,8 +228,9 @@ class TestHistory(FleetCommandTest):
         before = fleet.history(1)["farm"]
         with mock_moonraker.use_printer("u1-garage"):
             real = mock_moonraker.get_print_history
-            with mock.patch.object(mock_moonraker, "get_print_history",
-                                   lambda: real() + ([job] if mock_moonraker.selected_printer_id() == "u1-garage" else [])):
+            with mock.patch.object(
+                    mock_moonraker, "get_print_history", lambda: real() +
+                ([job] if mock_moonraker.selected_printer_id() == "u1-garage" else [])):
                 after = fleet.history(1)["farm"]
         self.assertEqual(after["error"], before["error"] + 1)
         self.assertEqual(sum(b["error"] for b in after["series"]), after["error"])
@@ -245,9 +250,8 @@ class TestHistory(FleetCommandTest):
         self.assertEqual(fleet.history(1)["farm"]["error"], before + 1)
 
     def test_an_overnight_failure_counts_on_the_day_it_ended(self):
-        # A print that has run 30 hours always started before today's
-        # midnight, whatever time the test runs. It failed today, so it is
-        # one of today's failures (it used to be missed before ~2 am).
+        # A 30-hour print always started before today's midnight. It failed
+        # today, so it counts today; it used to be missed before about 2 am.
         before = fleet.history(1)["farm"]["error"]
         with mock_moonraker.use_printer("u1-workshop") as printer:
             printer.live["print_duration_hours"] = 30.0
@@ -262,8 +266,9 @@ class TestHistory(FleetCommandTest):
                 "job_id": "live-x", "filename": "a.gcode", "status": "in_progress",
                 "start_time": __import__("datetime").datetime.now().isoformat(timespec="seconds"),
                 "end_time": None, "print_duration_hours": 0.5, "filament_used_grams": 3.0,
-                "filament_type": "PLA", "filament_color_name": "Black", "filament_color_hex": "#000000",
-                "toolheads_used": ["T0"]})
+                "filament_type": "PLA", "filament_color_name": "Black",
+                "filament_color_hex": "#000000", "toolheads_used": ["T0"]
+            })
         after = fleet.history(1)["farm"]
         self.assertEqual(after["prints"], before["prints"])
         self.assertEqual(after["error"], before["error"])

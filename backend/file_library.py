@@ -1,21 +1,11 @@
-"""
-file_library.py
-===============
+"""The dashboard's own store of print files: G-code, and STL or 3MF models. The
+files are in backend/data/files/.
 
-The dashboard's own shelf of print files: G-code ready to print, and STL /
-3MF models to look at or convert. Files live in backend/data/files/ on the
-machine running the dashboard. When a print is started, the chosen file is
-uploaded to the printer the same way Moonraker's own upload works, so the
-library is also where "start print from phone" gets its files from.
-
-What it keeps per file: when it was added, opened and last printed (for the
-"recent" list), where it came from (upload, sample, converted, edited), and
-a cached analysis so the list stays fast - thumbnails, estimated time and
-grams, and the pre-flight verdict are worked out once per version of the
-file, not on every page load.
-
-This is the dashboard's own storage, like the filament list, so it answers
-whether or not a printer is connected. It never contains printer readings.
+Starting a print uploads the file through Moonraker, which is how a phone can
+start one. For each file it keeps when it was added, opened and last printed,
+where it came from, and a cached analysis: thumbnail, time, grams and the
+pre-flight verdict, worked out once per version of the file. It works without a
+printer.
 """
 
 import base64
@@ -61,8 +51,8 @@ def _save_index(index):
 
 
 def kind_of(name):
-    # Anything but a file name (missing, a number, a list - an odd request)
-    # is no kind of file, rather than a crash.
+    # Anything but a file name (missing, a number, a list) has no kind, which
+    # beats a crash.
     if not isinstance(name, str):
         return None
     lower = name.lower()
@@ -78,32 +68,41 @@ def kind_of(name):
 
 
 # Latin letters with no accent to take off that still have a plain spelling.
-_PLAIN_LATIN = str.maketrans({"ß": "ss", "ẞ": "SS", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE", "ø": "o", "Ø": "O",
-                              "đ": "d", "Đ": "D", "ł": "l", "Ł": "L", "þ": "th", "Þ": "Th", "ð": "d", "Ð": "D", "ı": "i"})
+_PLAIN_LATIN = str.maketrans({
+    "ß": "ss", "ẞ": "SS", "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE", "ø": "o", "Ø": "O", "đ": "d",
+    "Đ": "D", "ł": "l", "Ł": "L", "þ": "th", "Þ": "Th", "ð": "d", "Ð": "D", "ı": "i"
+})
 
 
-_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
+_RESERVED_NAMES = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"
+                   } | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
 
 
 def clean_name(name):
-    """
-    A safe file name: no folders, no hidden files, only ordinary characters, and an extension this library understands.
+    """A safe file name: no folders or hidden files, ordinary characters, a known
+    extension.
 
-    Accented letters lose their accent (Käse becomes Kase). Letters of other alphabets cannot stay in a name the printer
-    sees too, and turning each into "_" made different names one file (кубик.stl and шарик.stl both became _____.stl, and
-    the second replaced the first). A name with such letters keeps its plain part and ends in a short code taken from the
-    whole original name: model-3f9a1c.stl. The same name always gives the same result, and a cleaned name cleans to itself.
+    Accents go (Käse becomes Kase). Other alphabets can't stay in a name the
+    printer sees, and turning each letter into "_" once made кубик.stl and
+    шарик.stl the same _____.stl, so the second replaced the first. Such a name
+    keeps its plain part and gets a short code from the original:
+    model-3f9a1c.stl. Cleaning a cleaned name changes nothing.
     """
     name = os.path.basename(str(name or "").replace("\\", "/")).strip()
-    plain = "".join(c for c in unicodedata.normalize("NFKD", name.translate(_PLAIN_LATIN)) if not unicodedata.combining(c))
+    plain = "".join(c for c in unicodedata.normalize("NFKD", name.translate(_PLAIN_LATIN))
+                    if not unicodedata.combining(c))
     cleaned = re.sub(r"[^A-Za-z0-9._ ()+-]", "_", plain)
     if any(ord(c) > 127 and c.isalnum() for c in plain):
-        ext = next((cleaned[-len(e):] for e in ALLOWED_EXTENSIONS if cleaned.lower().endswith(e)), "")
+        ext = next(
+            (cleaned[-len(e) :] for e in ALLOWED_EXTENSIONS if cleaned.lower().endswith(e)), ""
+        )
         stem = re.sub(r"_+", "_", cleaned[:len(cleaned) - len(ext)]).strip("_ .-")
-        cleaned = f"{stem or 'model'}-{hashlib.sha1(name.encode('utf-8')).hexdigest()[:6]}{ext}"  # nosec B324: a short code that keeps two names apart, not a security check
+        # nosec B324: a short code to keep two names apart
+        cleaned = f"{stem or 'model'}-{hashlib.sha1(name.encode('utf-8')).hexdigest()[:6]}{ext}"
     name = cleaned
-    # Windows treats CON, NUL, COM1 and the like as devices whatever follows the dot, so saving a file with such a name
-    # can hang or write to the console. A trailing "_" makes it an ordinary name (and CON_.stl is already one).
+    # Windows treats CON, NUL, COM1 and the like as devices whatever follows
+    # the dot, so saving to one can hang. A trailing "_" makes it an ordinary
+    # name.
     stem, dot, rest = name.partition(".")
     if stem.rstrip(" ").upper() in _RESERVED_NAMES:
         name = stem.rstrip(" ") + "_" + dot + rest
@@ -128,7 +127,8 @@ def exists(name):
 
 
 def stamp(name):
-    """(size in bytes, modified time) of a library file, or None when it is not there. Cheap: no reading."""
+    """(size in bytes, modified time) of a library file, or None when it is not
+    there. Cheap: no reading."""
     try:
         st = os.stat(_path(name))
     except (OSError, ValueError):
@@ -137,7 +137,8 @@ def stamp(name):
 
 
 def free_name(name):
-    """`name` if no library file has it, else the same name with -2, -3 ... before the extension (never replaces)."""
+    """`name` if it is free, else the same name with -2, -3 ... before the
+    extension."""
     name = clean_name(name)
     if not exists(name):
         return name
@@ -166,7 +167,8 @@ def read_text(name):
 
 
 def save(name, data, origin="upload", note=None, source=None):
-    """Add or replace a file. Returns its library entry. source: where a model came from (site, page, designer...)."""
+    """Add or replace a file. Returns its library entry. source: where a model
+    came from (site, page, designer...)."""
     name = clean_name(name)
     if not data:
         raise ValueError("The file is empty")
@@ -185,7 +187,8 @@ def save(name, data, origin="upload", note=None, source=None):
         if source:
             entry["source"] = dict(source)
         elif origin not in ("edited", "restored"):
-            entry.pop("source", None)       # a new file under the same name came from somewhere else
+            # a new file under the same name came from somewhere else
+            entry.pop("source", None)
         index[name] = entry
         _save_index(index)
     return describe(name)
@@ -214,30 +217,25 @@ def touch(name, field):
             _save_index(index)
 
 
-# ---------------------------------------------------------------------------
 # Analysis and thumbnails, cached per file version
-# ---------------------------------------------------------------------------
 
 def analysis(name):
-    """Full G-code analysis (with toolpath) - not cached, it's large."""
+    """Full G-code analysis with the toolpath, too large to cache."""
     return gcode_tools.analyze(read_text(name))
 
 
-# The pre-flight check of a large file takes seconds (a million-line file
-# is about 10 s here, longer on a Raspberry Pi), and the Confirm Print
-# screen, the start itself and the queue each ask for it. Remembered per
-# file *version* - its size and modification time - so a file that is
-# edited or replaced is always checked again, never answered from memory.
+# Checking a large file takes seconds (a million lines is about 10 s here,
+# longer on a Raspberry Pi), and Confirm Print, the start and the queue each
+# ask. Remembered by size and modification time, so an edited file is checked
+# again.
 _ANALYSIS_KEEP = 8
 _analysis_cache = {}
 _analysis_lock = threading.Lock()
 
 
 def checked(name, machine=None):
-    """
-    The G-code analysis without a toolpath, for the gate and the queue (a
-    copy each time), checked against `machine` (machines.py; the U1 if None).
-    """
+    """The G-code analysis without a toolpath, for the gate and the queue, checked
+    against `machine` (machines.py; the U1 if None). Returns a copy."""
     import copy
     path = _path(name)
     st = os.stat(path)
@@ -247,7 +245,8 @@ def checked(name, machine=None):
     if hit is None:
         hit = gcode_tools.analyze(read_text(name), want_toolpath=False, machine=machine)
         with _analysis_lock:
-            for old in [k for k in _analysis_cache if k[0] == key[0] and k[1:3] != key[1:3]]:   # older versions
+            # older versions
+            for old in [k for k in _analysis_cache if k[0] == key[0] and k[1:3] != key[1:3]]:
                 del _analysis_cache[old]
             _analysis_cache[key] = hit
             while len(_analysis_cache) > _ANALYSIS_KEEP:
@@ -278,8 +277,8 @@ def _summarize(name):
             if uri:
                 thumb = base64.b64decode(uri.split(",", 1)[1])
         else:
-            # Streamed: count and bounds exact, the thumbnail from an even
-            # sample - a detailed model never has to fit in memory whole.
+            # Streamed: count and bounds are exact, the thumbnail uses an even
+            # sample, and a detailed model needn't fit in memory.
             model = mesh_tools.summarize(data, name)
             b = model["bounds"]
             summary.update({"triangles": model["count"], "size_mm": b["size"] if b else None,
@@ -298,8 +297,9 @@ def _summarize(name):
                     plates = 0
                 if plates > 1:
                     summary["plates"] = plates
-                # A project sliced in its slicer carries the slicer's own time and weight (Metadata/slice_info.config); the
-                # queue, the desk and the cost read them like a G-code file's. None when it was never sliced.
+                # A sliced project carries the slicer's time and weight
+                # (Metadata/slice_info.config), used like a G-code file's. None
+                # when it wasn't sliced.
                 import project_index           # imported here: it imports this module
                 sliced = project_index._slice_info(z)
                 summary["sliced"] = sliced
@@ -327,8 +327,10 @@ def describe(name):
         if entry is None:
             raise ValueError(f"No file called {name} in the library")
         summary = entry.get("summary")
-        # a 3MF summarised before the project's own sliced time was read is read again once
-        if not summary or (kind_of(name) == "3mf" and "sliced" not in summary and not summary.get("error")):
+        # a 3MF summarised before the project's own sliced time was read is
+        # read again once
+        if (not summary or
+            (kind_of(name) == "3mf" and "sliced" not in summary and not summary.get("error"))):
             entry["summary"] = _summarize(name)
             index[name] = entry
             _save_index(index)
@@ -346,19 +348,20 @@ def thumbnail(name):
 
 
 def origins():
-    """Each file's origin and note from the index, without opening any file: {name: {"origin", "note"}}."""
+    """Each file's origin and note, from the index alone: {name: {"origin",
+    "note"}}."""
     with _lock:
         index = _load_index()
     return {n: {"origin": e.get("origin"), "note": e.get("note")} for n, e in index.items()
             if os.path.isfile(os.path.join(FILES_DIR, n))}
 
 
-# ---------------------------------------------------------------------------
-# Folders: labels on files, one level. The files stay where they are, so no name that the queue, the print record or a project
-# remembers ever changes; a folder is a note in the index and an empty one is kept in its own small file.
-# ---------------------------------------------------------------------------
+# Folders are labels, one level deep. The files stay where they are, so names
+# in the queue, the print record or a project keep working. Empty folders are
+# listed in a small file.
 def clean_folder(name):
-    """A folder name as it is kept: spaces tidied, never empty, never long, no control characters."""
+    """A folder name with its spaces tidied, length capped and control characters
+    removed."""
     text = re.sub(r"\s+", " ", str(name if name is not None else "")).strip()
     if not text:
         raise ValueError("Give the folder a name")
@@ -374,7 +377,8 @@ def _stored_folders():
     listed = data.get("folders") if isinstance(data, dict) else None
     out = []
     for item in listed if isinstance(listed, list) else []:
-        if isinstance(item, str) and item.strip() and not any(item.lower() == o.lower() for o in out):
+        if (isinstance(item, str) and item.strip()
+                and not any(item.lower() == o.lower() for o in out)):
             out.append(item.strip()[:MAX_FOLDER_NAME])
     return out[:MAX_FOLDERS]
 
@@ -450,7 +454,8 @@ def delete_folder(name):
 
 
 def set_folder(name, folder):
-    """Put a file in a folder, made if it is new, or take it out of its folder when `folder` is empty."""
+    """Put a file in a folder, made if it is new, or take it out of its folder
+    when `folder` is empty."""
     name = clean_name(name)
     with _lock:
         index = _load_index()
@@ -471,7 +476,8 @@ def set_folder(name, folder):
 
 
 def move_files(names, folder):
-    """Put several files in one folder (or none). Refuses all of them if one name is wrong, so nothing moves halfway."""
+    """Put several files in one folder (or none). Refuses all of them if one name
+    is wrong, so nothing moves halfway."""
     if not isinstance(names, list) or not names:
         raise ValueError("Choose the files to move")
     if len(names) > 500:
@@ -504,9 +510,7 @@ def list_files():
     return {"files": files, "recent": [f["name"] for f in recent], "folders": folders()}
 
 
-# ---------------------------------------------------------------------------
-# Edits (G-code only) - the original is kept the first time
-# ---------------------------------------------------------------------------
+# Edits, for G-code only. The original is kept the first time.
 
 def save_edit(name, edits):
     """Apply a list of small edits, re-check the file, and save it."""

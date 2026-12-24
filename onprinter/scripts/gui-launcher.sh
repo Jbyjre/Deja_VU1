@@ -1,10 +1,10 @@
 #!/bin/sh
-# Stands in for Snapmaker's screen program (/usr/bin/gui) while Deja Vu1's screen is switched on. The printer's own
-# supervisor starts it exactly as it starts Snapmaker's screen, and it only holds that place: it draws nothing and
-# starts nothing. Deja Vu1's screen runs on its own (scripts/screen-keeper.sh), so the supervisor stopping or
-# restarting this program can never leave a second copy of the screen drawing.
-# As soon as Deja Vu1's screen asks for it, is stopped or isn't running, this starts Snapmaker's own screen in its
-# place, so the printer always has a working screen.
+# Stands in for Snapmaker's screen program (/usr/bin/gui) while Deja Vu1's
+# screen is on. The printer's supervisor starts it as it would start
+# Snapmaker's, and it only holds that place. Deja Vu1's screen runs separately
+# (screen-keeper.sh), so the supervisor can't leave a second copy drawing. When
+# Deja Vu1's screen asks for it, is stopped or isn't running, this starts
+# Snapmaker's screen.
 STOCK=${DEJAVU_STOCK:-/tmp/dejavu1-stock/gui}
 FLAG=${DEJAVU_FLAG:-/tmp/dejavu1-use-stock}
 KEEPER=${DEJAVU_KEEPER_PID:-/tmp/dejavu1-keeper.pid}
@@ -14,12 +14,14 @@ GRACE=${DEJAVU_KEEPER_GRACE_S:-20}   # seconds with no keeper before Snapmaker's
 QUIET=${DEJAVU_CONSOLE_QUIET:-${DEJAVU_DIR:-/userdata/dejavu1}/onprinter/scripts/console-quiet.sh}
 
 stock() {
-    # The printer's text console goes off first, so no line of text (an address, say) lands on Snapmaker's screen.
+    # The text console goes off first, so no line of text (an address, say)
+    # lands on Snapmaker's screen.
     [ -f "$QUIET" ] && sh "$QUIET" >/dev/null 2>&1
     if [ -s "$STOCK" ] && [ -x "$STOCK" ]; then
         exec "$STOCK" "$@"
     fi
-    # The kept copy of Snapmaker's program is gone: take this stand-in off its place and start the real one.
+    # The kept copy of Snapmaker's program is gone: take this stand-in off its
+    # place and start the real one.
     umount "$GUI" 2>/dev/null || umount -l "$GUI" 2>/dev/null
     if ! grep -q " $GUI " /proc/mounts 2>/dev/null && [ -s "$GUI" ]; then
         exec "$GUI" "$@"

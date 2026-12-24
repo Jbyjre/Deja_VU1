@@ -1,10 +1,10 @@
-"""
-The video player page of Deja Vu1's screen ("Play here", or a link sent from the computer): a video played on
-this screen with the pictures made by Deja Vu1 on the computer (tube.py reads them, backend/screen_video.py sends them).
+"""The video player page ("Play here", or a link sent from the computer). tube.py
+reads the pictures that backend/screen_video.py sends.
 
-The picture fills the top 480 x 270; the controls sit in the 50 px under it: back ten seconds, pause, forward ten seconds,
-the time and Close. A tap on the picture pauses it too. Captions sit over the bottom of the picture when YouTube has them.
-Every wait and every failure is said in words; a failure offers the phone's code instead.
+The picture fills the top 480 x 270, with the controls in the 50 px under it:
+back ten seconds, pause, forward ten seconds, the time and Close. A tap on the
+picture pauses too. Captions sit over the bottom of the picture. When a video
+fails, the page offers the phone's code.
 """
 from . import tube
 from .canvas import font
@@ -16,20 +16,25 @@ BAR_H = 50
 
 class TubePlayer(Plus):
     tube = None
-    tube_from = None                 # the help links the player was opened from, to go back to the phone sheet
+    # the help links the player was opened from, to go back to the phone sheet
+    tube_from = None
 
-    tube_back = None                 # for a video sent from the computer: the problem card it covers, to put back after
+    # for a video sent from the computer: the problem card it covers, to put back after
+    tube_back = None
 
     def video_offer_ready(self):
         return tube.offer_from(getattr(self, "video_offer", None)) is not None
 
     def tube_open(self, links):
-        """Start the video named in a problem's help links (errors.help_links). Says why when it cannot."""
+        """Start the video named in a problem's help links (errors.help_links).
+        Says why when it cannot."""
         link = next((ln for ln in links or [] if ln[0] == "video"), None)
         vid = tube.video_id(link[2]) if link else None
         offer = tube.offer_from(getattr(self, "video_offer", None))
         if not vid or offer is None:
-            self.say("Videos play here once Deja Vu1 on a computer has them switched on", 4.0, bad=True)
+            self.say("Videos play here once Deja Vu1 on a computer has them switched on",
+                     4.0,
+                     bad=True)
             return
         if self.state.get("state") == "printing":
             self.say("Videos play here while the printer is not printing", 4.0, bad=True)
@@ -44,7 +49,8 @@ class TubePlayer(Plus):
         self.overlay = "tube"
 
     def tube_sent(self, sent):
-        """A video sent from Deja Vu1 on the computer (remote.py). It starts by itself; Close goes back to where you were."""
+        """A video sent from the computer (remote.py). Close goes back to where
+        you were."""
         vid = tube.video_id(tube.WATCH + str(sent.get("v") or ""))
         offer = tube.offer_from(getattr(self, "video_offer", None))
         self.dirty = True
@@ -78,7 +84,8 @@ class TubePlayer(Plus):
     def tube_gap(self):
         p = self.tube
         fps = (p.head or {}).get("fps") if p else None
-        return 1.0 / max(4, min(15, int(fps or 4))) if p and p.state in ("playing", "waiting") else 0.25
+        return (1.0 / max(4, min(15, int(fps or 4)))
+                if p and p.state in ("playing", "waiting") else 0.25)
 
     def act_tube(self, action, arg):
         """Returns True when the action was one of these."""
@@ -146,7 +153,8 @@ class TubePlayer(Plus):
         dur = p.duration()
         if dur:
             cv.fill(0, VIDEO_H - 3, w, 3, (60, 60, 60))
-            cv.fill(0, VIDEO_H - 3, int(w * max(0.0, min(1.0, p.position / dur))), 3, self.c("accent"))
+            cv.fill(0, VIDEO_H - 3, int(w * max(0.0, min(1.0, p.position / dur))), 3,
+                    self.c("accent"))
         self.hits.append((0, 0, w, VIDEO_H, "tube_toggle", None))
         by, bh = VIDEO_H + 5, BAR_H - 10
         self.button(cv, 6, by, 64, bh, "-10 s", "tube_skip", -tube.SKIP_S, fontname="small")
@@ -154,7 +162,11 @@ class TubePlayer(Plus):
         self.button(cv, 76, by, 104, bh, label, "tube_toggle", None, "accent")
         self.button(cv, 186, by, 64, bh, "+10 s", "tube_skip", tube.SKIP_S, fontname="small")
         clock = tube.clock_words(p.position) + (" / " + tube.clock_words(dur) if dur else "")
-        cv.text(260, by + (bh - font(f["s"]).line) // 2, clock, (225, 225, 225), f["s"], maxw=w - 260 - 100)
+        cv.text(260,
+                by + (bh - font(f["s"]).line) // 2,
+                clock, (225, 225, 225),
+                f["s"],
+                maxw=w - 260 - 100)
         self.button(cv, w - 6 - 90, by, 90, bh, "Close", "tube_close")
         if p.note:
             self.say(p.note, 4.0)
@@ -171,10 +183,15 @@ class TubePlayer(Plus):
         y = 22
         cv.text(x, y, "The video can't play here", (255, 210, 120), f["t"], maxw=w)
         y += font(f["t"]).line + 10
-        cv.paragraph(x, y, p.stream.why or "The video stopped arriving.", (235, 235, 235), w, f["b"],
+        cv.paragraph(x,
+                     y,
+                     p.stream.why or "The video stopped arriving.", (235, 235, 235),
+                     w,
+                     f["b"],
                      max_lines=5)
         by = self.h - 62
-        self.button(cv, x, by, 200, 42, "Scan the code instead", "tube_phone", None, "accent", fontname="small")
+        self.button(cv, x, by, 200, 42, "Scan the code instead", "tube_phone", None, "accent",
+                    fontname="small")
         self.button(cv, self.w - 24 - 120, by, 120, 42, "Close", "tube_close")
 
 

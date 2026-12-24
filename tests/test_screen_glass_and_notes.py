@@ -1,8 +1,7 @@
-"""
-The printer screen (onprinter/dvscreen): frosted glass panels, smooth drawn icons, your own changes on
-top of any look, the speaker and alerts sheet with a light flash, the short print queue, the note for the next person
-and the welcome on a first start. Everything runs in memory with made-up printer states.
-"""
+"""The printer's screen (onprinter/dvscreen): glass panels, drawn icons, your own
+changes on top of a look, the speaker and alerts sheet, the short print queue,
+the note for the next person and the welcome. Drawn in memory with made-up
+printer states."""
 
 import os
 import sys
@@ -11,7 +10,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from dvscreen import canvas, glass, icons, looks, settings, sim, sound, ui, ui_plus, vec   # noqa: E402
+from dvscreen import canvas, glass, icons, looks, settings, sim, sound, ui, ui_plus, vec
 
 IDLE = dict(sim.DEMO, state="standby", progress=0.0, left=None, layer=None)
 
@@ -30,10 +29,12 @@ class LooksAndDrawingCase(unittest.TestCase):
     def test_every_look_has_a_material_and_retired_looks_still_open(self):
         self.assertEqual(len(looks.ORDER), 10)
         for key in looks.ORDER:
-            self.assertEqual(looks.BUILTIN[key]["material"], "flat", key)      # one flat card everywhere
+            # one flat card everywhere
+            self.assertEqual(looks.BUILTIN[key]["material"], "flat", key)
         for old, new in looks.RETIRED.items():
             self.assertNotIn(old, looks.ORDER)
-            app = sim.make(IDLE, old)                     # a printer set to a retired look keeps working
+            # a printer set to a retired look keeps working
+            app = sim.make(IDLE, old)
             self.assertIs(app.look, app.looks[new])
 
     def test_glass_is_retired_and_every_panel_is_a_flat_card(self):
@@ -54,8 +55,12 @@ class LooksAndDrawingCase(unittest.TestCase):
             icons.mask(name, 20, 0.5)
 
     def test_long_sheets_scroll_instead_of_cutting(self):
-        app = sim.make(dict(sim.DEMO, state="paused", problems=[{"code": "0002-0523-0000-0026", "message": ""}]),
-                       "big")
+        app = sim.make(
+            dict(
+                sim.DEMO, state="paused", problems=[{"code": "0002-0523-0000-0026", "message": ""}]
+            ),
+            "big",
+        )
         render(app)
         before = app.scroll["error"]
         app.drag(-200)
@@ -84,9 +89,12 @@ class LooksAndDrawingCase(unittest.TestCase):
 
 class TweaksCase(unittest.TestCase):
     def test_clean_keeps_only_allowed_values(self):
-        got = ui_plus.clean_tweaks({"accent": "#30D158", "radius": 22, "wall": "lava", "panels": "glass",
-                                    "text_size": "huge", "extra": 1})
-        self.assertEqual(got, {"accent": "#30D158", "radius": 22})       # the panels choice is gone: all are flat
+        got = ui_plus.clean_tweaks({
+            "accent": "#30D158", "radius": 22, "wall": "lava", "panels": "glass",
+            "text_size": "huge", "extra": 1
+        })
+        # the panels choice is gone: all are flat
+        self.assertEqual(got, {"accent": "#30D158", "radius": 22})
         self.assertEqual(ui_plus.clean_tweaks("nonsense"), {})
 
     def test_tweaks_change_the_look_and_undo(self):
@@ -94,7 +102,8 @@ class TweaksCase(unittest.TestCase):
         plain = dict(app.look)
         app.act("tweak", ("accent", "#30D158"))
         app.act("tweak", ("radius", 4))
-        self.assertEqual(app.look["accent"], ui_plus.accent_shade("#30D158", plain))   # the dark-wall shade of green
+        # the dark-wall shade of green
+        self.assertEqual(app.look["accent"], ui_plus.accent_shade("#30D158", plain))
         self.assertEqual(app.look["accent_text"], "#000000")   # dark words on a light highlight
         self.assertEqual(app.look["radius"], 4)
         render(app)
@@ -112,17 +121,26 @@ class TweaksCase(unittest.TestCase):
 
 class SoundAndLightCase(unittest.TestCase):
     def test_a_warm_up_that_reaches_its_temperatures_chimes_once(self):
-        cold = {"state": "standby", "heads": [{"temp": 120.0, "target": 210.0}, {"temp": 25.0, "target": 0.0}],
-                "bed": {"temp": 40.0, "target": 60.0}}
-        hot = {"state": "standby", "heads": [{"temp": 209.0, "target": 210.0}, {"temp": 25.0, "target": 0.0}],
-               "bed": {"temp": 59.5, "target": 60.0}}
+        cold = {
+            "state": "standby",
+            "heads": [{"temp": 120.0, "target": 210.0}, {"temp": 25.0, "target": 0.0}],
+            "bed": {"temp": 40.0, "target": 60.0}
+        }
+        hot = {
+            "state": "standby",
+            "heads": [{"temp": 209.0, "target": 210.0}, {"temp": 25.0, "target": 0.0}],
+            "bed": {"temp": 59.5, "target": 60.0}
+        }
         self.assertEqual(sound.changes(cold, hot), ["warm"])
         self.assertEqual(sound.changes(hot, hot), [], "only once, when it gets there")
         half = dict(hot, bed={"temp": 45.0, "target": 60.0})
         self.assertEqual(sound.changes(cold, half), [], "the bed is not there yet")
-        self.assertEqual(sound.changes(dict(cold, state="printing"), dict(hot, state="printing")), [],
-                         "a print heating up is not a warm-up: Start already played")
-        off = {"state": "standby", "heads": [{"temp": 25.0, "target": 0.0}], "bed": {"temp": 24.0, "target": 0.0}}
+        self.assertEqual(sound.changes(dict(cold, state="printing"), dict(hot, state="printing")),
+                         [], "a print heating up is not a warm-up: Start already played")
+        off = {
+            "state": "standby", "heads": [{"temp": 25.0, "target": 0.0}],
+            "bed": {"temp": 24.0, "target": 0.0}
+        }
         self.assertEqual(sound.changes(off, off), [], "nothing heating, nothing to say")
         self.assertFalse(sound.warmed({"heads": [{"temp": None, "target": 200}]}))
 
@@ -236,7 +254,8 @@ class QueueNoteWelcomeCase(unittest.TestCase):
         self.assertEqual(app.note(), ui_plus.NOTES[1])
         render(app)
         self.assertIn("note", {h[4] for h in app.hits})
-        app.settings.set("note", {"text": ui_plus.NOTES[1], "when": app.clock() - ui_plus.NOTE_KEEP_S - 1})
+        app.settings.set("note",
+                         {"text": ui_plus.NOTES[1], "when": app.clock() - ui_plus.NOTE_KEEP_S - 1})
         self.assertIsNone(app.note())
         app.settings.set("note", {"text": "Send money to this address", "when": app.clock()})
         self.assertIsNone(app.note())                # only the screen's own notes show
@@ -262,7 +281,8 @@ class QueueNoteWelcomeCase(unittest.TestCase):
                 app = sim.make(state, look)
                 app.act("nav", "controls")
                 if app.stocky():
-                    app.act("tab", "more")          # the stock layout keeps the tools on its More tab
+                    # the stock layout keeps the tools on its More tab
+                    app.act("tab", "more")
                 render(app)
                 acts = {h[4] for h in app.hits}
                 self.assertTrue({"note", "queue_open"} <= acts, (look, state.get("state"), acts))

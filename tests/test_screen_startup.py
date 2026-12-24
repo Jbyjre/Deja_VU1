@@ -1,8 +1,6 @@
-"""
-The printer screen's start-up (onprinter/dvscreen/startup.py and twin.py): the drawn 3D twin of the U1, a progress
-bar that moves only when a real step is done, and the car-style Dashboard look with its dials. Everything runs in
-memory against the stand-in printer.
-"""
+"""The start-up of the printer's screen (onprinter/dvscreen/startup.py, twin.py):
+the drawn U1, a progress bar that follows real steps, and the Dashboard look
+with its dials."""
 
 import os
 import sys
@@ -11,7 +9,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from dvscreen import canvas, looks, sim, startup, twin, twin_pic, walls   # noqa: E402
+from dvscreen import canvas, looks, sim, startup, twin, twin_pic, walls
 
 READY = dict(sim.DEMO, state="standby", progress=0.0, left=None, klippy="ready")
 
@@ -49,7 +47,8 @@ class TestTwin(unittest.TestCase):
         empty = twin.render(160, 128, -0.4, made=0.0)[2]
         built = twin.render(160, 128, -0.4, made=1.0, heads=[(255, 0, 255)] * 4)[2]
         self.assertNotEqual(empty, built)
-        self.assertTrue(any(f[2] == (255, 0, 255) for f in twin.model(heads=[(255, 0, 255)] * 4, made=1.0)))
+        self.assertTrue(
+            any(f[2] == (255, 0, 255) for f in twin.model(heads=[(255, 0, 255)] * 4, made=1.0)))
 
     def test_frames_are_kept_and_forgotten(self):
         twin.forget()
@@ -68,14 +67,16 @@ class TestStartup(unittest.TestCase):
     def test_the_bar_moves_only_with_real_steps(self):
         app = booting_app({"connected": False})
         app.booting()
-        self.assertEqual(startup.progress(app.boot_marks, 0.0), 0.0)      # even the first step slides in
+        # even the first step slides in
+        self.assertEqual(startup.progress(app.boot_marks, 0.0), 0.0)
         for t in (1.0, 5.0, 12.0):
             app.anim_clock.t = t
             self.assertTrue(app.booting())
             self.assertAlmostEqual(startup.progress(app.boot_marks, t), 0.25, places=3)
             self.assertEqual(startup.doing(app.boot_marks), "Looking for the printer")
         app.anim_clock.t = startup.LONGEST + 0.1
-        self.assertFalse(app.booting())                 # a printer that never answers gets its own page
+        # a printer that doesn't answer gets its own page
+        self.assertFalse(app.booting())
 
     def test_steps_land_in_order_and_the_bar_fills_before_home(self):
         app = booting_app({"connected": False})
@@ -150,7 +151,8 @@ class TestStartup(unittest.TestCase):
         app = sim.make({"connected": False}, "enhanced")
         sim._step(app, ("boot_sim", None))
         self.assertTrue(app.booting())
-        for tenth in range(13, 31):                     # the screen looks again every tenth of a second
+        # the screen looks again every tenth of a second
+        for tenth in range(13, 31):
             sim.sim_moment(app, tenth / 10.0)
             app.booting()
         self.assertFalse(app.booting())
@@ -174,7 +176,8 @@ class TestDashboard(unittest.TestCase):
         self.assertNotEqual(empty, bytes(cv.buf))
         x, y = walls.arc_point(60, 60, 40, 0.0)
         self.assertLess(x, 60)
-        self.assertGreater(y, 60)                       # the dial starts at the lower left, like a car's
+        # the dial starts at the lower left, like a car's
+        self.assertGreater(y, 60)
 
     def test_every_scene_draws_and_the_buttons_work(self):
         printing = sim.make(sim.DEMO, "dashboard")

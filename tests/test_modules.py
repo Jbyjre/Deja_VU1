@@ -1,23 +1,16 @@
-"""
-Tests for the two placeholder modules (LED rings and color checker).
-
-These modules have no hardware yet, so the tests cover the parts that are
-real today: the decision logic, the color comparison maths, and the promise
-that the simulation always reports itself as simulated.
-
-    python3 -m unittest discover tests
-"""
+"""The LED ring logic and the colour comparison, and that the simulation always
+reports itself as simulated."""
 
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import color_check          # noqa: E402
-import led_status           # noqa: E402
-import mock_moonraker       # noqa: E402
+import color_check
+import led_status
+import mock_moonraker
 
 
 class TestLedStatus(unittest.TestCase):
@@ -29,8 +22,7 @@ class TestLedStatus(unittest.TestCase):
         self.assertEqual(len(self.data["rings"]), len(mock_moonraker.TOOLHEADS))
 
     def test_output_is_flagged_as_simulated(self):
-        # The dashboard relies on this to show its "Simulation" badge. If it
-        # ever silently claims to be real hardware, that is a bug.
+        # the dashboard's "Simulation" badge depends on this
         self.assertTrue(self.data["simulated"])
         self.assertFalse(self.data["hardware_connected"])
 
@@ -57,7 +49,7 @@ class TestLedStatus(unittest.TestCase):
         self.assertEqual(ring["state"], "active")
 
     def test_a_cold_active_toolhead_reads_as_heating(self):
-        # Still warming up, so the ring should be amber, not green.
+        # still warming up, so amber
         state = mock_moonraker.get_printer_state()
         ring = led_status.decide_ring_state(
             "T0", {"status": "active", "temperature": 45.0}, state)
@@ -69,7 +61,7 @@ class TestLedStatus(unittest.TestCase):
             led_status._write_to_hardware([])
 
     def test_push_update_falls_back_to_simulation(self):
-        # With no hardware present this must not raise - it should simulate.
+        # With no hardware present this simulates and doesn't raise.
         self.assertTrue(led_status.push_update()["simulated"])
 
 
@@ -126,12 +118,16 @@ class TestColorCheckJob(unittest.TestCase):
         self.assertEqual(len(self.data["checks"]), len(expected))
 
     def test_the_simulated_sensor_objects_only_to_a_wrong_spool(self):
-        # The demo printers are loaded with what their files ask for, so nothing is wrong until someone swaps a spool.
+        # The demo printers are loaded with what their files ask for, so
+        # nothing is wrong until someone swaps a spool.
         self.assertEqual({c["verdict"] for c in self.data["checks"]}, {"match"})
         self.addCleanup(mock_moonraker.reset_all)
         with mock_moonraker.use_printer("u1-workshop"):
-            mock_moonraker.load_filament("T1", 1)                       # white, where the file asks for black
-            swapped = {c["toolhead"]: c["verdict"] for c in color_check.check_current_job()["checks"]}
+            # white, where the file asks for black
+            mock_moonraker.load_filament("T1", 1)
+            swapped = {
+                c["toolhead"]: c["verdict"] for c in color_check.check_current_job()["checks"]
+            }
         self.assertEqual(swapped, {"T0": "match", "T1": "mismatch"})
 
     def test_overall_verdict_reflects_the_worst_check(self):

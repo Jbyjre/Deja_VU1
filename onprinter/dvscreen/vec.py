@@ -1,8 +1,9 @@
-"""
-Smooth shapes for icons and dots. Each shape is worked out as how much of every pixel it covers (0 to 1), from the
-distance between the pixel's centre and the shape's edge, so lines and curves have soft edges instead of steps.
-A finished mask is turned once into runs of fully covered pixels plus a short list of edge pixels, and the canvas
-copies the runs and blends only the edges. Masks are cached by the caller, so the maths runs once per icon size.
+"""Smooth shapes for icons and dots.
+
+A shape is worked out as how much of every pixel it covers (0 to 1), from the
+distance to its edge. The mask becomes runs of fully covered pixels plus a list
+of edge pixels, and the canvas copies the runs and blends the edges. Callers
+cache the masks, so this runs once per icon size.
 """
 
 import math
@@ -22,7 +23,8 @@ class Mask:
         self.alpha = 1.0      # how strongly the next shapes count (a fading sound wave)
         self._runs = None
 
-    # -- the core: visit every pixel near a shape and ask the shape how much of it is covered -------------------------
+    # the core: visit every pixel near a shape and ask the shape how much of it
+    # is covered
     def _each(self, x0, y0, x1, y1, cover):
         a, w = self.a, self.w
         for y in range(max(0, int(y0)), min(self.h, int(math.ceil(y1)) + 1)):
@@ -51,8 +53,11 @@ class Mask:
             t = 0.0 if t < 0.0 else (1.0 if t > 1.0 else t)
             ex, ey = px - (x0 + dx * t), py - (y0 + dy * t)
             return _clamp(half + 0.5 - math.sqrt(ex * ex + ey * ey))
-        self._each(min(x0, x1) - half - 1, min(y0, y1) - half - 1, max(x0, x1) + half + 1, max(y0, y1) + half + 1,
-                   cover)
+        self._each(
+            min(x0, x1) - half - 1,
+            min(y0, y1) - half - 1,
+            max(x0, x1) + half + 1,
+            max(y0, y1) + half + 1, cover)
 
     def polyline(self, pts, width, closed=False):
         pts = list(pts)
@@ -71,10 +76,12 @@ class Mask:
 
         def cover(px, py):
             return _clamp(half + 0.5 - abs(math.hypot(px - cx, py - cy) - r))
-        self._each(cx - r - half - 1, cy - r - half - 1, cx + r + half + 1, cy + r + half + 1, cover)
+        self._each(cx - r - half - 1, cy - r - half - 1, cx + r + half + 1, cy + r + half + 1,
+                   cover)
 
     def arc(self, cx, cy, r, a0, a1, width):
-        """Part of a ring from angle a0 to a1 (radians, clockwise on screen from the right), with round ends."""
+        """Part of a ring from angle a0 to a1 (radians, clockwise on screen from
+        the right), with round ends."""
         half = width / 2.0
         span = (a1 - a0) % (2 * math.pi) or 2 * math.pi
         ends = [(cx + math.cos(a) * r, cy + math.sin(a) * r) for a in (a0, a0 + span)]
@@ -86,7 +93,8 @@ class Mask:
             else:
                 d = min(math.hypot(px - ex, py - ey) for ex, ey in ends)
             return _clamp(half + 0.5 - d)
-        self._each(cx - r - half - 1, cy - r - half - 1, cx + r + half + 1, cy + r + half + 1, cover)
+        self._each(cx - r - half - 1, cy - r - half - 1, cx + r + half + 1, cy + r + half + 1,
+                   cover)
 
     def rrect(self, x, y, w, h, r):
         """A filled rounded box."""
@@ -119,7 +127,7 @@ class Mask:
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         self._each(min(xs) - 1, min(ys) - 1, max(xs) + 1, max(ys) + 1, cover)
 
-    # -- output ---------------------------------------------------------------------------------------------------
+    # output
     def runs(self):
         """(full, edges): full = [(y, x0, x1)] fully covered spans; edges = [(x, y, coverage)]."""
         if self._runs is None:

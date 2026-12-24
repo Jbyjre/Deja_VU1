@@ -1,8 +1,6 @@
-"""
-The safe controls' page pieces, read as source (they run everywhere, with no browser): the two hosts in the markup, the script's place in the load order, the
-routes it calls existing on the server, the notes drawing through paint() so a redraw never takes the focus from the plate list, a bed command being sent
-only from a press, and nothing inline.
-"""
+"""The markup and script of the bed suggestion and the locked controls, read as
+source: the routes exist, a redraw keeps the focus in the plate list, a bed
+command is sent only from a press, nothing inline."""
 
 import os
 import re
@@ -12,8 +10,10 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRONTEND = os.path.join(HERE, "..", "frontend")
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
+sys.path.insert(0, HERE)
 
-import app  # noqa: E402
+import app
+from frontend_parts import flat
 
 
 def read(name):
@@ -35,7 +35,8 @@ class TestThePage(unittest.TestCase):
 
     def test_the_script_loads_after_what_it_uses_and_before_the_sidebar(self):
         page = read("index.html")
-        names = ("workshop-part2.js", "printer-page.js", "calibrate-care.js", "safe-controls.js", "cockpit.js", "rail.js")
+        names = ("workshop-twin.js", "printer-page.js", "calibrate-care.js", "safe-controls.js",
+                 "cockpit.js", "rail.js")
         order = [page.index(f'<script src="{name}"></script>') for name in names]
         self.assertEqual(order, sorted(order))
 
@@ -48,7 +49,7 @@ class TestThePage(unittest.TestCase):
 
 class TestTheScript(unittest.TestCase):
     def test_every_route_it_calls_is_one_the_server_has(self):
-        script = read("safe-controls.js")
+        script = flat(read("safe-controls.js"))
         gets = set(re.findall(r"api\('(/api/[a-z/-]+)'\)", script))
         posts = set(re.findall(r"(?:postJSON\(api\(|runCommand\(b, )'(/api/[a-z/-]+)'", script))
         self.assertIn("/api/printer/safety", gets)
@@ -73,14 +74,17 @@ class TestTheScript(unittest.TestCase):
         script = read("safe-controls.js")
         self.assertNotRegex(script, r"\son[a-z]+\s*=\s*[\"']")
         self.assertNotIn("eval(", script)
-        # The source link only opens over https and never lets the page see where it came from.
+        # The source link opens over https only, without telling the page where
+        # it came from.
         self.assertIn("/^https:\\/\\//", script)
         self.assertIn('rel="noopener noreferrer"', script)
-        for field in ("adviceTitle(a)", "adviceText(a)", "a.source.title", "a.source.read", "a.plates[p]"):
+        for field in ("adviceTitle(a)", "adviceText(a)", "a.source.title", "a.source.read",
+                      "a.plates[p]"):
             self.assertRegex(script, r"esc\([^)]*" + re.escape(field), field)
 
     def test_a_source_line_stays_for_people_who_hid_the_hints(self):
-        # A figure without its source is worse than no figure: ".keep" stops "I know my way around" from hiding it.
+        # A figure without its source is worse than no figure: ".keep" stops "I
+        # know my way around" from hiding it.
         self.assertRegex(read("safe-controls.js"), r'class="field-hint keep psb-source"')
 
     def test_the_old_confirm_for_a_macro_during_a_print_is_gone(self):

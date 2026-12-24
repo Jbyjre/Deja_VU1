@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""
-Send the G-code your slicer just exported to Deja Vu1, so it waits in Files for Confirm Print.
+"""Sends the G-code your slicer just exported to Deja Vu1, where it waits in Files
+for Confirm Print.
 
-Snapmaker Orca, OrcaSlicer and the other slicers of that family run a post-processing script after each export and
-hand it the path of the G-code file as the last word of the command. Put this script there (README.md in this folder
-says where). It copies the file to Deja Vu1 on this computer, or on the address you give with --to, and changes
-nothing in the file, so the export itself is never altered.
+Snapmaker Orca, OrcaSlicer and their relatives can run a post-processing script
+after each export, with the G-code file as the last word of the command
+(README.md in this folder says where to set it). The file is copied to Deja Vu1
+on this computer, or to the address given with --to, and stays as it is.
 
     python3 send_to_dejavu1.py [--to http://localhost:8000] [--open] FILE.gcode
 
-If Deja Vu1 isn't running or refuses the file, the script says why and still ends without an error, so your export
-always finishes. Standard-library Python only.
+If Deja Vu1 isn't running or refuses the file, this says why and still exits
+with 0, so your export finishes.
 """
 import json
 import os
@@ -24,7 +24,8 @@ DEFAULT = os.environ.get("DEJAVU_URL", "http://localhost:8000")
 
 
 def parse(argv):
-    """(address, open_after, path) from the command line; the path is the last word, as the slicer adds it."""
+    """(address, open_after, path) from the command line; the path is the last
+    word, as the slicer adds it."""
     address, open_after, rest = DEFAULT, False, []
     words = list(argv)
     while words:
@@ -39,7 +40,8 @@ def parse(argv):
 
 
 def file_name(path):
-    """The name the file gets in Deja Vu1: the slicer's final name when it says it, else the file's own."""
+    """The name the file gets in Deja Vu1: the slicer's final name when it says
+    it, else the file's own."""
     final = os.environ.get("SLIC3R_PP_OUTPUT_NAME") or path
     name = os.path.basename(final.replace("\\", "/"))
     if not name.lower().endswith(".gcode"):
@@ -48,7 +50,7 @@ def file_name(path):
 
 
 def send(address, path):
-    """Upload the file. Returns (ok, words for the person)."""
+    """Upload the file. Returns (ok, what to print)."""
     if not path or not os.path.isfile(path):
         return False, f"No G-code file to send (got {path!r}). The slicer adds the file's path at the end by itself."
     with open(path, "rb") as f:
@@ -75,7 +77,8 @@ def send(address, path):
 def main(argv=None):
     address, open_after, path = parse(sys.argv[1:] if argv is None else argv)
     ok, words = send(address, path)
-    print(("Deja Vu1: " if ok else "Deja Vu1 hand-off: ") + words, file=sys.stdout if ok else sys.stderr)
+    print(("Deja Vu1: " if ok else "Deja Vu1 hand-off: ") + words,
+          file=sys.stdout if ok else sys.stderr)
     if ok and open_after:
         webbrowser.open(f"{address}/#/files")
     return 0          # never fail the slicer's export

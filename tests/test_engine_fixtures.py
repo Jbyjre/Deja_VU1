@@ -1,8 +1,5 @@
-"""
-tools/engine-fixtures.py: the same standard slices, repeated by anyone on any
-system with a stand-in engine here. The real engines are not available to the
-test suite, so this proves the tool, not a build.
-"""
+"""tools/engine-fixtures.py, with a stand-in engine: the same standard slices for
+anyone to repeat on a real one."""
 
 import json
 import os
@@ -16,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import sample_files  # noqa: E402
+import sample_files
 
 TOOL = os.path.join(ROOT, "tools", "engine-fixtures.py")
 
@@ -56,7 +53,8 @@ class TestEngineFixtures(unittest.TestCase):
             fh.write(sample_files.build("calibration_cube_20mm.gcode"))
         self.presets = {}
         for kind in ("machine", "process", "filament"):
-            self.presets[kind] = os.path.join(self.tmp, f"{'Snapmaker U1' if kind == 'machine' else kind}.json")
+            self.presets[kind] = os.path.join(
+                self.tmp, f"{'Snapmaker U1' if kind == 'machine' else kind}.json")
             with open(self.presets[kind], "w") as fh:
                 json.dump({"name": kind, "type": kind, "from": "User"}, fh)
         self.real_data = os.path.join(self.tmp, "real-data")
@@ -64,11 +62,18 @@ class TestEngineFixtures(unittest.TestCase):
 
     def run_tool(self, mode="ok"):
         result_file = os.path.join(self.tmp, "result.json")
-        env = dict(os.environ, FAKE_MODE=mode, FAKE_GCODE=self.gcode, DEJAVU_DATA_DIR=self.real_data)
-        proc = subprocess.run(
-            [sys.executable, TOOL, "--engine", self.engine, "--machine", self.presets["machine"],
-             "--process", self.presets["process"], "--filament", self.presets["filament"], "--json", result_file],
-            capture_output=True, text=True, env=env, timeout=180)
+        env = dict(
+            os.environ, FAKE_MODE=mode, FAKE_GCODE=self.gcode, DEJAVU_DATA_DIR=self.real_data
+        )
+        proc = subprocess.run([
+            sys.executable, TOOL, "--engine", self.engine, "--machine", self.presets["machine"],
+            "--process", self.presets["process"], "--filament", self.presets["filament"], "--json",
+            result_file
+        ],
+                              capture_output=True,
+                              text=True,
+                              env=env,
+                              timeout=180)
         result = None
         if os.path.isfile(result_file):
             with open(result_file, encoding="utf-8") as fh:
@@ -81,7 +86,8 @@ class TestEngineFixtures(unittest.TestCase):
         self.assertEqual([r["fixture"] for r in result["fixtures"]],
                          ["spur_gear_24t.stl", "twisted_vase.stl", "3dbenchy.stl"])
         self.assertTrue(all(r["ok"] and r["layers"] > 0 for r in result["fixtures"]))
-        self.assertEqual((result["check"]["app"], result["check"]["version"]), ("OrcaSlicer", "2.3.2"))
+        self.assertEqual((result["check"]["app"], result["check"]["version"]),
+                         ("OrcaSlicer", "2.3.2"))
         self.assertEqual(result["check"]["support"]["level"], "untested")
         self.assertIn("3 of 3 fixtures passed", proc.stdout)
         self.assertIn("| OrcaSlicer | 2.3.2 |", proc.stdout)

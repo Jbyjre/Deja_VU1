@@ -1,11 +1,7 @@
-"""
-Why a slice or an engine check failed, in words (backend/slice_diagnosis.py).
-
-The texts here are the lines real failing programs print: the Linux loader's
-"cannot open shared object file", an AppImage without FUSE 2, GTK without a
-screen. The Windows exit codes are the documented NTSTATUS values; no Windows
-computer was used, so those tests prove the mapping, not a real run.
-"""
+"""Why a slice or an engine check failed (backend/slice_diagnosis.py). The texts
+are what real failing programs print: the Linux loader's "cannot open shared
+object file", an AppImage without FUSE 2, GTK without a screen. The Windows
+exit codes are the documented NTSTATUS values."""
 
 import os
 import sys
@@ -13,7 +9,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"))
 
-import slice_diagnosis as diag  # noqa: E402
+import slice_diagnosis as diag
 
 LOADER = ("/opt/snapmaker-orca/bin/snapmaker-orca: error while loading shared libraries: "
           "libwebkit2gtk-4.1.so.0: cannot open shared object file: No such file or directory")
@@ -30,10 +26,12 @@ class TestFromText(unittest.TestCase):
         self.assertTrue(cause["repairable"])
 
     def test_the_other_libraries_the_linux_engine_needs(self):
-        script = diag.from_text("orca: error while loading shared libraries: libjavascriptcoregtk-4.1.so.0: "
-                                "cannot open shared object file: No such file or directory")
+        script = diag.from_text(
+            "orca: error while loading shared libraries: libjavascriptcoregtk-4.1.so.0: "
+            "cannot open shared object file: No such file or directory")
         self.assertEqual(script["command"], "sudo apt-get install libjavascriptcoregtk-4.1-0")
-        # Debian's package is libmspack0 and Ubuntu 24.04's is libmspack0t64, so no single name is given.
+        # Debian's package is libmspack0 and Ubuntu 24.04's is libmspack0t64,
+        # so no single name is given.
         mspack = diag.from_text("orca: error while loading shared libraries: libmspack.so.0: "
                                 "cannot open shared object file: No such file or directory")
         self.assertIsNone(mspack["command"])
@@ -53,13 +51,15 @@ class TestFromText(unittest.TestCase):
             self.assertEqual(diag.from_text(text)["code"], "needs_fuse", text)
 
     def test_a_system_too_old_names_the_version_it_asked_for(self):
-        cause = diag.from_text("./orca: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.38' not found "
-                               "(required by ./orca)")
+        cause = diag.from_text(
+            "./orca: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.38' not found "
+            "(required by ./orca)")
         self.assertEqual(cause["code"], "system_too_old")
         self.assertIn("GLIBC_2.38", cause["title"])
 
     def test_macos_loader(self):
-        cause = diag.from_text("dyld[4412]: Library not loaded: @rpath/libwx_baseu-3.2.dylib\n  Referenced from: orca")
+        cause = diag.from_text(
+            "dyld[4412]: Library not loaded: @rpath/libwx_baseu-3.2.dylib\n  Referenced from: orca")
         self.assertEqual(cause["code"], "missing_library")
         self.assertIn("libwx_baseu-3.2.dylib", cause["title"])
 
@@ -127,10 +127,12 @@ class TestFromStart(unittest.TestCase):
 
 class TestOrcaCodes(unittest.TestCase):
     def test_orca_words_and_its_own_text_both_survive(self):
-        cause = diag.from_orca(-52, "Part of the model is outside the printable area", "over the boundary")
+        cause = diag.from_orca(-52, "Part of the model is outside the printable area",
+                               "over the boundary")
         self.assertEqual(cause["code"], "orca_-52")
-        self.assertEqual(cause["title"],
-                         "Part of the model is outside the printable area. Orca said: over the boundary")
+        self.assertEqual(
+            cause["title"],
+            "Part of the model is outside the printable area. Orca said: over the boundary")
         self.assertIn("inside the build plate", cause["fixes"][0])
 
     def test_every_error_code_the_bridge_words_has_a_fix(self):
@@ -141,19 +143,25 @@ class TestOrcaCodes(unittest.TestCase):
 
 class TestWhatTheEnginePrintsOnEveryRun(unittest.TestCase):
     def test_the_lines_printed_by_slices_that_work_are_never_given_as_the_reason(self):
-        # The U1's preset lists one excluded area with a single point, so the engine says this twice on every run, even a good one
-        # (read on a real Linux slice that finished). A Windows tester's report quoted it as the reason for a -50.
-        text = ("[2026-11-22 11:35:39.765216] [0x00001ca4] [error]   Slic3r::GUI::PartPlate::calc_exclude_triangles:Unable to create exclude triangles\r\n\r\n"
-                "[2026-11-22 11:35:39.766231] [0x00001ca4] [error]   calc_exclude_triangles:Unable to create exclude triangles\n\n"
-                "[2026-11-22 11:35:39.767235] [0x00001ca4] [error]   plate 1: Nothing to be sliced, Either the print is empty or no object is "
-                "fully inside the print volume before apply.\r\n\r\nSlic3r::CLI::run found error, exit")
+        # The U1's preset has an excluded area with a single point, and the
+        # engine mentions it twice on every run, also a good one. A Windows
+        # tester's report took it for the reason of a -50.
+        text = (
+            "[2026-11-22 11:35:39.765216] [0x00001ca4] [error]   "
+            "Slic3r::GUI::PartPlate::calc_exclude_triangles:Unable to create exclude "
+            "triangles\r\n\r\n[2026-11-22 11:35:39.766231] [0x00001ca4] [error]   "
+            "calc_exclude_triangles:Unable to create exclude triangles\n\n"
+            "[2026-11-22 11:35:39.767235] [0x00001ca4] [error]   plate 1: Nothing to be sliced, "
+            "Either the print is empty or no object is fully inside the print volume before "
+            "apply.\r\n\r\nSlic3r::CLI::run found error, exit")
         lines = diag.reason_lines(text)
         self.assertEqual(len(lines), 1)
         self.assertIn("Nothing to be sliced", lines[0])
 
     def test_a_real_problem_with_the_same_words_elsewhere_is_still_a_reason(self):
-        self.assertEqual(diag.reason_lines("[error] could not create exclude triangles for the plate"),
-                         ["[error] could not create exclude triangles for the plate"])
+        self.assertEqual(
+            diag.reason_lines("[error] could not create exclude triangles for the plate"),
+            ["[error] could not create exclude triangles for the plate"])
 
 
 class TestCodesAProjectFromAnotherSlicerRaises(unittest.TestCase):
@@ -175,10 +183,12 @@ class TestCodesAProjectFromAnotherSlicerRaises(unittest.TestCase):
 
 
 class TestOrcaNumbersFromHowTheProgramEnded(unittest.TestCase):
-    """result.json is written on Linux only, so Windows and macOS give the exit code alone: -100 arrives as 4294967196 or 156."""
+    """result.json is written on Linux only, so Windows and macOS give the exit
+    code alone: -100 arrives as 4294967196 or 156."""
 
     def test_windows_reports_minus_100_as_an_unsigned_32_bit_number(self):
-        self.assertEqual(diag.orca_code(4294967196), -100)           # 2**32 - 100, as a Windows tester's report showed
+        # 2**32 - 100, as a Windows tester's report showed
+        self.assertEqual(diag.orca_code(4294967196), -100)
         self.assertEqual(diag.orca_code(4294967246), -50)
         self.assertEqual(diag.orca_code(4294967295), -1)
 
@@ -190,27 +200,35 @@ class TestOrcaNumbersFromHowTheProgramEnded(unittest.TestCase):
     def test_an_ordinary_exit_code_is_never_taken_for_one(self):
         for code in (0, 1, 2, 3, 127, 126, 130, 4294967295 - 100000, None, True, "156"):
             self.assertIsNone(diag.orca_code(code), code)
-        for signal_code in (-1, -6, -9, -11, -15, -100):               # on Linux and macOS a negative code is a signal: -6 is an abort, not Orca's -6
+        # on Linux and macOS a negative code is a signal: -6 is an abort, not
+        # Orca's -6
+        for signal_code in (-1, -6, -9, -11, -15, -100):
             self.assertIsNone(diag.orca_code(signal_code), signal_code)
 
     def test_the_reason_is_never_orcas_found_error_line(self):
-        out = ("starting\n[warning] plate 1: found slicing warnings: Empty layers detected\nSlic3r::CLI::run found error, exit\n")
-        self.assertEqual(diag.reason_lines(out), ["[warning] plate 1: found slicing warnings: Empty layers detected"])
-        self.assertEqual(diag.reason_lines("", "Slic3r::CLI::run found error, return -100, exit..."), [])
-        self.assertEqual(diag.reason_lines("a\nb\nc\nd\ne", limit=2), ["d", "e"])                 # no line names a problem: the last lines
+        out = "starting\n[warning] plate 1: found slicing warnings: Empty layers detected\nSlic3r::CLI::run found error, exit\n"
+        self.assertEqual(diag.reason_lines(out),
+                         ["[warning] plate 1: found slicing warnings: Empty layers detected"])
+        self.assertEqual(
+            diag.reason_lines("", "Slic3r::CLI::run found error, return -100, exit..."), [])
+        # no line names a problem: the last lines
+        self.assertEqual(diag.reason_lines("a\nb\nc\nd\ne", limit=2), ["d", "e"])
         self.assertEqual(diag.reason_lines("x" * 500)[0], "x" * 240)
 
     def test_the_bridge_words_the_windows_code_with_the_reason(self):
         import slicer_bridge
         out = b"[warning] plate 1: found slicing warnings: Empty layers detected between 4.2 and 4.4\nSlic3r::CLI::run found error, exit\n"
         headline, cause = slicer_bridge.diagnose(4294967196, None, out, b"")
-        self.assertEqual(headline, "Orca hit an error while slicing (Orca's code -100). It printed: "
-                                   "[warning] plate 1: found slicing warnings: Empty layers detected between 4.2 and 4.4")
+        self.assertEqual(
+            headline, "Orca hit an error while slicing (Orca's code -100). It printed: "
+            "[warning] plate 1: found slicing warnings: Empty layers detected between 4.2 and 4.4")
         self.assertEqual(cause["code"], "orca_-100")
         self.assertIn("Empty layers detected", cause["evidence"])
         self.assertTrue(any("slices on screen" in fix for fix in cause["fixes"]))
-        # With only Orca's own line there is no reason to show, and the headline says so plainly rather than quoting the exit line.
-        headline, cause = slicer_bridge.diagnose(4294967196, None, b"Slic3r::CLI::run found error, exit\n", b"")
+        # With only Orca's own line there is no reason to show, and the
+        # headline says so plainly rather than quoting the exit line.
+        headline, cause = slicer_bridge.diagnose(4294967196, None,
+                                                 b"Slic3r::CLI::run found error, exit\n", b"")
         self.assertEqual(headline, "Orca hit an error while slicing (Orca's code -100)")
 
 

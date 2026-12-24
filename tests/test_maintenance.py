@@ -1,25 +1,16 @@
-"""
-Tests for the maintenance module - the one fully working part of Deja Vu1.
-
-These use Python's built-in unittest, so there is nothing to install:
-
-    python3 -m unittest discover tests
-
-Each test checks one behaviour the module promises: that it counts print
-hours correctly, that it flags overdue tasks, and that marking a task done
-actually resets its counter.
-"""
+"""Maintenance: print hours are counted, overdue tasks are flagged, and marking
+one done resets its counter."""
 
 import os
 import sys
 import unittest
 
 # Let the tests import the backend modules.
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import maintenance          # noqa: E402
-import mock_moonraker       # noqa: E402
+import maintenance
+import mock_moonraker
 
 
 class TestMockData(unittest.TestCase):
@@ -113,8 +104,8 @@ class TestStatus(unittest.TestCase):
         )
 
     def test_demo_data_produces_at_least_one_overdue_task(self):
-        # With ~180 print hours logged, something should be due. If this
-        # fails, the demo would show an unhelpfully empty dashboard.
+        # With about 180 print hours logged something should be due, or the
+        # demo shows an empty card.
         self.assertGreater(maintenance.get_status()["summary"]["overdue"], 0)
 
 
@@ -175,7 +166,8 @@ if __name__ == "__main__":
 
 
 class TestSnoozeAndSwap(unittest.TestCase):
-    """Upkeep stays listed but stops nagging while snoozed; a swap's nozzle size reaches the tool setup."""
+    """Upkeep stays listed but stops nagging while snoozed; a swap's nozzle size
+    reaches the tool setup."""
 
     def setUp(self):
         maintenance.reset_log()
@@ -200,14 +192,18 @@ class TestSnoozeAndSwap(unittest.TestCase):
     def test_a_swap_with_a_size_updates_that_heads_tool_setup(self):
         import storage
         import tool_setup
-        # Put the shared test data back afterwards: a saved setup would add a nozzle note to every later check.
+        # Put the shared test data back afterwards: a saved setup would add a
+        # nozzle note to every later check.
         before = storage.load_json(tool_setup._PATH, {})
         self.addCleanup(storage.save_json, tool_setup._PATH, before)
-        heads = [{"toolhead": f"T{i}", "color_hex": "#ffffff", "material": "PLA", "nozzle": 0.4, "height": 0.28}
-                 for i in range(4)]
+        heads = [{
+            "toolhead": f"T{i}", "color_hex": "#ffffff", "material": "PLA", "nozzle": 0.4,
+            "height": 0.28
+        } for i in range(4)]
         tool_setup.save({"heads": heads})
         result = maintenance.record_swap("nozzle", "T2", note="hardened", nozzle=0.2)
         self.assertIn("T2 now has a 0.2 mm nozzle", result["tool_setup"])
         t2 = next(h for h in tool_setup.get()["heads"] if h["toolhead"] == "T2")
-        self.assertEqual((t2["nozzle"], t2["height"]), (0.2, 0.14))     # height pulled inside the 0.2 mm limits
+        # height pulled inside the 0.2 mm limits
+        self.assertEqual((t2["nozzle"], t2["height"]), (0.2, 0.14))
         self.assertIn("0.2 mm nozzle. hardened", maintenance.get_history()[0]["note"])

@@ -1,4 +1,5 @@
-"""The colour checker's options and its steadied readings (colour_prefs.py), through the sensor contract and the routes."""
+"""The colour checker's options and steadied readings (colour_prefs.py), through
+the sensor messages and the routes."""
 
 import json
 import os
@@ -7,15 +8,17 @@ import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "onprinter"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "onprinter"))
 
-import color_check   # noqa: E402
-import colour_prefs   # noqa: E402
-import companion_sensor as sensor   # noqa: E402
-import mock_moonraker   # noqa: E402
-from dvscreen import colourcheck   # noqa: E402
-from tests.test_companion_sensor import configuration, message   # noqa: E402
+import color_check
+import colour_prefs
+import companion_sensor as sensor
+import mock_moonraker
+from dvscreen import colourcheck
+from tests.test_companion_sensor import configuration, message
 
 ORANGE, ORANGE_2, ORANGE_3, BLUE, BLUE_2 = "#f26a1b", "#f06c1d", "#f4681a", "#1f6feb", "#2270e8"
 
@@ -31,7 +34,9 @@ class PrefsFile(unittest.TestCase):
 
 class Options(PrefsFile):
     def test_defaults_until_something_is_chosen(self):
-        self.assertEqual(colour_prefs.get(), {"sensitivity": "normal", "smoothing": "steady", "on_screen": True, "names": {}})
+        self.assertEqual(
+            colour_prefs.get(),
+            {"sensitivity": "normal", "smoothing": "steady", "on_screen": True, "names": {}})
 
     def test_a_change_keeps_the_other_options_and_survives_a_reread(self):
         colour_prefs.update({"sensitivity": "strict"})
@@ -45,8 +50,8 @@ class Options(PrefsFile):
         self.assertEqual(colour_prefs.get()["names"], {"T2": "Right top"})
 
     def test_values_that_are_not_offered_are_refused_in_words_and_nothing_changes(self):
-        for body in ({"sensitivity": "extreme"}, {"smoothing": 3}, {"on_screen": "yes"}, {"names": {"T9": "x"}},
-                     {"names": {"T0": 5}}, ["not", "an", "object"]):
+        for body in ({"sensitivity": "extreme"}, {"smoothing": 3}, {"on_screen": "yes"},
+                     {"names": {"T9": "x"}}, {"names": {"T0": 5}}, ["not", "an", "object"]):
             with self.assertRaises(ValueError):
                 colour_prefs.update(body)
         self.assertEqual(colour_prefs.get(), colour_prefs.DEFAULTS)
@@ -59,7 +64,8 @@ class Options(PrefsFile):
         self.assertEqual(colour_prefs.get()["sensitivity"], "normal")
 
     def test_normal_is_the_colour_checks_own_figures(self):
-        self.assertEqual(colour_prefs.NORMAL, (color_check.MATCH_TOLERANCE, color_check.WARN_TOLERANCE))
+        self.assertEqual(colour_prefs.NORMAL,
+                         (color_check.MATCH_TOLERANCE, color_check.WARN_TOLERANCE))
 
     def test_the_sensitivity_changes_the_verdict_but_never_blocks(self):
         near = ("#808080", "#a0a0a0")                                     # about 55 apart
@@ -68,9 +74,11 @@ class Options(PrefsFile):
         self.assertEqual(color_check.compare(*near)["verdict"], "match")
         colour_prefs.update({"sensitivity": "strict"})
         self.assertEqual(color_check.compare(*near)["verdict"], "close")
-        self.assertEqual(color_check.compare("#808080", "#c8c8c8")["verdict"], "mismatch")   # 125 apart
-        tone, text = color_check.advice("T0", "#808080", None, {"simulated": False, "status": "reading", "hex": "#c8c8c8",
-                                                              "versus_file": "mismatch"})
+        # 125 apart
+        self.assertEqual(color_check.compare("#808080", "#c8c8c8")["verdict"], "mismatch")
+        tone, text = color_check.advice(
+            "T0", "#808080", None,
+            {"simulated": False, "status": "reading", "hex": "#c8c8c8", "versus_file": "mismatch"})
         self.assertIn("You can still print", text)
 
 
@@ -106,11 +114,15 @@ class ThroughTheSensor(PrefsFile):
         super().setUp()
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        for patch in (mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
-                      mock.patch.object(sensor, "_readings", {}),
-                      mock.patch.object(sensor, "time"),
-                      mock.patch.object(mock_moonraker, "selected_printer_id", return_value="real-a"),
-                      mock.patch.object(mock_moonraker, "is_real", side_effect=lambda pid: pid.startswith("real-"))):
+        for patch in (
+            mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
+            mock.patch.object(sensor, "_readings", {}),
+            mock.patch.object(sensor, "time"),
+            mock.patch.object(mock_moonraker, "selected_printer_id", return_value="real-a"),
+            mock.patch.object(
+                mock_moonraker, "is_real", side_effect=lambda pid: pid.startswith("real-")
+            ),
+        ):
             patch.start()
             self.addCleanup(patch.stop)
         sensor.time.time.return_value = 1000
@@ -122,7 +134,9 @@ class ThroughTheSensor(PrefsFile):
         self.at += gap
         sensor.time.time.return_value = self.at
         body = message(self.at)
-        body["calibrated"] = {"hex": hexcolour, "calibration_id": "white-dark-1", "confidence": confidence}
+        body["calibrated"] = {
+            "hex": hexcolour, "calibration_id": "white-dark-1", "confidence": confidence
+        }
         body["quality_flags"] = list(flags)
         sensor.ingest(body)
         return sensor.read("T0")
@@ -162,10 +176,13 @@ class ThroughTheSensor(PrefsFile):
         self.assertEqual((got["detected_hex"], got["changing"]), (BLUE, False))
 
     def test_the_status_carries_the_options_for_the_printer_screen(self):
-        colour_prefs.update({"sensitivity": "strict", "on_screen": False, "names": {"T0": "Left top"}})
+        colour_prefs.update({
+            "sensitivity": "strict", "on_screen": False, "names": {"T0": "Left top"}
+        })
         prefs = sensor.status()["prefs"]
         self.assertEqual((prefs["match"], prefs["close"]), colour_prefs.TOLERANCES["strict"])
-        self.assertEqual((prefs["reading_match"], prefs["reading_close"]), colour_prefs.READING_TOLERANCES["strict"])
+        self.assertEqual((prefs["reading_match"], prefs["reading_close"]),
+                         colour_prefs.READING_TOLERANCES["strict"])
         self.assertFalse(prefs["on_screen"])
         self.assertEqual(prefs["names"], {"T0": "Left top"})
 
@@ -190,7 +207,10 @@ class PrinterScreen(unittest.TestCase):
         row = {"toolhead": "T0", "status": "reading", "detected_hex": "#f26a1b"}
         with self.answer({"sensors": [row], "prefs": {"on_screen": False}}):
             self.assertEqual(colourcheck.read(), {})
-        with self.answer({"sensors": [row], "prefs": {"on_screen": True, "reading_match": 6, "reading_close": 10}}):
+        with self.answer({
+                "sensors": [row],
+                "prefs": {"on_screen": True, "reading_match": 6, "reading_close": 10}
+        }):
             self.assertEqual(colourcheck.read(), {0: "#F26A1B"})
         self.assertEqual((colourcheck.MATCH, colourcheck.WARN), (6, 10))
         self.assertEqual(colourcheck.verdict("#808080", "#b4b4b4"), "close")
@@ -203,25 +223,30 @@ class PrinterScreen(unittest.TestCase):
     def test_a_half_or_odd_answer_is_nothing_and_never_an_error(self):
         import http.client
         row = {"toolhead": "T1", "status": "reading", "detected_hex": "#102030"}
-        # rows that are not rows, a list that is not a list, an answer that is not an object: skipped, the good row stays
+        # rows that aren't rows, a list that isn't a list and an answer that
+        # isn't an object are skipped; the good row stays
         with self.answer({"sensors": [None, "T0", 7, row, ["T2"]], "prefs": None}):
             self.assertEqual(colourcheck.read(), {1: "#102030"})
-        for body in ({"sensors": "T0"}, {"sensors": {"toolhead": "T0"}}, {"sensors": None}, [], [row], "text", 3):
+        for body in ({"sensors": "T0"}, {"sensors": {"toolhead": "T0"}}, {"sensors": None}, [],
+                     [row], "text", 3):
             with self.answer(body):
                 self.assertEqual(colourcheck.read(), {})
         # a connection that ends half way through its answer, as http.client reports it
-        for failure in (http.client.IncompleteRead(b"{"), http.client.BadStatusLine("x"), http.client.LineTooLong("x"),
-                        ConnectionResetError(), TimeoutError()):
+        for failure in (http.client.IncompleteRead(b"{"), http.client.BadStatusLine("x"),
+                        http.client.LineTooLong("x"), ConnectionResetError(), TimeoutError()):
             with mock.patch.object(colourcheck.urllib.request, "urlopen", side_effect=failure):
                 self.assertIsNone(colourcheck.read())
 
 
 class Routes(unittest.TestCase):
     def test_the_routes_are_in_the_tables_and_the_module_gate(self):
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
-        import app_part1
-        self.assertEqual(app_part1._APP_ROUTES["/api/colorcheck/prefs"][0], "color_check")
-        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend", "app_post.py")) as fh:
+        sys.path.insert(
+            0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+        import app_shared
+        self.assertEqual(app_shared._APP_ROUTES["/api/colorcheck/prefs"][0], "color_check")
+        with open(
+                os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend",
+                             "app_post.py")) as fh:
             source = fh.read()
         at = source.index('"/api/colorcheck/prefs"')
         self.assertIn('_module_blocked("color_check")', source[at:at + 200])

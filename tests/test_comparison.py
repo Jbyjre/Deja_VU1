@@ -1,20 +1,15 @@
-"""
-Tests for comparison.py - "what changed?", likely-cause, and repeat-last-
-settings. These build small fake print histories rather than relying on
-mock_moonraker's random data, so the expected differences are exact.
-
-    python3 -m unittest discover tests
-"""
+"""comparison.py: what changed, the likely cause, and repeating the last settings.
+Uses small print histories made here, so the expected differences are exact."""
 
 import os
 import sys
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import comparison       # noqa: E402
+import comparison
 
 
 _HISTORY = [
@@ -68,8 +63,9 @@ class TestCompareCurrentJob(unittest.TestCase):
 
     def test_a_finished_print_with_no_active_toolhead_does_not_crash(self):
         # Found in the browser: /api/compare answered 500 after a print ended.
-        with patch("comparison.mock_moonraker.get_print_history", return_value=_HISTORY), \
-             patch("comparison.mock_moonraker.get_printer_state", return_value=_STATE_BETWEEN_PRINTS):
+        with patch("comparison.mock_moonraker.get_print_history", return_value=_HISTORY), patch(
+            "comparison.mock_moonraker.get_printer_state", return_value=_STATE_BETWEEN_PRINTS
+        ):
             result = comparison.compare_current_job()
         self.assertTrue(result["has_history"])
         self.assertEqual(result["differences"], [])        # nothing on the printer to compare

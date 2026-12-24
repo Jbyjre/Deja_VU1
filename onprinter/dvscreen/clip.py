@@ -1,14 +1,14 @@
-"""
-Play a short video on the printer's screen, for filming it (a phone held up to the screen, the screen playing a clip).
+"""Plays a short video on the printer's screen, for filming it.
 
-The screen has no video decoder, so a clip is a file of pictures made on a computer (tools/make-screen-clip.py turns a
-video into one, `python3 -m dvscreen --reel` makes one from the screen's own pages). The pictures are 480x320, cut to what
-the screen can show (5, 6 and 5 bits of red, green and blue), and stored as the change from the picture before, packed with
-zlib, with a whole picture every KEY pictures so playback can start anywhere. Standard library only.
+The screen has no video decoder, so a clip is a file of pictures made on a
+computer (tools/make-screen-clip.py, or `python3 -m dvscreen --reel` for the
+screen's own pages): 480x320, cut to 5, 6 and 5 bits of red, green and blue.
 
-File layout (little-endian): b"DVC1", u16 width, u16 height, u16 frames a second, u32 pictures, u32 byte size of each
-picture's stream, then the streams. A picture's stream is zlib of width * height * 3 bytes: RGB for a whole picture, the
-change from the one before (a byte-wise XOR) for the others.
+File layout (little-endian): b"DVC1", u16 width, u16 height, u16 frames a
+second, u32 pictures, u32 byte size of each picture's stream, then the streams.
+A stream is zlib of width * height * 3 bytes, RGB for a whole picture (every
+KEY pictures, so playback can start anywhere) and a byte-wise XOR with the one
+before for the others.
 """
 
 import os
@@ -21,7 +21,8 @@ _LOW = {0: bytes(v & 0xF8 for v in range(256)), 1: bytes(v & 0xFC for v in range
 
 
 def quantise(rgb):
-    """Cut RGB bytes to what a 565 screen shows, so the pictures compress and nothing the screen could show is lost."""
+    """Cut RGB bytes to what a 565 screen shows, so the pictures compress and
+    nothing the screen could show is lost."""
     out = bytearray(len(rgb))
     out[0::3] = rgb[0::3].translate(_LOW[0])
     out[1::3] = rgb[1::3].translate(_LOW[1])
@@ -35,7 +36,7 @@ def _xor(a, b):
 
 
 class Packer:
-    """Builds a clip one picture at a time, so a long clip never has to sit in memory whole."""
+    """Builds a clip one picture at a time, so a long one doesn't sit in memory."""
 
     def __init__(self, w, h, fps):
         self.w, self.h, self.fps = w, h, fps
@@ -61,7 +62,8 @@ def pack(frames, w, h, fps):
 
 
 class Clip:
-    """An opened clip file. `frame(i)` gives picture i as (w, h, rgb bytes); asking in order is cheapest."""
+    """An opened clip file. `frame(i)` gives picture i as (w, h, rgb bytes);
+    asking in order is cheapest."""
 
     def __init__(self, path):
         self.path = path
@@ -78,7 +80,8 @@ class Clip:
                 sizes = struct.unpack("<%dI" % self.count, fh.read(4 * self.count))
         except (OSError, struct.error):
             return
-        if not (self.w and self.h and 1 <= self.fps <= 60 and self.count >= 1 and len(sizes) == self.count):
+        if not (self.w and self.h and 1 <= self.fps <= 60 and self.count >= 1
+                and len(sizes) == self.count):
             return
         start, self._offsets = 14 + 4 * self.count, []
         for n in sizes:
@@ -105,7 +108,8 @@ class Clip:
                 return self.w, self.h, self._last[1]
             first = i - i % KEY
             if self._last and first <= self._last[0] < i:
-                first, cur = self._last[0] + 1, self._last[1]       # carry on from the picture before
+                # carry on from the picture before
+                first, cur = self._last[0] + 1, self._last[1]
             else:
                 cur = None
             for k in range(first, i + 1):

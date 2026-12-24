@@ -1,7 +1,5 @@
-"""
-The Calibrate card's page pieces, read as source (they run everywhere, with no browser): the markup and the script's place in the page, every button the
-card draws being one the script acts on, every route it posts to being one the server has, and nothing inline.
-"""
+"""The Calibrate card's markup and script, read as source: every button has an
+action, every route exists, nothing inline."""
 
 import os
 import re
@@ -19,13 +17,17 @@ def read(name):
 
 
 class TestThePage(unittest.TestCase):
-    def test_the_card_has_one_host_inside_a_printer_control_wrapper_and_the_script_loads_in_order(self):
+    def test_the_card_has_one_host_inside_a_printer_control_wrapper_and_the_script_loads_in_order(
+            self):
         page = read("index.html")
         self.assertEqual(page.count('id="pp-calibrate-body"'), 1)
         wrapper = page[:page.index('id="pp-calibrate"')]
         wrapper = wrapper[wrapper.rindex('<div class="grid-2"'):]
         self.assertIn('data-module-body="printer_control"', wrapper)
-        order = [page.index(f'<script src="{name}"></script>') for name in ("head-care.js", "calibrate-care.js", "cockpit.js", "rail.js")]
+        order = [
+            page.index(f'<script src="{name}"></script>')
+            for name in ("head-care.js", "calibrate-care.js", "cockpit.js", "rail.js")
+        ]
         self.assertEqual(order, sorted(order))
 
     def test_the_sheet_and_its_dock_button_exist(self):
@@ -45,17 +47,17 @@ class TestTheScript(unittest.TestCase):
         self.assertEqual(drawn - handled, set(), "a button is drawn that nothing acts on")
 
     def test_every_route_it_calls_is_one_the_server_has(self):
-        import app_part1
+        import app_shared
         script = read("calibrate-care.js")
         routes = set(re.findall(r"'(/api/printer/[a-z/-]+)'", script))
         self.assertTrue(routes)
         for route in routes:
             if route.startswith("/api/printer/control/"):
-                self.assertIn(route, app_part1._CONTROL_ACTIONS, route)
+                self.assertIn(route, app_shared._CONTROL_ACTIONS, route)
             elif route in ("/api/printer/calibrate/keep-offsets", "/api/printer/calibrate/forget"):
                 pass                      # records-only routes live in app_post.py
             else:
-                self.assertIn(route, app_part1._DATA_ROUTES, route)
+                self.assertIn(route, app_shared._DATA_ROUTES, route)
 
     def test_the_records_only_routes_are_answered_by_the_post_handler(self):
         with open(os.path.join(HERE, "..", "backend", "app_post.py"), encoding="utf-8") as fh:

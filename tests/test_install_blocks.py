@@ -1,4 +1,5 @@
-"""The copy-and-paste install and update blocks say the same thing everywhere and fetch the real release asset."""
+"""The copy-and-paste install and update blocks are the same everywhere and fetch
+the real release file."""
 import html
 from pathlib import Path
 import re
@@ -7,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tools'))
-import update_blocks  # noqa: E402
+import update_blocks
 ASSET = 'https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip'
 STOP = 'api/app/stop'          # only the update blocks stop a running copy first
 
@@ -33,14 +34,17 @@ def markdown_blocks(path, update=False, start=False):
 def page_blocks(update=False):
     text = (ROOT / 'frontend/welcome.html').read_text(encoding='utf-8')
     blocks = [html.unescape(b) for b in re.findall(r'data-copy="([^"]*)"', text)]
-    return {('powershell' if 'Expand-Archive' in b else 'bash'): b for b in blocks if (STOP in b) == update}
+    return {('powershell' if 'Expand-Archive' in b else 'bash'): b
+            for b in blocks
+            if (STOP in b) == update}
 
 
 def html_blocks(path, attribute):
     text = (ROOT / path).read_text(encoding='utf-8')
     found = {}
     for os_name, body in re.findall(attribute + r'="(win|unix)".*?<code>(.*?)</code>', text, re.S):
-        found.setdefault('powershell' if os_name == 'win' else 'bash', []).append(html.unescape(body))
+        found.setdefault('powershell' if os_name == 'win' else 'bash',
+                         []).append(html.unescape(body))
     return found
 
 
@@ -70,14 +74,16 @@ class InstallBlocks(unittest.TestCase):
         # Started apart from the window, so closing PowerShell doesn't stop it.
         self.assertIn('start.py --background', blocks['powershell'])
         self.assertIn('python3 start.py', blocks['bash'])
-        self.assertIn('chmod +x', blocks['bash'])          # the double-click launchers stay runnable
+        # the double-click launchers stay runnable
+        self.assertIn('chmod +x', blocks['bash'])
         for block in blocks.values():
             self.assertNotIn('backend/data', block)
             self.assertNotRegex(block, r'\b(rm|del|Remove-Item)\b')
 
 
 class UpdateBlocks(unittest.TestCase):
-    """Another way to update: the same two blocks in the guide the README links to, the product page and Settings."""
+    """Another way to update: the same two blocks in the guide the README links
+    to, the product page and Settings."""
 
     def test_every_copy_matches_the_one_source(self):
         source = {'powershell': update_blocks.POWERSHELL, 'bash': update_blocks.BASH}
@@ -101,14 +107,18 @@ if __name__ == '__main__':
 
 
 class StartBlocks(unittest.TestCase):
-    """Start and check: the same two blocks in the guide the README links to, Settings and the offline page."""
+    """Start and check: the same two blocks in the guide the README links to,
+    Settings and the offline page."""
 
     def test_every_copy_matches_the_one_source(self):
         source = {'powershell': update_blocks.START_POWERSHELL, 'bash': update_blocks.START_BASH}
         self.assertEqual(markdown_blocks('docs/getting-started.md', start=True), source)
-        self.assertEqual({k: v for k, (v,) in html_blocks('frontend/index.html', 'data-start-block').items()}, source)
+        self.assertEqual(
+            {k: v for k, (v,) in html_blocks('frontend/index.html', 'data-start-block').items()},
+            source)
         offline = html_blocks('frontend/offline.html', 'data-block')
-        self.assertEqual(offline['powershell'], [update_blocks.START_POWERSHELL, update_blocks.POWERSHELL])
+        self.assertEqual(offline['powershell'],
+                         [update_blocks.START_POWERSHELL, update_blocks.POWERSHELL])
         self.assertEqual(offline['bash'], [update_blocks.START_BASH, update_blocks.BASH])
 
     def test_blocks_start_the_launcher_and_never_touch_saved_data_or_stop_anything(self):
@@ -121,7 +131,8 @@ class StartBlocks(unittest.TestCase):
         self.assertIn('py -3 start.py', update_blocks.START_POWERSHELL)
         self.assertIn('python3 start.py', update_blocks.START_BASH)
 
-    def test_the_windows_update_block_also_stops_the_launcher_that_would_restart_a_stuck_server(self):
-        # Only a parent whose command line runs start.py, never the window someone typed into.
+    def test_the_windows_update_block_also_stops_the_launcher_that_would_restart_a_stuck_server(
+            self):
+        # Only a parent whose command line runs start.py, so not the window
+        # someone typed into.
         self.assertIn("$p.CommandLine -like '*start.py*'", update_blocks.POWERSHELL)
-

@@ -1,4 +1,4 @@
-"""Tests for the MJPEG bridge in backend/camera.py, against a local fake camera."""
+"""The MJPEG bridge in backend/camera.py, against a fake camera on this computer."""
 
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -6,10 +6,10 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import camera  # noqa: E402
+import camera
 
 JPEG = b"\xff\xd8\xff\xe0fakejpegdata\xff\xd9"
 
@@ -61,19 +61,20 @@ class TestMJPEG(unittest.TestCase):
             camera.save_settings({"stream_url": "not a url"})
 
     def test_unreachable_camera_is_explained_in_words(self):
-        # It used to read "Couldn't reach the camera: <urlopen error [Errno 111] ...>".
+        # This used to say "Couldn't reach the camera: <urlopen error [Errno
+        # 111] ...>".
         probe = HTTPServer(("127.0.0.1", 0), FakeCamera)
         port = probe.server_port
         probe.server_close()                          # nothing listens there now
         with self.assertRaises(ValueError) as caught:
             camera.open_stream(f"http://127.0.0.1:{port}/stream", timeout=2)
         self.assertEqual(str(caught.exception),
-                         f"The camera at 127.0.0.1:{port} refused the connection - "
-                         "is it on, and is that the right address and port?")
+                         f"The camera at 127.0.0.1:{port} refused the connection. Is "
+                         "it on, and is that the right address and port?")
 
     def test_watchdog_is_readable_without_a_printer(self):
-        # The page reads it to flag a frozen picture; a printer whose link is
-        # down must not hide it, since the camera has nothing to do with that.
+        # The page reads this to flag a frozen picture, also when the printer's
+        # link is down: the camera doesn't depend on it.
         import app
         self.assertIn("/api/camera", app._APP_ROUTES)
         self.assertNotIn("/api/camera", app._DATA_ROUTES)
@@ -84,13 +85,16 @@ if __name__ == "__main__":
 
 
 class TestFramesWithoutAViewer(unittest.TestCase):
-    """A real printer's time-lapse needs camera frames while nobody is watching the stream."""
+    """A real printer's time-lapse needs camera frames while nobody is watching
+    the stream."""
 
     def setUp(self):
         from http.server import ThreadingHTTPServer
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), FakeCamera)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
-        camera.save_settings({"stream_url": f"http://127.0.0.1:{self.server.server_address[1]}/stream"})
+        camera.save_settings({
+            "stream_url": f"http://127.0.0.1:{self.server.server_address[1]}/stream"
+        })
 
     def tearDown(self):
         camera._grab["until"] = 0
@@ -115,21 +119,37 @@ class TestFramesWithoutAViewer(unittest.TestCase):
 
 
 class TestFindPrinterCamera(unittest.TestCase):
-    """The camera Moonraker lists (moonraker/components/webcam.py), as the Extended Firmware publishes it."""
+    """The camera Moonraker lists (moonraker/components/webcam.py), as the
+    Extended Firmware publishes it."""
 
     def test_candidates_follow_the_listed_camera_and_stay_on_the_printer(self):
-        cams = [{"name": "case", "enabled": True, "service": "webrtc-camerastreamer",
-                 "stream_url": "/webcam/webrtc", "snapshot_url": "/webcam/snapshot.jpg"},
-                {"name": "off", "enabled": False, "stream_url": "/webcam2/webrtc"},
-                {"name": "far", "enabled": True, "service": "mjpegstreamer", "stream_url": "http://203.0.113.9/x"}]
+        cams = [
+            {
+                "name": "case",
+                "enabled": True,
+                "service": "webrtc-camerastreamer",
+                "stream_url": "/webcam/webrtc",
+                "snapshot_url": "/webcam/snapshot.jpg",
+            },
+            {"name": "off", "enabled": False, "stream_url": "/webcam2/webrtc"},
+            {"name": "far", "enabled": True, "service": "mjpegstreamer",
+             "stream_url": "http://203.0.113.9/x"},
+        ]
         got = camera.stream_candidates("http://192.168.1.5", cams)
-        self.assertEqual(got[:3], ["http://192.168.1.5/webcam/stream.mjpg", "http://192.168.1.5/webcam/?action=stream",
-                                   "http://192.168.1.5/webcam/snapshot.jpg"])
+        self.assertEqual(got[:3], [
+            "http://192.168.1.5/webcam/stream.mjpg", "http://192.168.1.5/webcam/?action=stream",
+            "http://192.168.1.5/webcam/snapshot.jpg"
+        ])
         self.assertFalse(any("203.0.113.9" in u or "webcam2" in u for u in got))
 
     def test_an_mjpeg_service_uses_its_own_stream_address(self):
-        cams = [{"enabled": True, "service": "mjpegstreamer-adaptive", "stream_url": "/cam/?action=stream"}]
-        self.assertEqual(camera.stream_candidates("http://10.0.0.2", cams)[0], "http://10.0.0.2/cam/?action=stream")
+        cams = [{
+            "enabled": True, "service": "mjpegstreamer-adaptive",
+            "stream_url": "/cam/?action=stream"
+        }]
+        self.assertEqual(
+            camera.stream_candidates("http://10.0.0.2", cams)[0],
+            "http://10.0.0.2/cam/?action=stream")
 
     def test_find_saves_the_first_feed_that_really_answers(self):
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

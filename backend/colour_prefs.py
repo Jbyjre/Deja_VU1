@@ -1,18 +1,13 @@
-"""
-The colour checker's own options, and how its readings are steadied.
+"""The colour checker's options, kept in <data>/colour_checker_prefs.json, and how
+its readings are steadied.
 
-Options (Settings in the colour checker's setup window, kept in <data>/colour_checker_prefs.json):
-  sensitivity  how far a colour may be from the file's before the note says so: relaxed, normal or strict
-  smoothing    how many agreeing readings make the colour shown: off (each reading as it comes), steady, very steady
-  on_screen    whether the printer's own screen shows the checker's colours
-  names        a short name for each head's sensor ("Left top"), shown beside the head number
+sensitivity: how far a colour may be from the file's (relaxed, normal, strict).
+smoothing: how many agreeing readings make the shown colour (off, steady, very
+steady). on_screen: show the colours on the printer's screen. names: a short
+name for each head's sensor.
 
-Every option only changes words on a screen. None of them can stop a print: a mismatch is a note and the print
-goes ahead when the person presses Print.
-
-Steadying (`smooth`): the shown colour is the middle value, channel by channel, of the newest readings that agree
-with each other. One reading that jumps away is held back as "changing" until the next reading agrees with it, so a
-real change of filament shows after two readings and a single odd reading never shows at all.
+They only change what a screen shows; a mismatch is a note and the print can
+still start.
 """
 
 import os
@@ -27,12 +22,14 @@ _lock = threading.Lock()
 SENSITIVITY = ("relaxed", "normal", "strict")
 NORMAL = (40, 90)    # color_check.MATCH_TOLERANCE and WARN_TOLERANCE (a test keeps them equal)
 TOLERANCES = {"relaxed": (60, 120), "strict": (25, 60)}   # normal: the colour check's own figures
-# The same three choices for a colour the sensor read: CIEDE2000 (2:1:1), from bench_colour.strand_difference. Normal
-# comes from the bench test of 22 December 2026 (docs/colour-checker-benchmark.md): every right spool read within 14.
+# The same three choices for a sensor reading, in CIEDE2000 2:1:1
+# (bench_colour.strand_difference). Every right spool in the bench test of 22
+# December 2026 read within 14, which is "normal".
 READING_TOLERANCES = {"relaxed": (12, 20), "normal": (9, 14), "strict": (6, 10)}
 SMOOTHING = {"off": 1, "steady": 5, "very_steady": 9}
 HISTORY = max(SMOOTHING.values())
-CHANGE = 45          # RGB distance past which a reading counts as a different colour, not a wobble of the same one
+# past this RGB distance a reading is a different colour
+CHANGE = 45
 HEADS = ("T0", "T1", "T2", "T3")
 MAX_NAME = 24
 DEFAULTS = {"sensitivity": "normal", "smoothing": "steady", "on_screen": True, "names": {}}
@@ -59,7 +56,8 @@ def get():
 
 
 def update(body):
-    """Change the options named in body; anything not named stays. A value that is not offered is refused in words."""
+    """Change the options named in body and leave the rest. An unknown value is
+    refused."""
     if not isinstance(body, dict):
         raise ValueError("Send the options as an object")
     with _lock:
@@ -78,7 +76,8 @@ def update(body):
             now["on_screen"] = body["on_screen"]
         if "names" in body:
             names = body["names"]
-            if not isinstance(names, dict) or any(h not in HEADS or not isinstance(v, str) for h, v in names.items()):
+            if (not isinstance(names, dict)
+                    or any(h not in HEADS or not isinstance(v, str) for h, v in names.items())):
                 raise ValueError("Names are given per head, T0 to T3, as text")
             merged = dict(now["names"])
             merged.update(names)
@@ -89,7 +88,8 @@ def update(body):
 
 
 def tolerances(match, warn, sensitivity=None):
-    """The (match, close) distances for the chosen sensitivity; normal keeps the colour check's own figures."""
+    """The (match, close) distances for the chosen sensitivity; normal keeps the
+    colour check's own figures."""
     level = sensitivity or get()["sensitivity"]
     return TOLERANCES.get(level, (match, warn))
 
@@ -120,7 +120,8 @@ def _middle(hexes):
 
 
 def _agreeing(hexes):
-    """The newest readings, newest last, that sit within CHANGE of the newest one, stopping at the first that doesn't."""
+    """The newest readings, newest last, that sit within CHANGE of the newest one,
+    stopping at the first that doesn't."""
     run = []
     for h in reversed(hexes):
         if run and _distance(h, hexes[-1]) > CHANGE:
@@ -130,12 +131,13 @@ def _agreeing(hexes):
 
 
 def smooth(history, window=None):
-    """
-    (shown hex, readings it rests on, changing) for a head's recent good readings, oldest first.
+    """(shown hex, readings it rests on, changing) for a head's recent good
+    readings, oldest first.
 
-    window: how many readings may count (1 shows each reading as it comes). changing is True while the newest
-    reading jumped away from the ones before it and no second reading has agreed with it yet; the colour shown
-    is then the earlier one.
+    The shown colour is the channel-by-channel median of the newest readings
+    that agree; `window` is how many may count. A reading that jumps away sets
+    changing until a second one agrees, so a filament change shows after two
+    readings and a single odd one doesn't show.
     """
     window = SMOOTHING[get()["smoothing"]] if window is None else max(1, int(window))
     recent = [h for h in history if isinstance(h, str)][-window:]

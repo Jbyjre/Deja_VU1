@@ -1,5 +1,6 @@
 #!/bin/sh
-# Deja Vu1: double-click to start the dashboard. It stops by itself 5 minutes after its last page closes, and never starts with the computer.
+# Double-click to start Deja Vu1. It stops five minutes after its last page
+# closes, and it doesn't start with the computer.
 cd "$(dirname "$0")" || exit 1
 if python3 -c 'import sys; sys.exit(sys.version_info < (3, 8))' 2>/dev/null; then
   exec python3 start.py

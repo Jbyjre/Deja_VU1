@@ -1,21 +1,20 @@
-"""
-Plugins: small add-ons that add a pane, Confirm Print checks and actions to Deja Vu1.
+"""Plugins: small add-ons that add a pane, Confirm Print checks and actions.
 
-A plugin is a folder with a plugin.json that says what it adds and which permissions it needs. Built-in plugins ship
-with the app (backend/plugins_builtin/); your own live in the data folder (plugins/<id>/).
+A plugin is a folder with a plugin.json that says what it adds and which
+permissions it needs. Built-in ones are in backend/plugins_builtin/, your own
+in <data>/plugins/<id>/.
 
-Isolation, in three layers:
-- A plugin's own code (its pane script) runs only in the browser, in a sandboxed frame with no origin of its own and
-  a content policy that forbids network access unless "network" is granted. It cannot read the app's page, storage,
-  keys or sign-ins, and cannot call the app's routes: it can only ask the page, which forwards the ask here.
-- Here every ask is checked against the permissions the owner granted (call()). Nothing is granted by default.
-- Checks and actions are declarations (data), never code, so nothing a plugin brings runs on this computer's server.
+- A pane's script runs in the browser, in a sandboxed frame without an origin.
+  Its content policy blocks the network unless "network" was granted, and it
+  can only ask the page, which passes the request on.
+- Every request is checked here against the permissions granted (call()); none
+  are by default.
+- Checks and actions are data, so no plugin code runs on the server.
 
-A new or changed plugin (by the hash of its files) works on the practice printer until the owner allows the real
-printer, and what it did there is kept so the owner can look before allowing it.
-
-Safe start switches every plugin off, built-in ones included, until it is ended. The browser offers it by itself when
-a start with plugins on did not finish.
+A new or changed plugin (by the hash of its files) works on the simulated
+printer until the real one is allowed for it, with a record of what it did.
+Safe start switches every plugin off; the browser offers it after a start with
+plugins that didn't finish.
 """
 
 import hashlib
@@ -43,7 +42,9 @@ CALLS = {
     "storage.get": None,
     "storage.set": None,
 }
-CONDITIONS = {"material", "bed_type_contains", "hours_over", "grams_over", "cost_over", "heads_over"}
+CONDITIONS = {
+    "material", "bed_type_contains", "hours_over", "grams_over", "cost_over", "heads_over"
+}
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 _FILE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,59}\.(json|js|css|md|txt)$")
 MAX_FILE = 200_000
@@ -84,12 +85,15 @@ def _text(value, limit, what, required=True):
 
 
 def validate(manifest, builtin=False):
-    """A cleaned copy of a plugin.json, or ValueError saying what is wrong in plain words."""
+    """A cleaned copy of a plugin.json, or ValueError saying what is wrong."""
     if not isinstance(manifest, dict):
         raise ValueError("plugin.json must hold one object")
     pid = str(manifest.get("id") or "")
     if not _ID.match(pid):
-        raise ValueError("The plugin's id must be 2 to 40 lower-case letters, digits or hyphens, like house-rules")
+        raise ValueError(
+            "The plugin's id must be 2 to 40 lower-case letters, digits or hyphens, like "
+            "house-rules"
+        )
     clean = {"id": pid, "name": _text(manifest.get("name"), 60, "name"),
              "version": _text(manifest.get("version"), 20, "version"),
              "description": _text(manifest.get("description"), 300, "description"),
@@ -103,7 +107,9 @@ def validate(manifest, builtin=False):
         if not isinstance(pane, dict) or not _FILE.match(str(pane.get("script") or "")) \
                 or not str(pane["script"]).endswith(".js"):
             raise ValueError("A pane needs a title and a script file ending in .js")
-        clean["pane"] = {"title": _text(pane.get("title"), 60, "pane title"), "script": pane["script"]}
+        clean["pane"] = {
+            "title": _text(pane.get("title"), 60, "pane title"), "script": pane["script"]
+        }
     checks = manifest.get("checks") or []
     if not isinstance(checks, list) or len(checks) > 20:
         raise ValueError("Checks must be a list of at most 20")
@@ -131,7 +137,8 @@ def _check(check, n):
         if key == "material":
             values = value if isinstance(value, list) else [value]
             if not values or not all(isinstance(v, str) and 0 < len(v) <= 20 for v in values):
-                raise ValueError(f"Check {n}: material must be a name like PETG, or a list of names")
+                raise ValueError(
+                    f"Check {n}: material must be a name like PETG, or a list of names")
             clean_when[key] = [v.strip().upper() for v in values]
         elif key == "bed_type_contains":
             if not isinstance(value, str) or not 0 < len(value.strip()) <= 40:
@@ -155,8 +162,11 @@ def _action(action, n):
     if not isinstance(gcode, list) or not 0 < len(gcode) <= 20 or \
             not all(isinstance(g, str) and 0 < len(g.strip()) <= 200 for g in gcode):
         raise ValueError(f"Action {n} needs 1 to 20 lines of G-code")
-    return {"id": _text(action.get("id") or f"action-{n}", 40, "action id"),
-            "name": _text(action.get("name"), 60, f"name of action {n}"), "gcode": [g.strip() for g in gcode]}
+    return {
+        "id": _text(action.get("id") or f"action-{n}", 40, "action id"),
+        "name": _text(action.get("name"), 60, f"name of action {n}"),
+        "gcode": [g.strip() for g in gcode],
+    }
 
 
 def _folder_hash(folder):
@@ -185,15 +195,18 @@ def _discover():
                 with open(path, encoding="utf-8") as f:
                     manifest = validate(json.load(f), builtin=builtin)
                 if manifest["id"] != name:
-                    raise ValueError(f"The folder is called {name} but plugin.json says {manifest['id']}")
+                    raise ValueError(
+                        f"The folder is called {name} but plugin.json says {manifest['id']}")
                 found[name] = (manifest, folder, builtin, None)
             except (OSError, ValueError) as exc:
-                found[name] = ({"id": name, "name": name, "permissions": []}, folder, builtin, str(exc))
+                found[name] = ({"id": name, "name": name, "permissions": []}, folder, builtin,
+                               str(exc))
     return found
 
 
 def _entry(state, pid):
-    return state["plugins"].setdefault(pid, {"on": False, "errors": [], "approved": None, "trial": [], "store": {}})
+    return state["plugins"].setdefault(
+        pid, {"on": False, "errors": [], "approved": None, "trial": [], "store": {}})
 
 
 def _builtin_on(manifest):
@@ -207,7 +220,8 @@ def _is_on(pid, state=None, found=None):
     if pid not in found or found[pid][3] or state["safe_start"]:
         return False
     manifest, _, builtin, _ = found[pid]
-    return _builtin_on(manifest) if builtin and manifest.get("module") else bool(_entry(state, pid)["on"])
+    return (_builtin_on(manifest) if builtin and manifest.get("module") else bool(
+        _entry(state, pid)["on"]))
 
 
 def safe_start():
@@ -215,16 +229,21 @@ def safe_start():
 
 
 def module_blocked(module_id):
-    """True when a built-in plugin owns this module and safe start is on (modules.is_enabled asks)."""
-    return _load()["safe_start"] and any(m.get("module") == module_id for m, _, b, _ in _discover().values() if b)
+    """True when a built-in plugin owns this module and safe start is on
+    (modules.is_enabled asks)."""
+    return (_load()["safe_start"]
+            and any(m.get("module") == module_id for m, _, b, _ in _discover().values() if b))
 
 
 def owner_of(module_id):
-    return next((pid for pid, (m, _, b, _) in _discover().items() if b and m.get("module") == module_id), None)
+    return next(
+        (pid for pid, (m, _, b, _) in _discover().items() if b and m.get("module") == module_id),
+        None)
 
 
 def granted(pid, permission, state=None, found=None):
-    """Does this plugin hold this permission? Built-in plugins start with theirs; anyone else's start with none."""
+    """Does this plugin hold this permission? Built-in plugins start with theirs;
+    anyone else's start with none."""
     with _lock:
         state = state or _load()
         found = found or _discover()
@@ -247,19 +266,33 @@ def listing():
             entry = state["plugins"].get(pid) or {}
             digest = _folder_hash(folder)
             approved = builtin or entry.get("approved") == digest
-            rows.append({
-                "id": pid, "name": manifest.get("name", pid), "version": manifest.get("version", ""),
-                "description": manifest.get("description", ""), "author": manifest.get("author", ""),
-                "source": "Built in" if builtin else "Your own", "builtin": builtin,
-                "on": _is_on(pid, state, found), "broken": error,
-                "permissions": [{"id": p, "words": PERMISSIONS[p], "granted": granted(pid, p, state, found)}
-                                for p in manifest.get("permissions", [])],
-                "pane": manifest.get("pane"), "checks": manifest.get("checks", []),
-                "actions": [{"id": a["id"], "name": a["name"], "gcode": a["gcode"]} for a in manifest.get("actions", [])],
-                "lives": manifest.get("lives", ""),
-                "errors": entry.get("errors", [])[-5:],
-                "real_printer": approved, "trial": entry.get("trial", [])[-MAX_TRIAL:],
-            })
+            rows.append(
+                {
+                    "id": pid,
+                    "name": manifest.get("name", pid),
+                    "version": manifest.get("version", ""),
+                    "description": manifest.get("description", ""),
+                    "author": manifest.get("author", ""),
+                    "source": "Built in" if builtin else "Your own",
+                    "builtin": builtin,
+                    "on": _is_on(pid, state, found),
+                    "broken": error,
+                    "permissions": [
+                        {"id": p, "words": PERMISSIONS[p], "granted": granted(pid, p, state, found)}
+                        for p in manifest.get("permissions", [])
+                    ],
+                    "pane": manifest.get("pane"),
+                    "checks": manifest.get("checks", []),
+                    "actions": [
+                        {"id": a["id"], "name": a["name"], "gcode": a["gcode"]}
+                        for a in manifest.get("actions", [])
+                    ],
+                    "lives": manifest.get("lives", ""),
+                    "errors": entry.get("errors", [])[-5:],
+                    "real_printer": approved,
+                    "trial": entry.get("trial", [])[-MAX_TRIAL:],
+                }
+            )
         return {"safe_start": state["safe_start"], "plugins": rows, "permission_words": PERMISSIONS}
 
 
@@ -312,13 +345,14 @@ def set_safe_start(on):
 
 
 def report_error(pid, message):
-    """A plugin broke: switch it off and keep what happened, so it never takes the app down twice."""
+    """A plugin broke: switch it off and keep what happened."""
     with _lock:
         found = _discover()
         _known(pid, found)
         state = _load()
         entry = _entry(state, pid)
-        entry["errors"] = (entry.get("errors", []) + [{"at": time.time(), "text": str(message or "")[:300]}])[-10:]
+        entry["errors"] = (entry.get("errors", [])
+                           + [{"at": time.time(), "text": str(message or "")[:300]}])[-10:]
         manifest, _, builtin, _ = found[pid]
         if not (builtin and manifest.get("module")):
             entry["on"] = False
@@ -329,7 +363,8 @@ def report_error(pid, message):
 
 
 def approve_real(pid):
-    """The owner has looked at the practice run: this exact version may now use the real printer."""
+    """Let this exact version use the real printer, once its practice run has been
+    looked at."""
     with _lock:
         found = _discover()
         _, folder, _, _ = _known(pid, found)
@@ -341,13 +376,15 @@ def approve_real(pid):
 
 
 def install(files):
-    """Add or replace one of your own plugins from its files: {"plugin.json": text, "pane.js": text, ...}."""
+    """Add or replace one of your own plugins from its files: {"plugin.json":
+    text, "pane.js": text, ...}."""
     if not isinstance(files, dict) or "plugin.json" not in files:
         raise ValueError("Pick the plugin's folder: it needs a plugin.json")
     total = 0
     for name, text in files.items():
         if not _FILE.match(str(name)) or not isinstance(text, str):
-            raise ValueError(f"{name} can't be part of a plugin: only .json, .js, .css, .md and .txt files")
+            raise ValueError(
+                f"{name} can't be part of a plugin: only .json, .js, .css, .md and .txt files")
         size = len(text.encode("utf-8"))
         total += size
         if size > MAX_FILE or total > MAX_TOTAL:
@@ -358,7 +395,8 @@ def install(files):
         raise ValueError(f"plugin.json isn't valid JSON: {exc.msg} at line {exc.lineno}")
     pane = manifest.get("pane")
     if pane and pane["script"] not in files:
-        raise ValueError(f"plugin.json names {pane['script']} for its pane, but that file isn't in the folder")
+        raise ValueError(
+            f"plugin.json names {pane['script']} for its pane, but that file isn't in the folder")
     pid = manifest["id"]
     with _lock:
         found = _discover()
@@ -374,8 +412,10 @@ def install(files):
                 f.write(text)
         state = _load()
         entry = _entry(state, pid)
-        # A new or changed plugin starts off, keeps only grants it still asks for, and goes back to the practice printer.
-        entry.update(on=False, granted=[p for p in entry.get("granted", []) if p in manifest["permissions"]],
+        # A new or changed plugin starts off, keeps only grants it still asks
+        # for, and goes back to the practice printer.
+        entry.update(on=False,
+                     granted=[p for p in entry.get("granted", []) if p in manifest["permissions"]],
                      trial=[])
         _save(state)
     return listing()
@@ -406,12 +446,17 @@ def pane(pid):
         raise ValueError("This plugin has no pane")
     with open(os.path.join(folder, manifest["pane"]["script"]), encoding="utf-8") as f:
         script = f.read()
-    return {"id": pid, "title": manifest["pane"]["title"], "script": script, "network": granted(pid, "network"),
-            "practice": not builtin and (_load()["plugins"].get(pid) or {}).get("approved") != _folder_hash(folder)}
+    return {
+        "id": pid, "title": manifest["pane"]["title"], "script": script,
+        "network": granted(pid, "network"),
+        "practice": not builtin
+            and (_load()["plugins"].get(pid) or {}).get("approved") != _folder_hash(folder)
+    }
 
 
-# The script every pane starts with: dejavu.call() asks the page, which checks the frame and asks the server. It also takes the
-# page's colours (a {dv:"theme"} message) so a pane looks like the app. Written for the frame, never run by the page itself.
+# The script every pane starts with. dejavu.call() asks the page, which checks
+# the frame and asks the server. A {dv:"theme"} message brings the page's
+# colours. The page itself doesn't run this.
 PANE_BRIDGE = """(() => {
   const waiting = new Map(); let n = 0;
   window.dejavu = { call(method, args) { return new Promise((ok, fail) => { const id = ++n; waiting.set(id, { ok, fail });
@@ -428,32 +473,38 @@ PANE_BRIDGE = """(() => {
 
 
 def pane_document(pid):
-    """
-    The pane as a page of its own, with the rule it runs under: (html, content-security-policy).
+    """A pane as (html, content-security-policy).
 
-    It is served as its own document, not built into the page that opens it, because a frame built from text inherits the
-    page's script policy (backend/security_headers.py) and the plugin's own script would be refused. As a document it keeps
-    its own policy: scripts written in it, nothing loaded from anywhere, and a network connection only when the plugin was
-    granted "network". The frame is sandboxed without allow-same-origin (plugins.js), so it has no origin of its own: it
-    cannot read the page, its storage or its cookies.
+    It is served as its own document, because a frame built from text inherits
+    the page's script policy (backend/security_headers.py) and the plugin's
+    script would be refused. Its policy allows the scripts written in it, loads
+    nothing, and allows a connection only with "network". The frame is
+    sandboxed without allow-same-origin (plugins.js), so it can't read the
+    page, its storage or its cookies.
     """
     info = pane(pid)
     code = re.sub(r"</script", r"<\/script", str(info["script"]), flags=re.I)
-    policy = "; ".join(["default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline'", "img-src data: blob:",
-                        "font-src data:", "connect-src " + ("https:" if info["network"] else "'none'"), "form-action 'none'",
-                        "base-uri 'none'", "frame-ancestors 'self'"])
-    html = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-            "<style>body{margin:0;padding:12px;font:14px/1.5 var(--font-sans, system-ui, sans-serif);color:var(--text, CanvasText);"
-            "background:transparent}</style>"
-            f'<script>{PANE_BRIDGE}</script></head><body><div id="root"></div><script>{code}</script></body></html>')
+    policy = "; ".join([
+        "default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline'",
+        "img-src data: blob:", "font-src data:",
+        "connect-src " + ("https:" if info["network"] else "'none'"), "form-action 'none'",
+        "base-uri 'none'", "frame-ancestors 'self'"
+    ])
+    html = (
+        '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+        "<style>body{margin:0;padding:12px;font:14px/1.5 var(--font-sans, system-ui, sans-serif);color:var(--text, CanvasText);"
+        "background:transparent}</style>"
+        f'<script>{PANE_BRIDGE}</script></head><body><div id="root"></div><script>{code}</script></body></html>'
+    )
     return html, policy
 
 
-# -- calls from a running plugin --------------------------------------------------------------------------------
+# calls from a running plugin
 
 
 def _target(pid, printer_id, found, state):
-    """The printer a call acts on: the practice printer until the owner has allowed the real one."""
+    """The printer a call acts on: the simulated one until the real one is
+    allowed."""
     import mock_moonraker
     manifest, folder, builtin, _ = found[pid]
     approved = builtin or _entry(state, pid).get("approved") == _folder_hash(folder)
@@ -470,22 +521,31 @@ def _note_trial(pid, practice, what):
     with _lock:
         state = _load()
         entry = _entry(state, pid)
-        entry["trial"] = (entry.get("trial", []) + [{"at": time.time(), "did": what[:200]}])[-MAX_TRIAL:]
+        entry["trial"] = (entry.get("trial", [])
+                          + [{"at": time.time(), "did": what[:200]}])[-MAX_TRIAL:]
         _save(state)
 
 
 def _printer_view(state):
-    """Temperatures, progress and what each head holds: never the printer's address or serial number."""
+    """Temperatures, progress and what each head holds, without the printer's
+    address or serial number."""
     heads = {}
     for name, head in (state.get("toolheads") or {}).items():
-        heads[name] = {"temperature": head.get("temperature"), "target": head.get("target_temperature"),
-                       "status": head.get("status"), "loaded": head.get("filament_loaded"),
-                       "material": head.get("filament_material"), "colour": head.get("filament_color_hex"),
-                       "colour_name": head.get("filament_color_name")}
-    return {"state": state.get("state"), "file": state.get("current_file"), "progress": state.get("progress"),
-            "layer": state.get("layer"), "heads": heads,
-            "bed": {"temperature": state.get("bed_temperature"), "target": state.get("bed_target")},
-            "chamber": state.get("chamber_temperature")}
+        heads[name] = {
+            "temperature": head.get("temperature"), "target": head.get("target_temperature"),
+            "status": head.get("status"), "loaded": head.get("filament_loaded"),
+            "material": head.get("filament_material"), "colour": head.get("filament_color_hex"),
+            "colour_name": head.get("filament_color_name")
+        }
+    return {
+        "state": state.get("state"),
+        "file": state.get("current_file"),
+        "progress": state.get("progress"),
+        "layer": state.get("layer"),
+        "heads": heads,
+        "bed": {"temperature": state.get("bed_temperature"), "target": state.get("bed_target")},
+        "chamber": state.get("chamber_temperature"),
+    }
 
 
 def call(pid, method, args=None, printer_id=None):
@@ -498,11 +558,13 @@ def call(pid, method, args=None, printer_id=None):
         found = _discover()
         _known(pid, found)
         if not _is_on(pid, state, found):
-            raise PermissionError("This plugin is off" + (" (safe start)" if state["safe_start"] else ""))
+            raise PermissionError("This plugin is off"
+                                  + (" (safe start)" if state["safe_start"] else ""))
         need = CALLS[method]
         if need and not granted(pid, need, state, found):
-            raise PermissionError(f"Not allowed: this plugin hasn't been granted \"{PERMISSIONS[need]}\". "
-                                  "You can grant it in Settings, Plugins")
+            raise PermissionError(
+                f"Not allowed: this plugin hasn't been granted \"{PERMISSIONS[need]}\". "
+                "You can grant it in Settings, Plugins")
         if method == "storage.get":
             return {"value": _entry(state, pid).get("store", {}).get(str(args.get("key", ""))[:60])}
         if method == "storage.set":
@@ -528,8 +590,15 @@ def call(pid, method, args=None, printer_id=None):
         rows = []
         for f in file_library.list_files()["files"][:300]:
             summary = f.get("summary") or {}
-            row = {"name": f.get("name"), "kind": f.get("kind"), "size": f.get("size"), "added": f.get("added_at")}
-            row.update({k: summary[k] for k in ("estimated_hours", "filament_grams", "filament_types") if k in summary})
+            row = {
+                "name": f.get("name"), "kind": f.get("kind"), "size": f.get("size"),
+                "added": f.get("added_at")
+            }
+            row.update({
+                k: summary[k]
+                for k in ("estimated_hours", "filament_grams", "filament_types")
+                if k in summary
+            })
             rows.append(row)
         return {"files": rows}
     if method == "files.save":
@@ -539,13 +608,16 @@ def call(pid, method, args=None, printer_id=None):
             raise ValueError("A plugin can save .gcode and .txt files only")
         if len(text.encode("utf-8")) > 5_000_000:
             raise ValueError("That file is too big for a plugin to save (5 MB at most)")
-        saved = file_library.save(name, text.encode("utf-8"), origin="plugin", note=f"Saved by the plugin {pid}")
+        saved = file_library.save(
+            name, text.encode("utf-8"), origin="plugin", note=f"Saved by the plugin {pid}"
+        )
         return {"saved": saved.get("name", name) if isinstance(saved, dict) else name}
     raise ValueError(f"No call named {method}")
 
 
 def run_gcode(pid, lines, target, practice):
-    """Send a plugin's G-code through the same guards as the console: watch-only and the update hold included."""
+    """Send a plugin's G-code through the same guards as the console: watch-only
+    and the update hold included."""
     import mock_moonraker
     import printer_control
     import update_hold
@@ -573,18 +645,21 @@ def run_action(pid, action_id, printer_id=None):
         found = _discover()
         manifest, _, _, _ = _known(pid, found)
         if not _is_on(pid, state, found):
-            raise PermissionError("This plugin is off" + (" (safe start)" if state["safe_start"] else ""))
+            raise PermissionError("This plugin is off"
+                                  + (" (safe start)" if state["safe_start"] else ""))
         action = next((a for a in manifest.get("actions", []) if a["id"] == action_id), None)
         if action is None:
             raise ValueError("That plugin has no such action")
         if not granted(pid, "printer.command"):
-            raise PermissionError(f"Not allowed: this plugin hasn't been granted \"{PERMISSIONS['printer.command']}\"")
+            raise PermissionError(
+                f"Not allowed: this plugin hasn't been granted \"{PERMISSIONS['printer.command']}\""
+            )
         target, practice = _target(pid, printer_id, found, state)
     result = run_gcode(pid, action["gcode"], target, practice)
     return {**result, "action": action["name"], "practice": practice}
 
 
-# -- Confirm Print -----------------------------------------------------------------------------------------------
+# Confirm Print
 
 
 def _matches(when, job):
@@ -605,20 +680,26 @@ def _matches(when, job):
 
 
 def gate_checks(job):
-    """(refusals, warnings) from every plugin that is on, each said with the plugin's name in front."""
+    """(refusals, warnings) from every plugin that is on, each said with the
+    plugin's name in front."""
     refuse, warn = [], []
     found = _discover()
     state = _load()
-    job = {"materials": {str(m).upper() for m in job.get("materials") or []},
-           "bed_type": str(job.get("bed_type") or "").lower(), "hours": float(job.get("hours") or 0),
-           "grams": float(job.get("grams") or 0), "cost": float(job.get("cost") or 0),
-           "heads": int(job.get("heads") or 0)}
+    job = {
+        "materials": {str(m).upper() for m in job.get("materials") or []},
+        "bed_type": str(job.get("bed_type") or "").lower(),
+        "hours": float(job.get("hours") or 0),
+        "grams": float(job.get("grams") or 0),
+        "cost": float(job.get("cost") or 0),
+        "heads": int(job.get("heads") or 0),
+    }
     for pid, (manifest, _, _, error) in found.items():
         if error or not _is_on(pid, state, found):
             continue
         for check in manifest.get("checks", []):
             if _matches(check["when"], job):
-                (refuse if check["level"] == "refuse" else warn).append(f"{manifest['name']}: {check['say']}")
+                (refuse if check["level"] == "refuse" else warn).append(
+                    f"{manifest['name']}: {check['say']}")
     return refuse, warn
 
 

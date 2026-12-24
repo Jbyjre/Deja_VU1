@@ -6,7 +6,7 @@ body:
     id: want
     attributes:
       label: What you would like to do
-      description: Say it as what you want to do with your printer, not as how it should be built.
+      description: What you want to do with your printer. How to build it can come later.
     validations:
       required: true
   - type: textarea

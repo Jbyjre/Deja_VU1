@@ -1,9 +1,7 @@
-"""A way to a video for every U1 error code: Snapmaker's own where its wiki links one, else a search labelled as one.
-
-The videos are the ones Snapmaker's wiki pages embed (the table's `videos`, read with the table). No test asks the
-internet: on 19 December 2026 each of the nine was checked by hand on YouTube and is on Snapmaker's channel.
-The printer's screen cannot play a video, so its phone sheet shows a QR code for the video, the guide or the search.
-"""
+"""A video for every U1 error code: the one Snapmaker's wiki links, else a search
+labelled as one. The nine linked videos were checked by hand on YouTube on 19
+December 2026 and are on Snapmaker's channel. On the printer's screen the phone
+sheet shows a QR code for the video, the guide or the search."""
 
 import json
 import os
@@ -15,8 +13,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import error_codes   # noqa: E402
-from dvscreen import canvas, errors, looks, qr, sim   # noqa: E402
+import error_codes
+from dvscreen import canvas, errors, looks, qr, sim
 
 TABLE = os.path.join(ROOT, "backend", "reference", "u1_error_codes.json")
 WATCH = re.compile(r"^https://www\.youtube\.com/watch\?v=([A-Za-z0-9_-]{11})$")
@@ -38,18 +36,21 @@ class EveryCodeOnThePrinter(unittest.TestCase):
                 videos += 1
                 found = WATCH.match(info["video"])
                 self.assertTrue(found, (code, info["video"]))
-                self.assertIn(found.group(1), t["videos"], "%s: a video the wiki does not link" % code)
+                self.assertIn(found.group(1), t["videos"],
+                              "%s: a video the wiki does not link" % code)
                 self.assertEqual(t["videos"][found.group(1)]["channel"], "Snapmaker")
                 self.assertTrue(info["video_title"], code)
                 self.assertNotIn("search", info, code)
             else:
                 self.assertTrue(SEARCH.match(info["search"]), (code, info.get("search")))
                 self.assertIn(code, info["search"], "the search names the code")
-        # 140 codes name a video and 25 more point to a guide that holds one (the table read 21 November 2026)
+        # 140 codes name a video and 25 more point to a guide that holds one
+        # (the table read 21 November 2026)
         self.assertEqual(videos, 165)
 
     def test_a_code_without_its_own_video_takes_the_first_video_of_its_guide(self):
-        info = errors.explain("0001-0523-0000-0037")   # toolhead maintenance: the care guide holds the video
+        # toolhead maintenance: the care guide holds the video
+        info = errors.explain("0001-0523-0000-0037")
         self.assertEqual(info["video"], "https://www.youtube.com/watch?v=EGfoaHfxalA")
         self.assertEqual(info["video_title"], "U1 Video Guide: Key Components Maintenance")
 
@@ -89,7 +90,8 @@ class ThePhoneSheet(unittest.TestCase):
             sheet = app.overlay_phone
 
             def only_the_sheet(cv):
-                # the page under the sheet draws its own words first: keep only what the sheet says
+                # the page under the sheet draws its own words first: keep only
+                # what the sheet says
                 del said[:]
                 return sheet(cv)
 
@@ -106,8 +108,10 @@ class ThePhoneSheet(unittest.TestCase):
         app, said = self.drawn("enhanced", [s for s in sim.scenes() if s[0] == "error"][0])
         hit = [h for h in app.hits if h[4] == "phone"]
         self.assertEqual(len(hit), 1)
-        self.assertEqual([k for k, *_ in hit[0][5]], ["video"], "code 0026 has a video and no guide")
-        self.assertIn("Video & help", [s for s, _ in said])      # "Help on phone" when Snapmaker has no video
+        self.assertEqual([k for k, *_ in hit[0][5]], ["video"],
+                         "code 0026 has a video and no guide")
+        # "Help on phone" when Snapmaker has no video
+        self.assertIn("Video & help", [s for s, _ in said])
 
     def test_the_video_and_the_search_sheets_say_what_they_open_in_every_look(self):
         for look in looks.ORDER:
@@ -123,10 +127,13 @@ class ThePhoneSheet(unittest.TestCase):
                     self.assertIn("Find a video on your phone", words, look)
                     self.assertIn("other people's", words, look)
                     self.assertIn("0002-0525-0001-0002", words, look)
-                    self.assertNotIn("search_query", words, "%s: a search address is no use to type" % look)
+                    self.assertNotIn("search_query", words,
+                                     "%s: a search address is no use to type" % look)
                 # nothing written runs under the row of buttons at the bottom
                 buttons = ("Video", "Guide", "Search", "Close")
-                low = [(s, bottom) for s, bottom in said if bottom > 320 - 62 - 2 and s not in buttons]
+                low = [(s, bottom)
+                       for s, bottom in said
+                       if bottom > 320 - 62 - 2 and s not in buttons]
                 self.assertEqual(low, [], "%s / %s" % (look, name))
 
 

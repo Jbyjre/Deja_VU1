@@ -1,11 +1,11 @@
-"""
-Pressing Home must not throw the 3D twin's bed or head across the machine (frontend/twin3d.js, Twin3D.homing).
+"""Pressing Home must not throw the 3D twin's bed or head across the machine
+(frontend/twin3d.js, Twin3D.homing).
 
-At the start of a homing move Klipper declares the axis homed at a position it makes up past the far end of the
-axis (the endstop plus or minus 1.5 times the travel), counts the real motion from there, and sets the endstop
-position when the endstop triggers. Drawn as read, the twin's bed dropped to the bottom the moment Home was
-pressed while the real bed had not moved. These tests replay that sequence of readings, 4 a second as the live
-feed sends them, through the pure function in Node.
+At the start of a homing move Klipper declares the axis at a made-up position
+past its far end (the endstop plus or minus 1.5 times the travel), counts the
+real motion from there, and sets the endstop position when it triggers. Drawn
+as read, the bed dropped to the bottom while the real one hadn't moved. These
+tests replay those readings, 4 a second as in the live feed.
 """
 
 import json
@@ -57,8 +57,15 @@ process.stdout.write(JSON.stringify(out));
 class TwinFollowsHoming(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        result = subprocess.run(["node", "-e", RUNNER, str(ROOT / "frontend/twin3d-part1.js"), str(ROOT / "frontend/twin3d.js")], capture_output=True, text=True,
-                                timeout=60, check=True)
+        result = subprocess.run([
+            "node", "-e", RUNNER,
+            str(ROOT / "frontend/twin3d-shapes.js"),
+            str(ROOT / "frontend/twin3d.js")
+        ],
+                                capture_output=True,
+                                text=True,
+                                timeout=60,
+                                check=True)
         cls.out = json.loads(result.stdout)
 
     def test_the_bed_does_not_jump_when_home_is_pressed(self):
@@ -75,7 +82,8 @@ class TwinFollowsHoming(unittest.TestCase):
         moving = [r for r in rows[1:] if r[3]]
         self.assertGreater(len(moving), 60)
         for prev, cur in zip(moving, moving[1:]):
-            self.assertAlmostEqual(prev[2] - cur[2], prev[1] - cur[1], places=6)   # same motion, real place
+            # same motion, real place
+            self.assertAlmostEqual(prev[2] - cur[2], prev[1] - cur[1], places=6)
         self.assertLess(moving[-1][2], 5)              # it arrives at the endstop with the real bed
 
     def test_the_real_position_takes_over_when_the_endstop_triggers(self):
@@ -96,11 +104,13 @@ class TwinFollowsHoming(unittest.TestCase):
 
     def test_a_homing_with_no_jump_back_lets_go_once_the_axis_is_still(self):
         rows = self.out["still"]
-        self.assertEqual(rows[1][1], 50)               # drawn where it was, not at 405 or the bottom
+        # where it was
+        self.assertEqual(rows[1][1], 50)
         self.assertTrue(rows[1][2])
         self.assertAlmostEqual(rows[3][1], 40, places=6)  # 10 mm of reported motion, from 50
         self.assertTrue(rows[6][2])                    # still outside the axis: keeps following
-        self.assertFalse(rows[-1][2])                  # inside and still for 2 s: the printer's number again
+        # inside and still for 2 s: the printer's number again
+        self.assertFalse(rows[-1][2])
         self.assertEqual(rows[-1][1], 150)
 
     def test_fast_moves_inside_the_machine_are_not_homing(self):

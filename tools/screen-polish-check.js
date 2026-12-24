@@ -1,13 +1,18 @@
-/* The final polish of the screens in a real browser, on demo data and a server of its own:
- *   - the "continue on this computer" offer is one message in the notification orb, with an Open here button that works,
- *     and no row of its own in the dock (at 1366 and 390 px);
- *   - the Automations builder fits a screen without scrolling at 1366 px, an example fills it, Save adds a rule;
- *   - the Photo studio shows a dashed empty preview until an image is chosen;
- *   - the connection orb's Connection settings button opens Settings from any screen, on a group that finds, tests and adds a printer;
- *   - text on the Slicer's main buttons and the numbers on the plate drawing keep 4.5 to 1 in light and dark.
- * Run: node tools/screen-polish-check.js          all of it (about 2 minutes)
- *      node tools/screen-polish-check.js --probe  only says whether Playwright and a Chromium are available
- * Needs Playwright for Node and a Chromium (DEJAVU_BROWSER names the file if it is somewhere unusual). */
+// Several screens in a real browser, on demo data. Needs Playwright for Node
+// and a Chromium (DEJAVU_BROWSER names the file).
+//
+//     node tools/screen-polish-check.js          all of it (about 2 minutes)
+//     node tools/screen-polish-check.js --probe  only says whether Playwright and a Chromium are available
+//
+// - "Continue on this computer" is one message in the notification orb with an
+//   Open here button, and has no row in the dock.
+// - The Automations builder fits a screen without scrolling at 1366 px, an
+//   example fills it, Save adds a rule.
+// - The Photo studio shows a dashed empty preview until an image is chosen.
+// - The connection orb's Connection settings button opens Settings from any
+//   screen, on the group that finds, tests and adds a printer.
+// - Text on the Slicer's main buttons and the numbers on the plate drawing
+//   keep 4.5 to 1 in light and dark.
 'use strict';
 const http = require('http');
 const kit = require('./sweep-kit.js');
@@ -30,6 +35,7 @@ function post(base, route, body) {
         res.on('end', () => resolve({ status: res.statusCode, out }));
       }
     );
+
     req.on('error', reject);
     req.write(data);
     req.end();
@@ -37,13 +43,15 @@ function post(base, route, body) {
 }
 
 let failed = 0;
+
 function check(name, cond, extra) {
   console.log((cond ? 'PASS  ' : 'FAIL  ') + name + (!cond && extra ? '  ' + extra : ''));
   if (!cond) failed++;
 }
 
-/* Contrast of one element's text over the colour behind it, read the way the browser paints it (a 1x1 canvas turns
- * any colour notation into red, green, blue). Runs in the page. */
+// Contrast of one element's text over the colour behind it. A 1x1 canvas turns
+// any colour notation into red, green and blue as the browser paints it. Runs
+// in the page.
 const CONTRAST_IN_PAGE = `
   (sel) => {
     const c = document.createElement('canvas'); c.width = c.height = 1;
@@ -76,18 +84,32 @@ async function main() {
     process.exit(kit.findChromium(playwright) ? 0 : 2);
   }
   const srv = await kit.startServer();
+
   try {
     // The offer: a phone says where it was, then each width opens the dashboard.
-    await post(srv.base, '/api/handoff', { device_id: 'phone-1', device_name: 'Phone', view: { tab: 'games' } });
+    await post(srv.base, '/api/handoff', {
+      device_id: 'phone-1',
+      device_name: 'Phone',
+      view: { tab: 'games' }
+    });
     for (const width of [1366, 390]) {
       const { browser, context } = await kit.openBrowser(playwright, width);
       const page = await context.newPage();
       const errors = [];
+
       page.on('pageerror', e => errors.push(String(e.message || e)));
       await kit.openDashboard(page, srv.base);
       await page
-        .waitForFunction(() => [...document.querySelectorAll('.orb-bubble-wrap button')].some(b => b.textContent.trim() === 'Open here'), null, { timeout: 12000 })
+        .waitForFunction(
+          () =>
+            [...document.querySelectorAll('.orb-bubble-wrap button')].some(
+              b => b.textContent.trim() === 'Open here'
+            ),
+          null,
+          { timeout: 12000 }
+        )
         .catch(() => {});
+
       const seen = await page.evaluate(() => ({
         row: !!document.getElementById('handoff'),
         messages: [...document.querySelectorAll('.orb-bubble-wrap')].map(w => ({
@@ -96,24 +118,45 @@ async function main() {
         }))
       }));
       const offers = seen.messages.filter(m => m.buttons.includes('Open here'));
+
       check(`${width}: the dock has no row of its own for the offer`, !seen.row);
-      check(`${width}: the offer is one message in the orb`, offers.length === 1, JSON.stringify(seen.messages));
-      // The second window sees the first one (now on Games after Open here) as the newest other device.
-      check(`${width}: it names the device and the place`, offers.length === 1 && /(Phone|other computer) was on Games\. Open the same here\?/.test(offers[0].text), offers[0] && offers[0].text);
+      check(
+        `${width}: the offer is one message in the orb`,
+        offers.length === 1,
+        JSON.stringify(seen.messages)
+      );
+
+      // The second window sees the first one (now on Games after Open here) as
+      // the newest other device.
+      check(
+        `${width}: it names the device and the place`,
+        offers.length === 1 &&
+          /(Phone|other computer) was on Games\. Open the same here\?/.test(offers[0].text),
+        offers[0] && offers[0].text
+      );
       if (offers.length) {
-        await page.locator('.orb-bubble-wrap button.ob-action', { hasText: 'Open here' }).first().click();
+        await page
+          .locator('.orb-bubble-wrap button.ob-action', { hasText: 'Open here' })
+          .first()
+          .click();
         await page.waitForTimeout(700);
-        check(`${width}: Open here goes to the same place`, /games/.test(await page.evaluate(() => location.hash)));
+        check(
+          `${width}: Open here goes to the same place`,
+          /games/.test(await page.evaluate(() => location.hash))
+        );
       }
+
       check(`${width}: no script errors on the way`, errors.length === 0, errors.join(' | '));
       await browser.close();
     }
 
-    // Automations: fits one screen on a computer, an example fills the form, Save adds a rule.
+    // Automations: fits one screen on a computer, an example fills the form,
+    // Save adds a rule.
     for (const width of [1366, 390]) {
       const { browser, context } = await kit.openBrowser(playwright, width);
       const page = await context.newPage();
       const errors = [];
+
       page.on('pageerror', e => errors.push(String(e.message || e)));
       await kit.openDashboard(page, srv.base);
       await page.evaluate(() => (location.hash = '#/automations'));
@@ -122,53 +165,97 @@ async function main() {
       if (width >= 1100) {
         const over = await page.evaluate(() => {
           let worst = 0;
-          for (const el of document.querySelectorAll('#tab-automations, #tab-automations *, main.wrap')) {
+          for (const el of document.querySelectorAll(
+            '#tab-automations, #tab-automations *, main.wrap'
+          )) {
             const cs = getComputedStyle(el);
             if (!/(auto|scroll)/.test(cs.overflowY)) continue;
             const r = el.getBoundingClientRect();
             if (r.width < 60 || r.height < 60) continue;
             worst = Math.max(worst, el.scrollHeight - el.clientHeight);
           }
+
           return worst;
         });
-        check(`${width}: Automations fits the window without scrolling`, over <= 4, `scrolls ${over} px`);
+        check(
+          `${width}: Automations fits the window without scrolling`,
+          over <= 4,
+          `scrolls ${over} px`
+        );
         const grid = await page.evaluate(() => {
           const f = document.getElementById('rule-form');
-          return getComputedStyle(f).display + ' / ' + getComputedStyle(f).gridTemplateColumns.split(' ').length + ' columns';
+          return (
+            getComputedStyle(f).display +
+            ' / ' +
+            getComputedStyle(f).gridTemplateColumns.split(' ').length +
+            ' columns'
+          );
         });
+
         check(`${width}: the four steps sit side by side`, /^grid \/ 4 columns$/.test(grid), grid);
       }
+
       const first = page.locator('#rule-form [data-preset]').first();
       const label = (await first.textContent()).trim();
+
       await first.click();
       await page.waitForTimeout(300);
       const filled = await page.evaluate(() => document.getElementById('rf-name').value);
+
       check(`${width}: an example fills the name`, filled === label, filled);
       const boxes = await page.evaluate(() =>
-        ['#rf-trigger', '#rf-condition', '#rf-action', '#rf-printer', '#rf-name', '#rf-save'].map(sel => {
-          const e = document.querySelector(sel);
-          if (!e) return { sel, bad: true };
-          const b = e.getBoundingClientRect();
-          return { sel, bad: !(b.width > 40 && b.height > 20 && b.left >= 0 && b.right <= innerWidth + 0.5) };
-        })
+        ['#rf-trigger', '#rf-condition', '#rf-action', '#rf-printer', '#rf-name', '#rf-save'].map(
+          sel => {
+            const e = document.querySelector(sel);
+            if (!e) return { sel, bad: true };
+            const b = e.getBoundingClientRect();
+            return {
+              sel,
+              bad: !(b.width > 40 && b.height > 20 && b.left >= 0 && b.right <= innerWidth + 0.5)
+            };
+          }
+        )
       );
-      check(`${width}: every step and the Save button are inside the window`, boxes.every(b => !b.bad), JSON.stringify(boxes.filter(b => b.bad)));
+
+      check(
+        `${width}: every step and the Save button are inside the window`,
+        boxes.every(b => !b.bad),
+        JSON.stringify(boxes.filter(b => b.bad))
+      );
       const before = await page.locator('#rule-list .rule-row').count();
+
       await page.locator('#rf-save').scrollIntoViewIfNeeded();
       await page.locator('#rf-save').click();
-      await page.waitForFunction(n => document.querySelectorAll('#rule-list .rule-row').length > n, before, { timeout: 8000 }).catch(() => {});
+      await page
+        .waitForFunction(
+          n => document.querySelectorAll('#rule-list .rule-row').length > n,
+          before,
+          { timeout: 8000 }
+        )
+        .catch(() => {});
+
       const after = await page.locator('#rule-list .rule-row').count();
-      check(`${width}: Save adds the rule to the list`, after === before + 1, `${before} to ${after}`);
+
+      check(
+        `${width}: Save adds the rule to the list`,
+        after === before + 1,
+        `${before} to ${after}`
+      );
       await page.selectOption('#rf-trigger', 'temperature');
-      check(`${width}: a trigger brings its own fields`, (await page.locator('#rf-sensor').count()) === 1);
+      check(
+        `${width}: a trigger brings its own fields`,
+        (await page.locator('#rf-sensor').count()) === 1
+      );
       check(`${width}: no script errors`, errors.length === 0, errors.join(' | '));
       await browser.close();
     }
 
-    // Photo studio: the empty preview says what to do, and goes away once there is a picture.
+    // Photo studio: the empty preview says what to do, and goes away once
+    // there is a picture.
     {
       const { browser, context } = await kit.openBrowser(playwright, 1366);
       const page = await context.newPage();
+
       await kit.openDashboard(page, srv.base);
       await page.evaluate(() => (location.hash = '#/studio'));
       await page.waitForSelector('#mk-empty', { state: 'attached', timeout: 10000 });
@@ -176,56 +263,112 @@ async function main() {
       const empty = await page.evaluate(() => {
         const p = document.getElementById('mk-empty');
         const r = p.getBoundingClientRect();
-        return { shown: r.width > 100 && r.height > 20, dashed: /dashed/.test(getComputedStyle(p).borderTopStyle) || /dashed/.test(getComputedStyle(p.closest('figure')).borderTopStyle) };
+        return {
+          shown: r.width > 100 && r.height > 20,
+          dashed:
+            /dashed/.test(getComputedStyle(p).borderTopStyle) ||
+            /dashed/.test(getComputedStyle(p.closest('figure')).borderTopStyle)
+        };
       });
-      check('Photo studio: the empty preview shows a dashed box with words', empty.shown && empty.dashed, JSON.stringify(empty));
+
+      check(
+        'Photo studio: the empty preview shows a dashed box with words',
+        empty.shown && empty.dashed,
+        JSON.stringify(empty)
+      );
       await page.locator('#mk-test').click();
       await page.waitForTimeout(800);
       const gone = await page.evaluate(() => {
         const p = document.getElementById('mk-empty');
         return { cls: p.closest('figure').className, shown: p.getBoundingClientRect().width > 0 };
       });
-      check('Photo studio: the empty preview goes once a test image is chosen', !/is-empty/.test(gone.cls) && !gone.shown, JSON.stringify(gone));
+
+      check(
+        'Photo studio: the empty preview goes once a test image is chosen',
+        !/is-empty/.test(gone.cls) && !gone.shown,
+        JSON.stringify(gone)
+      );
       await browser.close();
     }
 
-    // The connection orb's details card has a way into Settings that works from any screen (the button sweep found it did nothing).
+    // The connection orb's details card has a way into Settings that works
+    // from any screen (the button sweep found it did nothing).
     {
       const { browser, context } = await kit.openBrowser(playwright, 1366);
       const page = await context.newPage();
       const errors = [];
+
       page.on('pageerror', e => errors.push(String(e.message || e)));
       await kit.openDashboard(page, srv.base);
       await page.evaluate(() => (location.hash = '#/readings'));
       await page.waitForTimeout(1000);
-      await page.evaluate(() => document.querySelectorAll('.orb-bubble-wrap').forEach(w => w.remove()));
+      await page.evaluate(() =>
+        document.querySelectorAll('.orb-bubble-wrap').forEach(w => w.remove())
+      );
       await page.locator('#link-orb').click({ force: true });
       await page.waitForSelector('#lo-card .lo-actions [data-lo=settings]', { timeout: 8000 });
       await page.locator('#lo-card .lo-actions [data-lo=settings]').click({ force: true });
       await page.waitForTimeout(900);
-      const at = await page.evaluate(() => ({ tab: document.body.dataset.tab, part: window.Sections && Sections.current('modules') }));
-      check('Connection settings in the connection orb opens Settings', at.tab === 'modules', JSON.stringify(at));
+      const at = await page.evaluate(() => ({
+        tab: document.body.dataset.tab,
+        part: window.Sections && Sections.current('modules')
+      }));
+
+      check(
+        'Connection settings in the connection orb opens Settings',
+        at.tab === 'modules',
+        JSON.stringify(at)
+      );
       check('and shows the Connection group', at.part === 'connection', JSON.stringify(at));
-      // The group holds the real controls: find, test and add a printer (the card of All printers, lent while Settings is open).
-      const card = () => page.evaluate(() => {
-        const c = document.getElementById('fleet-add-card'), r = c && c.getBoundingClientRect();
-        return { inSettings: !!(c && c.closest('#set-body')), shown: !!(r && r.height > 0 && !c.closest('.sec-off')), tab: document.body.dataset.tab };
-      });
+
+      // The group holds the real controls: find, test and add a printer (the
+      // card of All printers, lent while Settings is open).
+      const card = () =>
+        page.evaluate(() => {
+          const c = document.getElementById('fleet-add-card'),
+            r = c && c.getBoundingClientRect();
+          return {
+            inSettings: !!(c && c.closest('#set-body')),
+            shown: !!(r && r.height > 0 && !c.closest('.sec-off')),
+            tab: document.body.dataset.tab
+          };
+        });
+
       const lent = await card();
-      check('the Connection group shows Find, Test and Add a printer', lent.inSettings && lent.shown, JSON.stringify(lent));
+
+      check(
+        'the Connection group shows Find, Test and Add a printer',
+        lent.inSettings && lent.shown,
+        JSON.stringify(lent)
+      );
       await page.locator('#add-printer-form summary').click();
       await page.waitForTimeout(300);
-      const parts = await page.evaluate(() => ['fleet-find', 'fleet-find-wider', 'fleet-add-test'].map(id => !!document.getElementById(id).offsetParent));
-      check('its find and test buttons can be pressed there', parts.every(Boolean), JSON.stringify(parts));
+      const parts = await page.evaluate(() =>
+        ['fleet-find', 'fleet-find-wider', 'fleet-add-test'].map(
+          id => !!document.getElementById(id).offsetParent
+        )
+      );
+
+      check(
+        'its find and test buttons can be pressed there',
+        parts.every(Boolean),
+        JSON.stringify(parts)
+      );
       await page.evaluate(() => (location.hash = '#/printers'));
       await page.waitForTimeout(900);
       const home = await card();
-      check('and the card is back in All printers when that opens', home.tab === 'fleet' && !home.inSettings && home.shown, JSON.stringify(home));
+
+      check(
+        'and the card is back in All printers when that opens',
+        home.tab === 'fleet' && !home.inSettings && home.shown,
+        JSON.stringify(home)
+      );
       check('no script errors in the orb card', errors.length === 0, errors.join(' | '));
       await browser.close();
     }
 
-    // Contrast of what the audit found: the Slicer's main buttons and the numbers on the plate drawing.
+    // Contrast of what the audit found: the Slicer's main buttons and the
+    // numbers on the plate drawing.
     for (const theme of ['light', 'dark']) {
       for (const width of [1366, 390]) {
         const { browser, context } = await kit.openBrowser(playwright, width);
@@ -237,39 +380,67 @@ async function main() {
           }
         }, theme);
         const page = await context.newPage();
+
         await kit.openDashboard(page, srv.base);
         await page.evaluate(() => (location.hash = '#/slice'));
-        await page.waitForSelector('#sl-e-add, .sl-btn.sl-primary', { timeout: 10000 }).catch(() => {});
+        await page
+          .waitForSelector('#sl-e-add, .sl-btn.sl-primary', { timeout: 10000 })
+          .catch(() => {});
         await page.waitForTimeout(800);
         const rows = await page.evaluate(`(${CONTRAST_IN_PAGE})('.sl-btn.sl-primary')`);
         const worst = rows.length ? Math.min(...rows.map(r => r.ratio)) : 0;
-        check(`${theme} ${width}: the Slicer's main buttons keep 4.5 to 1 (${rows.length} found)`, rows.length > 0 && worst >= 4.5, rows.map(r => `${r.text} ${r.ratio.toFixed(2)}`).join(', '));
+
+        check(
+          `${theme} ${width}: the Slicer's main buttons keep 4.5 to 1 (${rows.length} found)`,
+          rows.length > 0 && worst >= 4.5,
+          rows.map(r => `${r.text} ${r.ratio.toFixed(2)}`).join(', ')
+        );
         if (width === 1366) {
           await page.evaluate(() => (location.hash = '#/printer'));
           await page.waitForTimeout(1200);
-          await page.evaluate(() => document.querySelectorAll('.orb-bubble-wrap').forEach(w => w.remove()));
+          await page.evaluate(() =>
+            document.querySelectorAll('.orb-bubble-wrap').forEach(w => w.remove())
+          );
           await page.locator('[data-open="job"]').first().click({ force: true });
           await page.waitForTimeout(1200);
           const dots = await page.evaluate(`(${CONTRAST_IN_PAGE})('.plate-dot')`);
+
           if (dots.length) {
-            check(`${theme}: the object numbers on the plate keep 4.5 to 1 (${dots.length} found)`, Math.min(...dots.map(r => r.ratio)) >= 4.5, dots.map(r => r.ratio.toFixed(2)).join(', '));
+            check(
+              `${theme}: the object numbers on the plate keep 4.5 to 1 (${dots.length} found)`,
+              Math.min(...dots.map(r => r.ratio)) >= 4.5,
+              dots.map(r => r.ratio.toFixed(2)).join(', ')
+            );
           } else {
-            check(`${theme}: the plate drawing has numbered objects to check`, false, 'no .plate-dot on the sheet');
+            check(
+              `${theme}: the plate drawing has numbered objects to check`,
+              false,
+              'no .plate-dot on the sheet'
+            );
           }
+
           if (theme === 'dark') {
             const fills = await page.evaluate(() => {
-              const f = sel => [...document.querySelectorAll(sel)].map(e => getComputedStyle(e).fill);
+              const f = sel =>
+                [...document.querySelectorAll(sel)].map(e => getComputedStyle(e).fill);
               return { sheet: f('.plate-sheet')[0], objects: f('.plate-obj') };
             });
-            check('dark: the plate objects are drawn light on the white sheet, not black', fills.objects.length > 0 && fills.objects.every(v => v !== 'rgb(0, 0, 0)' && v !== 'none'), JSON.stringify(fills));
+            check(
+              'dark: the plate objects are drawn light on the white sheet, not black',
+              fills.objects.length > 0 &&
+                fills.objects.every(v => v !== 'rgb(0, 0, 0)' && v !== 'none'),
+              JSON.stringify(fills)
+            );
           }
         }
+
         await browser.close();
       }
     }
   } finally {
     srv.child.kill();
   }
+
   console.log(failed ? `${failed} check(s) failed` : 'All screen polish checks passed');
   process.exit(failed ? 1 : 0);
 }

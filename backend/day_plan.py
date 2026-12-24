@@ -1,16 +1,15 @@
-"""
-day_plan.py: fit a print to your day.
+"""Fits a print to your day.
 
-A multi-colour or long print stops and waits for a person: at a filament change or a pause the file asks for, when a
-spool runs short, and at the end, when the part has to come off the bed. Deja Vu1 already knows where each stop is in the
-file (print_preview reads every pause with the file's own seconds to it) and how long the file takes (the slicer's
-estimate). This module turns that into clock times for a start now, and finds the earliest start at which every stop
-and the end land in the hours you are usually around. Confirm Print shows both and offers "Start at ..." next to the
-usual start; the queue then starts the file at that time (print_queue, start_at). Nothing here ever stops a print or a
-start: it is a plan you can take or leave.
+A long or multi-colour print stops for a filament change, a pause in the file,
+a spool that runs short, and at the end. print_preview knows where each stop is
+and the slicer's estimate how long the file takes, so this gives clock times
+for a start now and the earliest start that puts every stop in the hours you
+are usually around. Confirm Print offers it as "Start at ..." (print_queue,
+start_at).
 
-Your hours are your own setting (day_plan.json): by default the hours outside the notification quiet hours, or 8:00 to
-23:00. The browser sends its offset from UTC, so the clock times are yours even when Deja Vu1 runs on the printer.
+The hours are a setting (day_plan.json), by default the time outside the
+notification quiet hours or 8:00 to 23:00. The browser sends its UTC offset, so
+times are right when Deja Vu1 runs on the printer.
 """
 
 import json
@@ -25,10 +24,13 @@ _lock = threading.Lock()
 STEP_MIN = 15                 # the start times tried, every quarter of an hour
 LOOK_AHEAD_H = 36             # as far ahead as a start is looked for
 DEFAULT_HOURS = {"from": 8, "to": 23}
-_WHY = {"M600": "a filament change", "M601": "a pause the file asks for", "PAUSE": "a pause the file asks for"}
+_WHY = {
+    "M600": "a filament change", "M601": "a pause the file asks for",
+    "PAUSE": "a pause the file asks for"
+}
 
 
-# -- your hours ------------------------------------------------------------------------------------------------------
+# your hours
 
 def _from_quiet_hours():
     try:
@@ -43,7 +45,8 @@ def _from_quiet_hours():
 
 
 def get_hours():
-    """{"from", "to", "source": "yours" | "quiet hours" | "default"}: whole hours, and the span may wrap past midnight."""
+    """{"from", "to", "source": "yours" | "quiet hours" | "default"} in whole
+    hours. The span may wrap past midnight."""
     try:
         with open(_PATH, encoding="utf-8") as fh:
             saved = json.load(fh)
@@ -79,10 +82,11 @@ def around(dt, hours):
     return a <= h < b if a < b else (h >= a or h < b)
 
 
-# -- the plan --------------------------------------------------------------------------------------------------------
+# the plan
 
 def _file_facts(name):
-    """(total seconds or None, stops [{"at_s" or None, "why", "after_layer"}], reason or None) from the file itself."""
+    """(total seconds or None, stops [{"at_s" or None, "why", "after_layer"}],
+    reason or None) from the file itself."""
     import file_library
     import print_preview
     hours = None
@@ -95,7 +99,8 @@ def _file_facts(name):
             import gcode_tools
             import sample_files
             if name in sample_files.SAMPLES and name.lower().endswith(".gcode"):
-                hours = gcode_tools.parse_metadata(sample_files.build(name).decode("utf-8")).get("estimated_hours")
+                hours = gcode_tools.parse_metadata(
+                    sample_files.build(name).decode("utf-8")).get("estimated_hours")
         except (ImportError, ValueError, KeyError, UnicodeDecodeError):
             hours = None
     preview = print_preview.for_library(name, allow_sample=True)
@@ -107,14 +112,17 @@ def _file_facts(name):
     stops = []
     for p in ((preview.get("colour") or {}).get("pauses") or []):
         at = p.get("at_s")
-        why = ("a hand swap: " + p["swap"]) if p.get("swap") else _WHY.get(p.get("command"), "a pause")
-        stops.append({"at_s": round(at * scale) if (scale and isinstance(at, (int, float))) else None,
-                      "why": why, "after_layer": p.get("after_layer")})
+        why = ("a hand swap: " + p["swap"] if p.get("swap")
+               else _WHY.get(p.get("command"), "a pause"))
+        stops.append({
+            "at_s": round(at * scale) if (scale and isinstance(at, (int, float))) else None,
+            "why": why, "after_layer": p.get("after_layer")
+        })
     return total, stops, None
 
 
 def _short_spools(name, printer_id):
-    """Heads whose spool, by your inventory, holds less than the file needs: the printer will pause for a new one."""
+    """Heads whose spool holds less than the file needs, by your inventory."""
     try:
         import file_library
         import filament_inventory
@@ -124,10 +132,12 @@ def _short_spools(name, printer_id):
         with mock_moonraker.use_printer(printer_id):
             state = dict(mock_moonraker.get_printer_state(), printer_id=printer_id)
         rows = filament_inventory.estimate_for_job(gcode_tools.required_filament(analysis), state)
-    except Exception:          # the inventory is a help here, never a reason the plan fails
+    except Exception:  # plan without the inventory
         return []
-    return [{"toolhead": r["toolhead"], "grams_needed": r["grams_needed"], "grams_remaining": r["grams_remaining"]}
-            for r in rows if r.get("status") == "short"]
+    return [{
+        "toolhead": r["toolhead"], "grams_needed": r["grams_needed"],
+        "grams_remaining": r["grams_remaining"]
+    } for r in rows if r.get("status") == "short"]
 
 
 def _busy_until(printer_id, now):
@@ -152,10 +162,15 @@ def _option(kind, start, total, stops, hours):
         if s["at_s"] is None:
             continue
         at = start + timedelta(seconds=s["at_s"])
-        moments.append({"what": s["why"], "after_layer": s.get("after_layer"), "at": at, "around": around(at, hours)})
+        moments.append({
+            "what": s["why"], "after_layer": s.get("after_layer"), "at": at,
+            "around": around(at, hours)
+        })
     finish = start + timedelta(seconds=total)
-    moments.append({"what": "the end: the part comes off the bed", "at": finish, "around": around(finish, hours),
-                    "end": True})
+    moments.append({
+        "what": "the end: the part comes off the bed", "at": finish,
+        "around": around(finish, hours), "end": True
+    })
     return {"kind": kind, "start": start, "finish": finish, "moments": moments,
             "away": sum(1 for m in moments if not m["around"])}
 
@@ -169,14 +184,15 @@ def _round_up(dt, minutes=5):
 def _iso(dt, offset_min):
     """An instant for the browser: its UTC time in seconds, and the clock time it reads as."""
     utc = (dt - timedelta(minutes=offset_min)).replace(tzinfo=timezone.utc)
-    return {"epoch": int(utc.timestamp()), "clock": dt.strftime("%H:%M"), "day": dt.strftime("%Y-%m-%d")}
+    return {
+        "epoch": int(utc.timestamp()), "clock": dt.strftime("%H:%M"), "day": dt.strftime("%Y-%m-%d")
+    }
 
 
 def plan(name, printer_id=None, now_utc=None, offset_min=0):
-    """
-    The plan for printing `name` on a printer, in the browser's clock (offset_min = minutes east of UTC).
-    {"file", "hours", "total_s", "stops", "short_spools", "busy_until", "options": [now, best?], "known"}
-    """
+    """The plan for printing `name` on a printer, in the browser's clock
+    (offset_min = minutes east of UTC). Returns {"file", "hours", "total_s",
+    "stops", "short_spools", "busy_until", "options": [now, best?], "known"}."""
     import mock_moonraker
     name = str(name or "")
     if not name:
@@ -187,10 +203,13 @@ def plan(name, printer_id=None, now_utc=None, offset_min=0):
     now = (now_utc.astimezone(timezone.utc).replace(tzinfo=None) + timedelta(minutes=offset_min))
     hours = get_hours()
     total, stops, reason = _file_facts(name)
-    out = {"file": name, "hours": hours, "stops": len(stops), "short_spools": _short_spools(name, printer_id),
-           "known": bool(total)}
+    out = {
+        "file": name, "hours": hours, "stops": len(stops),
+        "short_spools": _short_spools(name, printer_id), "known": bool(total)
+    }
     if not total:
-        out.update(reason=reason or "The file doesn't say how long it takes, so no clock times can be worked out")
+        out.update(reason=reason
+                   or "The file doesn't say how long it takes, so no clock times can be worked out")
         return out
     out["total_s"] = round(total)
     free, running = _busy_until(printer_id, now)

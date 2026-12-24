@@ -42,7 +42,7 @@ The server enforces every switch: with a module off, its routes answer 403 and i
 | `sandbox` | Farm sandbox | `ready` | on | none | A simulated farm of any size with scripted jams, runouts, network drops and wear, to watch the whole dashboard react. |
 | `ai_assistant` | AI assistant | `optional` | on | Settings, Advanced, Optional extras | A chat that explains, plans and works the printer inside fixed safety limits, using your own Claude or ChatGPT plan, an API key or a model on this... |
 | `handoff` | Continue on another device | `ready` | on | its own card in Settings | Offers to pick up on your phone exactly where another device left off. |
-| `tester` | Tester mode | `optional` | off | its own card in Settings | Off unless you switch it on. While it's on, Deja Vu1 quietly notes errors, slow buttons and what you pressed, on this computer only. |
+| `tester` | Tester mode | `optional` | off | its own card in Settings | Off unless you switch it on. While it's on, Deja Vu1 notes errors, slow buttons and what you pressed, on this computer only. |
 | `error_help` | Error codes | `ready` | on | none | Explains the codes the printer reports, in Snapmaker's own words from its wiki, with their troubleshooting guides and videos. |
 
 ## Settings the code reads from the environment
@@ -51,14 +51,14 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 
 | Setting | Read in |
 |---|---|
-| `PORT` | `backend/app_part1.py`, `start.py` |
+| `PORT` | `backend/app_shared.py`, `start.py` |
 | `DEJAVU_ALLOWED_HOSTS` | `backend/app.py` |
 | `DEJAVU_ASK_MARK` | `backend/screen_setup.py` |
 | `DEJAVU_BACKGROUND` | `backend/idle_stop.py`, `backend/readiness.py`, `start.py` |
 | `DEJAVU_BACKGROUND_PARENT` | `backend/readiness.py`, `start.py` |
 | `DEJAVU_BOOT_FILE` | `backend/on_printer.py` |
 | `DEJAVU_DATA_DIR` | `backend/app_updates.py`, `backend/backup.py`, `backend/storage.py`, `start.py` |
-| `DEJAVU_DEMO_TROUBLE` | `backend/mock_moonraker_part1.py` |
+| `DEJAVU_DEMO_TROUBLE` | `backend/mock_printers.py` |
 | `DEJAVU_DIR` | `backend/on_printer.py` |
 | `DEJAVU_ENGINE_FEED` | `backend/engine_installer.py` |
 | `DEJAVU_ENGINE_PLATFORM` | `backend/engine_installer.py` |
@@ -67,10 +67,10 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 | `DEJAVU_IDLE_MINUTES` | `backend/idle_stop.py` |
 | `DEJAVU_IPV4_ONLY` | `backend/app.py` |
 | `DEJAVU_KEY_STORE` | `backend/ai_vault.py` |
-| `DEJAVU_LAUNCHER` | `backend/app.py`, `backend/app_post.py`, `backend/app_updates.py`, `backend/readiness.py`, `backend/slicer_bridge_part1.py`, `start.py` |
+| `DEJAVU_LAUNCHER` | `backend/app.py`, `backend/app_post.py`, `backend/app_updates.py`, `backend/readiness.py`, `backend/slicer_engine.py`, `start.py` |
 | `DEJAVU_LAUNCHER_VERSION` | `backend/readiness.py`, `start.py` |
-| `DEJAVU_LAUNCH_ID` | `backend/app.py`, `backend/app_part1.py`, `start.py` |
-| `DEJAVU_MOONRAKER_LOG` | `backend/moonraker_client.py`, `backend/moonraker_client_part1.py` |
+| `DEJAVU_LAUNCH_ID` | `backend/app.py`, `backend/app_shared.py`, `start.py` |
+| `DEJAVU_MOONRAKER_LOG` | `backend/moonraker_client.py`, `backend/moonraker_transport.py` |
 | `DEJAVU_NO_BROWSER` | `backend/autostart.py`, `backend/desktop.py`, `backend/launch_link.py`, `start.py` |
 | `DEJAVU_NO_REGISTER` | `start.py` |
 | `DEJAVU_OEM_DEBUG` | `backend/on_printer.py` |
@@ -78,11 +78,11 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 | `DEJAVU_ORCA_DIR` | `backend/orca_import.py` |
 | `DEJAVU_RATE_LIMIT` | `backend/rate_limit.py` |
 | `DEJAVU_SCREEN_LOOKS` | `backend/screen_looks.py` |
-| `DEJAVU_SLICER_PATH` | `backend/slicer_bridge_part1.py` |
+| `DEJAVU_SLICER_PATH` | `backend/slicer_engine.py` |
 | `DEJAVU_SSH_PROGRAM` | `backend/screen_setup.py` |
 | `DEJAVU_SSH_PW` | `backend/screen_setup.py` |
 | `DEJAVU_START_ERROR` | `backend/app.py`, `start.py` |
-| `DEJAVU_TESTER` | `backend/modules.py`, `backend/tester.py` |
+| `DEJAVU_TESTER` | `backend/modules.py` |
 | `DEJAVU_TROUBLE_LOG` | `backend/on_printer.py` |
 | `DEJAVU_WATCH_ONLY` | `backend/watch_only.py` |
 | `DEJAVU_WINDOW` | `backend/desktop.py`, `start.py` |

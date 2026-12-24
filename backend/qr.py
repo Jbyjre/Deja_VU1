@@ -1,23 +1,11 @@
-"""
-qr.py
-=====
+"""A small QR code maker, so a phone can open the dashboard with its camera. Typed
+addresses go wrong: "10.0.0.10.8000" or one without "http://" becomes a web
+search.
 
-A small QR code maker, so a phone can open this dashboard by pointing its
-camera at the screen instead of typing an address. Typing is where phones
-go wrong: "10.0.0.10.8000" (a dot instead of the colon) or an address
-without "http://" becomes a web search, and the phone shows search results
-about routers instead of the dashboard.
-
-Standard library only, like the rest of the server. It makes byte-mode
-codes at error-correction level M (about 15% of the code can be damaged or
-covered and it still reads), versions 1 to 10: up to 213 characters, far
-more than a home-network address with a pairing code needs.
-
-The construction follows the QR code standard (ISO/IEC 18004): data bits,
-Reed-Solomon error correction over GF(256), block interleaving, the fixed
-patterns (finders, timing, alignment, format and version information), the
-zigzag data placement and the eight masks, keeping the mask with the lowest
-penalty score.
+Byte mode, error correction level M (about 15% of the code may be damaged),
+versions 1 to 10, which is up to 213 characters. Built after ISO/IEC 18004:
+data bits, Reed-Solomon over GF(256), interleaved blocks, fixed patterns,
+zigzag placement, and the mask with the lowest penalty.
 
     matrix("http://10.0.0.10:8000/")  ->  list of rows, True = dark
     rows(...)                         ->  ["1010...", ...] for the browser
@@ -25,7 +13,7 @@ penalty score.
 """
 
 # Level M, per version: (data codewords per block, number of blocks) groups,
-# and error-correction codewords per block. ISO/IEC 18004 table 9.
+# and error-correction codewords per block (ISO/IEC 18004, table 9).
 _BLOCKS_M = {
     1: ([(16, 1)], 10), 2: ([(28, 1)], 16), 3: ([(44, 1)], 26), 4: ([(32, 2)], 18),
     5: ([(43, 2)], 24), 6: ([(27, 4)], 16), 7: ([(31, 4)], 18), 8: ([(38, 2), (39, 2)], 22),
@@ -37,7 +25,7 @@ _LEVEL_M_BITS = 0          # format bits for level M (L=1, M=0, Q=3, H=2)
 MAX_VERSION = 10
 
 
-# -- Reed-Solomon over GF(256), primitive polynomial x^8+x^4+x^3+x^2+1 --------
+# Reed-Solomon over GF(256), primitive polynomial x^8+x^4+x^3+x^2+1
 
 def _gf_mul(x, y):
     z = 0
@@ -69,7 +57,7 @@ def _rs_remainder(data, divisor):
     return result
 
 
-# -- data codewords -------------------------------------------------------------
+# data codewords
 
 def _data_capacity(version):
     groups, _ = _BLOCKS_M[version]
@@ -98,7 +86,7 @@ def _codewords(payload, version):
     while len(data) < capacity:
         data.append(pad)
         pad ^= 0xEC ^ 0x11
-    # Split into blocks, add error correction, then interleave.
+    # blocks with their error correction, then interleaved
     groups, ecc_len = _BLOCKS_M[version]
     divisor = _rs_divisor(ecc_len)
     blocks, at = [], 0
@@ -115,7 +103,7 @@ def _codewords(payload, version):
     return out
 
 
-# -- the symbol -------------------------------------------------------------------
+# the symbol
 
 class _Grid:
     def __init__(self, version):
@@ -240,7 +228,8 @@ class _Grid:
                     score += 3
         dark = sum(map(sum, grid))
         total = n * n
-        steps = (abs(dark * 20 - total * 10) + total - 1) // total - 1   # each 5% away from half dark
+        # each 5% away from half dark
+        steps = (abs(dark * 20 - total * 10) + total - 1) // total - 1
         return score + max(0, steps) * 10
 
 
@@ -268,11 +257,9 @@ def rows(text):
 
 
 def terminal(text, quiet=2):
-    """
-    The code drawn with block characters for a console window: two rows of
-    modules per line of text, light modules drawn as full blocks so it reads on
-    a dark terminal. Returns lines; check the console can print them first.
-    """
+    """The code in block characters, two rows of modules per line. Light modules
+    are the full blocks, so it reads on a dark terminal. Check first that the
+    console can print them."""
     grid = matrix(text)
     n = len(grid) + 2 * quiet
     cell = lambda x, y: (0 <= y - quiet < len(grid) and 0 <= x - quiet < len(grid)

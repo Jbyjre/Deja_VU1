@@ -1,15 +1,15 @@
-"""Tests for backend/gcode_tools.py - the G-code reader, pre-flight check and editor."""
+"""backend/gcode_tools.py: the G-code reader, the pre-flight check and the editor."""
 
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
 
-import gcode_tools  # noqa: E402
-import sample_files  # noqa: E402
+import gcode_tools
+import sample_files
 
 BASIC = """; filament_type = PLA;PETG
 ; filament_colour = #F26A1B;#1C1C1E
@@ -37,7 +37,8 @@ class TestMetadata(unittest.TestCase):
 
     def test_thumbnail_extraction(self):
         text = sample_files.calibration_cube()
-        self.assertTrue(gcode_tools.extract_thumbnail(text).startswith("data:image/png;base64,iVBOR"))
+        self.assertTrue(
+            gcode_tools.extract_thumbnail(text).startswith("data:image/png;base64,iVBOR"))
         self.assertIsNone(gcode_tools.extract_thumbnail(BASIC))
 
 
@@ -50,7 +51,8 @@ class TestAnalysis(unittest.TestCase):
         self.assertIn('assumes 1.75 mm filament',result['filament_grams_source'])
         self.assertIn('PLA if material is unknown',result['filament_grams_source'])
         # PETG is denser than PLA, so T1's 2 mm weighs more than T0's.
-        self.assertGreater(result["filament_grams_by_tool"]["T1"], result["filament_grams_by_tool"]["T0"])
+        self.assertGreater(result["filament_grams_by_tool"]["T1"],
+                           result["filament_grams_by_tool"]["T0"])
 
     def test_relative_and_absolute_extrusion(self):
         text = "PRINT_START\nM82\nG1 X1 Y1 Z0.2\nG1 X20 E5\nG1 X40 E8\nG92 E0\nG1 X60 E1\n"
@@ -63,7 +65,8 @@ class TestAnalysis(unittest.TestCase):
         self.assertGreater(len(result["toolpath"]["segments"]), 100)
 
     def test_toolpath_is_capped(self):
-        lines = ["PRINT_START", "G1 Z0.2"] + [f"G1 X{i % 200} Y{i % 100} E0.01" for i in range(70000)]
+        lines = (["PRINT_START", "G1 Z0.2"] +
+                 [f"G1 X{i % 200} Y{i % 100} E0.01" for i in range(70000)])
         result = gcode_tools.analyze("\n".join(lines))
         self.assertTrue(result["toolpath"]["downsampled"])
         self.assertEqual(len(result["toolpath"]["segments"]), gcode_tools.MAX_SEGMENTS)
@@ -78,25 +81,35 @@ class TestColourChanges(unittest.TestCase):
                 "T0\n;TYPE:Prime tower\nG1 X80 E1\n;TYPE:Outer wall\nG1 X90 E2\n")
         changes = gcode_tools.analyze(text)["colour_changes"]
         self.assertEqual(changes["head_changes"], 2)
-        self.assertAlmostEqual(changes["tower_share"], 25.0, delta=0.1)       # 2 of 8 mm went into the tower
+        # 2 of 8 mm went into the tower
+        self.assertAlmostEqual(changes["tower_share"], 25.0, delta=0.1)
         self.assertGreater(changes["tower_grams"], 0)
 
     def test_one_head_has_nothing_to_report(self):
-        self.assertIsNone(gcode_tools.analyze(self.HEAD + "T0\nG1 X20 E2\nT0\nG1 X40 E2\n")["colour_changes"])
+        self.assertIsNone(
+            gcode_tools.analyze(self.HEAD + "T0\nG1 X20 E2\nT0\nG1 X40 E2\n")["colour_changes"])
 
     def test_a_selection_that_prints_nothing_is_no_change_and_unretracting_is_no_plastic(self):
-        text = self.HEAD + "T0\nG1 X20 E2\nT1\nT0\nG1 E-1\nG1 E1\n;TYPE:Prime tower\nG1 E-1\nG1 E1\n"
+        text = (
+            self.HEAD + "T0\nG1 X20 E2\nT1\nT0\nG1 E-1\nG1 E1\n;TYPE:Prime tower\nG1 E-1\nG1 E1\n"
+        )
         self.assertIsNone(gcode_tools.analyze(text)["colour_changes"])
 
     def test_two_heads_without_a_tower_say_so(self):
-        changes = gcode_tools.analyze(sample_files.build("two_benchies_two_colours.gcode").decode())["colour_changes"]
-        self.assertEqual((changes["head_changes"], changes["tower_grams"], changes["tower_share"]), (240, 0, 0.0))
+        changes = gcode_tools.analyze(
+            sample_files.build("two_benchies_two_colours.gcode").decode())["colour_changes"]
+        self.assertEqual((changes["head_changes"], changes["tower_grams"], changes["tower_share"]),
+                         (240, 0, 0.0))
 
 
 class TestPreflight(unittest.TestCase):
     def codes(self, text):
         pre = gcode_tools.preflight(text)
-        return {f["code"] for f in pre["errors"]}, {f["code"] for f in pre["warnings"]}, pre["verdict"]
+        return (
+            {f["code"] for f in pre["errors"]},
+            {f["code"] for f in pre["warnings"]},
+            pre["verdict"],
+        )
 
     def test_out_of_bounds_extrusion_blocks(self):
         errors, _, verdict = self.codes(sample_files.unsafe_example())
@@ -113,16 +126,17 @@ class TestPreflight(unittest.TestCase):
         self.assertIn("nozzle_too_hot", errors)
 
     def test_add_on_toolheads_say_how_to_fix_them(self):
-        # multiACE numbers its extra slots T4-T15 (T = unit * 4 + slot) and
-        # its post-processor rewrites them before printing - a raw one is
-        # still refused, but the message says what to run.
+        # multiACE numbers its extra slots T4-T15 (T = unit * 4 + slot) and its
+        # post-processor rewrites them before printing. A raw one is refused,
+        # and the message says what to run.
         pre = gcode_tools.preflight("PRINT_START\nT6\nG1 X10 Y10 Z0.2 E1\n")
         msg = next(f["message"] for f in pre["errors"] if f["code"] == "unknown_tool")
         self.assertIn("post-processor", msg)
         self.assertNotIn("post-processor", next(f["message"] for f in gcode_tools.preflight(
             "PRINT_START\nT42\nG1 X10 Y10 Z0.2 E1\n")["errors"] if f["code"] == "unknown_tool"))
         # After multiACE's rewrite the file only asks for T0-T3 plus its swap macro.
-        errors, _, _ = self.codes("PRINT_START\nT2\nACE_SWAP_HEAD HEAD=2 ACE=1\nG1 X10 Y10 Z0.2 E1\n")
+        errors, _, _ = self.codes(
+            "PRINT_START\nT2\nACE_SWAP_HEAD HEAD=2 ACE=1\nG1 X10 Y10 Z0.2 E1\n")
         self.assertNotIn("unknown_tool", errors)
 
     def test_no_extrusion_blocks(self):
@@ -154,12 +168,14 @@ class TestEdits(unittest.TestCase):
     TEXT = "M104 S210 ; nozzle\nG1 X10 F3000\nG1 X20\n"
 
     def test_set_value_keeps_the_comment(self):
-        out = gcode_tools.apply_edit(self.TEXT, {"kind": "set_value", "line": 1, "param": "S", "value": 215})
+        out = gcode_tools.apply_edit(self.TEXT,
+                                     {"kind": "set_value", "line": 1, "param": "S", "value": 215})
         self.assertEqual(out.splitlines()[0], "M104 S215 ; nozzle")
 
     def test_set_value_never_touches_the_command_word(self):
         with self.assertRaises(ValueError):
-            gcode_tools.apply_edit("M104 S210", {"kind": "set_value", "line": 1, "param": "M", "value": 1})
+            gcode_tools.apply_edit("M104 S210",
+                                   {"kind": "set_value", "line": 1, "param": "M", "value": 1})
 
     def test_set_value_is_validated(self):
         for edit in ({"kind": "set_value", "line": 1, "param": "S", "value": 400},
@@ -176,14 +192,16 @@ class TestEdits(unittest.TestCase):
             gcode_tools.apply_edit(out, {"kind": "comment_out", "line": 2})
 
     def test_insert_validates_the_command(self):
-        out = gcode_tools.apply_edit(self.TEXT, {"kind": "insert", "after_line": 1, "command": "M106 S128"})
+        out = gcode_tools.apply_edit(self.TEXT,
+                                     {"kind": "insert", "after_line": 1, "command": "M106 S128"})
         self.assertTrue(out.splitlines()[1].startswith("M106 S128"))
         ok = gcode_tools.apply_edit(self.TEXT, {"kind": "insert", "after_line": 1,
                                                 "command": "SET_PRINT_STATS_INFO CURRENT_LAYER=2"})
         self.assertIn("SET_PRINT_STATS_INFO", ok)
         for bad in ("M112", "hello world", "T7", "M104 S999", "G1 X1\nG1 X2", "FIRMWARE_RESTART"):
             with self.assertRaises(ValueError):
-                gcode_tools.apply_edit(self.TEXT, {"kind": "insert", "after_line": 1, "command": bad})
+                gcode_tools.apply_edit(self.TEXT,
+                                       {"kind": "insert", "after_line": 1, "command": bad})
 
     def test_view_and_search(self):
         view = gcode_tools.view_lines(self.TEXT, 1, 1)
@@ -196,17 +214,15 @@ if __name__ == "__main__":
 
 
 class TestReadLikeKlipper(unittest.TestCase):
-    """
-    The pre-flight check reads each line the way Klipper will
-    (klippy/gcode.py's tokeniser, virtual_sdcard's "\\n"-only line split,
-    gcode_move's relative-E rule, the U1's gcode_arcs.py). Every file here
-    carries a move Klipper would run outside the bed; each one used to be
-    passed as safe, or read differently from how the printer reads it.
-    """
+    r"""The pre-flight check reads each line like Klipper: klippy/gcode.py's
+    tokeniser, virtual_sdcard's "\n"-only line split, gcode_move's relative-E
+    rule and the U1's gcode_arcs.py. Every file here has a move outside the bed
+    that used to pass as safe or was read differently from the printer."""
     START = "G28\nM104 S210\nG90\nM83\n"
 
     def errors(self, body):
-        found = gcode_tools.analyze(self.START + body + "\nG1 X100 Y100 Z0.3 E1\n", want_toolpath=False)
+        found = gcode_tools.analyze(self.START + body + "\nG1 X100 Y100 Z0.3 E1\n",
+                                    want_toolpath=False)
         return {e["code"] for e in found["preflight"]["errors"]}
 
     def test_words_run_together(self):
@@ -219,16 +235,17 @@ class TestReadLikeKlipper(unittest.TestCase):
         self.assertIn("out_of_bounds", self.errors("N120 G1 X300 Y100 Z0.3 E5*71"))
 
     def test_relative_moves_make_extrusion_relative_too(self):
-        # M82 (absolute E) but G91: Klipper extrudes E5 here; this used to
-        # be read as E going back from 1 to 5 - absolute - i.e. a retraction.
-        found = gcode_tools.analyze("G28\nM104 S210\nM82\nG90\nG1 X100 Y100 Z0.3 E10\nG91\nG1 X200 E5\n",
-                                    want_toolpath=False)
+        # M82 (absolute E) but G91: Klipper extrudes E5 here. This used to be
+        # read as absolute, from 1 to 5.
+        found = gcode_tools.analyze(
+            "G28\nM104 S210\nM82\nG90\nG1 X100 Y100 Z0.3 E10\nG91\nG1 X200 E5\n",
+            want_toolpath=False)
         self.assertIn("out_of_bounds", {e["code"] for e in found["preflight"]["errors"]})
 
     def test_an_arc_that_bulges_past_the_bed(self):
-        # Both ends are on the bed; the half-circle between them is not.
+        # Both ends are on the bed, but the half-circle between them isn't.
         # Centre (250, 130), radius 30: counter-clockwise (G3) from below the
-        # centre to above it sweeps out to X280; clockwise (G2) stays at X220.
+        # centre to above it reaches X280, clockwise (G2) stays at X220.
         self.assertIn("out_of_bounds", self.errors("G1 X250 Y100 Z0.3\nG3 X250 Y160 I0 J30 E4"))
         self.assertNotIn("out_of_bounds", self.errors("G1 X250 Y100 Z0.3\nG2 X250 Y160 I0 J30 E4"))
 
@@ -252,19 +269,21 @@ class TestReadLikeKlipper(unittest.TestCase):
     def test_mid_print_stops_and_heat_limits(self):
         self.assertIn("forbidden", self.errors("M112"))
         self.assertIn("forbidden", self.errors("FIRMWARE_RESTART"))
-        self.assertIn("nozzle_too_hot", self.errors("SET_HEATER_TEMPERATURE HEATER=extruder1 TARGET=350"))
+        self.assertIn("nozzle_too_hot",
+                      self.errors("SET_HEATER_TEMPERATURE HEATER=extruder1 TARGET=350"))
         self.assertIn("bed_too_hot", self.errors("M190 S140"))
         def warned(line):
             found = gcode_tools.analyze(self.START + line + "\n", want_toolpath=False)
             return {w["code"] for w in found["preflight"]["warnings"]}
-        self.assertIn("bed_over_u1", warned("M140 S110"))           # above Snapmaker's rating for the U1's bed
+        # above Snapmaker's rating for the U1's bed
+        self.assertIn("bed_over_u1", warned("M140 S110"))
         self.assertNotIn("bed_over_u1", warned("M140 S100"))
 
     def test_hostile_input_never_crashes(self):
         cases = ["", "\n" * 5000, ";" * 100000, "\x00\x01\x02" * 1000, "G1 " + "X" * 50000,
                  "G1 X" + "9" * 400 + " E1", "G1 X1e999 E1", "G1 Xnan Ynan E1", "G1 X-inf E1",
                  "G2 X0 Y0 I0.000001 J0 E1", "G3 X1 Y1 I1e308 J1e308 E1", "T" + "9" * 50,
-                 "M104 S" + "1" * 400, "G92 E" + "9" * 400, "﻿G28\nG1 X1 E1", "N N N G1",
+                 "M104 S" + "1" * 400, "G92 E" + "9" * 400, "\ufeffG28\nG1 X1 E1", "N N N G1",
                  "*/*/*", "G" * 10000]
         for body in cases:
             with self.subTest(body=body[:30]):

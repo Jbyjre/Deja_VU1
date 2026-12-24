@@ -1,332 +1,1490 @@
-/* shell-panes.css: the building blocks (pane, divider, stage, readouts, row) and the flat surface every place is drawn on.
-   Loaded right after shell.css. A screen is one connected surface: its cards lose their boxes and become cells separated by hairlines,
-   and the screens that dock (Overview, Printer › Control, Settings) are grids of panes with draggable dividers (panes.js).
-   Cards stay only where a small, self-contained task belongs in a box: a setting, a confirmation, a short form (sheets and dialogs). */
+/* Panes, dividers, the stage, readouts and rows, and the flat surface the
+   places are drawn on. A screen is one connected surface: its cards lose their
+   boxes and become cells separated by hairlines. Overview, Printer › Control
+   and Settings are grids of panes with draggable dividers (panes.js). A
+   setting, a confirmation or a short form keeps its box. Loaded right after
+   shell.css. */
 
-/* ---- the flat surface: a card is a cell, not a box ---------------------------------------------------------------------------- */
+/* the flat surface: a card is a cell */
 html.has-shell .wrap :is(.card, .stats, .divider-row, .notice, .tab-sub, .pane-block).liquid-glass,
 html.has-shell .wrap :is(.card, .stats, .tab-sub, .pane-block) {
-  background: transparent; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+  margin: 0;
 }
-html.has-shell .wrap :is(.card, .stats, .tab-sub, .pane-block).liquid-glass::before, html.has-shell .wrap :is(.card, .stats, .tab-sub, .pane-block).liquid-glass::after { display: none; }
-html.has-shell .wrap :is(.card, .tab-sub, .pane-block) { padding: 0 0 14px; border-bottom: 1px solid var(--hair); }
-html.has-shell .wrap :is(.card, .tab-sub, .pane-block) > :not(.card-head):not(.pcam):not(.twin-host):not(h2) { margin-left: 16px; margin-right: 16px; max-width: calc(100% - 32px); }
-html.has-shell .wrap .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; min-height: 38px; margin: 0; padding: 8px 16px 6px; }
-html.has-shell .wrap .card-head > :first-child { flex: 1 1 auto; }
-html.has-shell .wrap :is(.card, .tab-sub) h2, html.has-shell .wrap .pane-block h2 {
-  margin: 0; font: 600 11px/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint);
+
+html.has-shell .wrap :is(.card, .stats, .tab-sub, .pane-block).liquid-glass::before,
+html.has-shell .wrap :is(.card, .stats, .tab-sub, .pane-block).liquid-glass::after {
+  display: none;
 }
-html.has-shell .wrap .pane-block h2 { padding: 12px 16px 4px; }
-html.has-shell .wrap .pane-block > .card-sub { margin: 0 16px 6px; }
-html.has-shell .wrap .grid-2, html.has-shell .wrap .flow-run, html.has-shell .wrap .desk-grid, html.has-shell .wrap .ov-grid { gap: 0; }
-html.has-shell .wrap .grid-2 > .card, html.has-shell .wrap .flow-run > .card, html.has-shell .wrap .flow-run > .grid-2 > .card { box-shadow: inset -1px 0 var(--hair); }
-html.has-shell .wrap .grid-2:empty, html.has-shell .wrap .flow-run:empty, html.has-shell .wrap .ov-grid:empty { display: none; }
-html.has-shell .wrap .divider-row { background: transparent; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; box-shadow: none; }
-html.has-shell .wrap .divider-row > * { border-right-color: var(--hair); }
-html.has-shell .wrap .stats { padding: 0; border-bottom: 1px solid var(--hair); }
-html.has-shell .wrap .fleet-card { border-radius: 12px; box-shadow: none; border: 1px solid var(--hair-strong); }
-html.has-shell .wrap :is(.card-sub, .field-hint:not([role="status"]):not([aria-live])) { text-wrap: pretty; }
 
-/* ---- pane, divider, stage, readouts ------------------------------------------------------------------------------------------ */
-html.has-shell .panes { display: grid; flex: 1; min-height: 0; position: relative; }
-html.has-shell .pane { min-width: 0; min-height: 0; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; position: relative; }
-html.has-shell .pane > .card:last-child { border-bottom: 0; }
-html.has-shell .split { position: relative; background: var(--hair); touch-action: none; z-index: 2; }
-html.has-shell .split.v { width: 1px; cursor: col-resize; }
-html.has-shell .split.h { height: 1px; cursor: row-resize; }
-html.has-shell .split::before { content: ""; position: absolute; inset: 0 -5px; }
-html.has-shell .split.h::before { inset: -5px 0; }
-html.has-shell .split::after { content: ""; position: absolute; top: 50%; left: -2px; width: 5px; height: 28px; margin-top: -14px; border-radius: 3px; opacity: 0.45;
-  background: repeating-linear-gradient(0deg, var(--text-faint) 0 1px, transparent 1px 3px); }
-html.has-shell .split.h::after { top: -2px; left: 50%; width: 28px; height: 5px; margin: 0 0 0 -14px; background: repeating-linear-gradient(90deg, var(--text-faint) 0 1px, transparent 1px 3px); }
-html.has-shell .split:hover, html.has-shell .split:focus-visible, html.has-shell .split.dragging { background: var(--accent); }
-html.has-shell .split:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
-html.has-shell.is-resizing, html.has-shell.is-resizing * { user-select: none; cursor: col-resize; }
-html.has-shell .stage { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
-  background: radial-gradient(80% 80% at 50% 45%, var(--stage-a) 45%, var(--stage-b)); }
-html.has-shell .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); border-top: 1px solid var(--hair); background: var(--surface-2); flex: none; }
-html.has-shell .ro { padding: 9px 14px 10px; border-right: 1px solid var(--hair); min-width: 0; }
-html.has-shell .ro span { display: block; font: 600 10px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html.has-shell .ro b { display: block; font: 500 17px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -0.02em; }
-html.has-shell .row { display: flex; align-items: center; gap: 10px; padding: 9px 16px; border-bottom: 1px solid var(--hair); min-height: 44px; }
+html.has-shell .wrap :is(.card, .tab-sub, .pane-block) {
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--hair);
+}
 
-/* ---- the twin as a stage ------------------------------------------------------------------------------------------------------ */
-html.has-shell .stage > #twin-card { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; border: 0; background: transparent; position: relative; }
-html.has-shell .stage > #twin-card > .twin-head { flex: none; padding: 8px 14px 0; align-items: flex-start; }
-html.has-shell .stage > #twin-card[data-stage="overview"] > .twin-head { position: absolute; z-index: 2; top: 0; left: 0; right: 0; padding: 10px 14px; pointer-events: none; }
-html.has-shell .stage > #twin-card[data-stage="overview"] > .twin-head > * { pointer-events: auto; }
-html.has-shell .stage > #twin-card .twin-head h2 { display: none; }
-html.has-shell .stage > #twin-card #twin-host { flex: 1; min-height: 0; margin: 0; }
-html.has-shell .stage > #twin-card .twin-note { display: none; }
-html.has-shell .stage > #twin-card[data-stage="overview"] .twin-tools { display: none; }
-/* The cockpit's twin tools take two compact rows, not three, and the gesture hint is for people new to 3D printing: the view gets the height. */
-html.has-shell .stage > #twin-card:not([data-stage="overview"]) .twin-tools { gap: 6px; margin: 0; padding: 8px 12px 6px; }
-html.has-shell .stage > #twin-card:not([data-stage="overview"]) .twin-tools .btn.small { min-width: 30px; min-height: 30px; padding: 0 10px; font-size: 12.5px; }
-html.has-shell .stage > #twin-card:not([data-stage="overview"]) .twin-tools .pill-toggle button { min-height: 28px; padding: 0 12px; font-size: 12px; }
+html.has-shell
+  .wrap
+  :is(.card, .tab-sub, .pane-block)
+  > :not(.card-head):not(.pcam):not(.twin-host):not(h2) {
+  margin-left: 16px;
+  margin-right: 16px;
+  max-width: calc(100% - 32px);
+}
+
+html.has-shell .wrap .card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  min-height: 38px;
+  margin: 0;
+  padding: 8px 16px 6px;
+}
+
+html.has-shell .wrap .card-head > :first-child {
+  flex: 1 1 auto;
+}
+
+html.has-shell .wrap :is(.card, .tab-sub) h2,
+html.has-shell .wrap .pane-block h2 {
+  margin: 0;
+  font: 600 11px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+html.has-shell .wrap .pane-block h2 {
+  padding: 12px 16px 4px;
+}
+
+html.has-shell .wrap .pane-block > .card-sub {
+  margin: 0 16px 6px;
+}
+
+html.has-shell .wrap .grid-2,
+html.has-shell .wrap .flow-run,
+html.has-shell .wrap .desk-grid,
+html.has-shell .wrap .ov-grid {
+  gap: 0;
+}
+
+html.has-shell .wrap .grid-2 > .card,
+html.has-shell .wrap .flow-run > .card,
+html.has-shell .wrap .flow-run > .grid-2 > .card {
+  box-shadow: inset -1px 0 var(--hair);
+}
+
+html.has-shell .wrap .grid-2:empty,
+html.has-shell .wrap .flow-run:empty,
+html.has-shell .wrap .ov-grid:empty {
+  display: none;
+}
+
+html.has-shell .wrap .divider-row {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html.has-shell .wrap .divider-row > * {
+  border-right-color: var(--hair);
+}
+
+html.has-shell .wrap .stats {
+  padding: 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+html.has-shell .wrap .fleet-card {
+  border-radius: 12px;
+  box-shadow: none;
+  border: 1px solid var(--hair-strong);
+}
+
+html.has-shell .wrap :is(.card-sub, .field-hint:not([role="status"]):not([aria-live])) {
+  text-wrap: pretty;
+}
+
+/* pane, divider, stage, readouts */
+html.has-shell .panes {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+html.has-shell .pane {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  position: relative;
+}
+
+html.has-shell .pane > .card:last-child {
+  border-bottom: 0;
+}
+
+html.has-shell .split {
+  position: relative;
+  background: var(--hair);
+  touch-action: none;
+  z-index: 2;
+}
+
+html.has-shell .split.v {
+  width: 1px;
+  cursor: col-resize;
+}
+
+html.has-shell .split.h {
+  height: 1px;
+  cursor: row-resize;
+}
+
+html.has-shell .split::before {
+  content: "";
+  position: absolute;
+  inset: 0 -5px;
+}
+
+html.has-shell .split.h::before {
+  inset: -5px 0;
+}
+
+html.has-shell .split::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -2px;
+  width: 5px;
+  height: 28px;
+  margin-top: -14px;
+  border-radius: 3px;
+  opacity: 0.45;
+  background: repeating-linear-gradient(0deg, var(--text-faint) 0 1px, transparent 1px 3px);
+}
+
+html.has-shell .split.h::after {
+  top: -2px;
+  left: 50%;
+  width: 28px;
+  height: 5px;
+  margin: 0 0 0 -14px;
+  background: repeating-linear-gradient(90deg, var(--text-faint) 0 1px, transparent 1px 3px);
+}
+
+html.has-shell .split:hover,
+html.has-shell .split:focus-visible,
+html.has-shell .split.dragging {
+  background: var(--accent);
+}
+
+html.has-shell .split:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+
+html.has-shell.is-resizing,
+html.has-shell.is-resizing * {
+  user-select: none;
+  cursor: col-resize;
+}
+
+html.has-shell .stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: radial-gradient(80% 80% at 50% 45%, var(--stage-a) 45%, var(--stage-b));
+}
+
+html.has-shell .readouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  border-top: 1px solid var(--hair);
+  background: var(--surface-2);
+  flex: none;
+}
+
+html.has-shell .ro {
+  padding: 9px 14px 10px;
+  border-right: 1px solid var(--hair);
+  min-width: 0;
+}
+
+html.has-shell .ro span {
+  display: block;
+  font: 600 10px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.has-shell .ro b {
+  display: block;
+  font: 500 17px/1.3 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+
+html.has-shell .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--hair);
+  min-height: 44px;
+}
+
+html.has-shell .stage > #twin-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  position: relative;
+}
+
+html.has-shell .stage > #twin-card > .twin-head {
+  flex: none;
+  padding: 8px 14px 0;
+  align-items: flex-start;
+}
+
+html.has-shell .stage > #twin-card[data-stage="overview"] > .twin-head {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 14px;
+  pointer-events: none;
+}
+
+html.has-shell .stage > #twin-card[data-stage="overview"] > .twin-head > * {
+  pointer-events: auto;
+}
+
+html.has-shell .stage > #twin-card .twin-head h2 {
+  display: none;
+}
+
+html.has-shell .stage > #twin-card #twin-host {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+}
+
+html.has-shell .stage > #twin-card .twin-note {
+  display: none;
+}
+
+html.has-shell .stage > #twin-card[data-stage="overview"] .twin-tools {
+  display: none;
+}
+
+/* The twin's tools take two compact rows, and the gesture hint is only for
+   people new to 3D printing, so the view gets the height. */
+html.has-shell .stage > #twin-card:not([data-stage="overview"]) .twin-tools {
+  gap: 6px;
+  margin: 0;
+  padding: 8px 12px 6px;
+}
+
+html.has-shell .stage > #twin-card:not([data-stage="overview"]) .twin-tools .btn.small {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+html.has-shell .stage > #twin-card:not([data-stage="overview"]) .twin-tools .pill-toggle button {
+  min-height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
 @media (min-width: 721px) {
-  html[data-experience="know"] .stage > #twin-card .twin-hint, html.familiar .stage > #twin-card .twin-hint { display: none; }
+  html[data-experience="know"] .stage > #twin-card .twin-hint,
+  html.familiar .stage > #twin-card .twin-hint {
+    display: none;
+  }
 }
 
-/* ---- Printer: the grid, the tiles and the sheets are in cockpit.css; the rules below are what the old head card still needs ------------ */
-html.has-shell .pane .divider-row.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-html.has-shell .pane .divider-row.cols-4 > * { border-bottom: 1px solid var(--hair); }
-html.has-shell .pane { overflow-x: hidden; }
+/* Printer: the grid, the tiles and the sheets are in cockpit.css; this is what
+   the old head card still needs */
+html.has-shell .pane .divider-row.cols-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 
-/* ---- Models ------------------------------------------------------------------------------------------------------------------- */
-html.has-shell .site-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-html.has-shell .site-row { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--hair); color: var(--text); text-decoration: none; min-height: 48px; }
-html.has-shell .site-row b { font-weight: 600; }
-html.has-shell .site-row span:not(.sr-only) { font: 11.5px var(--font-mono); color: var(--text-faint); margin-left: auto; }
-html.has-shell .site-row svg { width: 14px; height: 14px; fill: none; stroke: var(--text-faint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-html.has-shell .site-row:hover { background: var(--accent-soft); }
+html.has-shell .pane .divider-row.cols-4 > * {
+  border-bottom: 1px solid var(--hair);
+}
 
-/* ---- a phone: the panes stack under the stage; the dividers go ---------------------------------------------------------------- */
+html.has-shell .pane {
+  overflow-x: hidden;
+}
+
+/* Models */
+html.has-shell .site-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+html.has-shell .site-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hair);
+  color: var(--text);
+  text-decoration: none;
+  min-height: 48px;
+}
+
+html.has-shell .site-row b {
+  font-weight: 600;
+}
+
+html.has-shell .site-row span:not(.sr-only) {
+  font: 11.5px var(--font-mono);
+  color: var(--text-faint);
+  margin-left: auto;
+}
+
+html.has-shell .site-row svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--text-faint);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+html.has-shell .site-row:hover {
+  background: var(--accent-soft);
+}
+
+/* a phone: the panes stack under the stage; the dividers go */
 @media (max-width: 720px) {
-  html.has-shell .panes { display: flex; flex-direction: column; height: auto; }
-  html.has-shell .split { display: none; }
-  html.has-shell .pane { overflow: visible; }
-  html.has-shell .stage { min-height: 320px; }
-  html.has-shell #tab-overview, html.has-shell #tab-control:not([hidden]) { overflow: visible; }
+  html.has-shell .panes {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  html.has-shell .split {
+    display: none;
+  }
+
+  html.has-shell .pane {
+    overflow: visible;
+  }
+
+  html.has-shell .stage {
+    min-height: 320px;
+  }
+
+  html.has-shell #tab-overview,
+  html.has-shell #tab-control:not([hidden]) {
+    overflow: visible;
+  }
 }
-@media (prefers-reduced-transparency: reduce) { html.has-shell .readouts, html.has-shell .ovd-main > #ov-now { background: var(--surface-solid); } }
+
+@media (prefers-reduced-transparency: reduce) {
+  html.has-shell .readouts,
+  html.has-shell .ovd-main > #ov-now {
+    background: var(--surface-solid);
+  }
+}
+
 @media (prefers-contrast: more) {
-  html.has-shell .split { background: var(--text-faint); }
-  html.has-shell .wrap :is(.card, .tab-sub, .pane-block), html.has-shell .card-head, html.has-shell .row { border-color: var(--hair-strong); }
+  html.has-shell .split {
+    background: var(--text-faint);
+  }
+
+  html.has-shell .wrap :is(.card, .tab-sub, .pane-block),
+  html.has-shell .card-head,
+  html.has-shell .row {
+    border-color: var(--hair-strong);
+  }
 }
 
-/* ---- Settings: a list of groups on the left, rows on the right ---------------------------------------------------------------- */
-html.has-shell #tab-modules:not([hidden]) { overflow: hidden; }
-html.has-shell .set-panes { grid-template-columns: 232px minmax(0, 1fr); height: 100%; }
-html.has-shell .set-nav { border-right: 1px solid var(--hair); background: var(--surface-2); padding: 10px 8px; }
-html.has-shell .set-search input { width: 100%; height: 34px; border-radius: 9px; border: 1px solid var(--hair-strong); background: var(--well); color: var(--text); padding: 0 10px; font: 13px var(--font-sans); }
-html.has-shell .set-groups { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-html.has-shell .set-groups button { width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-dim); font: 520 13px var(--font-sans); text-align: left; cursor: pointer; }
-html.has-shell .set-groups button:hover { color: var(--text); background: var(--accent-soft); }
-html.has-shell .set-groups button[aria-current="true"] { background: var(--accent-soft); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
-html.has-shell .set-count { margin: 10px 10px 0; font: 11.5px var(--font-mono); color: var(--text-faint); }
-html.has-shell .set-body > .set-miss, html.has-shell .set-miss { display: none; }
-html.has-shell .set-body > .card { max-width: 920px; }
-html.has-shell .set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 20px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--hair); }
-html.has-shell .set-row:last-child { border-bottom: 0; }
-html.has-shell .set-t b { display: block; font-weight: 600; font-size: 13.5px; }
-html.has-shell .set-t span { display: block; }
-html.has-shell .set-reset { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+/* Settings: a list of groups on the left, rows on the right */
+html.has-shell #tab-modules:not([hidden]) {
+  overflow: hidden;
+}
 
-/* ---- words: no explainer lines for "I know my way around" -------------------------------------------------------------------- */
-/* A static explainer has no id; a line with an id is live (a state, a count) and stays. Live regions and lines marked .keep stay too. */
-html:not([data-experience="new"]) .wrap :is(.card-sub:not([id]), .field-hint:not([id]):not(.keep):not([role="status"]):not([aria-live]), .xp-btn),
-html.familiar .wrap :is(.card-sub:not([id]), .field-hint:not([id]):not(.keep):not([role="status"]):not([aria-live]), .xp-btn) { display: none; }
-/* The background picker's two static lines (what the dot colour does, where the surprises hide) are explainers too. */
-html:not([data-experience="new"]) .wrap .backdrop-picker .bp-group > p.bp-hint:not([id]), html.familiar .wrap .backdrop-picker .bp-group > p.bp-hint:not([id]) { display: none; }
-html.has-shell .wrap .card-head:not(:has(*:not(h2):not(.xp-btn))) { min-height: 34px; }
+html.has-shell .set-panes {
+  grid-template-columns: 232px minmax(0, 1fr);
+  height: 100%;
+}
 
-/* ---- a phone: Settings groups become a row of chips -------------------------------------------------------------------------- */
+html.has-shell .set-nav {
+  border-right: 1px solid var(--hair);
+  background: var(--surface-2);
+  padding: 10px 8px;
+}
+
+html.has-shell .set-search input {
+  width: 100%;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--hair-strong);
+  background: var(--well);
+  color: var(--text);
+  padding: 0 10px;
+  font: 13px var(--font-sans);
+}
+
+html.has-shell .set-groups {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html.has-shell .set-groups button {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  font: 520 13px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+html.has-shell .set-groups button:hover {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+html.has-shell .set-groups button[aria-current="true"] {
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+html.has-shell .set-count {
+  margin: 10px 10px 0;
+  font: 11.5px var(--font-mono);
+  color: var(--text-faint);
+}
+
+html.has-shell .set-body > .set-miss,
+html.has-shell .set-miss {
+  display: none;
+}
+
+html.has-shell .set-body > .card {
+  max-width: 920px;
+}
+
+html.has-shell .set-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 20px;
+  align-items: center;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--hair);
+}
+
+html.has-shell .set-row:last-child {
+  border-bottom: 0;
+}
+
+html.has-shell .set-t b {
+  display: block;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+html.has-shell .set-t span {
+  display: block;
+}
+
+html.has-shell .set-reset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* words: no explainer lines for "I know my way around" */
+/* An explainer has no id. A line with an id is live (a state, a count) and
+   stays, and so do live regions and lines marked .keep. */
+html:not([data-experience="new"])
+  .wrap
+  :is(
+    .card-sub:not([id]),
+    .field-hint:not([id]):not(.keep):not([role="status"]):not([aria-live]),
+    .xp-btn
+  ),
+html.familiar
+  .wrap
+  :is(
+    .card-sub:not([id]),
+    .field-hint:not([id]):not(.keep):not([role="status"]):not([aria-live]),
+    .xp-btn
+  ) {
+  display: none;
+}
+
+/* The background picker's two static lines (what the dot colour does, where
+   the surprises hide) are explainers too. */
+html:not([data-experience="new"]) .wrap .backdrop-picker .bp-group > p.bp-hint:not([id]),
+html.familiar .wrap .backdrop-picker .bp-group > p.bp-hint:not([id]) {
+  display: none;
+}
+
+html.has-shell .wrap .card-head:not(:has(*:not(h2):not(.xp-btn))) {
+  min-height: 34px;
+}
+
+/* a phone: Settings groups become a row of chips */
 @media (max-width: 720px) {
-  html.has-shell .set-panes { display: flex; flex-direction: column; height: auto; }
-  html.has-shell .set-nav { border-right: 0; border-bottom: 1px solid var(--hair); padding: 8px; }
-  html.has-shell .set-groups { flex-direction: row; overflow-x: auto; scrollbar-width: none; margin-top: 8px; }
-  html.has-shell .set-groups button { width: auto; white-space: nowrap; border: 1px solid var(--hair); }
-  html.has-shell #tab-modules:not([hidden]) { overflow: visible; }
+  html.has-shell .set-panes {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+
+  html.has-shell .set-nav {
+    border-right: 0;
+    border-bottom: 1px solid var(--hair);
+    padding: 8px;
+  }
+
+  html.has-shell .set-groups {
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-top: 8px;
+  }
+
+  html.has-shell .set-groups button {
+    width: auto;
+    white-space: nowrap;
+    border: 1px solid var(--hair);
+  }
+
+  html.has-shell #tab-modules:not([hidden]) {
+    overflow: visible;
+  }
 }
 
 /* a pane's card head keeps its title and its count on one line */
-html.has-shell .pane .card-head { flex-wrap: nowrap; }
-html.has-shell .pane .card-head > :first-child { min-width: 0; }
-/* the heads' tiles in a narrow pane: tighter padding so the target box keeps its word */
-html.has-shell .pane .divider-row > * { padding: 12px 10px; }
-html.has-shell .pane #ctrl-temps input { min-width: 0; }
+html.has-shell .pane .card-head {
+  flex-wrap: nowrap;
+}
 
-/* ---- Maintenance: rows with a band above them, not boxes ---------------------------------------------------------------------- */
-html.has-shell .mt-band { grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 0 4px; border: 1px solid var(--hair); border-radius: 10px; overflow: hidden; }
-html.has-shell .mt-band[hidden] { display: none; }
-html.has-shell .mt-band .ro:last-child { border-right: 0; }
-html.has-shell .mt-band .ro-btn { appearance: none; border-top: 0; border-bottom: 0; border-left: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-html.has-shell .mt-band .ro-btn:hover { background: color-mix(in oklch, var(--text) 5%, transparent); }
-html.has-shell .mt-band .ro-btn[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
-html.has-shell .mt-band .ro-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-html.has-shell .mt-band .ro-btn.overdue:not(.is-zero) b { color: color-mix(in srgb, var(--bad) 78%, black); }
-html.has-shell .mt-band .ro-btn.due_soon:not(.is-zero) b { color: #7a5a00; }
-html[data-theme="dark"].has-shell .mt-band .ro-btn.overdue:not(.is-zero) b { color: var(--bad); }
-html[data-theme="dark"].has-shell .mt-band .ro-btn.due_soon:not(.is-zero) b { color: var(--warn); }
-html.has-shell .mt-band .ro-btn.is-zero b { color: var(--text-faint); }
-html.has-shell #tasks { gap: 0; }
-html.has-shell #tasks .task { grid-template-columns: minmax(0, 1.25fr) minmax(200px, 0.9fr) 262px; gap: 4px 22px; padding: 11px 8px 11px 18px; background: none; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; box-shadow: none; overflow: visible; }
-html.has-shell #tasks .task:hover { background: color-mix(in oklch, var(--text) 4%, transparent); }
-html.has-shell #tasks .task.overdue { background: color-mix(in oklch, var(--bad) 6%, transparent); }
-html.has-shell #tasks .task::before { left: 6px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; box-shadow: none; }
-html.has-shell #tasks .task-name { font-size: 13.5px; gap: 8px; flex-wrap: nowrap; min-width: 0; }
-html.has-shell #tasks .task-desc { margin-top: 2px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html.has-shell #tasks .task-meta { margin: 0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html.has-shell #tasks .bar { height: 4px; margin-top: 7px; }
-html.has-shell #tasks .task-actions { flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; }
-html.has-shell #tasks .task-actions .btn { min-height: 30px; padding: 0 14px; font-size: 12.5px; white-space: nowrap; }
-html.has-shell #tasks .task-snooze { min-height: 30px; width: auto; max-width: 150px; font-size: 12.5px; }
-/* Upkeep on a wide window: the task list on the left, the three small tools (error codes, logbook, a swapped nozzle) in a
-   column beside it, so the part fits one screen at 1366 by 900 (stacked, it scrolled 377 px). The last row is 1fr so the
-   list's extra height goes below the tools instead of opening gaps between them. Only while Upkeep is the part shown. */
+html.has-shell .pane .card-head > :first-child {
+  min-width: 0;
+}
+
+/* the heads' tiles in a narrow pane: tighter padding so the target box keeps
+   its word */
+html.has-shell .pane .divider-row > * {
+  padding: 12px 10px;
+}
+
+html.has-shell .pane #ctrl-temps input {
+  min-width: 0;
+}
+
+/* Maintenance: rows with a band above them */
+html.has-shell .mt-band {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0 0 4px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+html.has-shell .mt-band[hidden] {
+  display: none;
+}
+
+html.has-shell .mt-band .ro:last-child {
+  border-right: 0;
+}
+
+html.has-shell .mt-band .ro-btn {
+  appearance: none;
+  border-top: 0;
+  border-bottom: 0;
+  border-left: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+html.has-shell .mt-band .ro-btn:hover {
+  background: color-mix(in oklch, var(--text) 5%, transparent);
+}
+
+html.has-shell .mt-band .ro-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+html.has-shell .mt-band .ro-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+html.has-shell .mt-band .ro-btn.overdue:not(.is-zero) b {
+  color: color-mix(in srgb, var(--bad) 78%, black);
+}
+
+html.has-shell .mt-band .ro-btn.due_soon:not(.is-zero) b {
+  color: #7a5a00;
+}
+
+html[data-theme="dark"].has-shell .mt-band .ro-btn.overdue:not(.is-zero) b {
+  color: var(--bad);
+}
+
+html[data-theme="dark"].has-shell .mt-band .ro-btn.due_soon:not(.is-zero) b {
+  color: var(--warn);
+}
+
+html.has-shell .mt-band .ro-btn.is-zero b {
+  color: var(--text-faint);
+}
+
+html.has-shell #tasks {
+  gap: 0;
+}
+
+html.has-shell #tasks .task {
+  grid-template-columns: minmax(0, 1.25fr) minmax(200px, 0.9fr) 262px;
+  gap: 4px 22px;
+  padding: 11px 8px 11px 18px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+html.has-shell #tasks .task:hover {
+  background: color-mix(in oklch, var(--text) 4%, transparent);
+}
+
+html.has-shell #tasks .task.overdue {
+  background: color-mix(in oklch, var(--bad) 6%, transparent);
+}
+
+html.has-shell #tasks .task::before {
+  left: 6px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+html.has-shell #tasks .task-name {
+  font-size: 13.5px;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+html.has-shell #tasks .task-desc {
+  margin-top: 2px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.has-shell #tasks .task-meta {
+  margin: 0;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.has-shell #tasks .bar {
+  height: 4px;
+  margin-top: 7px;
+}
+
+html.has-shell #tasks .task-actions {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+html.has-shell #tasks .task-actions .btn {
+  min-height: 30px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+html.has-shell #tasks .task-snooze {
+  min-height: 30px;
+  width: auto;
+  max-width: 150px;
+  font-size: 12.5px;
+}
+
+/* Upkeep on a wide window: the task list on the left, the three small tools
+   (error codes, logbook, a swapped nozzle) in a column beside it, so the part
+   fits one screen at 1366 by 900 (stacked, it scrolled 377 px). The last row
+   is 1fr, so the list's extra height goes below the tools and doesn't open
+   gaps between them. */
 @media (min-width: 1200px) {
   html.has-shell #tab-maintenance:not([hidden]):has(> #tab-filament.sec-off) {
-    display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(330px, 1fr); grid-template-rows: auto auto auto 1fr;
-    column-gap: 14px; align-items: start; }
-  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) > section.card:has(> #tasks) { grid-column: 1; grid-row: 1 / span 4; }
-  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) > :is(#error-codes, #logbook, section.card:has(> #swap-form)) { grid-column: 2; }
-  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off)::after { grid-column: 1 / -1; }
-  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) #tasks .task { grid-template-columns: minmax(0, 1fr) minmax(200px, 1fr) 252px; gap: 4px 16px; }
-  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) #tasks .task-meta { white-space: normal; text-wrap: pretty; line-height: 1.35; }
-  /* In the narrow column the logbook asks one thing a line: what happened, then what fixed it beside the button. */
-  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) #logbook .lb-add { grid-template-columns: minmax(0, 1fr) auto; }
-  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) #logbook .lb-add > label:first-child { grid-column: 1 / -1; }
+    display: grid;
+    grid-template-columns: minmax(0, 2.1fr) minmax(330px, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 14px;
+    align-items: start;
+  }
+
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) > section.card:has(> #tasks) {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+  }
+
+  html.has-shell
+    #tab-maintenance:has(> #tab-filament.sec-off)
+    > :is(#error-codes, #logbook, section.card:has(> #swap-form)) {
+    grid-column: 2;
+  }
+
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off)::after {
+    grid-column: 1 / -1;
+  }
+
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) #tasks .task {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 1fr) 252px;
+    gap: 4px 16px;
+  }
+
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) #tasks .task-meta {
+    white-space: normal;
+    text-wrap: pretty;
+    line-height: 1.35;
+  }
+
+  /* In the narrow column the logbook asks one thing a line: what happened,
+     then what fixed it beside the button. */
+  html.has-shell #tab-maintenance:has(> #tab-filament.sec-off) #logbook .lb-add {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  html.has-shell
+    #tab-maintenance:has(> #tab-filament.sec-off)
+    #logbook
+    .lb-add
+    > label:first-child {
+    grid-column: 1 / -1;
+  }
 }
-@media (max-width: 1100px) { html.has-shell .mt-band { grid-template-columns: repeat(3, minmax(0, 1fr)); } html.has-shell .mt-band .ro:nth-child(3) { border-right: 0; } html.has-shell .mt-band .ro:nth-child(n+4) { border-top: 1px solid var(--hair); } }
-@media (max-width: 720px) {
-  html.has-shell #tasks .task { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-right: 4px; }
-  html.has-shell #tasks .task-desc { white-space: normal; }
-  html.has-shell #tasks .task-actions { justify-content: flex-start; }
-}
-@media (prefers-contrast: more) { html.has-shell .mt-band, html.has-shell #tasks .task { border-color: var(--text); } }
 
-/* ---- Files: a dragged file anywhere on the screen outlines the whole working surface (the sidebar and strip stay as they are) -- */
-html.has-shell.is-dropping .wrap { outline: 2px dashed var(--accent); outline-offset: -8px; background-image: linear-gradient(color-mix(in oklch, var(--accent) 9%, transparent), color-mix(in oklch, var(--accent) 9%, transparent)); }
-html.has-shell #file-drop:not([hidden]) { position: fixed; z-index: 120; inset: auto auto calc(var(--strip-h) + 36px) 50%; transform: translateX(-50%); margin: 0; padding: 10px 20px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); font: 600 14px/1.2 var(--font-sans); box-shadow: var(--shadow-sheet, 0 8px 24px rgba(0, 0, 0, .25)); pointer-events: none; white-space: nowrap; }
-
-/* ---- AI with none connected: an introduction with the headline back, the three gains as rows beside it ----------------------- */
-html.has-shell .wrap .ai-intro { padding: clamp(18px, 3vw, 34px) clamp(14px, 3vw, 34px); }
-html.has-shell .wrap .ai-intro h2 { margin: 0 0 10px; font: 700 clamp(24px, 2.8vw, 34px)/1.12 var(--font-display, var(--font-sans)); letter-spacing: -0.02em; text-transform: none; color: var(--text); }
-html.has-shell .files-layout { grid-template-columns: minmax(0, 1fr); }   /* Library and Queue are separate parts: one column each */
-html.has-shell .ai-intro .ai-actions { margin: 18px 0 10px; }
-html.has-shell .ai-intro-list { gap: 0; border-top: 1px solid var(--hair); }
-html.has-shell .ai-intro-list li { align-items: center; padding: 13px 0; border-bottom: 1px solid var(--hair); }
-@media (min-width: 1000px) {
-  html.has-shell .ai-intro-text { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: clamp(28px, 5vw, 72px); align-content: start; }
-  html.has-shell .ai-intro-text > :not(.ai-intro-list) { grid-column: 1; }
-  html.has-shell .ai-intro-text > .ai-intro-list { grid-column: 2; grid-row: 1 / span 6; align-self: start; margin: 0; max-width: none; }
-}
-
-/* ---- Files: the Snapmaker U1 profiles banner (Bambu Studio and other slicers' projects) ------------------------------------------- */
-html.has-shell #tab-files > #convert-card { margin: 0 0 14px; padding: 16px 20px 16px 22px; border: 1px solid var(--hair-strong); border-left: 3px solid var(--accent); border-radius: 14px; background: var(--surface-2); }
-html.has-shell #tab-files > #convert-card h2 { margin: 2px 0 6px; font: 640 19px/1.25 var(--font-display); letter-spacing: -0.015em; text-transform: none; color: var(--text); }
-html.has-shell #tab-files > #convert-card .eyebrow { font: 600 10.5px var(--font-mono); letter-spacing: 0.09em; color: var(--accent-text); }
-html.has-shell #tab-files > #convert-card .card-sub { display: block; max-width: 76ch; }
-html.has-shell #tab-files > #convert-card .cv-report:empty { display: none; }
-
-/* ---- Automations: the whole builder in one glance (the examples in columns; When, Only if, Then and On in a row) ------------------ */
-html.has-shell #tab-automations .automations-grid { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 0; margin: 0; }
-html.has-shell #tab-automations .rule-form { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-html.has-shell #tab-automations .rule-form > .rf-presets { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 18px; align-content: start; }
-html.has-shell #tab-automations .rf-presets-lead { grid-column: 1 / -1; margin: 0 0 4px; }
-html.has-shell #tab-automations .rf-group { margin: 0 0 6px; align-content: flex-start; }
-html.has-shell #tab-automations .rule-form > #rf-name { grid-column: 1 / span 2; grid-row: 3; }
-html.has-shell #tab-automations .rule-form > #rf-save { grid-column: 3 / -1; grid-row: 3; }
-html.has-shell #tab-automations .rule-form > #rf-demo-note { grid-column: 1 / -1; grid-row: 4; margin: 0; }
-html.has-shell #tab-automations .rule-form > #rf-demo-note:empty { display: none; }
 @media (max-width: 1100px) {
-  html.has-shell #tab-automations .rule-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html.has-shell #tab-automations .rule-form > .rf-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html.has-shell #tab-automations .rule-form > #rf-name, html.has-shell #tab-automations .rule-form > #rf-save, html.has-shell #tab-automations .rule-form > #rf-demo-note {
-    grid-column: 1 / -1; grid-row: auto; }
+  html.has-shell .mt-band {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  html.has-shell .mt-band .ro:nth-child(3) {
+    border-right: 0;
+  }
+
+  html.has-shell .mt-band .ro:nth-child(n + 4) {
+    border-top: 1px solid var(--hair);
+  }
 }
+
 @media (max-width: 720px) {
-  html.has-shell #tab-automations .rule-form, html.has-shell #tab-automations .rule-form > .rf-presets { grid-template-columns: minmax(0, 1fr); }
+  html.has-shell #tasks .task {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding-right: 4px;
+  }
+
+  html.has-shell #tasks .task-desc {
+    white-space: normal;
+  }
+
+  html.has-shell #tasks .task-actions {
+    justify-content: flex-start;
+  }
 }
 
-/* ---- Photo studio: the image-to-project tool (a status line with room, a file button in the app's own look, a preview that says what it waits for) ---- */
-html.has-shell #maker-workspace .fd-actions { margin-top: 14px; }
-html.has-shell #maker-workspace #mk-status { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text-dim); max-width: 62ch; }
-html.has-shell #maker-workspace input[type="file"] { padding: 6px; }
-html.has-shell #maker-workspace input[type="file"]::file-selector-button { margin-right: 12px; padding: 7px 14px; border: 1px solid var(--hair-strong); border-radius: 10px;
-  background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
-html.has-shell #maker-workspace .mk-empty { display: none; margin: 0; }
-html.has-shell #maker-workspace figure.is-empty canvas { display: none; }
-html.has-shell #maker-workspace figure.is-empty .mk-empty { display: grid; place-items: center; min-height: 240px; padding: 18px; text-align: center; font-size: 13px; line-height: 1.5;
-  border: 1px dashed rgba(237, 240, 246, .35); border-radius: 12px; color: #c9d0dc; }
-html.has-shell #mk-calibration > summary { font-weight: 600; }
-html.has-shell #mk-calibration > summary::after { content: ""; flex: none; width: 7px; height: 7px; border-right: 1.5px solid var(--text-faint); border-bottom: 1.5px solid var(--text-faint);
-  transform: rotate(45deg); transition: transform .18s; }
-html.has-shell #mk-calibration[open] > summary::after { transform: rotate(-135deg); }
-@media (prefers-reduced-motion: reduce) { html.has-shell #mk-calibration > summary::after { transition: none; } }
+@media (prefers-contrast: more) {
+  html.has-shell .mt-band,
+  html.has-shell #tasks .task {
+    border-color: var(--text);
+  }
+}
 
-/* ---- docked side panes (13 December 2026: All printers, Files › Projects, AI) ---------------------------------------
-   A host marked .side-docked (Panes.side) is a main pane, a divider and a side pane --dock-side wide; each pane scrolls by itself.
-   A .dock-fill host also fills the screen below the toolbar, so the screen itself never scrolls and never grows with what it lists
-   (All printers with many printers). Under 1100 px wide or 560 px high the panes stack and the screen scrolls as before. The
-   panes keep the floating dock's corner clear at their foot (72 px) and give the glass panels room for their shadows (6 px). */
+/* Files: a file dragged anywhere over the screen outlines the working surface */
+html.has-shell.is-dropping .wrap {
+  outline: 2px dashed var(--accent);
+  outline-offset: -8px;
+  background-image: linear-gradient(
+    color-mix(in oklch, var(--accent) 9%, transparent),
+    color-mix(in oklch, var(--accent) 9%, transparent)
+  );
+}
+
+html.has-shell #file-drop:not([hidden]) {
+  position: fixed;
+  z-index: 120;
+  inset: auto auto calc(var(--strip-h) + 36px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  font: 600 14px/1.2 var(--font-sans);
+  box-shadow: var(--shadow-sheet, 0 8px 24px rgba(0, 0, 0, 0.25));
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* AI with none connected: an introduction, with the three gains as rows beside
+   it */
+html.has-shell .wrap .ai-intro {
+  padding: clamp(18px, 3vw, 34px) clamp(14px, 3vw, 34px);
+}
+
+html.has-shell .wrap .ai-intro h2 {
+  margin: 0 0 10px;
+  font: 700 clamp(24px, 2.8vw, 34px)/1.12 var(--font-display, var(--font-sans));
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--text);
+}
+
+html.has-shell .files-layout {
+  grid-template-columns: minmax(0, 1fr);
+} /* Library and Queue are separate parts: one column each */
+
+html.has-shell .ai-intro .ai-actions {
+  margin: 18px 0 10px;
+}
+
+html.has-shell .ai-intro-list {
+  gap: 0;
+  border-top: 1px solid var(--hair);
+}
+
+html.has-shell .ai-intro-list li {
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+@media (min-width: 1000px) {
+  html.has-shell .ai-intro-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    column-gap: clamp(28px, 5vw, 72px);
+    align-content: start;
+  }
+
+  html.has-shell .ai-intro-text > :not(.ai-intro-list) {
+    grid-column: 1;
+  }
+
+  html.has-shell .ai-intro-text > .ai-intro-list {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    align-self: start;
+    margin: 0;
+    max-width: none;
+  }
+}
+
+/* Files: the Snapmaker U1 profiles banner (Bambu Studio and other slicers'
+   projects) */
+html.has-shell #tab-files > #convert-card {
+  margin: 0 0 14px;
+  padding: 16px 20px 16px 22px;
+  border: 1px solid var(--hair-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+html.has-shell #tab-files > #convert-card h2 {
+  margin: 2px 0 6px;
+  font: 640 19px/1.25 var(--font-display);
+  letter-spacing: -0.015em;
+  text-transform: none;
+  color: var(--text);
+}
+
+html.has-shell #tab-files > #convert-card .eyebrow {
+  font: 600 10.5px var(--font-mono);
+  letter-spacing: 0.09em;
+  color: var(--accent-text);
+}
+
+html.has-shell #tab-files > #convert-card .card-sub {
+  display: block;
+  max-width: 76ch;
+}
+
+html.has-shell #tab-files > #convert-card .cv-report:empty {
+  display: none;
+}
+
+/* Automations: the whole builder on one screen, the examples in columns and
+   When, Only if, Then and On in a row */
+html.has-shell #tab-automations .automations-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
+  margin: 0;
+}
+
+html.has-shell #tab-automations .rule-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+html.has-shell #tab-automations .rule-form > .rf-presets {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px 18px;
+  align-content: start;
+}
+
+html.has-shell #tab-automations .rf-presets-lead {
+  grid-column: 1 / -1;
+  margin: 0 0 4px;
+}
+
+html.has-shell #tab-automations .rf-group {
+  margin: 0 0 6px;
+  align-content: flex-start;
+}
+
+html.has-shell #tab-automations .rule-form > #rf-name {
+  grid-column: 1 / span 2;
+  grid-row: 3;
+}
+
+html.has-shell #tab-automations .rule-form > #rf-save {
+  grid-column: 3 / -1;
+  grid-row: 3;
+}
+
+html.has-shell #tab-automations .rule-form > #rf-demo-note {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  margin: 0;
+}
+
+html.has-shell #tab-automations .rule-form > #rf-demo-note:empty {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  html.has-shell #tab-automations .rule-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html.has-shell #tab-automations .rule-form > .rf-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html.has-shell #tab-automations .rule-form > #rf-name,
+  html.has-shell #tab-automations .rule-form > #rf-save,
+  html.has-shell #tab-automations .rule-form > #rf-demo-note {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  html.has-shell #tab-automations .rule-form,
+  html.has-shell #tab-automations .rule-form > .rf-presets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Photo studio: the image-to-project tool */
+html.has-shell #maker-workspace .fd-actions {
+  margin-top: 14px;
+}
+
+html.has-shell #maker-workspace #mk-status {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+  max-width: 62ch;
+}
+
+html.has-shell #maker-workspace input[type="file"] {
+  padding: 6px;
+}
+
+html.has-shell #maker-workspace input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 7px 14px;
+  border: 1px solid var(--hair-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html.has-shell #maker-workspace .mk-empty {
+  display: none;
+  margin: 0;
+}
+
+html.has-shell #maker-workspace figure.is-empty canvas {
+  display: none;
+}
+
+html.has-shell #maker-workspace figure.is-empty .mk-empty {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: 18px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  border: 1px dashed rgba(237, 240, 246, 0.35);
+  border-radius: 12px;
+  color: #c9d0dc;
+}
+
+html.has-shell #mk-calibration > summary {
+  font-weight: 600;
+}
+
+html.has-shell #mk-calibration > summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--text-faint);
+  border-bottom: 1.5px solid var(--text-faint);
+  transform: rotate(45deg);
+  transition: transform 0.18s;
+}
+
+html.has-shell #mk-calibration[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.has-shell #mk-calibration > summary::after {
+    transition: none;
+  }
+}
+
+/* Docked side panes (All printers, Files › Projects, AI). A host marked
+   .side-docked (Panes.side) is a main pane, a divider and a side pane
+   --dock-side wide, each scrolling by itself. A .dock-fill host also fills the
+   screen below the toolbar, so the screen doesn't grow with what it lists.
+   Under 1100 px wide or 560 px high the panes stack and the screen scrolls.
+   The panes keep the floating dock's corner clear at their foot (72 px) and
+   give the glass panels room for their shadows (6 px). */
 @media (min-width: 1100px) and (min-height: 560px) {
-  html.has-shell .side-docked { display: grid; grid-template-columns: minmax(0, 1fr) 1px var(--dock-side, 340px); gap: 0; min-height: 0; }
-  html.has-shell .side-docked > .pane { overflow-x: hidden; overflow-y: auto; padding: 2px 6px 72px; scroll-padding: 8px 0 84px; }
-  html.has-shell .side-docked > .dock-main { padding-right: 14px; }
-  html.has-shell .side-docked > .dock-side { padding-left: 14px; }
-  html.has-shell .side-docked > .dock-split[data-collapsed="true"] + .dock-side { visibility: hidden; padding: 0; }
-  html.has-shell .side-docked > .dock-split { margin: 6px 0 72px; }
-  html.has-shell .wrap > .tab-panel:not([hidden]):has(> .dock-fill.side-docked:not(.sec-off)) { display: flex; flex-direction: column; overflow: hidden; }
-  html.has-shell .wrap > .tab-panel:not([hidden]):has(> .dock-fill.side-docked:not(.sec-off))::after { display: none; }
-  html.has-shell .wrap > .tab-panel > .dock-fill.side-docked:not(.sec-off) { flex: 1 1 auto; min-height: 0; }
-  html.has-shell .side-docked > .pane > .card:last-child { margin-bottom: 0; }
+  html.has-shell .side-docked {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 1px var(--dock-side, 340px);
+    gap: 0;
+    min-height: 0;
+  }
+
+  html.has-shell .side-docked > .pane {
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 2px 6px 72px;
+    scroll-padding: 8px 0 84px;
+  }
+
+  html.has-shell .side-docked > .dock-main {
+    padding-right: 14px;
+  }
+
+  html.has-shell .side-docked > .dock-side {
+    padding-left: 14px;
+  }
+
+  html.has-shell .side-docked > .dock-split[data-collapsed="true"] + .dock-side {
+    visibility: hidden;
+    padding: 0;
+  }
+
+  html.has-shell .side-docked > .dock-split {
+    margin: 6px 0 72px;
+  }
+
+  html.has-shell .wrap > .tab-panel:not([hidden]):has(> .dock-fill.side-docked:not(.sec-off)) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  html.has-shell
+    .wrap
+    > .tab-panel:not([hidden]):has(> .dock-fill.side-docked:not(.sec-off))::after {
+    display: none;
+  }
+
+  html.has-shell .wrap > .tab-panel > .dock-fill.side-docked:not(.sec-off) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  html.has-shell .side-docked > .pane > .card:last-child {
+    margin-bottom: 0;
+  }
 }
+
 @media (max-width: 1099px), (max-height: 559px) {
-  html.has-shell .side-docked > .dock-split { display: none; }
-  html.has-shell .side-docked > .pane { overflow: visible; }
-}
-@media (min-width: 1100px) and (min-height: 560px) {
-  /* All printers: three printers still sit side by side at 1366 px beside the Add a printer pane */
-  html.has-shell #fleet-dock.side-docked .fleet-grid:not(.is-wall) { grid-template-columns: repeat(auto-fill, minmax(288px, 1fr)); }
-}
-@media (min-width: 1100px) and (min-height: 560px) {
-  /* Files › Projects: the card fills the screen; the list and the chosen project's details are panes with a divider between */
-  html.has-shell #tab-files:not([hidden]):has(> #projects-card:not(.sec-off)) { display: flex; flex-direction: column; overflow: hidden; }
-  html.has-shell #tab-files:not([hidden]):has(> #projects-card:not(.sec-off))::after { display: none; }
-  html.has-shell #tab-files > #projects-card:not(.sec-off) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; margin-bottom: 76px; }
-  html.has-shell #projects-card > .pj-body.side-docked { flex: 1 1 auto; min-height: 220px; gap: 0; align-items: stretch;
-    grid-template-columns: minmax(0, 1fr) 1px var(--dock-side, 340px); }
-  html.has-shell #projects-card > .pj-body.side-docked > .pane { padding-bottom: 12px; }
-  html.has-shell #projects-card > .pj-body.side-docked > .dock-split { margin: 0 0 12px; }
-  html.has-shell #projects-card > .pj-body.side-docked > .pj-preview { position: static; align-self: start; max-height: 100%; margin-left: 14px; padding: 12px; }
-  /* the pane scrolls when the details are taller than it: its picture and lines keep their own height instead of being squeezed */
-  html.has-shell #projects-card > .pj-body.side-docked > .pj-preview > * { flex-shrink: 0; }
-  html.has-shell #projects-card > .pj-body.side-docked:has(> .pj-preview[hidden]) { grid-template-columns: minmax(0, 1fr); }
-  html.has-shell #projects-card > .pj-body.side-docked:has(> .pj-preview[hidden]) > .dock-split { display: none; }
-}
-@media (min-width: 1100px) and (min-height: 560px) {
-  /* AI: the set-up cards stack in the side pane 14 px apart, like every panel (their own margin; no grid gap on top of it) */
-  html.has-shell #ai-page.side-docked > .dock-main, html.has-shell #ai-page.side-docked > .dock-side, html.has-shell #ai-page.side-docked .ai-setup { row-gap: 0; }
+  html.has-shell .side-docked > .dock-split {
+    display: none;
+  }
+
+  html.has-shell .side-docked > .pane {
+    overflow: visible;
+  }
 }
 
-/* ---- a floating panel (13 December 2026; float-pane.js): the G-code console and the Slicer's object list ------------
-   Tier 3 glass (a small window floating over the screen: the strongest shadow for its size). The bar drags it, the corner sizes it,
-   the body scrolls. Over the whole window it is fixed; inside an area (the Slicer) it is placed in that area. */
-.fp-win { position: fixed; z-index: 60; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 16px;
-  background: color-mix(in oklch, var(--paper-solid, var(--surface)) 82%, transparent); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7);
-  box-shadow: 0 2px 4px rgb(0 0 0 / .16), 0 14px 34px rgb(0 0 0 / .28), inset 0 0 0 1px var(--hair-strong, var(--hair)); }
-.fp-win[hidden] { display: none; }
-#sl-root .fp-win { position: absolute; z-index: 8; }
-.sl-floatbtn { margin-left: 4px; }
-.sl-mbtn[hidden] + .sl-floatbtn { margin-left: auto; }
-.fp-win .sl-blk-objects { border: 0; box-shadow: none; background: none; }
-@media (max-width: 720px) { .sl-floatbtn { display: none; } }
-.fp-bar { flex: none; display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 4px 6px 4px 14px; cursor: grab; user-select: none; touch-action: none;
-  border-bottom: 1px solid var(--hair); }
-.fp-moving .fp-bar { cursor: grabbing; }
-.fp-bar:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
-.fp-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 11px/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
-.fp-btn { display: inline-flex; align-items: center; gap: 5px; min-width: 30px; min-height: 30px; padding: 0 8px; border-radius: 10px; border: 0; cursor: pointer;
-  background: transparent; color: var(--text-dim); font: 600 12px/1 var(--font-sans); }
-.fp-btn svg { width: 16px; height: 16px; flex: none; }
-.fp-btn:hover { background: var(--well); color: var(--text); }
-.fp-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
-.fp-btn[aria-pressed="true"] { background: var(--accent-soft, var(--well)); color: var(--accent-text); }
-.fp-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-.fp-body > .card { margin: 0 !important; border: 0; box-shadow: none !important; background: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.fp-body > .card::before, .fp-body > .card::after { display: none; }
-.fp-win .fp-body button.float-open { display: none; }
-.fp-win .fp-body > .card > .card-head > div:first-child { display: none; }      /* the window's bar already names it */
-.fp-win .fp-body > .card > .card-head { justify-content: flex-start; }
-.fp-size { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none;
-  background: linear-gradient(135deg, transparent 0 55%, var(--text-faint) 55% 62%, transparent 62% 72%, var(--text-faint) 72% 79%, transparent 79%); opacity: .7; }
-@media (max-width: 720px) {
-  .fp-win { left: 8px !important; right: 8px; width: auto !important; top: auto !important; bottom: 150px; height: min(60vh, 420px) !important; }
-  .fp-bar { cursor: default; }
-  .fp-size { display: none; }
+@media (min-width: 1100px) and (min-height: 560px) {
+  /* All printers: three printers still sit side by side at 1366 px beside the
+     Add a printer pane */
+  html.has-shell #fleet-dock.side-docked .fleet-grid:not(.is-wall) {
+    grid-template-columns: repeat(auto-fill, minmax(288px, 1fr));
+  }
 }
-@media (prefers-reduced-transparency: reduce) { .fp-win { background: var(--paper-solid, var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-@media (prefers-contrast: more) { .fp-win { box-shadow: inset 0 0 0 2px var(--text); } }
-/* a button that floats a panel (Float in the console's head and the Slicer's Objects block) */
-.float-open svg { width: 15px; height: 15px; }
+
+@media (min-width: 1100px) and (min-height: 560px) {
+  /* Files › Projects: the card fills the screen; the list and the chosen
+     project's details are panes with a divider between */
+  html.has-shell #tab-files:not([hidden]):has(> #projects-card:not(.sec-off)) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  html.has-shell #tab-files:not([hidden]):has(> #projects-card:not(.sec-off))::after {
+    display: none;
+  }
+
+  html.has-shell #tab-files > #projects-card:not(.sec-off) {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    margin-bottom: 76px;
+  }
+
+  html.has-shell #projects-card > .pj-body.side-docked {
+    flex: 1 1 auto;
+    min-height: 220px;
+    gap: 0;
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) 1px var(--dock-side, 340px);
+  }
+
+  html.has-shell #projects-card > .pj-body.side-docked > .pane {
+    padding-bottom: 12px;
+  }
+
+  html.has-shell #projects-card > .pj-body.side-docked > .dock-split {
+    margin: 0 0 12px;
+  }
+
+  html.has-shell #projects-card > .pj-body.side-docked > .pj-preview {
+    position: static;
+    align-self: start;
+    max-height: 100%;
+    margin-left: 14px;
+    padding: 12px;
+  }
+
+  /* the pane scrolls when the details are taller than it: its picture and
+     lines keep their own height instead of being squeezed */
+  html.has-shell #projects-card > .pj-body.side-docked > .pj-preview > * {
+    flex-shrink: 0;
+  }
+
+  html.has-shell #projects-card > .pj-body.side-docked:has(> .pj-preview[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html.has-shell #projects-card > .pj-body.side-docked:has(> .pj-preview[hidden]) > .dock-split {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 560px) {
+  /* AI: the set-up cards stack in the side pane 14 px apart by their own
+     margin, so there is no grid gap on top of it */
+  html.has-shell #ai-page.side-docked > .dock-main,
+  html.has-shell #ai-page.side-docked > .dock-side,
+  html.has-shell #ai-page.side-docked .ai-setup {
+    row-gap: 0;
+  }
+}
+
+/* A floating panel (float-pane.js): the G-code console and the Slicer's object
+   list, tier 3 glass. The bar drags it, the corner sizes it, the body scrolls.
+   Over the whole window it is fixed; in the Slicer it is placed in that area. */
+.fp-win {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: color-mix(in oklch, var(--paper-solid, var(--surface)) 82%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.16),
+    0 14px 34px rgb(0 0 0 / 0.28),
+    inset 0 0 0 1px var(--hair-strong, var(--hair));
+}
+
+.fp-win[hidden] {
+  display: none;
+}
+
+#sl-root .fp-win {
+  position: absolute;
+  z-index: 8;
+}
+
+.sl-floatbtn {
+  margin-left: 4px;
+}
+
+.sl-mbtn[hidden] + .sl-floatbtn {
+  margin-left: auto;
+}
+
+.fp-win .sl-blk-objects {
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+
+@media (max-width: 720px) {
+  .sl-floatbtn {
+    display: none;
+  }
+}
+
+.fp-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 6px 4px 14px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  border-bottom: 1px solid var(--hair);
+}
+
+.fp-moving .fp-bar {
+  cursor: grabbing;
+}
+
+.fp-bar:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
+}
+
+.fp-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 650 11px/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.fp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-dim);
+  font: 600 12px/1 var(--font-sans);
+}
+
+.fp-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.fp-btn:hover {
+  background: var(--well);
+  color: var(--text);
+}
+
+.fp-btn:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+
+.fp-btn[aria-pressed="true"] {
+  background: var(--accent-soft, var(--well));
+  color: var(--accent-text);
+}
+
+.fp-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.fp-body > .card {
+  margin: 0 !important;
+  border: 0;
+  box-shadow: none !important;
+  background: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.fp-body > .card::before,
+.fp-body > .card::after {
+  display: none;
+}
+
+.fp-win .fp-body button.float-open {
+  display: none;
+}
+
+.fp-win .fp-body > .card > .card-head > div:first-child {
+  display: none;
+} /* the window's bar already names it */
+
+.fp-win .fp-body > .card > .card-head {
+  justify-content: flex-start;
+}
+
+.fp-size {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(
+    135deg,
+    transparent 0 55%,
+    var(--text-faint) 55% 62%,
+    transparent 62% 72%,
+    var(--text-faint) 72% 79%,
+    transparent 79%
+  );
+  opacity: 0.7;
+}
+
+@media (max-width: 720px) {
+  .fp-win {
+    left: 8px !important;
+    right: 8px;
+    width: auto !important;
+    top: auto !important;
+    bottom: 150px;
+    height: min(60vh, 420px) !important;
+  }
+
+  .fp-bar {
+    cursor: default;
+  }
+
+  .fp-size {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .fp-win {
+    background: var(--paper-solid, var(--surface));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .fp-win {
+    box-shadow: inset 0 0 0 2px var(--text);
+  }
+}
+
+/* a button that floats a panel (Float in the console's head and the Slicer's
+   Objects block) */
+.float-open svg {
+  width: 15px;
+  height: 15px;
+}

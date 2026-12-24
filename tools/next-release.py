@@ -1,18 +1,18 @@
-"""Number the next release when a merge did not raise VERSION by hand.
+"""Numbers the next release when a merge didn't raise VERSION by hand.
 
-Every merge to main publishes a release (.github/workflows/release.yml). When
+Every merge to main publishes a release (.github/workflows/release.yml). If
 VERSION is already released, this raises the last number by one (0.9.0 ->
-0.9.1) and writes the new entry everywhere the version tests look: VERSION,
-the top of frontend/versions.json and a CHANGELOG.md heading. The changes are
-the titles of the merges since the last release.
+0.9.1) and writes the new entry in VERSION, at the top of
+frontend/versions.json and in CHANGELOG.md. The changes are the titles of the
+merges since the last release.
 
-The version's "What's new" walk stops at every spot that changed. A change to a screen lists the spot
-under "next" > "highlights" at the top of frontend/versions.json ({tab, target, title, text}, the same shape as a
-version's highlights); the release moves them into the new entry, ahead of the version history's own stop, and
-empties the list for the next round.
+The "What's new" walk stops at every spot that changed. A change to a screen
+lists its spot under "next" > "highlights" at the top of frontend/versions.json
+({tab, target, title, text}, as in a version's highlights); the release moves
+them into the new entry and empties the list.
 
-Usage: python3 tools/next-release.py <last released tag, e.g. v0.9.0>
-Prints the new version number.
+Usage: python3 tools/next-release.py <last released tag, e.g. v0.9.0> Prints
+the new version number.
 """
 import datetime
 import json
@@ -24,18 +24,20 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
-# Git trailers at the end of a commit message: they say who helped, never what changed.
+# git trailers at the end of a commit message
 _TRAILER = re.compile(r'^[A-Z][A-Za-z]*(?:-[A-Za-z]+)*-(?:by|session|id):', re.I)
 
 
 def starting_point(since, root=ROOT):
-    """The commit on main that the tag stands for. A tag can point at a copy of it with another number (the messages of
-    old commits were tidied on 23 December 2026); its files are the same, so main's own copy is found by them."""
+    """The commit on main that the tag stands for. A tag can point at a copy of it
+    with another number (old commit messages were tidied on 23 December 2026);
+    its files are the same, so main's copy is found by them."""
     git = ['git', '-C', str(root)]
     if subprocess.run(git + ['merge-base', '--is-ancestor', since, 'HEAD']).returncode == 0:
         return since
     files = subprocess.check_output(git + ['rev-parse', f'{since}^{{tree}}'], text=True).strip()
-    for line in subprocess.check_output(git + ['log', '--first-parent', '--format=%H %T'], text=True).splitlines():
+    for line in subprocess.check_output(git + ['log', '--first-parent', '--format=%H %T'],
+                                        text=True).splitlines():
         commit, tree = line.split()
         if tree == files:
             return commit
@@ -43,9 +45,14 @@ def starting_point(since, root=ROOT):
 
 
 def titles(since, root=ROOT):
-    """One line per change on main since the tag, newest first: the pull request title where there is one."""
-    out = subprocess.check_output(['git', 'log', '--first-parent', '--format=%s%x1f%b%x1e', f'{starting_point(since, root)}..HEAD'],
-                                  cwd=root, text=True)
+    """One line per change on main since the tag, newest first: the pull request
+    title where there is one."""
+    out = subprocess.check_output([
+        'git', 'log', '--first-parent', '--format=%s%x1f%b%x1e',
+        f'{starting_point(since, root)}..HEAD'
+    ],
+                                  cwd=root,
+                                  text=True)
     found = []
     for record in out.split('\x1e'):
         if not record.strip():
@@ -53,11 +60,17 @@ def titles(since, root=ROOT):
         subject, _, body = record.strip().partition('\x1f')
         titled = re.match(r'^Merge (?:pull request )?#\d+:\s*(.+)$', subject)
         if titled:
-            subject = titled.group(1)                     # "Merge pull request #170: <title>": the title is on the first line
+            # "Merge pull request #170: <title>": the title is on the first line
+            subject = titled.group(1)
         elif subject.startswith('Merge pull request'):
-            # GitHub's own form, "Merge pull request #170 from <branch>", has the title on the first line of the body.
-            # Sign-off lines ("Signed-off-by: ...") are never a title.
-            lines = [line.strip() for line in body.splitlines() if line.strip() and not _TRAILER.match(line.strip())]
+            # GitHub's own form, "Merge pull request #170 from <branch>", has
+            # the title on the first line of the body. "Signed-off-by: ..."
+            # lines aren't titles.
+            lines = [
+                line.strip()
+                for line in body.splitlines()
+                if line.strip() and not _TRAILER.match(line.strip())
+            ]
             subject = lines[0] if lines else ''
         if _TRAILER.match(subject):
             continue
@@ -66,9 +79,8 @@ def titles(since, root=ROOT):
     return found
 
 
-# Release notes are read by everyone who uses the app, so notes about how the
-# project itself is run (planning, marketing films) never become a line in the
-# version history.
+# Everyone who uses the app reads the release notes, so notes about running the
+# project (planning, marketing films) are left out.
 _INTERNAL = re.compile(r'\[marketing video\]|private repo|launch film|marketing', re.I)
 
 
@@ -91,16 +103,23 @@ def write(root, new, changes, today):
     path = root / 'frontend' / 'versions.json'
     data = json.loads(path.read_text(encoding='utf-8'))
     waiting = (data.get('next') or {}).get('highlights') or []
-    stops = [h for h in waiting if isinstance(h, dict) and h.get('target', '').startswith('#') and h.get('title') and h.get('text')]
+    stops = [
+        h for h in waiting if isinstance(h, dict) and h.get('target', '').startswith('#')
+        and h.get('title') and h.get('text')
+    ]
     if 'next' in data:
         data['next']['highlights'] = []
-    data['versions'].insert(0, {
-        'version': new, 'date': today.isoformat(), 'name': name, 'published': True,
-        'summary': changes[0].rstrip('.') + '.' if len(changes) == 1 else f'{len(changes)} improvements, listed below.',
-        'changes': changes,
-        'highlights': stops + [{'title': 'What changed', 'tab': 'modules', 'target': '#version-history',
-                                'text': 'Every version is listed here, newest first. Open What changed for the full list.'}],
-    })
+    data['versions'].insert(
+        0, {
+            'version': new, 'date': today.isoformat(), 'name': name, 'published': True,
+            'summary': changes[0].rstrip('.')
+            + '.' if len(changes) == 1 else f'{len(changes)} improvements, listed below.',
+            'changes': changes, 'highlights': stops + [{
+                'title': 'What changed', 'tab': 'modules', 'target': '#version-history',
+                'text': 'Every version is listed here, newest first. Open What changed for the full '
+                        'list.'
+            }],
+        })
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     log = root / 'CHANGELOG.md'
     text = log.read_text(encoding='utf-8')
@@ -113,6 +132,11 @@ def write(root, new, changes, today):
 if __name__ == '__main__':
     tag = sys.argv[1]
     current = (ROOT / 'VERSION').read_text().strip()
-    new = bump(re.sub(r'-.*$', '', max(current, tag.lstrip('v'), key=lambda v: tuple(int(n) for n in re.findall(r'\d+', v)[:3]))))
+    new = bump(
+        re.sub(
+            r'-.*$', '',
+            max(current,
+                tag.lstrip('v'),
+                key=lambda v: tuple(int(n) for n in re.findall(r'\d+', v)[:3]))))
     write(ROOT, new, titles(tag), datetime.datetime.now(datetime.timezone.utc).date())
     print(new)

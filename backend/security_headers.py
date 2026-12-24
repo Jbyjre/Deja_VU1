@@ -1,31 +1,17 @@
-"""
-security_headers.py
-===================
+"""The security headers sent with every page. The server, the tests,
+docs/security.md and Settings > Security all use this file.
 
-The security headers the server sends with its pages, in one place so the
-server, the tests, docs/security.md and Settings > Security all say the same
-thing.
+Content-Security-Policy: scripts may only come from this dashboard's own files,
+so markup that slips past an escape can't run code. The two inline scripts of
+offline.html and welcome.html are allowed by their hash (inline_hashes). Styles
+may be inline, because screens set colours and sizes with style attributes.
+Images and video may come from any web address, for camera streams
+(http://printer/...) and the wiki pictures in the error guides.
 
-Content-Security-Policy (the page policy)
-  A page may run scripts only from this dashboard's own files. That is what
-  stops a web page or a model's metadata that slips a <script> or an onclick
-  past an escape from running code: the browser refuses it. The page has no
-  inline handlers and no inline scripts; the two small inline scripts of
-  offline.html and welcome.html are allowed by their exact hash (inline_hashes),
-  never by a blanket "unsafe-inline". Styles may be inline because screens set
-  colours and sizes with style attributes; a style cannot run code.
-
-  Images and video may come from any web address because the owner types the
-  address of a camera stream (http://printer/...) and the error guides show
-  pictures from the wiki. That does let a page ask another site for a picture;
-  with no script allowed to run, that is the most it can do.
-
-Permissions-Policy
-  Browser powers the dashboard never asks for are switched off for it and for
-  anything inside it (geolocation, microphone, payment, USB, HID,
-  MIDI). The ones it does use are limited to its own address: the camera (a
-  phone's AR preview), Web Serial (the colour checker over USB), fullscreen,
-  clipboard-write (Copy buttons) and WebXR.
+Permissions-Policy: geolocation, microphone, payment, USB, HID and MIDI are
+off. Camera (AR preview on a phone), Web Serial (the colour checker over USB),
+fullscreen, clipboard-write and WebXR are limited to the dashboard's own
+address.
 """
 
 import base64
@@ -35,11 +21,12 @@ import re
 import threading
 
 PERMISSIONS_POLICY = ", ".join([
-    "geolocation=()", "microphone=()", "payment=()", "usb=()", "hid=()", "midi=()",
-    "camera=(self)", "serial=(self)", "fullscreen=(self)", "clipboard-write=(self)", "xr-spatial-tracking=(self)",
+    "geolocation=()", "microphone=()", "payment=()", "usb=()", "hid=()", "midi=()", "camera=(self)",
+    "serial=(self)", "fullscreen=(self)", "clipboard-write=(self)", "xr-spatial-tracking=(self)",
 ])
 
-# What every reply carries besides the two policies above (app.DejaVuHandler.end_headers).
+# What every reply carries besides the two policies above
+# (app.DejaVuHandler.end_headers).
 OTHER_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "SAMEORIGIN",
@@ -57,8 +44,9 @@ _lock = threading.Lock()
 def page_policy(host=None, script_hashes=()):
     """The Content-Security-Policy for one of the dashboard's own pages.
 
-    `host` is the Host header of the request (the server has already refused names it does not answer to); the live
-    connection is allowed to that host only. Some browsers do not count the page's own address as covering ws://.
+    `host` is the request's Host header, already checked against the names the
+    server answers to. Live connections are allowed to that host only; some
+    browsers don't count the page's own address as covering ws://.
     """
     live = f" ws://{host} wss://{host}" if host and _HOST_OK.match(host) else ""
     scripts = "'self'" + "".join(f" 'sha256-{h}'" for h in script_hashes)
@@ -81,7 +69,8 @@ def page_policy(host=None, script_hashes=()):
 
 
 def inline_hashes(path):
-    """SHA-256 hashes (base64) of the page's inline scripts that run. A page that has none gives ()."""
+    """SHA-256 hashes (base64) of the page's inline scripts that run. A page that
+    has none gives ()."""
     try:
         info = os.stat(path)
     except (OSError, TypeError, ValueError):
@@ -103,8 +92,9 @@ def inline_hashes(path):
             continue
         kind = re.search(r"\btype\s*=\s*[\"']?([^\"'\s>]+)", attrs, re.I)
         if kind and kind.group(1).lower() not in _RUNS:
-            continue                      # a data block (such as application/ld+json) never runs
-        found.append(base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode("ascii"))
+            continue  # a data block (application/ld+json), which doesn't run
+        found.append(
+            base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode("ascii"))
     result = tuple(found)
     with _lock:
         if len(_cache) > 64:
@@ -114,6 +104,9 @@ def inline_hashes(path):
 
 
 def describe():
-    """What the server sends, for Settings and the tests. The live-connection host is shown as the page's own."""
-    return {"content_security_policy": page_policy("localhost:8000"), "permissions_policy": PERMISSIONS_POLICY,
-            "other": dict(OTHER_HEADERS)}
+    """What the server sends, for Settings and the tests. The live-connection host
+    is shown as the page's own."""
+    return {
+        "content_security_policy": page_policy("localhost:8000"),
+        "permissions_policy": PERMISSIONS_POLICY, "other": dict(OTHER_HEADERS)
+    }

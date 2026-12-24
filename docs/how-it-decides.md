@@ -16,14 +16,14 @@ print past it (`backend/print_gate.py`).
 | The nozzle on each head, against the file | A different size stops the start |
 | Is there enough filament left on the spool? | A warning, and you decide |
 | Care that's overdue | A warning |
-| What the colour checker saw | Advice, which never stops you |
+| What the colour checker saw | Advice, which doesn't stop you |
 
-**Where the numbers come from.** The U1 can move 270 mm each way. Snapmaker Orca's own U1 profile sets the printable area from 0.5 to 270.5 mm,
+The U1 can move 270 mm each way. Snapmaker Orca's own U1 profile sets the printable area from 0.5 to 270.5 mm,
 so I let a printed line pass the edge by 1.5 mm and a travel move by 5 mm. The heat limits are 300 °C for a nozzle and 120 °C for the bed. They're
 all at the top of `backend/gcode_tools.py`, where `analyze` reads the file, and `summary` in `print_gate.py` puts that beside what the printer
 says right now.
 
-**When it can't tell.** If a spool has no tag and nobody typed its colour on the printer, there's no colour to compare, so it asks you to look.
+If a spool has no tag and nobody typed its colour on the printer, there's no colour to compare, so it asks you to look.
 It also only reads commands and coordinates, which means it can't see that a model is too thin or that a spool is tangled.
 
 ## The colour checker
@@ -41,12 +41,12 @@ further from the sensor reads darker without really changing colour (`compare_re
 With several spools loaded it also asks which of them the reading is nearest to. That's the question the
 [benchmark](colour-checker-benchmark.md) scores, with 97 right in 100 when four are loaded.
 
-**Where the numbers come from.** Counting lightness as half is the published setting for textiles. I set the two limits, 9 and 14, from the 22
+Counting lightness as half is the published setting for textiles. I set the two limits, 9 and 14, from the 22
 spools of the benchmark. When a spool is judged by a limit that was set without it, one right spool in 16 gets a false alarm
 ([how that was tested](colour-checker-benchmark.md#were-the-rules-made-to-fit-these-spools)). Settings has a stricter pair and a more relaxed one.
 
-**When it can't tell.** A reading that's old, weak or taken without a white reference never counts as a match. **It also mixes up azure and
-cyan, and with see-through filament it sees whatever is behind it.** That's why it never blocks a print.
+A reading that's old, weak or taken without a white reference doesn't count as a match. It also mixes up azure and
+cyan, and with see-through filament it sees whatever is behind it. That's why it doesn't block a print.
 
 ## Which head prints which colour
 
@@ -59,11 +59,11 @@ how different they were meant to look, since the print loses that difference. Th
 tries every combination, which is 4,096 at most. With more colours it starts from the nearest spools and improves them one at a time, so it can
 miss the very best answer.
 
-**Where the numbers come from.** The distances are measured in OKLab, a published colour space built to follow the eye. 0.08 or less shows as
+The distances are measured in OKLab, a published colour space built to follow the eye. 0.08 or less shows as
 the same colour and over 0.18 as clearly different, and I picked those two by eye. A spool of another material costs as much as black for
 white, so it only gets picked when nothing else is left.
 
-**When it can't tell.** A head with no known colour is left out. You see the plan first, and you can change any row before anything is saved.
+A head with no known colour is left out. You see the plan first, and you can change any row before anything is saved.
 
 ## After the first layer
 
@@ -76,10 +76,10 @@ AI service (`judge` in `backend/layer_check.py`).
 
 It only pauses the print if you've switched that on.
 
-**Where the numbers come from.** I chose them and then checked them on 576 drawn first layers, with no false alarm and no silent miss.
+I chose those numbers myself and then checked them on 576 drawn first layers, with no false alarm and no silent miss.
 `python3 tools/layer-check-bench.py` runs that again, and [First layer check](layer-check.md#the-numbers-it-uses) has a row for each number.
 
-**When it can't tell.** Anything within 45 mm of the nozzle is hidden behind the print head, so it leaves that out and looks again a layer
+Anything within 45 mm of the nozzle is hidden behind the print head, so it leaves that out and looks again a layer
 later. Drawn pictures are also kinder than a real camera in a dim room.
 
 ## Printing only the rest
@@ -91,15 +91,15 @@ back, the fans and the pressure advance are what the printer would have had by t
 The layers move down by the height you keep. If the slicer let the prime tower fall behind the part, the tower moves down by its own height,
 which `_tower_down` works out from the last tower layer you already have.
 
-**Where the numbers come from.** The heights, speeds and temperatures are the file's own. If the first new layer has less than 3 cm² of plastic
+The heights, speeds and temperatures are the file's own. If the first new layer has less than 3 cm² of plastic
 you get a warning that it may not stick, and I chose that figure.
 
-**When it can't tell.** It refuses a file with no layer marks, a spiral vase, objects printed one after another, or anything but the tower
+It refuses a file with no layer marks, a spiral vase, objects printed one after another, or anything but the tower
 printed below its own layer. `tests/finish_print_reader.py` shares no code with it, and compares the old and the new file move by move.
 
 ## Your AI
 
-The AI never talks to the printer itself. It asks Deja Vu1 for a named step, and Deja Vu1 checks that step with the same code as the buttons
+The AI doesn't talk to the printer itself. It asks Deja Vu1 for a named step, and Deja Vu1 checks that step with the same code as the buttons
 on the Printer page (`backend/ai_assistant.py`). It can't argue its way past any of these:
 
 - It can't start a print. It opens Confirm Print, and you press start.

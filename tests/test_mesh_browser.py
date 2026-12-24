@@ -1,9 +1,6 @@
-"""
-The Bed mesh card in a real browser (tools/mesh-check.js), on demo data: what the mesh says in words and the one thing to do, the layer height
-remembered, Keep it, the guided measure (the box that must be ticked, its steps, its end, the new mesh kept and compared with the one before),
-View and Forget in two steps, the card refusing to measure while a print runs, the twin painting the mesh the right way round and the button that
-makes its case see-through. Light, dark and a phone. It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+"""The Bed mesh card in a real browser, on demo data (tools/mesh-check.js):
+reading it, keeping it, the guided measure, and the mesh painted on the twin.
+Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil
@@ -43,10 +40,17 @@ class TestTheBedMeshCard(unittest.TestCase):
         for label in ("desktop", "dark desktop", "phone"):
             self.assertIn(f"PASS  {label}: the measure runs to the end", self.out)
             self.assertIn(f"PASS  {label}: Forget asks first and nothing is lost yet", self.out)
-            self.assertIn(f"PASS  {label}: ticking the twin box paints the printer's mesh on the twin", self.out)
+            self.assertIn(
+                f"PASS  {label}: ticking the twin box paints the printer's mesh on the twin",
+                self.out)
 
     def test_the_mesh_is_painted_the_right_way_round(self):
-        self.assertIn("the lowest corner paints blue at the front left and the highest warm at the back right of the plate", self.out)
+        self.assertIn(
+            "the lowest corner paints blue at the front left and the highest warm at the back right "
+            "of the plate",
+            self.out,
+        )
 
     def test_a_print_stops_the_card_from_measuring(self):
-        self.assertIn("PASS  desktop: Start stays off while a print runs, even with the box ticked", self.out)
+        self.assertIn("PASS  desktop: Start stays off while a print runs, even with the box ticked",
+                      self.out)

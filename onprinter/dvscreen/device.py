@@ -1,13 +1,15 @@
-"""
-The printer's screen, touch panel and backlight, read and written with the standard library only.
+"""The printer's screen, touch panel and backlight.
 
-  Display    /dev/fb0, the framebuffer the U1's display driver (rockchipdrmfb) offers: 480x320, 32 bits a pixel.
-             Size, line length and colour order come from /sys/class/graphics/fb0, never assumed.
-  Touch      /dev/input/event0 (the TLSC6x panel), Linux input events; the axis ranges come from the device.
-  Backlight  /sys/class/backlight/backlight (brightness 0-255, bl_power 0 on / 4 off).
+- Display: /dev/fb0, the framebuffer of the U1's display driver
+  (rockchipdrmfb), 480x320 at 32 bits a pixel. Size, line length and colour
+  order are read from /sys/class/graphics/fb0.
+- Touch: /dev/input/event0 (the TLSC6x panel), Linux input events. The axis
+  ranges come from the device.
+- Backlight: /sys/class/backlight/backlight (brightness 0-255, bl_power 0 on /
+  4 off).
 
-Each can be overridden in settings.json (fb, touch, swap_xy, invert_x, invert_y) for a panel that reports
-differently. Nothing here is written anywhere but those device files.
+settings.json can override them (fb, touch, swap_xy, invert_x, invert_y) for a
+panel that reports differently.
 """
 
 import fcntl
@@ -31,8 +33,8 @@ def _read(path, default=""):
 
 
 def wifi_level(path="/proc/net/wireless"):
-    """How strong the Wi-Fi signal is, 0 to 1, from the kernel's link quality (out of 70), or None when the printer
-    has no wireless link to report (a cable, Wi-Fi switched off, or not a Linux machine)."""
+    """Wi-Fi strength from 0 to 1, from the kernel's link quality (out of 70), or
+    None without a wireless link to read (a cable, Wi-Fi off, not Linux)."""
     for line in _read(path).splitlines()[2:]:
         name, _, rest = line.partition(":")
         parts = rest.split()
@@ -45,8 +47,9 @@ def wifi_level(path="/proc/net/wireless"):
 
 
 def has_route(path="/proc/net/route"):
-    """True when the printer has a default route (a way out of its own network), False when it has none, None when
-    this can't be read. It says nothing about the internet itself: it is a read of the printer's own routing table."""
+    """Does the printer have a default route? True, False, or None when that can't
+    be read. Reads the routing table only, so it doesn't prove the internet
+    works."""
     lines = _read(path).splitlines()[1:]
     if not lines:
         return None
@@ -72,8 +75,9 @@ def _or(a, b):
 
 
 def to_rgb565(buf, w, rows, stride, height):
-    """A 32-bit BGRX picture as 16-bit RGB565 for a panel that wants it. Done with byte tables and whole-buffer
-    operations, so the per-pixel work happens in C: a pixel loop in Python takes most of a second on the printer."""
+    """A 32-bit BGRX picture as 16-bit RGB565. Uses byte tables and whole-buffer
+    operations, because a pixel loop in Python takes most of a second on the
+    printer."""
     blue, green, red = bytes(buf[0::4]), bytes(buf[1::4]), bytes(buf[2::4])
     lo = _or(blue.translate(_B5), green.translate(_G_LO))
     hi = _or(red.translate(_R5), green.translate(_G_HI))
@@ -108,7 +112,8 @@ class Framebuffer:
         if self.bpp not in (16, 32):
             raise RuntimeError("Unsupported framebuffer depth: %d bits" % self.bpp)
         self.fd = os.open(path, os.O_RDWR)
-        self.map = mmap.mmap(self.fd, self.stride * self.h, mmap.MAP_SHARED, mmap.PROT_WRITE | mmap.PROT_READ)
+        self.map = mmap.mmap(self.fd, self.stride * self.h, mmap.MAP_SHARED,
+                             mmap.PROT_WRITE | mmap.PROT_READ)
         self.order = "bgrx"
 
     def show(self, canvas):
@@ -145,7 +150,8 @@ def _absinfo(fd, code):
 class Touch:
     """Turns raw touch events into ("down"|"move"|"up", x, y) in screen pixels."""
 
-    def __init__(self, path="/dev/input/event0", width=480, height=320, swap_xy=False, invert_x=False, invert_y=False):
+    def __init__(self, path="/dev/input/event0", width=480, height=320, swap_xy=False,
+                 invert_x=False, invert_y=False):
         self.fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
         self.w, self.h = width, height
         self.swap, self.inv_x, self.inv_y = swap_xy, invert_x, invert_y
@@ -233,18 +239,22 @@ KD_TEXT, KD_GRAPHICS = 0, 1
 
 
 class Console:
-    """Keeps the printer's own text console from drawing over the screen.
+    """Keeps the printer's text console from drawing over the screen.
 
-    The screen's picture is drawn straight into the display's memory, and that memory is also where the system's text
-    console writes its messages: a network address a router handed out, a driver notice, a login prompt. Such a line lands
-    on top of the picture, at the bottom left, and stays until something draws over it. Putting the console into
-    graphics mode makes it stop drawing, and switching its blinking cursor off keeps a block from flashing in a corner.
-    Both stay off when the screen stops: switching the console back on redraws its text over whatever is on the screen
-    by then, which can be Snapmaker's screen, and a line with an address would sit in its bottom left corner. A restart
-    brings the console back (scripts/console-quiet.sh does the same for the times this program is not running).
-    Everything here is best effort: a printer without a console is left alone."""
+    The console writes into the same display memory, so an address from the
+    router, a driver notice or a login prompt lands at the bottom left and
+    stays there. Graphics mode stops it drawing, and its cursor is switched off
+    too.
 
-    def __init__(self, devices=("/dev/tty0", "/dev/console"), blink="/sys/class/graphics/fbcon/cursor_blink"):
+    Both stay off when the screen stops, because turning the console back on
+    would draw its text over Snapmaker's screen. A restart brings it back
+    (scripts/console-quiet.sh covers the times this program isn't running). A
+    printer without a console is left alone.
+    """
+
+    def __init__(self,
+                 devices=("/dev/tty0", "/dev/console"),
+                 blink="/sys/class/graphics/fbcon/cursor_blink"):
         self.devices = devices
         self.blink = blink
         self.fd = None
@@ -257,7 +267,8 @@ class Console:
             except OSError:
                 continue
             try:
-                fcntl.ioctl(fd, KDGETMODE, bytearray(4), True)      # only a real console answers this
+                # only a real console answers this
+                fcntl.ioctl(fd, KDGETMODE, bytearray(4), True)
                 fcntl.ioctl(fd, KDSETMODE, KD_GRAPHICS)
             except OSError:
                 os.close(fd)
@@ -269,7 +280,8 @@ class Console:
         return self.fd is not None
 
     def give_back(self):
-        """Lets go of the console. Its drawing stays off (see the class), so nothing lands on the next screen."""
+        """Lets go of the console. Its drawing stays off (see the class), so
+        nothing lands on the next screen."""
         if self.fd is not None:
             try:
                 os.close(self.fd)

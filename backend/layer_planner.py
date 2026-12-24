@@ -1,21 +1,16 @@
-"""
-Mixed-nozzle layer planning for the Snapmaker U1, and the nozzle check
-Confirm Print runs before a start.
+"""Layer heights for mixed nozzles on the U1, and the nozzle check before a start.
 
-Each toolhead has a preferred layer height. A shared grid makes those
-heights whole multiples of a common step; coarser heads print every Nth
-step. This calculator checks that grid against the selected nozzle limits.
-
-This module doesn't slice. It plans: which grid a set of nozzles and
-heights lands on, how many grid layers each head spans, and whether each
-height is one the U1's own profile allows for that nozzle.
+Each toolhead has a preferred layer height. A shared grid makes those whole
+multiples of one step, and coarser heads print every Nth step. This works out
+the grid, how many layers each head spans, and whether each height is one the
+U1's profile allows for that nozzle. It doesn't slice.
 """
 
 import math
 
 # min/max layer height per nozzle, from Snapmaker's U1 machine profiles
-# (github.com/Snapmaker/OrcaSlicer, commit 8931178, resources/profiles/
-# Snapmaker/machine/"Snapmaker U1 (<n> nozzle).json").
+# (github.com/Snapmaker/OrcaSlicer, commit 8931178,
+# resources/profiles/Snapmaker/machine/"Snapmaker U1 (<n> nozzle).json").
 U1_LIMITS = {0.2: (0.04, 0.14), 0.4: (0.08, 0.32), 0.6: (0.12, 0.42), 0.8: (0.16, 0.56)}
 TOLERANCE = 0.01          # mm: "lands within 0.01 mm of a whole multiple"
 
@@ -41,13 +36,12 @@ def _height(value):
 
 
 def shared_grid(heights, exact=False):
-    """
-    The object's layer height for these preferred heights.
+    """The object's layer height for these preferred heights.
 
-    Normal: the coarsest height g, from the finest preferred height down to
-    a quarter of it, on which every preferred height lands within 0.01 mm
-    of a whole multiple. Exact: the coarsest g that every height (to the
-    hundredth of a millimetre) is an exact multiple of.
+    Normal: the coarsest step, from the finest preferred height down to a
+    quarter of it, that puts every height within 0.01 mm of a whole multiple.
+    Exact: the coarsest step that every height is an exact multiple of, to a
+    hundredth of a millimetre.
     """
     hs = [round(h, 2) for h in heights]
     if exact:
@@ -65,12 +59,10 @@ def shared_grid(heights, exact=False):
 
 
 def plan(heads, exact=False, part_height=None):
-    """
-    heads: [{"toolhead": "T0", "nozzle": 0.4, "height": 0.08}, ...] - a head
-    with no "height" prints at the grid. Returns the grid, and per head the
-    multiple, the height it really prints, layers for a part this tall, and
-    anything outside the U1 profile's limits, in words.
-    """
+    """heads: [{"toolhead": "T0", "nozzle": 0.4, "height": 0.08}, ...]; without a
+    "height" a head prints at the grid. Returns the grid, and per head the
+    multiple, the real height, the layers for a part this tall, and anything
+    outside the U1 profile's limits."""
     if not heads:
         raise ValueError("Add at least one toolhead")
     rows = []
@@ -101,28 +93,31 @@ def plan(heads, exact=False, part_height=None):
         r["limits"] = [lo, hi]
         r["ok"] = lo - 1e-9 <= r["height"] <= hi + 1e-9
         if r["height"] > hi + 1e-9:
-            notes.append(f"{r['toolhead']}: {r['height']:.3g} mm layers are thicker than the {r['nozzle']} mm nozzle's "
-                         f"{hi} mm maximum in Snapmaker's U1 profile")
+            notes.append(
+                f"{r['toolhead']}: {r['height']:.3g} mm layers are thicker than the {r['nozzle']} "
+                f"mm nozzle's {hi} mm maximum in Snapmaker's U1 profile")
         elif r["height"] < lo - 1e-9:
-            notes.append(f"{r['toolhead']}: {r['height']:.3g} mm layers are thinner than the {r['nozzle']} mm nozzle's "
-                         f"{lo} mm minimum in Snapmaker's U1 profile")
+            notes.append(
+                f"{r['toolhead']}: {r['height']:.3g} mm layers are thinner than the {r['nozzle']} "
+                f"mm nozzle's {lo} mm minimum in Snapmaker's U1 profile")
         if r["preferred"] and abs(r["height"] - r["preferred"]) > 1e-6:
             notes.append(f"{r['toolhead']}: {r['preferred']:g} mm prints as {r['height']:.3g} mm, "
                          f"{k} grid layer{'s' if k > 1 else ''} of {grid:g} mm")
         r["layers"] = math.ceil(round(tall / r["height"], 6)) if tall else None
-    # The prime tower prints a slab per tool change on the grid: a coarse
+    # The prime tower prints a slab per tool change on the grid, so a coarse
     # nozzle purging on a fine slab goes below its own minimum.
     thin = [r for r in rows if grid < r["limits"][0] - 1e-9]
     if thin:
         notes.append("The shared grid (" + f"{grid:g} mm) is below the minimum of "
-                     + ", ".join(f"{r['toolhead']}'s {r['nozzle']} mm nozzle ({r['limits'][0]} mm)" for r in thin)
+                     + ", ".join(f"{r['toolhead']}'s {r['nozzle']} mm nozzle ({r['limits'][0]} mm)"
+                                 for r in thin)
                      + "; its prime-tower slabs print that thin, and the slicer reports it")
     fine_layers = math.ceil(round(tall / grid, 6)) if tall else None
     return {"grid": grid, "exact": bool(exact), "heads": rows, "notes": notes,
             "part_height": tall, "grid_layers": fine_layers}
 
 
-# -- Confirm Print -------------------------------------------------------------
+# Confirm Print
 
 def _floats(text):
     out = []
@@ -162,15 +157,22 @@ def check_nozzles(meta, used, toolheads):
     for th in sorted(used):
         want = wanted.get(th)
         have = (toolheads.get(th) or {}).get("nozzle_diameter")
-        rows.append({"toolhead": th, "sliced_for": want, "fitted": have, "layer_height": heights.get(th)})
+        rows.append({
+            "toolhead": th, "sliced_for": want, "fitted": have, "layer_height": heights.get(th)
+        })
         if want is None:
             continue
         if have is None:
             unknown.append(th)
         elif abs(want - have) > 0.01:
-            blocking.append(f"{th}: the file was sliced for a {want:g} mm nozzle, and {th} has a {have:g} mm nozzle fitted")
+            blocking.append(
+                f"{th}: the file was sliced for a {want:g} mm nozzle, and {th} has a {have:g} mm "
+                "nozzle fitted"
+            )
     if unknown:
-        info.append("Nozzle sizes not checked for " + ", ".join(unknown) + ": this printer doesn't report them")
+        info.append("Nozzle sizes not checked for " + ", ".join(unknown)
+                    + ": this printer doesn't report them")
     if heights and len(set(round(v, 3) for v in heights.values())) > 1:
-        info.append("Mixed layer heights: " + ", ".join(f"{th} {v:g} mm" for th, v in sorted(heights.items())))
+        info.append("Mixed layer heights: "
+                    + ", ".join(f"{th} {v:g} mm" for th, v in sorted(heights.items())))
     return blocking, info, rows

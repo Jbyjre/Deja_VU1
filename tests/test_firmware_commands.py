@@ -1,8 +1,7 @@
-"""The file's commands against the commands the printer lists (backend/firmware_commands.py).
-
-The rules are pure and run on hand-made lists. The real client is run against tests/fake_moonraker.py, which answers the `gcode` object the way
-Klipper's status table does (a command table, a `help` entry on some). The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
-"""
+"""The file's commands against the ones the printer lists
+(backend/firmware_commands.py), with hand-made lists and with
+tests/fake_moonraker.py, which answers the `gcode` object like Klipper's status
+table (a command table, some with a `help` entry)."""
 import os
 import sys
 import unittest
@@ -10,17 +9,21 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import file_library  # noqa: E402
-import firmware_commands as fc  # noqa: E402
-import gcode_tools  # noqa: E402
-import mock_moonraker  # noqa: E402
-import print_gate  # noqa: E402
-from test_real_printer import RealPrinterAPI  # noqa: E402
+import file_library
+import firmware_commands as fc
+import gcode_tools
+import mock_moonraker
+import print_gate
+from test_real_printer import RealPrinterAPI
 
 HEADER = "; filament_type = PLA\n; layer_height = 0.2\n"
 
-FILE = (HEADER + "M104 S200\nPRINT_START EXTRUDER=200 BED=60\nG28\nT0\nG1 X10 Y10 E1 F1200\n"
-        "TIMELAPSE_START ; the hook\nG1 X20 Y20 E2\nM600\n; DEFECT_DETECTION_START is only a comment\nG1 X30 Y20 E3\nTIMELAPSE_START\nM117 5 percent\nM117 Layer two\n")
+FILE = (
+    HEADER + "M104 S200\nPRINT_START EXTRUDER=200 BED=60\nG28\nT0\nG1 X10 Y10 E1 F1200\n"
+             "TIMELAPSE_START ; the hook\nG1 X20 Y20 E2\nM600\n"
+             "; DEFECT_DETECTION_START is only a comment\nG1 X30 Y20 E3\nTIMELAPSE_START\n"
+             "M117 5 percent\nM117 Layer two\n"
+)
 
 PRINTER_LISTS = ["G1", "G28", "T0", "M104", "M117", "M73", "PRINT_START"]
 
@@ -61,7 +64,8 @@ class TestReadingThePrintersList(unittest.TestCase):
         self.assertEqual(names, {"G1", "PRINT_START", "M104"})
 
     def test_no_table_an_empty_table_and_nonsense_all_read_as_no_list(self):
-        for status in (None, {}, {"commands": None}, {"commands": {}}, {"commands": []}, {"commands": "G1"}, "G1", 7):
+        for status in (None, {}, {"commands": None}, {"commands": {}}, {"commands": []},
+                       {"commands": "G1"}, "G1", 7):
             self.assertIsNone(fc.listed_names(status), status)
 
     def test_a_message_command_with_a_number_first_is_the_message_command(self):
@@ -82,7 +86,8 @@ class TestTheCheck(unittest.TestCase):
         self.assertEqual([row["command"] for row in result["missing"]], ["TIMELAPSE_START", "M600"])
         self.assertEqual(result["missing_total"], 2)
         self.assertEqual(result["listed"], len(PRINTER_LISTS))
-        self.assertEqual(result["missing"][0], {"command": "TIMELAPSE_START", "count": 2, "line": 8})
+        self.assertEqual(result["missing"][0],
+                         {"command": "TIMELAPSE_START", "count": 2, "line": 8})
 
     def test_a_command_the_printer_lists_is_not_reported_even_when_the_file_has_it_many_times(self):
         result = self.run_check()
@@ -147,7 +152,8 @@ class TestTheCheck(unittest.TestCase):
 
     def test_a_practice_printer_has_no_firmware_to_ask_so_nothing_is_said(self):
         result = self.run_check(real=False)
-        self.assertEqual((result["state"], result["words"], result["missing"]), ("practice", [], []))
+        self.assertEqual((result["state"], result["words"], result["missing"]),
+                         ("practice", [], []))
 
     def test_a_file_with_no_commands_has_nothing_to_check(self):
         self.assertEqual(fc.check({}, set(PRINTER_LISTS))["state"], "none")
@@ -158,7 +164,9 @@ class TestTheCheck(unittest.TestCase):
         self.assertIn("may be short", words[-1])
 
     def test_hostile_rows_are_skipped_not_trusted(self):
-        result = fc.check({"FOO": "x", "": {"count": 1, "line": 1}, "BAR": {"count": "many", "line": None}}, {"G1"})
+        result = fc.check(
+            {"FOO": "x", "": {"count": 1, "line": 1}, "BAR": {"count": "many", "line": None}},
+            {"G1"})
         self.assertEqual([row["command"] for row in result["missing"]], ["BAR"])
         self.assertEqual(result["missing"][0]["count"], 1)
 
@@ -177,12 +185,17 @@ class TheGateOnAPracticePrinter(unittest.TestCase):
         self.assertEqual(gate["commands"]["state"], "practice")
         self.assertEqual(gate["commands"]["words"], [])
         self.assertFalse([w for w in gate["warnings"] + gate["info"] if "Unknown command" in w])
-        self.assertFalse([w for w in gate["warnings"] + gate["info"] if "commands" in w and "list" in w])
+        self.assertFalse([
+            w for w in gate["warnings"] + gate["info"] if "commands" in w and "list" in w
+        ])
 
 
 class OnARealStandInPrinter(RealPrinterAPI):
     def prepare_fake(self):
-        self.fake.set("gcode", commands={name: ({"help": "x"} if name == "G28" else {}) for name in PRINTER_LISTS})
+        self.fake.set("gcode",
+                      commands={
+                          name: ({"help": "x"} if name == "G28" else {}) for name in PRINTER_LISTS
+                      })
 
     def save(self, name, text=FILE):
         file_library.save(name, text.encode(), origin="upload")
@@ -204,7 +217,8 @@ class OnARealStandInPrinter(RealPrinterAPI):
         with mock_moonraker.use_printer(self.pid):
             gate = print_gate.summary("with_hooks.gcode")
         self.assertEqual(gate["commands"]["state"], "checked")
-        self.assertEqual([row["command"] for row in gate["commands"]["missing"]], ["TIMELAPSE_START", "M600"])
+        self.assertEqual([row["command"] for row in gate["commands"]["missing"]],
+                         ["TIMELAPSE_START", "M600"])
         warned = [w for w in gate["warnings"] if "TIMELAPSE_START" in w or "M600" in w]
         self.assertEqual(len(warned), 2, gate["warnings"])
         self.assertFalse([b for b in gate["blocking"] if "TIMELAPSE_START" in b or "M600" in b])
@@ -230,7 +244,9 @@ class OnARealStandInPrinter(RealPrinterAPI):
 
     def test_a_printer_in_an_error_state_is_not_asked_and_the_notes_do_not_repeat_the_error(self):
         self.save("with_hooks.gcode")
-        state = dict(mock_moonraker.real_printer(self.pid).snapshot(), state="error", state_message="Lost communication with MCU")
+        state = dict(mock_moonraker.real_printer(self.pid).snapshot(),
+                     state="error",
+                     state_message="Lost communication with MCU")
         asked = len(self.fake.requests)
         with mock_moonraker.use_printer(self.pid):
             gate = print_gate.summary("with_hooks.gcode", printer_state=state)

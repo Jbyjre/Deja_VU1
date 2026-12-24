@@ -1,5 +1,5 @@
-"""The screen says why the printer isn't answering, in plain words, and never blames a computer: it runs on the printer
-and needs nothing else. Each kind of silence has its own sentence; the page offers Try now and Snapmaker's screen."""
+"""What the printer's screen says when the printer doesn't answer: a sentence for
+each cause, Try now and Snapmaker's screen, and no mention of a computer."""
 
 import os
 import sys
@@ -8,7 +8,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "onprinter"))
 
-from dvscreen import canvas, moon, offline, sim   # noqa: E402
+from dvscreen import canvas, moon, offline, sim
 
 WHYS = ("unreachable", "klipper", "key", "http", "reply", "reading", None)
 
@@ -86,7 +86,8 @@ class ThePage(unittest.TestCase):
                 self.assertIn("try_now", actions, (look, why))
                 self.assertIn("snapmaker_ask", actions, (look, why))
                 for x, y, w, h, _a, _b in app.hits:
-                    self.assertTrue(0 <= x and x + w <= 480 and 0 <= y and y + h <= 320, (look, why))
+                    self.assertTrue(0 <= x and x + w <= 480 and 0 <= y and y + h <= 320,
+                                    (look, why))
 
     def test_the_top_bar_of_the_looks_that_have_one_says_the_short_words(self):
         for why in ("klipper", "key"):

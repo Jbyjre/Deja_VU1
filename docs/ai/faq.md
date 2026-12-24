@@ -28,11 +28,11 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **How do I update it?** Settings, Updates, Version & updates, **Check for updates**. When a newer version is found, an install button appears (**Install update & restart**, or **Install v<number> & restart** once it knows the version). It needs the double-click launcher. Or paste the update block from the README. Updates never touch the data folder and never wait for a print. Source: `run-and-update.md`.
 
-**How do I stop it?** Settings, Updates, **Stop Deja Vu1** stops it at once. A copy started by the launcher stops by itself 5 minutes after its last page closes, once no page is open on any device (a phone counts), no print is running or paused on a real printer, and nothing is being sliced, installed or copied. A server started by hand never stops by itself. The print itself never depends on Deja Vu1: the U1 runs its file by itself. Source: `run-and-update.md`.
+**How do I stop it?** Settings, Updates, **Stop Deja Vu1** stops it at once. A copy started by the launcher stops on its own 5 minutes after its last page closes, once no page is open on any device (a phone counts), no print is running or paused on a real printer, and nothing is being sliced, installed or copied. A server started by hand does not stop by itself. The print itself does not depend on Deja Vu1: the U1 runs its file by itself. Source: `run-and-update.md`.
 
 **How do I remove it?** Stop it, then delete the folder. Take the printer-screen app off first with **Back to Snapmaker's screen** or **Take Deja Vu1 off the printer** if it was installed. Source: `run-and-update.md`.
 
-**Can it run on a machine with no screen?** Yes. Set `DEJAVU_NO_BROWSER=1`, optionally `DEJAVU_IDLE_MINUTES=0` so it never stops itself, and open `http://<that computer's address>:8000` from another device. Source: `install.md`.
+**Can it run on a machine with no screen?** Yes. Set `DEJAVU_NO_BROWSER=1`, optionally `DEJAVU_IDLE_MINUTES=0` so it does not stop itself, and open `http://<that computer's address>:8000` from another device. Source: `install.md`.
 
 ## Printers
 
@@ -52,7 +52,7 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **Does the printer-screen app work?** Yes. It runs on a real U1. Testing it there found faults that are now fixed. It needs Root Access on the printer. Source: `docs/on-printer.md`.
 
-**Does the colour checker exist?** Yes. It runs on a real U1 in a printed holder, and on 22 December 2026 it measured 22 real spools: with four loaded it names the right one 97.1% of the time (15 solid spools with a published colour, 1,365 possible loads). It advises and never blocks a print. Source: `docs/colour-checker-benchmark.md`.
+**Does the colour checker exist?** Yes. It runs on a real U1 in a printed holder, and on 22 December 2026 it measured 22 real spools: with four loaded it names the right one 97.1% of the time (15 solid spools with a published colour, 1,365 possible loads). It advises and does not block a print. Source: `docs/colour-checker-benchmark.md`.
 
 ## Printing and slicing
 
@@ -100,4 +100,4 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **Is there an API?** The app's own web routes are listed in `generated/routes.md`. They are what the pages call. Read the code before relying on one: no promise of a stable interface is recorded. Source: `generated/routes.md`.
 
-**Where is the demo?** The README links an online demo: the app's own screens with three sample printers, a small slicer that runs in the browser and the printer's screen to press. It never connects to a printer. Source: `README.md`.
+**Where is the demo?** The README links an online demo: the app's own screens with three sample printers, a small slicer that runs in the browser and the printer's screen to press. It does not connect to a printer. Source: `README.md`.

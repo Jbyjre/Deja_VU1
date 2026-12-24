@@ -1,11 +1,6 @@
-"""
-wiki_page.py
-============
-
-Turns the HTML of one page of Snapmaker's public wiki into a short list of plain blocks, so the dashboard
-can show a troubleshooting guide in its own style without ever handing the browser someone else's HTML.
-
-What comes out is data only:
+"""Turns a page of Snapmaker's wiki into a list of plain blocks, so a
+troubleshooting guide can be shown in the dashboard's own style without passing
+on the wiki's HTML:
 
     {"title": "U1 homing anomaly", "codes": ["0002-0528-0000-0000", ...],
      "blocks": [{"t": "h", "l": 1, "x": "Procedure"},
@@ -17,12 +12,10 @@ What comes out is data only:
                 {"t": "table", "rows": [[[...runs...], ...], ...]}],
      "videos": [{"id": "agm4H0GITqE", "title": "...", "start": 615}]}
 
-A run is {"x": text} plus, where they apply, "b" (bold), "u" (a link) and "yt" / "start" (a YouTube video the
-link points to). Every link, picture and clip is checked: only https addresses are kept, pictures and clips only
-from the wiki's own host, YouTube only by its 11-character video id. Nothing in the page can reach the browser
-as markup, so the page that shows it only has to escape the text, as it does everywhere else.
-
-Standard library only.
+A run is {"x": text} plus "b" (bold), "u" (a link) and "yt" / "start" (a
+YouTube video) where they apply. Only https addresses are kept, pictures and
+clips only from the wiki's own host, and YouTube only by its 11-character id.
+The page still escapes the text.
 """
 
 import re
@@ -35,14 +28,22 @@ CODE_RE = re.compile(r"(?<![\d-])\d{4}-\d{4}-\d{4}-\d{4}(?![\d-])")
 
 MAX_BLOCKS = 700
 MAX_TEXT = 3000                  # characters in one block of text
-MEDIA_EXTENSIONS = {"image": (".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"), "video": (".mp4", ".webm")}
+MEDIA_EXTENSIONS = {
+    "image": (".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"), "video": (".mp4", ".webm")
+}
 
-_YT = re.compile(r"(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^\s\"'<>#]*?&)?v=|embed/|shorts/)|youtu\.be/)"
-                 r"([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])([^\s\"'<>#]*)", re.I)
+_YT = re.compile(
+    r"(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:[^\s\"'<>#]*?&)?v=|embed/|shorts/)|youtu\.be/)"
+    r"([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])([^\s\"'<>#]*)",
+    re.I,
+)
 _NOTE = {"is-info": "info", "is-warning": "warning", "is-danger": "danger", "is-success": "success"}
 _BLOCK_TEXT = {"p", "div", "section", "article", "center"}
-_SKIP = {"script", "style", "noscript", "svg", "iframe", "head", "nav", "button", "form", "select", "textarea"}
-_INVISIBLE = dict.fromkeys(map(ord, "⁠​‌‍﻿­"), None)
+_SKIP = {
+    "script", "style", "noscript", "svg", "iframe", "head", "nav", "button", "form", "select",
+    "textarea"
+}
+_INVISIBLE = dict.fromkeys(map(ord, "\u2060\u200b\u200c\u200d\ufeff\u00ad"), None)
 
 
 def youtube_in(url):
@@ -51,7 +52,8 @@ def youtube_in(url):
     if not found:
         return None
     start = 0
-    stamp = re.search(r"[?&](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(\d+)?s?(?:&|$)", "?" + found.group(2).lstrip("?&"))
+    stamp = re.search(r"[?&](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(\d+)?s?(?:&|$)",
+                      "?" + found.group(2).lstrip("?&"))
     if stamp and any(stamp.groups()):
         h, m, s = (int(x) if x else 0 for x in stamp.groups())
         start = h * 3600 + m * 60 + s
@@ -59,7 +61,8 @@ def youtube_in(url):
 
 
 def safe_link(url, base=WIKI_ORIGIN):
-    """An https address worth following, or None. Wiki-relative addresses are completed; anchors are dropped."""
+    """An https address worth following, or None. Wiki-relative addresses are
+    completed; anchors are dropped."""
     url = str(url or "").strip()
     if not url or url.startswith("#"):
         return None
@@ -71,13 +74,15 @@ def safe_link(url, base=WIKI_ORIGIN):
 
 
 def media_source(url, kind):
-    """The wiki's own picture or clip as a full https address, else None (nothing from anywhere else is shown)."""
+    """The wiki's own picture or clip as a full https address, else None (nothing
+    from anywhere else is shown)."""
     url = str(url or "").strip()
     if not url or url.startswith("//"):
         return None
     full = urljoin(WIKI_ORIGIN + "/", url)
     parts = urlsplit(full)
-    if parts.scheme != "https" or (parts.hostname or "").lower() != WIKI_HOST or parts.port not in (None, 443):
+    if (parts.scheme != "https" or (parts.hostname or "").lower() != WIKI_HOST
+            or parts.port not in (None, 443)):
         return None
     if not parts.path.lower().endswith(MEDIA_EXTENSIONS[kind]):
         return None
@@ -140,17 +145,17 @@ class _Reader(HTMLParser):
         self._skip = 0
         self._runs = []
         self._bold = 0
-        self._link = None            # {"u": ..., "yt": ..., "start": ...} while inside a link
+        self._link = None  # {"u": ..., "yt": ..., "start": ...} inside a link
         self._heading = None
-        self._lists = []             # open lists, innermost last: {"o": ordered}
+        self._lists = []  # open lists, innermost last: {"o": ordered}
         self._list_items = None      # the outermost list's items while it is open
-        self._item = None            # the list item being read: {"d": depth}
-        self._note = None            # {"k": kind, "p": [runs, ...]} while inside a blockquote
-        self._table = None           # {"rows": [...], "row": [...] or None, "cell": runs or None}
+        self._item = None  # the current list item: {"d": depth}
+        self._note = None  # {"k": kind, "p": [runs, ...]} inside a blockquote
+        self._table = None  # {"rows": [...], "row": [...] or None, "cell": runs or None}
         self._pre = None
         self._video_open = False
 
-    # -- helpers ------------------------------------------------------------------------------------------
+    # helpers
 
     def _full(self):
         return len(self.blocks) >= MAX_BLOCKS
@@ -166,14 +171,16 @@ class _Reader(HTMLParser):
         return self._runs
 
     def _flush_text(self):
-        """The text read so far becomes a paragraph, a list item, a note paragraph or part of a table cell."""
+        """The text read so far becomes a paragraph, a list item, a note paragraph
+        or part of a table cell."""
         runs = _tidy(self._runs)
         self._runs = []
         if not runs:
             return
         if self._item is not None:
             self._item.setdefault("r", [])
-            self._item["r"] = _tidy(self._item["r"] + ([{"x": "\n"}] if self._item["r"] else []) + runs)
+            self._item["r"] = _tidy(self._item["r"] + ([{"x": "\n"}] if self._item["r"] else [])
+                                    + runs)
         elif self._note is not None:
             self._note["p"].append(runs)
         else:
@@ -214,7 +221,7 @@ class _Reader(HTMLParser):
                 block["alt"] = _clean(alt).strip()[:200]
             self._push(block)
 
-    # -- the tags -----------------------------------------------------------------------------------------
+    # the tags
 
     def handle_starttag(self, tag, attrs):
         a = {k: (v or "") for k, v in attrs}
@@ -241,7 +248,8 @@ class _Reader(HTMLParser):
         elif tag in _BLOCK_TEXT or tag in ("blockquote", "tr"):
             self._flush_text()
             if tag == "blockquote":
-                kind = next((v for k, v in _NOTE.items() if k in a.get("class", "").split()), "info")
+                kind = next((v for k, v in _NOTE.items() if k in a.get("class", "").split()),
+                            "info")
                 if self._note is None:
                     self._note = {"k": kind, "p": []}
             if tag == "tr" and self._table is not None:
@@ -307,7 +315,9 @@ class _Reader(HTMLParser):
             text = plain(_tidy(self._runs)).replace("\n", " ").replace("¶", "").strip()
             self._runs = []
             if text:
-                self._push({"t": "h", "l": self._heading["l"], "x": text[:200], "id": self._heading["id"]})
+                self._push({
+                    "t": "h", "l": self._heading["l"], "x": text[:200], "id": self._heading["id"]
+                })
             self._heading = None
         elif tag in _BLOCK_TEXT:
             self._flush_text()
@@ -367,7 +377,7 @@ class _Reader(HTMLParser):
             return
         self._add_text(data)
 
-    # -- finishing ----------------------------------------------------------------------------------------
+    # finishing
 
     def _end_item(self):
         if self._item is None:
@@ -386,19 +396,21 @@ class _Reader(HTMLParser):
 
 
 def _video_title(text):
-    """A link's words without the minute marks the wiki adds after them ("... Troubleshooting 10:15-11:11")."""
+    """A link's words without the minute marks the wiki adds after them ("...
+    Troubleshooting 10:15-11:11")."""
     text = re.sub(r"\s*\b\d{1,2}:\d{2}\s*[-–—]+\s*\d{1,2}:\d{2}\s*$", "", str(text or "").strip())
     text = re.sub(r"\s*\b\d{1,2}:\d{2}\s*$", "", text)
-    return text.strip(" :⁠")[:160]
+    return text.strip(" :\u2060")[:160]
 
 
 def parse(html, max_table_rows=60):
-    """One wiki page's HTML to {"title", "codes", "blocks", "videos"}. Never raises on odd HTML."""
+    """One wiki page's HTML to {"title", "codes", "blocks", "videos"}. Odd HTML
+    doesn't raise."""
     reader = _Reader(max_table_rows)
     try:
         reader.feed(str(html or ""))
         reader.close()
-    except Exception:                           # noqa: BLE001 - a page that breaks the parser is shown as far as it got
+    except Exception:  # a page that breaks the parser is shown as far as it got
         reader._flush_all()
     title = re.sub(r"\s*\|\s*Snapmaker Wiki\s*$", "", _clean(reader.title)).strip()
     in_title = []

@@ -1,14 +1,8 @@
-"""
-Tests for the robustness and security hardening:
-
-  - settings files are saved atomically and a damaged one is set aside
-    instead of breaking its module;
-  - tokens and webhook addresses are never sent back out, and saving the
-    masked stand-in keeps the real value;
-  - settings that become outgoing addresses are checked;
-  - pairing codes are single-use, unguessable and limited to a few tries;
-  - the server refuses bad request sizes, bad JSON and unknown Host names
-    (DNS rebinding), sends protective headers, and hides crash details.
+"""Robustness and security: settings files saved in one step and a damaged one set
+aside, tokens and webhook addresses masked in answers, outgoing addresses
+checked, pairing codes single-use with few tries, bad request sizes, JSON and
+unknown Host names refused (DNS rebinding), protective headers, and no crash
+details in answers.
 """
 
 import http.client
@@ -25,18 +19,18 @@ import zipfile
 from http.server import HTTPServer
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import app as dv_app              # noqa: E402
-import backup                     # noqa: E402
-import filament_inventory         # noqa: E402
-import home_assistant_bridge      # noqa: E402
-import modules                    # noqa: E402
-import notifications              # noqa: E402
-import pairing                    # noqa: E402
-import storage                    # noqa: E402
-import wled_bridge                # noqa: E402
+import app as dv_app
+import backup
+import filament_inventory
+import home_assistant_bridge
+import modules
+import notifications
+import pairing
+import storage
+import wled_bridge
 
 DISCORD = "https://discord.com/api/webhooks/123456789012345678/abcDEF_ghi-JKL"
 TELEGRAM = "123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw"
@@ -60,12 +54,12 @@ class Storage(unittest.TestCase):
         self.assertEqual(storage.load_json(self.path, []), [])
 
     def test_tests_never_touch_the_real_data_folder(self):
-        # The tests replace printers, prices and spools on purpose; pointed
-        # at backend/data they wiped the real setup of whoever ran them.
+        # The tests replace printers, prices and spools. Pointed at
+        # backend/data they wiped the setup of whoever ran them.
         real = os.path.join(os.path.dirname(os.path.abspath(storage.__file__)), "data")
         self.assertNotEqual(os.path.abspath(storage.DATA_DIR), os.path.abspath(real))
-        # Every backend module that keeps files, not a hand-kept list: a
-        # module added later with its own path would slip past a list.
+        # Look for every backend module that keeps files, so one added later is
+        # checked too.
         backend = os.path.dirname(os.path.abspath(storage.__file__))
         checked = []
         for name in sorted(f[:-3] for f in os.listdir(backend) if f.endswith(".py")):
@@ -83,11 +77,18 @@ class Storage(unittest.TestCase):
         script = ("import os, sys; os.environ.pop('DEJAVU_DATA_DIR', None); "
                   f"sys.path.insert(0, {backend!r}); import storage; print(storage.DATA_DIR)")
         import subprocess
-        out = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True)
+        out = subprocess.run(
+            [sys.executable, "-c", script], capture_output=True, text=True, check=True
+        )
         self.assertEqual(out.stdout.strip(), os.path.join(backend, "data"))
-        out = subprocess.run([sys.executable, "-c", script.replace(
-            "os.environ.pop('DEJAVU_DATA_DIR', None)", f"os.environ['DEJAVU_DATA_DIR'] = {self.dir!r}")],
-            capture_output=True, text=True, check=True)
+        out = subprocess.run([
+            sys.executable, "-c",
+            script.replace("os.environ.pop('DEJAVU_DATA_DIR', None)",
+                           f"os.environ['DEJAVU_DATA_DIR'] = {self.dir!r}")
+        ],
+                             capture_output=True,
+                             text=True,
+                             check=True)
         self.assertEqual(out.stdout.strip(), self.dir)
 
     def test_damaged_file_is_set_aside_and_default_returned(self):
@@ -141,7 +142,8 @@ class DamagedModuleFiles(unittest.TestCase):
                 fh.write("not json")
             with mock.patch.object(filament_inventory, "_INVENTORY_PATH", path):
                 self.assertEqual(filament_inventory.get_inventory(), [])
-                self.assertTrue(any(n.startswith('filament_inventory.json.corrupt-') for n in os.listdir(tmp)))
+                self.assertTrue(
+                    any(n.startswith('filament_inventory.json.corrupt-') for n in os.listdir(tmp)))
 
 
 class SettingsValidation(unittest.TestCase):
@@ -161,13 +163,17 @@ class SettingsValidation(unittest.TestCase):
                     {"quiet_hours_end": "soon"}):
             with self.assertRaises(ValueError, msg=bad):
                 notifications.save_settings(bad)
-        saved = notifications.save_settings({"discord_webhook_url": DISCORD, "telegram_bot_token": TELEGRAM,
-                                             "telegram_chat_id": "-1001234", "quiet_hours_start": "21"})
+        saved = notifications.save_settings({
+            "discord_webhook_url": DISCORD, "telegram_bot_token": TELEGRAM,
+            "telegram_chat_id": "-1001234", "quiet_hours_start": "21"
+        })
         self.assertEqual(saved["discord_webhook_url"], DISCORD)
         self.assertEqual(saved["quiet_hours_start"], 21)
 
     def test_masked_secret_saved_back_keeps_the_real_one(self):
-        notifications.save_settings({"telegram_bot_token": TELEGRAM, "discord_webhook_url": DISCORD})
+        notifications.save_settings({
+            "telegram_bot_token": TELEGRAM, "discord_webhook_url": DISCORD
+        })
         public = notifications.public_settings()
         self.assertNotIn(TELEGRAM, json.dumps(public))
         self.assertNotIn(DISCORD, json.dumps(public))
@@ -177,8 +183,8 @@ class SettingsValidation(unittest.TestCase):
         self.assertEqual(notifications.get_settings()["telegram_bot_token"], "")
 
     def test_old_bad_quiet_hours_do_not_crash(self):
-        self.assertFalse(notifications.is_quiet_hours(settings={"quiet_hours_start": "x",
-                                                                 "quiet_hours_end": 7}))
+        self.assertFalse(notifications.is_quiet_hours(
+            settings={"quiet_hours_start": "x", "quiet_hours_end": 7}))
 
     def test_quiet_hours_queue_is_capped(self):
         settings = {**notifications.get_settings(), "quiet_hours_start": 0, "quiet_hours_end": 0}
@@ -195,7 +201,8 @@ class SettingsValidation(unittest.TestCase):
                 wled_bridge.save_settings({"host": bad})
         with self.assertRaises(ValueError):
             wled_bridge.save_settings({"leds_per_segment": 0})
-        self.assertEqual(wled_bridge.save_settings({"host": "wled.local:80"})["host"], "wled.local:80")
+        self.assertEqual(
+            wled_bridge.save_settings({"host": "wled.local:80"})["host"], "wled.local:80")
 
     def test_home_assistant_settings_are_checked_and_token_masked(self):
         with self.assertRaises(ValueError):
@@ -230,7 +237,8 @@ class SettingsValidation(unittest.TestCase):
             manifest = json.loads(zf.read("manifest.json"))
         self.assertEqual(saved["telegram_bot_token"], "")
         self.assertEqual(saved["ntfy_topic"], "mytopic")
-        self.assertIn("notification_settings.json: telegram_bot_token", manifest["secrets_left_out"])
+        self.assertIn("notification_settings.json: telegram_bot_token",
+                      manifest["secrets_left_out"])
 
 
 class Pairing(unittest.TestCase):
@@ -331,8 +339,8 @@ class ServerHardening(unittest.TestCase):
         self.assertEqual(status, 421)
 
     def test_a_forwarding_header_does_not_bypass_the_host_check(self):
-        # A page doing DNS rebinding from this same computer can add
-        # Cf-Connecting-Ip itself, so the header alone must not be trusted.
+        # A page doing DNS rebinding from this computer can add
+        # Cf-Connecting-Ip itself, so the header alone proves nothing.
         status, _, _ = self.request("GET", "/api/modules", headers={
             "Host": "printer.example.com", "Cf-Connecting-Ip": "203.0.113.9"})
         self.assertEqual(status, 421)
@@ -352,9 +360,9 @@ class ServerHardening(unittest.TestCase):
             self.assertIn("frame-ancestors 'self'", headers["Content-Security-Policy"])
 
     def test_page_files_are_rechecked_and_api_is_never_cached(self):
-        # The page's own files must be re-checked on every load, so an update
-        # can't leave a browser running old scripts against a new page; an
-        # unchanged file then costs only a 304. API answers stay uncached.
+        # The page's own files are checked again on every load, so an update
+        # can't leave a browser running old scripts against a new page. An
+        # unchanged file costs a 304. API answers aren't cached.
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         try:
             for path, rule in (("/app.js", "no-cache"), ("/style.css", "no-cache"),
@@ -386,9 +394,9 @@ class ServerHardening(unittest.TestCase):
         self.assertTrue(json.loads(data)["token_set"])
 
     def test_odd_inputs_are_refused_in_words_not_crashes(self):
-        # Each of these used to answer 500 ("Something went wrong") - a
-        # missing file name or a list where a word belonged reached code
-        # that called .lower() or looked the value up in a set.
+        # Each of these used to answer 500: a missing file name, or a list
+        # where a word belonged, reached code that called .lower() or looked it
+        # up in a set.
         cases = [
             ("/api/queue/add?demo=1", {}, "Choose a G-code file"),
             ("/api/queue/add?demo=1", {"filename": ["x.gcode"]}, "Choose a G-code file"),
@@ -406,8 +414,9 @@ class ServerHardening(unittest.TestCase):
                 self.assertIn(words, json.loads(data)["error"], path)
 
     def test_crash_details_stay_in_the_terminal(self):
-        with mock.patch.object(dv_app.pairing, "list_devices", side_effect=KeyError("secret-path")), \
-                mock.patch("traceback.print_exc"):
+        with mock.patch.object(
+            dv_app.pairing, "list_devices", side_effect=KeyError("secret-path")
+        ), mock.patch("traceback.print_exc"):
             status, _, data = self.request("GET", "/api/pairing/devices")
         self.assertEqual(status, 500)
         self.assertNotIn("secret-path", data.decode())

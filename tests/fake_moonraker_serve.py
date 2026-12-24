@@ -1,15 +1,21 @@
-"""
-Run the Moonraker stand-in (tests/fake_moonraker.py, a pretend printer, not a real U1) as its own process, for the browser checks.
+"""Runs the Moonraker stand-in as its own process, for the browser checks.
 
     python3 tests/fake_moonraker_serve.py [seconds to wait after each 64 KB of a video]
 
-It serves six 4 MB videos (camera/v1.mp4 to v6.mp4), prints its address on the first line and runs until its standard input closes.
-A line of JSON on standard input changes its state as the real printer would on its own, for a browser check that needs a printer in a
-particular situation: {"set": ["virtual_sdcard", {"pl_env_valid": true}]} (Klipper's status objects),
-{"raise": [level, id, index, number, "message"]} (a problem the way the U1 reports one), {"clear": [id, index, number]}, {"print": "name.gcode"} (starts a print),
-{"finish": 1} (the print is complete), {"add_file": ["sliced/benchy.gcode", "G1 X1\n", [r, g, b]]} (a file in the gcodes folder; with a colour it carries a picture
-in the way a slicer leaves one: 32 and 300 pixels wide, listed in the file's metadata), {"drop_file": "name.gcode"}.
-A line that is not understood is ignored.
+Serves six 4 MB videos (camera/v1.mp4 to v6.mp4), prints its address on the
+first line and runs until standard input closes. A line of JSON there changes
+the printer:
+
+    {"set": ["virtual_sdcard", {"pl_env_valid": true}]}     Klipper's status objects
+    {"raise": [level, id, index, number, "message"]}        a problem, as the U1 reports one
+    {"clear": [id, index, number]}
+    {"print": "name.gcode"}                                 start a print
+    {"finish": 1}                                           the print is complete
+    {"add_file": ["sliced/benchy.gcode", "G1 X1 ", [r, g, b]]}
+    {"drop_file": "name.gcode"}
+
+A file added with a colour also gets pictures like a slicer's, 32 and 300
+pixels wide and listed in its metadata. Other lines are ignored.
 """
 
 import json
@@ -22,17 +28,24 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 
-from fake_moonraker import FakeMoonraker   # noqa: E402
+from fake_moonraker import FakeMoonraker
 
 
 def picture(width, colour):
-    """A small valid PNG: a flat square of one colour with a lighter band, so a browser really decodes it."""
-    rows = b"".join(b"\x00" + bytes(colour if (y // 4) % 2 else [min(255, c + 60) for c in colour]) * width for y in range(width))
+    """A small valid PNG: a flat square of one colour with a lighter band, so a
+    browser really decodes it."""
+    rows = b"".join(
+        b"\x00" + bytes(colour if (y // 4) % 2 else [min(255, c + 60) for c in colour]) * width
+        for y in range(width)
+    )
 
     def chunk(kind, data):
         body = kind + data
-        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, width, 8, 2, 0, 0, 0))
+        return (
+            struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+        )
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, width, 8, 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
@@ -74,7 +87,8 @@ def command(fake, cmd):
 def main():
     fake = FakeMoonraker()
     for number in range(1, 7):
-        fake.videos[("camera", "v%d.mp4" % number)] = b"\x00\x00\x00\x18ftypmp42" + bytes(4 * 1024 * 1024)
+        fake.videos[("camera", "v%d.mp4" % number)] = (
+            b"\x00\x00\x00\x18ftypmp42" + bytes(4 * 1024 * 1024))
     fake.video_chunk_delay = float(sys.argv[1]) if len(sys.argv) > 1 else 0.1
     print(fake.url, flush=True)
     try:

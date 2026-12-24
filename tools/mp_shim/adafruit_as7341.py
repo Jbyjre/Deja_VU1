@@ -1,8 +1,6 @@
-"""A small model of the AS7341 library's surface that the firmware uses (the same names as the real library).
-
-Counts follow gain and the board's light linearly and clip at the chip's 16 bits, with a deterministic wobble.
-The numbers are synthetic: this only lets the firmware run.
-"""
+"""The parts of the AS7341 library the firmware uses, under the same names. Counts
+follow gain and the board's light, clip at 16 bits and wobble a little, always
+the same way."""
 
 _GAINS = (0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512)
 _LED_SHAPE = (364, 3358, 3096, 3085, 3390, 3601, 2748, 1241)

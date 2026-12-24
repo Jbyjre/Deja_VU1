@@ -1,12 +1,10 @@
-"""
-Sounds for the printer screen, made here in plain Python: no sound files to download and nothing copied.
+"""Sounds for the printer's screen, made from short lists of notes. A look can
+bring its own tunes in a "sounds" block.
 
-Each event has a short tune (a list of notes). A look can carry its own "sounds" block, so a look made with
-your own AI can bring its own tunes. Nobody has confirmed a speaker on the U1's own board, so sound plays only
-when ALSA lists a sound card (a USB speaker, say) and `aplay`, `ffplay` or `paplay` exists. Without one, Sound and
-motion says "No speaker found" and everything else works the same.
-
-Volume and quiet hours come from settings. A tune is written once as a WAV file and reused.
+Whether the U1's board has a speaker isn't known, so sound plays only when ALSA
+lists a sound card (a USB speaker, say) and `aplay`, `ffplay` or `paplay`
+exists. Otherwise Sound and motion says "No speaker found". Volume and quiet
+hours come from settings; a tune is written once as a WAV file and reused.
 """
 
 import math
@@ -22,7 +20,7 @@ EVENTS = ("start", "done", "needs", "problem", "file", "soon", "warm", "tap", "t
 STYLES = ("soft", "bright", "retro", "chime", "wood", "toy")
 WARM_WITHIN_C = 2.0   # a heater counts as there once it is this close to its target
 
-# A note is (frequency in Hz, length in ms); 0 Hz is a rest. Tunes are short so they never cover a person talking.
+# A note is (frequency in Hz, length in ms); 0 Hz is a rest.
 TUNES = {
     "start": [(523, 90), (659, 90), (784, 160)],             # rising: off it goes
     # a little fanfare: up the chord, a wink back down, and home (about one second)
@@ -31,7 +29,8 @@ TUNES = {
     "problem": [(440, 200), (0, 60), (349, 320)],             # falling: something stopped
     "file": [(988, 70), (1319, 120)],                          # a new file arrived
     "soon": [(659, 120), (0, 60), (659, 120), (0, 60), (659, 120)],  # a stop is coming up
-    "warm": [(784, 90), (1175, 90), (1568, 240)],             # ding-ding: warmed up, ready when you are
+    # ding-ding: warmed up, ready when you are
+    "warm": [(784, 90), (1175, 90), (1568, 240)],
     "tap": [(1568, 18)],
     "test": [(523, 120), (659, 120), (784, 120), (1047, 220)],
 }
@@ -48,7 +47,8 @@ def tune_for(event, look=None):
 
 
 def clean_tune(notes):
-    """A look's tune, kept only if every note is a sensible (Hz, ms) pair. Long tunes are cut to 3 s."""
+    """A look's tune, kept only if every note is a sensible (Hz, ms) pair. Long
+    tunes are cut to 3 s."""
     if not isinstance(notes, list) or not notes:
         return None
     out, total = [], 0
@@ -69,7 +69,8 @@ def clean_tune(notes):
 
 
 def samples(notes, style="soft", volume=0.6):
-    """16-bit mono samples for a tune. Each style is its own wave shape, with a short fade so nothing clicks."""
+    """16-bit mono samples for a tune. Each style is its own wave shape, with a
+    short fade so nothing clicks."""
     volume = max(0.0, min(1.0, float(volume)))
     out = bytearray()
     for hz, ms in notes:
@@ -84,17 +85,24 @@ def samples(notes, style="soft", volume=0.6):
                 if style == "retro":
                     v = 0.55 if ph < 0.5 else -0.55
                 elif style == "chime":
-                    # a small bell: the note, an off-key partial a bell has, and a long fade
-                    v = (math.sin(2 * math.pi * ph) * 0.6 + math.sin(2 * math.pi * ((t * hz * 2.76) % 1.0)) * 0.25 +
-                         math.sin(2 * math.pi * ((t * hz * 5.4) % 1.0)) * 0.08) * math.exp(-2.2 * i / max(n, 1))
+                    # a small bell: the note, an off-key partial a bell has,
+                    # and a long fade
+                    v = (
+                        math.sin(2 * math.pi * ph) * 0.6
+                        + math.sin(2 * math.pi * ((t * hz * 2.76) % 1.0)) * 0.25
+                        + math.sin(2 * math.pi * ((t * hz * 5.4) % 1.0)) * 0.08
+                    ) * math.exp(-2.2 * i / max(n, 1))
                 elif style == "wood":
-                    # a struck wooden bar: the note and its fourth harmonic, both gone quickly
+                    # a struck wooden bar: the note and its fourth harmonic,
+                    # both gone quickly
                     v = (math.sin(2 * math.pi * ph) * 0.8 + math.sin(8 * math.pi * ph) * 0.2 *
                          math.exp(-30.0 * t)) * math.exp(-9.0 * t)
                 elif style == "toy":
-                    # a music box: a plucked comb tooth, its octave above, a quick fade and a little shimmer
-                    v = (math.sin(2 * math.pi * ph) * 0.65 + math.sin(4 * math.pi * ph) * 0.22 *
-                         math.exp(-12.0 * t)) * math.exp(-5.0 * t) * (1.0 + 0.06 * math.sin(2 * math.pi * 7.0 * t))
+                    # a music box: a plucked comb tooth, its octave above, a
+                    # quick fade and a little shimmer
+                    v = (math.sin(2 * math.pi * ph) * 0.65
+                         + math.sin(4 * math.pi * ph) * 0.22 * math.exp(-12.0 * t)) * math.exp(
+                             -5.0 * t) * (1.0 + 0.06 * math.sin(2 * math.pi * 7.0 * t))
                 elif style == "bright":
                     v = math.sin(2 * math.pi * ph) * 0.7 + math.sin(4 * math.pi * ph) * 0.2
                 else:
@@ -121,7 +129,8 @@ PLAYERS = (["aplay", "-q"], ["ffplay", "-nodisp", "-autoexit", "-loglevel", "qui
 
 
 def player():
-    """The first program on this printer that can play a WAV file, or None. Which ones a firmware ships can differ."""
+    """The first program on this printer that can play a WAV file, or None. Which
+    ones a firmware ships can differ."""
     for cmd in PLAYERS:
         if shutil.which(cmd[0]):
             return cmd
@@ -145,8 +154,10 @@ class Sounds:
         self.settings = settings
         self.folder = folder or os.path.join(tempfile.gettempdir(), "dvscreen-sounds")
         self.speaker = find_speaker() if speaker is None else speaker
-        self.runner = runner or (lambda path: subprocess.Popen((player() or ["aplay", "-q"]) + [path],
-                                                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        self.runner = (runner or (lambda path: subprocess.Popen(
+            (player() or ["aplay", "-q"]) + [path],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL)))
         self.last = None
 
     def allowed(self, event, night=False):
@@ -160,7 +171,8 @@ class Sounds:
 
     def file_for(self, event, look=None):
         chosen = self.settings.get("sound")
-        style = chosen if chosen in STYLES else ((look or {}).get("sound_style") if isinstance(look, dict) else None)
+        style = (chosen if chosen in STYLES else
+                 ((look or {}).get("sound_style") if isinstance(look, dict) else None))
         style = style if style in STYLES else "soft"
         vol = self.settings.get("volume")
         vol = 0.6 if vol is None else vol
@@ -175,7 +187,8 @@ class Sounds:
         return path
 
     def play(self, event, look=None, night=False):
-        """Play an event's tune if a speaker and the settings allow it. Returns the WAV path played, or None."""
+        """Play an event's tune if a speaker and the settings allow it. Returns
+        the WAV path played, or None."""
         if event not in EVENTS or not self.allowed(event, night):
             return None
         try:
@@ -210,7 +223,8 @@ def changes(old, new):
 
 
 def warmed(state):
-    """True when something is heating and every heater with a target has reached it (a warm-up, not a print)."""
+    """True when something is heating and every heater with a target has reached
+    it (a warm-up, not a print)."""
     heaters = [h for h in (state.get("heads") or []) if isinstance(h, dict)]
     for part in ("bed", "chamber"):
         if isinstance(state.get(part), dict):

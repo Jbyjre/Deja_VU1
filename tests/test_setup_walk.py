@@ -1,13 +1,11 @@
-"""
-The first-run walk (tools/setup-walk.js): the setup screens a new user sees, in a real Chromium.
+"""The first-run setup in a real browser (tools/setup-walk.js), on an empty data
+folder with a stand-in printer. Skipped without Node, Playwright and Chromium.
 
-It starts its own server on an empty data folder and a stand-in printer, then checks that a printer address typed on the
-printer step is connected by Continue and not thrown away, that a bad address is explained and can be skipped, that replaying
-setup does not add the printer twice, that a phone gets five steps ending with the Home Screen step, that a browser blocking
-saved settings does not bring the setup back on every reload, and the spacing of the printer step.
-
-It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing (GitHub's Python jobs). Run it by
-hand with `python3 -m unittest tests.test_setup_walk` or run the tool: `node tools/setup-walk.js --shots <folder>`.
+It checks that Continue connects a typed address, that a bad one is explained
+and can be skipped, that replaying setup doesn't add the printer twice, that a
+phone gets five steps, and that a browser blocking saved settings doesn't bring
+setup back on every reload. `node tools/setup-walk.js --shots <folder>` takes
+pictures.
 """
 
 import os
@@ -16,7 +14,7 @@ import subprocess
 import unittest
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend  # noqa: E402
+from frontend_parts import read_frontend
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
@@ -47,7 +45,8 @@ class TestSetupWalk(unittest.TestCase):
 
 
 class SetupSource(unittest.TestCase):
-    """Source checks that run everywhere, without a browser (spacing in these tests does not matter)."""
+    """Source checks that run everywhere, without a browser (spacing in these
+    tests does not matter)."""
 
     def read(self, *parts):
         if len(parts) == 2 and parts[0] == "frontend":
@@ -64,7 +63,8 @@ class SetupSource(unittest.TestCase):
 
     def test_the_setup_screens_keep_their_flag_through_the_shared_store(self):
         source = self.read("frontend", "launchpad.js")
-        self.assertNotIn("localStorage", source)           # a direct localStorage call would skip the fallback
+        # a direct localStorage call would skip the fallback
+        self.assertNotIn("localStorage", source)
         self.assertIn("PHONE_STEPS", source)
         self.assertIn("Home Screen", source)
 

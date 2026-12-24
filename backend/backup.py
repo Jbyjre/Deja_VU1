@@ -1,4 +1,5 @@
-"""Versioned app-data snapshots and isolated restore; the running installation is never overwritten."""
+"""Makes backups of the app's data and restores them beside the running
+installation, without overwriting it."""
 
 import hashlib
 import io
@@ -31,20 +32,22 @@ _EXCLUDED = {
     'tester',
     'layer_pictures',
     'black_box',
-}  # snapshots: memory.py's safety copies; tester: Tester mode's own record; layer_pictures, black_box: camera pictures
-# Who may use the dashboard is a decision about this computer's network, not data to carry to another one: a restored
-# backup must never bring back a device that was unpaired since, and a shared backup must not carry device key hashes.
-# An older backup that still holds these files has them left out when it is restored (_validate).
+# snapshots: memory.py's safety copies; tester: Tester mode's own record;
+# layer_pictures, black_box: camera pictures
+}
+# Left out of backups: who may use the dashboard belongs to this network. A
+# restored backup must not bring back an unpaired device, and a shared one must
+# not carry device key hashes. _validate drops these files from older backups
+# too.
 NEVER_SAVED = {'paired_devices.json', 'access.json', 'access_log.json'}
-_SECRET = re.compile(r'(?:api[_-]?key|token|password|secret|webhook|authorization|private[_-]?key)', re.I)
+_SECRET = re.compile(r'(?:api[_-]?key|token|password|secret|webhook|authorization|private[_-]?key)',
+                     re.I)
 
 
 def _write_exact(path, text):
-    """
-    Write a text file as UTF-8, with its line endings exactly as given. A plain text write uses the computer's own code
-    page (a data folder path with letters outside the Windows one would fail to save) and turns every \n into \r\n on
-    Windows (so a \r\n written on purpose came out as \r\r\n).
-    """
+    """Write a text file as UTF-8 with its line endings as given. A plain text
+    write uses the computer's own code page, which can't hold every folder
+    name, and adds a second carriage return on Windows."""
     with open(path, 'w', encoding='utf-8', newline='') as handle:
         handle.write(text)
 
@@ -65,11 +68,10 @@ def _safe_name(name):
 
 
 def _clean(value, name, omitted, prefix='', paths=True):
-    """
-    A copy of `value` without its secrets (a field named like a key, token or password, and the credentials inside a
-    saved address). `paths` also turns this data folder's own path into @DATA@, which a backup wants and
-    Settings, Security's "Forget all keys" (forget_keys.py) must not do to the files it keeps.
-    """
+    """A copy of `value` without its secrets: fields named like a key, token or
+    password, and credentials inside a saved address. `paths` also turns the
+    data folder's path into @DATA@, which a backup wants and "Forget all keys"
+    (forget_keys.py) does not."""
     if isinstance(value, dict):
         result = {}
         for key, item in value.items():
@@ -81,7 +83,10 @@ def _clean(value, name, omitted, prefix='', paths=True):
                 result[key] = _clean(item, name, omitted, field + '.', paths)
         return result
     if isinstance(value, list):
-        return [_clean(item, name, omitted, prefix + str(i) + '.', paths) for i, item in enumerate(value)]
+        return [
+            _clean(item, name, omitted, prefix + str(i) + '.', paths)
+            for i, item in enumerate(value)
+        ]
     if isinstance(value, str):
         root = str(Path(_DATA_DIR).resolve()) + os.sep
         if paths and value.startswith(root):
@@ -90,8 +95,11 @@ def _clean(value, name, omitted, prefix='', paths=True):
             try:
                 url = urlsplit(value)
                 host = url.netloc.rsplit('@', 1)[-1]
-                query = [(k, v) for k, v in parse_qsl(url.query, keep_blank_values=True) if not _SECRET.search(k)]
-                if host != url.netloc or len(query) != len(parse_qsl(url.query, keep_blank_values=True)):
+                query = [(k, v)
+                         for k, v in parse_qsl(url.query, keep_blank_values=True)
+                         if not _SECRET.search(k)]
+                if (host != url.netloc
+                        or len(query) != len(parse_qsl(url.query, keep_blank_values=True))):
                     omitted.append(name + ': ' + prefix.rstrip('.') + ' URL credentials')
                     return urlunsplit((url.scheme, host, url.path, urlencode(query), url.fragment))
             except ValueError:
@@ -106,7 +114,8 @@ def _files():
         return paths
     for folder, dirs, names in os.walk(root, followlinks=False):
         dirs[:] = [
-            d for d in dirs if d not in _EXCLUDED and not d.startswith('.') and not (Path(folder) / d).is_symlink()
+            d for d in dirs
+            if d not in _EXCLUDED and not d.startswith('.') and not (Path(folder) / d).is_symlink()
         ]
         for name in sorted(names):
             p = Path(folder) / name
@@ -135,28 +144,33 @@ def create_backup():
             total += before.st_size
             if before.st_size > 64 * 1024 * 1024 or total > MAX_TOTAL_BYTES:
                 raise ValueError(
-                    'This app data exceeds the 512 MB snapshot limit or contains a file over 64 MB. Use an offline filesystem copy'
-                )
+                    'This app data exceeds the 512 MB snapshot limit or contains a file over 64 MB. '
+                    'Use an offline filesystem copy')
             data = path.read_bytes()
             after = path.stat()
             if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
                 raise ValueError(
-                    'App data changed during backup. Finish file operations or camera capture, then try again'
-                )
+                    'App data changed during backup. Finish file operations or camera capture, then '
+                    'try again')
             observed[name] = (after.st_size, after.st_mtime_ns)
             if name.endswith('.json'):
                 try:
                     decoded = json.loads(data)
                 except (ValueError, UnicodeError):
-                    raise ValueError(f'{name} is damaged. Recover that record before making a full backup')
+                    raise ValueError(
+                        f'{name} is damaged. Recover that record before making a full backup')
                 data = json.dumps(_clean(decoded, name, omitted), indent=2).encode()
             archive.writestr(name, data)
-            entries.append({'name': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
+            entries.append({
+                'name': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()
+            })
         current = _files()
         if [n for n, _ in current] != [n for n, _ in paths] or any(
             (p.stat().st_size, p.stat().st_mtime_ns) != observed[n] for n, p in current
         ):
-            raise ValueError('App data changed during backup. Finish file operations or camera capture, then try again')
+            raise ValueError(
+                'App data changed during backup. Finish file operations or camera capture, then try '
+                'again')
         manifest = {
             'format': 'dejavu1-app-data',
             'version': 2,
@@ -164,13 +178,20 @@ def create_backup():
             'files': [e['name'] for e in entries],
             'entries': entries,
             'secrets_left_out': omitted,
-            'scope': 'All regular app data files, including library, queues, fleet, per-printer logs, presets and time-lapse. Restore/update staging and symlinks excluded. Printer firmware/configuration and external engine installations are not app data.',
-            'privacy': 'Connection credentials in JSON settings are omitted. Library and camera payloads remain private content and are retained verbatim.',
+            'scope': 'All regular app data files, including library, queues, fleet, per-printer '
+                     'logs, presets and time-lapse. Restore/update staging and symlinks excluded. '
+                     'Printer firmware/configuration and external engine installations are not app '
+                     'data.',
+            'privacy': 'Connection credentials in JSON settings are omitted. Library and camera '
+                       'payloads remain private content and are retained verbatim.',
         }
         archive.writestr('manifest.json', json.dumps(manifest, indent=2))
     data = buffer.getvalue()
     if len(data) > MAX_ARCHIVE_BYTES:
-        raise ValueError('This compressed snapshot exceeds the 256 MB restore limit. Use an offline filesystem copy')
+        raise ValueError(
+            'This compressed snapshot exceeds the 256 MB restore limit. Use an offline filesystem '
+            'copy'
+        )
     return 'dejavu1-backup-' + datetime.now().strftime('%Y%m%d-%H%M%S') + '.zip', data
 
 
@@ -182,7 +203,8 @@ def _validate(data):
         if len(names) != len(set(names)) or len(names) > MAX_FILES + 1:
             raise ValueError('The backup repeats files or contains too many files')
         try:
-            manifest = json.loads(safe_zip.read(archive, 'manifest.json', limit=4 * 1024 * 1024, what='backup'))
+            manifest = json.loads(
+                safe_zip.read(archive, 'manifest.json', limit=4 * 1024 * 1024, what='backup'))
         except (ValueError, UnicodeError):
             raise ValueError('The backup manifest is damaged')
         if (
@@ -191,7 +213,8 @@ def _validate(data):
             or manifest.get('version') != 2
         ):
             raise ValueError(
-                'Only version 2 full app-data backups can be restored. Older selected-settings exports are incomplete'
+                'Only version 2 full app-data backups can be restored. Older selected-settings '
+                'exports are incomplete'
             )
         entries = manifest.get('entries')
         if not isinstance(entries, list):
@@ -214,7 +237,8 @@ def _validate(data):
             if total > MAX_TOTAL_BYTES:
                 raise ValueError('The backup unpacks beyond 512 MB')
             content = safe_zip.read(archive, name, limit=64 * 1024 * 1024, what='backup')
-            if len(content) != entry.get('bytes') or hashlib.sha256(content).hexdigest() != entry.get('sha256'):
+            if (len(content) != entry.get('bytes')
+                    or hashlib.sha256(content).hexdigest() != entry.get('sha256')):
                 raise ValueError('The backup checksum does not match for ' + name)
             if name.endswith('.json'):
                 try:
@@ -234,25 +258,20 @@ def preview_restore(data):
     token = uuid.uuid4().hex
     folder = Path(_DATA_DIR) / 'restore-staging'
     folder.mkdir(parents=True, exist_ok=True)
-    # At most three reviewable uploads. Do not silently delete a previous preview.
+    # At most three uploads to look over. An earlier one is not deleted without
+    # asking.
     if len(list(folder.glob('*.zip'))) >= 3:
         raise ValueError(
-            'Three backup previews are already staged. Restore one or remove an unwanted staged preview on this computer'
+            'Three backup previews are already staged. Restore one or remove an unwanted staged '
+            'preview on this computer'
         )
     (folder / (token + '.zip')).write_bytes(data)
-    changes = [
-        {
-            'name': name,
-            'current': (
-                'different'
-                if (Path(_DATA_DIR) / name).is_file() and (Path(_DATA_DIR) / name).read_bytes() != content
-                else 'same'
-            )
-            if (Path(_DATA_DIR) / name).exists()
-            else 'new',
-        }
-        for name, content in payload.items()
-    ]
+    changes = [{
+        'name': name,
+        'current': ('different' if (Path(_DATA_DIR) / name).is_file() and
+                    (Path(_DATA_DIR) / name).read_bytes() != content else 'same')
+        if (Path(_DATA_DIR) / name).exists() else 'new',
+    } for name, content in payload.items()]
     return {
         'id': token,
         'files': len(payload),
@@ -260,7 +279,10 @@ def preview_restore(data):
         'changes': changes,
         'secrets_left_out': manifest.get('secrets_left_out', []),
         'created_at': manifest.get('created_at'),
-        'note': 'Restore creates a separate recovery folder and launchers. The running installation and existing files are kept. Stop the app before starting the restored copy. Automatic actions and queue advancement are disabled; reconnect credentials must be entered again.',
+        'note': 'Restore creates a separate recovery folder and launchers. The running installation '
+                'and existing files are kept. Stop the app before starting the restored copy. '
+                'Automatic actions and queue advancement are disabled; reconnect credentials must '
+                'be entered again.',
     }
 
 
@@ -277,7 +299,8 @@ def _paths(value, root):
 
 def restore(body):
     token = body.get('id')
-    if not isinstance(token, str) or not re.fullmatch(r'[a-f0-9]{32}', token) or body.get('confirmed') is not True:
+    if (not isinstance(token, str) or not re.fullmatch(r'[a-f0-9]{32}', token)
+            or body.get('confirmed') is not True):
         raise ValueError('Preview the backup and confirm creating its separate restored copy')
     source = Path(_DATA_DIR) / 'restore-staging' / (token + '.zip')
     if not source.is_file():
@@ -317,10 +340,12 @@ def restore(body):
         ):
             settings[module] = False
         modules_path.write_text(json.dumps(settings, indent=2))
-        # A backup can carry the person's own script (Your changes), and anyone who may restore could have made the backup: the restored
-        # copy keeps the files but holds them off until someone at that computer switches them on.
+        # A backup can carry a script (Your changes) that somebody else wrote,
+        # so the restored copy keeps it switched off until someone at that
+        # computer turns it on.
         if any(name.startswith(your_changes.FOLDER + '/') for name in payload):
-            (staging / 'data' / 'your_changes.json').write_text(json.dumps({'on': True, 'held': 'backup'}))
+            (staging / 'data' / 'your_changes.json').write_text(
+                json.dumps({'on': True, 'held': 'backup'}))
         start = Path(__file__).resolve().parent.parent / 'start.py'
         launcher = (
             "import os, subprocess, sys\nos.environ['DEJAVU_DATA_DIR']="
@@ -341,8 +366,10 @@ def restore(body):
         )
         _write_exact(
             staging / 'RECOVERY.txt',
-            'Stop the running Deja Vu1 app first. Open the launcher for your operating system. Your original data is unchanged. Review printer addresses, re-enter connection credentials, check the engine and re-enable automatic modules only after review. Return to the original launcher to recover the previous installation.\n'
-        )
+            'Stop the running Deja Vu1 app first. Open the launcher for your operating system. Your '
+            'original data is unchanged. Review printer addresses, re-enter connection credentials, '
+            'check the engine and re-enable automatic modules only after review. Return to the '
+            'original launcher to recover the previous installation.\n')
         os.replace(staging, destination)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
@@ -354,7 +381,10 @@ def restore(body):
     return {
         'folder': str(destination),
         'files': len(payload),
-        'note': 'Restored as a separate copy. Stop this app, open the recovery folder, then double-click Start restored app.command (Linux/macOS) or Start restored app.bat (Windows). The original launcher still opens your original data. Re-enter credentials and review disabled automatic modules before using printers.',
+        'note': 'Restored as a separate copy. Stop this app, open the recovery folder, then '
+                'double-click Start restored app.command (Linux/macOS) or Start restored app.bat '
+                '(Windows). The original launcher still opens your original data. Re-enter '
+                'credentials and review disabled automatic modules before using printers.',
     }
 
 

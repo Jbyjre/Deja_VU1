@@ -1,14 +1,13 @@
-"""
-The black box: what a print looked like just before it stopped.
+"""The black box: camera pictures and readings from just before a print stopped.
 
-While a real printer prints, the last seconds of camera pictures and readings are kept in this computer's memory and
-thrown away as new ones come. When the print pauses, fails, is cancelled or reports a problem, the pictures from before
-and a little after are written to disk with the readings beside them, so you can watch it happen. Every stop also adds
-one line to a tally of which head was in use, which is kept when the pictures are not: one head that keeps stopping
-prints shows up there.
+While a real printer prints, the last seconds are kept in memory. When the
+print pauses, fails, is cancelled or reports a problem, those and a little
+after are written to disk. Every stop also adds a line to a tally of the head
+in use, kept after the pictures are gone, so a head that keeps stopping prints
+shows up.
 
-Reads only. Nothing is sent to the printer and nothing leaves this computer; a recording is a file you may choose to
-share. Practice printers record nothing by themselves; "Show an example" makes a drawn one, labelled as drawn.
+Only reads from the printer. Simulated printers record nothing; "Show an
+example" makes a drawn one, labelled as drawn.
 """
 
 import base64
@@ -30,14 +29,17 @@ _DATA_DIR = storage.DATA_DIR
 MODULE = "black_box"
 BEFORE_S = 45.0                 # kept in memory while printing
 AFTER_S = 20.0                  # recorded after the stop
-FRAME_S = 3.0                   # between pictures: gentle on the printer, which also has a print to run
+# between pictures: gentle on the printer, which also has a print to run
+FRAME_S = 3.0
 READING_S = 1.0
 MAX_FRAME = 700 * 1024
-KEPT = 12                       # recordings on disk; the oldest goes first, one you keep does not count
+# recordings on disk; the oldest goes first, one you keep does not count
+KEPT = 12
 TALLY = 200
 COLD_C = 10.0                   # a head this far under its target is worth saying
 CHANGE_S = 15.0                 # a head change this close to the stop is worth saying
-COUNTED = ("problem", "failed")  # a pause or a cancel is often on purpose, so neither is held against a head
+# pausing or cancelling is often intended, so neither counts against a head
+COUNTED = ("problem", "failed")
 _ID = re.compile(r"[0-9]{8}-[0-9]{6}(-[0-9]+)?")
 
 _lock = threading.RLock()
@@ -64,9 +66,7 @@ class _Box:
                 kept.popleft()
 
 
-# ---------------------------------------------------------------------------
 # Files
-# ---------------------------------------------------------------------------
 
 def _path(printer_id):
     return os.path.join(_DATA_DIR, f"black_box.{printer_id}.json")
@@ -103,7 +103,8 @@ def _records(printer_id):
         ids = sorted((d for d in os.listdir(folder) if _ID.fullmatch(d)), reverse=True)
     except OSError:
         return []
-    found = ((rid, storage.load_json(os.path.join(folder, rid, "record.json"), None)) for rid in ids)
+    found = ((rid, storage.load_json(os.path.join(folder, rid, "record.json"), None))
+             for rid in ids)
     return [(rid, rec) for rid, rec in found if isinstance(rec, dict)]
 
 
@@ -147,40 +148,51 @@ def _prune(printer_id):
         shutil.rmtree(_folder(printer_id, rid), ignore_errors=True)
 
 
-# ---------------------------------------------------------------------------
 # Watching a print
-# ---------------------------------------------------------------------------
 
 def reading(state):
     """The part of a printer's state worth keeping every second."""
     heads = {}
     for name, head in (state.get("toolheads") or {}).items():
-        heads[name] = [head.get("temperature"), head.get("target_temperature"), head.get("swaps"), head.get("swap_retries"),
-                       head.get("swap_errors")]
+        heads[name] = [
+            head.get("temperature"),
+            head.get("target_temperature"),
+            head.get("swaps"),
+            head.get("swap_retries"),
+            head.get("swap_errors")
+        ]
     layer = state.get("layer") or {}
-    return {"state": state.get("state"), "message": str(state.get("state_message") or "")[:160], "head": state.get("active_toolhead"),
-            "heads": heads, "bed": [state.get("bed_temperature"), state.get("bed_target")],
-            "chamber": state.get("chamber_temperature"), "at": state.get("toolhead_position"), "layer": layer.get("current"),
-            "layers": layer.get("total"), "progress": state.get("progress"), "link": not state.get("link_lost")}
+    return {
+        "state": state.get("state"), "message": str(state.get("state_message") or "")[:160],
+        "head": state.get("active_toolhead"), "heads": heads,
+        "bed": [state.get("bed_temperature"), state.get("bed_target")],
+        "chamber": state.get("chamber_temperature"), "at": state.get("toolhead_position"),
+        "layer": layer.get("current"), "layers": layer.get("total"),
+        "progress": state.get("progress"), "link": not state.get("link_lost")
+    }
 
 
 def _problem(state, seen):
     """A problem the printer has just started to report, or None."""
     for row in state.get("problems") or []:
         if isinstance(row, dict) and row.get("code") and row["code"] not in seen:
-            return {"code": row["code"], "title": str(row.get("title") or row.get("details") or row["code"])[:200]}
+            return {
+                "code": row["code"],
+                "title": str(row.get("title") or row.get("details") or row["code"])[:200]
+            }
     return None
 
 
 def watch(printer_id, state, publish=None, now=None):
-    """Called with every reading of a real printer. Never waits for anything."""
+    """Called with every reading of a real printer. Must not wait for anything."""
     now = time.time() if now is None else now
     if state.get("never_connected"):
         return
     with _lock:
         box, word = _boxes.get(printer_id), state.get("state")
         if box is None:
-            if word != "printing" or not modules.is_enabled(MODULE) or not _settings(printer_id)["on"]:
+            if (word != "printing" or not modules.is_enabled(MODULE)
+                    or not _settings(printer_id)["on"]):
                 return
             box = _boxes[printer_id] = _Box()
         if not modules.is_enabled(MODULE):
@@ -197,7 +209,10 @@ def watch(printer_id, state, publish=None, now=None):
         elif before == "paused" and word == "error":
             kind = "failed"
         if box.stop is None and (kind or (problem and before in ("printing", "paused"))):
-            box.stop = {"at": now, "kind": "problem" if problem else kind, "file": state.get("current_file"), **(problem or {})}
+            box.stop = {
+                "at": now, "kind": "problem" if problem else kind,
+                "file": state.get("current_file"), **(problem or {})
+            }
         elif box.stop is not None:
             if problem and not box.stop.get("code"):
                 box.stop.update(problem, kind="problem")
@@ -208,10 +223,13 @@ def watch(printer_id, state, publish=None, now=None):
         if box.stop is not None and now - box.stop["at"] >= AFTER_S:
             stop, frames, readings = box.stop, list(box.frames), list(box.readings)
             box.stop = None
-            threading.Thread(target=_save_quietly, args=(printer_id, stop, frames, readings, publish), daemon=True,
+            threading.Thread(target=_save_quietly,
+                             args=(printer_id, stop, frames, readings, publish),
+                             daemon=True,
                              name=f"black-box-{printer_id}").start()
         elif box.stop is None and word not in ("printing", "paused"):
-            _boxes.pop(printer_id, None)       # the print is over and nothing went wrong: nothing to keep
+            # the print is over and nothing went wrong: nothing to keep
+            _boxes.pop(printer_id, None)
 
 
 def _want_picture(printer_id, box, now):
@@ -220,7 +238,8 @@ def _want_picture(printer_id, box, now):
     if box.state == "paused" and box.stop is None:
         return                                  # a long pause needs no pictures
     box.asking, box.frame_at = True, now
-    threading.Thread(target=_take_picture, args=(printer_id, box), daemon=True, name=f"black-box-eye-{printer_id}").start()
+    threading.Thread(target=_take_picture, args=(printer_id, box), daemon=True,
+                     name=f"black-box-eye-{printer_id}").start()
 
 
 def _take_picture(printer_id, box):
@@ -231,7 +250,7 @@ def _take_picture(printer_id, box):
             with _lock:
                 box.frames.append((time.time(), data, mime))
                 box.no_picture = None
-    except Exception as exc:                    # noqa: BLE001 - no camera is a normal answer
+    except Exception as exc:  # no camera is a normal answer
         box.no_picture = str(exc)[:200]
     finally:
         box.asking = False
@@ -248,19 +267,20 @@ def save_now(printer_id):
     return _save(printer_id, stop, frames, readings)
 
 
-# ---------------------------------------------------------------------------
 # Writing a recording
-# ---------------------------------------------------------------------------
 
 def _save_quietly(printer_id, stop, frames, readings, publish):
     try:
         rec = _save(printer_id, stop, frames, readings)
-    except Exception as exc:                    # noqa: BLE001 - a full disk must not stop the live readings
+    except Exception as exc:  # a full disk must not stop the live readings
         console.write(f"  black box on {printer_id}: the recording was not saved ({exc})\n")
         return
     if publish:
-        publish({"type": "black_box", "printer": printer_id, "printer_name": mock_moonraker.printer_name(printer_id),
-                 "record": rec["id"], "kind": rec["kind"], "words": rec["words"], "frames": len(rec["frames"]), "demo": False})
+        publish({
+            "type": "black_box", "printer": printer_id,
+            "printer_name": mock_moonraker.printer_name(printer_id), "record": rec["id"],
+            "kind": rec["kind"], "words": rec["words"], "frames": len(rec["frames"]), "demo": False
+        })
 
 
 def _last_before(readings, at):
@@ -270,7 +290,8 @@ def _last_before(readings, at):
 
 def _save(printer_id, stop, frames, readings, practice=False):
     at = stop["at"]
-    # The reading that announced the stop can already show heaters switched off: judge the last one while it printed.
+    # The reading that announced the stop can already show heaters switched
+    # off: judge the last one while it printed.
     printing = [(t, r) for t, r in readings if t <= at and r.get("state") == "printing"]
     last = printing[-1][1] if printing else _last_before(readings, at)
     stem = time.strftime("%Y%m%d-%H%M%S", time.localtime(at))
@@ -287,11 +308,14 @@ def _save(printer_id, stop, frames, readings, practice=False):
         with open(os.path.join(folder, name), "wb") as handle:
             handle.write(data)
         kept.append({"t": round(t - at, 2), "file": name, "mime": mime})
-    rec = {"id": rid, "at": round(at, 1), "kind": stop["kind"], "code": stop.get("code"), "title": stop.get("title"),
-           "file": stop.get("file"), "printer_name": mock_moonraker.printer_name(printer_id), "practice": practice,
-           "head": last.get("head"), "layer": last.get("layer"), "layers": last.get("layers"),
-           "z": (last.get("at") or [None] * 3)[2], "progress": last.get("progress"), "kept": False,
-           "frames": kept, "readings": [{"t": round(t - at, 2), **row} for t, row in readings]}
+    rec = {
+        "id": rid, "at": round(at, 1), "kind": stop["kind"], "code": stop.get("code"),
+        "title": stop.get("title"), "file": stop.get("file"),
+        "printer_name": mock_moonraker.printer_name(printer_id), "practice": practice,
+        "head": last.get("head"), "layer": last.get("layer"), "layers": last.get("layers"),
+        "z": (last.get("at") or [None] * 3)[2], "progress": last.get("progress"), "kept": False,
+        "frames": kept, "readings": [{"t": round(t - at, 2), **row} for t, row in readings]
+    }
     rec["words"] = headline(rec)
     rec["signs"] = signs(rec)
     storage.save_json(os.path.join(folder, "record.json"), rec)
@@ -302,19 +326,23 @@ def _save(printer_id, stop, frames, readings, practice=False):
 
 
 def _count(printer_id, rec):
-    row = {k: rec[k] for k in ("id", "at", "kind", "code", "title", "head", "layer", "file", "practice")}
+    row = {
+        k: rec[k]
+        for k in ("id", "at", "kind", "code", "title", "head", "layer", "file", "practice")
+    }
     with _lock:
         data = _settings(printer_id)
         data["stops"] = ([row] + data["stops"])[:TALLY]
         storage.save_json(_path(printer_id), data)
 
 
-# ---------------------------------------------------------------------------
 # Saying what the readings show
-# ---------------------------------------------------------------------------
 
-_WORDS = {"failed": "The print failed", "paused": "The print paused", "cancelled": "The print was cancelled",
-          "asked": "Kept because you asked", "example": "Example: a head change that went wrong"}
+_WORDS = {
+    "failed": "The print failed", "paused": "The print paused",
+    "cancelled": "The print was cancelled", "asked": "Kept because you asked",
+    "example": "Example: a head change that went wrong"
+}
 
 
 def headline(rec):
@@ -324,7 +352,8 @@ def headline(rec):
 
 
 def signs(rec):
-    """What the readings show, each as one sentence. Facts only: none of them says what caused the stop."""
+    """What the readings show, each as one sentence. Facts only: none of them says
+    what caused the stop."""
     rows = [r for r in rec["readings"] if r["t"] <= 0]
     if not rows:
         return []
@@ -336,8 +365,11 @@ def signs(rec):
     bed = last.get("bed") or [None, None]
     if bed[0] is not None and bed[1] and bed[1] - bed[0] >= COLD_C:
         out.append(f"The bed was {bed[1] - bed[0]:.0f} °C below its target.")
-    held = [r for r in printing if r.get("head")]           # between two heads the carriage holds none
-    changes = [(b["t"], a["head"], b["head"]) for a, b in zip(held, held[1:]) if a["head"] != b["head"]]
+    # between two heads the carriage holds none
+    held = [r for r in printing if r.get("head")]
+    changes = [(b["t"], a["head"], b["head"])
+               for a, b in zip(held, held[1:])
+               if a["head"] != b["head"]]
     if changes and -changes[-1][0] <= CHANGE_S:
         t, old, new = changes[-1]
         out.append(f"The printer had changed from {old} to {new} {-t:.0f} s before.")
@@ -349,7 +381,9 @@ def signs(rec):
             a, b = (first.get(name) or [None] * 5)[index], final[name][index]
             if isinstance(a, (int, float)) and isinstance(b, (int, float)) and b > a:
                 n = int(b - a)
-                out.append(f"The printer counted {n} {what}{'' if n == 1 else 's'} on {name} in this time.")
+                out.append(
+                    f"The printer counted {n} {what}{'' if n == 1 else 's'} on {name} in this time."
+                )
                 break
     if any(r.get("link") is False for r in rows):
         out.append("The connection to the printer dropped in the last seconds.")
@@ -359,7 +393,8 @@ def signs(rec):
 
 
 def pattern(stops):
-    """Which head was in use when prints stopped, when that says something: {"head", "count", "of"} or None."""
+    """Which head was in use when prints stopped, when that says something:
+    {"head", "count", "of"} or None."""
     real = [s["head"] for s in stops if s.get("head") and s.get("kind") in COUNTED]
     if len(real) < 4:
         return None
@@ -373,19 +408,31 @@ def status(printer_id):
     practice = not mock_moonraker.is_real(printer_id)
     with _lock:
         box = _boxes.get(printer_id)
-        live = {"pictures": len(box.frames), "stopping": box.stop is not None, "no_picture": box.no_picture} if box else None
-    rows = [dict({k: rec.get(k) for k in ("id", "at", "kind", "words", "code", "file", "head", "layer", "layers", "z", "kept",
-                                         "practice")}, pictures=len(rec.get("frames") or []))
-            for _rid, rec in _records(printer_id)]
+        live = ({
+            "pictures": len(box.frames), "stopping": box.stop is not None,
+            "no_picture": box.no_picture
+        } if box else None)
+    rows = [
+        dict(
+            {
+                k: rec.get(k) for k in ("id", "at", "kind", "words", "code", "file", "head",
+                                        "layer", "layers", "z", "kept", "practice")
+            },
+            pictures=len(rec.get("frames") or [])) for _rid, rec in _records(printer_id)
+    ]
     stops = data["stops"]
     heads = Counter(s["head"] for s in stops if s.get("head"))
-    return {"printer": printer_id, "practice": practice, "on": bool(data["on"]), "camera": modules.is_enabled("camera"),
-            "recording": live, "records": rows, "stops": len(stops), "by_head": dict(sorted(heads.items())),
-            "pattern": pattern(stops), "seconds": [int(BEFORE_S), int(AFTER_S)]}
+    return {
+        "printer": printer_id, "practice": practice, "on": bool(data["on"]),
+        "camera": modules.is_enabled("camera"), "recording": live, "records": rows,
+        "stops": len(stops), "by_head": dict(sorted(heads.items())), "pattern": pattern(stops),
+        "seconds": [int(BEFORE_S), int(AFTER_S)]
+    }
 
 
 def detail(printer_id, record_id):
-    """A recording for the page. A drawn one carries its pictures inside, so it also plays where there is no server."""
+    """A recording for the page. A drawn one carries its pictures inside, so it
+    also plays where there is no server."""
     rec = record(printer_id, record_id)
     if rec.get("practice"):
         pictures = []
@@ -396,9 +443,7 @@ def detail(printer_id, record_id):
     return rec
 
 
-# ---------------------------------------------------------------------------
 # One file to share
-# ---------------------------------------------------------------------------
 
 _PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -418,32 +463,41 @@ s.oninput=show;const at=d.pictures.findIndex(f=>f.t>=0);s.value=at<0?s.max:at;sh
 
 
 def share_page(printer_id, record_id):
-    """(file name, bytes): one web page with the pictures and readings inside, to open anywhere or attach to a post."""
+    """(file name, bytes): one web page with the pictures and readings inside, to
+    open anywhere or attach to a post."""
     rec = record(printer_id, record_id)
     pictures = []
     for n, row in enumerate(rec["frames"]):
         found = frame(printer_id, record_id, n)
         if found:
-            pictures.append({"t": row["t"], "src": f"data:{found[1]};base64,{base64.b64encode(found[0]).decode()}"})
+            pictures.append({
+                "t": row["t"],
+                "src": f"data:{found[1]};base64,{base64.b64encode(found[0]).decode()}"
+            })
     readings = [{k: r.get(k) for k in ("t", "state", "head", "layer")} for r in rec["readings"]]
-    where = ", ".join(str(x) for x in (rec.get("file"), f"layer {rec['layer']} of {rec['layers']}" if rec.get("layer") else None,
-                                       f"{rec['head']} in use" if rec.get("head") else None,
-                                       time.strftime("%Y-%m-%d %H:%M", time.localtime(rec["at"]))) if x)
+    where = ", ".join(
+        str(x) for x in (rec.get("file"),
+                         f"layer {rec['layer']} of {rec['layers']}" if rec.get("layer") else None,
+                         f"{rec['head']} in use" if rec.get("head") else None,
+                         time.strftime("%Y-%m-%d %H:%M", time.localtime(rec["at"]))) if x)
     data = json.dumps({"pictures": pictures, "readings": readings}).replace("<", "\\u003c")
-    page = _PAGE % {"title": html.escape(rec["words"] + (f" ({rec['code']})" if rec.get("code") else "")),
-                    "sub": html.escape(where), "data": data,
-                    "signs": "".join(f"<li>{html.escape(s)}</li>" for s in rec["signs"]),
-                    "note": "The pictures are drawn, from a practice printer." if rec.get("practice") else
-                            "Pictures from the printer's own camera."}
+    page = _PAGE % {
+        "title": html.escape(rec["words"] + (f" ({rec['code']})" if rec.get("code") else "")),
+        "sub": html.escape(where),
+        "data": data,
+        "signs": "".join(f"<li>{html.escape(s)}</li>" for s in rec["signs"]),
+        "note": "The pictures are drawn, from a practice printer."
+        if rec.get("practice")
+        else "Pictures from the printer's own camera.",
+    }
     return f"black-box-{rec['id']}.html", page.encode("utf-8")
 
 
-# ---------------------------------------------------------------------------
 # An example, on a practice printer
-# ---------------------------------------------------------------------------
 
 def example(printer_id):
-    """A drawn recording of a head change that goes wrong, so the card can be tried without a failure."""
+    """A drawn recording of a head change that goes wrong, so the card can be
+    tried without a failure."""
     if mock_moonraker.is_real(printer_id):
         raise ValueError("Examples are for practice printers")
     import timelapse
@@ -456,7 +510,9 @@ def example(printer_id):
     new = next((n for n in names if n != old), old)
     at = time.time()
     layer = (state.get("layer") or {}).get("current") or 40
-    state["layer"] = {"current": layer, "total": max(layer, (state.get("layer") or {}).get("total") or 0)}
+    state["layer"] = {
+        "current": layer, "total": max(layer, (state.get("layer") or {}).get("total") or 0)
+    }
     frames, readings = [], []
     for second in range(-int(BEFORE_S), int(AFTER_S) + 1):
         now = json.loads(json.dumps(state))
@@ -464,15 +520,19 @@ def example(printer_id):
         head = old if second < -6 else (None if second < -3 else new)
         now["active_toolhead"] = head
         now["state"] = "paused" if stopped else "printing"
-        now["toolhead_position"] = [135 + 38 * ((second % 9) / 4 - 1) if head and not stopped else 210.0, 120.0,
-                                    (state.get("toolhead_position") or [0, 0, 20])[2]]
+        now["toolhead_position"] = [
+            135 + 38 * ((second % 9) / 4 - 1) if head and not stopped else 210.0, 120.0,
+            (state.get("toolhead_position") or [0, 0, 20])[2]
+        ]
         for name in names:
             now["toolheads"][name]["target_temperature"] = 220.0 if name in (old, new) else 0.0
-            now["toolheads"][name]["temperature"] = 220.0 if name == old else 219.0 if name == new else 32.0
+            now["toolheads"][name]["temperature"] = (220.0 if name == old else
+                                                     219.0 if name == new else 32.0)
         warm = max(0.0, (-second - 3) * 0.9) if second < -3 else 0.0
         now["toolheads"][new]["temperature"] = round(203.0 - warm, 1) if not stopped else 201.0
         if second >= -1:
-            now["toolheads"][new]["swap_retries"] = (now["toolheads"][new].get("swap_retries") or 0) + 1
+            now["toolheads"][new]["swap_retries"] = (
+                (now["toolheads"][new].get("swap_retries") or 0) + 1)
         readings.append((at + second, reading(now)))
         if second % int(FRAME_S) == 0:
             shown = dict(now, active_toolhead=head or new)

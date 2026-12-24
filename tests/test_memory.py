@@ -1,7 +1,5 @@
-"""
-The dashboard never forgets: a damaged record is repaired from its last
-good copy or a safety copy, and safety copies can be listed and restored.
-"""
+"""A damaged record is repaired from its last good copy or a safety copy, and
+safety copies can be listed and restored."""
 
 import json
 import os
@@ -11,10 +9,11 @@ import unittest
 from unittest import mock
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import memory      # noqa: E402
-import storage     # noqa: E402
+import memory
+import storage
 
 
 class MemoryCase(unittest.TestCase):
@@ -35,7 +34,8 @@ class MemoryCase(unittest.TestCase):
 
 
 class TestBusyFile(MemoryCase):
-    """Windows can refuse to swap in a file while an antivirus holds the old one; the save tries again."""
+    """Windows can refuse to swap in a file while an antivirus holds the old one;
+    the save tries again."""
 
     def busy(self, times):
         real, left = os.replace, [times]
@@ -45,7 +45,9 @@ class TestBusyFile(MemoryCase):
                 left[0] -= 1
                 raise PermissionError(13, "Access is denied")
             real(source, target)
-        return mock.patch.object(storage.os, "replace", replace), mock.patch.object(storage.time, "sleep", lambda s: None)
+        return mock.patch.object(storage.os, "replace", replace), mock.patch.object(
+            storage.time, "sleep", lambda s: None
+        )
 
     def test_a_file_held_for_a_moment_is_saved_on_a_later_try(self):
         storage.save_json(self.path, {"n": 1})
@@ -77,9 +79,11 @@ class TestRepair(MemoryCase):
         with open(self.path, "w") as fh:
             fh.write('{"printers": ["a", "b"')            # cut short, as by a power cut
         self.assertEqual(storage.load_json(self.path, {}), {"printers": ["a"]})
-        self.assertEqual(storage.load_json(self.path, {}), {"printers": ["a"]})   # repaired on disk too
+        # repaired on disk too
+        self.assertEqual(storage.load_json(self.path, {}), {"printers": ["a"]})
         self.assertEqual(storage.repairs()[-1]["file"], "memory-test.json")
-        self.assertTrue(any(n.startswith("memory-test.json.corrupt-") for n in os.listdir(storage.DATA_DIR)))
+        self.assertTrue(
+            any(n.startswith("memory-test.json.corrupt-") for n in os.listdir(storage.DATA_DIR)))
 
     def test_a_damaged_file_never_overwrites_a_good_previous_copy(self):
         storage.save_json(self.path, {"good": True})
@@ -93,7 +97,8 @@ class TestRepair(MemoryCase):
     def test_a_safety_copy_repairs_what_has_no_previous_copy(self):
         storage.save_json(self.path, {"spools": 3})
         memory.snapshot("automatic")
-        os.remove(storage.prev_path(self.path)) if os.path.exists(storage.prev_path(self.path)) else None
+        (os.remove(storage.prev_path(self.path))
+         if os.path.exists(storage.prev_path(self.path)) else None)
         with open(self.path, "w") as fh:
             fh.write("{oops")
         self.assertEqual(storage.load_json(self.path, {}), {"spools": 3})

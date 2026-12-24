@@ -1,17 +1,16 @@
-/* shell.css: the frame. The sidebar of eight places, the toolbar edge, the command bar, the instrument strip, the phone layout and the
-   tokens they share. Loaded after dark.css and before looks.css; shell-panes.css (loaded right after) holds the building blocks and the
-   flat surface the places are drawn on.
+/* The frame: the sidebar, the toolbar, the command bar, the instrument strip,
+   the phone layout and the tokens they share. Its controls are glass (tier 4
+   for the sidebar and the strip, tier 3 for sheets, the command bar and the
+   sidebar opened by hovering); the working surface is paper. The layer-stack
+   meter (.stack) is a few lines that fill from the bottom as a print grows.
+   Halt is #c8102e with white text in every look (contrast 5.9:1, measured).
 
-   Direction (design/shell/PLAN.md): an instrument deck around the printer. Glass is the frame's controls (the sidebar and the strip,
-   tier 4: anchored, so a soft wide shadow); the working surface is paper, because it is content; sheets, the command bar and the
-   sidebar's hover overlay are tier 3 (floating: the strongest shadow). The signature is the layer-stack meter (.stack): a few lines
-   that fill from the bottom as a print grows. Type is the three faces the app already bundles; every number is mono with tabular
-   figures. Halt is #c8102e with white text in every look (contrast 5.9:1, measured).
+   Loaded after dark.css and before looks.css. theme.css, theme-shell.css and
+   dark.css come before this file, so a rule here that restyles an old name
+   repeats the old rule's weight (theme-boot.js sets html.has-shell in <head>,
+   before the first paint). */
 
-   Specificity: theme.css, theme-shell.css and dark.css load before this file, so rules here that restyle an old name repeat the
-   old rule's weight (html.has-shell is set in <head> by theme-boot.js, before the first paint). */
-
-/* ---- tokens ---------------------------------------------------------------------------------------------------------------- */
+/* tokens */
 :root {
   --rail-wide: 212px;
   --rail-narrow: 60px;
@@ -32,8 +31,10 @@
   --shadow-anchored: 0 1px 2px rgba(20, 30, 50, 0.06), 0 8px 24px rgba(20, 30, 50, 0.08);
   --shadow-float: 0 2px 4px rgba(20, 30, 50, 0.14), 0 14px 34px rgba(20, 30, 50, 0.22);
 }
-/* Dark is built first, not inverted: elevation shows as lighter surfaces (not shadows), the accent and the state colours are
-   desaturated, text sits at 94% lightness on 20% surfaces, and the room is deep blue, never black. */
+
+/* Dark: elevation shows as lighter surfaces, the accent and the state colours
+   are desaturated, text sits at 94% lightness on 20% surfaces, and the room is
+   deep blue. */
 html[data-theme="dark"]:not(#dv) {
   --bg: oklch(15% 0.022 256);
   --text: oklch(94% 0.008 250);
@@ -60,6 +61,7 @@ html[data-theme="dark"]:not(#dv) {
   --shadow-anchored: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
   --shadow-float: 0 2px 4px rgba(0, 0, 0, 0.5), 0 14px 34px rgba(0, 0, 0, 0.5);
 }
+
 html[data-theme="dark"] body {
   background:
     radial-gradient(60% 50% at 18% 85%, oklch(62% 0.13 55 / 0.14), transparent 70%),
@@ -69,275 +71,1392 @@ html[data-theme="dark"] body {
   background-color: oklch(14% 0.02 258);
 }
 
-/* ---- the frame ------------------------------------------------------------------------------------------------------------- */
-html.has-shell { --rail-w: var(--rail-wide); }
-html.has-shell.rail-collapsed { --rail-w: var(--rail-narrow); }
-html.has-shell body { margin: 0; padding: 0; height: 100dvh; overflow: hidden; }
+/* the frame */
+html.has-shell {
+  --rail-w: var(--rail-wide);
+}
+
+html.has-shell.rail-collapsed {
+  --rail-w: var(--rail-narrow);
+}
+
+html.has-shell body {
+  margin: 0;
+  padding: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+
 html.has-shell .shell {
-  height: 100dvh; display: grid; gap: var(--sh-gap); padding: var(--sh-gap);
-  padding-left: max(var(--sh-gap), env(safe-area-inset-left, 0px)); padding-right: max(var(--sh-gap), env(safe-area-inset-right, 0px));
-  grid-template-columns: var(--rail-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
-  grid-template-areas: "rail main"; transition: grid-template-columns 0.22s ease;
+  height: 100dvh;
+  display: grid;
+  gap: var(--sh-gap);
+  padding: var(--sh-gap);
+  padding-left: max(var(--sh-gap), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--sh-gap), env(safe-area-inset-right, 0px));
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "rail main";
+  transition: grid-template-columns 0.22s ease;
 }
+
 html.has-shell .wrap {
-  grid-area: main; min-width: 0; min-height: 0; max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column;
-  position: relative; overflow: hidden; border-radius: var(--sh-r); background: var(--surface); box-shadow: var(--shadow-anchored);
+  grid-area: main;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--sh-r);
+  background: var(--surface);
+  box-shadow: var(--shadow-anchored);
 }
-html.has-shell .wrap::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--hair); z-index: 3; }
-html.has-shell .wrap > .tab-panel:not([hidden]) { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; }
-html.has-shell #tabbar, html.has-shell #status-ribbon, html.has-shell .tab-intro, html.has-shell .wrap > .foot, html.has-shell .pb-tabs { display: none; }
-html.has-shell .server-banner { margin: 10px 12px 0; flex: none; }
-html.has-shell .tb-hold[hidden] { display: none; }
 
-/* ---- the sidebar ----------------------------------------------------------------------------------------------------------- */
-html.has-shell .rail { grid-area: rail; position: relative; z-index: 8; min-height: 0; }
+html.has-shell .wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  z-index: 3;
+}
+
+html.has-shell .wrap > .tab-panel:not([hidden]) {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+html.has-shell #tabbar,
+html.has-shell #status-ribbon,
+html.has-shell .tab-intro,
+html.has-shell .wrap > .foot,
+html.has-shell .pb-tabs {
+  display: none;
+}
+
+html.has-shell .server-banner {
+  margin: 10px 12px 0;
+  flex: none;
+}
+
+html.has-shell .tb-hold[hidden] {
+  display: none;
+}
+
+/* the sidebar */
+html.has-shell .rail {
+  grid-area: rail;
+  position: relative;
+  z-index: 8;
+  min-height: 0;
+}
+
 html.has-shell .rail-card {
-  position: absolute; inset: 0 auto 0 0; width: 100%; display: flex; flex-direction: column; padding: 10px 8px; overflow: hidden;
-  border-radius: var(--sh-r); box-shadow: var(--shadow-anchored);
-  transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, background-color 0.3s ease;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 8px;
+  overflow: hidden;
+  border-radius: var(--sh-r);
+  box-shadow: var(--shadow-anchored);
+  transition:
+    width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease,
+    background-color 0.3s ease;
 }
-/* Open: wider over the page, never moving it. It closes by itself after the pointer leaves, sooner when the pointer goes far away (rail.js), over the same curve. */
-html.has-shell.rail-collapsed.rail-open .rail-card { width: var(--rail-wide); box-shadow: var(--shadow-float); background: var(--surface-solid); }
-html.has-shell .rail-label, html.has-shell .rail-badge, html.has-shell .rail-group span { transition: opacity 0.2s ease; }
-html.has-shell.rail-collapsed:not(.rail-open) .rail-card .rail-label { opacity: 0; }
-html.has-shell.rail-collapsed.rail-open .rail-card .rail-label { transition-delay: 0.08s; }
-html.has-shell .rail-brand { display: flex; align-items: center; gap: 10px; padding: 4px 9px 10px; min-height: 40px; color: var(--text); text-decoration: none; }
-html.has-shell .rail-mark { width: 22px; height: 22px; flex: none; border-radius: 6px; position: relative; overflow: hidden;
-  background: repeating-linear-gradient(0deg, var(--accent) 0 2px, transparent 2px 4px); }
-html.has-shell .rail-mark i { position: absolute; inset: 0; background: linear-gradient(0deg, transparent 55%, var(--surface-solid) 55%); opacity: 0.85; }
-html.has-shell .rail-brand .rail-label { font: 650 16px/1 var(--font-display); letter-spacing: -0.01em; }
-html.has-shell .rail-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* Open: wider, over the page without moving it. It closes after the pointer
+   leaves, sooner when the pointer goes far away (rail.js). */
+html.has-shell.rail-collapsed.rail-open .rail-card {
+  width: var(--rail-wide);
+  box-shadow: var(--shadow-float);
+  background: var(--surface-solid);
+}
+
+html.has-shell .rail-label,
+html.has-shell .rail-badge,
+html.has-shell .rail-group span {
+  transition: opacity 0.2s ease;
+}
+
+html.has-shell.rail-collapsed:not(.rail-open) .rail-card .rail-label {
+  opacity: 0;
+}
+
+html.has-shell.rail-collapsed.rail-open .rail-card .rail-label {
+  transition-delay: 0.08s;
+}
+
+html.has-shell .rail-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 9px 10px;
+  min-height: 40px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+html.has-shell .rail-mark {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 6px;
+  position: relative;
+  overflow: hidden;
+  background: repeating-linear-gradient(0deg, var(--accent) 0 2px, transparent 2px 4px);
+}
+
+html.has-shell .rail-mark i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, transparent 55%, var(--surface-solid) 55%);
+  opacity: 0.85;
+}
+
+html.has-shell .rail-brand .rail-label {
+  font: 650 16px/1 var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+html.has-shell .rail-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
 html.has-shell .rail-who {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 6px 10px; margin-bottom: 8px; text-align: left;
-  border: 1px solid var(--hair); border-radius: var(--sh-r-in); background: var(--surface-2); color: var(--text); cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  text-align: left;
+  border: 1px solid var(--hair);
+  border-radius: var(--sh-r-in);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
 }
-html.has-shell .rail-who:disabled { cursor: default; opacity: 0.8; }
-html.has-shell .rail-who .rail-label { flex: 1; display: block; }
-html.has-shell .rail-who b, html.has-shell .rail-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html.has-shell .rail-who b { font-size: 13px; font-weight: 600; }
-html.has-shell .rail-who small { font: 11.5px var(--font-mono); color: var(--text-faint); }
-html.has-shell .rail-who svg { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--text-faint); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-html.has-shell .rail-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--text-faint); display: inline-block; position: static; }
-html.has-shell .rail-dot[data-state="ready"], html.has-shell .rail-dot[data-state="complete"] { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ok) 22%, transparent); }
-html.has-shell .rail-dot[data-state="printing"] { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-html.has-shell .rail-dot[data-state="paused"] { background: var(--warn, #d9a400); box-shadow: 0 0 0 3px color-mix(in oklch, var(--warn, #d9a400) 24%, transparent); }
-html.has-shell .rail-dot[data-state="error"], html.has-shell .rail-dot[data-state="lost"] { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in oklch, var(--bad) 22%, transparent); }
-html.has-shell .rail-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 2px; }
-html.has-shell .rail-scroll::-webkit-scrollbar { display: none; }
-html.has-shell .rail-list { display: flex; flex-direction: column; gap: 2px; }
-html.has-shell .rail-list.is-folded { display: none; }
-html.has-shell .rail-item, html.has-shell .rail-collapse {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 38px; padding: 0 11px; border: 0; border-radius: 9px; background: transparent;
-  color: var(--text-dim); font: 520 13.5px/1.2 var(--font-sans); text-decoration: none; text-align: left; position: relative; white-space: nowrap; cursor: pointer;
-}
-html.has-shell .rail-item svg, html.has-shell .rail-collapse svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-html.has-shell .rail-item:hover, html.has-shell .rail-collapse:hover { background: var(--accent-soft); color: var(--text); }
-html.has-shell .rail-item.active { color: var(--text); background: var(--surface-solid); box-shadow: inset 0 0 0 1px var(--hair); }
-html.has-shell .rail-item.active::before { content: ""; position: absolute; left: -8px; top: 9px; bottom: 9px; width: 3px; border-radius: 3px;
-  background: repeating-linear-gradient(0deg, var(--accent) 0 2px, transparent 2px 3px); }
-html.has-shell .rail-badge { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font: 600 10.5px/18px var(--font-mono); text-align: center;
-  background: color-mix(in oklch, var(--warn, #d9a400) 26%, transparent); color: var(--text); }
-html.has-shell .rail-badge[data-level="bad"] { background: color-mix(in oklch, var(--bad) 24%, transparent); }
-html.has-shell .rail-badge[hidden] { display: none; }
-html.has-shell .rail-group { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 10px 0 2px; padding: 0 11px; border: 0; background: none;
-  font: 600 10.5px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); cursor: pointer; }
-html.has-shell .rail-group svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform 0.15s; }
-html.has-shell .rail-group[aria-expanded="false"] svg { transform: rotate(-90deg); }
-html.has-shell .rail-foot { border-top: 1px solid var(--hair); padding-top: 8px; margin-top: 6px; display: flex; flex-direction: column; gap: 2px; }
-html.has-shell .rail-collapse svg { transition: transform 0.2s; }
-html.has-shell .rail-collapse[aria-pressed="true"] svg { transform: rotate(180deg); }
-html.has-shell .rail-version { padding: 2px 11px 0; min-height: 18px; }
-html.has-shell .rail-version .ver-chip { font: 11px var(--font-mono); color: var(--text-faint); }
-/* A narrow sidebar clips its labels (the card is 60 px wide; hover or focus widens it over the page), and shows a count as a dot. */
-html.has-shell.rail-collapsed:not(.rail-open) .rail-badge { position: absolute; top: 5px; right: 6px; min-width: 9px; width: 9px; height: 9px; padding: 0; font-size: 0; }
-html.has-shell.rail-collapsed:not(.rail-open) .rail-group span { display: none; }
-html.has-shell.rail-collapsed:not(.rail-open) .rail-version { display: none; }
-html.has-shell.rail-collapsed:not(.rail-open) .rail-who svg { display: none; }
-html.has-shell .rail-menu { position: fixed; z-index: 70; min-width: 230px; padding: 6px; border-radius: 14px; box-shadow: var(--shadow-float); }
-html.has-shell .rail-menu[hidden] { display: none; }
-html.has-shell .rail-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--text); font: 13px var(--font-sans); text-align: left; cursor: pointer; }
-html.has-shell .rail-menu button small { margin-left: auto; color: var(--text-faint); font: 11.5px var(--font-mono); }
-html.has-shell .rail-menu button:hover, html.has-shell .rail-menu button:focus-visible { background: var(--accent-soft); }
-html.has-shell .rail-menu button[aria-checked="true"] { box-shadow: inset 0 0 0 1px var(--hair-strong); }
 
-/* ---- the toolbar edge ------------------------------------------------------------------------------------------------------ */
+html.has-shell .rail-who:disabled {
+  cursor: default;
+  opacity: 0.8;
+}
+
+html.has-shell .rail-who .rail-label {
+  flex: 1;
+  display: block;
+}
+
+html.has-shell .rail-who b,
+html.has-shell .rail-who small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.has-shell .rail-who b {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+html.has-shell .rail-who small {
+  font: 11.5px var(--font-mono);
+  color: var(--text-faint);
+}
+
+html.has-shell .rail-who svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: var(--text-faint);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+html.has-shell .rail-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--text-faint);
+  display: inline-block;
+  position: static;
+}
+
+html.has-shell .rail-dot[data-state="ready"],
+html.has-shell .rail-dot[data-state="complete"] {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ok) 22%, transparent);
+}
+
+html.has-shell .rail-dot[data-state="printing"] {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+html.has-shell .rail-dot[data-state="paused"] {
+  background: var(--warn, #d9a400);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--warn, #d9a400) 24%, transparent);
+}
+
+html.has-shell .rail-dot[data-state="error"],
+html.has-shell .rail-dot[data-state="lost"] {
+  background: var(--bad);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--bad) 22%, transparent);
+}
+
+html.has-shell .rail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html.has-shell .rail-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+html.has-shell .rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html.has-shell .rail-list.is-folded {
+  display: none;
+}
+
+html.has-shell .rail-item,
+html.has-shell .rail-collapse {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-dim);
+  font: 520 13.5px/1.2 var(--font-sans);
+  text-decoration: none;
+  text-align: left;
+  position: relative;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html.has-shell .rail-item svg,
+html.has-shell .rail-collapse svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+html.has-shell .rail-item:hover,
+html.has-shell .rail-collapse:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+html.has-shell .rail-item.active {
+  color: var(--text);
+  background: var(--surface-solid);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+html.has-shell .rail-item.active::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(0deg, var(--accent) 0 2px, transparent 2px 3px);
+}
+
+html.has-shell .rail-badge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font: 600 10.5px/18px var(--font-mono);
+  text-align: center;
+  background: color-mix(in oklch, var(--warn, #d9a400) 26%, transparent);
+  color: var(--text);
+}
+
+html.has-shell .rail-badge[data-level="bad"] {
+  background: color-mix(in oklch, var(--bad) 24%, transparent);
+}
+
+html.has-shell .rail-badge[hidden] {
+  display: none;
+}
+
+html.has-shell .rail-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 10px 0 2px;
+  padding: 0 11px;
+  border: 0;
+  background: none;
+  font: 600 10.5px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+
+html.has-shell .rail-group svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: transform 0.15s;
+}
+
+html.has-shell .rail-group[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+html.has-shell .rail-foot {
+  border-top: 1px solid var(--hair);
+  padding-top: 8px;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+html.has-shell .rail-collapse svg {
+  transition: transform 0.2s;
+}
+
+html.has-shell .rail-collapse[aria-pressed="true"] svg {
+  transform: rotate(180deg);
+}
+
+html.has-shell .rail-version {
+  padding: 2px 11px 0;
+  min-height: 18px;
+}
+
+html.has-shell .rail-version .ver-chip {
+  font: 11px var(--font-mono);
+  color: var(--text-faint);
+}
+
+/* A narrow sidebar clips its labels (the card is 60 px wide; hover or focus
+   widens it over the page), and shows a count as a dot. */
+html.has-shell.rail-collapsed:not(.rail-open) .rail-badge {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  min-width: 9px;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  font-size: 0;
+}
+
+html.has-shell.rail-collapsed:not(.rail-open) .rail-group span {
+  display: none;
+}
+
+html.has-shell.rail-collapsed:not(.rail-open) .rail-version {
+  display: none;
+}
+
+html.has-shell.rail-collapsed:not(.rail-open) .rail-who svg {
+  display: none;
+}
+
+html.has-shell .rail-menu {
+  position: fixed;
+  z-index: 70;
+  min-width: 230px;
+  padding: 6px;
+  border-radius: 14px;
+  box-shadow: var(--shadow-float);
+}
+
+html.has-shell .rail-menu[hidden] {
+  display: none;
+}
+
+html.has-shell .rail-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  font: 13px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+html.has-shell .rail-menu button small {
+  margin-left: auto;
+  color: var(--text-faint);
+  font: 11.5px var(--font-mono);
+}
+
+html.has-shell .rail-menu button:hover,
+html.has-shell .rail-menu button:focus-visible {
+  background: var(--accent-soft);
+}
+
+html.has-shell .rail-menu button[aria-checked="true"] {
+  box-shadow: inset 0 0 0 1px var(--hair-strong);
+}
+
+/* the toolbar edge */
 html.has-shell .topbar {
-  position: relative; top: auto; z-index: 4; flex: none; display: flex; align-items: center; gap: 14px; width: auto; max-width: none; min-height: 50px; margin: 0;
-  padding: 0 12px 0 16px; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; background: transparent; box-shadow: none;
-  -webkit-backdrop-filter: none; backdrop-filter: none; container: topbar / inline-size;
+  position: relative;
+  top: auto;
+  z-index: 4;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: auto;
+  max-width: none;
+  min-height: 50px;
+  margin: 0;
+  padding: 0 12px 0 16px;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  container: topbar / inline-size;
 }
-html.has-shell .pb-page { display: flex; align-items: center; gap: 10px; min-width: 0; flex: none; }
-html.has-shell .pb-icon { width: 22px; height: 22px; flex: none; display: grid; place-items: center; color: var(--accent-text); background: none; border: 0; box-shadow: none; }
-html.has-shell .pb-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-html.has-shell .pb-title { margin: 0; font: 640 17px/1 var(--font-display); letter-spacing: -0.01em; white-space: nowrap; color: var(--text); }
-html.has-shell .pb-sub { font: 12px var(--font-mono); color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22ch; }
-html.has-shell .pb-sub[hidden] { display: none; }
-html.has-shell .pb-parts { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--well); overflow-x: auto; scrollbar-width: none; flex: 0 1 auto; min-width: 0; }
-html.has-shell .pb-parts::-webkit-scrollbar { display: none; }
-html.has-shell .pb-parts[hidden] { display: none; }
-html.has-shell .pb-part { border: 0; background: transparent; padding: 0 11px; min-height: 28px; border-radius: 7px; font: 550 12.5px var(--font-sans); color: var(--text-dim); white-space: nowrap; cursor: pointer; }
-html.has-shell .pb-part.has-sep { margin-left: 8px; position: relative; }
-html.has-shell .pb-part.has-sep::before { content: ""; position: absolute; left: -6px; top: 6px; bottom: 6px; width: 1px; background: var(--hair-strong); }
-html.has-shell .pb-part:hover { color: var(--text); }
-html.has-shell .pb-part[aria-selected="true"] { background: var(--surface-solid); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 0 0 1px var(--hair); }
-html.has-shell .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
-html.has-shell .pb-actions { display: flex; align-items: center; gap: 6px; }
-html.has-shell .pb-actions .btn { min-height: 30px; padding: 0 12px; font-size: 12.5px; white-space: nowrap; }
-html.has-shell .pb-actions .btn[hidden] { display: none; }
-html.has-shell .pb-actions:empty { display: none; }
 
-/* ---- the activity tray (activity.js): long jobs in words, each with a way to its place ---- */
-.act-btn { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px; border: 1px solid var(--hair-strong); border-radius: 9px; background: var(--well); color: var(--text); font: 550 12.5px var(--font-sans); white-space: nowrap; cursor: pointer; }
-.act-btn[hidden] { display: none; }
-.act-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.act-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
-[data-state="running"] > .act-dot { background: var(--accent); animation: act-pulse 1.2s ease-in-out infinite; }
-[data-state="failed"] > .act-dot { background: var(--bad); }
-@keyframes act-pulse { 50% { opacity: 0.35; } }
-.act-panel { position: fixed; inset: auto; margin: 0; width: min(380px, calc(100vw - 16px)); max-height: min(70vh, 520px); overflow: auto; padding: 14px 14px 10px; border-radius: 16px; border: 1px solid var(--hair-strong); background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-float); }
-.act-panel:not(:popover-open):not(.is-open) { display: none; }
-.act-h { margin: 0 0 8px; font: 600 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
-.act-list { list-style: none; margin: 0; padding: 0; }
-.act-row { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; border-top: 1px solid var(--hair); }
-.act-row:first-child { border-top: 0; }
-.act-text { font-size: 13.5px; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
-.act-bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--well); overflow: hidden; }
-.act-bar i { display: block; height: 100%; background: var(--accent); }
-.act-empty, .act-note { margin: 6px 0 0; font-size: 12px; color: var(--text-faint); }
-@media (prefers-reduced-motion: reduce) { [data-state="running"] > .act-dot { animation: none; } }
+html.has-shell .pb-page {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: none;
+}
 
-/* ---- the command bar: the search field at rest, a centred sheet while it has focus (finder.js opens it with Ctrl or Cmd K) --- */
-html.has-shell .feature-finder { position: relative; flex: none; }
+html.has-shell .pb-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--accent-text);
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+html.has-shell .pb-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+html.has-shell .pb-title {
+  margin: 0;
+  font: 640 17px/1 var(--font-display);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+html.has-shell .pb-sub {
+  font: 12px var(--font-mono);
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 22ch;
+}
+
+html.has-shell .pb-sub[hidden] {
+  display: none;
+}
+
+html.has-shell .pb-parts {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--well);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+html.has-shell .pb-parts::-webkit-scrollbar {
+  display: none;
+}
+
+html.has-shell .pb-parts[hidden] {
+  display: none;
+}
+
+html.has-shell .pb-part {
+  border: 0;
+  background: transparent;
+  padding: 0 11px;
+  min-height: 28px;
+  border-radius: 7px;
+  font: 550 12.5px var(--font-sans);
+  color: var(--text-dim);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html.has-shell .pb-part.has-sep {
+  margin-left: 8px;
+  position: relative;
+}
+
+html.has-shell .pb-part.has-sep::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--hair-strong);
+}
+
+html.has-shell .pb-part:hover {
+  color: var(--text);
+}
+
+html.has-shell .pb-part[aria-selected="true"] {
+  background: var(--surface-solid);
+  color: var(--text);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    inset 0 0 0 1px var(--hair);
+}
+
+html.has-shell .topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  min-width: 0;
+}
+
+html.has-shell .pb-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html.has-shell .pb-actions .btn {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+html.has-shell .pb-actions .btn[hidden] {
+  display: none;
+}
+
+html.has-shell .pb-actions:empty {
+  display: none;
+}
+
+/* the activity tray (activity.js): long jobs, each with a way to its place */
+.act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--hair-strong);
+  border-radius: 9px;
+  background: var(--well);
+  color: var(--text);
+  font: 550 12.5px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.act-btn[hidden] {
+  display: none;
+}
+
+.act-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.act-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+}
+
+[data-state="running"] > .act-dot {
+  background: var(--accent);
+  animation: act-pulse 1.2s ease-in-out infinite;
+}
+
+[data-state="failed"] > .act-dot {
+  background: var(--bad);
+}
+
+@keyframes act-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.act-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(380px, calc(100vw - 16px));
+  max-height: min(70vh, 520px);
+  overflow: auto;
+  padding: 14px 14px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--hair-strong);
+  background: var(--surface-solid);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
+}
+
+.act-panel:not(:popover-open):not(.is-open) {
+  display: none;
+}
+
+.act-h {
+  margin: 0 0 8px;
+  font: 600 11px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.act-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.act-row {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-top: 1px solid var(--hair);
+}
+
+.act-row:first-child {
+  border-top: 0;
+}
+
+.act-text {
+  font-size: 13.5px;
+  line-height: 1.35;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.act-bar {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--well);
+  overflow: hidden;
+}
+
+.act-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.act-empty,
+.act-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-state="running"] > .act-dot {
+    animation: none;
+  }
+}
+
+/* the command bar: the search field, and a centred sheet while it has focus
+   (finder.js opens it with Ctrl or Cmd K) */
+html.has-shell .feature-finder {
+  position: relative;
+  flex: none;
+}
+
 html.has-shell .feature-finder #feature-search {
-  height: 32px; width: 188px; padding: 0 52px 0 32px; border: 1px solid var(--hair-strong); border-radius: 9px; background-color: var(--well); color: var(--text); font: 13px var(--font-sans);
+  height: 32px;
+  width: 188px;
+  padding: 0 52px 0 32px;
+  border: 1px solid var(--hair-strong);
+  border-radius: 9px;
+  background-color: var(--well);
+  color: var(--text);
+  font: 13px var(--font-sans);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23788' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4 4'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: 10px center; box-shadow: none; transition: none;
+  background-repeat: no-repeat;
+  background-position: 10px center;
+  box-shadow: none;
+  transition: none;
 }
-html.has-shell .feature-finder .fx-hint { position: absolute; right: 8px; top: 7px; font: 500 10.5px var(--font-mono); padding: 1px 5px; border-radius: 5px; border: 1px solid var(--hair-strong); color: var(--text-faint); background: var(--surface-solid); pointer-events: none; }
-/* Open, the sheet is a column (the resting field is a row in the Glass look, which put the results beside the field). The dimmed page is a spread
-   shadow: a fixed ::before sat inside the sheet's own transform and stacking context, so it greyed the sheet and left the page bright. */
-html.has-shell .feature-finder:focus-within {
-  display: block; position: fixed; z-index: 120; top: 12vh; left: 50%; transform: translateX(-50%); width: min(620px, calc(100vw - 24px)); border-radius: 16px; background: var(--surface-solid);
-  box-shadow: var(--shadow-float), 0 0 0 200vmax oklch(18% 0.02 265 / 0.38); border: 1px solid var(--hair-strong); overflow: hidden;
-}
-/* The bar that holds the open sheet rises above the sidebar, the dock and the screen's floating cards, so the dim covers them too. */
-html.has-shell .topbar:has(.feature-finder:focus-within) { z-index: 190; }
-html.has-shell .feature-finder:focus-within #feature-search { width: 100%; height: 52px; padding: 0 18px 0 44px; border: 0; border-bottom: 1px solid var(--hair); border-radius: 0; background-color: transparent; font-size: 15px; background-position: 16px center; outline: none; }
-html.has-shell .feature-finder:focus-within .fx-hint { display: none; }
-html.has-shell .feature-finder #feature-results { position: static; width: auto; max-height: min(52vh, 460px); overflow: auto; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-html.has-shell .feature-finder #feature-results::before, html.has-shell .feature-finder #feature-results::after { display: none; }
-html.has-shell .feature-finder #feature-results[hidden] { display: none; }
 
-/* ---- the floating dock ------------------------------------------------------------------------------------------------------ */
-/* No bar along the bottom: the orb, the Ask button and the "continue here" offer float in the corner over whatever is there. Link words show only
-   when something is off. Screens keep their last 56 px clear so nothing of theirs sits under it (see the end of this file). */
-html.has-shell .strip {
-  position: fixed; z-index: 60; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); left: auto; top: auto;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 0; padding: 0; margin: 0; border: 0; border-radius: 0;
-  background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; --orb: 44px; --orb-gap: 0px;
+html.has-shell .feature-finder .fx-hint {
+  position: absolute;
+  right: 8px;
+  top: 7px;
+  font: 500 10.5px var(--font-mono);
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--hair-strong);
+  color: var(--text-faint);
+  background: var(--surface-solid);
+  pointer-events: none;
 }
-html.has-shell .strip > * { pointer-events: auto; }
-html.has-shell .strip-end { display: flex; align-items: center; gap: 8px; flex: none; position: relative; margin: 0; padding: 0; }
-html.has-shell .strip .conn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; margin: 0; border: 1px solid var(--hair-strong); border-radius: 999px;
-  background: var(--surface-solid); box-shadow: var(--shadow-anchored); font: 11.5px var(--font-mono); color: var(--text-dim); white-space: nowrap; }
-html.has-shell .strip .conn:is(.is-live, :not([class*="is-"])) { display: none; }          /* connected is the normal state: nothing to say */
-html.has-shell .strip .wo-pill { padding: 5px 10px; box-shadow: var(--shadow-anchored); }
+
+/* Open, the sheet is a column; as a row, like the field, the results landed
+   beside it in the Glass look. The dimmed page is a spread shadow: a fixed
+   ::before sat inside the sheet's own transform and stacking context, so it
+   greyed the sheet and left the page bright. */
+html.has-shell .feature-finder:focus-within {
+  display: block;
+  position: fixed;
+  z-index: 120;
+  top: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(620px, calc(100vw - 24px));
+  border-radius: 16px;
+  background: var(--surface-solid);
+  box-shadow:
+    var(--shadow-float),
+    0 0 0 200vmax oklch(18% 0.02 265 / 0.38);
+  border: 1px solid var(--hair-strong);
+  overflow: hidden;
+}
+
+/* The bar with the open sheet rises above the sidebar, the dock and the
+   screen's floating cards, so the dim covers them too. */
+html.has-shell .topbar:has(.feature-finder:focus-within) {
+  z-index: 190;
+}
+
+html.has-shell .feature-finder:focus-within #feature-search {
+  width: 100%;
+  height: 52px;
+  padding: 0 18px 0 44px;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+  background-color: transparent;
+  font-size: 15px;
+  background-position: 16px center;
+  outline: none;
+}
+
+html.has-shell .feature-finder:focus-within .fx-hint {
+  display: none;
+}
+
+html.has-shell .feature-finder #feature-results {
+  position: static;
+  width: auto;
+  max-height: min(52vh, 460px);
+  overflow: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.has-shell .feature-finder #feature-results::before,
+html.has-shell .feature-finder #feature-results::after {
+  display: none;
+}
+
+html.has-shell .feature-finder #feature-results[hidden] {
+  display: none;
+}
+
+/* the floating dock */
+/* The orb, the Ask button and the "continue here" offer float in the corner
+   over whatever is there, and the link's text shows only when something is
+   off. Screens keep their last 56 px clear for them (see the end of this
+   file). */
+html.has-shell .strip {
+  position: fixed;
+  z-index: 60;
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  left: auto;
+  top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  --orb: 44px;
+  --orb-gap: 0px;
+}
+
+html.has-shell .strip > * {
+  pointer-events: auto;
+}
+
+html.has-shell .strip-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  position: relative;
+  margin: 0;
+  padding: 0;
+}
+
+html.has-shell .strip .conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  margin: 0;
+  border: 1px solid var(--hair-strong);
+  border-radius: 999px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-anchored);
+  font: 11.5px var(--font-mono);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+html.has-shell .strip .conn:is(.is-live, :not([class*="is-"])) {
+  display: none;
+} /* connected is the normal state: nothing to say */
+
+html.has-shell .strip .wo-pill {
+  padding: 5px 10px;
+  box-shadow: var(--shadow-anchored);
+}
+
 /* the connection orb: the link's colour (strip.js sets data-link) */
-html.has-shell .strip .orb { --orb-tint: var(--ok); box-shadow: var(--shadow-float); }
-html.has-shell .strip .orb[data-link="wait"] { --orb-tint: var(--warn, #d9a400); }
-html.has-shell .strip .orb[data-link="bad"] { --orb-tint: var(--bad); }
-html.has-shell .strip .orb-dock { position: relative; right: auto; bottom: auto; display: flex; flex-direction: row; align-items: center; gap: 0; z-index: 96; }
-html.has-shell .strip .orb-dock .orb-stack { position: absolute; right: 0; bottom: calc(100% + 14px); width: min(360px, calc(100vw - 24px)); }
-html.has-shell .strip .orb-dock .orb-panel { position: absolute; right: 0; bottom: calc(100% + 14px); }
-html.has-shell .strip .ai-launch { position: static; z-index: auto; height: 36px; padding: 0 14px 0 12px; font-size: 12.5px; border: 1px solid var(--hair-strong); background: var(--surface-solid); box-shadow: var(--shadow-anchored); backdrop-filter: none; -webkit-backdrop-filter: none; }
-html.has-shell .strip .ai-launch.is-quiet { width: 36px; padding: 0; }
-html.has-shell .strip .ai-launch::before, html.has-shell .strip .ai-launch::after { display: none; }
-html.has-shell .live-pill { display: none; }
-html.has-shell .wrap #pp-estop { display: none; }
-/* what a screen that scrolls keeps clear at its foot, so nothing of it sits under the dock */
-html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)::after { content: ""; display: block; flex: none; height: 60px; }
+html.has-shell .strip .orb {
+  --orb-tint: var(--ok);
+  box-shadow: var(--shadow-float);
+}
+
+html.has-shell .strip .orb[data-link="wait"] {
+  --orb-tint: var(--warn, #d9a400);
+}
+
+html.has-shell .strip .orb[data-link="bad"] {
+  --orb-tint: var(--bad);
+}
+
+html.has-shell .strip .orb-dock {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+  z-index: 96;
+}
+
+html.has-shell .strip .orb-dock .orb-stack {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+  width: min(360px, calc(100vw - 24px));
+}
+
+html.has-shell .strip .orb-dock .orb-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 14px);
+}
+
+html.has-shell .strip .ai-launch {
+  position: static;
+  z-index: auto;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  font-size: 12.5px;
+  border: 1px solid var(--hair-strong);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-anchored);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.has-shell .strip .ai-launch.is-quiet {
+  width: 36px;
+  padding: 0;
+}
+
+html.has-shell .strip .ai-launch::before,
+html.has-shell .strip .ai-launch::after {
+  display: none;
+}
+
+html.has-shell .live-pill {
+  display: none;
+}
+
+html.has-shell .wrap #pp-estop {
+  display: none;
+}
+
+/* what a screen that scrolls keeps clear at its foot, so nothing of it sits
+   under the dock */
+html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)::after {
+  content: "";
+  display: block;
+  flex: none;
+  height: 60px;
+}
 
 /* Halt: one red button, on the Printer screen */
-html.has-shell .halt { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 10px; border: 0; border-radius: 10px; background: var(--halt); color: var(--halt-ink); font: 700 13px var(--font-sans); letter-spacing: 0.02em; white-space: nowrap; cursor: pointer;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 2px 8px rgba(200, 16, 46, 0.35); }
-html.has-shell .halt svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linejoin: round; stroke-linecap: round; }
-html.has-shell .halt kbd { background: rgba(255, 255, 255, 0.16); color: #fff; border-color: rgba(255, 255, 255, 0.4); }
-html.has-shell .halt:disabled { background: color-mix(in oklch, var(--halt) 38%, var(--well)); color: var(--text-dim); box-shadow: none; cursor: not-allowed; }
-html.has-shell .halt.is-armed { outline: 2px solid var(--text); outline-offset: 2px; }
-html.has-shell :is(button, a, input, select, summary, [tabindex]):focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+html.has-shell .halt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--halt);
+  color: var(--halt-ink);
+  font: 700 13px var(--font-sans);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.25) inset,
+    0 2px 8px rgba(200, 16, 46, 0.35);
+}
 
-/* the phone's bottom bar and More sheet draw their icons with the same line style as the sidebar */
-html.has-shell .bn-ico, html.has-shell .ms-ico { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; font-size: 0; }
-html.has-shell .bottom-nav button { gap: 2px; }
+html.has-shell .halt svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
 
-/* ---- a narrower window ------------------------------------------------------------------------------------------------------ */
-@media (max-width: 980px) { html.has-shell .halt-key { display: none; } html.has-shell .feature-finder #feature-search { width: 150px; } }
-@container topbar (max-width: 760px) { .pb-sub, .feature-finder .fx-hint { display: none; } .feature-finder #feature-search { width: 120px; } }
+html.has-shell .halt kbd {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
 
-/* ---- a phone: the page scrolls, the orb floats above the dock, Halt is on the Printer screen ------------------------------------ */
+html.has-shell .halt:disabled {
+  background: color-mix(in oklch, var(--halt) 38%, var(--well));
+  color: var(--text-dim);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+html.has-shell .halt.is-armed {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+html.has-shell :is(button, a, input, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* the phone's bottom bar and More sheet draw their icons with the same line
+   style as the sidebar */
+html.has-shell .bn-ico,
+html.has-shell .ms-ico {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  font-size: 0;
+}
+
+html.has-shell .bottom-nav button {
+  gap: 2px;
+}
+
+/* a narrower window */
+@media (max-width: 980px) {
+  html.has-shell .halt-key {
+    display: none;
+  }
+
+  html.has-shell .feature-finder #feature-search {
+    width: 150px;
+  }
+}
+
+@container topbar (max-width: 760px) {
+  .pb-sub,
+  .feature-finder .fx-hint {
+    display: none;
+  }
+
+  .feature-finder #feature-search {
+    width: 120px;
+  }
+}
+
+/* a phone: the page scrolls, the orb floats above the dock, Halt is on the
+   Printer screen */
 @media (max-width: 720px) {
-  html.has-shell body { height: auto; overflow: auto; }
-  html.has-shell .shell { height: auto; min-height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "main"; padding: 8px 8px calc(var(--dock-h, 150px) + 40px); }
-  html.has-shell .rail, html.has-shell .rail-menu { display: none; }
-  html.has-shell .wrap { overflow: visible; min-height: calc(100dvh - 190px); }
-  html.has-shell .wrap > .tab-panel:not([hidden]) { overflow: visible; }
-  html.has-shell .topbar { flex-wrap: wrap; padding: 8px 12px; gap: 6px 10px; }
-  html.has-shell .pb-parts { order: 3; width: 100%; flex: 1 0 100%; }
-  html.has-shell .pb-sub { display: none; }
-  html.has-shell .topbar-right { margin-left: auto; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
-  html.has-shell .topbar-right .pb-actions { flex-wrap: wrap; justify-content: flex-end; }
-  html.has-shell .pb-actions .btn { padding: 0 10px; }
-  html.has-shell .feature-finder #feature-search { width: 34px; padding: 0; color: transparent; background-position: center; cursor: pointer; }
-  html.has-shell .feature-finder .fx-hint { display: none; }
-  html.has-shell .feature-finder:focus-within #feature-search { width: 100%; padding: 0 18px 0 44px; color: var(--text); background-position: 16px center; }
-  /* In the More sheet the box stays in place and its results open as a card below it, over the buttons. The centred sheet above is for the top bar: inside the
-     More sheet (a containing block of its own) it landed over the sheet's buttons and they drew across the results. */
-  html.has-shell #more-sheet .ms-search:focus-within { z-index: 3; }        /* the button grid after it shares its level and drew on top */
-  html.has-shell #more-sheet .feature-finder:focus-within { position: relative; z-index: 5; top: auto; left: auto; transform: none; width: auto; display: block;
-    border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; outline: none; }
-  html.has-shell #more-sheet .feature-finder:focus-within #feature-search { height: 44px; padding: 0 14px 0 40px; border: 1px solid var(--accent-text); border-radius: 12px;
-    background-color: var(--surface-solid); background-position: 13px center; font-size: 15px; }
-  html.has-shell #more-sheet .feature-finder #feature-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); bottom: auto; max-height: 55dvh; padding: 6px;
-    border: 1px solid var(--hair-strong); border-radius: 16px; background: var(--surface-solid); box-shadow: var(--shadow-float); }
-  html.has-shell .strip { bottom: calc(var(--dock-h, 150px) + 14px); right: max(12px, env(safe-area-inset-right, 0px)); --orb: 40px; }
-  html.has-shell .strip .ai-launch span { display: none; }
-  html.has-shell .strip .ai-launch { width: 36px; padding: 0; justify-content: center; }
-  html.has-shell .halt { height: 40px; min-width: 44px; }
-  html.has-shell .strip .conn { font-size: 10px; letter-spacing: 0; }
-  html.has-shell .strip .orb-dock .orb-stack, html.has-shell .strip .orb-dock .orb-panel { width: calc(100vw - 24px); right: -6px; }
-  /* A pop-up opens over the picture, under Halt, so it never hides the print's progress above the bottom bar. */
-  html.has-shell .strip .orb-dock .orb-stack { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 188px); bottom: auto; right: 12px; }
-  /* On Printer it sits in the picture's one free band, between the bed's tag and the layer slider, so every tag can still be pressed. */
-  html.has-shell body[data-tab="control"] .strip .orb-dock .orb-stack { top: auto; bottom: calc(100dvh - 100vw - 2px - env(safe-area-inset-top, 0px)); }
-  /* With a part's card open in the picture, it goes just under the picture, clear of the card's buttons and the print's progress. */
-  html.has-shell body[data-tab="control"][data-shown~="part"] .strip .orb-dock .orb-stack { top: calc(env(safe-area-inset-top, 0px) + 100vw + 94px); bottom: auto; }
+  html.has-shell body {
+    height: auto;
+    overflow: auto;
+  }
+
+  html.has-shell .shell {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "main";
+    padding: 8px 8px calc(var(--dock-h, 150px) + 40px);
+  }
+
+  html.has-shell .rail,
+  html.has-shell .rail-menu {
+    display: none;
+  }
+
+  html.has-shell .wrap {
+    overflow: visible;
+    min-height: calc(100dvh - 190px);
+  }
+
+  html.has-shell .wrap > .tab-panel:not([hidden]) {
+    overflow: visible;
+  }
+
+  html.has-shell .topbar {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    gap: 6px 10px;
+  }
+
+  html.has-shell .pb-parts {
+    order: 3;
+    width: 100%;
+    flex: 1 0 100%;
+  }
+
+  html.has-shell .pb-sub {
+    display: none;
+  }
+
+  html.has-shell .topbar-right {
+    margin-left: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  html.has-shell .topbar-right .pb-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  html.has-shell .pb-actions .btn {
+    padding: 0 10px;
+  }
+
+  html.has-shell .feature-finder #feature-search {
+    width: 34px;
+    padding: 0;
+    color: transparent;
+    background-position: center;
+    cursor: pointer;
+  }
+
+  html.has-shell .feature-finder .fx-hint {
+    display: none;
+  }
+
+  html.has-shell .feature-finder:focus-within #feature-search {
+    width: 100%;
+    padding: 0 18px 0 44px;
+    color: var(--text);
+    background-position: 16px center;
+  }
+
+  /* In the More sheet the box stays in place and its results open as a card
+     below it, over the buttons. The centred sheet above is for the top bar:
+     inside the More sheet (a containing block of its own) it landed over the
+     sheet's buttons and they drew across the results. */
+  html.has-shell #more-sheet .ms-search:focus-within {
+    z-index: 3;
+  } /* the button grid after it shares its level and drew on top */
+
+  html.has-shell #more-sheet .feature-finder:focus-within {
+    position: relative;
+    z-index: 5;
+    top: auto;
+    left: auto;
+    transform: none;
+    width: auto;
+    display: block;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+    outline: none;
+  }
+
+  html.has-shell #more-sheet .feature-finder:focus-within #feature-search {
+    height: 44px;
+    padding: 0 14px 0 40px;
+    border: 1px solid var(--accent-text);
+    border-radius: 12px;
+    background-color: var(--surface-solid);
+    background-position: 13px center;
+    font-size: 15px;
+  }
+
+  html.has-shell #more-sheet .feature-finder #feature-results {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    bottom: auto;
+    max-height: 55dvh;
+    padding: 6px;
+    border: 1px solid var(--hair-strong);
+    border-radius: 16px;
+    background: var(--surface-solid);
+    box-shadow: var(--shadow-float);
+  }
+
+  html.has-shell .strip {
+    bottom: calc(var(--dock-h, 150px) + 14px);
+    right: max(12px, env(safe-area-inset-right, 0px));
+    --orb: 40px;
+  }
+
+  html.has-shell .strip .ai-launch span {
+    display: none;
+  }
+
+  html.has-shell .strip .ai-launch {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  html.has-shell .halt {
+    height: 40px;
+    min-width: 44px;
+  }
+
+  html.has-shell .strip .conn {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+
+  html.has-shell .strip .orb-dock .orb-stack,
+  html.has-shell .strip .orb-dock .orb-panel {
+    width: calc(100vw - 24px);
+    right: -6px;
+  }
+
+  /* A pop-up opens over the picture, under Halt, so the print's progress above
+     the bottom bar stays visible. */
+  html.has-shell .strip .orb-dock .orb-stack {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 188px);
+    bottom: auto;
+    right: 12px;
+  }
+
+  /* On Printer it sits in the picture's one free band, between the bed's tag
+     and the layer slider, so every tag can still be pressed. */
+  html.has-shell body[data-tab="control"] .strip .orb-dock .orb-stack {
+    top: auto;
+    bottom: calc(100dvh - 100vw - 2px - env(safe-area-inset-top, 0px));
+  }
+
+  /* With a part's card open in the picture, it goes just under the picture,
+     clear of the card's buttons and the print's progress. */
+  html.has-shell body[data-tab="control"][data-shown~="part"] .strip .orb-dock .orb-stack {
+    top: calc(env(safe-area-inset-top, 0px) + 100vw + 94px);
+    bottom: auto;
+  }
 }
 
-/* ---- accessibility: the three settings the Liquid Glass skill requires every approximation to honour -------------------------- */
+/* accessibility: the three settings the Liquid Glass skill requires every
+   approximation to honour */
 @media (prefers-reduced-motion: reduce) {
-  html.has-shell .shell, html.has-shell .rail-card, html.has-shell .rail-collapse svg, html.has-shell .rail-group svg { transition: none; }
+  html.has-shell .shell,
+  html.has-shell .rail-card,
+  html.has-shell .rail-collapse svg,
+  html.has-shell .rail-group svg {
+    transition: none;
+  }
 }
+
 @media (prefers-reduced-transparency: reduce) {
-  html.has-shell .rail-card, html.has-shell .rail-menu { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface-solid); }
-  html.has-shell .wrap { background: var(--surface-solid); }
+  html.has-shell .rail-card,
+  html.has-shell .rail-menu {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--surface-solid);
+  }
+
+  html.has-shell .wrap {
+    background: var(--surface-solid);
+  }
 }
+
 @media (prefers-contrast: more) {
-  html.has-shell .rail-card, html.has-shell .wrap { box-shadow: inset 0 0 0 1.5px var(--text); }
-  html.has-shell .rail-item.active, html.has-shell .pb-part[aria-selected="true"] { box-shadow: inset 0 0 0 1.5px var(--text); }
-  html.has-shell .topbar, html.has-shell .rail-foot { border-color: var(--text); }
-  html.has-shell .halt { outline: 2px solid var(--text); }
+  html.has-shell .rail-card,
+  html.has-shell .wrap {
+    box-shadow: inset 0 0 0 1.5px var(--text);
+  }
+
+  html.has-shell .rail-item.active,
+  html.has-shell .pb-part[aria-selected="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--text);
+  }
+
+  html.has-shell .topbar,
+  html.has-shell .rail-foot {
+    border-color: var(--text);
+  }
+
+  html.has-shell .halt {
+    outline: 2px solid var(--text);
+  }
 }
 
 /* the command bar's results show each action's shortcut, so people learn it */
-html.has-shell .fx-enter { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--text-faint); }
-html.has-shell .fx-enter kbd { font: 500 10.5px var(--font-mono); padding: 1px 5px; border-radius: 5px; border: 1px solid var(--hair-strong); background: var(--well); color: var(--text-faint); }
+html.has-shell .fx-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--text-faint);
+}
 
-/* Counts and key hints are drawn here, not written as text, so the visible text of a button or an item is just its label (WCAG 2.5.3). */
-html.has-shell .rail-badge::after { content: attr(data-count); }
-html.has-shell .halt kbd::after { content: attr(data-keys); }
-html.has-shell :is(.tab-panel, .pane, .set-body):focus-visible { outline-offset: -3px; }
+html.has-shell .fx-enter kbd {
+  font: 500 10.5px var(--font-mono);
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--hair-strong);
+  background: var(--well);
+  color: var(--text-faint);
+}
 
-/* The telemetry status pills were light in every theme; in dark their light text needs a dark ground (4.5:1). */
-html[data-theme="dark"] .tm-status { background: color-mix(in oklch, var(--text) 12%, transparent); }
-html[data-theme="dark"] .tm-status.is-active { background: color-mix(in oklch, var(--ok) 24%, var(--paper-solid)); }
-html[data-theme="dark"] .tm-status.is-error { background: color-mix(in oklch, var(--bad) 24%, var(--paper-solid)); }
+/* Counts and key hints are drawn here and aren't text, so the visible text of
+   a button or an item is just its label (WCAG 2.5.3). */
+html.has-shell .rail-badge::after {
+  content: attr(data-count);
+}
+
+html.has-shell .halt kbd::after {
+  content: attr(data-keys);
+}
+
+html.has-shell :is(.tab-panel, .pane, .set-body):focus-visible {
+  outline-offset: -3px;
+}
+
+/* The telemetry status pills were light in every theme; in dark their light
+   text needs a dark ground (4.5:1). */
+html[data-theme="dark"] .tm-status {
+  background: color-mix(in oklch, var(--text) 12%, transparent);
+}
+
+html[data-theme="dark"] .tm-status.is-active {
+  background: color-mix(in oklch, var(--ok) 24%, var(--paper-solid));
+}
+
+html[data-theme="dark"] .tm-status.is-error {
+  background: color-mix(in oklch, var(--bad) 24%, var(--paper-solid));
+}

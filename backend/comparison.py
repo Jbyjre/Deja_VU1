@@ -1,23 +1,11 @@
-"""
-comparison.py
-=============
+"""Compares the job about to print with past prints of the same file, from the
+print history.
 
-Two related features, both built on the print history mock_moonraker
-already generates - no new data source, no extra hardware:
-
-  * "What changed?" - compares the job about to print against the last time
-    this same file printed successfully, and flags real differences
-    (toolhead, filament colour).
-  * "Likely cause" - when this file has failed before, looks for a pattern
-    across those failures (a shared filament type, say) and flags it if the
-    current run matches. This is plain pattern-matching over your own
-    history, not a prediction model - it can only ever say "this looks like
-    what happened before," never "this will fail."
-  * "Repeat last settings" - a quick reference for what filament and
-    toolheads were used the last time this file printed cleanly.
-
-All three only ever look at *your own* past jobs. Nothing here calls out to
-any external service.
+"What changed?" lists differences from the last clean run (toolhead, filament
+colour). "Likely cause" looks for something this file's failures share, such as
+a filament type, and flags it if the current setup matches; that is pattern
+matching on past prints and not a prediction. "Repeat last settings" shows the
+filament and toolheads of the last clean run.
 """
 
 from collections import Counter
@@ -41,12 +29,8 @@ def _most_common(values):
 
 
 def compare_current_job(filename=None, limit=3):
-    """
-    "What changed?" plus "likely cause", combined into one check.
-
-    Compares the printer's current setup against the last few times this
-    file printed, and against any past failures of the same file.
-    """
+    """"What changed?" and "likely cause" in one check: the current setup against
+    this file's last few prints and past failures."""
     if filename is None:
         filename = mock_moonraker.get_printer_state()["current_file"]
 
@@ -64,9 +48,8 @@ def compare_current_job(filename=None, limit=3):
     differences = []
     likely_causes = []
 
-    # Between prints (finished, cancelled, stopped with an error) no toolhead
-    # is active, so there is no setup on the printer to compare - only the
-    # file's own history below.
+    # Between prints no toolhead is active, so only the file's history below
+    # can be shown.
     if past_successful and active is not None:
         last_good = past_successful[0]
         if active not in last_good["toolheads_used"]:
@@ -102,12 +85,9 @@ def compare_current_job(filename=None, limit=3):
 
 
 def repeat_last_settings(filename=None):
-    """
-    What worked last time - the filament and toolheads from the most recent
-    successful print of this file. A reference, not an auto-apply: this
-    project doesn't have the original slicer settings to replay, only what
-    print history actually recorded.
-    """
+    """The filament and toolheads of this file's last successful print. Print
+    history doesn't hold the slicer settings, so there is nothing more to
+    repeat."""
     if filename is None:
         filename = mock_moonraker.get_printer_state()["current_file"]
 
@@ -127,16 +107,11 @@ def repeat_last_settings(filename=None):
     }
 
 
-# ---------------------------------------------------------------------------
 # Side-by-side views
-# ---------------------------------------------------------------------------
 
 def side_by_side(filename=None):
-    """
-    The job about to print next to the last clean run of the same file, one
-    row per recorded field, each marked same or changed. Only fields print
-    history actually records are compared - nothing is inferred.
-    """
+    """The job about to print next to the last clean run of the file: one row per
+    recorded field, marked same or changed."""
     state = mock_moonraker.get_printer_state()
     if filename is None:
         filename = state["current_file"]
@@ -173,13 +148,19 @@ def _settings_of(name):
     kind = file_library.kind_of(name)
     if kind == "gcode":
         settings = gcode_tools.parse_metadata(file_library.read_text(name))["settings"]
-        return {k: v for k, v in settings.items() if not k.startswith(("estimated", "total", "model printing"))}
+        return {
+            k: v
+            for k, v in settings.items()
+            if not k.startswith(("estimated", "total", "model printing"))
+        }
     if kind == "3mf":
         z = zipfile.ZipFile(io.BytesIO(file_library.read_bytes(name)))
         if "Metadata/project_settings.config" not in z.namelist():
             raise ValueError(f"{name} has no print settings inside (it's a model-only 3MF)")
         raw = json.loads(z.read("Metadata/project_settings.config"))
-        return {k: (";".join(map(str, v)) if isinstance(v, list) else str(v)) for k, v in raw.items()}
+        return {
+            k: (";".join(map(str, v)) if isinstance(v, list) else str(v)) for k, v in raw.items()
+        }
     raise ValueError("Profiles can be compared between G-code files or 3MF projects")
 
 

@@ -8,10 +8,10 @@ on it.
 
 It uses **WebXR**, the AR that's built into some browsers, and its "hit test" feature, which finds flat surfaces.
 
-- **Android:** it works in Chrome and other WebXR browsers, on phones that support Google's AR (ARCore).
+- Android: it works in Chrome and other WebXR browsers, on phones that support Google's AR (ARCore).
   [Google's list of phones](https://developers.google.com/ar/devices).
-- **iPhone and iPad:** it doesn't work. Safari has no WebXR AR, and nothing else does the same without an extra app.
-- **Computers:** it doesn't work, since there's no camera AR.
+- iPhone and iPad: it doesn't work. Safari has no WebXR AR, and nothing else does the same without an extra app.
+- Computers: it doesn't work, since there's no camera AR.
 
 It also needs a secure address. The WebXR standard marks `navigator.xr` as `[SecureContext]`
 ([WebXR spec source](https://github.com/immersive-web/webxr/blob/main/index.bs)), so browsers only allow it on `https://` or on the

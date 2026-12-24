@@ -1,7 +1,5 @@
-"""
-Snapmaker's guides read from the wiki (backend/error_guides.py) and the routes that serve the error codes. The wiki is
-a canned stand-in here (a page written for these tests); no test asks the internet.
-"""
+"""Snapmaker's guides from the wiki (backend/error_guides.py) and the error code
+routes. The wiki is a page written for these tests."""
 
 import io
 import json
@@ -17,19 +15,21 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import error_guides   # noqa: E402
-import live_feed   # noqa: E402
-import logbook   # noqa: E402
-import mock_moonraker   # noqa: E402
-import modules   # noqa: E402
-import tester   # noqa: E402
-import tester_report   # noqa: E402
-from test_real_printer import RealPrinterAPI, wait_for   # noqa: E402
+import error_guides
+import live_feed
+import logbook
+import mock_moonraker
+import modules
+import tester
+import tester_report
+from test_real_printer import RealPrinterAPI, wait_for
 
 SLUG = "troubleshooting/printing_anomaly"
-PAGE = ("<html><head><title>U1 Tangled Filament Detected | Snapmaker Wiki</title></head><body><template slot=\"contents\"><div>"
-        "<h1 id=\"a\">Procedure</h1><p>Open the lid. See <a href=\"https://youtu.be/agm4H0GITqE?t=615\">U1 Video Guide: "
-        "Auto Loading 10:15&mdash;11:11</a>.</p><img src=\"/u1/x.jpg\"></div></template></body></html>")
+PAGE = (
+    "<html><head><title>U1 Tangled Filament Detected | Snapmaker Wiki</title></head><body>"
+    "<template slot=\"contents\"><div><h1 id=\"a\">Procedure</h1><p>"
+    "Open the lid. See <a href=\"https://youtu.be/agm4H0GITqE?t=615\">U1 Video Guide: Auto Loading "
+    "10:15&mdash;11:11</a>.</p><img src=\"/u1/x.jpg\"></div></template></body></html>")
 
 
 class FakeReply:
@@ -88,7 +88,8 @@ class TestReadingAGuide(GuideCase):
         self.assertEqual(self.wiki.asked, [guide["url"]])
         again = error_guides.get(SLUG)
         self.assertEqual(again["from"], "saved")
-        self.assertEqual(len(self.wiki.asked), 1)                       # the second look asked nobody
+        # the second look asked nobody
+        self.assertEqual(len(self.wiki.asked), 1)
         self.assertIsNotNone(error_guides.saved(SLUG))
 
     def test_refresh_asks_again(self):
@@ -101,7 +102,9 @@ class TestReadingAGuide(GuideCase):
         saved = error_guides._read(SLUG)
         saved["fetched"] = "2020-01-01T00:00:00"
         error_guides.storage.save_json(error_guides._file(SLUG), saved)
-        self.wiki.behave = lambda request: (_ for _ in ()).throw(urllib.error.URLError(OSError("offline")))
+        self.wiki.behave = lambda request: (_ for _ in ()).throw(
+            urllib.error.URLError(OSError("offline"))
+        )
         got = error_guides.get(SLUG)
         self.assertTrue(got["ok"])
         self.assertTrue(got["stale"])
@@ -119,7 +122,8 @@ class TestReadingAGuide(GuideCase):
             def behave(request):
                 raise urllib.error.HTTPError(request.full_url, code, "x", {}, io.BytesIO(b""))
             return behave
-        for code, words in ((404, "no page at this address"), (403, "not showing this guide"), (429, "fewer requests")):
+        for code, words in ((404, "no page at this address"), (403, "not showing this guide"),
+                            (429, "fewer requests")):
             error_guides.reset()
             self.wiki.behave = fail(code)
             got = error_guides.get(SLUG)
@@ -128,7 +132,9 @@ class TestReadingAGuide(GuideCase):
             self.assertEqual(got["url"], "https://wiki.snapmaker.com/en/snapmaker_u1/" + SLUG)
 
     def test_a_failed_try_is_not_repeated_straight_away(self):
-        self.wiki.behave = lambda request: (_ for _ in ()).throw(urllib.error.URLError(OSError("offline")))
+        self.wiki.behave = lambda request: (_ for _ in ()).throw(
+            urllib.error.URLError(OSError("offline"))
+        )
         error_guides.get(SLUG)
         error_guides.get(SLUG)
         self.assertEqual(len(self.wiki.asked), 1)
@@ -137,9 +143,14 @@ class TestReadingAGuide(GuideCase):
         self.assertEqual(len(self.wiki.asked), 2)
 
     def test_a_reply_that_is_not_a_guide_is_refused(self):
-        cases = ((lambda r: FakeReply(b"x" * (error_guides.MAX_BYTES + 5), r.full_url), "far larger"),
-                 (lambda r: FakeReply(PAGE.encode(), "https://evil.example/u1"), "somewhere else"),
-                 (lambda r: FakeReply(b"<html><body>no guide</body></html>", r.full_url), "no guide text"))
+        cases = (
+            (lambda r: FakeReply(b"x" * (error_guides.MAX_BYTES + 5), r.full_url), "far larger"),
+            (lambda r: FakeReply(PAGE.encode(), "https://evil.example/u1"), "somewhere else"),
+            (
+                lambda r: FakeReply(b"<html><body>no guide</body></html>", r.full_url),
+                "no guide text",
+            ),
+        )
         for behave, words in cases:
             error_guides.reset()
             self.wiki.behave = behave
@@ -150,9 +161,13 @@ class TestReadingAGuide(GuideCase):
     def test_a_redirect_is_followed_only_within_the_wiki(self):
         handler = error_guides._SameHost()
         request = urllib.request.Request("https://wiki.snapmaker.com/i/923")
-        self.assertIsNotNone(handler.redirect_request(request, io.BytesIO(b""), 302, "Found", {}, "https://wiki.snapmaker.com/en/x"))
-        for away in ("https://evil.example/x", "http://wiki.snapmaker.com/x", "https://wiki.snapmaker.com.evil.example/x"):
-            self.assertIsNone(handler.redirect_request(request, io.BytesIO(b""), 302, "Found", {}, away))
+        self.assertIsNotNone(
+            handler.redirect_request(request, io.BytesIO(b""), 302, "Found", {},
+                                     "https://wiki.snapmaker.com/en/x"))
+        for away in ("https://evil.example/x", "http://wiki.snapmaker.com/x",
+                     "https://wiki.snapmaker.com.evil.example/x"):
+            self.assertIsNone(
+                handler.redirect_request(request, io.BytesIO(b""), 302, "Found", {}, away))
 
     def test_explain_says_whether_the_guide_is_kept(self):
         before = error_guides.explain("0002-0523-0003-0038")
@@ -180,7 +195,9 @@ class TestTheRoutes(RealPrinterAPI):
         status, ref = self.request("/api/errors/reference")
         self.assertEqual(status, 200)
         self.assertGreaterEqual(ref["counts"]["codes"], 400)
-        self.assertEqual(ref["source"]["url"], "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/u1_error_codes")
+        self.assertEqual(
+            ref["source"]["url"],
+            "https://wiki.snapmaker.com/en/snapmaker_u1/troubleshooting/u1_error_codes")
         self.assertIn("0523", ref["modules"])
         status, found = self.request("/api/errors/search?q=0523-0000-0000")
         self.assertEqual(status, 200)
@@ -193,29 +210,37 @@ class TestTheRoutes(RealPrinterAPI):
 
     def test_a_guide_and_a_guide_that_is_not_there(self):
         status, got = self.request("/api/errors/guide?slug=" + SLUG)
-        self.assertEqual((status, got["ok"], got["guide"]["title"]), (200, True, "U1 Tangled Filament Detected"))
+        self.assertEqual((status, got["ok"], got["guide"]["title"]),
+                         (200, True, "U1 Tangled Filament Detected"))
         status, none = self.request("/api/errors/guide?slug=troubleshooting/nothing")
-        self.assertEqual((status, none["ok"]), (200, False))          # a calm answer, not a server error
+        # no guide is an answer, not a server error
+        self.assertEqual((status, none["ok"]), (200, False))
 
     def test_the_switch_turns_every_route_off(self):
         modules.set_enabled("error_help", False)
         self.addCleanup(modules.reset_state)
-        for path in ("/api/errors/reference", "/api/errors/search?q=a", "/api/errors/code?code=0002-0523-0000-0000",
-                     "/api/errors/guide?slug=" + SLUG, "/api/printer/problems?printer=" + self.pid):
+        for path in ("/api/errors/reference", "/api/errors/search?q=a",
+                     "/api/errors/code?code=0002-0523-0000-0000", "/api/errors/guide?slug=" + SLUG,
+                     "/api/printer/problems?printer=" + self.pid):
             self.assertEqual(self.request(path)[0], 403, path)
 
-    def test_a_problem_raised_by_the_printer_reaches_the_screens_the_log_and_the_testers_report(self):
+    def test_a_problem_raised_by_the_printer_reaches_the_screens_the_log_and_the_testers_report(
+            self):
         modules.set_enabled("tester", True)
         tester.refresh()
         tester.delete_all()
         self.addCleanup(tester.delete_all)
         self.fake.begin_print("a.gcode")
-        self.assertTrue(wait_for(lambda: mock_moonraker.real_printer(self.pid).snapshot()["state"] == "printing"))
+        self.assertTrue(
+            wait_for(
+                lambda: mock_moonraker.real_printer(self.pid).snapshot()["state"] == "printing"))
         self.fake.raise_exception(2, 523, 0, 0, "Filament runout detected in Toolhead 1")
-        self.assertTrue(wait_for(lambda: mock_moonraker.real_printer(self.pid).snapshot().get("problem")))
+        self.assertTrue(
+            wait_for(lambda: mock_moonraker.real_printer(self.pid).snapshot().get("problem")))
         live_feed.refresh(self.pid)
         status, state = self.request("/api/printer?printer=" + self.pid)
-        self.assertEqual((state["state"], state["problem"]["code"]), ("paused", "0002-0523-0000-0000"))
+        self.assertEqual((state["state"], state["problem"]["code"]),
+                         ("paused", "0002-0523-0000-0000"))
         self.assertEqual(state["state_message"], "Paused: Filament Anomaly (0002-0523-0000-0000)")
         status, view = self.request("/api/printer/problems?printer=" + self.pid)
         self.assertEqual(status, 200)
@@ -223,20 +248,25 @@ class TestTheRoutes(RealPrinterAPI):
         self.assertEqual(view["incidents"][0]["incident"]["code"], "0002-0523-0000-0000")
         self.assertEqual(view["incidents"][0]["incident"]["file"], "a.gcode")
         self.assertEqual(view["messages"][0]["code"], "0002-0523-0000-0000")
-        events = [e for e in tester_report.iter_events(tester.event_files()) if e["k"] == "printer" and e.get("ev") == "problem"]
+        events = [
+            e for e in tester_report.iter_events(tester.event_files())
+            if e["k"] == "printer" and e.get("ev") == "problem"
+        ]
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["code"], "0002-0523-0000-0000")
         self.assertNotIn("a.gcode", json.dumps(events))
         report = tester_report.build_report(tester.event_files(), now=time.time())
         self.assertEqual(report["printer"]["problems"][0]["code"], "0002-0523-0000-0000")
-        self.assertTrue([f for f in report["findings"]["all"] if "0002-0523-0000-0000" in f["title"]]
-                        if isinstance(report["findings"], dict) else
-                        [f for f in report["findings"] if "0002-0523-0000-0000" in f["title"]])
+        self.assertTrue(
+            [f for f in report["findings"]["all"]
+             if "0002-0523-0000-0000" in f["title"]] if isinstance(report["findings"], dict) else
+            [f for f in report["findings"] if "0002-0523-0000-0000" in f["title"]])
         kept = zipfile.ZipFile(io.BytesIO(tester_report.build_zip()[1]))
         self.assertIn("0002-0523-0000-0000", kept.read("findings.md").decode("utf-8"))
         self.assertIn("0002-0523-0000-0000", kept.read("report.html").decode("utf-8"))
         self.fake.set("print_stats", state="printing", exception={})
-        self.assertTrue(wait_for(lambda: not mock_moonraker.real_printer(self.pid).snapshot().get("problem")))
+        self.assertTrue(
+            wait_for(lambda: not mock_moonraker.real_printer(self.pid).snapshot().get("problem")))
         live_feed.refresh(self.pid)
         status, view = self.request("/api/printer/problems?printer=" + self.pid)
         self.assertEqual(view["now"], [])

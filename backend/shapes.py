@@ -1,8 +1,7 @@
-"""
-Free-form solids for the assistant, standard library only: an outline pushed up into a solid (with holes and
-rounded corners), a profile spun around the Z axis, and a spur gear. Sizes in millimetres. Every solid stands
-on Z = 0, is closed, and has its faces pointing outward.
-"""
+"""Solids for the assistant: an outline pushed up (with holes and rounded
+corners), a profile spun around the Z axis, and a spur gear. Sizes in
+millimetres. Every solid stands on Z = 0, is closed, and has its faces pointing
+outward."""
 
 import math
 
@@ -43,7 +42,8 @@ def _cross(o, a, b):
 
 
 def _clean(pts):
-    """Drop repeated points, a closing copy of the first, and points on a straight line between neighbours."""
+    """Drop repeated points, a closing copy of the first, and points on a straight
+    line between neighbours."""
     out = []
     for p in pts:
         if not out or abs(p[0] - out[-1][0]) > 1e-6 or abs(p[1] - out[-1][1]) > 1e-6:
@@ -72,8 +72,11 @@ def _segments_cross(a, b, c, d):
         return True
 
     def on(p, q, r):
-        return abs(_cross(p, q, r)) <= _EPS and min(p[0], q[0]) - _EPS <= r[0] <= max(p[0], q[0]) + _EPS \
+        return (
+            abs(_cross(p, q, r)) <= _EPS
+            and min(p[0], q[0]) - _EPS <= r[0] <= max(p[0], q[0]) + _EPS
             and min(p[1], q[1]) - _EPS <= r[1] <= max(p[1], q[1]) + _EPS
+        )
 
     return on(c, d, a) or on(c, d, b) or on(a, b, c) or on(a, b, d)
 
@@ -88,7 +91,9 @@ def check_simple(loops):
     for i in range(len(edges)):
         for j in range(i + 1, len(edges)):
             if _segments_cross(edges[i][0], edges[i][1], edges[j][0], edges[j][1]):
-                raise ShapeError("The outline crosses itself, so it doesn't enclose one area. Check the order of the points")
+                raise ShapeError(
+                    "The outline crosses itself, so it doesn't enclose one area. Check the order of "
+                    "the points")
 
 
 def round_corners(pts, radius, steps=8):
@@ -133,10 +138,12 @@ def _inside(p, a, b, c):
 
 
 def _bridge(outer, hole, blockers):
-    """Join a hole (clockwise) into the outline (anticlockwise) with a two-way cut, so one loop holds both."""
+    """Join a hole (clockwise) into the outline (anticlockwise) with a two-way
+    cut, so one loop holds both."""
     m = max(range(len(hole)), key=lambda k: (hole[k][0], hole[k][1]))
     mp = hole[m]
-    for k in sorted(range(len(outer)), key=lambda k: (outer[k][0] - mp[0]) ** 2 + (outer[k][1] - mp[1]) ** 2):
+    for k in sorted(range(len(outer)),
+                    key=lambda k: (outer[k][0] - mp[0])**2 + (outer[k][1] - mp[1])**2):
         p = outer[k]
         if not any(_segments_cross(mp, p, e0, e1) for e0, e1 in blockers):
             ring = hole[m:] + hole[:m]
@@ -145,7 +152,8 @@ def _bridge(outer, hole, blockers):
 
 
 def triangulate(loop):
-    """Ear clipping. `loop` runs anticlockwise; returns triangles as point triples, anticlockwise."""
+    """Ear clipping. `loop` runs anticlockwise; returns triangles as point
+    triples, anticlockwise."""
     work = list(loop)
     tris = []
     guard = 0
@@ -165,7 +173,8 @@ def triangulate(loop):
             found = True
             break
         if not found:
-            # Only straight or reflex corners remain (a sliver): drop a straight one, or give up.
+            # Only straight or reflex corners remain (a sliver): drop a
+            # straight one, or give up.
             for k in range(len(work)):
                 if abs(_cross(work[k - 1], work[k], work[(k + 1) % len(work)])) <= _EPS:
                     work.pop(k)
@@ -212,8 +221,10 @@ def extrude(points, height, holes=None, radius=0, hole_radius=0):
     caps = triangulate(merged)
     tris = []
     for a, b, c in caps:
-        tris.append(((a[0], a[1], 0.0), (c[0], c[1], 0.0), (b[0], b[1], 0.0)))       # bottom, facing down
-        tris.append(((a[0], a[1], h), (b[0], b[1], h), (c[0], c[1], h)))             # top, facing up
+        # bottom, facing down
+        tris.append(((a[0], a[1], 0.0), (c[0], c[1], 0.0), (b[0], b[1], 0.0)))
+        # top, facing up
+        tris.append(((a[0], a[1], h), (b[0], b[1], h), (c[0], c[1], h)))
     for loop in loops:
         for (ax, ay), (bx, by) in _edges(loop):
             a0, b0, b1, a1 = (ax, ay, 0.0), (bx, by, 0.0), (bx, by, h), (ax, ay, h)
@@ -283,7 +294,8 @@ def gear_outline(teeth, module, pressure_angle=20.0, steps=6):
         a = math.acos(min(1.0, rb / r)) if r > rb else 0.0
         return math.tan(a) - a
 
-    half = math.pi / (2 * n) + (math.tan(alpha) - alpha)        # half a tooth's angle at the base circle
+    # half a tooth's angle at the base circle
+    half = math.pi / (2 * n) + (math.tan(alpha) - alpha)
     start = max(rb, rf)
     radii = [start + (ra - start) * k / steps for k in range(steps + 1)]
     out = []
@@ -301,11 +313,13 @@ def gear_outline(teeth, module, pressure_angle=20.0, steps=6):
         a0 = out[-1][1]
         for s in range(1, 3):
             out.append((rf, a0 + (gap_end - a0) * s / 3))
-    return [(r * math.cos(a), r * math.sin(a)) for r, a in out], {"pitch_diameter": round(2 * rp, 3),
-                                                                  "outside_diameter": round(2 * ra, 3)}
+    return [(r * math.cos(a), r * math.sin(a)) for r, a in out], {
+        "pitch_diameter": round(2 * rp, 3),
+        "outside_diameter": round(2 * ra, 3),
+    }
 
 
 def circle(diameter, segments=64, centre=(0.0, 0.0)):
     r = float(diameter) / 2
-    return [(centre[0] + r * math.cos(2 * math.pi * i / segments), centre[1] + r * math.sin(2 * math.pi * i / segments))
-            for i in range(segments)]
+    return [(centre[0] + r * math.cos(2 * math.pi * i / segments),
+             centre[1] + r * math.sin(2 * math.pi * i / segments)) for i in range(segments)]

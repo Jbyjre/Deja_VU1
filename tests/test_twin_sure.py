@@ -1,8 +1,5 @@
-"""
-The twin's one quiet line (frontend/twin-sure.js): where what it draws comes from and how old the reading is.
-The file is pure, so it runs here in Node with a table of printer states; every phrase has to be a fact the page holds
-(a link that dropped, a printer that is not homed, a file read from the printer or from this computer's copy).
-"""
+"""The twin's line about where its picture comes from and how old the reading is
+(frontend/twin-sure.js), run in Node with a table of printer states."""
 
 import json
 import re
@@ -53,14 +50,20 @@ process.stdout.write(JSON.stringify(out));
 class TwinSaysWhereItsPictureComesFrom(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        result = subprocess.run(["node", "-e", RUNNER, str(ROOT / "frontend/twin-sure.js")], capture_output=True, text=True, timeout=60, check=True)
+        result = subprocess.run(["node", "-e", RUNNER,
+                                 str(ROOT / "frontend/twin-sure.js")],
+                                capture_output=True,
+                                text=True,
+                                timeout=60,
+                                check=True)
         cls.out = json.loads(result.stdout)
 
     def text(self, key):
         return self.out[key]["text"]
 
     def test_a_practice_printer_says_it_is_a_simulation(self):
-        self.assertEqual(self.text("practice"), "A practice printer: the simulation drives everything shown")
+        self.assertEqual(self.text("practice"),
+                         "A practice printer: the simulation drives everything shown")
         self.assertEqual(self.out["practice"]["kind"], "ok")
 
     def test_nothing_is_said_without_a_state(self):
@@ -77,15 +80,21 @@ class TwinSaysWhereItsPictureComesFrom(unittest.TestCase):
         self.assertEqual(self.out["live"]["kind"], "ok")
 
     def test_a_position_that_was_only_commanded_is_not_called_live(self):
-        self.assertIn("the last place it was told to go, no live position reported", self.text("commanded"))
+        self.assertIn("the last place it was told to go, no live position reported",
+                      self.text("commanded"))
 
     def test_following_the_file_says_where_in_it_and_how_close(self):
-        self.assertEqual(self.text("following"), "Head: in step with the file, 12:31 of 51:00 (within 0.1 mm) · Layers: the printer’s own file · Reading: just now")
+        self.assertEqual(
+            self.text("following"),
+            "Head: in step with the file, 12:31 of 51:00 (within 0.1 mm) · Layers: the printer’s "
+            "own file · Reading: just now"
+        )
         self.assertIn("(within 0.1 mm)", self.text("followingClose"))
         self.assertEqual(self.out["following"]["kind"], "ok")
 
     def test_following_without_a_live_position_says_so(self):
-        self.assertIn("following the file from where the printer reads, 12:31 of 51:00", self.text("followingNoLive"))
+        self.assertIn("following the file from where the printer reads, 12:31 of 51:00",
+                      self.text("followingNoLive"))
 
     def test_a_move_outside_the_file_and_a_pause_are_warnings(self):
         self.assertIn("a move outside the file", self.text("offPath"))
@@ -103,9 +112,12 @@ class TwinSaysWhereItsPictureComesFrom(unittest.TestCase):
     def test_the_layers_say_whose_file_they_came_from(self):
         self.assertIn("Layers: this computer’s copy of the file", self.text("copy"))
         self.assertIn("Layers: still being read", self.text("loading"))
-        self.assertIn("Layers: the printer’s own file, simplified because it is so long", self.text("longFile"))
-        self.assertIn("Layers: the printer’s copy is 812 MB and is still being read (41 %)", self.text("loadingBig"))
-        self.assertIn("Layers: outlines only (the printer has not sent it yet)", self.text("outline"))
+        self.assertIn("Layers: the printer’s own file, simplified because it is so long",
+                      self.text("longFile"))
+        self.assertIn("Layers: the printer’s copy is 812 MB and is still being read (41 %)",
+                      self.text("loadingBig"))
+        self.assertIn("Layers: outlines only (the printer has not sent it yet)",
+                      self.text("outline"))
         self.assertEqual(self.out["outline"]["kind"], "warn")
 
     def test_layers_are_not_mentioned_when_nothing_is_printing(self):
@@ -121,7 +133,10 @@ class TwinSaysWhereItsPictureComesFrom(unittest.TestCase):
         self.assertIn("Reading: asked directly, its updates stopped", self.text("direct"))
 
     def test_ages_and_clocks_are_whole_numbers(self):
-        self.assertEqual(self.out["ago"], ["just now", "just now", "2 s ago", "6 s ago", "89 s ago", "2 min ago", "50 min ago", "2 h ago", "", "", ""])
+        self.assertEqual(self.out["ago"], [
+            "just now", "just now", "2 s ago", "6 s ago", "89 s ago", "2 min ago", "50 min ago",
+            "2 h ago", "", "", ""
+        ])
         self.assertEqual(self.out["clock"], ["0:00", "1:00", "1:01", "59:59", "1:00:00", "1:02:05"])
 
     def test_every_part_is_listed_for_the_card_and_the_tests(self):
@@ -134,10 +149,14 @@ if __name__ == "__main__":
 
 
 class NothingMovesBeforeThePrinterDoes(unittest.TestCase):
-    """The picture follows the printer's readings. The Feed button used to start a feed in the picture by itself."""
+    """The picture follows the printer. The Feed button used to start a feed in
+    the picture without it."""
 
     def frontend(self):
-        return {p.name: p.read_text(encoding="utf-8", errors="replace") for p in sorted((ROOT / "frontend").glob("*.js"))}
+        return {
+            p.name: p.read_text(encoding="utf-8", errors="replace")
+            for p in sorted((ROOT / "frontend").glob("*.js"))
+        }
 
     def test_no_script_pre_animates_a_feed(self):
         for name, text in self.frontend().items():

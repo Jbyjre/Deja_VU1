@@ -12,9 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 sys.path.insert(0, HERE)
 
-import discovery                      # noqa: E402
-import fleet                          # noqa: E402
-from fake_moonraker import FakeMoonraker   # noqa: E402
+import discovery
+import fleet
+from fake_moonraker import FakeMoonraker
 
 
 def _name(n):
@@ -33,7 +33,8 @@ def snapmaker_answer():
     inst_off = 12 + len(body) + 10
     inst_ptr = struct.pack(">H", 0xC000 | inst_off)
     target = _name("U1-ABC123456.local")
-    srv = inst_ptr + struct.pack(">HHIH", 33, 0x8001, 120, 6 + len(target)) + struct.pack(">HHH", 0, 0, 1884) + target
+    srv = inst_ptr + struct.pack(">HHIH", 33, 0x8001, 120, 6 + len(target)) + struct.pack(
+        ">HHH", 0, 0, 1884) + target
     txt_items = [b"device_name=Bench U1", b"machine_type=U1", b"ip=192.168.1.50", b"sn=abc123456"]
     txt_data = b"".join(bytes([len(t)]) + t for t in txt_items)
     txt = inst_ptr + struct.pack(">HHIH", 16, 0x8001, 120, len(txt_data)) + txt_data
@@ -52,9 +53,12 @@ class TestMulticastDNS(unittest.TestCase):
         records = discovery.parse_response(snapmaker_answer())
         self.assertEqual(records["ptr"], ["U1-ABC123456._snapmaker._tcp.local"])
         found = discovery._from_records(records)
-        # "sn" is the serial number the U1 announces (u1-moonraker zeroconf.py zc_service_props).
-        self.assertEqual(found, [{"ip": "192.168.1.50", "port": 7125, "name": "Bench U1", "u1": True,
-                                  "serial": "ABC123456"}])
+        # "sn" is the serial number the U1 announces (u1-moonraker zeroconf.py
+        # zc_service_props).
+        self.assertEqual(found, [{
+            "ip": "192.168.1.50", "port": 7125, "name": "Bench U1", "u1": True,
+            "serial": "ABC123456"
+        }])
 
     def test_a_cut_short_answer_is_refused_not_misread(self):
         with self.assertRaises((ValueError, struct.error, IndexError)):
@@ -90,7 +94,8 @@ class TestProbe(unittest.TestCase):
         fake.users = {"admin": "s3cret-pass"}
         self.assertEqual(discovery.key_from_login(fake.url, "admin", "s3cret-pass"), key)
         self.assertIn(("POST", "/access/login"), fake.requests)
-        self.assertTrue(discovery.probe(fake.url, discovery.key_from_login(fake.url, "admin", "s3cret-pass"))["ok"])
+        self.assertTrue(discovery.probe(
+            fake.url, discovery.key_from_login(fake.url, "admin", "s3cret-pass"))["ok"])
 
     def test_a_wrong_printer_password_is_said_in_words(self):
         fake = FakeMoonraker(api_key="abcdef0123456789abcdef0123456789")
@@ -110,8 +115,8 @@ class TestProbe(unittest.TestCase):
         fleet.check_url(fleet.normalise_url("10.0.0.7"))
 
     def test_addresses_copied_from_the_browser_bar_are_tidied(self):
-        # A person copies what their browser shows: a path, "#/" or a query
-        # never belongs in a Moonraker address, and the scheme is any case.
+        # People copy what their browser shows. A path, "#/" or a query doesn't
+        # belong in a Moonraker address, and the scheme may be in capitals.
         cases = {"http://192.168.1.50/#/": "http://192.168.1.50",
                  "192.168.1.50/fluidd": "http://192.168.1.50:7125",
                  "HTTP://192.168.1.50": "http://192.168.1.50",
@@ -121,7 +126,8 @@ class TestProbe(unittest.TestCase):
             self.assertEqual(fleet.normalise_url(typed), want, typed)
             if want:
                 fleet.check_url(want)
-        self.assertEqual(fleet.moonraker_port_variant("http://192.168.1.50"), "http://192.168.1.50:7125")
+        self.assertEqual(fleet.moonraker_port_variant("http://192.168.1.50"),
+                         "http://192.168.1.50:7125")
         self.assertIsNone(fleet.moonraker_port_variant("http://192.168.1.50:80"))
 
     def test_nothing_listening_is_said_in_words(self):
@@ -174,7 +180,10 @@ class TestDiscover(unittest.TestCase):
     def test_only_a_private_home_network_is_swept(self):
         net = discovery.home_network()
         if net is not None:
-            homes = [discovery.ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+            homes = [
+                discovery.ipaddress.ip_network(n)
+                for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+            ]
             self.assertTrue(any(net.subnet_of(h) for h in homes))
             self.assertEqual(net.prefixlen, 24)
 
@@ -190,14 +199,16 @@ class TestPortCheck(unittest.TestCase):
         fleet.check_url("http://u1.local")
 
     def test_an_incomplete_ip_address_is_refused_not_read_as_another_device(self):
-        # 192.168.1 is read by the system as 192.168.0.1, which would test (and could add) a different device.
-        for typed in ("192.168.1", "192.168", "10", "192.168.1.500", "192.168.1.5.9", "http://192.168.1:7125"):
+        # 192.168.1 is read by the system as 192.168.0.1, which would test (and
+        # could add) a different device.
+        for typed in ("192.168.1", "192.168", "10", "192.168.1.500", "192.168.1.5.9",
+                      "http://192.168.1:7125"):
             with self.subTest(typed=typed), self.assertRaises(ValueError) as e:
                 fleet.check_url(fleet.normalise_url(typed))
             self.assertIn("isn't a full address", str(e.exception))
             self.assertIn("192.168.1.50", str(e.exception))
-        for fine in ("192.168.1.50", "10.0.0.7:7125", "http://172.16.0.2", "u1.local", "snapmaker-u1", "3d-printer.local:7125",
-                     "255.255.255.255", "0.0.0.0"):
+        for fine in ("192.168.1.50", "10.0.0.7:7125", "http://172.16.0.2", "u1.local",
+                     "snapmaker-u1", "3d-printer.local:7125", "255.255.255.255", "0.0.0.0"):
             fleet.check_url(fleet.normalise_url(fine))
 
 

@@ -1,10 +1,10 @@
-"""
-Two things Confirm Print looks ahead for: the layer a short spool runs dry on, and colours that are hard to tell apart.
+"""Looks ahead for Confirm Print: the layer a short spool runs dry on, and colours
+that are hard to tell apart.
 
-The colour check turns the file's colours into how they look with full colour vision and with the three kinds of colour
-blindness (the matrices of Machado, Oliveira and Fernandes, 2009, doi:10.1109/TVCG.2009.113, at full strength) and
-measures the distance between them in CIELAB. Real plastic, light and eyes differ, so it says "look much alike" and
-never blocks anything.
+Colours are compared in CIELAB as they look with full colour vision and with
+the three kinds of colour blindness (matrices of Machado, Oliveira and
+Fernandes, 2009, doi:10.1109/TVCG.2009.113, at full strength). Plastic, light
+and eyes differ, so this is a note and doesn't block.
 """
 
 import threading
@@ -13,13 +13,22 @@ import colour_map
 import file_library
 import finish_print
 
-_EYES = (
-    ("red-green colour blindness", ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998))),
-    ("red-green colour blindness", ((0.367322, 0.860646, -0.227968), (0.280085, 0.672501, 0.047413), (-0.011820, 0.042940, 0.968881))),
-    ("blue-yellow colour blindness", ((1.255528, -0.076749, -0.178779), (-0.078411, 0.930809, 0.147602), (0.004733, 0.691367, 0.303900))),
-)
-ALIKE = 11.0            # CIELAB distance under which two colours are named; 2 is about the least a trained eye sees side by side
-ALIKE_BLIND = 16.0      # wider for colour blindness: strong red against strong green is 10 to 15 there and over 100 with full colour vision
+_EYES = (("red-green colour blindness",
+          ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216),
+           (-0.003882, -0.048116, 1.051998))), ("red-green colour blindness",
+                                                ((0.367322, 0.860646, -0.227968),
+                                                 (0.280085, 0.672501, 0.047413),
+                                                 (-0.011820, 0.042940, 0.968881))),
+         ("blue-yellow colour blindness", ((1.255528, -0.076749, -0.178779),
+                                           (-0.078411, 0.930809, 0.147602),
+                                           (0.004733, 0.691367, 0.303900))),
+         )
+# CIELAB distance under which two colours are named; a trained eye sees about 2
+# side by side
+ALIKE = 11.0
+# wider for colour blindness: strong red and green are 10 to 15 apart there,
+# over 100 with full colour vision
+ALIKE_BLIND = 16.0
 _lock = threading.Lock()
 _scans = {}
 
@@ -41,7 +50,8 @@ def _scan(name):
 
 
 def runs_dry(filename, spools):
-    """Where each short spool ends: {"T1": {"layer", "layers", "z", "minutes"}}. `minutes` from the start, None if the file does not say."""
+    """Where each short spool ends: {"T1": {"layer", "layers", "z", "minutes"}}.
+    `minutes` from the start, None if the file does not say."""
     out = {}
     short = [s for s in spools or [] if s.get("status") == "short" and s.get("grams_needed")]
     if not short:
@@ -54,14 +64,17 @@ def runs_dry(filename, spools):
     for spool in short:
         head = int(spool["toolhead"][1:])
         total = info["used"].get(head) or 0
-        limit = total * max(0.0, spool["grams_after"] + spool["grams_needed"]) / spool["grams_needed"]
+        limit = total * max(0.0,
+                            spool["grams_after"] + spool["grams_needed"]) / spool["grams_needed"]
         if total <= 0:
             continue
         after = [row["before"].get(head, 0.0) for row in layers[1:]] + [total]
         n = next((i for i, used in enumerate(after) if used > limit), len(layers) - 1)
         left = layers[n]["minutes"]
-        out[spool["toolhead"]] = {"layer": n + 1, "layers": len(layers), "z": layers[n]["z"],
-                                  "minutes": round(whole - left) if whole is not None and left is not None else None}
+        out[spool["toolhead"]] = {
+            "layer": n + 1, "layers": len(layers), "z": layers[n]["z"],
+            "minutes": round(whole - left) if whole is not None and left is not None else None
+        }
     return out
 
 
@@ -85,7 +98,8 @@ def _linear(hex_colour):
 def _lab(rgb):
     r, g, b = (min(1.0, max(0.0, c)) for c in rgb)
     out = []
-    for value in ((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047, 0.2126729 * r + 0.7151522 * g + 0.0721750 * b,
+    for value in ((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
+                  0.2126729 * r + 0.7151522 * g + 0.0721750 * b,
                   (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883):
         out.append(value ** (1 / 3) if value > 216 / 24389 else (24389 / 27 * value + 16) / 116)
     x, y, z = out
@@ -97,12 +111,13 @@ def _far(a, b):
 
 
 def alike(colours):
-    """
-    Pairs that are hard to tell apart. `colours`: [(head, "#rrggbb")]. Each pair once: `eyes` None when they look alike to
-    everyone, else the kinds of colour blindness they look alike with. Two heads with the very same colour are left out:
-    that is a spare spool or one colour on purpose.
-    """
-    known = [(head, _linear(c), c) for head, c in colours if isinstance(c, str) and len(c) == 7 and c[0] == "#"]
+    """Pairs that are hard to tell apart, each once. `colours`: [(head,
+    "#rrggbb")]. `eyes` is None when they look alike to everyone, else the
+    kinds of colour blindness. Two heads with the same colour are left out:
+    that is a spare spool or one colour on two heads."""
+    known = [(head, _linear(c), c)
+             for head, c in colours
+             if isinstance(c, str) and len(c) == 7 and c[0] == "#"]
     out = []
     for i, (head_a, a, hex_a) in enumerate(known):
         for head_b, b, hex_b in known[i + 1:]:
@@ -113,7 +128,8 @@ def alike(colours):
             else:
                 eyes = []
                 for name, matrix in _EYES:
-                    seen = [[sum(m * c for m, c in zip(row, colour)) for row in matrix] for colour in (a, b)]
+                    seen = [[sum(m * c for m, c in zip(row, colour)) for row in matrix]
+                            for colour in (a, b)]
                     if _far(*seen) < ALIKE_BLIND and name not in eyes:
                         eyes.append(name)
                 if not eyes:

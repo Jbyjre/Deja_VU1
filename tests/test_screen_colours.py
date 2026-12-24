@@ -1,8 +1,6 @@
-"""
-The printer screen's colours (onprinter/dvscreen): every look is checked against reading rules taken from the
-WCAG contrast formula, so words stay readable on a small screen across a room. Glass looks are checked on the
-darkest and the lightest part of their wall, since their panels let the wall show through.
-"""
+"""The printer screen's colours (onprinter/dvscreen): every look against the WCAG
+contrast formula. Glass looks are checked on the darkest and the lightest part
+of their wall, since it shows through."""
 
 import os
 import sys
@@ -11,7 +9,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from dvscreen import canvas, looks, sim, ui_plus   # noqa: E402
+from dvscreen import canvas, looks, sim, ui_plus
 
 IDLE = dict(sim.DEMO, state="standby", progress=0.0, left=None, layer=None)
 
@@ -21,7 +19,8 @@ def hexed(colour):
 
 
 def surfaces(lk):
-    """The colours a card can end up as: the card itself, or for glass, the card laid over each part of the wall."""
+    """The colours a card can end up as: the card itself, or for glass, the card
+    laid over each part of the wall."""
     if lk.get("material") != "glass":
         return [lk["panel"]]
     alpha = float(lk.get("panel_alpha", 1.0))

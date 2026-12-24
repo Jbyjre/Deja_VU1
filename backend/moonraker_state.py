@@ -1,12 +1,13 @@
-"""
-moonraker_client_part2.py: turns what Moonraker reports about a printer and its job into the dictionaries the dashboard uses.
-moonraker_client.py imports these, so callers only need that one.
-"""
+"""Turns what Moonraker reports about a printer and its job into the dictionaries
+the dashboard uses."""
 
 import machines
 import printer_problems
 import spool_tags
-from moonraker_client_part1 import _PRINT_STATES, _at, _hex, _num, _obj, _split, _str, clean_error, filament_from_metadata, heads_named, live_or_commanded, plate_objects, print_sync, toolhead_for, tuning_from  # noqa: F401
+from moonraker_transport import (
+    _PRINT_STATES, _at, _hex, _num, _obj, _split, _str, clean_error, filament_from_metadata,
+    heads_named, live_or_commanded, plate_objects, print_sync, toolhead_for, tuning_from
+)
 
 
 def job_from_metadata(filename, meta):
@@ -27,7 +28,8 @@ def job_from_metadata(filename, meta):
         "footprint_mm": None,
         "layer_height": _num(meta.get("layer_height")),
         "first_layer_height": _num(meta.get("first_layer_height")),
-        "filament_diameter": _num(_at(meta.get("filament_diameter"), 0)) if isinstance(meta.get("filament_diameter"), list)
+        "filament_diameter": _num(_at(meta.get("filament_diameter"), 0))
+        if isinstance(meta.get("filament_diameter"), list)
         else _num(meta.get("filament_diameter")),
         "source": "metadata",
     }
@@ -41,7 +43,8 @@ def _toolheads(status, extruders, ptc):
     if any(isinstance(s, str) for s in parked_states.values()):
         # The U1 reports each head's dock sensor: ACTIVATE = on the carriage.
         on = [th for th, s in parked_states.items() if s == "ACTIVATE"]
-        active = on[0] if len(on) == 1 else (toolhead_for(carriage) if toolhead_for(carriage) in on else None)
+        active = (on[0] if len(on) == 1 else
+                  (toolhead_for(carriage) if toolhead_for(carriage) in on else None))
     else:
         active = toolhead_for(carriage) if toolhead_for(carriage) in extruders else None
     out = {}
@@ -56,21 +59,25 @@ def _toolheads(status, extruders, ptc):
         vendor = _at(ptc.get("filament_vendor"), i)
         label = None
         if known:
-            parts = [vendor if isinstance(vendor, str) and vendor.upper() not in ("", "NONE") else None,
-                     ftype.strip(), colour]
+            parts = [
+                vendor if isinstance(vendor, str) and vendor.upper() not in ("", "NONE") else None,
+                ftype.strip(), colour
+            ]
             label = " ".join(p for p in parts if p)
         out[th] = {
             "status": "active" if th == active else "docked",
             "temperature": _num(e.get("temperature")),
             "target_temperature": _num(e.get("target"), 0.0),
-            # None = the printer doesn't say (no sensor / not a U1): unknown,
-            # never "empty" and never "fine".
+            # None means the printer doesn't say (no sensor, not a U1), which
+            # isn't "empty".
             "filament_loaded": bool(exist) if isinstance(exist, bool) else None,
             "filament_known": bool(known and colour),
             "filament_color_hex": colour,
             "filament_color_name": label,
             "filament_material": ftype.strip() if known else None,
-            "dock_sensor": parked_states.get(th) if isinstance(parked_states.get(th), str) else None,
+            "dock_sensor": parked_states.get(th)
+            if isinstance(parked_states.get(th), str)
+            else None,
             # None = this printer doesn't report it (anything but a U1).
             "nozzle_diameter": _num(e.get("nozzle_diameter")),
             "swaps": _count(e.get("switch_count")),
@@ -79,7 +86,8 @@ def _toolheads(status, extruders, ptc):
             "pressure_advance": _num(e.get("pressure_advance")),
             "smooth_time": _num(e.get("smooth_time")),
             "can_extrude": e.get("can_extrude") if isinstance(e.get("can_extrude"), bool) else None,
-            # What the spool's RFID tag (or the printer's screen) says about it; None when the printer reports nothing.
+            # What the spool's RFID tag (or the printer's screen) says about
+            # it; None when the printer reports nothing.
             "tag": tags.get(th),
         }
     return out, active
@@ -92,18 +100,17 @@ def _count(value):
 
 
 def translate_state(status, ctx):
-    """
-    Moonraker's printer objects -> the dict get_printer_state() returns.
+    """Moonraker's printer objects -> the dict get_printer_state() returns.
 
-    `status` is the merged subscription (print_stats, virtual_sdcard,
-    webhooks, toolhead, gcode_move, heater_bed, extruder*, and on a U1
-    print_task_config); `ctx` holds what this client knows besides it:
-    printer_id, name, extruders ({"T0": "extruder", ...}), chamber (the
-    sensor object, if any), job (the running file's details) and
-    klippy_state / klippy_message when Klipper isn't ready.
+    `status` is the merged subscription (print_stats, virtual_sdcard, webhooks,
+    toolhead, gcode_move, heater_bed, extruder*, and on a U1
+    print_task_config). `ctx` is what the client knows besides: printer_id,
+    name, extruders ({"T0": "extruder", ...}), chamber (the sensor object, if
+    any), job (the running file's details), and klippy_state / klippy_message
+    when Klipper isn't ready.
     """
-    # Every value is taken as whatever type actually arrived: a firmware
-    # quirk or a future Moonraker change must never break a printer's state.
+    # Take every value as whatever type arrived, so a firmware quirk or a
+    # Moonraker change can't break a printer's state.
     status = status if isinstance(status, dict) else {}
     wh = _obj(status, "webhooks")
     ps = _obj(status, "print_stats")
@@ -115,14 +122,16 @@ def translate_state(status, ctx):
     job = ctx.get("job") or {}
     klippy = ctx.get("klippy_state") or _str(wh.get("state")) or "ready"
     raw = ps.get("state") if "state" in ps else "standby"
-    raw = raw if isinstance(raw, str) and raw else ("standby" if raw in (None, "") else repr(raw)[:40])
+    raw = (raw if isinstance(raw, str) and raw else
+           ("standby" if raw in (None, "") else repr(raw)[:40]))
     filename = _str(ps.get("filename")) or None
 
     state = _PRINT_STATES.get(raw)
     message = None
     if klippy != "ready":
         state = "error"
-        message = clean_error(ctx.get("klippy_message") or _str(wh.get("state_message")) or f"Klipper is {klippy}")
+        message = clean_error(
+            ctx.get("klippy_message") or _str(wh.get("state_message")) or f"Klipper is {klippy}")
     elif state is None:
         state = "error"
         message = f"The printer reports a state this dashboard doesn't know: {raw!r}"
@@ -137,11 +146,12 @@ def translate_state(status, ctx):
     current, total = info.get("current_layer"), info.get("total_layer")
     estimated_layer = False
     if not isinstance(total, int) or total <= 0:
-        total = job.get("layers") if isinstance(job.get("layers"), int) and job.get("layers") > 0 else None
+        total = (job.get("layers")
+                 if isinstance(job.get("layers"), int) and job.get("layers") > 0 else None)
     if not isinstance(current, int) and state in ("printing", "paused") and total:
-        # Klipper only knows the layer when the slicer sends
-        # SET_PRINT_STATS_INFO; otherwise estimate it from the nozzle height,
-        # the way Mainsail and Fluidd do.
+        # Klipper knows the layer only when the slicer sends
+        # SET_PRINT_STATS_INFO. Otherwise estimate it from the nozzle height,
+        # as Mainsail and Fluidd do.
         z = _num(_at(gm.get("gcode_position"), 2))
         z = z if z is not None and abs(z) < 1e6 else None
         lh, flh = job.get("layer_height"), job.get("first_layer_height") or job.get("layer_height")
@@ -170,12 +180,17 @@ def translate_state(status, ctx):
         elif state == "error":
             message = clean_error(_str(ps.get("message")) or "The print stopped with an error")
         else:
-            message = "Idle" if raw != "cancelled" else "Idle - the last print was cancelled"
+            message = "Idle" if raw != "cancelled" else "Idle. The last print was cancelled"
 
-    # The U1 says why a print paused or stopped as a code (print_stats.exception); the code is read here, whatever the
-    # state, so a pause the printer raised itself is never mistaken for one pressed by hand.
-    texts = [t for t in (_str(ps.get("message")), _str(ctx.get("klippy_message")), _str(wh.get("state_message"))) if t]
-    standing = list(_obj(status, "exception_manager").get("exceptions") or []) + list(ctx.get("standing") or [])
+    # The U1 says why a print paused or stopped as a code
+    # (print_stats.exception). Read it whatever the state, so the printer's own
+    # pause isn't taken for one pressed by hand.
+    texts = [
+        t for t in (_str(ps.get("message")), _str(ctx.get("klippy_message")),
+                    _str(wh.get("state_message"))) if t
+    ]
+    standing = list(_obj(status, "exception_manager").get("exceptions") or []) + list(
+        ctx.get("standing") or [])
     problems = [printer_problems.public(p) for p in printer_problems.collect(
         state, ps.get("exception"), standing, ctx.get("notified"), texts)]
     if problems and state in ("paused", "error"):
@@ -183,7 +198,8 @@ def translate_state(status, ctx):
         if state == "paused":
             message = f"Paused: {said}"
         elif problems[0]["code"] not in message:
-            message = said if message.startswith("The print stopped with an error") else f"{message} ({problems[0]['code']})"
+            message = (said if message.startswith("The print stopped with an error") else
+                       f"{message} ({problems[0]['code']})")
     elif state == "paused" and _str(ps.get("message")):
         message = "Paused: " + clean_error(_str(ps.get("message")))
 
@@ -193,7 +209,11 @@ def translate_state(status, ctx):
         "current_file": filename if state != "ready" else None,
         "progress": round(progress, 4),
         "print_duration_hours": round(_num(ps.get("print_duration"), 0.0) / 3600.0, 4),
-        "display_progress": (round(min(1.0, max(0.0, _num(ds.get("progress")))), 4) if _num(ds.get("progress")) is not None else None),
+        "display_progress": (
+            round(min(1.0, max(0.0, _num(ds.get("progress")))), 4)
+            if _num(ds.get("progress")) is not None
+            else None
+        ),
         "active_toolhead": active,
         "toolheads": toolheads,
         "bed_temperature": _num(bed.get("temperature")),
@@ -201,7 +221,11 @@ def translate_state(status, ctx):
         "chamber_temperature": chamber,
         "toolhead_position": [round(_num(v, 0.0), 2) for v in pos],
         "position_source": source,
-        "layer": {"current": current, "total": total, **({"estimated": True} if estimated_layer else {})},
+        "layer": {
+            "current": current,
+            "total": total,
+            **({"estimated": True} if estimated_layer else {}),
+        },
         "printer_id": ctx.get("printer_id"),
         "printer_name": ctx.get("name"),
         "klipper_state": raw,
@@ -212,8 +236,10 @@ def translate_state(status, ctx):
         out["problem"] = problems[0]
         out["problems"] = problems
     out["tuning"] = tuning_from(status, ctx.get("extras") or {})
-    # After a Halt or a power cut the U1 keeps the print it was on and can restart it by itself (seen on firmware 2.1.2, 22 November 2026);
-    # virtual_sdcard.pl_env_valid says so. Only a printer at rest is held to it: during a print the flag has nothing to say.
+    # After a Halt or power cut the U1 keeps the print it was on and can
+    # restart it (firmware 2.1.2, 22 November 2026);
+    # virtual_sdcard.pl_env_valid says so. The flag means nothing during a
+    # print.
     if isinstance(vsd.get("pl_env_valid"), bool):
         out["resume_saved"] = bool(vsd["pl_env_valid"]) and state in ("ready", "complete")
     homed = _obj(status, "toolhead").get("homed_axes")
@@ -224,20 +250,24 @@ def translate_state(status, ctx):
         out["objects"] = plate
     if state in ("printing", "paused"):
         out["sync"] = print_sync(vsd, gm, _obj(status, "motion_report"))
-    # Filament speed at the nozzle now (mm/s, negative while retracting): the twin turns the spool and moves
-    # the filament in its tube with it, in a print and outside one (a purge or a feed).
+    # Filament speed at the nozzle (mm/s, negative while retracting). The twin
+    # turns the spool with it, also for a purge or a feed outside a print.
     speed = _num(_obj(status, "motion_report").get("live_extruder_velocity"))
     out["extruder_velocity"] = round(speed, 3) if speed is not None and abs(speed) < 1e4 else None
     table = ptc.get("extruder_map_table")
     if isinstance(table, list) and extruders:
         # Only the physical heads' slots: the U1 pads the table to 32 logical
-        # extruders with zeros (print_task_config.py DEFAULT_PRINT_TASK_CONFIG).
+        # extruders with zeros (print_task_config.py
+        # DEFAULT_PRINT_TASK_CONFIG).
         mapping = {f"T{i}": f"T{table[i]}" for i in range(min(len(table), len(extruders)))
                    if isinstance(table[i], int) and table[i] != i and f"T{table[i]}" in extruders}
         if mapping:
             out["extruder_map"] = mapping
-        # The whole table (heads only), so "no change" and "not reported" can be told apart.
+        # The whole table (heads only), so "no change" and "not reported" can
+        # be told apart.
         heads = min(len(table), len(extruders))
-        if heads and all(isinstance(v, int) and not isinstance(v, bool) and 0 <= v < heads for v in table[:heads]):
+        if (heads and all(
+                isinstance(v, int) and not isinstance(v, bool) and 0 <= v < heads
+                for v in table[:heads])):
             out["head_map_table"] = list(table[:heads])
     return out

@@ -1,8 +1,7 @@
-"""
-The Slicer's cost figure and history-corrected time (frontend/slicer-estimates.js). The page's cost repeats backend/cost_calculator.py's formula,
-so this checks the two against each other on thousands of inputs: one head against compute_job_cost itself, several heads against the sum of
-their unrounded costs. The words and the edge cases run in Node (tests/slicer_estimates_check.js).
-"""
+"""The Slicer's cost and corrected time (frontend/slicer-estimates.js). The page
+repeats backend/cost_calculator.py's formula, so both are compared on thousands
+of inputs. The text and the edge cases run in Node
+(tests/slicer_estimates_check.js)."""
 
 import json
 import os
@@ -16,7 +15,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 
-import cost_calculator  # noqa: E402
+import cost_calculator
 
 CHECK = os.path.join(HERE, "slicer_estimates_check.js")
 
@@ -41,16 +40,26 @@ class TestSlicerEstimates(unittest.TestCase):
         cases, expected = [], []
         for _ in range(4000):
             settings = {
-                "filament_price_per_kg": {"PLA": round(rng.uniform(5, 60), 2), "PETG": round(rng.uniform(5, 60), 2), "ABS": round(rng.uniform(5, 60), 2)},
+                "filament_price_per_kg": {
+                    "PLA": round(rng.uniform(5, 60), 2),
+                    "PETG": round(rng.uniform(5, 60), 2),
+                    "ABS": round(rng.uniform(5, 60), 2),
+                },
                 "electricity_rate_per_kwh": round(rng.uniform(0, 0.6), 3),
                 "printer_watts": rng.choice([0, 100, 250, 310, 400]),
             }
             hours = round(rng.uniform(0.05, 40), 2)
             grams = round(rng.choice([rng.uniform(0.5, 900), rng.randint(1, 400) * 0.25]), 1)
             material = rng.choice(materials)
-            cases.append({"settings": settings, "heads": [{"head": 0, "material": material, "grams": grams}], "hours": hours})
+            cases.append({
+                "settings": settings, "heads": [{"head": 0, "material": material, "grams": grams}],
+                "hours": hours
+            })
             server = cost_calculator.compute_job_cost(material, grams, hours, settings=settings)
-            expected.append({"filament": server["material_cost"], "energy": server["energy_cost"], "total": server["total_cost"]})
+            expected.append({
+                "filament": server["material_cost"], "energy": server["energy_cost"],
+                "total": server["total_cost"]
+            })
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "cases.json")
             with open(path, "w") as handle:
@@ -62,8 +71,15 @@ class TestSlicerEstimates(unittest.TestCase):
         self.assertEqual(wrong[:3], [], "%d of %d cases differ" % (len(wrong), len(cases)))
 
     def test_several_heads_add_their_unrounded_costs(self):
-        settings = {"filament_price_per_kg": {"PLA": 23.17, "PETG": 31.4}, "electricity_rate_per_kwh": 0.21, "printer_watts": 275}
-        heads = [{"head": 0, "material": "PLA", "grams": 33.3}, {"head": 1, "material": "PETG", "grams": 12.9}, {"head": 3, "material": "PLA", "grams": 5.55}]
+        settings = {
+            "filament_price_per_kg": {"PLA": 23.17, "PETG": 31.4}, "electricity_rate_per_kwh": 0.21,
+            "printer_watts": 275
+        }
+        heads = [
+            {"head": 0, "material": "PLA", "grams": 33.3},
+            {"head": 1, "material": "PETG", "grams": 12.9},
+            {"head": 3, "material": "PLA", "grams": 5.55},
+        ]
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "cases.json")
             with open(path, "w") as handle:
@@ -75,13 +91,16 @@ class TestSlicerEstimates(unittest.TestCase):
         self.assertEqual(got["total"], round(material + (275 / 1000.0) * 3.4 * 0.21, 2))
 
     def test_the_fallback_price_matches_the_server(self):
-        with open(os.path.join(os.path.dirname(HERE), "frontend", "slicer-estimates.js"), encoding="utf-8") as handle:
+        with open(os.path.join(os.path.dirname(HERE), "frontend", "slicer-estimates.js"),
+                  encoding="utf-8") as handle:
             source = handle.read()
-        self.assertIn("FALLBACK_PRICE_PER_KG = %d;" % cost_calculator._FALLBACK_PRICE_PER_KG, source)
+        self.assertIn("FALLBACK_PRICE_PER_KG = %d;" % cost_calculator._FALLBACK_PRICE_PER_KG,
+                      source)
 
     def test_the_history_minimum_matches_the_server(self):
         import recall
-        with open(os.path.join(os.path.dirname(HERE), "frontend", "slicer-estimates.js"), encoding="utf-8") as handle:
+        with open(os.path.join(os.path.dirname(HERE), "frontend", "slicer-estimates.js"),
+                  encoding="utf-8") as handle:
             source = handle.read()
         self.assertIn("MIN_HISTORY = %d;" % recall.MIN_PRINTS_FOR_A_FACT, source)
 

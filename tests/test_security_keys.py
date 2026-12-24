@@ -1,9 +1,8 @@
-"""
-Every kind of key the app keeps (an AI key, a printer key, a camera address with a password, the Home Assistant,
-Telegram and Discord tokens, a paired device's key) stays in the one file that holds it. A test plants one of each, uses the
-app the way a person would (every GET route, keys typed into forms, a refused command from another device, a tester note
-with a pasted key, a query string carrying a token), then searches every file the app wrote, the tester report it makes,
-a backup, the launcher window's lines and every answer the page can read.
+"""Every key the app keeps stays in the one file that holds it: AI and printer
+keys, a camera address with a password, the Home Assistant, Telegram and
+Discord tokens, a paired device's key. Plants one of each, uses the app, then
+searches every file it wrote, the tester report, a backup, the launcher
+window's lines and every answer.
 """
 import io
 import json
@@ -17,24 +16,31 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import app as dv_app     # noqa: E402
-import backup            # noqa: E402
-import console           # noqa: E402
-import pairing           # noqa: E402
-import storage           # noqa: E402
-import modules           # noqa: E402
-import tester            # noqa: E402
-from test_security import OTHER, Served  # noqa: E402
-from test_security_printer import PlantedKeys  # noqa: E402
+import app as dv_app
+import backup
+import console
+import pairing
+import storage
+import modules
+import tester
+from test_security import OTHER, Served
+from test_security_printer import PlantedKeys
 
-# The files that are meant to hold a key, and their hidden earlier copies. Anything else holding one is a leak.
-# A pairing key is never on disk at all: only its hash is (pairing._hash).
-HOLDERS = {"ai_keys.json", "fleet.json", "home_assistant_settings.json", "notification_settings.json"}
+# The files that hold a key, and their hidden earlier copies. Anything else
+# with one is a leak. A pairing key is on disk only as its hash
+# (pairing._hash).
+HOLDERS = {
+    "ai_keys.json", "fleet.json", "home_assistant_settings.json", "notification_settings.json"
+}
 
-# Routes outside the two tables that a page reads (the same list tools/security-audit.py asks).
-DIRECT = ["/api/connection", "/api/modules", "/api/pairing/devices", "/api/pairing/status", "/api/security",
-          "/api/models/inbox", "/api/sandbox", "/api/demo/status", "/api/app/alive", "/api/health", "/api/share",
-          "/api/assistant", "/api/assistant/chats", "/api/tester/study", "/api/tester/study?questions=1"]
+# Routes outside the two tables that a page reads (the same list
+# tools/security-audit.py asks).
+DIRECT = [
+    "/api/connection", "/api/modules", "/api/pairing/devices", "/api/pairing/status",
+    "/api/security", "/api/models/inbox", "/api/sandbox", "/api/demo/status", "/api/app/alive",
+    "/api/health", "/api/share", "/api/assistant", "/api/assistant/chats", "/api/tester/study",
+    "/api/tester/study?questions=1"
+]
 
 
 def _holder(rel):
@@ -49,15 +55,19 @@ class KeysStayWhereTheyBelong(PlantedKeys, Served):
 
     def setUp(self):
         super().setUp()
-        modules.set_enabled("tester", True)                    # Tester mode is off until someone opts in
+        # Tester mode is off until someone opts in
+        modules.set_enabled("tester", True)
         self.addCleanup(modules.reset_state)
-        self._env = os.environ.pop("DEJAVU_TESTER", None)          # the shipped build records; this run must too
+        # the shipped build records; this run must too
+        self._env = os.environ.pop("DEJAVU_TESTER", None)
         tester.refresh()
         self.addCleanup(self._restore_tester)
         self.window = []
         real = console.write
-        patcher = mock.patch.object(console, "write", side_effect=lambda text, stream=None: (self.window.append(str(text)),
-                                                                                              real(text, stream)))
+        patcher = mock.patch.object(console,
+                                    "write",
+                                    side_effect=lambda text, stream=None:
+                                    (self.window.append(str(text)), real(text, stream)))
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -67,7 +77,7 @@ class KeysStayWhereTheyBelong(PlantedKeys, Served):
         tester.refresh()
 
     def use_the_app(self):
-        """What a person does in a day, with the keys in play."""
+        """A day's use, with the keys in play."""
         device, cookie = self.plant()
         self.assertTrue(tester.enabled(), "Tester mode must record during this test")
         routes = sorted(set(list(dv_app._APP_ROUTES) + list(dv_app._DATA_ROUTES))) + DIRECT
@@ -76,21 +86,32 @@ class KeysStayWhereTheyBelong(PlantedKeys, Served):
             for path in (route, route + ("&" if "?" in route else "?") + "demo=1"):
                 status, body, _ = self.call(path)
                 answers[path] = (status, json.dumps(body) if not isinstance(body, str) else body)
-        # Keys typed into forms: the AI key form, the alert tokens, a printer's key from another (paired) device.
+        # Keys typed into forms: the AI key form, the alert tokens, a printer's
+        # key from another (paired) device.
         self.call("/api/assistant/key", {"provider": "openai", "api_key": self.AI_KEY})
-        self.call("/api/notifications/settings", {"telegram_bot_token": self.TELEGRAM, "discord_webhook_url": self.DISCORD})
-        self.call("/api/notifications/settings", {"telegram_bot_token": self.TELEGRAM}, host=OTHER, cookie=cookie)
-        self.call("/api/printer/control/gcode", {"command": "SAVE_CONFIG"}, host=OTHER, cookie=cookie)
-        self.call("/api/notifications/settings", {"telegram_bot_token": self.TELEGRAM}, host=OTHER)          # not paired: refused
+        self.call("/api/notifications/settings",
+                  {"telegram_bot_token": self.TELEGRAM, "discord_webhook_url": self.DISCORD})
+        self.call("/api/notifications/settings", {"telegram_bot_token": self.TELEGRAM},
+                  host=OTHER,
+                  cookie=cookie)
+        self.call("/api/printer/control/gcode", {"command": "SAVE_CONFIG"},
+                  host=OTHER,
+                  cookie=cookie)
+        # not paired: refused
+        self.call("/api/notifications/settings", {"telegram_bot_token": self.TELEGRAM}, host=OTHER)
         # A broken body and a token in a query string, both refused or ignored.
-        self.call("/api/notifications/settings", raw=('{"telegram_bot_token": "' + self.TELEGRAM).encode(),
-                  headers={"Content-Type": "application/json"}, method="POST")
+        self.call("/api/notifications/settings",
+                  raw=('{"telegram_bot_token": "' + self.TELEGRAM).encode(),
+                  headers={"Content-Type": "application/json"},
+                  method="POST")
         self.call("/api/homeassistant/settings?token=" + self.HA + "&api_key=" + self.AI_KEY)
         self.call("/api/nowhere?token=" + self.HA)
-        # A tester pastes keys into a note, the way a person asking for help might.
-        note = (f"It failed with my key {self.AI_KEY} and the bot {self.TELEGRAM}; webhook {self.DISCORD}; "
-                f"printer key {self.PRINTER_KEY}; home assistant {self.HA}")
-        self.call("/api/tester/events", {"events": [{"k": "note", "text": note, "screen": "settings"}]})
+        # a tester who pastes keys into a note when asking for help
+        note = (
+            f"It failed with my key {self.AI_KEY} and the bot {self.TELEGRAM}; webhook "
+            f"{self.DISCORD}; printer key {self.PRINTER_KEY}; home assistant {self.HA}")
+        self.call("/api/tester/events",
+                  {"events": [{"k": "note", "text": note, "screen": "settings"}]})
         return answers
 
     def files_with_a_key(self):
@@ -98,16 +119,19 @@ class KeysStayWhereTheyBelong(PlantedKeys, Served):
 
     def test_no_file_but_the_keys_own_holds_a_key_after_a_day_of_use(self):
         self.use_the_app()
-        self.assertTrue([rel for rel in self.everywhere() if _holder(rel)], "the planted keys are on disk where they belong")
+        self.assertTrue([rel for rel in self.everywhere() if _holder(rel)],
+                        "the planted keys are on disk where they belong")
         self.assertEqual(self.files_with_a_key(), [])
 
     def test_the_tester_record_was_written_and_holds_none(self):
         self.use_the_app()
         folder = os.path.join(storage.DATA_DIR, "tester")
-        written = [n for n in os.listdir(folder) if n.startswith("events-")] if os.path.isdir(folder) else []
+        written = ([n for n in os.listdir(folder)
+                    if n.startswith("events-")] if os.path.isdir(folder) else [])
         self.assertTrue(written, "the day's tester record exists, so the search above covered it")
         text = "".join(open(os.path.join(folder, n), encoding="utf-8").read() for n in written)
-        self.assertIn('"note"', text)                                    # the pasted note was kept, with its keys masked
+        # the pasted note was kept, with its keys masked
+        self.assertIn('"note"', text)
         self.assertNotIn(self.SECRET, text)
 
     def test_the_tester_report_zip_holds_none(self):
@@ -118,7 +142,9 @@ class KeysStayWhereTheyBelong(PlantedKeys, Served):
         import http.client
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
         try:
-            conn.request("GET", "/api/tester/report.zip", headers={"Host": f"localhost:{self.port}"})
+            conn.request("GET",
+                         "/api/tester/report.zip",
+                         headers={"Host": f"localhost:{self.port}"})
             data = conn.getresponse().read()
         finally:
             conn.close()
@@ -162,15 +188,19 @@ class MaskShapes(unittest.TestCase):
     def test_a_telegram_bot_token_is_masked_in_the_tester_record_and_in_the_page(self):
         token = "123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw"
         self.assertNotIn("AAHdqTcv", tester.mask(f"the bot {token} stopped"))
-        self.assertIn("12:30", tester.mask("printed at 12:30 today"))          # a time is not a token
-        with open(os.path.join(os.path.dirname(HERE), "frontend", "tester.js"), encoding="utf-8") as handle:
-            self.assertIn("\\\\b\\\\d{6,12}:[A-Za-z0-9_-]{30,}", handle.read(), "the page masks the same shape before it sends")
+        # a time is not a token
+        self.assertIn("12:30", tester.mask("printed at 12:30 today"))
+        with open(os.path.join(os.path.dirname(HERE), "frontend", "tester.js"),
+                  encoding="utf-8") as handle:
+            self.assertIn("\\\\b\\\\d{6,12}:[A-Za-z0-9_-]{30,}", handle.read(),
+                          "the page masks the same shape before it sends")
 
     def test_an_address_for_the_page_keeps_no_login(self):
         self.assertEqual(storage.mask_address("rtsp://user:pass@192.168.1.5:554/stream"),
                          "rtsp://" + storage.SECRET_MASK + "@192.168.1.5:554/stream")
         self.assertEqual(storage.mask_address("http://u1.local:7125"), "http://u1.local:7125")
-        self.assertEqual(storage.mask_address("http://a@b@host/x@y"), "http://" + storage.SECRET_MASK + "@host/x@y")
+        self.assertEqual(storage.mask_address("http://a@b@host/x@y"),
+                         "http://" + storage.SECRET_MASK + "@host/x@y")
         self.assertEqual(storage.mask_address(""), "")
 
 

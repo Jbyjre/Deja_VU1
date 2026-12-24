@@ -1,12 +1,6 @@
-"""
-The Slicer's calibration prints in a real browser (tools/calibration-check.js): the card and its five tests, the printer's own command list deciding
-the "printer lists it" line, the tower on the plate and a second model refused in words, a slice with the stand-in engine that carries the tuning
-command before its first layer, the person's own settings left alone, the result worked out from the printed tower and kept in the head's
-filament numbers, stopping the test, and the phone's width.
-
-The engine is a stand-in (tools/stand-in-engine.py) and nothing leaves the machine. It needs Node, Playwright for Node and a Chromium, so it is
-skipped where they are missing (GitHub's Python jobs).
-"""
+"""The Slicer's calibration prints in a real browser (tools/calibration-check.js),
+with a stand-in engine (tools/stand-in-engine.py). Skipped without Node,
+Playwright and Chromium."""
 
 import os
 import shutil
@@ -42,8 +36,10 @@ class TestCalibrationInTheBrowser(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_it_walked_the_whole_journey(self):
-        for line in ("the card lists five tests", "the tower is the one object on the plate", "the stand-in engine slices the tower",
-                     "the tuning command is in the file before the first layer", "Keep it writes pressure advance", "at 390 px the card fits"):
+        for line in ("the card lists five tests", "the tower is the one object on the plate",
+                     "the stand-in engine slices the tower",
+                     "the tuning command is in the file before the first layer",
+                     "Keep it writes pressure advance", "at 390 px the card fits"):
             self.assertIn(line, self.out)
 
 

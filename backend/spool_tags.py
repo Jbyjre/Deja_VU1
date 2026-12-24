@@ -1,15 +1,20 @@
-"""
-What a U1 reports about the spool on each head: its RFID tag where the printer read one. Pure: no printer I/O.
+"""What a U1 reports about the spool on each head, from its RFID tag where the
+printer read one.
 
-Two printer objects carry it, with the field names of the U1 firmware's documented RFID contract:
+Two printer objects carry it (field names from the U1 firmware's documented
+RFID contract):
 
-- `filament_detect.info[channel]`: the tag's record for that head (VENDOR, MAIN_TYPE, SUB_TYPE, RGB_1..RGB_5, ALPHA,
-  HOTEND_MIN_TEMP, HOTEND_MAX_TEMP, BED_TEMP, DIAMETER, WEIGHT, MF_DATE, CARD_UID, OFFICIAL). Subscribed only where the
-  printer lists the object.
-- `print_task_config`: the per-head values the printer prints with (`filament_vendor`, `filament_type`, `filament_sub_type`,
-  `filament_color_rgba`, `filament_official`), which mirror the tag after a read and what was set on the screen otherwise.
+- `filament_detect.info[channel]`: the tag's record (VENDOR, MAIN_TYPE,
+  SUB_TYPE, RGB_1..RGB_5, ALPHA, HOTEND_MIN_TEMP, HOTEND_MAX_TEMP, BED_TEMP,
+  DIAMETER, WEIGHT, MF_DATE, CARD_UID, OFFICIAL). Subscribed only where the
+  printer lists it.
+- `print_task_config`: the values the printer prints with (`filament_vendor`,
+  `filament_type`, `filament_sub_type`, `filament_color_rgba`,
+  `filament_official`), which copy the tag after a read and hold what was set
+  on the screen otherwise.
 
-A field the printer does not send stays None; nothing is filled in. A head with no record says nothing, never "no tag".
+A field the printer doesn't send stays None. A head without a record gets no
+entry, which isn't the same as "no tag".
 """
 
 import re
@@ -45,7 +50,8 @@ def _at(values, i):
 
 
 def from_tag(record):
-    """One head's tag record (a dict from filament_detect.info), cleaned. None when there is no record."""
+    """One head's tag record (a dict from filament_detect.info), cleaned. None
+    when there is no record."""
     if not isinstance(record, dict) or not record:
         return None
     count = _int(record.get("COLOR_NUMS"), 1, MAX_COLOURS) or 1
@@ -61,10 +67,15 @@ def from_tag(record):
         "nozzle_min_c": _int(record.get("HOTEND_MIN_TEMP"), 100, 500),
         "nozzle_max_c": _int(record.get("HOTEND_MAX_TEMP"), 100, 500),
         "bed_c": _int(record.get("BED_TEMP"), 0, 150),
-        "diameter_mm": round(float(record["DIAMETER"]) / (100.0 if record["DIAMETER"] > 10 else 1.0), 2)
-        if _int(record.get("DIAMETER"), 1, 400) else None,
+        "diameter_mm": round(
+            float(record["DIAMETER"]) / (100.0 if record["DIAMETER"] > 10 else 1.0), 2
+        )
+        if _int(record.get("DIAMETER"), 1, 400)
+        else None,
         "weight_g": _int(record.get("WEIGHT"), 1, 20000),
-        "made": _word(str(record.get("MF_DATE"))) if isinstance(record.get("MF_DATE"), (str, int)) else None,
+        "made": _word(str(record.get("MF_DATE")))
+        if isinstance(record.get("MF_DATE"), (str, int))
+        else None,
         "tag": "present" if present or official else None,
         "has_data": bool(official),
     }
@@ -74,10 +85,12 @@ def from_tag(record):
 
 
 def for_heads(status, heads=4):
-    """{T0: {...}, ...} from the printer's objects: the tag where filament_detect has a record, else print_task_config's mirror."""
+    """{T0: {...}, ...} from the printer's objects: the tag where filament_detect
+    has a record, else print_task_config."""
     status = status if isinstance(status, dict) else {}
     fd = status.get("filament_detect") if isinstance(status.get("filament_detect"), dict) else {}
-    ptc = status.get("print_task_config") if isinstance(status.get("print_task_config"), dict) else {}
+    ptc = (status.get("print_task_config")
+           if isinstance(status.get("print_task_config"), dict) else {})
     info = fd.get("info") if isinstance(fd.get("info"), list) else []
     out = {}
     for i in range(heads):
@@ -86,12 +99,16 @@ def for_heads(status, heads=4):
         sub = _word(_at(ptc.get("filament_sub_type"), i))
         if tag is None and not isinstance(official, bool) and not sub:
             continue
-        tag = tag or {"vendor": None, "type": None, "sub_type": None, "colours": [], "nozzle_min_c": None, "nozzle_max_c": None,
-                      "bed_c": None, "diameter_mm": None, "weight_g": None, "made": None, "tag": None, "has_data": False}
+        tag = (tag or {
+            "vendor": None, "type": None, "sub_type": None, "colours": [], "nozzle_min_c": None,
+            "nozzle_max_c": None, "bed_c": None, "diameter_mm": None, "weight_g": None,
+            "made": None, "tag": None, "has_data": False
+        })
         if not tag["sub_type"] and sub:
             tag["sub_type"] = sub
         if isinstance(official, bool):
-            # print_task_config marks a head whose values came from a tag; False means they were set by hand.
+            # print_task_config marks a head whose values came from a tag;
+            # False means they were set by hand.
             tag["from_tag"] = official
             tag["has_data"] = tag["has_data"] or official
         else:
@@ -112,6 +129,6 @@ def words(tag):
         bits.append(f"nozzle {tag['nozzle_min_c']} to {tag['nozzle_max_c']} °C")
     if tag.get("bed_c"):
         bits.append(f"bed {tag['bed_c']} °C")
-    head = ("From the spool's tag: " if tag.get("from_tag") else "Set on the printer: " if tag.get("from_tag") is False
-            else "The printer says: ") + (name or "a spool")
+    head = ("From the spool's tag: " if tag.get("from_tag") else "Set on the printer: "
+            if tag.get("from_tag") is False else "The printer says: ") + (name or "a spool")
     return head + (" (" + ", ".join(bits) + ")" if bits else "") + "."

@@ -1,10 +1,8 @@
-"""
-The start-up screen: the 3D twin of the U1 turning slowly, the name, and a progress bar that moves only when a real
-step is done. The steps are what the screen waits for before it can show anything true: itself, the printer
-answering, the heads and heaters read, and the firmware saying it is ready. Each finished step slides its share of
-the bar in, so the bar never runs ahead of the printer and never sits on a word like "Starting" with nothing behind
-it. If the printer does not answer, the words say so and count the seconds, then the screen moves on to its page for
-a printer that is not answering.
+"""The start-up screen: the 3D twin turning slowly, the name, and a progress bar.
+
+The bar follows real steps: the screen itself, the printer answering, heads and
+heaters read, the firmware ready. If the printer doesn't answer, it says so and
+counts the seconds, then moves on to the page for that.
 """
 
 from . import twin, twin_pic
@@ -20,7 +18,9 @@ STEPS = (
 FILL = 0.55          # seconds a finished step takes to slide its share of the bar in
 STAGGER = 0.22       # steps found done together still fill one after another, so each one shows
 HOLD = 0.45          # a full bar stays this long before the home page
-LONGEST = 20.0       # after this the screen stops waiting and shows the page for a printer that is not answering
+# after this the screen stops waiting and shows the page for a printer that is
+# not answering
+LONGEST = 20.0
 TWIN_STEPS = 64      # positions in one slow swing of the model
 TWIN_PERIOD = 8.0    # seconds for one swing
 
@@ -40,7 +40,7 @@ def step_done(state, key):
 
 
 def mark(marks, state, now, start, moving=True):
-    """Note the time each step was first seen done, in order: a later step never lands before an earlier one."""
+    """Note when each step was first seen done, keeping them in order."""
     last = start
     for key, _done, _doing in STEPS:
         if key not in marks:
@@ -55,7 +55,8 @@ def mark(marks, state, now, start, moving=True):
 
 
 def progress(marks, now, moving=True):
-    """0 to 1: each finished step's share, slid in over FILL seconds (at once when animations are off)."""
+    """0 to 1: each finished step's share, slid in over FILL seconds (at once when
+    animations are off)."""
     total = 0.0
     for key, _done, _doing in STEPS:
         if key in marks:
@@ -90,13 +91,15 @@ def head_colours(state):
     return out[:4] or None
 
 
-LIGHT_TEXT, LIGHT_MUTED = (244, 246, 250), (160, 170, 186)    # the twin's studio is dark in every look, so the words are light
+# the twin's studio is dark in every look, so the words are light
+LIGHT_TEXT, LIGHT_MUTED = (244, 246, 250), (160, 170, 186)
 
 
 def draw(cv, colours, state, marks, now, start, version="", moving=True):
-    """One frame of the start-up screen. `colours` is (wall top, wall bottom, text, accent, muted). With the app twin's
-    pictures present (twin_frames.bin) the twin's own studio is the wall and the words are light; without them the
-    older Python model is drawn on the look's wall."""
+    """One frame of the start-up screen. `colours` is (wall top, wall bottom,
+    text, accent, muted). With twin_frames.bin present, its studio is the wall
+    and the words are light; otherwise the Python model is drawn on the look's
+    wall."""
     t = max(0.0, now - start)
     p = progress(marks, now, moving)
     words = doing(marks)

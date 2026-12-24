@@ -154,7 +154,7 @@
       "sends": "Reads of the printer's state, and the commands you press. The camera picture is fetched from the printer's own address.",
       "stop": "Remove the printer, or turn on Watch-only mode to stop commands.",
       "code": [
-        "moonraker_client_part1.py",
+        "moonraker_transport.py",
         "camera.py",
         "stock_camera.py",
         "webrtc_camera.py",

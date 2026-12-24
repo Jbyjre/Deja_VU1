@@ -1,9 +1,7 @@
-"""
-The app under its own page policy, in a real browser (tools/csp-check.js): every place and every part of every screen opens at
-1366 and 390 px with the Content-Security-Policy enforced and no script is refused, the live link opens, a plugin's pane (its own
-frame with its own policy) runs its script, and an inline script and an inline handler written into the page are both refused. It
-needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing.
-"""
+"""The app under its page policy in a real browser (tools/csp-check.js): every
+screen opens without a refused script, a plugin's pane runs, and an inline
+script and handler put into the page are refused. Skipped without Node,
+Playwright and Chromium."""
 
 import os
 import shutil
@@ -43,4 +41,5 @@ class TestThePagePolicyInABrowser(unittest.TestCase):
         # 21 since the Printer screen place joined the sidebar (18 December 2026)
         self.assertIn("1366px: 21 places", self.out)
         self.assertIn("390px: 21 places", self.out)
-        self.assertEqual(self.out.count("probe: 2 refused, 0 ran, 0 problem(s)"), 2, self.out[-1500:])
+        self.assertEqual(self.out.count("probe: 2 refused, 0 ran, 0 problem(s)"), 2,
+                         self.out[-1500:])

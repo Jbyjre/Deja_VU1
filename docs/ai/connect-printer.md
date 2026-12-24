@@ -16,7 +16,7 @@ Deja Vu1 recognises a U1 by `print_task_config`, an object that only Snapmaker's
 
 ## Option 1: find it
 
-**Printers > Add a printer > Find printers on my network.** Press **Find printers**, select a result, **Test and connect**. It works like this (`backend/discovery.py`):
+Printers > Add a printer > Find printers on my network: press **Find printers**, select a result, **Test and connect**. It works like this (`backend/discovery.py`):
 
 1. It asks the network over multicast DNS. A U1 announces `_snapmaker._tcp.local.` with its IP address and a host name like `U1-<serial>.local.`. Stock Moonraker announces `_moonraker._tcp.local.`.
 2. Where a router drops multicast, it tries port 7125 on every address of this computer's own home network: `10.x`, `172.16` to `172.31` or `192.168.x` only, never anything else.
@@ -26,14 +26,14 @@ Discovery cannot find every printer across different networks. If nothing appear
 
 ## Option 2: type the address
 
-**Printers > Add a printer.** Give the printer a name and type its address, then press **Test**. All of these work:
+Printers > Add a printer: give the printer a name and type its address, then press **Test**. All of these work:
 
 - `192.168.1.50` (Deja Vu1 adds `http://` and the port 7125 itself)
 - `http://192.168.1.50:7125`
 - An address copied from the browser bar while the printer's web page is open, such as `http://192.168.1.50/#/`. **Test** and **Add printer** tidy it, and use port 7125 when nothing on port 80 is Moonraker.
 - A printer that puts Moonraker behind its own web page instead of port 7125: type the full address, for example `http://192.168.1.50`, and it is used as typed.
 
-**Continue** in the setup connects an address that was typed but not tested; if that fails it says why, and pressing **Continue** a second time skips the printer so it can be added later under **Printers**. A port outside 1 to 65535 is refused in words. Adding a printer never starts a print.
+**Continue** in the setup connects an address that was typed but not tested; if that fails it says why, and pressing **Continue** a second time skips the printer so it can be added later under **Printers**. A port outside 1 to 65535 is refused with the reason. Adding a printer does not start a print.
 
 ## Sign-in and keys
 
@@ -49,7 +49,7 @@ Discovery cannot find every printer across different networks. If nothing appear
 
 ## Watch-only first
 
-Watch-only mode makes the server refuse every command that could change the printer: pause, resume, cancel, temperatures, home, G-code, start and uploads. The server answers 409 with the reason in words. Reads, the camera and Halt (the emergency stop) still work. It was checked on the real U1: 11 kinds of command refused, the printer unchanged.
+Watch-only mode makes the server refuse every command that could change the printer: pause, resume, cancel, temperatures, home, G-code, start and uploads. The server answers 409 with the reason. Reads, the camera and Halt (the emergency stop) still work. It was checked on the real U1: 11 kinds of command refused, the printer unchanged.
 
 - In the app: **Settings > Printers & connection > Watch-only mode**.
 - From the command line, for one start, which the Settings switch cannot turn off:
@@ -67,7 +67,7 @@ A new copy has no automation rules and an empty queue, so until someone presses 
 2. Add the printer and watch a print for a few minutes. Compare the dock states, temperatures, progress and finish time with the printer's screen.
 3. Optionally, with nothing printing and the person happy for the printer to move: start without Watch-only, press **Printer > Home all**, and watch the 3D twin. Its head should travel with the printer's head at about the same pace and stop where the printer stops. Until the printer has homed the twin card says "Not homed".
 4. Open **Details** on the printer's row. It shows whether the link is open, Klipper's state, which toolheads and chamber sensor were found, how much print history was read, and the newest 14 exchanges with Moonraker.
-5. For a full record, open `http://localhost:8000/api/fleet/registry`, find the printer's `id` (it looks like `printer-1a2b3c`), then open `http://localhost:8000/api/printers/diagnostics?printer=<id>` and save the page. It holds the last 300 exchanges. It names the printer's address on the network and may name print files. It never holds the API key, only whether one is set. The person reads it before sharing it.
+5. For a full record, open `http://localhost:8000/api/fleet/registry`, find the printer's `id` (it looks like `printer-1a2b3c`), then open `http://localhost:8000/api/printers/diagnostics?printer=<id>` and save the page. It holds the last 300 exchanges. It names the printer's address on the network and may name print files. It does not hold the API key, only whether one is set. The person reads it before sharing it.
 
 ## What the app says when something is wrong
 
@@ -80,11 +80,11 @@ A new copy has no automation rules and an empty queue, so until someone presses 
 | Wrong printer password | "The printer didn't accept that username and password. Check them on the printer's own web page and try again" | Re-enter them. |
 | A file name with `#`, `*` or `;` | "The U1 can't start a file whose name contains #, * or ;" | Rename the file. Klipper ends a command's arguments at those characters. |
 | Moonraker up, Klipper not | "Moonraker is running, but Klipper isn't connected to it" | Deja Vu1 retries every 2 s. If it stays, look at the printer's own screen. |
-| Klipper restarting | An error that clears by itself | Wait. |
-| Wi-Fi drops | The last reading stays, labelled "No live link to <name> since 14:02", with Pause, Cancel and Home greyed out; a page opened meanwhile shows no figures | It reconnects by itself: after 1 s, 2 s, 4 s, 8 s, then every 10 s. |
+| Klipper restarting | An error that clears on its own | Wait. |
+| Wi-Fi drops | The last reading stays, labelled "No live link to <name> since 14:02", with Pause, Cancel and Home greyed out; a page opened meanwhile shows no figures | It reconnects on its own: after 1 s, 2 s, 4 s, 8 s, then every 10 s. |
 | The address is some other web page | "...answered 'HTTP/1.1 200 OK' instead of opening a live connection - is that address Moonraker?" or "... has no /websocket" | Find the right address. |
 
-A printer that is not connected never shows numbers, and demo data never fills it in. Demo data means the simulation only.
+A printer that is not connected does not show numbers, and demo data does not fill it in. Demo data means the simulation only.
 
 ## Several printers, and other Klipper printers
 

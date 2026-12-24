@@ -45,7 +45,7 @@ There's one `plugin.json` and, if it has a pane, one script. Only `.json`, `.js`
 | `files.write` | Save a G-code or text file to your files |
 | `network` | Reach websites from its pane |
 
-A plugin never sees the printer's address or serial number. It can keep a few values of its own with `storage.get` and `storage.set`, which need no permission.
+A plugin can't see the printer's address or serial number. It can keep a few values of its own with `storage.get` and `storage.set`, which need no permission.
 
 ## Conditions for checks
 
@@ -73,9 +73,9 @@ The calls are `printer.state`, `printer.command` (`{ gcode: 'M117 Hi' }`, one li
 
 ## Staying safe
 
-- **The practice printer.** Everything a plugin sends goes to a simulated printer until you press Allow the real printer on its card. The card lists what it sent. If the plugin changes, it goes back to practice.
-- **Switched off on a problem.** If a pane throws an error or misses three answers in a row, it's closed and its plugin is switched off, with the reason on its card.
-- **Safe start.** The Plugins card always has Start with every plugin off. You can also open Deja Vu1 with `?safe=1` at the end of the address, and it offers this by itself if a plugin's pane was open when the page last froze.
+- The practice printer: everything a plugin sends goes to a simulated printer until you press Allow the real printer on its card. The card lists what it sent. If the plugin changes, it goes back to practice.
+- Switched off on a problem: if a pane throws an error or misses three answers in a row, it's closed and its plugin is switched off, with the reason on its card.
+- Safe start: the Plugins card always has Start with every plugin off. You can also open Deja Vu1 with `?safe=1` at the end of the address, and it offers this if a plugin's pane was open when the page last froze.
 - Watch-only mode and the hold during an update count for plugins too.
 
 ## Built in

@@ -1,9 +1,4 @@
-"""
-StudioCore (frontend/studio.js) is plain JavaScript with no page in it, so
-it can be checked outside a browser. These tests run it with Node.js when
-Node is installed, and skip otherwise: the dashboard itself needs nothing
-but Python.
-"""
+"""StudioCore (frontend/studio.js), the photo studio's maths, run in Node."""
 
 import json
 import os
@@ -45,7 +40,9 @@ class TestStudioCore(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        out = subprocess.run([NODE, "-e", SCRIPT, STUDIO], capture_output=True, text=True, timeout=60)
+        out = subprocess.run(
+            [NODE, "-e", SCRIPT, STUDIO], capture_output=True, text=True, timeout=60
+        )
         if out.returncode:
             raise AssertionError(out.stderr)
         cls.r = json.loads(out.stdout)

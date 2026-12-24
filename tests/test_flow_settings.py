@@ -1,12 +1,7 @@
-"""
-Settings that stick after a reload and edits kept while a screen refreshes (tools/settings-check.js), and the texts that a
-translated page used to show in English: the head on the toolhead, the Needs you count, the running print's cost line and
-the practice farm's busy choice.
-
-The browser part runs the check on the views where it found something (the Slicer's head heights, the demo speed) and on
-Look and Preferences, the screens with the most settings. It needs Node, Playwright for Node and a Chromium, so it is skipped where
-they are missing.
-"""
+"""Settings that stay after a reload and edits kept while a screen refreshes
+(tools/settings-check.js), and texts that a translated page used to show in
+English. The browser part opens the Slicer's head heights, the demo speed, Look
+and Preferences, and is skipped without Node, Playwright and Chromium."""
 
 import json
 import os
@@ -60,7 +55,8 @@ class TestTextsInTheCatalogue(unittest.TestCase):
         self.assertIn("I18n.t('{head} · on the toolhead', { head: th })", page)
         self.assertNotIn("`${esc(th)} on`", page)
         self.assertIn("I18n.t('All {count}', { count: n })", _read("frontend", "overview.js"))
-        self.assertIn("I18n.t('{spent} (est. total once done: {total}), {percent}% complete'", _read("frontend", "app-extras.js"))
+        self.assertIn("I18n.t('{spent} (est. total once done: {total}), {percent}% complete'",
+                      _read("frontend", "app-extras.js"))
 
     def test_the_practice_farm_choice_reads_without_a_sentence_around_it(self):
         html = _read("frontend", "index.html")
@@ -74,7 +70,7 @@ class TestTextsInTheCatalogue(unittest.TestCase):
 
 class TestTheFixesTheCheckLedTo(unittest.TestCase):
     def test_the_demo_speed_shows_what_the_server_runs_at(self):
-        src = _read("frontend", "workshop-part3.js")
+        src = _read("frontend", "workshop-camera.js")
         start = src.index("function initDemoTools()")
         body = src[start:src.index("$('demo-fail-btn')", start)]
         self.assertIn("/api/demo/status", body)
@@ -115,8 +111,13 @@ def _browser_ready():
 class TestInTheBrowser(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        done = subprocess.run(["node", TOOL, "--view", "slicer/prepare,modules/advanced,modules/look,modules/prefs", "--wait", "4000"],
-                              capture_output=True, timeout=900, cwd=ROOT)
+        done = subprocess.run([
+            "node", TOOL, "--view", "slicer/prepare,modules/advanced,modules/look,modules/prefs",
+            "--wait", "4000"
+        ],
+                              capture_output=True,
+                              timeout=900,
+                              cwd=ROOT)
         cls.out = done.stdout.decode("utf-8", "replace") + done.stderr.decode("utf-8", "replace")
         cls.code = done.returncode
 

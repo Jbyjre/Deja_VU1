@@ -1,4 +1,5 @@
-"""Stand-in Wi-Fi radio: always joined, so the firmware talks to the real server over a real socket."""
+"""A Wi-Fi radio that is always joined, so the firmware talks to the real server
+over a real socket."""
 
 
 class _Ap:

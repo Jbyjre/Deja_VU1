@@ -1,15 +1,17 @@
-"""Tests for backend/watch_only.py: the switch, what it lets through, and that demo printers stay playable."""
+"""backend/watch_only.py: the switch, what it lets through, and that demo printers
+still work."""
 
 import os
 import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import mock_moonraker    # noqa: E402
-import printer_control   # noqa: E402
-import watch_only        # noqa: E402
+import mock_moonraker
+import printer_control
+import watch_only
 
 
 class TestSwitch(unittest.TestCase):
@@ -35,11 +37,17 @@ class TestSwitch(unittest.TestCase):
     def test_reads_pass_and_writes_are_refused(self):
         watch_only.set_on(True)
         for method, path in (("GET", "/printer/objects/list"), ("POST", "/printer/objects/query"),
-                             ("POST", "/printer/emergency_stop"), ("GET", "/server/files/list?root=gcodes")):
+                             ("POST", "/printer/emergency_stop"),
+                             ("GET", "/server/files/list?root=gcodes")):
             watch_only.check_request(method, path)
-        for method, path in (("POST", "/printer/gcode/script"), ("POST", "/printer/print/start"),
-                             ("POST", "/server/files/upload"), ("POST", "/printer/firmware_restart"),
-                             ("DELETE", "/server/files/gcodes/a.gcode"), ("POST", "/machine/reboot")):
+        for method, path in (
+            ("POST", "/printer/gcode/script"),
+            ("POST", "/printer/print/start"),
+            ("POST", "/server/files/upload"),
+            ("POST", "/printer/firmware_restart"),
+            ("DELETE", "/server/files/gcodes/a.gcode"),
+            ("POST", "/machine/reboot"),
+        ):
             with self.assertRaises(watch_only.WatchOnly):
                 watch_only.check_request(method, path)
         watch_only.check_call("printer.objects.subscribe")

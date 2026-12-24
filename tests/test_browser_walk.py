@@ -1,11 +1,7 @@
-"""
-The browser walk (tools/browser-walk.js): every place in the sidebar and the main workflows (import,
-Confirm Print, queue, model, the Slicer, pairing) in a real Chromium, with demo data, in light and dark.
-
-It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing (GitHub's Python
-jobs). Run it by hand with `python3 -m unittest tests.test_browser_walk` or run the tool for the full table:
-`node tools/browser-walk.js`.
-"""
+"""The browser walk (tools/browser-walk.js): every place in the sidebar and the
+main workflows in Chromium, with demo data, light and dark. Skipped without
+Node, Playwright and Chromium. `node tools/browser-walk.js` prints the full
+table."""
 
 import os
 import shutil
@@ -38,7 +34,8 @@ class TestBrowserWalk(unittest.TestCase):
         self.assertIn("PASSED", out)
 
     def test_the_walk_reads_the_places_from_the_sidebar_itself(self):
-        # A place added to rail.js is walked without touching the tool: the tool must find its table.
+        # A place added to rail.js is walked without touching the tool: the
+        # tool must find its table.
         with open(os.path.join(ROOT, "frontend", "rail.js"), encoding="utf-8") as f:
             source = f.read()
         self.assertIn("const DEST = [", source)

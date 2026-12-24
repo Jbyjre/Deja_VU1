@@ -1,27 +1,61 @@
-"""
-The printer's own settings, as Snapmaker's screen shows them, for Deja Vu1's Settings pages.
+"""The printer's own settings, as Snapmaker's screen shows them, for Deja Vu1's
+Settings pages.
 
-Every command and every field name here was read from Snapmaker's published firmware source (klippy/extras of the U1's
-Klipper, 19 December 2026): print_task_config.py (SET_PRINT_PREFERENCES and the fields it keeps), defect_detection.py
-(DEFECT_DETECTION_CONFIG and its config) and kinematics/extruder.py (nozzle_diameter, nozzle_volume_type, switch_count,
-retry_count, error_count). Nothing is guessed: a value the printer does not report shows as not reported, never as off.
+Commands and field names are from Snapmaker's published firmware (klippy/extras
+of the U1's Klipper, 19 December 2026): print_task_config.py
+(SET_PRINT_PREFERENCES), defect_detection.py (DEFECT_DETECTION_CONFIG) and
+kinematics/extruder.py (nozzle_diameter, nozzle_volume_type, switch_count,
+retry_count, error_count). A value the printer doesn't report shows as not
+reported.
 
-Root Access: Snapmaker's screen keeps its switch as "open_root" under "system" in gui_config.json, and only Snapmaker's
-screen turns it on or off; this file only reads it and whether SSH answers on the printer itself.
-Standard library only.
+Snapmaker's screen keeps Root Access as "open_root" under "system" in
+gui_config.json and is the only one that switches it. This reads it, and checks
+whether SSH answers on the printer.
 """
 import json
 import os
 
 QUERY = {
-    "print_task_config": ["auto_bed_leveling", "flow_calibrate", "shaper_calibrate", "time_lapse_camera",
-                          "auto_replenish_filament", "replenish_ignore_color", "filament_entangle_detect",
-                          "filament_entangle_sen", "end_led_turn_off"],
+    "print_task_config": [
+        "auto_bed_leveling",
+        "flow_calibrate",
+        "shaper_calibrate",
+        "time_lapse_camera",
+        "auto_replenish_filament",
+        "replenish_ignore_color",
+        "filament_entangle_detect",
+        "filament_entangle_sen",
+        "end_led_turn_off",
+    ],
     "defect_detection": None,
-    "extruder": ["nozzle_diameter", "nozzle_volume_type", "switch_count", "retry_count", "error_count"],
-    "extruder1": ["nozzle_diameter", "nozzle_volume_type", "switch_count", "retry_count", "error_count"],
-    "extruder2": ["nozzle_diameter", "nozzle_volume_type", "switch_count", "retry_count", "error_count"],
-    "extruder3": ["nozzle_diameter", "nozzle_volume_type", "switch_count", "retry_count", "error_count"],
+    "extruder": [
+        "nozzle_diameter",
+        "nozzle_volume_type",
+        "switch_count",
+        "retry_count",
+        "error_count",
+    ],
+    "extruder1": [
+        "nozzle_diameter",
+        "nozzle_volume_type",
+        "switch_count",
+        "retry_count",
+        "error_count",
+    ],
+    "extruder2": [
+        "nozzle_diameter",
+        "nozzle_volume_type",
+        "switch_count",
+        "retry_count",
+        "error_count",
+    ],
+    "extruder3": [
+        "nozzle_diameter",
+        "nozzle_volume_type",
+        "switch_count",
+        "retry_count",
+        "error_count",
+    ],
 }
 
 # (field in print_task_config, SET_PRINT_PREFERENCES word, words on screen)
@@ -55,14 +89,16 @@ def _flag(v):
 
 
 def preferences(status, rows=PREFERENCES + CALIBRATE_FIRST):
-    """{field: True | False | None} for the print preferences; None when the printer does not report one."""
+    """{field: True | False | None} for the print preferences; None when the
+    printer does not report one."""
     ptc = (status or {}).get("print_task_config")
     ptc = ptc if isinstance(ptc, dict) else {}
     return {field: _flag(ptc.get(field)) for field, _word, _label in rows}
 
 
 def preference_gcode(field, on):
-    """The command Snapmaker's screen sends for one switch, or ValueError for one it doesn't have."""
+    """The command Snapmaker's screen sends for one switch, or ValueError for one
+    it doesn't have."""
     for f, word, _label in PREFERENCES + CALIBRATE_FIRST:
         if f == field:
             return "SET_PRINT_PREFERENCES %s=%d" % (word, 1 if on else 0)
@@ -82,7 +118,8 @@ def tangle_gcode(level):
 
 
 def detection(status):
-    """{key: True | False | None} for camera detection, plus "sensitivity" (low, medium, high or None)."""
+    """{key: True | False | None} for camera detection, plus "sensitivity" (low,
+    medium, high or None)."""
     dd = (status or {}).get("defect_detection")
     dd = dd if isinstance(dd, dict) else {}
     out = {"main_enable": _flag(dd.get("main_enable"))}
@@ -103,7 +140,8 @@ def detection_gcode(key, on):
 
 
 def detection_sensitivity_gcode(level):
-    """SENSITIVITY sets the bed check and the spaghetti check together, as Snapmaker's screen does."""
+    """SENSITIVITY sets the bed check and the spaghetti check together, as
+    Snapmaker's screen does."""
     if level not in SENSITIVITIES:
         raise ValueError("Pick low, medium or high")
     return "DEFECT_DETECTION_CONFIG SENSITIVITY=%s" % level
@@ -125,11 +163,13 @@ def heads(status):
         except (TypeError, ValueError):
             nozzle = None
         flow = ex.get("nozzle_volume_type")
-        rows.append({"label": "Head %d" % (i + 1), "nozzle": nozzle,
-                     "flow": {"standard": "Standard", "high_flow": "High flow"}.get(flow, flow if isinstance(flow, str)
-                                                                                     else None),
-                     "changes": _count(ex.get("switch_count")), "retries": _count(ex.get("retry_count")),
-                     "errors": _count(ex.get("error_count"))})
+        rows.append({
+            "label": "Head %d" % (i + 1), "nozzle": nozzle,
+            "flow": {"standard": "Standard",
+                     "high_flow": "High flow"}.get(flow, flow if isinstance(flow, str) else None),
+            "changes": _count(ex.get("switch_count")), "retries": _count(ex.get("retry_count")),
+            "errors": _count(ex.get("error_count"))
+        })
     return rows
 
 
@@ -146,7 +186,8 @@ def root_switch(path=None):
 
 
 def ssh_listening(paths=PROC_TCP, port=22):
-    """True when something on the printer listens on the SSH port (read from the kernel's table; nothing is sent)."""
+    """True when something on the printer listens on the SSH port (read from the
+    kernel's table; nothing is sent)."""
     want = ":%04X" % port
     seen = False
     for path in paths:
@@ -158,7 +199,8 @@ def ssh_listening(paths=PROC_TCP, port=22):
         seen = True
         for line in lines:
             parts = line.split()
-            if len(parts) > 3 and parts[1].upper().endswith(want) and parts[3] == "0A":    # 0A is LISTEN
+            # 0A is LISTEN
+            if len(parts) > 3 and parts[1].upper().endswith(want) and parts[3] == "0A":
                 return True
     return False if seen else None
 

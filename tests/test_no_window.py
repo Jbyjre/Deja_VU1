@@ -1,15 +1,10 @@
-"""
-Deja Vu1 with no window (reported 2 November 2026: a move or home command
-"didn't go through", then a reload showed the page with the PowerShell code).
+"""Deja Vu1 without a window. Started in the background on Windows (pythonw.exe,
+detached), Python has no output streams; the server wrote a line per command to
+sys.stderr, so every command's reply failed (reported 2 November 2026).
 
-Started in the background on Windows (pythonw.exe, detached), Python has no
-output streams. The server wrote a line per command to sys.stderr, so every
-command's reply failed and the browser heard nothing. These tests start the
-real server with its output streams closed, the nearest Linux has to that, and
-check commands still get their answer. They also cover the offline page's
-Start button (the deja-vu1:// link) and the page's calm reconnect.
-
-    python3 -m unittest tests.test_no_window
+These tests start the real server with its output streams closed, which is the
+closest on Linux. They also cover the offline page's Start button (the
+deja-vu1:// link) and how the page reconnects.
 """
 
 import configparser
@@ -33,8 +28,8 @@ from urllib.error import HTTPError
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-import console  # noqa: E402
-import launch_link  # noqa: E402
+import console
+import launch_link
 
 
 def free_port():
@@ -49,9 +44,15 @@ class ServerWithoutStreams(unittest.TestCase):
         port = free_port()
         with tempfile.TemporaryDirectory() as data:
             env = dict(os.environ, PORT=str(port), DEJAVU_DATA_DIR=data, DEJAVU_NO_BROWSER="1")
-            # stdin, stdout and stderr all closed: Python starts with sys.stdout and sys.stderr None.
-            proc = subprocess.Popen([sys.executable, str(ROOT / "backend" / "app.py")], cwd=ROOT, env=env,
-                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            # stdin, stdout and stderr all closed: Python starts with
+            # sys.stdout and sys.stderr None.
+            proc = subprocess.Popen([sys.executable,
+                                     str(ROOT / "backend" / "app.py")],
+                                    cwd=ROOT,
+                                    env=env,
+                                    stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL,
                                     preexec_fn=lambda: [os.close(fd) for fd in (0, 1, 2)])
             try:
                 deadline = time.monotonic() + 30
@@ -62,14 +63,18 @@ class ServerWithoutStreams(unittest.TestCase):
                     except OSError:
                         time.sleep(0.2)
                 for _ in range(3):
-                    req = Request(f"http://127.0.0.1:{port}/api/printer/control/jog?demo=1&printer=u1-workshop",
-                                  data=json.dumps({"axis": "x", "distance": 1}).encode(),
-                                  headers={"Content-Type": "application/json", "Origin": f"http://127.0.0.1:{port}"})
+                    req = Request(
+                        f"http://127.0.0.1:{port}/api/printer/control/jog?demo=1&printer=u1-workshop",
+                        data=json.dumps({"axis": "x", "distance": 1}).encode(),
+                        headers={
+                            "Content-Type": "application/json", "Origin": f"http://127.0.0.1:{port}"
+                        })
                     try:
                         status, body = 200, urlopen(req, timeout=10).read()
                     except HTTPError as exc:
                         status, body = exc.code, exc.read()
-                    # An answer in words, never a dropped connection (urlopen raises URLError for that).
+                    # an answer, not a dropped connection (urlopen raises
+                    # URLError for that)
                     self.assertIn(status, (200, 400, 409))
                     self.assertTrue(json.loads(body))
                 time.sleep(0.5)
@@ -100,7 +105,8 @@ class ConsoleStreams(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(data, "logs")))
 
     def test_a_paused_window_never_holds_up_the_caller(self):
-        # Windows Quick Edit: a click in the console window stops every write until a key is pressed.
+        # Windows Quick Edit: a click in the console window stops every write
+        # until a key is pressed.
         released = threading.Event()
 
         class Paused(io.StringIO):
@@ -142,15 +148,18 @@ class StartLink(unittest.TestCase):
     def test_linux_registers_the_link_and_keeps_other_defaults(self):
         mimeapps = Path(self.home.name, ".config", "mimeapps.list")
         mimeapps.parent.mkdir(parents=True)
-        mimeapps.write_text("[Default Applications]\ntext/html=firefox.desktop\n"
-                            "x-scheme-handler/deja-vu1=old.desktop\n[Added Associations]\nimage/png=eog.desktop\n")
+        mimeapps.write_text(
+            "[Default Applications]\ntext/html=firefox.desktop\n"
+            "x-scheme-handler/deja-vu1=old.desktop\n[Added Associations]\nimage/png=eog.desktop\n")
         where = launch_link.register("linux", self.env, here=self.HERE, python=self.PY)
         entry = configparser.ConfigParser(interpolation=None)
         entry.read(where)
         e = entry["Desktop Entry"]
         self.assertEqual(e["MimeType"], "x-scheme-handler/deja-vu1;")
-        self.assertEqual(e["Exec"], f'env DEJAVU_NO_BROWSER=1 "{self.PY}" "{self.HERE}/start.py" --from-link')
-        self.assertNotIn("%u", e["Exec"].lower())          # the opened address never reaches the program
+        self.assertEqual(e["Exec"],
+                         f'env DEJAVU_NO_BROWSER=1 "{self.PY}" "{self.HERE}/start.py" --from-link')
+        # the opened address never reaches the program
+        self.assertNotIn("%u", e["Exec"].lower())
         text = mimeapps.read_text()
         self.assertIn("x-scheme-handler/deja-vu1=deja-vu1-link.desktop", text)
         self.assertNotIn("old.desktop", text)
@@ -162,7 +171,9 @@ class StartLink(unittest.TestCase):
 
     def test_windows_registers_for_this_user_without_passing_the_address(self):
         reg = FakeWinreg()
-        launch_link.register("win32", self.env, here="C:\\Deja Vu1", python="C:\\Python\\python.exe", winreg=reg)
+        launch_link.register(
+            "win32", self.env, here="C:\\Deja Vu1", python="C:\\Python\\python.exe", winreg=reg
+        )
         self.assertEqual(reg.values[("Software\\Classes\\deja-vu1", "URL Protocol")], "")
         self.assertEqual(reg.values[("Software\\Classes\\deja-vu1", "")], "URL:Deja Vu1")
         command = reg.values[("Software\\Classes\\deja-vu1\\shell\\open\\command", "")]
@@ -171,7 +182,9 @@ class StartLink(unittest.TestCase):
         self.assertEqual(reg.roots, {"HKCU"})
 
     def test_mac_link_app_claims_the_link(self):
-        where = launch_link.register("darwin", self.env, here=self.HERE, python=self.PY, run=lambda *a, **k: None)
+        where = launch_link.register(
+            "darwin", self.env, here=self.HERE, python=self.PY, run=lambda *a, **k: None
+        )
         plist = plistlib.loads(Path(where, "Contents", "Info.plist").read_bytes())
         self.assertEqual(plist["CFBundleURLTypes"][0]["CFBundleURLSchemes"], ["deja-vu1"])
         script = Path(where, "Contents", "MacOS", "deja-vu1-link")
@@ -199,8 +212,9 @@ class FakeWinreg:
 class HelpReport(unittest.TestCase):
     def test_keys_tokens_and_passwords_never_leave_in_the_report(self):
         import readiness
-        text = readiness._SECRET.sub(lambda m: m.group(1) + '[hidden]',
-                                     '{"api_key": "abc123SECRET"} X-Api-Key: zzz9 token=t0k3n password: hunter2')
+        text = readiness._SECRET.sub(
+            lambda m: m.group(1) + '[hidden]',
+            '{"api_key": "abc123SECRET"} X-Api-Key: zzz9 token=t0k3n password: hunter2')
         for secret in ('abc123SECRET', 'zzz9', 't0k3n', 'hunter2'):
             self.assertNotIn(secret, text)
         self.assertEqual(text.count('[hidden]'), 4)
@@ -210,7 +224,8 @@ class HelpReport(unittest.TestCase):
         import storage
         logs = Path(storage.DATA_DIR, "logs")
         logs.mkdir(parents=True, exist_ok=True)
-        (logs / "server.log").write_text("  POST /api/printer/control/home (answered 502)\n", encoding="utf-8")
+        (logs / "server.log").write_text("  POST /api/printer/control/home (answered 502)\n",
+                                         encoding="utf-8")
         text = readiness.help_report(8000)
         self.assertIn("Deja Vu1 help report", text)
         self.assertIn("Starts by itself:", text)

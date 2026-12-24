@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deja Vu1 for the Snapmaker U1</title>
-<!-- Link previews. On the public static copy, a shared link to "/" is read by
-     crawlers from this file (they don't run app.js, which hands over to
-     welcome.html), so it carries the same card as the product page. -->
+<!-- Link previews. A crawler that follows a shared link to "/" reads them here, because it
+     doesn't run app.js, which hands over to welcome.html. So they are the product page's. -->
 <meta name="description" content="A free, open-source app for the Snapmaker U1. It reads each spool’s colour with a sensor you build, connects your own AI to the printer, puts a custom UI on the touchscreen and has a full slicer built in.">
 <meta property="og:title" content="Deja Vu1: a feature-packed app for the Snapmaker U1">
 <meta property="og:description" content="It reads each spool’s colour with a sensor you build, connects your own AI to the printer, puts a custom UI on the touchscreen and has a full slicer built in. Free and open source.">
@@ -18,7 +17,7 @@
 <meta property="og:image:alt" content="Four pictures from Deja Vu1: the colour checker on a U1, a print seen by the camera, the custom UI on the touchscreen and the slicer.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%234a8df8' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%234a8df8'/%3E%3C/svg%3E">
-<!-- Add to Home Screen: a real icon and name, opening without browser chrome where the phone allows. -->
+<!-- Add to Home Screen -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#f0f1f5">
@@ -69,8 +68,8 @@
 </head>
 <body>
 
-<!-- The online demo's loading screen (theme-boot.js sets html.demo-boot on the public copy with ?demo; intro.js lifts it once the
-     demo printers are drawn, straight into the opening scene). Hidden everywhere else. -->
+<!-- The online demo's loading screen. theme-boot.js sets html.demo-boot, and intro.js lifts it
+     once the demo printers are drawn. -->
 <div id="boot-cover" class="boot-cover" role="status" aria-live="polite">
   <div class="boot-card">
     <svg class="boot-printer" viewBox="0 0 200 170" aria-hidden="true">
@@ -91,9 +90,8 @@
   </div>
 </div>
 
-<!-- Edge-refraction filter for the glass material. Chromium applies it
-     inside backdrop-filter; everywhere else the CSS falls back to plain
-     blur, which still looks fine. -->
+<!-- Edge refraction for the glass, used inside backdrop-filter. Only Chromium applies it;
+     elsewhere the CSS falls back to a plain blur. -->
 <svg class="lg-defs" width="0" height="0" aria-hidden="true">
   <defs>
     <filter id="lg-distort" x="-20%" y="-20%" width="140%" height="140%"
@@ -104,13 +102,9 @@
                          xChannelSelector="R" yChannelSelector="G"/>
       <feGaussianBlur stdDeviation="0.6"/>
     </filter>
-    <!-- Liquid Glass 2.0. "live" bends a little harder and is used only on
-         a few hero surfaces. It used to "breathe" with an SVG animation,
-         but an animated filter has to be re-run under those surfaces on
-         every frame forever, which made the whole page stutter. "deep" bends
-         harder and wider, for glass that sits on top of other glass
-         (dialogs), so the layer underneath visibly refracts more than the
-         background does. The morph animation drives the scale of both. -->
+    <!-- "live" bends a little harder, for a few large surfaces, and "deep" harder and wider,
+         for dialogs. Neither moves at rest: an animated filter is drawn again on every frame,
+         and the page stuttered. A morph drives the scale while it runs. -->
     <filter id="lg-distort-live" x="-20%" y="-20%" width="140%" height="140%"
             color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.009 0.012"
@@ -119,10 +113,9 @@
                          xChannelSelector="R" yChannelSelector="G"/>
       <feGaussianBlur stdDeviation="0.6"/>
     </filter>
-    <!-- "clear": for glass that only ever sits over the background (the
-         tab bar, the status ribbon). One slow octave of noise, no blur, so
-         the background's layer lines stay lines and visibly shift where
-         the glass bends them, instead of being scrambled into haze. -->
+    <!-- "clear" is for glass that only sits over the background (the tab bar, the status
+         ribbon). One octave of slow noise and no blur, so the background's lines stay lines and
+         shift where the glass bends them. -->
     <filter id="lg-lens-clear" x="0" y="0" width="100%" height="100%"
             color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.009"
@@ -153,10 +146,8 @@
 
 
 
-<!-- The toolbar edge: the top of the working surface, not a bar across the page. It holds the place's name, its parts
-     (pagebar.js puts them in #pb-tabs), that place's own buttons and the search. Everything the old banner carried
-     lives somewhere else now: the printers, the connection, the orb and Halt in the strip at the bottom, the demo
-     switch in Settings. The hidden holder keeps the elements other scripts write to by id. -->
+<!-- The toolbar: the place's name, its parts (pagebar.js puts them in #pb-tabs), its buttons
+     and the search. The hidden holder keeps elements that other scripts write to by id. -->
 <main class="wrap" id="main">
   <header class="topbar" id="topbar">
     <div class="pb-page">
@@ -165,8 +156,8 @@
       <span class="pb-sub" id="pb-sub" hidden></span>
     </div>
     <div class="pb-parts" id="pb-parts" role="tablist" aria-label="Parts of this place" hidden></div>
-    <!-- Holds app.js Sections' own part buttons, which the parts row above replaces. Kept so tours and code that look
-         them up by id still find them. -->
+    <!-- The sections' own part buttons (app-shell.js). The row above replaced them; tours and
+         other code still find them by id. -->
     <div class="pb-tabs" id="pb-tabs" hidden></div>
     <div class="topbar-right">
       <div class="pb-actions" id="pb-actions"></div>
@@ -207,8 +198,7 @@
   </section>
 
   <nav class="tabbar liquid-glass" id="tabbar" aria-label="Dashboard sections">
-    <!-- Nine tabs, every one always showing: Sandbox lives in Printers
-         (data-tab "fleet"), Slicing in Files, Filament & colour in Care. -->
+    <!-- Farm sandbox is part of Printers, and Filament & colour part of Maintenance. -->
     <button class="navtab active" data-tab="overview">Overview</button>
     <button class="navtab" data-tab="fleet">Printers</button>
     <button class="navtab" data-tab="control">Printer</button>
@@ -222,9 +212,8 @@
     <button class="navtab" data-tab="games">Games</button>
   </nav>
 
-  <!-- The printer's state now rides in the printer button in the top bar
-       (always visible); this strip stays in the page, hidden, for the code
-       and tests that read its words. -->
+  <!-- The printer's state as text, for tests and other code. The printer button in the top bar
+       shows it. -->
   <div class="status-ribbon liquid-glass" id="status-ribbon" hidden>
     <span class="rb-dot" aria-hidden="true"></span>
     <span class="rb-text" id="rb-text">No printer connected.</span>
@@ -236,15 +225,14 @@
     </span>
   </div>
 
-  <!-- What the open tab is for, in one sentence (app.js TAB_INTROS). It opens from the ? button in the top bar
-       (pagebar.js) as a small card, and holds the "Show me this screen" button. -->
+  <!-- What the open tab is for, in one sentence (TAB_INTROS in app-shell.js). The ? button
+       opens it as a small card. -->
   <p class="tab-intro" id="tab-intro" role="region" aria-label="About this screen"><strong>Overview</strong> What is happening now: what needs you, the selected printer, its camera and temperatures, and your printers.</p>
 
-  <!-- ============================================================ -->
-  <!-- FLEET                                                         -->
-  <!-- ============================================================ -->
+  <!-- Printers -->
   <section id="tab-fleet" class="tab-panel" hidden>
-    <!-- The printers in a main pane that scrolls by itself, Add a printer docked beside it (Panes.side in panes.js). -->
+    <!-- The printers scroll in the main pane, with Add a printer docked beside it (Panes.side
+         in panes.js). -->
     <div class="dock-fill" id="fleet-dock">
       <div class="pane dock-main" id="fleet-main" role="region" aria-label="Your printers">
       <section class="card liquid-glass">
@@ -259,7 +247,7 @@
             <span class="badge badge-live" id="fleet-live-badge" hidden>Live</span>
           </div>
         </div>
-        <!-- Fleet command center: one action, every ticked printer, each result read back. -->
+        <!-- One action for every ticked printer, with each result read back -->
         <div class="fc-bar liquid-glass" id="fc-bar" role="toolbar" aria-label="Command the selected printers" hidden>
           <div class="fc-bar-left">
             <span class="fc-count" id="fc-count" aria-live="polite"></span>
@@ -312,7 +300,7 @@
         </form>
         <p class="test-result" id="fleet-test-result" role="status" hidden></p>
         <form id="fleet-login" class="inline-form fleet-login" hidden>
-          <p class="field-hint">This printer's web page asks for a sign-in. Enter that username and password once: the app reads the printer's API key with them and keeps only the key. The password is never saved.</p>
+          <p class="field-hint">This printer's web page asks for a sign-in. Enter that username and password once: the app reads the printer's API key with them and keeps only the key. The password isn't saved.</p>
           <label class="sr-only" for="fleet-login-user">Printer username</label>
           <input type="text" id="fleet-login-user" placeholder="Username (often admin)" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="64">
           <label class="sr-only" for="fleet-login-pass">Printer password</label>
@@ -341,7 +329,7 @@
       <div id="fh-host"></div>
     </section>
 
-    <!-- Folded into this tab so every section is always in the tab bar. -->
+    <!-- Farm sandbox -->
     <section id="tab-sandbox" class="tab-sub" aria-labelledby="sub-sandbox-title">
       <div class="tab-sub-head"><h2 class="tab-sub-title" id="sub-sandbox-title">Farm sandbox</h2><p>Simulated printers and scripted problems, for trying the dashboard out</p></div>
       <section class="card liquid-glass" id="sb-off" hidden></section>
@@ -417,14 +405,11 @@
     </section>
   </section>
 
-  <!-- ============================================================ -->
-  <!-- OVERVIEW                                                      -->
-  <!-- ============================================================ -->
+  <!-- Overview -->
   <section id="tab-overview" class="tab-panel">
-    <!-- Every printer, ranked by what wants a person: faults first, then
-         paused and finished prints, idle printers with work waiting,
-         maintenance, and prints about to finish. Built from the live fleet
-         feed (workshop.js, renderAttention). -->
+    <!-- Every printer, the one that needs you first: faults, paused and finished prints, idle
+         printers with work waiting, maintenance, prints about to finish (renderAttention in
+         workshop-status.js). -->
     <section class="card liquid-glass attention" id="attention" aria-labelledby="attention-title" hidden>
       <div class="card-head">
         <div><h2 id="attention-title">Needs you</h2><p class="card-sub" id="attention-sub">Across every printer, most urgent first</p></div>
@@ -433,8 +418,7 @@
       <ol class="att-list" id="attention-list"></ol>
     </section>
 
-    <!-- Overview: one card per kind of thing happening now (printer-page.js fills the ov- cards).
-         The twin, the controls and the history live on each printer's own page (Printer tab). -->
+    <!-- One card per kind of thing happening now. printer-page.js fills the ov- cards. -->
     <div class="ov-grid">
       <section class="card liquid-glass ov-card ov-now" id="ov-now" aria-labelledby="ov-now-title">
         <div class="card-head"><div><h2 id="ov-now-title">Right now</h2><p class="card-sub" id="ov-now-sub">The selected printer</p></div>
@@ -467,7 +451,7 @@
     </div>
 
     <section class="stats liquid-glass divider-row cols-4" aria-label="Printer totals">
-      <!-- All-time totals for the selected printer. -->
+      <!-- All-time totals for the selected printer -->
       <div class="stat" id="stat-hours-wrap">
         <span class="stat-key">Print hours</span>
         <span class="stat-val" id="stat-hours">—</span>
@@ -499,9 +483,7 @@
     </section>
   </section>
 
-  <!-- ============================================================ -->
-  <!-- PRINTER: one printer's own page (data-tab "control" kept)     -->
-  <!-- ============================================================ -->
+  <!-- One printer's own page (data-tab "control") -->
   <section id="tab-control" class="tab-panel" hidden>
     <section class="card liquid-glass pp-head" id="pp-head" data-server-what="Printer status and controls">
       <div class="pp-who">
@@ -519,7 +501,7 @@
       </div>
     </section>
 
-    <!-- With printer control switched off, its controls aren't offered - just the switch. -->
+    <!-- Shown instead of the controls while printer control is switched off -->
     <section class="card liquid-glass" data-module-off="printer_control" hidden></section>
 
     <div class="pp-stage">
@@ -662,12 +644,12 @@
       </section>
     </div>
 
-    <!-- Skip one object mid-print (Klipper's exclude_object). Shown while a
-         print runs; the list is the control, the map shows where each is. -->
+    <!-- Skip one object of a running print (Klipper's exclude_object). The list is the control,
+         the map shows where each one is. -->
     <div data-module-body="printer_control">
       <section class="card liquid-glass plate-card" id="ctrl-plate" hidden>
         <div class="card-head"><div><h2>Objects on the plate</h2>
-          <p class="card-sub" id="plate-sub">If one fails, skip just that one - the rest keep printing.</p></div></div>
+          <p class="card-sub" id="plate-sub">If one fails, skip just that one. The rest keep printing.</p></div></div>
         <div class="plate-layout" id="plate-body">
           <svg class="plate-map" id="plate-map" viewBox="-30 -6 308 322" role="img" aria-labelledby="plate-map-title">
             <title id="plate-map-title">The 270 by 270 mm bed, seen from above, with each object on it</title>
@@ -690,7 +672,7 @@
     </section>
 
 
-    <!-- Every print, kept on this computer (prints.js, /api/prints). -->
+    <!-- Every print, kept on this computer (prints.js) -->
     <section class="card liquid-glass prints-card" id="prints-card" aria-labelledby="prints-title">
       <div class="card-head">
         <div><h2 id="prints-title">Prints</h2><p class="card-sub" id="prints-sub">Every print, day by day, with its end picture, time and filament. Kept on this computer.</p></div>
@@ -705,7 +687,7 @@
       <div id="prints-body"><p class="log-empty is-loading">Loading…</p></div>
     </section>
 
-    <!-- What the printer's own history says (insights.js, /api/insights). -->
+    <!-- What the printer's own history says (insights.js) -->
     <section class="card liquid-glass insights-card" id="insights-card" aria-labelledby="insights-title">
       <div class="card-head"><div><h2 id="insights-title">What your history says</h2><p class="card-sub" id="insights-sub">This comes from the printer's own print history. A pattern only shows up once there are enough prints behind it.</p></div></div>
       <div id="insights-body"><p class="log-empty is-loading">Loading…</p></div>
@@ -781,9 +763,7 @@
     </div>
   </section>
 
-  <!-- ============================================================ -->
-  <!-- FILES                                                         -->
-  <!-- ============================================================ -->
+  <!-- Files -->
   <section id="tab-files" class="tab-panel" hidden>
     <section class="card liquid-glass projects-card" id="projects-card" aria-labelledby="pj-title" data-view="list">
       <div class="card-head">
@@ -808,7 +788,7 @@
         </select>
       </div>
       <div class="pj-sources" id="pj-sources" role="group" aria-label="Show projects made in" hidden></div>
-      <p class="field-hint">Open a project to put it on the Slicer's plate. One made for another printer is set up for the U1 as it opens, and your slicer's own file is never changed.</p>
+      <p class="field-hint">Open a project to put it on the Slicer's plate. One made for another printer is set up for the U1 as it opens, and your slicer's own file stays as it is.</p>
       <div class="pj-body">
         <ul class="pj-list pane dock-main" id="pj-list" role="list" aria-label="Projects"></ul>
         <aside class="pj-preview pane dock-side" id="pj-preview" aria-label="About the chosen project" hidden></aside>
@@ -843,7 +823,7 @@
       <div class="cv-copy">
         <span class="eyebrow">SNAPMAKER U1 PROFILES</span>
         <h2 id="cv-title">Turn Bambu Studio and other slicer profiles into Snapmaker U1 profiles</h2>
-        <p class="card-sub" id="cv-sub">Choose a .3mf project from Bambu Studio, MakerWorld, Printables, NexPrint, OrcaSlicer, Creality Print, Elegoo, QIDI or PrusaSlicer. Its printer and filament profiles become Snapmaker U1 profiles, and the walls, infill, supports and painted colours stay. Your original file is never changed; the U1 copy is saved beside it.</p>
+        <p class="card-sub" id="cv-sub">Choose a .3mf project from Bambu Studio, MakerWorld, Printables, NexPrint, OrcaSlicer, Creality Print, Elegoo, QIDI or PrusaSlicer. Its printer and filament profiles become Snapmaker U1 profiles, and the walls, infill, supports and painted colours stay. Your original file stays as it is, and the U1 copy is saved beside it.</p>
         <ol class="cv-steps"><li>Choose a .3mf</li><li>Read the report</li><li>Open the U1 copy and slice</li></ol>
       </div>
       <div class="cv-actions">
@@ -907,7 +887,7 @@
       <div id="fd-gcode" class="fd-gcode" hidden></div>
     </section>
 
-    <!-- Photo studio is a smaller extra, opened from here instead of its own tab. -->
+    <!-- The way into Photo studio, which has no tab of its own -->
     <section class="card liquid-glass studio-link" id="studio-link">
       <div class="card-head"><div><h2>Photo to print</h2><p class="card-sub">Turn a photo into a colour print with the filaments you have loaded.</p></div>
         <button class="btn" type="button" data-open-tab="studio">Open Photo studio</button></div>
@@ -915,9 +895,7 @@
 
   </section>
 
-  <!-- ============================================================ -->
-  <!-- SLICER: Prepare and Preview on the U1's own plate (slicer.js)  -->
-  <!-- ============================================================ -->
+  <!-- The Slicer (slicer.js) -->
   <section id="tab-slicer" class="tab-panel" hidden>
     <div class="sl" id="sl-root">
       <div class="sl-stage" id="sl-stage"><canvas id="sl-canvas" tabindex="0" aria-label="The plate. Drag a model to move it, drag the empty plate to turn the view, drag with the right button to pan, scroll to zoom. Press the question mark for every key."></canvas></div>
@@ -926,9 +904,10 @@
     </div>
   </section>
 
-  <!-- The first slicing screens, kept out of sight until the Slicer has taken over every job they did (scripts still look for their ids). -->
+  <!-- The first slicing screens. The Slicer replaced them, but scripts still look for their
+       ids. -->
   <div id="legacy-slicing" hidden>
-    <!-- Folded into this tab so every section is always in the tab bar. -->
+    <!-- Slicing -->
     <section id="tab-autoprint" class="tab-sub" aria-labelledby="sub-autoprint-title">
       <div class="tab-sub-head"><h2 class="tab-sub-title" id="sub-autoprint-title">Slicing</h2><p>Turn a model into a print file with the slicer you already use, then check and queue it</p></div>
       <section class="card liquid-glass slice-ready" id="slice-ready" aria-labelledby="sr-title">
@@ -941,7 +920,7 @@
         <div class="grid-2">
           <section class="card liquid-glass desk-only">
             <div class="card-head">
-              <div><h2>Slicer</h2><p class="card-sub">This uses the OrcaSlicer you installed. The app runs it for you, and this card never downloads or installs anything.</p></div>
+              <div><h2>Slicer</h2><p class="card-sub">This uses the OrcaSlicer you installed. The app runs it for you, and this card doesn't download or install anything.</p></div>
               <span class="badge badge-optional">Optional</span>
             </div>
             <div id="ap-status"></div>
@@ -956,7 +935,7 @@
               </div>
             </form>
             <p class="ap-fragile"><b>Worth knowing:</b> this drives another program from outside. An OrcaSlicer update can change its command line;
-              when that happens a slice here fails with Orca's own message in words, and it never quietly makes a bad file. Every slice is checked
+              when that happens a slice here fails with Orca's own message and doesn't leave a bad file behind. Every slice is checked
               for real, printable layers before it's added, and records which Orca version made it.</p>
           </section>
 
@@ -1011,9 +990,7 @@
   </div>
 
 
-  <!-- ============================================================ -->
-  <!-- PHOTO-TO-PRINT STUDIO                                         -->
-  <!-- ============================================================ -->
+  <!-- Photo studio -->
   <section id="tab-screen" class="tab-panel" data-mode="wait" hidden>
     <div class="ps-page">
       <section class="card liquid-glass ps-hero" aria-labelledby="ps-title">
@@ -1066,7 +1043,7 @@
               <li>Tap Maintenance, then Root Access.</li>
               <li>Scroll to the end of Snapmaker's terms, tap Agree, then tap Open.</li>
             </ol>
-            <p class="ps-hint">Root Access lets Deja Vu1 copy its screen onto the printer. Only you can accept Snapmaker's terms, and you do that on the printer. This page notices by itself within a few seconds.</p>
+            <p class="ps-hint">Root Access lets Deja Vu1 copy its screen onto the printer. Only you can accept Snapmaker's terms, and you do that on the printer. This page notices within a few seconds.</p>
           </div>
         </li>
 
@@ -1087,7 +1064,7 @@
               <span class="ps-pass"><input type="password" id="ps-password" autocomplete="off" spellcheck="false" value="snapmaker">
               <button class="btn small" type="button" id="ps-show" aria-pressed="false">Show</button></span>
             </label>
-            <p class="ps-hint">Snapmaker's standard password is snapmaker, and it is filled in for you. Change it only if you changed it on the printer. Deja Vu1 uses it for this one step and never saves it.</p>
+            <p class="ps-hint">Snapmaker's standard password is snapmaker, and it is filled in for you. Change it only if you changed it on the printer. Deja Vu1 uses it for this one step and doesn't save it.</p>
           </div>
         </li>
       </ol>
@@ -1142,7 +1119,7 @@
         <div class="ps-live-head">
           <div>
             <h3 id="ps-netlog-title">Connection log</h3>
-            <p class="card-sub">While Deja Vu1's screen is on, the printer writes down in plain words when its Wi-Fi drops or comes back, when SSH is started again and when it runs low on memory. Deja Vu1's screen shows the same log in Settings, Wi-Fi.</p>
+            <p class="card-sub">While Deja Vu1's screen is on, the printer writes down when its Wi-Fi drops or comes back, when SSH is started again and when it runs low on memory. Deja Vu1's screen shows the same log in Settings, Wi-Fi.</p>
           </div>
           <button class="btn" type="button" id="ps-netlog-read">Read again</button>
         </div>
@@ -1241,7 +1218,7 @@
       </section>
 
       <section class="card liquid-glass studio-preview is-empty" id="st-preview" data-browser-only>
-        <!-- Until there is a photo, one clear invitation instead of three blank frames. -->
+        <!-- Shown until there is a photo -->
         <div class="empty st-empty">
           <span class="empty-mark" aria-hidden="true"></span>
           <p class="empty-title">Your relief appears here</p>
@@ -1275,9 +1252,7 @@
     </div>
   </section>
 
-  <!-- ============================================================ -->
-  <!-- MODELS: where to find a model, and the converter for projects from other slicers -->
-  <!-- ============================================================ -->
+  <!-- Models: where to find one, and the converter for projects from other slicers -->
   <section id="tab-models" class="tab-panel" hidden>
     <section class="pane-block models-sites" id="models-sites" aria-labelledby="models-sites-title">
       <div class="models-sites-head"><h2 id="models-sites-title">Find a model</h2>
@@ -1328,9 +1303,7 @@
 
   </section>
 
-  <!-- ============================================================ -->
-  <!-- AUTOMATIONS                                                   -->
-  <!-- ============================================================ -->
+  <!-- Automations -->
   <section id="tab-ai" class="tab-panel" hidden>
     <div class="ai-page" id="ai-page"></div>
   </section>
@@ -1356,9 +1329,7 @@
     </div>
   </section>
 
-  <!-- ============================================================ -->
-  <!-- MAINTENANCE                                                   -->
-  <!-- ============================================================ -->
+  <!-- Maintenance -->
   <section id="tab-maintenance" class="tab-panel" hidden>
     <section class="card liquid-glass">
       <div class="card-head">
@@ -1390,7 +1361,7 @@
       </form>
     </section>
 
-    <!-- Folded into this tab so every section is always in the tab bar. -->
+    <!-- Filament and colour -->
     <section id="tab-filament" class="tab-sub" aria-labelledby="sub-filament-title">
       <div class="tab-sub-head"><h2 class="tab-sub-title" id="sub-filament-title">Filament & colour</h2><p>The colour checker, your spools, dock rings and what changed</p></div>
       <div class="grid-2" style="margin-bottom:20px;">
@@ -1497,9 +1468,7 @@
     </section>
   </section>
 
-  <!-- ============================================================ -->
-  <!-- PREFERENCES: how the dashboard looks and behaves on this device -->
-  <!-- ============================================================ -->
+  <!-- Preferences: how the dashboard looks and behaves on this device -->
   <section id="tab-prefs" class="tab-panel" hidden>
     <section class="card liquid-glass prefs-card" id="prefs-card" data-browser-only>
       <div class="card-head"><div><h2>Preferences</h2><p class="card-sub">Choices that make everyday printing quicker. Saved in this browser on this device.</p></div></div>
@@ -1603,15 +1572,13 @@
     </section>
   </section>
 
-  <!-- ============================================================ -->
-  <!-- MODULES & DEVICES                                             -->
-  <!-- ============================================================ -->
+  <!-- Modules and devices -->
   <section id="tab-modules" class="tab-panel" hidden>
     <section class="card liquid-glass setup-settings" data-browser-only>
       <div class="card-head"><div><h2>Your space</h2><p class="card-sub">A little help, whenever you need it.</p></div><div class="setup-choices"><button class="btn primary" id="guide-replay" type="button">Take the quick tour</button><button class="btn" id="setup-replay">Replay setup</button><button class="btn" type="button" data-glossary>What the words mean</button></div></div>
       <label for="private-name">Your name · optional</label>
       <div class="inline-form"><input id="private-name" maxlength="40" autocomplete="off"><button class="btn" id="private-delete">Delete name</button></div>
-      <p class="field-hint">Only saved in this browser on this device. Never sent to the server, logs, backups or update checks.</p>
+      <p class="field-hint">Saved only in this browser on this device. It isn't sent to the server, logs, backups or update checks.</p>
     </section>
     <section class="card liquid-glass ai-apps-card" id="ai-apps-card">
       <div class="card-head"><div><h2>Your own AI app</h2><p class="card-sub">Let an AI app on this computer, such as Claude Desktop, read your printer through Deja Vu1 while you talk to it there.</p></div></div>
@@ -1661,7 +1628,7 @@
         <div class="setup-choices"><button class="btn" id="app-update-check">Check for updates</button><button class="btn primary" id="app-update-install" hidden>Install update &amp; restart</button><button class="btn primary" id="app-update-git" hidden>Update with git</button></div>
         <label class="setup-check"><input type="checkbox" id="app-update-auto"> Look for updates by itself <span class="field-hint" id="app-update-auto-when">(releases once a day)</span></label>
         <label class="setup-check"><input type="checkbox" id="app-update-autoinstall"> Install by itself when an update is ready</label>
-        <p class="field-hint">Your data is never part of an update, and a safety copy comes first. GitHub sees only your network address. Updating while a print runs is fine: the printer holds the file and runs it by itself, and Deja Vu1 sends it nothing while it restarts.</p>
+        <p class="field-hint">Your data isn't part of an update, and a safety copy comes first. GitHub sees only your network address. Updating while a print runs is fine: the printer holds the file and runs it by itself, and Deja Vu1 sends it nothing while it restarts.</p>
         <p class="field-hint" id="app-update-note"></p>
       </div>
       <h3 class="vc-h">Look after this copy</h3>
@@ -1727,7 +1694,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
         </article>
         <article class="da-option">
           <h3>When you close Deja Vu1</h3>
-          <p>Deja Vu1 runs only while you use it. It never starts with this computer, and it stops by itself 5 minutes after its last page closes, once no print, slice or download is under way, so nothing of it is left running. Open the dashboard or the installed app and press Start to bring it back.</p>
+          <p>Deja Vu1 runs only while you use it. It doesn't start with this computer, and it stops 5 minutes after its last page closes, once no print, slice or download is under way, so nothing of it is left running. Open the dashboard or the installed app and press Start to bring it back.</p>
           <p class="field-hint" id="da-autostart-note" role="status"></p>
         </article>
       </div>
@@ -1767,7 +1734,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
         <summary><b>What protects it, and what does not</b></summary>
         <ul id="sec-guards"></ul>
         <dl id="sec-headers"></dl>
-        <p class="field-hint keep">The whole picture, in plain words: <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/security.md" target="_blank" rel="noopener noreferrer">docs/security.md</a>.
+        <p class="field-hint keep">The whole picture: <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/docs/security.md" target="_blank" rel="noopener noreferrer">docs/security.md</a>.
           To report a problem: <a href="https://github.com/Jbyjre/Deja_VU1/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>.</p>
       </details>
     </section>
@@ -1803,7 +1770,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
       <p class="field-hint">Restoring takes one more safety copy first, so a restore can itself be undone. The dashboard then restarts to read the restored records. Model files and camera pictures are covered by the full backup below, not by safety copies.</p>
     </section>
     <section class="card liquid-glass tester-card" id="tester-card">
-      <div class="card-head"><div><h2>Tester mode</h2><p class="card-sub">Off unless you switch it on. While it’s on, Deja Vu1 quietly notes errors, slow spots and what you pressed, in the background, on this computer. Nothing is ever sent.</p></div>
+      <div class="card-head"><div><h2>Tester mode</h2><p class="card-sub">Off unless you switch it on. While it’s on, Deja Vu1 notes errors, slow spots and what you pressed, in the background, on this computer. Nothing is sent.</p></div>
         <label class="switch" for="tester-setting"><span class="switch-label">Keep a tester report</span>
           <input type="checkbox" id="tester-setting" data-setting-module="tester" data-setting-name="Tester mode"><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span></label></div>
       <div class="well tester-promise" id="tester-promise">
@@ -1854,7 +1821,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
           </ul>
         </div>
         <div class="well tester-list">
-          <h3>What it never records</h3>
+          <h3>What it doesn't record</h3>
           <ul>
             <li>File names or model contents. A file shows as "file 3, .3mf, 2.4 MB"</li>
             <li>Camera pictures or time-lapse frames</li>
@@ -1868,7 +1835,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
       </div>
     </section>
     <section class="card liquid-glass yours-card" id="yours-card" aria-labelledby="yours-title">
-      <div class="card-head"><div><h2 id="yours-title">Your changes</h2><p class="card-sub">Ask your own AI to change how Deja Vu1 looks and works, on your computer, with no copy of the project to keep. Your changes stay through every update and never leave this computer.</p></div>
+      <div class="card-head"><div><h2 id="yours-title">Your changes</h2><p class="card-sub">Ask your own AI to change how Deja Vu1 looks and works, on your computer, with no copy of the project to keep. Your changes stay through every update and don't leave this computer.</p></div>
         <label class="switch" for="yours-on"><span class="switch-label">Use my changes</span>
           <input type="checkbox" id="yours-on" disabled><span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span></label></div>
       <div id="yours-body"><p class="log-empty is-loading">Loading…</p></div>
@@ -2051,9 +2018,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
   </section>
 
 
-  <!-- ============================================================ -->
-  <!-- WHILE YOU WAIT (games)                                        -->
-  <!-- ============================================================ -->
+  <!-- Games -->
   <section id="tab-games" class="tab-panel" hidden>
     <section class="card liquid-glass" data-browser-only>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px;">
@@ -2083,9 +2048,8 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 
 </main>
 
-<!-- The floating dock (strip.js): the notification orb with its messages (the "continue here" offer is one of them), the Ask button, and a word about the link
-     only when something is off (demo data, watch-only, no answer). There is no bar along the bottom: the printers are in the sidebar, Find is
-     in the toolbar, and Halt sits on the Printer screen, where the printer is. -->
+<!-- The floating dock (strip.js): the notification orb with its messages, the Ask button, and a
+     word about the link when something is off (demo data, watch-only, no answer). -->
 <footer class="strip float-dock" id="strip" aria-label="Notifications and connection">
   <div class="strip-end">
     <button class="wo-pill" id="watch-only-pill" type="button" hidden
@@ -2114,12 +2078,12 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 </footer>
 </div><!-- /shell -->
 
-<!-- Always-on overlays: toasts, the live print pill, "continue here". -->
-<!-- The notification orb: messages rise out of it and sink back in (orb.js). -->
+<!-- Over everything else: toasts, the live print pill, "continue here" -->
+<!-- The notification orb (orb.js). Messages rise out of it and sink back in. -->
 
 
 <button class="live-pill liquid-glass" id="live-pill" type="button" hidden data-tint
-        aria-label="Current print - open printer control">
+        aria-label="Current print: open printer control">
   <svg class="lp-ring" viewBox="0 0 36 36" aria-hidden="true">
     <circle cx="18" cy="18" r="15.5" class="lp-track"/>
     <circle cx="18" cy="18" r="15.5" class="lp-fill" id="lp-fill"/>
@@ -2130,17 +2094,16 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
   </span>
 </button>
 
-<!-- One small glass menu, shared by the tab bar's "More" and the printer
-     chip. Glass over glass, so it takes the deep refraction too. -->
+<!-- One small menu, shared by the tab bar's "More" and the printer chip. It opens over other
+     glass, so it uses the deep refraction. -->
 <div class="glass-menu liquid-glass deep" id="glass-menu" role="menu" hidden></div>
 
 
-<!-- Phone layout: thumb-first. Primary tabs and the quick actions live at
-     the bottom of the screen, where a thumb reaches without shifting grip. -->
+<!-- Phone layout: the main tabs and quick actions are at the bottom, within reach of a thumb. -->
 <div class="thumb-dock" id="thumb-dock">
   <div class="quick-actions liquid-glass" id="quick-actions" hidden>
-    <!-- On a phone this line stands in for the floating print pill, so the
-         print's progress and its controls share one pane of glass. -->
+    <!-- On a phone this line replaces the floating print pill, so progress and controls share
+         one pane. -->
     <button class="qa-status" id="qa-status" type="button">
       <span class="qa-status-text" id="qa-status-text"></span>
       <span class="qa-status-bar" aria-hidden="true"><span id="qa-status-fill"></span></span>
@@ -2180,7 +2143,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
   </div>
 </div>
 
-<!-- Dialogs: glass laid over glass - they use the "deep" refraction. -->
+<!-- Dialogs. They open over other glass, so they use the "deep" refraction. -->
 <dialog class="glass-dialog plugin-pane" id="plugin-pane" aria-labelledby="plugin-pane-title">
   <div class="dialog-panel liquid-glass deep">
     <div class="plugin-pane-head"><h2 id="plugin-pane-title">Plugin</h2><button type="button" class="btn" id="plugin-pane-close">Close</button></div>
@@ -2296,7 +2259,7 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
   <div class="setup-body"><div id="setup-content"></div><p id="setup-status" role="status" aria-live="polite"></p></div>
   <div class="setup-footer"><button class="btn" id="setup-back">Back</button><button class="btn primary" id="setup-next">Continue</button></div>
 </dialog>
-<!-- Shown when the device lock is on and this device hasn't been paired (app.js showPairGate). -->
+<!-- Shown when the device lock is on and this device isn't paired (showPairGate in app.js) -->
 <dialog class="pair-gate" id="pair-gate" aria-labelledby="pair-gate-title">
   <form method="dialog" id="pair-gate-form">
     <h2 id="pair-gate-title">Pair this device</h2>
@@ -2342,25 +2305,25 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="viewer3d.js"></script>
 <script src="ar.js"></script>
 <script src="twin3d-scene.js"></script>
-<script src="twin3d-part1.js"></script>
-<script src="twin3d-part2.js"></script>
-<script src="twin3d-part3.js"></script>
+<script src="twin3d-shapes.js"></script>
+<script src="twin3d-motion.js"></script>
+<script src="twin3d-labels.js"></script>
 <script src="twin3d.js"></script>
 <script src="twin-sure.js"></script>
 <script src="twin-touch.js"></script>
 <script src="twin-layers.js"></script>
-<script src="workshop-part1.js"></script>
-<script src="workshop-part2.js"></script>
-<script src="workshop-part3.js"></script>
+<script src="workshop-status.js"></script>
+<script src="workshop-twin.js"></script>
+<script src="workshop-camera.js"></script>
 <script src="file-folders.js"></script>
-<script src="workshop-part4.js"></script>
-<script src="workshop-part5.js"></script>
+<script src="workshop-files.js"></script>
+<script src="workshop-live.js"></script>
 <script src="workshop.js"></script>
 <script src="player.js"></script>
 <script src="studio.js"></script>
 <script src="layer-stack.js"></script>
-<script src="farm-part1.js"></script>
-<script src="farm-part2.js"></script>
+<script src="farm-fleet.js"></script>
+<script src="farm-autoprint.js"></script>
 <script src="farm.js"></script>
 <script src="farm-cams.js"></script>
 <script src="guide.js"></script>
@@ -2437,8 +2400,8 @@ cd ~/Documents/Deja_VU1 &amp;&amp; python3 start.py --background</code></pre></d
 <script src="slicer-plan.js"></script>
 <script src="backup.js"></script>
 <script src="maker.js"></script>
-<script src="assistant-part1.js"></script>
-<script src="assistant-part2.js"></script>
+<script src="assistant-view.js"></script>
+<script src="assistant-chat.js"></script>
 <script src="assistant.js"></script>
 <script src="parts.js"></script>
 <script src="panes.js"></script>

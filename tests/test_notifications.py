@@ -1,26 +1,20 @@
-"""
-Tests for notifications.py - quiet hours, priority routing, and the
-deferred-send queue. These don't test actual delivery (that would mean
-depending on ntfy.sh/Discord/Telegram being reachable in a test run) - they
-test the decision of whether to send now or queue, which is the real logic.
-
-    python3 -m unittest discover tests
-"""
+"""notifications.py: quiet hours, priorities, and what is sent now or queued.
+Nothing is delivered here."""
 
 import os
 import sys
 import unittest
 from datetime import datetime
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import notifications      # noqa: E402
+import notifications
 
 
 def quiet_now(settings):
-    """A quiet-hours window around the current hour (and the next), whatever
-    time of day the tests run - a fixed window like 0-23 isn't quiet at 23:30."""
+    """Quiet hours around the current hour and the next, whenever the tests run. A
+    fixed window like 0-23 isn't quiet at 23:30."""
     hour = datetime.now().hour
     settings["quiet_hours_start"] = (hour - 1) % 24
     settings["quiet_hours_end"] = (hour + 2) % 24
@@ -76,8 +70,7 @@ class TestPriorityRouting(unittest.TestCase):
 
     def setUp(self):
         notifications.reset()
-        # No channels configured, so "sending" is a safe no-op in tests -
-        # this exercises the routing decision, not real network delivery.
+        # no channels are set up, so "sending" does nothing here
 
     def tearDown(self):
         notifications.reset()

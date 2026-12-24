@@ -1,4 +1,4 @@
-"""Stand-in for the chip: an id and 4096 bytes of non-volatile memory that start erased."""
+"""The chip: an id and 4096 bytes of non-volatile memory that start erased."""
 
 
 class _Cpu:

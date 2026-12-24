@@ -1,23 +1,18 @@
-/* Deja Vu1 arcade, part 3 of 7: the arcade Pac-Man and Breakout and the canvas fitting.
- * Loaded right after games-classic.js by app.js loadGames(); the parts share one global scope.
- */
-/* Moved here from games.js when the arcade was split: these two aliases need the functions defined in this part.
- * Arcade Plus: authoritative offline arcade runtime. Installed after legacy declarations
- * Compatibility aliases keep the delayed picker installer safe while the legacy
- * declarations remain below this offline-only block.
- */
+// Pac-Man, Breakout and the canvas fitting. Loaded after games-classic.js
+// (app.js loadGames) and shares the arcade's global names.
+// These two aliases need functions from this file and keep the delayed picker
+// installer working.
 const newPacmanPlus = newPacmanArcade;
 const newDoodleBreak = newBreakoutDeep;
-function newPacmanArcade() {
-  /* A maze chase played at a fixed 60 steps a second (frameEvery keeps
-     the steps in time with the screen), so Pac-Man glides between tiles
-     instead of jumping. The ghosts start inside their house and come out
-     one at a time, and every life starts with a two-second READY, so a
-     round can't be lost before you've had a chance to move.
 
-     Maze key: # wall · . dot · o power pellet · space open floor ·
-     X outside the maze · - ghost-house door · G inside the ghost house.
-     Row 9 is the tunnel: leave one side and you come out of the other. */
+function newPacmanArcade() {
+  // A maze chase at a fixed 60 steps a second (frameEvery), so Pac-Man glides
+  // between tiles. The ghosts leave their house one at a time, and every life
+  // starts with a two-second READY.
+  //
+  // Maze key: # wall · . dot · o power pellet · space open floor · X outside
+  // the maze · - ghost-house door · G inside the ghost house. Row 9 is the
+  // tunnel: leave one side and you come out of the other.
   const t = plusTools(),
     key = 'dejavu1.pacman.v3.best',
     host = $('game-host');
@@ -57,20 +52,25 @@ function newPacmanArcade() {
   const HOME = { c: 9, r: 7 },
     HOUSE = { c: 9, r: 9 },
     START = { c: 9, r: 15 };
+
+  // prettier-ignore
   const GHOSTS = [
     { name: 'Blinky', color: '#ff4b4b', corner: { c: 17, r: -2 }, start: { c: 9, r: 7 }, release: 0 },
     { name: 'Pinky', color: '#ffa6dc', corner: { c: 1, r: -2 }, start: { c: 9, r: 9 }, release: 1.5 },
     { name: 'Inky', color: '#4fe6f0', corner: { c: 18, r: 22 }, start: { c: 8, r: 9 }, release: 5 },
     { name: 'Clyde', color: '#ffb347', corner: { c: 0, r: 22 }, start: { c: 10, r: 9 }, release: 9 }
   ];
+
   // Scatter, chase, scatter, chase, scatter, then chase for good (seconds).
   const WAVES = [7, 20, 7, 20, 5, Infinity];
+
   plusStats([
     ['Score', 'pm-score'],
     ['Lives', 'pm-lives'],
     ['Level', 'pm-level'],
     ['Best', 'pm-best', true, gameBestV2(key) || '—']
   ]);
+
   plusFrame(
     'Pac-Man',
     'Arrow keys or WASD · swipe on a phone · P pauses · eat every dot, and eat ghosts while they are blue',
@@ -83,11 +83,13 @@ function newPacmanArcade() {
   const canvas = $('pm-canvas'),
     ctx = canvas.getContext('2d'),
     dpr = Math.min(2, window.devicePixelRatio || 1);
+
   canvas.width = W * dpr;
   canvas.height = H * dpr;
   canvas.style.aspectRatio = `${W} / ${H}`;
   const at = (c, r) => (MAP[r] || '')[c] || 'X';
   const wrap = c => (c + COLS) % COLS;
+
   const openFor = (who, c, r) => {
     if (r === TUNNEL) c = wrap(c);
     const ch = at(c, r);
@@ -95,6 +97,7 @@ function newPacmanArcade() {
     if (ch === '-' || ch === 'G') return who === 'eyes' || who === 'house';
     return true;
   };
+
   let grid,
     dots,
     pac,
@@ -112,10 +115,12 @@ function newPacmanArcade() {
     clock = 0,
     wanted = 'left',
     pops = [];
+
   const resetBoard = () => {
     grid = MAP.map(row => row.split('').map(ch => (ch === '.' || ch === 'o' ? ch : null)));
     dots = grid.flat().filter(Boolean).length;
   };
+
   const resetActors = () => {
     pac = { c: START.c, r: START.r, dir: 'left', p: 0, moving: false, mouth: 0 };
     wanted = 'left';
@@ -128,6 +133,7 @@ function newPacmanArcade() {
       mode: i ? 'house' : 'active',
       bob: i * 0.7
     }));
+
     fright = 0;
     frightChain = 0;
     waveIndex = 0;
@@ -135,6 +141,7 @@ function newPacmanArcade() {
     clock = 0;
     pops = [];
   };
+
   const speeds = () => {
     const l = Math.min(level, 8) - 1;
     return {
@@ -147,6 +154,7 @@ function newPacmanArcade() {
       house: 2.4
     };
   };
+
   const pos = e => {
     const d = DIRS[e.dir];
     let x = e.c + d[0] * e.p,
@@ -154,6 +162,7 @@ function newPacmanArcade() {
     if (y === TUNNEL && (x < -0.5 || x > COLS - 0.5)) x = (x + COLS) % COLS;
     return { x, y };
   };
+
   const message = (text, good = false) => {
     const m = $('pm-message');
     if (m) {
@@ -161,7 +170,9 @@ function newPacmanArcade() {
       m.classList.toggle('good', good);
     }
   };
+
   let hudKey = '';
+
   const hud = () => {
     const k = `${score}|${lives}|${level}`;
     if (k === hudKey) return;
@@ -170,14 +181,16 @@ function newPacmanArcade() {
     $('pm-lives').textContent = lives;
     $('pm-level').textContent = level;
   };
+
   const setState = s => {
     state = s;
     stateTime = 0;
   };
+
   const chasing = () => waveIndex % 2 === 1;
 
-  /* Move one actor `dist` tiles along its direction. At each tile centre
-     `decide` picks the next direction (or null to stop there). */
+  // Move one actor `dist` tiles along its direction. At each tile centre
+  // `decide` picks the next direction, or null to stop there.
   function advance(e, dist, who, decide) {
     let guard = 0;
     while (dist > 0 && guard++ < 6) {
@@ -187,7 +200,9 @@ function newPacmanArcade() {
         e.dir = d;
         e.moving = true;
       }
+
       const room = 1 - e.p;
+
       if (dist < room) {
         e.p += dist;
         return;
@@ -199,6 +214,7 @@ function newPacmanArcade() {
       if (e.r === TUNNEL) e.c = wrap(e.c);
       arrive(e);
       const d = decide(e);
+
       if (!d) {
         e.moving = false;
         return;
@@ -206,6 +222,7 @@ function newPacmanArcade() {
       e.dir = d;
     }
   }
+
   function arrive(e) {
     if (e !== pac) return;
     const cell = grid[e.r]?.[e.c];
@@ -217,6 +234,7 @@ function newPacmanArcade() {
     } else {
       score += 50;
       const s = Math.max(2, 7 - (level - 1));
+
       fright = s;
       frightChain = 0;
       ghosts.forEach(g => {
@@ -231,18 +249,22 @@ function newPacmanArcade() {
           }
         }
       });
+
       message('Ghosts are blue: chase them!', true);
     }
+
     if (dots <= 0) {
       setState('cleared');
       message(`Level ${level} cleared!`, true);
     }
   }
+
   const pacDecide = e => {
     if (openFor('pac', e.c + DIRS[wanted][0], e.r + DIRS[wanted][1])) return wanted;
     if (e.moving && openFor('pac', e.c + DIRS[e.dir][0], e.r + DIRS[e.dir][1])) return e.dir;
     return null;
   };
+
   function target(g) {
     if (g.mode === 'eyes') return HOME;
     if (!chasing()) return g.corner;
@@ -254,18 +276,27 @@ function newPacmanArcade() {
         mid = { c: pac.c + d[0] * 2, r: pac.r + d[1] * 2 };
       return { c: mid.c * 2 - b.c, r: mid.r * 2 - b.r };
     }
+
     return Math.hypot(g.c - pac.c, g.r - pac.r) > 8 ? { c: pac.c, r: pac.r } : g.corner;
   }
+
   const ghostDecide = g => {
     if (g.mode === 'eyes' && g.c === HOME.c && g.r === HOME.r) return null;
     const who = g.mode === 'eyes' ? 'eyes' : 'ghost';
-    let options = ORDER.filter(d => d !== BACK[g.dir] && openFor(who, g.c + DIRS[d][0], g.r + DIRS[d][1]));
+    let options = ORDER.filter(
+      d => d !== BACK[g.dir] && openFor(who, g.c + DIRS[d][0], g.r + DIRS[d][1])
+    );
+
     // Ghosts don't walk back into the house unless they're only eyes.
-    if (who !== 'eyes') options = options.filter(d => at(g.c + DIRS[d][0], g.r + DIRS[d][1]) !== '-');
+    if (who !== 'eyes')
+      options = options.filter(d => at(g.c + DIRS[d][0], g.r + DIRS[d][1]) !== '-');
     if (!options.length)
-      return openFor(who, g.c + DIRS[BACK[g.dir]][0], g.r + DIRS[BACK[g.dir]][1]) ? BACK[g.dir] : null;
+      return openFor(who, g.c + DIRS[BACK[g.dir]][0], g.r + DIRS[BACK[g.dir]][1])
+        ? BACK[g.dir]
+        : null;
     if (g.blue) return options[Math.floor(Math.random() * options.length)];
     const goal = target(g);
+
     return options.reduce(
       (best, d) => {
         const n = Math.hypot(g.c + DIRS[d][0] - goal.c, g.r + DIRS[d][1] - goal.r);
@@ -281,16 +312,19 @@ function newPacmanArcade() {
       y = g.r + DIRS[g.dir][1] * g.p;
     let nx = x,
       ny = y;
+
     if (Math.abs(x - goal.c) > 0.01) {
       nx = x + Math.sign(goal.c - x) * Math.min(dist, Math.abs(goal.c - x));
     } else {
       nx = goal.c;
       ny = y + Math.sign(goal.r - y) * Math.min(dist, Math.abs(goal.r - y));
     }
+
     g.c = Math.round(nx);
     g.r = Math.round(ny);
     const dx = nx - g.c,
       dy = ny - g.r;
+
     if (Math.abs(dx) > 1e-6) {
       g.dir = dx > 0 ? 'right' : 'left';
       g.p = Math.abs(dx);
@@ -298,6 +332,7 @@ function newPacmanArcade() {
       g.dir = dy > 0 ? 'down' : 'up';
       g.p = Math.abs(dy);
     } else g.p = 0;
+
     return Math.abs(nx - goal.c) < 1e-6 && Math.abs(ny - goal.r) < 1e-6;
   }
 
@@ -311,6 +346,7 @@ function newPacmanArcade() {
       }
       return;
     }
+
     if (state === 'dying') {
       if (stateTime >= 1.5) {
         lives--;
@@ -320,8 +356,10 @@ function newPacmanArcade() {
         setState('ready');
         message(`${lives} ${lives === 1 ? 'life' : 'lives'} left. Get ready…`);
       }
+
       return;
     }
+
     if (state === 'cleared') {
       if (stateTime >= 1.8) {
         level++;
@@ -331,9 +369,12 @@ function newPacmanArcade() {
         setState('ready');
         message(`Level ${level}: the ghosts are a little quicker.`);
       }
+
       return;
     }
+
     const v = speeds();
+
     clock += STEP;
     if (fright > 0) {
       fright -= STEP;
@@ -360,6 +401,7 @@ function newPacmanArcade() {
         });
       }
     }
+
     // Turning round mid-corridor is always allowed.
     if (pac.moving && wanted === BACK[pac.dir]) {
       pac.c += DIRS[pac.dir][0];
@@ -371,6 +413,7 @@ function newPacmanArcade() {
         pac.p = 0;
       }
     }
+
     advance(pac, (fright > 0 ? v.pacFright : v.pac) * STEP, 'pac', pacDecide);
     if (pac.moving) pac.mouth += STEP * 14;
     for (const g of ghosts) {
@@ -379,16 +422,23 @@ function newPacmanArcade() {
         if (clock >= g.release) g.mode = 'leaving';
         continue;
       }
+
       if (g.mode === 'leaving') {
-        const done = walkTo(g, g.c === HOUSE.c || g.r < HOUSE.r ? HOME : { c: HOUSE.c, r: HOUSE.r }, v.house * STEP);
+        const done = walkTo(
+          g,
+          g.c === HOUSE.c || g.r < HOUSE.r ? HOME : { c: HOUSE.c, r: HOUSE.r },
+          v.house * STEP
+        );
         if (done && g.r === HOME.r) {
           g.mode = 'active';
           g.dir = 'left';
           g.p = 0;
           g.moving = false;
         }
+
         continue;
       }
+
       if (g.mode === 'entering') {
         if (walkTo(g, HOUSE, v.eyes * 0.5 * STEP)) {
           g.mode = 'leaving';
@@ -396,9 +446,12 @@ function newPacmanArcade() {
         }
         continue;
       }
+
       const inTunnel = g.r === TUNNEL && (g.c <= 3 || g.c >= 15);
       const speed = g.mode === 'eyes' ? v.eyes : inTunnel ? v.tunnel : g.blue ? v.blue : v.ghost;
+
       advance(g, speed * STEP, 'ghost', ghostDecide);
+
       // Eyes that somehow can't find the way home are fetched after 8 s.
       if (g.mode === 'eyes' && (g.eyeTime += STEP) > 8) {
         g.c = HOME.c;
@@ -406,13 +459,16 @@ function newPacmanArcade() {
         g.p = 0;
         g.moving = false;
       }
+
       if (g.mode === 'eyes' && g.c === HOME.c && g.r === HOME.r && !g.moving) {
         g.mode = 'entering';
         g.p = 0;
       }
     }
+
     if (state !== 'play') return;
     const pp = pos(pac);
+
     for (const g of ghosts) {
       if (g.mode !== 'active' && g.mode !== 'leaving') continue;
       const gp = pos(g);
@@ -434,6 +490,7 @@ function newPacmanArcade() {
         break;
       }
     }
+
     pops.forEach(p => {
       p.life -= STEP;
       p.y -= STEP * 0.8;
@@ -451,12 +508,14 @@ function newPacmanArcade() {
       resetActors();
       hud();
     }
+
     paused = false;
     $('pm-overlay').style.display = 'none';
     $('pm-pause').textContent = 'Pause';
     setState('ready');
     message('Get ready…');
   }
+
   function finish() {
     setState('over');
     const best = Math.max(gameBestV2(key), score);
@@ -467,6 +526,7 @@ function newPacmanArcade() {
     o.innerHTML = `<div class="g-title">GAME OVER</div><div class="g-sub">${score.toLocaleString()} points · reached level ${level}</div><button class="btn primary" type="button">Play again</button>`;
     message('Game over.');
   }
+
   function pause(on) {
     if (state === 'idle' || state === 'over') return;
     paused = on;
@@ -474,8 +534,9 @@ function newPacmanArcade() {
     message(paused ? 'Paused. Press P or Resume to carry on.' : 'Back in the maze.');
   }
 
-  /* ---- drawing ---- */
+  // drawing
   const wall = (c, r) => at(c, r) === '#';
+
   function drawWalls() {
     for (let r = 0; r < ROWS; r++)
       for (let c = 0; c < COLS; c++) {
@@ -490,6 +551,7 @@ function newPacmanArcade() {
         ctx.fillStyle = '#1d2fb8';
         ctx.fillRect(x + l, y + tp, CELL - l - rt, CELL - tp - bt);
       }
+
     // A brighter edge on every side that faces the corridor.
     ctx.strokeStyle = '#5d7bff';
     ctx.lineWidth = 1.5;
@@ -500,6 +562,7 @@ function newPacmanArcade() {
         const x = c * CELL,
           y = r * CELL,
           i = 5.5;
+
         if (!wall(c, r - 1)) {
           ctx.moveTo(x + (wall(c - 1, r) ? 0 : i), y + i);
           ctx.lineTo(x + CELL - (wall(c + 1, r) ? 0 : i), y + i);
@@ -517,22 +580,26 @@ function newPacmanArcade() {
           ctx.lineTo(x + CELL - i, y + CELL - (wall(c, r + 1) ? 0 : i));
         }
       }
+
     ctx.stroke();
     ctx.fillStyle = '#ffb8de';
     ctx.fillRect(9 * CELL + 2, 8 * CELL + CELL / 2 - 2, CELL - 4, 4);
   }
+
   function drawGhost(g) {
     const p = pos(g),
       x = p.x * CELL + CELL / 2,
       y = p.y * CELL + CELL / 2 + (g.mode === 'house' ? Math.sin(g.bob) * 2.5 : 0),
       R = CELL * 0.42;
     const flash = g.blue && fright < 2 && Math.floor(fright * 5) % 2 === 0;
+
     if (g.mode !== 'eyes' && g.mode !== 'entering') {
       ctx.fillStyle = g.blue ? (flash ? '#f4f4ff' : '#2440ff') : g.color;
       ctx.beginPath();
       ctx.arc(x, y - 1, R, Math.PI, 0);
       ctx.lineTo(x + R, y + R);
       const wave = Math.floor(clock * 8) % 2 ? 1 : 0;
+
       for (let i = 0; i < 4; i++) {
         const sx = x + R - (i + 0.5) * (R / 2);
         ctx.lineTo(sx, y + R - (i % 2 === wave ? 4 : 0));
@@ -541,6 +608,7 @@ function newPacmanArcade() {
       ctx.closePath();
       ctx.fill();
     }
+
     if (g.blue) {
       ctx.fillStyle = flash ? '#e0313a' : '#ffd0c0';
       ctx.fillRect(x - 4.5, y - 4, 3, 3);
@@ -553,9 +621,11 @@ function newPacmanArcade() {
       ctx.stroke();
       return;
     }
+
     const d = DIRS[g.dir],
       ex = d[0] * 2,
       ey = d[1] * 2;
+
     ctx.fillStyle = '#fff';
     ctx.beginPath();
     ctx.ellipse(x - 4, y - 3, 3.2, 4, 0, 0, Math.PI * 2);
@@ -567,24 +637,29 @@ function newPacmanArcade() {
     ctx.arc(x + 4 + ex, y - 3 + ey, 1.8, 0, Math.PI * 2);
     ctx.fill();
   }
+
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
     const flashing = state === 'cleared' && Math.floor(stateTime * 5) % 2 === 0;
+
     if (flashing) {
       ctx.save();
       ctx.filter = 'brightness(2.2)';
       drawWalls();
       ctx.restore();
     } else drawWalls();
+
     const blink = Math.floor(clock * 4) % 2 === 0 || state !== 'play';
+
     for (let r = 0; r < ROWS; r++)
       for (let c = 0; c < COLS; c++) {
         const d = grid?.[r]?.[c];
         if (!d) continue;
         const x = c * CELL + CELL / 2,
           y = r * CELL + CELL / 2;
+
         ctx.fillStyle = '#ffd3b8';
         if (d === '.') {
           ctx.fillRect(x - 2, y - 2, 4, 4);
@@ -594,6 +669,7 @@ function newPacmanArcade() {
           ctx.fill();
         }
       }
+
     if (state !== 'dying' || stateTime < 0.4) ghosts?.forEach(drawGhost);
     if (pac) {
       const p = pos(pac),
@@ -614,8 +690,10 @@ function newPacmanArcade() {
         ctx.closePath();
         ctx.fill();
       }
+
       ctx.restore();
     }
+
     ctx.textAlign = 'center';
     ctx.font = 'bold 13px ui-monospace, monospace';
     pops.forEach(p => {
@@ -624,7 +702,9 @@ function newPacmanArcade() {
       ctx.fillText(p.text, p.x * CELL + CELL / 2, p.y * CELL + CELL / 2);
     });
     ctx.globalAlpha = 1;
-    const banner = state === 'ready' ? 'READY!' : paused ? 'PAUSED' : state === 'cleared' ? 'LEVEL CLEAR' : '';
+    const banner =
+      state === 'ready' ? 'READY!' : paused ? 'PAUSED' : state === 'cleared' ? 'LEVEL CLEAR' : '';
+
     if (banner) {
       ctx.font = 'bold 16px ui-monospace, monospace';
       ctx.fillStyle = '#ffe100';
@@ -632,7 +712,7 @@ function newPacmanArcade() {
     }
   }
 
-  /* ---- controls ---- */
+  // controls
   const KEYS = {
     ArrowUp: 'up',
     ArrowDown: 'down',
@@ -643,25 +723,30 @@ function newPacmanArcade() {
     KeyA: 'left',
     KeyD: 'right'
   };
+
   const steer = d => {
     wanted = d;
     if (state === 'idle' || state === 'over') start();
     else if (paused) pause(false);
   };
+
   t.on(document, 'keydown', e => {
     if ($('tab-games')?.hidden || e.target.closest?.('input,textarea,select')) return;
     const d = KEYS[e.code];
+
     if (d) {
       e.preventDefault();
       steer(d);
       return;
     }
+
     if (e.code === 'KeyP' || e.code === 'Space') {
       e.preventDefault();
       if (state === 'idle' || state === 'over') start();
       else pause(!paused);
     }
   });
+
   host.querySelectorAll('[data-pm]').forEach(b =>
     t.on(b, 'pointerdown', e => {
       e.preventDefault();
@@ -669,6 +754,7 @@ function newPacmanArcade() {
     })
   );
   let swipe = null;
+
   t.on(canvas, 'pointerdown', e => {
     swipe = { x: e.clientX, y: e.clientY };
   });
@@ -680,6 +766,7 @@ function newPacmanArcade() {
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
     steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
   });
+
   t.on($('pm-overlay'), 'click', e => {
     if (e.target.closest('button')) start();
   });
@@ -687,6 +774,7 @@ function newPacmanArcade() {
     if (state === 'idle' || state === 'over') start();
     else pause(!paused);
   });
+
   // Switching tabs or windows pauses the chase rather than losing a life.
   t.on(document, 'visibilitychange', () => {
     if (document.hidden && state !== 'idle' && state !== 'over') pause(true);
@@ -703,7 +791,8 @@ function newPacmanArcade() {
 }
 
 function newBreakoutDeep() {
-  // Breakout fidelity: the first screen follows the original eight-row formation, then expands into Arkanoid-style patterns.
+  // Breakout fidelity: the first screen follows the original eight-row
+  // formation, then expands into Arkanoid-style patterns.
   const t = plusTools(),
     key = 'dejavu1.breakout.deep.best',
     W = 720,
@@ -716,6 +805,7 @@ function newBreakoutDeep() {
     ['Lives', 'dbd-lives'],
     ['Best', 'dbd-best', true, gameBestV2(key) || '—']
   ]);
+
   plusFrame(
     'Brick Break',
     'Drag or ← → · Space launch · P pause · curve the ball off the paddle',
@@ -738,13 +828,16 @@ function newBreakoutDeep() {
     status = 'ready',
     timer,
     keys = {};
+
   const setMessage = (text, good = false) => {
     $('dbd-message').textContent = text;
     $('dbd-message').classList.toggle('good', good);
   };
+
   const speed = () => Math.min(9, 5 + level * 0.24),
     width = () => Math.min(170, paddleWidth + (wideTicks > 0 ? 42 : 0));
   let wideTicks = 0;
+
   function buildLegacyFormation() {
     const rows = Math.min(4 + Math.floor((level - 1) / 2), 9),
       pattern = level % 3;
@@ -755,6 +848,7 @@ function newBreakoutDeep() {
           solid = pattern === 2 && (r + c) % 5 === 0;
         if (gap) continue;
         const hp = level > 2 && (r + c + level) % 5 === 0 ? 2 : 1;
+
         bricks.push({
           x: 24 + c * 67,
           y: 34 + r * 24,
@@ -766,25 +860,34 @@ function newBreakoutDeep() {
           solid
         });
       }
+
     capsules = [];
     sparks = [];
     const s = speed();
-    balls = [{ x: paddleX, y: H - 55, vx: (Math.random() < 0.5 ? -1 : 1) * s * 0.68, vy: -s, r: 7 }];
+
+    balls = [
+      { x: paddleX, y: H - 55, vx: (Math.random() < 0.5 ? -1 : 1) * s * 0.68, vy: -s, r: 7 }
+    ];
     wideTicks = 0;
   }
-  // Classic Breakout starts with eight colored rows; later rounds borrow Arkanoid's
-  // varied formations while preserving a readable first screen.
+
+  // Classic Breakout starts with eight coloured rows. Later rounds use
+  // Arkanoid-like formations.
   function buildLevel() {
     const rows = level === 1 ? 8 : Math.min(4 + Math.floor((level - 1) / 2), 9),
       pattern = level % 3;
     bricks = [];
     const palette =
-      level === 1 ? ['#d94330', '#d94330', '#e88b32', '#e88b32', '#5aa54b', '#5aa54b', '#d3b23a', '#d3b23a'] : colors;
+      level === 1
+        ? ['#d94330', '#d94330', '#e88b32', '#e88b32', '#5aa54b', '#5aa54b', '#d3b23a', '#d3b23a']
+        : colors;
+
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < 10; c++) {
         const gap = level > 1 && pattern === 1 && r % 2 === 1 && (c === 0 || c === 9);
         if (gap) continue;
         const armored = level > 2 && (r + c + level) % 5 === 0;
+
         bricks.push({
           x: 24 + c * 67,
           y: 34 + r * 24,
@@ -796,12 +899,17 @@ function newBreakoutDeep() {
           solid: false
         });
       }
+
     capsules = [];
     sparks = [];
     const s = speed();
-    balls = [{ x: paddleX, y: H - 55, vx: (Math.random() < 0.5 ? -1 : 1) * s * 0.68, vy: -s, r: 7 }];
+
+    balls = [
+      { x: paddleX, y: H - 55, vx: (Math.random() < 0.5 ? -1 : 1) * s * 0.68, vy: -s, r: 7 }
+    ];
     wideTicks = 0;
   }
+
   function resetRun() {
     score = 0;
     level = 1;
@@ -817,6 +925,7 @@ function newBreakoutDeep() {
     setMessage('Clear the formation and protect your lives.');
     draw();
   }
+
   function launch() {
     if (status === 'over' || status === 'ready') {
       if (status === 'over') resetRun();
@@ -830,6 +939,7 @@ function newBreakoutDeep() {
       setMessage('Back in play.');
     }
   }
+
   function gameOver() {
     status = 'over';
     clearInterval(timer);
@@ -842,6 +952,7 @@ function newBreakoutDeep() {
     $('dbd-overlay').style.display = 'flex';
     setMessage('The wall wins this round.');
   }
+
   function loseBall() {
     lives--;
     combo = 0;
@@ -850,13 +961,24 @@ function newBreakoutDeep() {
       return;
     }
     const s = speed();
-    balls = [{ x: paddleX, y: H - 55, vx: (Math.random() < 0.5 ? -1 : 1) * s * 0.68, vy: -s, r: 7 }];
+    balls = [
+      { x: paddleX, y: H - 55, vx: (Math.random() < 0.5 ? -1 : 1) * s * 0.68, vy: -s, r: 7 }
+    ];
     setMessage(`${lives} lives left · find the center of the paddle`);
   }
+
   function burst(x, y, color = '#fff') {
     for (let i = 0; i < 8; i++)
-      sparks.push({ x, y, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, life: 1, color });
+      sparks.push({
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 4,
+        vy: (Math.random() - 0.5) * 4,
+        life: 1,
+        color
+      });
   }
+
   function applyPower(kind) {
     if (kind === 'wide') wideTicks = 480;
     if (kind === 'multi' && balls.length < 3) {
@@ -868,6 +990,7 @@ function newBreakoutDeep() {
         b.vx *= 0.72;
         b.vy *= 0.72;
       });
+
     if (kind === 'life') {
       lives = Math.min(5, lives + 1);
     }
@@ -878,11 +1001,13 @@ function newBreakoutDeep() {
       true
     );
   }
+
   function tick() {
     if (status !== 'playing') return;
     if (wideTicks > 0) wideTicks--;
     const pw = width(),
       py = H - 32;
+
     for (let i = balls.length - 1; i >= 0; i--) {
       const b = balls[i],
         oldX = b.x,
@@ -899,7 +1024,13 @@ function newBreakoutDeep() {
         b.y = b.r;
         b.vy = Math.abs(b.vy);
       }
-      if (b.vy > 0 && b.y + b.r >= py && b.y - b.r <= py + 14 && b.x >= paddleX - pw / 2 && b.x <= paddleX + pw / 2) {
+      if (
+        b.vy > 0 &&
+        b.y + b.r >= py &&
+        b.y - b.r <= py + 14 &&
+        b.x >= paddleX - pw / 2 &&
+        b.x <= paddleX + pw / 2
+      ) {
         const offset = Math.max(-0.92, Math.min(0.92, (b.x - paddleX) / (pw / 2))),
           current = Math.max(4.2, Math.hypot(b.vx, b.vy));
         b.vx = offset * current * 0.92;
@@ -908,7 +1039,9 @@ function newBreakoutDeep() {
         combo++;
         if (combo % 5 === 0) setMessage(`Rally ×${combo}`, true);
       }
+
       let hitBrick = null;
+
       for (const brick of bricks) {
         if (
           !brick.hp ||
@@ -918,9 +1051,11 @@ function newBreakoutDeep() {
           b.y - b.r > brick.y + brick.h
         )
           continue;
+
         hitBrick = brick;
         break;
       }
+
       if (hitBrick) {
         const horizontal = Math.abs(oldX - (hitBrick.x + hitBrick.w / 2)) > hitBrick.w / 2,
           vertical = Math.abs(oldY - (hitBrick.y + hitBrick.h / 2)) > hitBrick.h / 2;
@@ -928,6 +1063,7 @@ function newBreakoutDeep() {
         else b.vy *= -1;
         hitBrick.hp--;
         const pts = hitBrick.hp ? 5 : 10 + Math.min(40, combo * 2);
+
         score += pts;
         hitBrick.flash = 6;
         pops.push({ x: hitBrick.x + hitBrick.w / 2, y: hitBrick.y, text: '+' + pts, life: 1 });
@@ -938,8 +1074,10 @@ function newBreakoutDeep() {
           capsules.push({ x: hitBrick.x + hitBrick.w / 2, y: hitBrick.y, kind, vy: 2.1 });
         }
       }
+
       if (b.y - b.r > H) balls.splice(i, 1);
     }
+
     for (let i = capsules.length - 1; i >= 0; i--) {
       const p = capsules[i];
       p.y += p.vy;
@@ -948,6 +1086,7 @@ function newBreakoutDeep() {
         capsules.splice(i, 1);
       } else if (p.y > H + 24) capsules.splice(i, 1);
     }
+
     sparks.forEach(p => {
       p.x += p.vx;
       p.y += p.vy;
@@ -971,15 +1110,22 @@ function newBreakoutDeep() {
       buildLevel();
       setMessage(`Level ${level} · new formation`, true);
     }
+
     draw();
   }
+
   function movePaddle(clientX) {
     const rect = canvas.getBoundingClientRect();
-    paddleX = Math.max(width() / 2, Math.min(W - width() / 2, ((clientX - rect.left) / rect.width) * W));
+    paddleX = Math.max(
+      width() / 2,
+      Math.min(W - width() / 2, ((clientX - rect.left) / rect.width) * W)
+    );
     if (status !== 'playing') draw();
   }
+
   function draw() {
-    // Atari Breakout dressing: flat black field, classic red/orange/green/yellow rows, Vaus-style paddle.
+    // Atari Breakout dressing: flat black field, classic
+    // red/orange/green/yellow rows, Vaus-style paddle.
     ctx.fillStyle = '#07070b';
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,255,255,.12)';
@@ -995,13 +1141,16 @@ function newBreakoutDeep() {
         ctx.lineWidth = 2;
         ctx.strokeRect(brick.x + 4, brick.y + 4, brick.w - 8, brick.h - 8);
       }
+
       if (brick.flash > 0) {
         ctx.fillStyle = `rgba(255,255,255,${((0.75 * brick.flash) / 6).toFixed(2)})`;
         ctx.fillRect(brick.x, brick.y, brick.w, brick.h);
       }
     });
+
     const pw = width();
     const bodyGrad = ctx.createLinearGradient(0, H - 32, 0, H - 19);
+
     bodyGrad.addColorStop(0, '#f2f5fa');
     bodyGrad.addColorStop(0.5, '#c3cad7');
     bodyGrad.addColorStop(1, '#8e96a7');
@@ -1024,6 +1173,7 @@ function newBreakoutDeep() {
         ctx.arc(t.x, t.y, b.r * 0.75, 0, Math.PI * 2);
         ctx.fill();
       });
+
       ctx.globalAlpha = 1;
       ctx.fillStyle = '#fff4c4';
       ctx.shadowColor = '#fff';
@@ -1033,10 +1183,17 @@ function newBreakoutDeep() {
       ctx.fill();
       ctx.shadowBlur = 0;
     });
+
     capsules.forEach(p => {
       const labels = { wide: 'W', multi: 'M', slow: 'S', life: '+' };
       ctx.fillStyle =
-        p.kind === 'wide' ? '#5cc16f' : p.kind === 'multi' ? '#7fb2ff' : p.kind === 'life' ? '#ffcf70' : '#e0475f';
+        p.kind === 'wide'
+          ? '#5cc16f'
+          : p.kind === 'multi'
+            ? '#7fb2ff'
+            : p.kind === 'life'
+              ? '#ffcf70'
+              : '#e0475f';
       ctx.beginPath();
       ctx.roundRect(p.x - 12, p.y - 12, 24, 24, 6);
       ctx.fill();
@@ -1044,6 +1201,7 @@ function newBreakoutDeep() {
       ctx.font = 'bold 13px monospace';
       ctx.fillText(labels[p.kind], p.x - 4, p.y + 5);
     });
+
     sparks.forEach(p => {
       ctx.globalAlpha = p.life;
       ctx.fillStyle = p.color;
@@ -1063,8 +1221,10 @@ function newBreakoutDeep() {
     $('dbd-level').textContent = level;
     $('dbd-lives').textContent = lives;
   }
+
   const down = e => {
-    if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space', 'KeyP'].includes(e.code)) e.preventDefault();
+    if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space', 'KeyP'].includes(e.code))
+      e.preventDefault();
     keys[e.code] = true;
     if (e.code === 'Space') launch();
     if (e.code === 'KeyP' && status === 'playing') {
@@ -1072,9 +1232,11 @@ function newBreakoutDeep() {
       setMessage('Paused · press P or the button to resume');
     }
   };
+
   const up = e => {
     keys[e.code] = false;
   };
+
   t.on(document, 'keydown', down);
   t.on(document, 'keyup', up);
   t.on(document, 'pointerup', () => {
@@ -1097,25 +1259,29 @@ function newBreakoutDeep() {
       setMessage('Paused');
     } else if (status === 'paused') launch();
   });
+
   t.on($('dbd-overlay'), 'click', e => {
     if (e.target.closest('button')) {
       if (status === 'over') resetRun();
       launch();
     }
   });
+
   const drive = () => {
     if (keys.ArrowLeft || keys.KeyA) paddleX -= 8;
     if (keys.ArrowRight || keys.KeyD) paddleX += 8;
     paddleX = Math.max(width() / 2, Math.min(W - width() / 2, paddleX));
   };
+
   t.every(drive, 16);
   resetRun();
 }
 
-/* The biggest canvas in a game is its playing field: tag it, and tell the
-   CSS its shape (theme.css "Games fit the window") so the whole field fits
-   on screen. Runs again if a game resizes or replaces its canvas. */
+// The biggest canvas in a game is its playing field: tag it and give the CSS
+// its shape (theme-screens.css), so the whole field fits on screen. Runs again
+// if a game resizes or replaces its canvas.
 let gameCanvasWatch = null;
+
 /* Scroll so the whole game (toolbar, field, controls) is in view. */
 function showWholeGame() {
   const host = $('game-host');
@@ -1127,32 +1293,42 @@ function showWholeGame() {
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
     });
 }
+
 function fitGameCanvas() {
   const host = $('game-host');
   if (!host) return;
+
   const size = () => {
     const canvases = [...host.querySelectorAll('canvas')];
     if (!canvases.length) return;
     const main = canvases.reduce((a, b) => (b.width * b.height > a.width * a.height ? b : a));
+
     canvases.forEach(c => {
       if (c !== main) c.classList.remove('game-main');
     });
     main.classList.add('game-main');
     if (!main.width || !main.height) return;
-    // Room across: the game's box, less anything beside the field (Tetris's side panel).
+
+    // Room across: the game's box, less anything beside the field (Tetris's
+    // side panel).
     const cs = getComputedStyle(host);
     let across = host.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const row = main.closest('.tetris-v2');
+
     if (row)
       [...row.children].forEach(el => {
         if (!el.contains(main)) across -= el.offsetWidth + 18;
       });
     const chrome = parseFloat(cs.getPropertyValue('--game-chrome')) || 300;
     const tall = document.fullscreenElement ? innerHeight - 150 : innerHeight - chrome;
-    const width = Math.max(220, Math.min(across, 860, Math.max(200, tall) * (main.width / main.height)));
+    const width = Math.max(
+      220,
+      Math.min(across, 860, Math.max(200, tall) * (main.width / main.height))
+    );
     const px = `${Math.floor(width)}px`;
     if (main.style.width !== px) main.style.width = px;
   };
+
   size();
   if (!gameCanvasWatch && window.MutationObserver) {
     gameCanvasWatch = new MutationObserver(() => size());
@@ -1162,10 +1338,12 @@ function fitGameCanvas() {
       attributes: true,
       attributeFilter: ['width', 'height']
     });
+
     addEventListener('resize', size);
     document.addEventListener('fullscreenchange', () => setTimeout(size, 50));
   }
 }
+
 function installArcadePlus() {
   const games = {
     skydash: skyDashV2,
@@ -1180,6 +1358,7 @@ function installArcadePlus() {
     twenty48: new2048
   };
   const legacyStop = stopCurrentGame;
+
   gameFullscreenV2 = (host, tools) => {
     const button = document.createElement('button');
     button.className = 'btn small game-fullscreen';
@@ -1195,6 +1374,7 @@ function installArcadePlus() {
     });
     host.querySelector('.game-toolbar').appendChild(button);
   };
+
   stopCurrentGame = () => {
     legacyStop();
     plusStop();
@@ -1202,13 +1382,16 @@ function installArcadePlus() {
     gamesCleanupV2 = () => {};
     activeGame = null;
   };
+
   renderGame = name => {
     stopCurrentGame();
     activeGame = name;
     (games[name] || games.skydash)();
     fitGameCanvas();
   };
+
   const picker = $('game-picker');
+
   if (picker) {
     const clean = picker.cloneNode(true);
     picker.replaceWith(clean);
@@ -1220,12 +1403,15 @@ function installArcadePlus() {
       })
     );
     const gameHost = $('game-host');
+
     if (gameHost && !gameHost.dataset.fitWired) {
       gameHost.dataset.fitWired = '1';
       gameHost.addEventListener('click', e => {
         if (e.target.closest('.game-overlay button, button.primary')) setTimeout(showWholeGame, 0);
       });
     }
-    if (!$('tab-games').hidden) renderGame(clean.querySelector('button.active')?.dataset.game || 'skydash');
+
+    if (!$('tab-games').hidden)
+      renderGame(clean.querySelector('button.active')?.dataset.game || 'skydash');
   }
 }

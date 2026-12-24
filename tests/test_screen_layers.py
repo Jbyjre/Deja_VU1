@@ -1,6 +1,6 @@
-"""Looking back through the layers on the printer's own screen: the file's layer heights (gtrack.py), the picture stopping
-at a chosen layer (live.py) and the slider on the live view (ui_live.py). Everything runs on a synthetic sliced file and a
-made-up printer. The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md)."""
+"""Looking back through the layers on the printer's screen: layer heights from the
+file (gtrack.py), the picture stopping at a layer (live.py) and the slider
+(ui_live.py). Uses a made-up sliced file."""
 
 import os
 import shutil
@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "onprinter"))
 
-from dvscreen import canvas, gtrack, live, sim  # noqa: E402
+from dvscreen import canvas, gtrack, live, sim
 
 LAYERS, HEIGHT = 60, 0.2
 
@@ -55,7 +55,8 @@ class TrackLayers(Folder):
         self.assertIsNone(none.height_of(3))
 
     def test_a_lower_piece_later_in_the_file_does_not_pull_a_layer_back(self):
-        # a second object printed after the first starts low again: the first object's layers still end where they did
+        # a second object printed after the first starts low again: the first
+        # object's layers still end where they did
         track = gtrack.Track(self.path)
         track._keep([(0, 0, 0, 1, 0, 0.2, 0), (10, 0, 0, 1, 0, 0.4, 0), (20, 0, 0, 1, 0, 0.6, 0),
                      (30, 5, 5, 6, 5, 0.2, 1), (40, 5, 5, 6, 5, 0.4, 1)])
@@ -89,7 +90,9 @@ class LiveCut(Folder):
     def follow(self, fraction=0.9):
         lv = live.Live(260, 240, "corner", "bgrx")
         offset, x, y, z = self.marks[int(len(self.marks) * fraction)]
-        state = {"connected": True, "state": "printing", "pos": [x, y, z], "file_position": offset + 3000}
+        state = {
+            "connected": True, "state": "printing", "pos": [x, y, z], "file_position": offset + 3000
+        }
         lv.feed(state, self.track, 0.0)
         for step in range(400):
             lv.render(step * 0.1)
@@ -124,7 +127,8 @@ class LiveCut(Folder):
         lv.set_cut(self.track.layer_end(30))
         self.settle(lv, state)
         high = self.lit(lv)
-        lv.set_cut(self.track.layer_end(29))             # one layer down: fewer than 40 pieces would not clear it by itself
+        # one layer down: fewer than 40 pieces don't clear it
+        lv.set_cut(self.track.layer_end(29))
         self.settle(lv, state)
         self.assertEqual(lv.drawn, self.track.layer_end(29))
         self.assertLess(self.lit(lv), high)
@@ -279,7 +283,8 @@ class Slider(unittest.TestCase):
         bx, by, bw, bh = app.slider_box()
         app.touch_event("down", bx + 5, by + 30)
         app.touch_event("up", bx + 5, by + 30)
-        app.overlay = None                      # a pause, a problem or the end of the print hands the screen back
+        # a pause, a problem or the end of the print hands the screen back
+        app.overlay = None
         app.live_tick()
         self.assertIsNone(app.scrub)
         app.overlay = "live"
@@ -307,7 +312,8 @@ class Slider(unittest.TestCase):
         self.assertIn("Layer %d of %d" % (app.scrub, n), said)
         self.assertIn("Tap Live to follow", said)
 
-    def test_the_printers_layer_is_where_the_print_thumb_sits_and_a_bad_count_falls_back_to_progress(self):
+    def test_the_printers_layer_is_where_the_print_thumb_sits_and_a_bad_count_falls_back_to_progress(
+            self):
         app, _ = _printing()
         n = app.scrub_layers()
         self.assertEqual(app.live_layer_now(n), round(118 * n / 280.0))

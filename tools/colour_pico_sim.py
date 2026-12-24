@@ -1,24 +1,28 @@
-"""A stand-in Pico for the colour checker: runs hardware/colour-checker/code.py on an ordinary computer.
+"""A stand-in Pico for the colour checker: runs hardware/colour-checker/code.py on
+an ordinary computer, for tests/test_colour_firmware.py and
+tools/colour-bridge-check.js.
 
-It replaces the CircuitPython modules the firmware imports (board, busio, microcontroller, supervisor and
-adafruit_as7341) with Python objects, and gives the firmware a model of an AS7341 looking at a spool. The tests use
-it (tests/test_colour_firmware.py) and so does the browser check (tools/colour-bridge-check.js, through the command
-line below). It never touches real hardware and its numbers are synthetic.
+It replaces the CircuitPython modules the firmware imports with Python objects,
+and models an AS7341 looking at a spool. The spectrum of the board's white LEDs
+comes from a real reading on 25 November 2026 (415 to 680 nm at gain 16, 10 mA:
+364, 3358, 3096, 3085, 3390, 3601, 2748, 1241; clear 11453, NIR 443). The
+spools' spectra, the housing's brightness, the stray light and the noise are
+assumptions, so a run through the app shows that the chain works and says
+nothing about a real sensor's accuracy.
 
-What the model is built from: the shape of the board's own white LEDs comes from a real reading on 25 November 2026
-(415 to 680 nm at gain 16, 10 mA: 364, 3358, 3096, 3085, 3390, 3601, 2748, 1241; clear 11453, NIR 443). Everything
-else is an assumption: the spools' spectra, the housing's brightness, the stray light and the noise. A colour that
-comes out of a run through the app says the chain works. It says nothing about how close a real sensor gets.
+On the command line it reads lines from standard input and writes the
+firmware's lines to standard output:
 
-Command line: reads lines from standard input and writes the firmware's lines to standard output. The Wi-Fi
-settings come from the environment as the real board reads them from settings.toml: CIRCUITPY_WIFI_SSID (it joins a
-made-up network called "HomeNet" with the password "correct-horse"), CIRCUITPY_WIFI_PASSWORD, DV1_SERVER (the app's
-address, which the stand-in reaches over a real socket), DV1_PRINTER and DV1_PAIR_CODE. DV1_SIM_UID (16 hex digits)
-gives the stand-in its own board id, and DV1_SIM_PERIOD the seconds between readings (0.6).
-    SIM {"spool": "white"}      put a synthetic spool in front of the sensor (see SPOOLS; "none" is an empty housing)
-    SIM {"unplug": true}        the sensor stops answering, as when its wire comes loose
+    SIM {"spool": "white"}      put a made-up spool in front of the sensor (see SPOOLS; "none" is an empty housing)
+    SIM {"unplug": true}        the sensor stops answering, as with a loose wire
     SIM {"wifi": false}         the router goes away (true brings it back)
-    DV1 {...}                   goes to the firmware as a command
+    DV1 {...}                   a command for the firmware
+
+The Wi-Fi settings come from the environment: CIRCUITPY_WIFI_SSID (it joins a
+made-up network called "HomeNet" with the password "correct-horse"),
+CIRCUITPY_WIFI_PASSWORD, DV1_SERVER (the app's address, reached over a real
+socket), DV1_PRINTER and DV1_PAIR_CODE. DV1_SIM_UID (16 hex digits) sets the
+board id and DV1_SIM_PERIOD the seconds between readings (0.6).
 """
 
 import importlib.util
@@ -37,11 +41,16 @@ FIRMWARE_PATH = os.path.join(ROOT, "hardware", "colour-checker", "code.py")
 LED_SHAPE = (364, 3358, 3096, 3085, 3390, 3601, 2748, 1241)  # the real reading's eight bands
 LED_CLEAR = 11453
 LED_NIR = 443
-HOUSING = 4.0  # an assumption: how much brighter the target is in the holder than in the hand-held reading
-STRAY = 0.02  # an assumption: the share of the white level the sensor sees with nothing in front of it
+# an assumption: how much brighter the target is in the holder than in the
+# hand-held reading
+HOUSING = 4.0
+# an assumption: the share of the white level the sensor sees with nothing in
+# front of it
+STRAY = 0.02
 OFFSET = 3.0  # an assumption: counts the sensor reads in the dark
 
-# Reflectance of each synthetic spool at 415, 445, 480, 515, 555, 590, 630 and 680 nm, then NIR.
+# Reflectance of each synthetic spool at 415, 445, 480, 515, 555, 590, 630 and
+# 680 nm, then NIR.
 SPOOLS = {
     "none": ((0.0,) * 8, 0.0),
     "white": ((1.0,) * 8, 1.0),
@@ -56,10 +65,12 @@ SPOOLS = {
 
 
 class Clock:
-    """Time that moves only when the firmware sleeps or the sensor integrates, so tests do not wait.
+    """Time that moves only when the firmware sleeps or the sensor integrates, so
+    tests don't wait.
 
-    With real=True it follows the computer's clock instead (the command line, where a server in another process
-    judges the time stamps) and the sensor only pauses briefly.
+    With real=True it follows the computer's clock (the command line, where a
+    server in another process judges the time stamps), and the sensor pauses
+    briefly.
     """
 
     def __init__(self, real=False):
@@ -88,7 +99,8 @@ class Clock:
 class SimSensor:
     """The AS7341 as the library shows it, looking at a synthetic spool."""
 
-    private_names = True  # False imitates a newer library that has dropped the helpers the firmware prefers
+    # False imitates a newer library that has dropped the helpers the firmware prefers
+    private_names = True
 
     def __init__(self, i2c, address=0x39, rig=None):
         self.rig = rig
@@ -107,7 +119,7 @@ class SimSensor:
             raise AttributeError(name)
         return object.__getattribute__(self, name)
 
-    # -- what the chip does ---------------------------------------------------------------------------------
+    # what the chip does
     def _full_scale(self):
         return min(65535, (self.atime + 1) * (self.astep + 1))
 
@@ -169,12 +181,14 @@ class SimSensor:
 
 
 class Rig:
-    """The firmware loaded against stand-in modules, plus the things a test or the command line changes."""
+    """The firmware loaded against stand-in modules, plus the things a test or the
+    command line changes."""
 
-    def __init__(self, real_time=False, spool="white", sensor_present=True, wiring_ok=True, private_names=True,
-                 nvm=True, uid=bytes.fromhex("deadbeef00000001"), network=None):
+    def __init__(self, real_time=False, spool="white", sensor_present=True, wiring_ok=True,
+                 private_names=True, nvm=True, uid=bytes.fromhex("deadbeef00000001"), network=None):
         self.clock = Clock(real_time)
-        self.network = network if network is not None else {"ssid": "HomeNet", "password": "correct-horse"}
+        self.network = (network if network is not None else
+                        {"ssid": "HomeNet", "password": "correct-horse"})
         self.wifi_up = True  # False imitates the router going away
         self.led_log = []  # every value the board's LED was given, in order
         self.spool = spool
@@ -183,7 +197,8 @@ class Rig:
         self.sensor_present = sensor_present
         self.wiring_ok = wiring_ok
         self.typed = []  # characters the firmware has yet to read
-        self.nvm = nvm if isinstance(nvm, bytearray) else (bytearray(b"\xff" * 4096) if nvm else None)
+        self.nvm = (nvm if isinstance(nvm, bytearray) else
+                    (bytearray(b"\xff" * 4096) if nvm else None))
         self.uid = uid
         self.sensor = None
         rig = self
@@ -214,7 +229,8 @@ class Rig:
         class Gain:
             pass
 
-        for code, name in enumerate(("0_5", "1", "2", "4", "8", "16", "32", "64", "128", "256", "512")):
+        for code, name in enumerate(
+            ("0_5", "1", "2", "4", "8", "16", "32", "64", "128", "256", "512")):
             setattr(Gain, "GAIN_%sX" % name, code)
 
         class Radio:
@@ -229,7 +245,9 @@ class Rig:
             def connected(self):
                 return self._joined and rig.wifi_up
 
-            def connect(self, ssid, password=b"", *, channel=0, bssid=None, timeout=None, network=None):
+            def connect(
+                self, ssid, password=b"", *, channel=0, bssid=None, timeout=None, network=None
+            ):
                 self.attempts.append((ssid, password))
                 net = rig.network
                 if not rig.wifi_up or ssid != net["ssid"] or password != net["password"]:
@@ -280,10 +298,13 @@ class Rig:
             "board": types.SimpleNamespace(GP4="GP4", GP5="GP5", LED="LED"),
             "wifi": types.SimpleNamespace(radio=radio),
             "socketpool": types.SimpleNamespace(SocketPool=SocketPool),
-            "digitalio": types.SimpleNamespace(DigitalInOut=DigitalInOut,
-                                               Direction=types.SimpleNamespace(OUTPUT="output")),
+            "digitalio": types.SimpleNamespace(
+                DigitalInOut=DigitalInOut, Direction=types.SimpleNamespace(OUTPUT="output")
+            ),
             "busio": types.SimpleNamespace(I2C=I2C),
-            "microcontroller": types.SimpleNamespace(cpu=types.SimpleNamespace(uid=self.uid), nvm=self.nvm),
+            "microcontroller": types.SimpleNamespace(
+                cpu=types.SimpleNamespace(uid=self.uid), nvm=self.nvm
+            ),
             "supervisor": types.SimpleNamespace(runtime=Runtime()),
             "adafruit_as7341": types.SimpleNamespace(AS7341=make_sensor, Gain=Gain),
         }
@@ -294,7 +315,8 @@ class Rig:
         spec = importlib.util.spec_from_file_location("dv1_firmware", FIRMWARE_PATH)
         self.firmware = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.firmware)
-        self.firmware.time = self.clock  # the firmware's sleeps and timestamps follow the stand-in clock
+        # the firmware's sleeps and timestamps follow the stand-in clock
+        self.firmware.time = self.clock
         self.checker = self.firmware.Checker()
 
     def close(self):
@@ -314,7 +336,9 @@ class Rig:
 
 
 def command_line():
-    rig = Rig(real_time=True, spool="none", uid=bytes.fromhex(os.environ.get("DV1_SIM_UID", "deadbeef00000001")))
+    rig = Rig(real_time=True,
+              spool="none",
+              uid=bytes.fromhex(os.environ.get("DV1_SIM_UID", "deadbeef00000001")))
     rig.firmware.PERIOD_S = float(os.environ.get("DV1_SIM_PERIOD", "0.6"))
     lock = threading.Lock()
 
@@ -337,8 +361,10 @@ def command_line():
 
     sys.stdin_real = rig._stdin
     threading.Thread(target=feed, daemon=True).start()
-    rig.firmware.print = lambda *args: (sys.stdout.write(" ".join(str(a) for a in args) + "\n"), sys.stdout.flush())
-    print("Deja Vu1 colour checker firmware %s (protocol %d)" % (rig.firmware.FIRMWARE, rig.firmware.PROTOCOL))
+    rig.firmware.print = lambda *args: (sys.stdout.write(" ".join(str(a) for a in args) + "\n"),
+                                        sys.stdout.flush())
+    print("Deja Vu1 colour checker firmware %s (protocol %d)" %
+          (rig.firmware.FIRMWARE, rig.firmware.PROTOCOL))
     rig.checker.hello()
     while True:
         rig.checker.step()

@@ -1,8 +1,6 @@
-"""
-The printers' pictures on Printer > All printers (frontend/farm-cams.js) and the heads and spools each card shows.
-The file's first half is pure, so it runs here in Node: when to ask whom, the words under a picture and the words for a failure.
-The page half is checked in a browser by tools/farm-cams-check.js (tests/test_farm_cams_browser.py).
-"""
+"""The printers' pictures under Printer > All printers (frontend/farm-cams.js),
+and the heads and spools on each card. The first half of the file needs no
+page, so it runs here in Node; tests/test_farm_cams_browser.py covers the rest."""
 
 import json
 import re
@@ -56,9 +54,14 @@ process.stdout.write(JSON.stringify(out));
 class WhenAndWhatToShow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        run = subprocess.run(
-            ["node", "-e", RUNNER, str(ROOT / "frontend" / "twin-sure.js"), str(ROOT / "frontend" / "farm-cams.js")],
-            capture_output=True, text=True, timeout=60)
+        run = subprocess.run([
+            "node", "-e", RUNNER,
+            str(ROOT / "frontend" / "twin-sure.js"),
+            str(ROOT / "frontend" / "farm-cams.js")
+        ],
+                             capture_output=True,
+                             text=True,
+                             timeout=60)
         if run.returncode != 0:
             raise AssertionError(run.stderr)
         cls.out = json.loads(run.stdout)
@@ -105,7 +108,9 @@ class WhenAndWhatToShow(unittest.TestCase):
     def test_a_failure_uses_the_servers_words_and_never_invents_a_cause(self):
         self.assertEqual(self.out["failure"], [
             "Live pictures come from a real printer.", "This printer is not connected.",
-            "The camera is switched off in Settings.", "The camera did not answer.", "The camera did not answer."])
+            "The camera is switched off in Settings.", "The camera did not answer.",
+            "The camera did not answer."
+        ])
 
 
 class TheCardsAndTheirFiles(unittest.TestCase):
@@ -115,21 +120,23 @@ class TheCardsAndTheirFiles(unittest.TestCase):
     def test_the_script_and_style_load_after_the_ones_they_use(self):
         page = self.text("frontend", "index.html")
         scripts = re.findall(r'<script src="([^"]+)"', page)
-        for before, after in (("twin-sure.js", "farm-cams.js"), ("farm.js", "farm-cams.js"), ("farm-cams.js", "guide.js")):
-            self.assertLess(scripts.index(before), scripts.index(after), f"{before} must load before {after}")
+        for before, after in (("twin-sure.js", "farm-cams.js"), ("farm.js", "farm-cams.js"),
+                              ("farm-cams.js", "guide.js")):
+            self.assertLess(scripts.index(before), scripts.index(after),
+                            f"{before} must load before {after}")
         styles = re.findall(r'<link rel="stylesheet" href="([^"]+)"', page)
         self.assertEqual(styles.index("farm-cams.css"), styles.index("farm.css") + 1)
 
     def test_every_card_has_a_picture_that_opens_its_printer_and_a_name_for_a_screen_reader(self):
-        part = self.text("frontend", "workshop-part5.js")
+        part = self.text("frontend", "workshop-live.js")
         button = re.search(r'<button type="button" class="fc-cam"[^>]*>', part)
         self.assertIsNotNone(button)
         self.assertIn('data-open="${esc(p.id)}"', button.group(0))
         self.assertIn('aria-label="Open printer ${esc(p.name)}"', button.group(0))
 
     def test_what_the_card_prints_about_a_spool_is_escaped(self):
-        part = self.text("frontend", "workshop-part5.js")
-        at = part.index("Each head with the spool it holds")
+        part = self.text("frontend", "workshop-live.js")
+        at = part.index("Object.entries(p.docks || {})")
         block = part[at:at + 900]
         for field in ("d.name", "d.material", "d.status", "d.color"):
             for found in re.finditer(r"\$\{([^}]*" + re.escape(field) + r"[^}]*)\}", block):
@@ -137,7 +144,8 @@ class TheCardsAndTheirFiles(unittest.TestCase):
 
     def test_the_layout_choice_is_a_labelled_group_of_buttons_with_a_remembered_state(self):
         page = self.text("frontend", "index.html")
-        self.assertIn('id="fc-layout" role="group" aria-label="How the printers are laid out"', page)
+        self.assertIn('id="fc-layout" role="group" aria-label="How the printers are laid out"',
+                      page)
         script = self.text("frontend", "farm-cams.js")
         self.assertIn("dejavu1.fleet.layout", script)
         self.assertIn("dejavu1.fleet.pictures", script)

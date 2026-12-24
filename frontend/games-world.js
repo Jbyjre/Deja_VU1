@@ -1,11 +1,9 @@
-/* Deja Vu1 arcade, part 7 of 7: the in-place games (Sky Dash, Echo Maze, Block World, Stacker, Merge, Brick
- * Break) and start-up.
- * Loaded right after games-v2.js by app.js loadGames(); the parts share one global scope.
- * The two start-up timers that settle which game functions are active sit at the end of this file, so they start
- * only once every part has run.
- */
+// Sky Dash, Echo Maze, Block World, Stacker, Merge and Brick Break, and the
+// arcade's start-up. Loaded last of the arcade files (app.js loadGames): the
+// two timers at the end settle which game functions are active once every file
+// has run.
 
-/* ---- Game 1: Sky Dash (flappy-style, no printer theming) --------------- */
+// Game 1: Sky Dash (flappy-style, no printer theming)
 
 function initSkyDash() {
   const BEST_KEY = 'dejavu1.skydash.best';
@@ -15,15 +13,16 @@ function initSkyDash() {
     FLAP = -8,
     X = 90,
     R = 13;
-  // The visual body stays R, but what actually collides is a couple of
-  // pixels smaller - the classic "forgiving hitbox" trick that makes a near
-  // miss feel fair instead of feeling like the game lied about the sprite.
+
+  // The body is drawn at R but collides a couple of pixels smaller, so a near
+  // miss counts as a miss.
   const COLLIDE_R = R - 4;
+
   // Difficulty ramps with score: faster obstacles, a tighter gap to thread.
   const speedFor = score => Math.min(3 + score * 0.12, 7.5);
   const gapFor = score => Math.max(128 - score * 2, 86);
-  // Past a score threshold, some gaps drift up and down instead of sitting
-  // still - real variety instead of just "everything gets faster."
+
+  // past a score threshold, some gaps drift up and down
   const moverChanceFor = score => Math.min(Math.max((score - 10) * 0.03, 0), 0.55);
   const ZONES = [
     { at: 0, name: 'Calm Skies' },
@@ -32,10 +31,12 @@ function initSkyDash() {
     { at: 45, name: 'Storm Front' },
     { at: 70, name: 'Jet Stream' }
   ];
+
   const zoneFor = score =>
     ZONES.slice()
       .reverse()
       .find(z => score >= z.at).name;
+
   const CLOSE_CALL_MARGIN = 12;
 
   $('game-stats').innerHTML = `
@@ -74,15 +75,18 @@ function initSkyDash() {
     document.querySelectorAll('.sd-obstacle').forEach(el => el.remove());
     const surface = $('sd-surface');
     const gap = gapFor(state.score);
+
     state.obstacles.forEach(o => {
       const gapY = obstacleGapY(o);
       const top = document.createElement('div');
+
       top.className = 'sd-obstacle top' + (o.mover ? ' mover' : '');
       top.style.left = `${o.x}px`;
       top.style.top = '0px';
       top.style.height = `${Math.max(0, gapY - gap / 2)}px`;
       surface.appendChild(top);
       const bottom = document.createElement('div');
+
       bottom.className = 'sd-obstacle bottom' + (o.mover ? ' mover' : '');
       bottom.style.left = `${o.x}px`;
       bottom.style.top = `${gapY + gap / 2}px`;
@@ -93,6 +97,7 @@ function initSkyDash() {
     $('sd-score').textContent = state.score;
     $('sd-zone').textContent = zoneFor(state.score);
     const overlay = $('sd-overlay');
+
     if (state.status === 'playing') {
       overlay.style.display = 'none';
     } else {
@@ -104,8 +109,7 @@ function initSkyDash() {
     }
   }
 
-  // A moving obstacle's gap drifts up/down over time on a sine wave, seeded
-  // per-obstacle so several on screen never move in lockstep.
+  // A sine wave seeded per obstacle, so several on screen don't move in step.
   function obstacleGapY(o) {
     if (!o.mover) return o.gapY;
     return o.gapY + Math.sin(state.time * 0.05 + o.phase) * o.amplitude;
@@ -116,6 +120,7 @@ function initSkyDash() {
     state.time += 1;
     const speed = speedFor(state.score);
     const gap = gapFor(state.score);
+
     state.v += GRAVITY;
     state.v = Math.min(state.v, 11);
     state.y += state.v;
@@ -123,6 +128,7 @@ function initSkyDash() {
 
     state.obstacles = state.obstacles.map(o => ({ ...o, x: o.x - speed })).filter(o => o.x > -60);
     const last = state.obstacles[state.obstacles.length - 1];
+
     if (!last || last.x < W - 260) {
       const makeMover = Math.random() < moverChanceFor(state.score);
       const gapY = 100 + Math.random() * (H - 200);
@@ -137,6 +143,7 @@ function initSkyDash() {
     }
 
     let collided = state.y - COLLIDE_R < 0 || state.y + COLLIDE_R > H;
+
     state.obstacles.forEach(o => {
       if (o.passed || o.x + 50 >= X) return;
       o.passed = true;
@@ -148,10 +155,12 @@ function initSkyDash() {
         popup('Close call! +2');
       }
     });
+
     state.obstacles.forEach(o => {
       if (o.x < X + COLLIDE_R && o.x + 50 > X - COLLIDE_R) {
         const gapY = obstacleGapY(o);
-        if (state.y - COLLIDE_R < gapY - gap / 2 || state.y + COLLIDE_R > gapY + gap / 2) collided = true;
+        if (state.y - COLLIDE_R < gapY - gap / 2 || state.y + COLLIDE_R > gapY + gap / 2)
+          collided = true;
       }
     });
 
@@ -163,6 +172,7 @@ function initSkyDash() {
       saveBest(BEST_KEY, best);
       $('sd-best').textContent = best;
     }
+
     draw();
   }
 
@@ -173,6 +183,7 @@ function initSkyDash() {
       state.v = FLAP;
       state.squash = 1;
     }
+
     if (!gameLoopHandle) gameLoopHandle = setInterval(tick, 30);
     draw();
   });
@@ -180,13 +191,11 @@ function initSkyDash() {
   draw();
 }
 
-/* ---- Game 2: Echo Maze (real CSS 3D room-by-room maze) ------------------*/
+// Game 2: Echo Maze (real CSS 3D room-by-room maze)
 
 function initEchoMaze() {
-  // Best is now the deepest level reached rather than a raw step count:
-  // once a hunting pursuer and growing mazes exist, "fewest steps" from the
-  // old scoring model can't be compared across different maze sizes, so
-  // this evolves to a level-based best like Block World and Brick Break use.
+  // Best is the deepest level reached. Step counts can't be compared between
+  // mazes of different sizes.
   const BEST_KEY = 'dejavu1.echomaze.bestlevel';
   const FACINGS = ['N', 'E', 'S', 'W'];
   const DELTA = { N: [-1, 0], E: [0, 1], S: [1, 0], W: [0, -1] };
@@ -201,6 +210,7 @@ function initEchoMaze() {
       Array.from({ length: n }, () => ({ N: true, E: true, S: true, W: true }))
     );
     const seen = Array.from({ length: n }, () => new Array(n).fill(false));
+
     function shuffle(a) {
       for (let i = a.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -208,6 +218,7 @@ function initEchoMaze() {
       }
       return a;
     }
+
     function carve(r, c) {
       seen[r][c] = true;
       for (const dir of shuffle(FACINGS.slice())) {
@@ -220,17 +231,18 @@ function initEchoMaze() {
         carve(nr, nc);
       }
     }
+
     carve(0, 0);
+
     return cells;
   }
 
-  // Breadth-first search over the maze graph - genuine pathfinding, not a
-  // straight-line chase, so the pursuer actually reasons about walls the
-  // same way the player has to.
+  // Breadth-first search over the maze, so the pursuer respects walls.
   function bfsDistances(grid, n, start) {
     const dist = Array.from({ length: n }, () => new Array(n).fill(-1));
     dist[start.row][start.col] = 0;
     const queue = [start];
+
     while (queue.length) {
       const cur = queue.shift();
       const cell = grid[cur.row][cur.col];
@@ -244,6 +256,7 @@ function initEchoMaze() {
         queue.push({ row: nr, col: nc });
       }
     }
+
     return dist;
   }
 
@@ -251,10 +264,12 @@ function initEchoMaze() {
     if (from.row === to.row && from.col === to.col) return null;
     const cameFrom = new Map([[key(from.row, from.col), null]]);
     const queue = [from];
+
     while (queue.length) {
       const cur = queue.shift();
       if (cur.row === to.row && cur.col === to.col) break;
       const cell = grid[cur.row][cur.col];
+
       for (const dir of FACINGS) {
         if (cell[dir]) continue;
         const [dr, dc] = DELTA[dir];
@@ -267,14 +282,20 @@ function initEchoMaze() {
         queue.push({ row: nr, col: nc });
       }
     }
+
     if (!cameFrom.has(key(to.row, to.col))) return null;
     let cur = { row: to.row, col: to.col };
+
     while (
       cameFrom.get(key(cur.row, cur.col)) &&
-      !(cameFrom.get(key(cur.row, cur.col)).row === from.row && cameFrom.get(key(cur.row, cur.col)).col === from.col)
+      !(
+        cameFrom.get(key(cur.row, cur.col)).row === from.row &&
+        cameFrom.get(key(cur.row, cur.col)).col === from.col
+      )
     ) {
       cur = cameFrom.get(key(cur.row, cur.col));
     }
+
     return cur;
   }
 
@@ -293,10 +314,12 @@ function initEchoMaze() {
     const start = { row: 0, col: 0 };
     const exit = { row: n - 1, col: n - 1 };
     const distFromStart = bfsDistances(grid, n, start);
-    // The pursuer's lair is the room farthest from the entrance (excluding
-    // the exit itself, so it can never simply camp the way out).
+
+    // The pursuer's lair is the room farthest from the entrance, except the
+    // exit.
     let lairDist = -1,
       lair = { row: n - 1, col: 0 };
+
     for (let r = 0; r < n; r++)
       for (let c = 0; c < n; c++) {
         if (r === exit.row && c === exit.col) continue;
@@ -305,6 +328,7 @@ function initEchoMaze() {
           lair = { row: r, col: c };
         }
       }
+
     return {
       n,
       grid,
@@ -372,14 +396,18 @@ function initEchoMaze() {
     $('em-steps').textContent = maze.steps;
     const idx = ((Math.round(maze.rotation / 90) % 4) + 4) % 4;
     const facing = FACINGS[idx];
+
     $('em-forward').disabled = Boolean(cell[facing]) || maze.won;
 
     const echoDist = bfsDistances(maze.grid, maze.n, maze.pursuer)[maze.row][maze.col];
+
     $('em-echo').textContent = maze.won ? '—' : `${echoDist} room${echoDist === 1 ? '' : 's'}`;
     const viewport = $('em-viewport');
+
     viewport.classList.toggle('em-danger', !maze.won && echoDist <= 2);
 
     const map = $('em-map');
+
     map.style.gridTemplateColumns = `repeat(${maze.n}, 1fr)`;
     map.innerHTML = '';
     for (let r = 0; r < maze.n; r++) {
@@ -399,6 +427,7 @@ function initEchoMaze() {
     }
 
     const overlay = $('em-overlay');
+
     overlay.style.display = maze.won ? 'flex' : 'none';
     if (maze.won) {
       const best = Math.max(readBest(BEST_KEY) ?? 0, maze.n - MIN_N + 1);
@@ -428,12 +457,14 @@ function initEchoMaze() {
       draw();
     }
   });
+
   $('em-right').addEventListener('click', () => {
     if (!maze.won) {
       maze.rotation += 90;
       draw();
     }
   });
+
   $('em-forward').addEventListener('click', () => {
     if (maze.won) return;
     const idx = ((Math.round(maze.rotation / 90) % 4) + 4) % 4;
@@ -441,6 +472,7 @@ function initEchoMaze() {
     const cell = maze.grid[maze.row][maze.col];
     if (cell[facing]) return;
     const [dr, dc] = DELTA[facing];
+
     maze.row += dr;
     maze.col += dc;
     maze.steps += 1;
@@ -450,8 +482,10 @@ function initEchoMaze() {
     } else {
       movePursuer();
     }
+
     draw();
   });
+
   $('em-new').addEventListener('click', () => {
     if (maze.won) level = Math.min(level + 1, MAX_N - MIN_N + 1);
     maze = newMaze(level);
@@ -461,27 +495,16 @@ function initEchoMaze() {
   draw();
 }
 
-/* ---- Game 3: Block World (continuous free-roam 3D voxel world) ----------
- * Echo Maze snaps between rooms on a grid. This one doesn't: the player has
- * a real (x, y) position and a facing angle that both change continuously,
- * the same rotate-by-negative-yaw-around-the-camera trick Echo Maze uses,
- * just generalized from 90-degree room snaps to a free-roam world:
- *   world.transform = rotateZ(-yaw) translate3d(-px, -py, 0)
- * translate3d runs first (moves the world so the player is at the origin),
- * then rotateZ turns that around the camera to match which way they're
- * facing - so the terrain the player hasn't reached yet visibly slides and
- * spins past as they walk and turn, instead of a room simply swapping out.
- *
- * Minecraft-inspired, not a clone: a blocky, deterministically-generated
- * chunk (flat-topped voxels, elevation via translateZ, real rotated CSS
- * side faces only where a tile is actually taller than its neighbor - the
- * same "only draw exposed faces" idea real voxel engines use, just done by
- * hand for a couple dozen tiles instead of a renderer). Walk into ore or
- * trees to mine/chop them, then spend wood to place your own blocks. There
- * is no jump and no collision with terrain height - the player always
- * walks at a fixed height, so a hill is climbed by walking onto it rather
- * than jumped up, a deliberate simplification for a browser mini-game.
- * --------------------------------------------------------------------- */
+// Game 3: Block World. Echo Maze snaps between rooms; here the player has a
+// continuous (x, y) position and facing angle, with the same trick of turning
+// the world around the camera: world.transform = rotateZ(-yaw)
+// translate3d(-px, -py, 0). translate3d runs first and puts the player at the
+// origin.
+//
+// The terrain is a generated chunk of flat-topped voxels, with CSS side faces
+// only where a tile is taller than its neighbour. Walk into ore or trees to
+// mine or chop them, and spend wood to place blocks. The player walks at a
+// fixed height, so there is no jump and no collision with the terrain.
 
 let beaconKeyDownHandler = () => {};
 let beaconKeyUpHandler = () => {};
@@ -552,42 +575,52 @@ function initBeacon() {
     return arr;
   }
 
-  // Cheap deterministic pseudo-noise (no external library): three
-  // out-of-phase sine/cosine waves combined, seeded per level so each
-  // level is a fresh but reproducible-looking chunk, not literal Perlin
-  // noise but enough to cluster into hills instead of pure random static.
+  // Cheap repeatable noise: three sine and cosine waves out of phase, seeded
+  // per level, which cluster into hills.
   function noise(col, row, seed) {
     const v =
-      Math.sin((col + seed) * 0.9) + Math.cos((row + seed * 1.7) * 0.9) + Math.sin((col + row + seed * 2.3) * 0.5);
+      Math.sin((col + seed) * 0.9) +
+      Math.cos((row + seed * 1.7) * 0.9) +
+      Math.sin((col + row + seed * 2.3) * 0.5);
     return (v + 3) / 6;
   }
 
   function buildTerrain(level) {
     const seed = level * 13.37;
     const tiles = new Map();
+
     for (let col = -HALF; col <= HALF; col++) {
       for (let row = -HALF; row <= HALF; row++) {
         const n = noise(col, row, seed);
         const tier = n > 0.72 ? 2 : n > 0.5 ? 1 : 0;
-        tiles.set(`${col},${row}`, { col, row, x: col * BLOCK, y: row * BLOCK, tier, h: tier * BLOCK_H });
+        tiles.set(`${col},${row}`, {
+          col,
+          row,
+          x: col * BLOCK,
+          y: row * BLOCK,
+          tier,
+          h: tier * BLOCK_H
+        });
       }
     }
+
     return tiles;
   }
 
   function placeResources(tiles, oreCount, woodCount) {
     const candidates = shuffle([...tiles.values()].filter(t => Math.hypot(t.col, t.row) > 1.5));
     return [
-      ...candidates.slice(0, oreCount).map(t => ({ x: t.x, y: t.y, h: t.h, kind: 'ore', got: false, el: null })),
+      ...candidates
+        .slice(0, oreCount)
+        .map(t => ({ x: t.x, y: t.y, h: t.h, kind: 'ore', got: false, el: null })),
       ...candidates
         .slice(oreCount, oreCount + woodCount)
         .map(t => ({ x: t.x, y: t.y, h: t.h, kind: 'wood', got: false, el: null }))
     ];
   }
 
-  // A small, low-stakes wandering creature: it ambles in a random direction
-  // until the player gets close, then flees directly away - a simple
-  // reactive state machine (wander vs. flee), not a scripted path.
+  // A creature that wanders until the player gets close, then runs directly
+  // away.
   function spawnCritter(tiles) {
     const candidates = [...tiles.values()].filter(t => Math.hypot(t.col, t.row) > 2);
     const t = candidates[Math.floor(Math.random() * candidates.length)] || { x: 0, y: 0 };
@@ -600,6 +633,7 @@ function initBeacon() {
     const toPlayerX = state.px - c.x,
       toPlayerY = state.py - c.y;
     const dist = Math.hypot(toPlayerX, toPlayerY) || 1;
+
     if (dist < CRITTER_FLEE_RADIUS) {
       c.x -= (toPlayerX / dist) * CRITTER_FLEE_SPEED;
       c.y -= (toPlayerY / dist) * CRITTER_FLEE_SPEED;
@@ -612,17 +646,17 @@ function initBeacon() {
         c.dy = Math.sin(angle);
         c.wanderTimer = 50 + Math.random() * 70;
       }
+
       c.x += c.dx * CRITTER_WANDER_SPEED;
       c.y += c.dy * CRITTER_WANDER_SPEED;
     }
+
     c.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, c.x));
     c.y = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, c.y));
   }
 
-  // One flat top face plus real rotated CSS side faces, but only toward a
-  // neighbor that's actually lower - the same "don't draw a face nothing
-  // will ever occlude" idea a voxel engine uses, applied to ~80 tiles by
-  // hand instead of by a renderer.
+  // One flat top face, and side faces only toward a lower neighbour. About 80
+  // tiles.
   function renderVoxel(host, x, y, h, neighborH, colors) {
     const top = document.createElement('div');
     top.className = 'voxel-top';
@@ -638,12 +672,15 @@ function initBeacon() {
       { dx: 1, dy: 0, w: null, hh: BLOCK, rot: 'rotateY(90deg)' }, // east
       { dx: -1, dy: 0, w: null, hh: BLOCK, rot: 'rotateY(90deg)' } // west
     ];
+
     sides.forEach(s => {
       const nh = neighborH(s.dx, s.dy);
       if (nh === null || nh >= h) return;
       const face = document.createElement('div');
+
       face.className = 'voxel-side';
       const faceH = h - nh;
+
       face.style.width = `${s.w ?? faceH}px`;
       face.style.height = `${s.hh ?? faceH}px`;
       face.style.marginLeft = `${-(s.w ?? faceH) / 2}px`;
@@ -662,6 +699,7 @@ function initBeacon() {
         const n = state.tiles.get(`${t.col + dx},${t.row + dy}`);
         return n ? n.h : null;
       };
+
       renderVoxel(world, t.x, t.y, t.h, neighborH, TIERS[t.tier]);
     });
   }
@@ -675,12 +713,12 @@ function initBeacon() {
       world.appendChild(el);
       r.el = el;
     });
+
     positionResources();
   }
 
-  // Collected resources get a scale-and-fade animation (see .collected in
-  // CSS) instead of vanishing instantly - a small "you got that" beat.
-  // Once collected, a resource's element is left alone rather than repositioned.
+  // Collected resources shrink and fade (.collected in the CSS). Leave the
+  // element where it is after that.
   function positionResources() {
     state.resources.forEach(r => {
       if (r.got || !r.el) return;
@@ -737,6 +775,7 @@ function initBeacon() {
     const woodCount = Math.min(3 + Math.floor(level / 2), 9);
     const carried = { wood: state.wood || 0, ore: state.ore || 0 };
     const tiles = buildTerrain(level);
+
     state = {
       status: 'playing',
       level,
@@ -767,7 +806,9 @@ function initBeacon() {
       $('bc-overlay').style.display = 'flex';
       return;
     }
-    $('bc-world').style.transform = `rotateZ(${-state.yaw}deg) translate3d(${-state.px}px, ${-state.py}px, 0)`;
+
+    $('bc-world').style.transform =
+      `rotateZ(${-state.yaw}deg) translate3d(${-state.px}px, ${-state.py}px, 0)`;
     $('bc-level').textContent = state.level;
     $('bc-wood').textContent = state.wood;
     $('bc-ore').textContent = state.ore;
@@ -775,6 +816,7 @@ function initBeacon() {
     $('bc-hud-right').textContent = `Time: ${Math.max(Math.ceil(state.timeLeft), 0)}s`;
 
     const overlay = $('bc-overlay');
+
     overlay.style.display = state.status === 'playing' ? 'none' : 'flex';
     if (state.status === 'over') {
       overlay.innerHTML = `<div class="g-title">Out of time</div><div class="g-sub">Reached level ${state.level}: ${state.wood} wood, ${state.ore} ore. Click to try again</div>`;
@@ -810,15 +852,16 @@ function initBeacon() {
   function tick() {
     if (state.status !== 'playing') return;
 
-    // Acceleration instead of an instant fixed speed - held input eases
-    // toward its target velocity each tick, so starting and stopping (and
-    // turning) reads as real momentum rather than a toggle switch.
+    // Held input eases toward its target speed each tick, so starting,
+    // stopping and turning have some momentum.
     const turnInput = (keys.turnR ? 1 : 0) - (keys.turnL ? 1 : 0);
     const moveInput = (keys.fwd ? 1 : 0) - (keys.back ? 1 : 0);
+
     state.turnRate += (turnInput * TURN_SPEED - state.turnRate) * TURN_ACCEL;
     state.speed += (moveInput * MOVE_SPEED - state.speed) * ACCEL;
     state.yaw += state.turnRate;
     const yawRad = (state.yaw * Math.PI) / 180;
+
     state.px += Math.sin(yawRad) * state.speed;
     state.py += -Math.cos(yawRad) * state.speed;
     state.px = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, state.px));
@@ -835,6 +878,7 @@ function initBeacon() {
         popup(r.kind === 'ore' ? '+1 Ore' : '+1 Wood');
       }
     });
+
     positionResources();
     updateCritter();
     positionCritter();
@@ -854,6 +898,7 @@ function initBeacon() {
       saveBest(BEST_KEY, best);
       $('bc-best').textContent = best;
     }
+
     draw();
   }
 
@@ -871,26 +916,30 @@ function initBeacon() {
 
   document.querySelectorAll('[data-hold]').forEach(btn => {
     const key = btn.dataset.hold;
+
     const down = e => {
       e.preventDefault();
       keys[key] = true;
     };
+
     const up = () => {
       keys[key] = false;
     };
+
     btn.addEventListener('pointerdown', down);
     btn.addEventListener('pointerup', up);
     btn.addEventListener('pointerleave', up);
     btn.addEventListener('pointercancel', up);
   });
-  // On touch, a finger can slide off a small button while still held down,
-  // pointerleave won't always catch that. A document-wide release clears
-  // every held key so a stray touch never leaves movement stuck on.
+
+  // A finger can slide off a small button without a pointerleave, so a
+  // document-wide release clears every held key.
   beaconPointerUpHandler = () => {
     Object.keys(keys).forEach(k => {
       keys[k] = false;
     });
   };
+
   document.addEventListener('pointerup', beaconPointerUpHandler);
   document.addEventListener('pointercancel', beaconPointerUpHandler);
 
@@ -904,6 +953,7 @@ function initBeacon() {
     KeyD: 'turnR',
     ArrowRight: 'turnR'
   };
+
   beaconKeyDownHandler = e => {
     if (KEY_MAP[e.code]) {
       e.preventDefault();
@@ -916,6 +966,7 @@ function initBeacon() {
       placeTorch();
     }
   };
+
   beaconKeyUpHandler = e => {
     if (KEY_MAP[e.code]) keys[KEY_MAP[e.code]] = false;
   };
@@ -925,7 +976,7 @@ function initBeacon() {
   draw();
 }
 
-/* ---- Game 4: Block Stacker ------------------------------------------- */
+// Game 4: Block Stacker
 
 function initStacker() {
   const BEST_KEY = 'dejavu1.stacker.best';
@@ -933,9 +984,9 @@ function initStacker() {
     H = 420,
     BLOCK_H = 26,
     VISIBLE_ROWS = Math.floor(H / BLOCK_H);
-  // A drop this close to fully flush with the block below counts as
-  // "perfect" - the classic tower-game reward: no shrinkage, a combo tick,
-  // and a snap to dead-flush alignment instead of the exact pixel offset.
+
+  // A drop this close to flush counts as perfect: no shrinkage, a combo tick,
+  // and a snap into place.
   const PERFECT_MARGIN = 6;
 
   $('game-stats').innerHTML = `
@@ -968,6 +1019,7 @@ function initStacker() {
     const surface = $('st-surface');
     surface.querySelectorAll('.stacker-block').forEach(el => el.remove());
     const visible = blocks.slice(-VISIBLE_ROWS);
+
     visible.forEach((b, i) => {
       const el = document.createElement('div');
       el.className = 'stacker-block' + (b.perfect ? ' perfect' : '');
@@ -977,6 +1029,7 @@ function initStacker() {
       el.style.background = b.color;
       surface.appendChild(el);
     });
+
     if (moving && status === 'playing') {
       const el = document.createElement('div');
       el.className = 'stacker-block';
@@ -986,9 +1039,11 @@ function initStacker() {
       el.style.background = moving.color;
       surface.appendChild(el);
     }
+
     $('st-height').textContent = level;
     $('st-combo').textContent = combo;
     const overlay = $('st-overlay');
+
     overlay.style.display = status === 'playing' ? 'none' : 'flex';
     if (status === 'over')
       overlay.innerHTML = `<div class="g-title">Missed</div><div class="g-sub">Height ${level}, best combo this run ${combo}. Click to try again</div>`;
@@ -1002,8 +1057,8 @@ function initStacker() {
 
   function tick() {
     if (status !== 'playing' || !moving) return;
-    // Speeds up as the tower gets taller, and the margin for a clean drop
-    // (blocks shrink toward the overlap already) gets less forgiving.
+
+    // faster, and less forgiving, as the tower grows
     const speed = Math.min(4 + level * 0.35, 11);
     moving.x += moving.dir * speed;
     if (moving.x <= 0 || moving.x + moving.width >= W) moving.dir *= -1;
@@ -1019,6 +1074,7 @@ function initStacker() {
       const left = Math.max(prev.x, moving.x);
       const right = Math.min(prev.x + prev.width, moving.x + moving.width);
       const overlap = right - left;
+
       if (overlap <= 4) {
         status = 'over';
         clearInterval(gameLoopHandle);
@@ -1029,6 +1085,7 @@ function initStacker() {
         draw();
         return;
       }
+
       if (overlap >= moving.width - PERFECT_MARGIN) {
         combo += 1;
         blocks.push({ x: prev.x, width: moving.width, color: moving.color, perfect: true });
@@ -1038,6 +1095,7 @@ function initStacker() {
         blocks.push({ x: left, width: overlap, color: moving.color, perfect: false });
       }
     }
+
     level += 1;
     spawnMoving();
     draw();
@@ -1054,13 +1112,14 @@ function initStacker() {
     } else {
       drop();
     }
+
     draw();
   });
 
   draw();
 }
 
-/* ---- Game 5: Merge Puzzle (2048-style) --------------------------------- */
+// Game 5: Merge Puzzle (2048-style)
 
 let mergeKeyHandler = () => {};
 
@@ -1112,17 +1171,19 @@ function initMerge() {
   function emptyGrid() {
     return Array.from({ length: SIZE }, () => new Array(SIZE).fill(0));
   }
+
   function cloneGrid(g) {
     return g.map(row => row.slice());
   }
 
   function addRandomTile(g, scoreForOdds) {
     const empties = [];
-    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (g[r][c] === 0) empties.push([r, c]);
+    for (let r = 0; r < SIZE; r++)
+      for (let c = 0; c < SIZE; c++) if (g[r][c] === 0) empties.push([r, c]);
     if (!empties.length) return null;
     const [r, c] = empties[Math.floor(Math.random() * empties.length)];
-    // The higher the score climbs, the more often a 4 shows up instead of a
-    // 2 - harder to plan around, same as the real game gets harder late.
+
+    // 4s get more common as the score climbs
     const twoChance = Math.max(0.9 - scoreForOdds / 15000, 0.68);
     g[r][c] = Math.random() < twoChance ? 2 : 4;
     return [r, c];
@@ -1142,6 +1203,7 @@ function initMerge() {
     const values = row.filter(v => v !== 0);
     const merged = [];
     let gained = 0;
+
     for (let i = 0; i < values.length; i++) {
       if (i < values.length - 1 && values[i] === values[i + 1]) {
         merged.push(values[i] * 2);
@@ -1151,7 +1213,9 @@ function initMerge() {
         merged.push(values[i]);
       }
     }
+
     while (merged.length < SIZE) merged.push(0);
+
     return { row: merged, gained };
   }
 
@@ -1161,11 +1225,12 @@ function initMerge() {
     return result;
   }
 
-  // Pure: simulates a move on any grid without touching game state, so it
-  // can be reused both for the real move and for the hint's what-if search.
+  // Simulates a move on any grid without touching the game, for the real move
+  // and for the hint.
   function simulateMove(sourceGrid, direction) {
     let working = sourceGrid;
     const rotations = { left: 0, up: 1, right: 2, down: 3 }[direction];
+
     for (let i = 0; i < rotations; i++) working = rotateGrid(working);
 
     let moved = false;
@@ -1180,12 +1245,14 @@ function initMerge() {
 
     for (let i = 0; i < (4 - rotations) % 4; i++) working = rotateGrid(result);
     const final = rotations === 0 ? result : working;
+
     return { grid: final, moved, gained: gainedTotal };
   }
 
   function move(direction) {
     if (over) return;
     const { grid: final, moved, gained } = simulateMove(grid, direction);
+
     if (moved) {
       undoState = { grid: cloneGrid(grid), score };
       grid = final;
@@ -1210,10 +1277,8 @@ function initMerge() {
     draw();
   }
 
-  // A small heuristic search (empty cells, "smoothness" between neighbors,
-  // and keeping the biggest tile cornered) - not full lookahead, but real
-  // evaluation of the resulting board rather than a coin flip between
-  // directions that happen to be legal.
+  // A small heuristic for the hint: empty cells, smooth neighbours, and the
+  // biggest tile in a corner.
   function evaluateGrid(g) {
     let empty = 0,
       monotonicity = 0,
@@ -1223,16 +1288,22 @@ function initMerge() {
         if (g[r][c] === 0) empty++;
         maxVal = Math.max(maxVal, g[r][c]);
       }
+
     for (let r = 0; r < SIZE; r++)
       for (let c = 0; c < SIZE - 1; c++) {
-        if (g[r][c] && g[r][c + 1]) monotonicity -= Math.abs(Math.log2(g[r][c]) - Math.log2(g[r][c + 1]));
+        if (g[r][c] && g[r][c + 1])
+          monotonicity -= Math.abs(Math.log2(g[r][c]) - Math.log2(g[r][c + 1]));
       }
+
     for (let c = 0; c < SIZE; c++)
       for (let r = 0; r < SIZE - 1; r++) {
-        if (g[r][c] && g[r + 1][c]) monotonicity -= Math.abs(Math.log2(g[r][c]) - Math.log2(g[r + 1][c]));
+        if (g[r][c] && g[r + 1][c])
+          monotonicity -= Math.abs(Math.log2(g[r][c]) - Math.log2(g[r + 1][c]));
       }
+
     const corners = [g[0][0], g[0][SIZE - 1], g[SIZE - 1][0], g[SIZE - 1][SIZE - 1]];
     const cornerBonus = corners.includes(maxVal) ? maxVal : 0;
+
     return empty * 8 + monotonicity * 2 + cornerBonus * 0.5;
   }
 
@@ -1240,6 +1311,7 @@ function initMerge() {
     if (over) return;
     let best = null,
       bestScore = -Infinity;
+
     DIRECTIONS.forEach(dir => {
       const { grid: g, moved } = simulateMove(grid, dir);
       if (!moved) return;
@@ -1249,6 +1321,7 @@ function initMerge() {
         best = dir;
       }
     });
+
     document.querySelectorAll('.mg-dirbtn').forEach(b => b.classList.remove('suggested'));
     if (best) {
       const btn = $(`mg-${best}`);
@@ -1264,6 +1337,7 @@ function initMerge() {
         if (c < SIZE - 1 && grid[r][c] === grid[r][c + 1]) return true;
         if (r < SIZE - 1 && grid[r][c] === grid[r + 1][c]) return true;
       }
+
     return false;
   }
 
@@ -1274,19 +1348,24 @@ function initMerge() {
       for (let c = 0; c < SIZE; c++) {
         const value = grid[r][c];
         const cell = document.createElement('div');
-        cell.className = 'merge-cell' + (spawnPos && spawnPos[0] === r && spawnPos[1] === c ? ' spawn' : '');
+        cell.className =
+          'merge-cell' + (spawnPos && spawnPos[0] === r && spawnPos[1] === c ? ' spawn' : '');
         if (value) {
           cell.textContent = value;
           cell.style.background = TILE_COLORS[value] || '#1c1c1e';
           cell.style.color = value <= 4 ? 'var(--text)' : '#fff';
         }
+
         board.appendChild(cell);
       }
+
     $('mg-score').textContent = score;
     $('mg-undo').disabled = !undoState;
     const overlay = $('mg-overlay');
+
     overlay.style.display = over ? 'flex' : 'none';
-    if (over) overlay.innerHTML = `<div class="g-title">No more moves</div><div class="g-sub">Score ${score}</div>`;
+    if (over)
+      overlay.innerHTML = `<div class="g-title">No more moves</div><div class="g-sub">Score ${score}</div>`;
   }
 
   mergeKeyHandler = e => {
@@ -1300,6 +1379,7 @@ function initMerge() {
       undo();
     }
   };
+
   document.addEventListener('keydown', mergeKeyHandler);
 
   $('mg-up').addEventListener('click', () => move('up'));
@@ -1313,7 +1393,7 @@ function initMerge() {
   newGame();
 }
 
-/* ---- Game 6: Brick Break (breakout, with level progression) ------------ */
+// Game 6: Brick Break (breakout, with level progression)
 
 function initBreakout() {
   const BEST_KEY = 'dejavu1.breakout.best';
@@ -1348,9 +1428,8 @@ function initBreakout() {
   const BRICK_W = W / COLS;
   const COLORS = ['#ff9c66', '#ffcc66', '#7fb2ff', '#5cc16f', '#e0475f', '#34c759', '#a78bfa'];
 
-  // Every level shrinks the paddle a little and speeds the ball up, on top
-  // of one more row of bricks, up to ROWS_MAX - it keeps going instead of
-  // stopping the moment the board clears.
+  // Every level adds a row of bricks (up to ROWS_MAX), a slightly shorter
+  // paddle and a faster ball.
   let level = 1;
   let paddleW = PADDLE_W_BASE;
   let paddleX = W / 2 - paddleW / 2;
@@ -1378,11 +1457,11 @@ function initBreakout() {
     setTimeout(() => el.remove(), 750);
   }
 
-  // Past level 2, some bricks need two hits - a crack shows after the
-  // first, distinct from a one-hit brick instead of just "more health".
+  // past level 2 some bricks need two hits, with a crack after the first
   function resetBricks(forLevel) {
     const rows = Math.min(3 + Math.floor((forLevel - 1) / 1), ROWS_MAX);
     const toughChance = Math.min(Math.max((forLevel - 2) * 0.07, 0), 0.35);
+
     bricks = [];
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < COLS; c++) {
@@ -1425,6 +1504,7 @@ function initBreakout() {
       el.style.background = b.color;
       surface.appendChild(el);
     });
+
     balls.forEach(b => {
       const el = document.createElement('div');
       el.className = 'bo-ball';
@@ -1432,6 +1512,7 @@ function initBreakout() {
       el.style.top = `${b.y - BALL_R}px`;
       surface.appendChild(el);
     });
+
     powerups.forEach(p => {
       const el = document.createElement('div');
       el.className = 'bo-powerup';
@@ -1441,7 +1522,9 @@ function initBreakout() {
       el.textContent = p.letter;
       surface.appendChild(el);
     });
+
     const effW = effectivePaddleW();
+
     $('bo-paddle').style.left = `${paddleX}px`;
     $('bo-paddle').style.width = `${effW}px`;
     $('bo-paddle').style.bottom = '10px';
@@ -1450,6 +1533,7 @@ function initBreakout() {
     $('bo-score').textContent = score;
 
     const overlay = $('bo-overlay');
+
     overlay.style.display = status === 'playing' ? 'none' : 'flex';
     if (status === 'over')
       overlay.innerHTML = `<div class="g-title">Game over</div><div class="g-sub">Reached level ${level}, score ${score}. Click to try again</div>`;
@@ -1459,7 +1543,12 @@ function initBreakout() {
     if (type === 'multi') {
       if (balls.length < MAX_BALLS && balls.length) {
         const src = balls[0];
-        balls.push({ x: src.x, y: src.y, vx: -src.vx || (Math.random() < 0.5 ? -2.4 : 2.4), vy: src.vy });
+        balls.push({
+          x: src.x,
+          y: src.y,
+          vx: -src.vx || (Math.random() < 0.5 ? -2.4 : 2.4),
+          vy: src.vy
+        });
       }
     } else if (type === 'wide') {
       wideTicks = WIDE_TICKS;
@@ -1470,6 +1559,7 @@ function initBreakout() {
         b.vy *= 0.6;
       });
     }
+
     const meta = POWERUP_TYPES.find(p => p.kind === type);
     if (meta) popup(meta.label);
   }
@@ -1537,7 +1627,12 @@ function initBreakout() {
     for (let i = powerups.length - 1; i >= 0; i--) {
       const p = powerups[i];
       p.y += p.vy;
-      if (p.y - 11 >= paddleY - 4 && p.y - 11 <= paddleY + PADDLE_H + 6 && p.x >= paddleX && p.x <= paddleX + effW) {
+      if (
+        p.y - 11 >= paddleY - 4 &&
+        p.y - 11 <= paddleY + PADDLE_H + 6 &&
+        p.x >= paddleX &&
+        p.x <= paddleX + effW
+      ) {
         applyPowerup(p.kind);
         powerups.splice(i, 1);
       } else if (p.y > H) {
@@ -1553,12 +1648,13 @@ function initBreakout() {
       saveBest(BEST_KEY, best);
       $('bo-best').textContent = best;
     } else if (bricks.every(b => !b.alive)) {
-      // Cleared the board - advance instead of stopping. Score carries over.
+      // Cleared the board: on to the next level, and the score carries over.
       setupLevel(level + 1);
       const best = Math.max(readBest(BEST_KEY) ?? 0, level);
       saveBest(BEST_KEY, best);
       $('bo-best').textContent = best;
     }
+
     draw();
   }
 
@@ -1582,15 +1678,17 @@ function initBreakout() {
   draw();
 }
 
-// The two start-up timers from the original single file (part 2 and part 4 of the arcade): they run once
-// every part has loaded, exactly as they did when the arcade was one file.
+// these two run once every arcade file has loaded
 setTimeout(installArcadePlus, 50);
-/* The legacy block below is shadowed after script evaluation so only the new arcade runtime is reachable. */
+
+// The legacy block below is shadowed after script evaluation so only the new
+// arcade runtime is reachable.
 setTimeout(() => {
   stopCurrentGame = () => {
     gameStop();
     activeGame = null;
   };
+
   renderGame = name => {
     stopCurrentGame();
     activeGame = name;
@@ -1605,21 +1703,27 @@ setTimeout(() => {
       })[name] || newAsteroids
     )();
   };
+
   const picker = $('game-picker');
+
   if (picker) {
     const cleanPicker = picker.cloneNode(true);
     picker.replaceWith(cleanPicker);
     cleanPicker.querySelectorAll('button').forEach(button =>
       button.addEventListener('click', () => {
-        cleanPicker.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
+        cleanPicker
+          .querySelectorAll('button')
+          .forEach(item => item.classList.toggle('active', item === button));
         renderGame(button.dataset.game);
       })
     );
-    // Only when the Games tab is open: a game started while hidden keeps its
-    // keyboard handlers, and Sky Dash's would swallow every Space typed
-    // anywhere on the page. Opening the tab starts it (showTab).
-    if (!$('tab-games').hidden) renderGame(cleanPicker.querySelector('button.active')?.dataset.game || 'asteroids');
+
+    // Only while the Games tab is open. A game started while hidden keeps its
+    // keyboard handlers, and Sky Dash would swallow every Space typed on the
+    // page. Opening the tab starts it (showTab).
+    if (!$('tab-games').hidden)
+      renderGame(cleanPicker.querySelector('button.active')?.dataset.game || 'asteroids');
   }
 }, 0);
-// app.js used to call this at start-up; now it runs when this file arrives.
+
 initGames();

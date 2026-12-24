@@ -1,18 +1,9 @@
-"""
-notifications.py
-=================
+"""Sends an alert when a print finishes or fails, over ntfy.sh, Discord or
+Telegram webhooks.
 
-Sends an alert when a print finishes or fails, over plain webhooks - ntfy.sh,
-Discord, or Telegram - no account, no SDK, no dependency: all three accept a
-plain HTTPS POST, which Python's standard `urllib` already knows how to do.
-
-The one piece of real logic here is priority: a failed print always notifies
-right away, because that is the one that costs you time and material the
-longer it sits unnoticed. A successful print is not urgent, so if it finishes
-during your configured quiet hours, the alert is queued and sent the next
-time someone checks in outside those hours (a real deployment would flush
-the queue from a background loop; the dashboard's own load can trigger a
-flush too, which is what `get_settings` conventionally pairs with).
+A failed print goes out at once, because it costs time and material while it
+sits unnoticed. A finished one waits in a queue during quiet hours and is sent
+when they end.
 """
 
 import base64
@@ -38,7 +29,7 @@ _DEFAULT_SETTINGS = {
     "telegram_bot_token": "",
     "telegram_chat_id": "",
     "quiet_hours_start": 22,   # 10pm
-    "quiet_hours_end": 7,      # 7am - wraps past midnight
+    "quiet_hours_end": 7,      # 7am, past midnight
 }
 
 
@@ -58,9 +49,8 @@ def get_settings():
     return settings
 
 
-# What each setting must look like. Checking these keeps the dashboard from
-# being turned into a way to send requests to arbitrary addresses, and turns
-# a typo into a clear message instead of a notification that silently fails.
+# What each setting must look like. This keeps the dashboard from sending
+# requests to arbitrary addresses, and a typo gets a message where it is typed.
 _PATTERNS = {
     "ntfy_topic": (re.compile(r"^[A-Za-z0-9_-]{1,64}$"),
                    "An ntfy topic is letters, numbers, - and _ only (up to 64)"),
@@ -68,12 +58,13 @@ _PATTERNS = {
                                        r"/api/webhooks/\d{1,25}/[A-Za-z0-9_-]{1,100}$"),
                             "Paste the Discord webhook address, which starts "
                             "https://discord.com/api/webhooks/"),
-    "telegram_bot_token": (re.compile(r"^\d{3,15}:[A-Za-z0-9_-]{20,100}$"),
-                           "A Telegram bot token looks like 123456789:ABC-def... (from @BotFather)"),
+    "telegram_bot_token": (
+        re.compile(r"^\d{3,15}:[A-Za-z0-9_-]{20,100}$"),
+        "A Telegram bot token looks like 123456789:ABC-def... (from @BotFather)"),
     "telegram_chat_id": (re.compile(r"^(?:-?\d{1,20}|@[A-Za-z0-9_]{4,32})$"),
                          "A Telegram chat ID is a number (or @channelname)"),
 }
-# Settings that work like passwords: saved, used, never sent back out.
+# Saved and used, but not sent back to the page.
 SECRET_KEYS = ("discord_webhook_url", "telegram_bot_token")
 MAX_QUEUED = 50
 
@@ -116,12 +107,7 @@ def save_settings(updates):
 
 
 def is_quiet_hours(now=None, settings=None):
-    """
-    Is right now inside the configured quiet-hours window?
-
-    The window can wrap past midnight (e.g. 22 -> 7), so this compares hours
-    with that in mind rather than assuming start is always less than end.
-    """
+    """Is it quiet hours now? The window can wrap past midnight (22 to 7)."""
     settings = settings or get_settings()
     now = now or datetime.now()
     try:
@@ -146,25 +132,24 @@ def _save_queue(queue):
     _save_json(_QUEUE_PATH, queue)
 
 
-# Each service's own limit (checked against its source / published docs):
-# ntfy.sh DefaultMessageSizeLimit 4096 bytes (server/config.go); a Discord
-# webhook's content is up to 2000 characters (discord-api-docs, Execute
-# Webhook); Telegram's text up to 4096 characters. Longer is shortened.
+# Each service's limit, longer is shortened: ntfy.sh 4096 bytes
+# (DefaultMessageSizeLimit, server/config.go), Discord 2000 characters (Execute
+# Webhook), Telegram 4096 characters.
 NTFY_MAX_BYTES = 4096
 DISCORD_MAX = 2000
 TELEGRAM_MAX = 4096
-# With a picture: Telegram's photo caption is up to 1024 characters and an uploaded photo up to 10 MB (Bot API,
-# sendPhoto); a Discord webhook file up to 20 MiB (discord-api-docs, Uploading Files); an ntfy.sh attachment up to
-# 15 MB, kept 3 hours (ntfy docs, Attachments). A camera frame is far smaller; a bigger one goes without the picture.
+# With a picture: Telegram's caption is up to 1024 characters and a photo up to
+# 10 MB (Bot API, sendPhoto), a Discord file up to 20 MiB (Uploading Files), an
+# ntfy.sh attachment up to 15 MB, kept 3 hours. A camera frame is far smaller;
+# a bigger one goes without the picture.
 TELEGRAM_CAPTION_MAX = 1024
 PICTURE_MAX_BYTES = 8 * 1024 * 1024
 _PICTURE_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 
 
 def _discord_url(url):
-    # Without wait=true Discord answers 204 before saving the message, and
-    # "a message that is not saved does not return an error" - so ask it to
-    # wait, and a refusal comes back as one.
+    # Without wait=true Discord answers 204 before saving the message, and "a
+    # message that is not saved does not return an error".
     return url + ("&" if "?" in url else "?") + "wait=true"
 
 
@@ -180,20 +165,24 @@ def _clean_picture(picture):
 
 
 def _multipart(fields, file_field, filename, data, mime):
-    """A multipart/form-data body (RFC 7578): plain text fields, then one file. Returns (body, content type)."""
+    """A multipart/form-data body (RFC 7578): plain text fields, then one file.
+    Returns (body, content type)."""
     boundary = "dejavu1-" + uuid.uuid4().hex
     out = []
     for name, value in fields:
-        out.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n'.encode("utf-8"))
+        out.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n'.encode(
+            "utf-8"))
         out.append(str(value).encode("utf-8") + b"\r\n")
-    out.append((f'--{boundary}\r\nContent-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'
-                f"Content-Type: {mime}\r\n\r\n").encode("utf-8"))
+    out.append((
+        f'--{boundary}\r\nContent-Disposition: form-data; name="{file_field}"; filename="{filename}"\r\n'
+        f"Content-Type: {mime}\r\n\r\n").encode("utf-8"))
     out.append(data + b"\r\n" + f"--{boundary}--\r\n".encode("utf-8"))
     return b"".join(out), "; ".join(("multipart/form-data", "boundary=" + boundary))
 
 
 def _header_text(text):
-    """A header value ntfy reads as UTF-8: plain ASCII as it is, anything else as RFC 2047 base64 (ntfy docs)."""
+    """A header value ntfy reads as UTF-8: plain ASCII as it is, anything else as
+    RFC 2047 base64 (ntfy docs)."""
     text = re.sub(r"[\r\n]+", " ", text)
     try:
         text.encode("ascii")
@@ -203,8 +192,8 @@ def _header_text(text):
 
 
 def _send_now(message, settings=None, picture=None):
-    """Actually deliver `message` to every configured channel, with the picture where one is given. Each result says
-    what happened, in words."""
+    """Deliver `message` to every configured channel, with the picture if there is
+    one. One result per channel."""
     settings = settings or get_settings()
     picture = _clean_picture(picture)
     filename = f"print-watch.{_PICTURE_TYPES[picture[1]]}" if picture else ""
@@ -213,23 +202,37 @@ def _send_now(message, settings=None, picture=None):
     if settings.get("ntfy_topic"):
         url = f"https://ntfy.sh/{settings['ntfy_topic']}"
         if picture:
-            # A file is sent as the PUT body; the words go in the Message header (ntfy docs, Attach local file).
-            results["ntfy"] = outbound.send(url, "ntfy.sh", raw=picture[0], method="PUT",
-                                            headers={"filename": filename, "content-type": picture[1],
-                                                     "message": _header_text(outbound.clip(message, 1000))})
+            # A file is sent as the PUT body; the words go in the Message
+            # header (ntfy docs, Attach local file).
+            results["ntfy"] = outbound.send(
+                url, "ntfy.sh", raw=picture[0], method="PUT",
+                headers={"filename": filename, "content-type": picture[1],
+                         "message": _header_text(outbound.clip(message, 1000))})
         else:
-            results["ntfy"] = outbound.send(url, "ntfy.sh", raw=outbound.clip(message, NTFY_MAX_BYTES, "utf-8")
-                                            .encode("utf-8"), method="POST",
-                                            headers={"Content-Type": "text/plain; charset=utf-8"})
+            results["ntfy"] = outbound.send(
+                url,
+                "ntfy.sh",
+                raw=outbound.clip(message, NTFY_MAX_BYTES, "utf-8").encode("utf-8"),
+                method="POST",
+                headers={"Content-Type": "text/plain; charset=utf-8"},
+            )
 
     if settings.get("discord_webhook_url"):
         url = _discord_url(settings["discord_webhook_url"])
         if picture:
-            body, ctype = _multipart([("payload_json", json.dumps({"content": outbound.clip(message, DISCORD_MAX)}))],
-                                     "files[0]", filename, *picture)
-            results["discord"] = outbound.send(url, "Discord", raw=body, method="POST", headers={"Content-Type": ctype})
+            body, ctype = _multipart(
+                [("payload_json", json.dumps({"content": outbound.clip(message, DISCORD_MAX)}))],
+                "files[0]",
+                filename,
+                *picture,
+            )
+            results["discord"] = outbound.send(
+                url, "Discord", raw=body, method="POST", headers={"Content-Type": ctype}
+            )
         else:
-            results["discord"] = outbound.send(url, "Discord", payload={"content": outbound.clip(message, DISCORD_MAX)})
+            results["discord"] = outbound.send(
+                url, "Discord", payload={"content": outbound.clip(message, DISCORD_MAX)}
+            )
 
     if settings.get("telegram_bot_token") and settings.get("telegram_chat_id"):
         base = f"https://api.telegram.org/bot{settings['telegram_bot_token']}/"
@@ -237,16 +240,24 @@ def _send_now(message, settings=None, picture=None):
             body, ctype = _multipart([("chat_id", settings["telegram_chat_id"]),
                                       ("caption", outbound.clip(message, TELEGRAM_CAPTION_MAX))],
                                      "photo", filename, *picture)
-            r = outbound.send(base + "sendPhoto", "Telegram", raw=body, method="POST", headers={"Content-Type": ctype})
+            r = outbound.send(base + "sendPhoto", "Telegram", raw=body, method="POST",
+                              headers={"Content-Type": ctype})
         else:
-            r = outbound.send(base + "sendMessage", "Telegram", payload={"chat_id": settings["telegram_chat_id"],
-                                                                         "text": outbound.clip(message, TELEGRAM_MAX)})
-        # Telegram answers {"ok": false, "description": ...} when it says no.
+            r = outbound.send(base + "sendMessage",
+                              "Telegram",
+                              payload={
+                                  "chat_id": settings["telegram_chat_id"],
+                                  "text": outbound.clip(message, TELEGRAM_MAX)
+                              })
+        # Telegram's {"ok": false, "description": ...} is a refusal.
         body = r.get("body")
         if r["ok"] and isinstance(body, dict) and body.get("ok") is False:
-            r = {"ok": False, "status": r["status"], "error": f"Telegram: {body.get('description', 'refused')}"}
+            r = {
+                "ok": False, "status": r["status"],
+                "error": f"Telegram: {body.get('description', 'refused')}"
+            }
         if not r["ok"]:
-            # The bot token is part of the address; never echo it back.
+            # The bot token is part of the address, so cut it out.
             r["error"] = r["error"].replace(settings["telegram_bot_token"], "<token>")
         results["telegram"] = r
 
@@ -256,13 +267,9 @@ def _send_now(message, settings=None, picture=None):
 
 
 def notify(message, priority="normal", settings=None, picture=None):
-    """
-    Send an alert, or queue it, depending on priority and the time of day.
-
-    priority="high" always sends immediately (a failed print, for example).
-    priority="normal" is deferred if it falls inside quiet hours.
-    picture: optional (bytes, mime), sent with the words where it goes now; a queued alert keeps only its words.
-    """
+    """Send an alert or queue it. priority="high" goes out at once (a failed
+    print), "normal" waits for quiet hours to end. picture: optional (bytes,
+    mime); a queued alert keeps only its text."""
     if priority not in ("high", "normal"):
         raise ValueError("priority must be 'high' or 'normal'")
 
@@ -275,7 +282,9 @@ def notify(message, priority="normal", settings=None, picture=None):
 
     with _queue_lock:
         queue = _get_queue()
-        queue.append({"message": message, "priority": priority, "queued_at": now.isoformat(timespec="seconds")})
+        queue.append({
+            "message": message, "priority": priority, "queued_at": now.isoformat(timespec="seconds")
+        })
         _save_queue(queue[-MAX_QUEUED:])      # a long quiet spell can't grow it without end
     return {"sent": False, "queued": True, "results": {}}
 
@@ -293,11 +302,8 @@ def notify_print_event(status, filename, settings=None):
 
 
 def flush_queue(settings=None):
-    """
-    Send every queued notification now (quiet hours are over). One that
-    still can't be delivered stays queued for the next try rather than
-    being dropped.
-    """
+    """Send every queued notification now. One that can't be delivered stays
+    queued."""
     settings = settings or get_settings()
     with _queue_lock:
         queue = _get_queue()
@@ -315,7 +321,8 @@ def flush_queue(settings=None):
 
 
 def flush_if_due(now=None, settings=None):
-    """Called by the live feed about once a minute: send what quiet hours held back, once they're over."""
+    """Called by the live feed about once a minute: send what quiet hours held
+    back, once they're over."""
     settings = settings or get_settings()
     if not _get_queue() or is_quiet_hours(now or datetime.now(), settings):
         return None

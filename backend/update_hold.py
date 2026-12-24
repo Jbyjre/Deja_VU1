@@ -1,28 +1,12 @@
-"""
-update_hold.py
-==============
+"""Holds back commands to real printers while Deja Vu1 restarts: an update,
+Restart in Settings, a restored safety copy. A running print doesn't notice,
+because the printer runs the file itself.
 
-While Deja Vu1 restarts (an update, Restart in Settings, a restored safety copy)
-it sends your printers nothing that moves, heats, prints, uploads or changes a
-setting. A print already running does not depend on Deja Vu1: the printer
-holds the file and runs it by itself, so an update never pauses, stops or
-changes it. This module makes the other half true as well: Deja Vu1 itself
-never starts a command on the way down or on the way back up.
-
-It works like watch-only mode (watch_only.py) and sits in the same two places,
-where commands leave the program (moonraker_client's HTTP requests and its
-WebSocket calls), so no screen, automation rule or queue can get round it. Two
-differences:
-
-  - it is short: it starts when an install is about to restart the program
-    and ends with that process, or by itself after HOLD_SECONDS if the restart
-    never happens, so a stuck restart can never leave commands refused;
-  - it counts the commands being sent right now, and the install waits for
-    those to finish (wait_quiet) before it stops the program, so an upload or a
-    G-code line is never cut in half.
-
-What still goes out: reading, and the emergency stop (it only ever stops the
-printer). Simulated printers send nothing anyway.
+It sits where commands leave the program, like watch_only.py
+(moonraker_client's HTTP requests and WebSocket calls). It ends with the
+process, or after HOLD_SECONDS if the restart doesn't happen. Commands already
+on their way are counted, and the install waits for them (wait_quiet), so an
+upload isn't cut in half. Reading and the emergency stop still go out.
 """
 
 import contextlib
@@ -43,7 +27,7 @@ _writing = 0
 
 
 class UpdateHold(PrinterRefused):
-    """A command refused while Deja Vu1 restarts. Never a printer failure."""
+    """A command refused while Deja Vu1 restarts; not a printer failure."""
 
 
 def begin(reason="restart", seconds=HOLD_SECONDS):
@@ -93,7 +77,8 @@ def wait_quiet(timeout=20.0):
 
 @contextlib.contextmanager
 def _counted(refuse):
-    """Count a command as it is sent. With the hold on (and `refuse`), the command is not started."""
+    """Count a command as it is sent. With the hold on (and `refuse`), the command
+    is not started."""
     global _writing
     with _cond:
         if refuse and time.monotonic() < _until:
@@ -108,7 +93,8 @@ def _counted(refuse):
 
 
 def writing_request(method, path):
-    """Around one HTTP request to a printer: reads and the emergency stop pass, writes are counted and held."""
+    """Around one HTTP request to a printer: reads and the emergency stop pass,
+    writes are counted and held."""
     if method.upper() in ("GET", "HEAD", "OPTIONS") or path.split("?")[0] in watch_only.READ_POSTS:
         return contextlib.nullcontext()
     return _counted(True)

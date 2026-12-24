@@ -1,4 +1,4 @@
-"""Mixed-nozzle layer planning and Confirm Print's nozzle check."""
+"""Layer planning for mixed nozzles, and Confirm Print's nozzle check."""
 
 import json
 import os
@@ -10,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backend"))
 
-import layer_planner as lp   # noqa: E402
+import layer_planner as lp
 
 
 class TestSharedGrid(unittest.TestCase):
@@ -43,10 +43,13 @@ class TestSharedGrid(unittest.TestCase):
         self.assertTrue(any("0.32 mm maximum" in n for n in p["notes"]))
 
     def test_refusals_in_words(self):
-        for heads, word in (([], "at least one"), ([{"toolhead": "T5", "nozzle": 0.4, "height": 0.2}], "T0 to T3"),
-                            ([{"toolhead": "T0", "nozzle": 0.5, "height": 0.2}], "no 0.5 mm"),
-                            ([{"toolhead": "T0", "nozzle": 0.4, "height": "x"}], "isn't a layer height"),
-                            ([{"toolhead": "T0", "nozzle": 0.4}], "layer height")):
+        for heads, word in (
+            ([], "at least one"),
+            ([{"toolhead": "T5", "nozzle": 0.4, "height": 0.2}], "T0 to T3"),
+            ([{"toolhead": "T0", "nozzle": 0.5, "height": 0.2}], "no 0.5 mm"),
+            ([{"toolhead": "T0", "nozzle": 0.4, "height": "x"}], "isn't a layer height"),
+            ([{"toolhead": "T0", "nozzle": 0.4}], "layer height"),
+        ):
             with self.subTest(heads=heads), self.assertRaises(ValueError) as e:
                 lp.plan(heads)
             self.assertIn(word, str(e.exception))
@@ -92,10 +95,25 @@ class TestTheBrowserCopyMatches(unittest.TestCase):
     def cases(self):
         rnd = random.Random(1)
         out = [
-            {"heads": [{"toolhead": "T0", "nozzle": 0.2, "height": 0.08}, {"toolhead": "T1", "nozzle": 0.8, "height": 0.56}],
-             "exact": False, "part_height": "30"},
-            {"heads": [{"toolhead": "T0", "nozzle": 0.4, "height": 0.125}], "exact": False, "part_height": ""},
-            {"heads": [{"toolhead": "T0", "nozzle": 0.4, "height": 0.2}, {"toolhead": "T0", "nozzle": 0.4, "height": 0.2}]},
+            {
+                "heads": [
+                    {"toolhead": "T0", "nozzle": 0.2, "height": 0.08},
+                    {"toolhead": "T1", "nozzle": 0.8, "height": 0.56},
+                ],
+                "exact": False,
+                "part_height": "30",
+            },
+            {
+                "heads": [{"toolhead": "T0", "nozzle": 0.4, "height": 0.125}],
+                "exact": False,
+                "part_height": "",
+            },
+            {
+                "heads": [
+                    {"toolhead": "T0", "nozzle": 0.4, "height": 0.2},
+                    {"toolhead": "T0", "nozzle": 0.4, "height": 0.2},
+                ]
+            },
             {"heads": [{"toolhead": "T5", "nozzle": 0.4, "height": 0.2}]},
             {"heads": [{"toolhead": "T1", "nozzle": 0.3, "height": 0.2}]},
             {"heads": [{"toolhead": "T1", "nozzle": 0.4, "height": 2}]},
@@ -119,7 +137,8 @@ class TestTheBrowserCopyMatches(unittest.TestCase):
         expected = []
         for c in cases:
             try:
-                expected.append(lp.plan(c.get("heads") or [], bool(c.get("exact")), c.get("part_height")))
+                expected.append(
+                    lp.plan(c.get("heads") or [], bool(c.get("exact")), c.get("part_height")))
             except ValueError as e:
                 expected.append({"error": str(e)})
         with open(FARM, encoding="utf-8") as f:
@@ -129,7 +148,8 @@ class TestTheBrowserCopyMatches(unittest.TestCase):
 const cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 console.log(JSON.stringify(cases.map(c => { try { return planLayers(c); } catch (e) { return { error: e.message }; } })));
 """
-        got = subprocess.run([NODE, "-e", script], input=json.dumps(cases), capture_output=True, text=True, timeout=60)
+        got = subprocess.run([NODE, "-e", script], input=json.dumps(cases), capture_output=True,
+                             text=True, timeout=60)
         self.assertEqual(got.returncode, 0, got.stderr)
         answers = json.loads(got.stdout)
         for case, want, have in zip(cases, json.loads(json.dumps(expected)), answers):

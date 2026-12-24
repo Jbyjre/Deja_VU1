@@ -1,4 +1,5 @@
-"""Stand-in for CircuitPython's socketpool, on MicroPython's own sockets (same calls the firmware makes)."""
+"""CircuitPython's socketpool on MicroPython's own sockets, with the calls the
+firmware makes."""
 import socket as _socket
 
 

@@ -1,19 +1,11 @@
-"""
-preview_store.py
-================
+"""Holds the paths print_preview reads, in two flat arrays per kind: 24 bytes a
+point and 40 bytes a path. As Python tuples a point costs about 150 bytes,
+which made a file of a gigabyte impossible.
 
-Where print_preview keeps the paths it has read while it reads a file.
-
-A path is a run of (x, y, seconds) points. Held as Python tuples each point costs about 150 bytes, which
-is fine for a print of a few megabytes and is what made a file of a gigabyte impossible. Here a kind's
-paths (outer walls, top surfaces, supports, the prime tower) sit in two flat arrays of numbers, 24 bytes a
-point and 40 bytes a path, so the preview of a very long print stays small while the file streams past.
-
-`Kept(tol)` with tol None keeps every point as it came (what build() has always done: thinning happens
-when the answer is made). With a tolerance it thins each path as it arrives, and `rethin` thins all of
-them again to a looser tolerance: print_preview calls it when a kind has grown past what it should hold,
-so memory stays bounded however long the file is. When even the loosest tolerance cannot hold a kind, `thin_layers`
-keeps the paths of every second, fourth, eighth... layer: a sketch of the whole print instead of nothing.
+`Kept(tol)` thins each path to a tolerance as it arrives, or keeps every point
+with tol None. `rethin` thins them all again when a kind outgrows its share. If
+the loosest tolerance isn't enough, `thin_layers` keeps every second, fourth,
+eighth... layer.
 """
 
 import math
@@ -21,7 +13,8 @@ from array import array
 
 
 def thin(points, tol):
-    """Drop points that sit on the line between their neighbours (within tol). Points are (x, y, ...)."""
+    """Drop points that sit on the line between their neighbours (within tol).
+    Points are (x, y, ...)."""
     if len(points) <= 2:
         return points
     out = [points[0]]
@@ -40,19 +33,24 @@ def thin(points, tol):
 
 
 class Kept:
-    """The paths of one kind, as flat arrays. Each path is a head row (tool, layer, object, first point, points) and its points."""
+    """The paths of one kind, as flat arrays. Each path is a head row (tool,
+    layer, object, first point, points) and its points."""
 
     HEAD = 5
 
     def __init__(self, tol=None):
-        self.tol = tol                  # None: raw points; else every stored path was thinned to this tolerance (mm)
+        # None: raw points; else every stored path was thinned to this tolerance (mm)
+        self.tol = tol
         self.heads = array("q")
         self.pts = array("d")
         self.points = 0
-        self.step = 1                   # only the paths of every step-th layer (by the order the layers were met) are kept
+        # only the paths of every step-th layer (by the order the layers were
+        # met) are kept
+        self.step = 1
 
     def add(self, tool, layer, obj, pts):
-        """Keep one finished path. A path thinned down to a single point is dropped: nothing can be drawn from it."""
+        """Keep one finished path. A path thinned down to a single point is
+        dropped: nothing can be drawn from it."""
         if self.step > 1 and layer % self.step:
             return
         if self.tol is not None:
@@ -65,7 +63,7 @@ class Kept:
         self.points += len(pts)
 
     def thin_layers(self, step):
-        """Keep only the paths of every step-th layer, from now on too. A path is whole or gone, so nothing is cut in half."""
+        """Keep only the paths of every step-th layer, from now on too."""
         old_heads, old_pts = self.heads, self.pts
         self.heads, self.pts, self.points = array("q"), array("d"), 0
         self.step = step

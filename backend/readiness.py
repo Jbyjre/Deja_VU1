@@ -1,21 +1,13 @@
-"""
-readiness.py
-============
+"""Checks whether Deja Vu1 is ready: page files present, demo data answering, each
+printer's link, saved data writable, the last update's outcome.
 
-"Is Deja Vu1 ready and fully working?" answered with real checks, in words.
+report() runs in the server (POST /api/app/ready). The launcher (start.py) asks
+for it over HTTP, adds what only shows from outside (the address answers, the
+page loads) and prints render(); Settings shows the same list. A check is "ok",
+"note" (works, with something to know) or "bad", and ready means no "bad".
+`next` names the paste-in block that helps: "start" or "repair".
 
-report() runs inside the server (POST /api/app/ready): the pages and every file
-they load are there, demo data answers, each printer you added says its link
-state, saved data can be written, and the last update's outcome. The launcher
-(start.py) asks for it over HTTP once the server answers, adds what only an
-outside view can see (the address answers, the page loads), and prints render()
-in its window. Settings shows the same list.
-
-Each check is "ok", "note" (works, with something to know) or "bad" (not
-working). Ready means no "bad". Every "bad" names its fix, and `next` says which
-paste-in block helps: "start" (Start and check) or "repair" (the update block).
-
-The launcher imports this file, so only light modules are imported at the top.
+The launcher imports this file, so keep the imports at the top light.
 """
 import json
 import os
@@ -29,14 +21,15 @@ import storage
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / 'frontend'
 RESULT_FILE = 'update-result.json'          # written by the launcher after each update attempt
-LOW_DISK = 300 * 1024 * 1024                 # an update needs room for the download, the new files and a backup
+# an update needs room for the download, the new files and a backup
+LOW_DISK = 300 * 1024 * 1024
 
 
 def _check(cid, label, state, detail, fix=''):
     return {'id': cid, 'label': label, 'state': state, 'detail': detail, 'fix': fix}
 
 
-# ---- what the launcher leaves for the server ------------------------------
+# what the launcher leaves for the server
 
 def record_update(data_dir, ok, version, previous, message=''):
     """The launcher's note of an update attempt, read back by last_update()."""
@@ -48,11 +41,12 @@ def record_update(data_dir, ok, version, previous, message=''):
                                     'message': message, 'at': int(time.time())}), encoding='utf-8')
         os.replace(temp, path)
     except OSError:
-        pass                         # the note is a courtesy; it never stops the dashboard starting
+        pass  # start without the note
 
 
 def start_error_words(line):
-    """The last line of a Python error from a version that stopped as it started, in words a person can act on."""
+    """What to say about the last line of a Python error, from a version that
+    stopped while starting."""
     line = str(line or '').strip()
     if not line:
         return ''
@@ -78,17 +72,20 @@ def last_update(data_dir=None):
 
 
 def launcher_version():
-    """The version of the launcher window this server runs under ('' without one or from before 0.13.7)."""
-    return os.environ.get('DEJAVU_LAUNCHER_VERSION', '') if os.environ.get('DEJAVU_LAUNCHER') == '1' else ''
+    """The version of the launcher window this server runs under ('' without one
+    or from before 0.13.7)."""
+    return (os.environ.get('DEJAVU_LAUNCHER_VERSION', '')
+            if os.environ.get('DEJAVU_LAUNCHER') == '1' else '')
 
 
-# ---- the checks -----------------------------------------------------------
+# the checks
 
 _LOCAL = re.compile(r'''(?:src|href)=["']([^"'#?]+)''')
 
 
 def page_files(page='index.html'):
-    """The files a page loads from this copy (scripts, styles, fonts, icons), never other sites."""
+    """The scripts, styles, fonts and icons a page loads from this copy, without
+    other sites."""
     text = (FRONTEND / page).read_text(encoding='utf-8')
     found = []
     for ref in _LOCAL.findall(text):
@@ -113,29 +110,37 @@ def _pages():
             path = FRONTEND / name
             if not path.is_file() or path.stat().st_size == 0:
                 missing.append(name)
-    extra = ('sw.js', 'games.js', 'games-classic.js', 'games-arcade.js', 'games-shell.js', 'games-puzzle.js', 'games-v2.js',
-             'games-world.js', 'versions.json')
+    extra = ('sw.js', 'games.js', 'games-classic.js', 'games-arcade.js', 'games-shell.js',
+             'games-puzzle.js', 'games-v2.js', 'games-world.js', 'versions.json')
     for name in extra:
         count += 1
         if not (FRONTEND / name).is_file():
             missing.append(name)
     if missing:
-        shown = ', '.join(missing[:4]) + (f' and {len(missing) - 4} more' if len(missing) > 4 else '')
-        return _check('pages', 'Pages', 'bad', f'Missing or empty in the app folder: {shown}',
-                      'Paste the Repair block. It puts the app files back; your settings, printers and files stay')
-    return _check('pages', 'Pages', 'ok', f'The dashboard and the {count - len(extra)} files it loads are all there')
+        shown = ', '.join(
+            missing[:4]) + (f' and {len(missing) - 4} more' if len(missing) > 4 else '')
+        return _check(
+            'pages', 'Pages', 'bad', f'Missing or empty in the app folder: {shown}',
+            'Paste the Repair block. It puts the app files back; your settings, printers and files '
+            'stay'
+        )
+    return _check('pages', 'Pages', 'ok',
+                  f'The dashboard and the {count - len(extra)} files it loads are all there')
 
 
 def _demo():
     import mock_moonraker
     ids = mock_moonraker.simulated_printer_ids()
     if not ids:
-        return _check('demo', 'Demo data', 'bad', 'No demo printer is set up', 'Paste the Repair block')
+        return _check('demo', 'Demo data', 'bad', 'No demo printer is set up',
+                      'Paste the Repair block')
     with mock_moonraker.use_printer(ids[0]):
         state = mock_moonraker.get_printer_state()
     if not isinstance(state, dict) or not state.get('state'):
-        return _check('demo', 'Demo data', 'bad', 'The demo printer gave no reading', 'Paste the Repair block')
-    return _check('demo', 'Demo data', 'ok', f"Practice printer Lenny answers ({state.get('state')})")
+        return _check('demo', 'Demo data', 'bad', 'The demo printer gave no reading',
+                      'Paste the Repair block')
+    return _check('demo', 'Demo data', 'ok',
+                  f"Practice printer Lenny answers ({state.get('state')})")
 
 
 def _printers():
@@ -143,10 +148,16 @@ def _printers():
     import modules
     rows = fleet.registry()['printers']
     if not rows:
-        return [_check('printers', 'Printers', 'ok', 'None added yet. Add yours under Printers > Add printer')]
+        return [
+            _check('printers', 'Printers', 'ok',
+                   'None added yet. Add yours under Printers > Add printer')
+        ]
     if not modules.is_enabled('printer_link'):
-        return [_check('printers', 'Printers', 'note', f'{len(rows)} added, but the printer link is switched off',
-                       'Turn on Settings > Modules > Printer link to connect them')]
+        return [
+            _check('printers', 'Printers', 'note',
+                   f'{len(rows)} added, but the printer link is switched off',
+                   'Turn on Settings > Modules > Printer link to connect them')
+        ]
     out = []
     for row in rows:
         name = str(row.get('name') or 'Printer')[:40]
@@ -155,9 +166,12 @@ def _printers():
         else:
             words = str(row.get('link') or 'Not connected').strip()
             hint = (row.get('network_hint') or {}).get('words')
-            out.append(_check('printer', name, 'note', words,
-                              hint or 'Check the printer is switched on and that this computer can reach its network. '
-                              'Printers > Test connection says what it hears; Look further searches other networks'))
+            out.append(
+                _check(
+                    'printer', name, 'note', words, hint or
+                    'Check the printer is switched on and that this computer can reach its network. '
+                    'Printers > Test connection says what it hears; Look further searches other '
+                    'networks'))
     return out
 
 
@@ -166,13 +180,18 @@ def _phone(port):
     import discovery
     addresses = discovery.home_addresses()
     if not addresses:
-        return _check('phone', 'Phone', 'note', 'This computer has no home-network address right now, so a phone '
-                      "can't reach it",
-                      'Connect this computer to the Wi-Fi (or cable network) your phone uses, then check again')
+        return _check(
+            'phone', 'Phone', 'note',
+            'This computer has no home-network address right now, so a phone '
+            "can't reach it",
+            'Connect this computer to the Wi-Fi (or cable network) your phone uses, then check '
+            'again'
+        )
     text = f'A phone on the same Wi-Fi opens http://{addresses[0]}:{port}'
     if len(addresses) > 1:
-        text += (f". This computer has other addresses too ({', '.join(addresses[1:])}); if the phone can't open the "
-                 'first, try one of those')
+        text += (
+            f". This computer has other addresses too ({', '.join(addresses[1:])}); if the phone can't open the "
+            'first, try one of those')
     return _check('phone', 'Phone', 'ok', text)
 
 
@@ -184,14 +203,16 @@ def _saved_data():
         probe.write_text('ok', encoding='utf-8')
         probe.unlink()
     except OSError as exc:
-        return _check('data', 'Saved data', 'bad', f"Settings can't be saved: {exc.strerror or exc}",
+        return _check('data', 'Saved data', 'bad',
+                      f"Settings can't be saved: {exc.strerror or exc}",
                       'Check the disk has free space and the Deja Vu1 folder is not read-only')
     try:
         free = shutil.disk_usage(str(folder)).free
     except OSError:
         free = None
     if free is not None and free < LOW_DISK:
-        return _check('data', 'Saved data', 'note', f'Only {free // (1024 * 1024)} MB free on this disk',
+        return _check('data', 'Saved data', 'note',
+                      f'Only {free // (1024 * 1024)} MB free on this disk',
                       'Free some space: updates need about 300 MB while they install')
     return _check('data', 'Saved data', 'ok', 'Settings and files can be saved')
 
@@ -200,37 +221,52 @@ def _program(port):
     import app_updates
     version = app_updates.version()
     if os.environ.get('DEJAVU_LAUNCHER') != '1':
-        return _check('program', 'Program', 'note', f'Version {version}, started without the launcher, so it '
-                      "can't restart itself or install updates",
-                      'Start it with the double-click launcher or the Start and check block')
+        return _check(
+            'program', 'Program', 'note', f'Version {version}, started without the launcher, so it '
+            "can't restart itself or install updates",
+            'Start it with the double-click launcher or the Start and check block')
     if not launcher_version():
         # Launchers from before 0.13.7 stop for good when applying an update goes wrong.
-        return _check('program', 'Program', 'note', f'Version {version}. The launcher window is from an older '
-                      'version, without the newest update safety net',
-                      'Close the Deja Vu1 window and start it again once, to use the newest launcher')
-    return _check('program', 'Program', 'ok', f'Version {version}, running with its launcher on port {port}')
+        return _check(
+            'program', 'Program', 'note',
+            f'Version {version}. The launcher window is from an older '
+            'version, without the newest update safety net',
+            'Close the Deja Vu1 window and start it again once, to use the newest launcher')
+    return _check('program', 'Program', 'ok',
+                  f'Version {version}, running with its launcher on port {port}')
 
 
 def _keeps_running():
-    """Whether Deja Vu1 runs without a window, stops by itself when unused, and no older entry starts it with the computer."""
+    """Does Deja Vu1 run without a window, stop when unused, and not start with
+    the computer from an older entry?"""
     import autostart
     out = []
     if os.environ.get('DEJAVU_LAUNCHER') == '1' and os.environ.get('DEJAVU_BACKGROUND') != '1':
-        out.append(_check('window', 'Window', 'note', 'Deja Vu1 runs inside a window here, so closing that window '
-                          'stops it', 'Start it once with the double-click launcher or the Start block: from 0.15.0 '
-                          'it then runs without a window'))
+        out.append(
+            _check(
+                'window', 'Window', 'note',
+                'Deja Vu1 runs inside a window here, so closing that window '
+                'stops it',
+                'Start it once with the double-click launcher or the Start block: from 0.15.0 '
+                'it then runs without a window'))
     try:
         a = autostart.status()
     except Exception as exc:
         return out + [_check('autostart', 'Starts itself', 'note', f"Couldn't read it: {exc}")]
     if a.get('on'):
-        out.append(_check('autostart', 'Starts itself', 'warn', 'An entry from an older version still starts Deja Vu1 '
-                          'with this computer', 'Start Deja Vu1 with its launcher once: it removes the entry'))
+        out.append(
+            _check('autostart', 'Starts itself', 'warn',
+                   'An entry from an older version still starts Deja Vu1 '
+                   'with this computer',
+                   'Start Deja Vu1 with its launcher once: it removes the entry'))
     else:
         import idle_stop
-        out.append(_check('autostart', 'Runs only when used', 'ok', f'Never starts with this computer, and stops by '
-                          f'itself {idle_stop.minutes():g} minutes after its last page closes, once nothing is under way. '
-                          'Open the dashboard to start it again'))
+        out.append(
+            _check(
+                'autostart', 'Runs only when used', 'ok',
+                f"Doesn't start with this computer, and stops {idle_stop.minutes():g} "
+                'minutes after its last page closes, once nothing is under way. Open the dashboard '
+                'to start it again'))
     return out
 
 
@@ -238,19 +274,22 @@ def _updates():
     import app_updates
     job = app_updates.job()
     if job.get('state') == 'failed':
-        return _check('updates', 'Updates', 'note', f"The last install didn't finish: {job.get('message')}",
+        return _check('updates', 'Updates', 'note',
+                      f"The last install didn't finish: {job.get('message')}",
                       'Nothing was changed. Press Install again, or paste the update block')
     if job.get('state') in ('working', 'restarting'):
         return _check('updates', 'Updates', 'ok', f"Installing now: {job.get('words')}")
     if (ROOT / '.dejavu-update').exists():
-        return _check('updates', 'Updates', 'note', 'An unfinished update folder (.dejavu-update) is waiting',
-                      'Close the Deja Vu1 window and start it again: the launcher finishes or undoes it')
+        return _check(
+            'updates', 'Updates', 'note', 'An unfinished update folder (.dejavu-update) is waiting',
+            'Close the Deja Vu1 window and start it again: the launcher finishes or undoes it')
     last = last_update()
     if last and last.get('ok') is False:
-        return _check('updates', 'Updates', 'note',
-                      f"The update to {last.get('version')} didn't start, so {last.get('previous')} was put back. "
-                      f"{last.get('message') or ''}".strip(),
-                      'Your settings and files are safe. Try Install again later, or paste the update block')
+        return _check(
+            'updates', 'Updates', 'note',
+            f"The update to {last.get('version')} didn't start, so {last.get('previous')} was put "
+            f"back. {last.get('message') or ''}".strip(),
+            'Your settings and files are safe. Try Install again later, or paste the update block')
     if last and last.get('ok'):
         when = time.strftime('%d %b %H:%M', time.localtime(last.get('at') or 0))
         return _check('updates', 'Updates', 'ok', f"Updated to {last.get('version')} on {when}")
@@ -260,11 +299,11 @@ def _updates():
 def report(port):
     """Every check, the overall answer and which block helps next."""
     checks = []
-    for fn in (lambda: [_program(port)], _keeps_running, lambda: [_pages()], lambda: [_demo()], _printers,
-               lambda: [_phone(port)], lambda: [_saved_data()], lambda: [_updates()]):
+    for fn in (lambda: [_program(port)], _keeps_running, lambda: [_pages()], lambda: [_demo()],
+               _printers, lambda: [_phone(port)], lambda: [_saved_data()], lambda: [_updates()]):
         try:
             checks.extend(fn())
-        except Exception as exc:          # a check that crashes is a failure in words, never a 500
+        except Exception as exc:  # a crashed check counts as failed
             checks.append(_check('error', 'Check', 'bad', f'{type(exc).__name__}: {exc}',
                                  'Paste the Repair block'))
     return summarise(checks, port)
@@ -285,7 +324,7 @@ def summarise(checks, port):
             'next': nxt, 'url': f'http://localhost:{port}', 'checked_at': int(time.time())}
 
 
-# ---- the window display ---------------------------------------------------
+# the window display
 
 def _can_draw(stream):
     encoding = getattr(stream, 'encoding', None) or 'ascii'
@@ -297,14 +336,17 @@ def _can_draw(stream):
 
 
 def render(rep, stream=None, windows=None, width=62):
-    """The display for the launcher window or a terminal: a box with the answer, one line per check, then what to do."""
+    """The display for the launcher window or a terminal: a box with the answer,
+    one line per check, then what to do."""
     import paste_blocks
     import sys
     import textwrap
     stream = stream or sys.stdout
     fancy = _can_draw(stream)
-    mark = {'ok': '✓', 'note': '!', 'bad': '✗'} if fancy else {'ok': 'OK', 'note': '!!', 'bad': 'XX'}
-    tl, tr, bl, br, h, v = ('╭', '╮', '╰', '╯', '─', '│') if fancy else ('+', '+', '+', '+', '-', '|')
+    mark = ({'ok': '✓', 'note': '!', 'bad': '✗'}
+            if fancy else {'ok': 'OK', 'note': '!!', 'bad': 'XX'})
+    tl, tr, bl, br, h, v = (('╭', '╮', '╰', '╯', '─', '│') if fancy else
+                            ('+', '+', '+', '+', '-', '|'))
     head = f" {mark['ok'] if rep['ready'] else mark['bad']}  {rep['headline']}"
     inner = max(width, len(head) + 2)
     lines = ['', f'  {tl}{h * inner}{tr}', f'  {v}{head.ljust(inner)}{v}', f'  {bl}{h * inner}{br}']
@@ -315,8 +357,11 @@ def render(rep, stream=None, windows=None, width=62):
         lines.append(first + wrapped[0])
         lines.extend(' ' * len(first) + more for more in wrapped[1:])
         if c['state'] != 'ok' and c.get('fix'):
-            for i, more in enumerate(textwrap.wrap(c['fix'], width=max(30, inner - 8 - len(first)))):
-                lines.append(' ' * len(first) + ('What to do: ' if i == 0 else '            ') + more)
+            for i, more in enumerate(
+                textwrap.wrap(c['fix'], width=max(30, inner - 8 - len(first)))
+            ):
+                lines.append(' ' * len(first) + ('What to do: ' if i == 0 else '            ')
+                             + more)
     lines.append('')
     if rep['ready']:
         lines.append(f"  Open {rep['url']} in your browser.")
@@ -332,17 +377,20 @@ def render(rep, stream=None, windows=None, width=62):
         if rep['next'] == 'start':
             lines.append(f'  Next: paste this into {shell} to start Deja Vu1 and check it again:')
         else:
-            lines.append(f'  Next: paste this into {shell}. It downloads fresh app files and starts')
+            lines.append(
+                f'  Next: paste this into {shell}. It downloads fresh app files and starts')
             lines.append('  Deja Vu1 again. Your settings, printers and files stay:')
         lines.append('')
-        lines.extend('    ' + line for line in paste_blocks.for_this_computer(rep['next'], windows).splitlines())
+        lines.extend('    ' + line
+                     for line in paste_blocks.for_this_computer(rep['next'], windows).splitlines())
     lines.append('')
     return '\n'.join(lines)
 
 
-# ---- a report to send for help ---------------------------------------------
+# a report to send for help
 
-_SECRET = re.compile(r'(?i)((?:api[_-]?key|token|password|passwd|secret|authorization)["\'=: ]+)([^\s"\',&]+)')
+_SECRET = re.compile(
+    r'(?i)((?:api[_-]?key|token|password|passwd|secret|authorization)["\'=: ]+)([^\s"\',&]+)')
 LOG_LINES = 120
 
 
@@ -358,12 +406,10 @@ def _tail(path, lines=LOG_LINES):
 
 
 def help_report(port):
-    """
-    What someone helping needs, as plain text to paste: version, system, how
-    Deja Vu1 was started and starts by itself, the readiness check, each real
-    printer's connection report and the last lines of each log. Keys, tokens and
-    passwords are blanked; only this computer may ask for it (it shows folders).
-    """
+    """What someone helping needs, as text to paste: version, system, how Deja Vu1
+    was started, the readiness check, each printer's connection report and the
+    end of each log. Keys, tokens and passwords are blanked. It shows folders,
+    so only this computer may ask for it."""
     import platform
     import sys
     import autostart
@@ -374,12 +420,14 @@ def help_report(port):
     out = [f"Deja Vu1 help report, {time.strftime('%Y-%m-%d %H:%M:%S %z')}"]
     try:
         import app_updates
-        out.append(f"Version {app_updates.version()} | Python {sys.version.split()[0]} ({sys.executable}) | "
-                   f"{platform.platform()} | port {port}")
+        out.append(
+            f"Version {app_updates.version()} | Python {sys.version.split()[0]} ({sys.executable}) "
+            f"| {platform.platform()} | port {port}")
     except Exception as exc:
         out.append(f"Version unknown: {exc!r}")
-    how = ", ".join(f"{k}={os.environ.get(k)}" for k in ('DEJAVU_LAUNCHER', 'DEJAVU_LAUNCHER_VERSION',
-                                                         'DEJAVU_BACKGROUND') if os.environ.get(k))
+    how = ", ".join(f"{k}={os.environ.get(k)}"
+                    for k in ('DEJAVU_LAUNCHER', 'DEJAVU_LAUNCHER_VERSION', 'DEJAVU_BACKGROUND')
+                    if os.environ.get(k))
     out.append("Started: " + (how or "without the launcher"))
     for name, fn in (("Starts by itself", autostart.status), ("Start link", launch_link.status)):
         try:
@@ -390,16 +438,19 @@ def help_report(port):
     rep = report(port)
     out.append("")
     out.append("Check: " + rep['headline'])
-    out += [f"  [{c['state']}] {c['label']}: {c['detail']}" + (f" -> {c['fix']}" if c.get('fix') and c['state'] != 'ok'
-                                                                else '') for c in rep['checks']]
+    out += [
+        f"  [{c['state']}] {c['label']}: {c['detail']}" +
+        (f" -> {c['fix']}" if c.get('fix') and c['state'] != 'ok' else '') for c in rep['checks']
+    ]
     for pid in mock_moonraker.printer_ids():
         if not mock_moonraker.is_real(pid):
             continue
         diag = mock_moonraker.diagnostics(pid) or {}
         out.append("")
-        out.append(f"Printer {diag.get('name') or pid}: connected={diag.get('connected')} door={diag.get('door')} "
-                   f"klippy={diag.get('klippy_state')} last_error={diag.get('last_error')!r} "
-                   f"key_set={diag.get('api_key_set')}")
+        out.append(
+            f"Printer {diag.get('name') or pid}: connected={diag.get('connected')} "
+            f"door={diag.get('door')} klippy={diag.get('klippy_state')} "
+            f"last_error={diag.get('last_error')!r} key_set={diag.get('api_key_set')}")
         for entry in (diag.get('log') or [])[:25]:
             out.append("  " + json.dumps(entry, default=str)[:300])
     try:
@@ -407,7 +458,8 @@ def help_report(port):
         out += ["", "Slicing"] + slicer_bridge.help_lines()
     except Exception as exc:
         out += ["", f"Slicing: couldn't read ({exc!r})"]
-    for name in ('launcher.log', 'background.log', 'launcher-output.log', 'server.log', 'background-start.log'):
+    for name in ('launcher.log', 'background.log', 'launcher-output.log', 'server.log',
+                 'background-start.log'):
         text = _tail(os.path.join(data, 'logs', name))
         if text:
             out += ["", f"--- {name} (last lines) ---", text]

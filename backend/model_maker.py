@@ -66,8 +66,11 @@ def process_signature(process, materials):
         'description',
         'notes',
     }
-    normalized = [{k: v for k, v in config.items() if k not in ignored} for config in [process] + materials]
-    return hashlib.sha256(json.dumps(normalized, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    normalized = [
+        {k: v for k, v in config.items() if k not in ignored} for config in [process] + materials
+    ]
+    return hashlib.sha256(json.dumps(normalized, sort_keys=True,
+                                     separators=(',', ':')).encode()).hexdigest()
 
 
 def profile_process(profile_id):
@@ -75,13 +78,15 @@ def profile_process(profile_id):
         return None
     import slicer_bridge
 
-    profile = next((p for p in slicer_bridge.get_settings()['profiles'] if p['id'] == profile_id), None)
+    profile = next((p for p in slicer_bridge.get_settings()['profiles'] if p['id'] == profile_id),
+                   None)
     if not profile:
         raise ValueError('Choose an available slicing profile for colour calibration')
     if profile.get('printer_id') not in (None, mock_moonraker.selected_printer_id()):
         raise ValueError('This calibration profile belongs to another printer')
     if profile.get('tool_setup') and profile['tool_setup'] != palette():
-        raise ValueError('Tool preparation changed. Use a profile for the current calibration tools')
+        raise ValueError(
+            'Tool preparation changed. Use a profile for the current calibration tools')
     configs = []
     for path in [profile['process']] + profile['filaments']:
         if os.path.getsize(path) > 4 * 1024 * 1024:
@@ -117,7 +122,10 @@ def settings(height=0.2, profile_id=None):
         'layer_height': h,
         'calibration': calibration,
         'calibration_state': state,
-        'note': 'Measured recipes apply only to this printer, saved spools, colours, nozzles and layer thickness. Use identical print and material settings for the swatches and image, including temperature and first layer. A screen preview cannot predict a physical print.',
+        'note': 'Measured recipes apply only to this printer, saved spools, colours, nozzles and '
+                'layer thickness. Use identical print and material settings for the swatches and '
+                'image, including temperature and first layer. A screen preview cannot predict a '
+                'physical print.',
     }
 
 
@@ -152,7 +160,9 @@ def save_calibration(body):
 
 
 def linear(rgb):
-    return [v / 255 / 12.92 if v / 255 <= 0.04045 else ((v / 255 + 0.055) / 1.055) ** 2.4 for v in rgb]
+    return [
+        v / 255 / 12.92 if v / 255 <= 0.04045 else ((v / 255 + 0.055) / 1.055)**2.4 for v in rgb
+    ]
 
 
 def rgb(hex_colour):
@@ -169,9 +179,9 @@ def quantize(pixels, w, h, colours, dither=False):
         for x in range(w) if direction == 1 else range(w - 1, -1, -1):
             index = y * w + x
             v = [max(0, min(1, c)) for c in values[index]]
-            chosen = min(
-                range(len(colours)), key=lambda j: sum(weights[k] * (v[k] - palette_rgb[j][k]) ** 2 for k in range(3))
-            )
+            chosen = min(range(len(colours)),
+                         key=lambda j: sum(weights[k] * (v[k] - palette_rgb[j][k])**2
+                                           for k in range(3)))
             out[index] = chosen
             if dither:
                 error = [v[k] - palette_rgb[chosen][k] for k in range(3)]
@@ -256,7 +266,8 @@ def build(body):
     for head in heads:
         lo, hi = layer_planner.U1_LIMITS[head['nozzle']]
         if not lo <= height <= hi:
-            raise ValueError(f"{head['toolhead']}: choose a layer thickness between {lo} and {hi} mm")
+            raise ValueError(
+                f"{head['toolhead']}: choose a layer thickness between {lo} and {hi} mm")
     base = number(body.get('base', 0.8), 'Backing thickness', 0.4, 5)
     base = math.ceil(base / height - 1e-9) * height
     parts = [{'tool': i, 'vertices': [], 'triangles': []} for i in range(4)]
@@ -267,9 +278,8 @@ def build(body):
         box(parts[0], 0, 0, 0, span, span, base)
         for i, layers in enumerate(plan):
             for z, t in enumerate(layers):
-                box(
-                    parts[t], (i % 4) * (size + gap), (3 - i // 4) * (size + gap), base + z * height, size, size, height
-                )
+                box(parts[t], (i % 4) * (size + gap), (3 - i // 4) * (size + gap),
+                    base + z * height, size, size, height)
         preview = None
     else:
         w = body.get('pixels_w')
@@ -295,18 +305,22 @@ def build(body):
             cell = width / w
             if cell < max(h['nozzle'] for h in heads) * 2:
                 raise ValueError(
-                    'Image cells are narrower than two nozzle widths. Reduce image detail or increase print width'
+                    'Image cells are narrower than two nozzle widths. Reduce image detail or '
+                    'increase print width'
                 )
             colours = [h['color_hex'] for h in heads]
             if mode == 'layered':
                 cal = settings(height, body.get('profile'))['calibration']
-                if cal and (abs(cal.get('backing_mm', base) - base) > 1e-6 or cal.get('layer_order', plan) != plan):
+                if (cal and (abs(cal.get('backing_mm', base) - base) > 1e-6
+                             or cal.get('layer_order', plan) != plan)):
                     raise ValueError(
-                        'The backing thickness or recipe order changed. Print and measure new calibration swatches'
+                        'The backing thickness or recipe order changed. Print and measure new '
+                        'calibration swatches'
                     )
                 if not cal:
                     raise ValueError(
-                        'Print and measure the sixteen swatches first. Layered colours need a calibration for these exact tools and layer thickness'
+                        'Print and measure the sixteen swatches first. Layered colours need a '
+                        'calibration for these exact tools and layer thickness'
                     )
                 colours = cal['colours']
             indices = quantize(pixels, w, h, colours, body.get('dither') is True)
@@ -326,15 +340,8 @@ def build(body):
                         last = z + 1
                         while last < len(layers) and layers[last] == t:
                             last += 1
-                        box(
-                            parts[t],
-                            x * cell,
-                            (h - 1 - y) * cell,
-                            base + z * height,
-                            (end - x) * cell,
-                            cell,
-                            (last - z) * height,
-                        )
+                        box(parts[t], x * cell, (h - 1 - y) * cell, base + z * height,
+                            (end - x) * cell, cell, (last - z) * height)
                         z = last
                     x = end
             preview = {
@@ -370,13 +377,17 @@ def build(body):
             )
         data = archive.getvalue()
     name = mode + '-' + uuid.uuid4().hex[:10] + '.3mf'
-    entry = file_library.save(
-        name, data, origin='generated', note='Generated ' + mode + ' model; inspect and slice before printing'
-    )
+    entry = file_library.save(name,
+                              data,
+                              origin='generated',
+                              note='Generated ' + mode
+                              + ' model; inspect and slice before printing')
     return {
         'file': entry,
         'preview': preview,
-        'note': 'This is model geometry, not G-code. Slice it to obtain real time and filament figures. Colours depend on your filaments: a printed swatch sheet shows the real result.',
+        'note': 'This is model geometry, not G-code. Slice it to obtain real time and filament '
+                'figures. Colours depend on your filaments: a printed swatch sheet shows the real '
+                'result.',
     }
 
 
@@ -401,16 +412,19 @@ def check_slice_contract(data, process, materials=None, preferred_heights=None):
         and process_signature(process, materials or []) != contract['process_signature']
     ):
         raise ValueError(
-            'The print process or material temperatures, flow or cooling changed. Use the calibration profile or print and measure new swatches'
+            'The print process or material temperatures, flow or cooling changed. Use the '
+            'calibration profile or print and measure new swatches'
         )
     height = number(contract.get('layer_height'), 'Generated layer thickness', 0.04, 0.56)
     if preferred_heights and any(abs(float(h) - height) > 1e-6 for h in preferred_heights):
         raise ValueError(
-            'This generated colour project needs the same layer thickness on every tool. Use a shared-height profile matching its calibration'
+            'This generated colour project needs the same layer thickness on every tool. Use a '
+            'shared-height profile matching its calibration'
         )
     if contract.get('tool_signature') != signature(palette(), height):
         raise ValueError(
-            'The printer or saved tools changed since this image was made. Generate it again with the current tools'
+            'The printer or saved tools changed since this image was made. Generate it again with '
+            'the current tools'
         )
     for key in ('layer_height', 'initial_layer_print_height'):
         try:
@@ -419,5 +433,7 @@ def check_slice_contract(data, process, materials=None, preferred_heights=None):
             match = False
         if not match:
             raise ValueError(
-                f'This image needs both layer height and first-layer height set to {height:g} mm. Save a matching slicing profile; use the same print and material settings as its calibration swatches'
+                f'This image needs both layer height and first-layer height set to {height:g} mm. '
+                'Save a matching slicing profile; use the same print and material settings as its '
+                'calibration swatches'
             )

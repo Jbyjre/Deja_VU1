@@ -1,12 +1,6 @@
-"""
-The Slicer's painting and its projects with several plates, in a real browser (tools/slicer-paint-check.js): colours painted with a brush
-and a fill, erasing, undo and redo, finer triangles, support painting with its warning and its button, the painted model saved as a 3MF
-that carries the paint and sliced, a second plate with a name and an object on it, the whole project saved with both plates and opened
-again, a project with three plates from another slicer, and the panels at 1366 and 390 px in light and dark.
-
-The engine is a stand-in (tools/stand-in-engine.py) and nothing leaves the machine. It needs Node, Playwright for Node and a Chromium, so it is
-skipped where they are missing (GitHub's Python jobs).
-"""
+"""The Slicer's painting and projects with several plates in a real browser
+(tools/slicer-paint-check.js), with a stand-in engine
+(tools/stand-in-engine.py). Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil
@@ -42,10 +36,13 @@ class TestSlicerPainting(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_it_walked_the_whole_journey(self):
-        for line in ("a drag on the model paints part of it", "Shift and a drag erases", "Finer triangles splits each triangle in four",
-                     "Turn supports on for this object turns them on", "its triangles carry the colours and the supports",
-                     "the painted plate slices", "that file opens again on two plates with the same names",
-                     "a project with three plates opens on three plates", "390-dark: the support panel fits too"):
+        for line in ("a drag on the model paints part of it", "Shift and a drag erases",
+                     "Finer triangles splits each triangle in four",
+                     "Turn supports on for this object turns them on",
+                     "its triangles carry the colours and the supports", "the painted plate slices",
+                     "that file opens again on two plates with the same names",
+                     "a project with three plates opens on three plates",
+                     "390-dark: the support panel fits too"):
             self.assertIn(line, self.out)
 
 

@@ -1,29 +1,13 @@
-"""
-storage.py
-==========
+"""Reads and writes the small JSON files under backend/data/.
 
-Reading and writing the dashboard's small JSON files safely.
+save_json() writes a complete copy to a temporary file beside the real one and
+swaps it in with os.replace. A power cut or two saves at the same moment can't
+leave half a file, and readers see the old version or the new one.
 
-Every module keeps its settings or history in a JSON file under
-backend/data/. Writing one with a plain open("w") has two ways to go wrong:
-
-  - Power is cut (or the Raspberry Pi is unplugged) halfway through a save.
-    The file is left half-written, json.load fails on it, and that module
-    answers every request with an error until someone deletes the file.
-  - Two requests save the same file at the same moment. Their bytes can
-    interleave and leave a file that is neither version.
-
-save_json() avoids both: it writes a complete new copy to a temporary file
-next to the real one, then swaps it into place in one step (os.replace).
-Anyone reading sees either the old file or the new one, never a mix.
-
-load_json() is the other half: if a file is damaged anyway (edited by hand,
-a disk fault), it is renamed to <name>.corrupt-<time> so nothing is lost,
-and the dashboard repairs it rather than forgetting: first from the last
-good copy save_json() keeps beside every file (.<name>.prev), then from the
-newest automatic safety copy (memory.py). Only when neither has it does
-the module start over from its defaults. Every repair is noted, so the
-dashboard can say what it recovered.
+load_json() renames a damaged file to <name>.corrupt-<time> and restores the
+last good copy (.<name>.prev), then the newest safety copy (memory.py), and
+starts from the defaults if neither has it. Repairs are noted for the dashboard
+to show.
 """
 
 import json
@@ -36,15 +20,12 @@ import time
 
 
 def _data_dir():
-    """
-    Where every module keeps its files: backend/data/, or the folder named
-    by the DEJAVU_DATA_DIR environment variable.
+    """Where every module keeps its files: backend/data/, or the DEJAVU_DATA_DIR
+    folder.
 
-    The automated tests change printers, prices, spools and settings on
-    purpose. Pointed at backend/data/ they replaced the real ones with test
-    values - running the tests wiped your own setup. So whenever the test
-    runner is loaded and no folder was named, a fresh temporary folder is
-    used instead. The dashboard itself never loads the test runner.
+    Under the test runner, without a folder set, it is a fresh temporary
+    folder, because the tests change printers, spools and settings and once
+    replaced the real ones.
     """
     named = os.environ.get("DEJAVU_DATA_DIR")
     if named:
@@ -62,7 +43,8 @@ def _data_dir():
 DATA_DIR = _data_dir()
 
 
-PREV_MAX_BYTES = 4 * 1024 * 1024       # larger files keep no previous copy (history caches and the like)
+# larger files keep no previous copy (history caches and the like)
+PREV_MAX_BYTES = 4 * 1024 * 1024
 _repairs = []                          # what load_json recovered, newest last (shown in Settings)
 _repairs_lock = threading.Lock()
 
@@ -80,7 +62,9 @@ def repairs():
 
 
 def _note_repair(path, source):
-    entry = {"file": os.path.basename(path), "from": source, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    entry = {
+        "file": os.path.basename(path), "from": source, "at": time.strftime("%Y-%m-%dT%H:%M:%S")
+    }
     with _repairs_lock:
         _repairs.append(entry)
         del _repairs[:-20]
@@ -91,10 +75,9 @@ REPLACE_TRIES = 8
 
 
 def replace_file(source, target):
-    """
-    os.replace, tried again for a moment. On Windows an antivirus or the search indexer can hold the old file open for an
-    instant, and the swap then fails with "access is denied"; that once stopped an update.
-    """
+    """os.replace, tried again for a moment. On Windows an antivirus or the search
+    indexer can hold the old file open and the swap fails with "access is
+    denied", which once stopped an update."""
     for attempt in range(REPLACE_TRIES):
         try:
             return os.replace(source, target)
@@ -143,9 +126,8 @@ def load_json(path, default):
     except FileNotFoundError:
         return default
     except (ValueError, UnicodeDecodeError):
-        # json.JSONDecodeError is a ValueError. Keep the damaged file for
-        # inspection, then repair it from an earlier good version if there
-        # is one, else start over from the defaults.
+        # json.JSONDecodeError is a ValueError. Keep the damaged file, then
+        # repair it from an earlier good version or start from the defaults.
         aside = f"{path}.corrupt-{time.strftime('%Y%m%d-%H%M%S')}"
         try:
             os.replace(path, aside)
@@ -159,8 +141,9 @@ def load_json(path, default):
                 pass
             _note_repair(path, source)
             return data
-        sys.stderr.write(f"  Warning: {os.path.basename(path)} was damaged and no earlier copy was found; "
-                         f"moved it to {os.path.basename(aside)} and started fresh\n")
+        sys.stderr.write(
+            f"  Warning: {os.path.basename(path)} was damaged and no earlier copy was found; "
+            f"moved it to {os.path.basename(aside)} and started fresh\n")
         return default
 
 
@@ -173,11 +156,13 @@ def _keep_previous(path):
             json.load(fh)
         shutil.copyfile(path, prev_path(path))
     except (OSError, ValueError, UnicodeDecodeError):
-        pass                                 # a damaged or missing current file never replaces a good .prev
+        # don't replace a good .prev with a damaged or missing file
+        pass
 
 
 def save_json(path, data, indent=2):
-    """Write `data` to `path` so the file is always either old or new, never half."""
+    """Write `data` to `path` in one step, so a reader finds the old file or the
+    new one."""
     folder = os.path.dirname(path) or "."
     os.makedirs(folder, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=".json", dir=folder)
@@ -197,12 +182,10 @@ def save_json(path, data, indent=2):
         raise
 
 
-# -- secrets -----------------------------------------------------------------
-# Tokens and webhook addresses are saved so the dashboard can use them, but
-# never sent back out: anyone who can open the dashboard could otherwise
-# read your Home Assistant token (full control of your home) or Telegram
-# bot token. The settings pages get a masked stand-in instead, and saving
-# that stand-in back unchanged keeps the real value.
+# Tokens and webhook addresses are saved for the dashboard to use but aren't
+# sent back out, since anyone who opens the dashboard could read them, and a
+# Home Assistant token controls the whole home. The settings pages get a masked
+# stand-in, and saving that unchanged keeps the real value.
 
 SECRET_MASK = "••••••••"
 
@@ -216,7 +199,8 @@ def mask_secret(value):
 
 
 def mask_address(value):
-    """An address for the page: a user name and password inside it (rtsp://user:pass@host) become dots, the rest stays."""
+    """An address for the page: a user name and password inside it
+    (rtsp://user:pass@host) become dots, the rest stays."""
     value = str(value or "")
     head, sep, rest = value.partition("://")
     if not sep:

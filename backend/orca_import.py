@@ -1,39 +1,27 @@
-"""
-orca_import.py
-==============
+r"""Finds the projects and presets already in the slicers on this computer and
+brings them into Deja Vu1.
 
-Pick up where you are: find the work already in the slicers on this
-computer and bring it into Deja Vu1, so a U1 owner doesn't start from
-nothing and can keep using the slicer they know alongside it.
+Recent projects come from Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality
+Print, Elegoo Slicer, QIDI Studio, Flashforge's Orca and PrusaSlicer. Presets
+come from Snapmaker Orca and OrcaSlicer only, since other brands' presets build
+on their own printer profiles.
 
-Recent projects come from Snapmaker Orca, OrcaSlicer, Bambu Studio,
-Creality Print, Elegoo Slicer, QIDI Studio, Flashforge's Orca and
-PrusaSlicer; the converter and the colour panel then set them up for the
-U1. Presets come from Snapmaker Orca and OrcaSlicer only: the U1 engine
-can load those, while another brand's presets build on that brand's own
-printer profiles.
+Where they are, from the slicers' source (SoftFever/OrcaSlicer and
+Snapmaker/OrcaSlicer: GUI_App.cpp, AppConfig.cpp, Preset.hpp, PresetBundle.hpp,
+version.inc):
 
-What is found, and where (checked against the slicers' own source:
-SoftFever/OrcaSlicer and Snapmaker/OrcaSlicer, src/slic3r/GUI/GUI_App.cpp,
-src/libslic3r/AppConfig.cpp, Preset.hpp, PresetBundle.hpp, version.inc):
-  - the data folder is named after the app key, "Snapmaker_Orca" for
-    Snapmaker's build and "OrcaSlicer" for the original: %APPDATA%\\<key>
-    on Windows, ~/Library/Application Support/<key> on macOS, and
-    $XDG_CONFIG_HOME/<key> (normally ~/.config/<key>) on Linux;
-  - your own presets are in <data>/user/<account or "default">/ under
-    machine/, process/ and filament/, one .json each;
-  - your recent projects are listed in <data>/<key>.conf (JSON; Orca may
-    add a checksum line after it), in its "recent_projects" section.
-The other slicers' keys, from each one's version.inc (SLIC3R_APP_KEY):
-"BambuStudio", "Creality" (Creality Print), "ElegooSlicer", "QIDIStudio",
-"Orca-Flashforge" and "PrusaSlicer". The Orca forks keep the same .conf
-(AppConfig.cpp config_path); PrusaSlicer keeps PrusaSlicer.ini, an INI file
-whose [recent_projects] section lists "1 = <path>" and so on.
+- Data folder: %APPDATA%\<key>, ~/Library/Application Support/<key> or
+  $XDG_CONFIG_HOME/<key>. The key is SLIC3R_APP_KEY from version.inc:
+  "Snapmaker_Orca", "OrcaSlicer", "BambuStudio", "Creality", "ElegooSlicer",
+  "QIDIStudio", "Orca-Flashforge" or "PrusaSlicer".
+- Presets: <data>/user/<account or "default">/ under machine/, process/ and
+  filament/, one .json each.
+- Recent projects: "recent_projects" in <data>/<key>.conf (JSON; Orca may add a
+  checksum line after it). PrusaSlicer uses PrusaSlicer.ini, where
+  [recent_projects] lists "1 = <path>" and so on.
 
-Nothing is changed in the slicer's folders. Projects are copied into the
-file library; presets are used where they are (a slicing profile points at
-them, as when you choose preset files by hand). Paths stay on this
-computer: the browser only sees names and an id for each item.
+The slicers' folders are only read. Projects are copied into the file library
+and presets are used where they are. The browser gets names and ids, not paths.
 """
 
 import hashlib
@@ -44,9 +32,16 @@ from pathlib import Path
 
 import file_library
 
-APPS = (("Snapmaker_Orca", "Snapmaker Orca"), ("OrcaSlicer", "OrcaSlicer"), ("BambuStudio", "Bambu Studio"),
-        ("Creality", "Creality Print"), ("ElegooSlicer", "Elegoo Slicer"), ("QIDIStudio", "QIDI Studio"),
-        ("Orca-Flashforge", "Flashforge Orca"), ("PrusaSlicer", "PrusaSlicer"))
+APPS = (
+    ("Snapmaker_Orca", "Snapmaker Orca"),
+    ("OrcaSlicer", "OrcaSlicer"),
+    ("BambuStudio", "Bambu Studio"),
+    ("Creality", "Creality Print"),
+    ("ElegooSlicer", "Elegoo Slicer"),
+    ("QIDIStudio", "QIDI Studio"),
+    ("Orca-Flashforge", "Flashforge Orca"),
+    ("PrusaSlicer", "PrusaSlicer"),
+)
 # Whose user presets the U1 engine can load (see the module note).
 PRESET_APPS = ("Snapmaker_Orca", "OrcaSlicer")
 KINDS = ("machine", "process", "filament")
@@ -169,7 +164,8 @@ def _conf(folder):
 
 def _projects(folder):
     recent = _conf(folder).get("recent_projects")
-    paths = list(recent.values()) if isinstance(recent, dict) else recent if isinstance(recent, list) else []
+    paths = (list(recent.values())
+             if isinstance(recent, dict) else recent if isinstance(recent, list) else [])
     out = []
     for value in paths:
         if len(out) >= MAX_PROJECTS:
@@ -181,15 +177,19 @@ def _projects(folder):
             st = path.stat()
         except OSError:
             continue
-        out.append({"id": _id(path), "name": path.name, "bytes": st.st_size, "modified": int(st.st_mtime),
-                    "in_library": file_library.exists(path.name), "_path": str(path)})
+        out.append({
+            "id": _id(path), "name": path.name, "bytes": st.st_size, "modified": int(st.st_mtime),
+            "in_library": file_library.exists(path.name), "_path": str(path)
+        })
     return out
 
 
 def scan(presets=True):
-    """What can be brought in, per slicer found. Paths are kept back (see public).
+    """What can be brought in, per slicer found, without the paths (see public).
 
-    presets=False skips reading the preset files: the Projects list asks again every few seconds."""
+    presets=False skips the preset files, since the Projects list asks again
+    every few seconds.
+    """
     apps = []
     for label, folder, key in data_folders():
         found = _presets(folder) if presets and key in PRESET_APPS else {k: [] for k in KINDS}
@@ -198,7 +198,8 @@ def scan(presets=True):
 
 
 def find_project(item_id):
-    """One recent project by its id, with its path and slicer, or None. The browser never names a path."""
+    """One recent project by its id, with its path and slicer, or None. The
+    browser can't name a path."""
     for a in scan(presets=False):
         for item in a["projects"]:
             if item["id"] == item_id:
@@ -211,13 +212,23 @@ def public(apps=None):
     apps = scan() if apps is None else apps
     clean = []
     for a in apps:
-        clean.append({"app": a["app"],
-                      "presets": {k: [{x: v for x, v in p.items() if x != "_path"} for p in a["presets"][k]] for k in KINDS},
-                      "projects": [{x: v for x, v in p.items() if x != "_path"} for p in a["projects"]]})
-    return {"apps": clean, "found": bool(clean),
-            "looked_in": ("the settings folders of Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, Elegoo "
-                          "Slicer, QIDI Studio, Flashforge Orca and PrusaSlicer on this computer"),
-            "note": "Nothing in the slicer's folders is changed. Projects are copied into Files; presets are used where they are."}
+        clean.append(
+            {
+                "app": a["app"],
+                "presets": {
+                    k: [{x: v for x, v in p.items() if x != "_path"} for p in a["presets"][k]]
+                    for k in KINDS
+                },
+                "projects": [{x: v for x, v in p.items() if x != "_path"} for p in a["projects"]],
+            }
+        )
+    return {
+        "apps": clean, "found": bool(clean), "looked_in": (
+            "the settings folders of Snapmaker Orca, OrcaSlicer, Bambu Studio, Creality Print, "
+            "Elegoo Slicer, QIDI Studio, Flashforge Orca and PrusaSlicer on this computer"),
+        "note": "Nothing in the slicer's folders is changed. Projects are copied into Files; "
+                "presets are used where they are."
+    }
 
 
 def _lookup(ids, pick):

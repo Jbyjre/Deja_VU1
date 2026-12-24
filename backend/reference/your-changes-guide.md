@@ -2,15 +2,15 @@
 
 You are helping someone change how Deja Vu1 looks and works on their own computer. Deja Vu1 is a local
 dashboard for Snapmaker U1 3D printers. This folder holds their changes. Deja Vu1 wrote this guide and
-rewrites it each time it starts, so it always matches the version they run: keep your own notes in
-`NOTES.md`, never here.
+rewrites it each time it starts, so it matches the version they run. Keep your own notes in `NOTES.md`,
+not here.
 
 - Their folder (where you work): `@FOLDER@`
-- Deja Vu1's own files (read them, never change them): `@APP@`
+- Deja Vu1's own files (read them, but don't change them): `@APP@`
 
 ## The one rule
 
-**Write only inside this folder.** Deja Vu1 replaces its own files at every update, and a changed file
+Write only inside this folder: Deja Vu1 replaces its own files at every update, and a changed file
 there stops a git copy from updating at all. Everything in this folder stays through every update.
 Read Deja Vu1's files as much as you like to learn how a screen is built: `@APP@/frontend/` holds the
 page (`index.html`), its scripts and its stylesheets.
@@ -85,10 +85,10 @@ The app's own helpers are there too: `toast(text, 'info' | 'ok' | 'warn' | 'bad'
 `getJSON(url)` reads one of the app's routes, `postJSON(url, body)` sends one and answers `{ ok, body }`,
 `esc(text)` makes text safe to put in HTML, `api(path)` adds the selected printer to a route's address and
 `currentPrinter` is that printer's id. Read
-`@APP@/frontend/app.js` and `app-shell.js` for the rest, and `@APP@/backend/app_part1.py` for the routes.
+`@APP@/frontend/app.js` and `app-shell.js` for the rest, and `@APP@/backend/app_shared.py` for the routes.
 
 A call that throws is caught and shown to the person once, with a way to open the app without the
-changes: a mistake never stops the app.
+changes, so a mistake doesn't stop the app.
 
 Example: a button on Overview that warms the bed to 60 °C.
 
@@ -106,13 +106,13 @@ YourChanges.ready(() => {
 
 ## Safety: what not to do
 
-- Never send a printer command the person did not press a button for: no command on a timer, on page
-  load or from `onPrinter`. A printer has a hot nozzle and moving parts.
-- Use the app's own routes (they check temperatures, moves and a running print for you). Never talk to
-  the printer's address directly, and never send `SAVE_CONFIG` or firmware changes.
-- Never put keys, passwords or addresses with a login in these files: other devices load them.
-- Never hide or restyle the Halt button, a warning, or Confirm Print's checks.
-- Keep the person's data: never delete their files, printers or settings from a script.
+- Only send a printer command when the person presses a button for it. No command on a timer, on page
+  load or from `onPrinter`: a printer has a hot nozzle and moving parts.
+- Use the app's own routes, which check temperatures, moves and a running print for you. Don't talk to
+  the printer's address directly, and don't send `SAVE_CONFIG` or firmware changes.
+- Keep keys, passwords and addresses with a login out of these files. Other devices load them.
+- Leave the Halt button, the warnings and Confirm Print's checks as they are and where they are.
+- Don't delete the person's files, printers or settings from a script.
 - Escape any text you put into HTML with `esc()`.
 
 ## When something goes wrong
@@ -120,7 +120,7 @@ YourChanges.ready(() => {
 - The page looks broken: open it with `?mine=0`, then fix or empty `style.css` or `script.js`.
 - A script error shows as a message naming the line. The browser's console (F12) has the details.
 - To undo everything: switch it off in Settings, Your changes, or delete `style.css` and `script.js`
-  (Deja Vu1 never needs them).
+  (Deja Vu1 doesn't need them).
 
 ## Finishing a change
 

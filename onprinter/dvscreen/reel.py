@@ -1,12 +1,12 @@
-"""
-A reel of the screen's own pages in motion: the start-up with the 3D twin, Home, Control with a heating bed, Toolheads,
-Movement, Filament, and a print running. It plays the real screen program against a made-up printer, taps buttons the way a
-finger does (so the press bounce, the rising cards and the gliding highlight all show) and writes:
-
-  reel.mp4   30 frames a second, three times the screen's size, for an editor (needs ffmpeg)
-  reel.dvc   15 frames a second at the screen's own size, for the printer's screen to play (Settings, This printer, Play clip)
+"""Makes a reel of the screen's own pages in motion: start-up, Home, Control with
+a heating bed, Toolheads, Movement, Filament and a running print. It plays the
+real screen program against a made-up printer and taps the buttons.
 
     python3 -m dvscreen --reel OUT_FOLDER
+
+reel.mp4 is for an editor (30 frames a second, three times the size, needs
+ffmpeg). reel.dvc plays on the printer's screen (15 frames a second; Settings,
+This printer, Play clip).
 """
 
 import os
@@ -20,19 +20,20 @@ CLIP_EVERY = 2                  # the printer's file keeps every second picture:
 SECONDS = 31.0
 T0 = 1797350000.0
 
-# (seconds, action, argument): a finger presses the button that has this action and argument.
-SCRIPT = (
-    (5.0, "nav", "controls"), (7.0, "adjust_open", "bed"), (8.2, "adj", ("bed", 60)), (9.9, "close", None),
-    (10.7, "tab", "heads"), (12.1, "sel_head", 2), (13.5, "tab", "move"), (14.7, "step", 1),
-    (15.6, "jog", ("X", 1)), (16.3, "jog", ("Y", 1)), (17.4, "back", None), (18.5, "filament_open", None),
-    (20.0, "fil_mode", "load"), (21.0, "fil_pick", 0), (21.6, "fil_pick", 2), (22.8, "fil_mode", None),
-    (24.0, "back", None),
-)
+# (seconds, action, argument): a finger presses the button that has this action
+# and argument.
+SCRIPT = ((5.0, "nav", "controls"), (7.0, "adjust_open", "bed"), (8.2, "adj", ("bed", 60)),
+          (9.9, "close", None), (10.7, "tab", "heads"), (12.1, "sel_head", 2),
+          (13.5, "tab", "move"), (14.7, "step", 1), (15.6, "jog", ("X", 1)),
+          (16.3, "jog", ("Y", 1)), (17.4, "back", None), (18.5, "filament_open", None),
+          (20.0, "fil_mode", "load"), (21.0, "fil_pick", 0), (21.6, "fil_pick", 2),
+          (22.8, "fil_mode", None), (24.0, "back", None))
 HEAT_FROM, PRINT_FROM = 8.2, 25.5
 
 
 def state_at(t, idle, printing):
-    """The made-up printer at t seconds: answering after a moment, a bed that warms once it is asked to, a print later."""
+    """The made-up printer at t seconds: answering after a moment, a bed that
+    warms once it is asked to, a print later."""
     if t < 0.8:
         return {"connected": False}
     if t < 1.6:
@@ -41,7 +42,9 @@ def state_at(t, idle, printing):
         return dict(idle, klippy="startup")
     if t >= PRINT_FROM:
         k = min(1.0, (t - PRINT_FROM) / 8.0)
-        return dict(printing, progress=0.04 + 0.5 * k, left=6400 - 2400 * k, layer=int(14 + 140 * k))
+        return dict(
+            printing, progress=0.04 + 0.5 * k, left=6400 - 2400 * k, layer=int(14 + 140 * k)
+        )
     s = dict(idle, klippy="ready")
     if t >= HEAT_FROM:
         warm = min(60.0, 24.0 + (t - HEAT_FROM) * 4.2)
@@ -66,7 +69,8 @@ def _rgb(cv):
 
 
 def make(out_dir, seconds=SECONDS, progress=None):
-    """Play the script, write reel.dvc and (with ffmpeg) reel.mp4 into out_dir. Returns the paths written."""
+    """Play the script, write reel.dvc and (with ffmpeg) reel.mp4 into out_dir.
+    Returns the paths written."""
     os.makedirs(out_dir, exist_ok=True)
     scenes = {sc[0]: sc[1] for sc in sim.scenes()}
     idle, printing = scenes["home-idle"], sim.DEMO
@@ -81,9 +85,12 @@ def make(out_dir, seconds=SECONDS, progress=None):
     ff = None
     mp4 = os.path.join(out_dir, "reel.mp4")
     if shutil.which("ffmpeg"):
-        ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "480x320",
-                               "-r", str(FPS), "-i", "-", "-vf", "scale=1440:960:flags=neighbor", "-c:v", "libx264",
-                               "-pix_fmt", "yuv420p", "-crf", "14", "-movflags", "+faststart", mp4],
+        ff = subprocess.Popen([
+            "ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s",
+            "480x320", "-r",
+            str(FPS), "-i", "-", "-vf", "scale=1440:960:flags=neighbor", "-c:v", "libx264",
+            "-pix_fmt", "yuv420p", "-crf", "14", "-movflags", "+faststart", mp4
+        ],
                               stdin=subprocess.PIPE)
     pending = []                            # (when to let go, x, y)
     script = list(SCRIPT)

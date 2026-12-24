@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""
-Puts Deja Vu1's screen on a Snapmaker U1 from the printer itself, for anyone without a computer: log in to the printer
-with an ssh app on a phone and paste the one line from docs/on-printer.md ("With only a phone"). That line downloads
-the latest release once and runs this file from it.
+"""Puts Deja Vu1's screen on a Snapmaker U1 from the printer itself, without a
+computer: log in with an ssh app on a phone and paste the line from
+docs/on-printer.md ("With only a phone"). It downloads the latest release and
+runs this file from it.
 
     python3 install-on-printer.py --from /userdata/dv.zip [check|try|keep|off|remove] [nophone]
 
-It unpacks only what the printer needs (onprinter/, backend/, frontend/ without the films and the online demo) into
-/userdata/dejavu1, keeps the phone page's on or off choice, removes the downloaded file and runs
-onprinter/scripts/install.sh with the same words. Standard library only, Python 3.7 or later.
+Unpacks what the printer needs (onprinter/, backend/, frontend/ without the
+films and the online demo) into /userdata/dejavu1, keeps the phone page's on or
+off choice, deletes the download and runs onprinter/scripts/install.sh with the
+same words. Works with Python 3.7 or later.
 """
 
 import os
@@ -25,7 +26,8 @@ NEEDED = "onprinter/scripts/install.sh"
 
 
 def wanted(name):
-    """A file from the release the printer needs, with a name that can only land inside the target folder."""
+    """A file from the release the printer needs, with a name that can only land
+    inside the target folder."""
     parts = name.split("/")
     if name.endswith("/") or name.startswith("/") or "\\" in name or ":" in name:
         return False
@@ -35,12 +37,13 @@ def wanted(name):
 
 
 def unpack(zip_path, target=TARGET):
-    """Unpack into a new folder next to the target, then swap it in, so a failed unpack leaves the old files alone.
-    Returns the number of files written."""
+    """Unpack into a new folder next to the target, then swap it in, so a failed
+    unpack leaves the old files alone. Returns the number of files written."""
     with zipfile.ZipFile(zip_path) as archive:
         names = [n for n in archive.namelist() if wanted(n)]
         if NEEDED not in names:
-            raise ValueError("This download isn't a Deja Vu1 release with the printer screen in it.")
+            raise ValueError(
+                "This download isn't a Deja Vu1 release with the printer screen in it.")
         fresh = target + ".new"
         shutil.rmtree(fresh, ignore_errors=True)
         try:
@@ -66,7 +69,8 @@ def unpack(zip_path, target=TARGET):
 
 
 def check(source):
-    """Run the release's install.sh check from a temporary folder: nothing is unpacked into the printer's folders."""
+    """Run the release's install.sh check from a temporary folder: nothing is
+    unpacked into the printer's folders."""
     import tempfile
     temp = tempfile.mkdtemp(prefix="dejavu1-check-")
     try:

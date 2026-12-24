@@ -1,7 +1,8 @@
-"""
-The first-layer check on a printer: setting up the camera once with four printed shapes, taking pictures after the
-first layer, judging them against the print's own file, keeping the results, and (only if asked) pausing a print
-whose first layer looks wrong. The judging is in layer_check.py; practice printers get a drawn picture
+"""Runs the first-layer check on a printer: the one-time camera setup with four
+printed shapes, the pictures after the first layer, the results, and a pause if
+that was asked for.
+
+The judging is in layer_check.py. Simulated printers get a drawn picture
 (layer_picture.py), labelled as one.
 """
 
@@ -27,17 +28,24 @@ SETUP_NAME = "Deja Vu1 camera setup.stl"
 KEPT = 20
 FRAMES = 3
 FRAME_GAP_S = 2.0
-AUTO_LAYERS = (2, 4)            # check once the first layer is done, while the bed is still at the top
-LAST_LAYER = 10                 # past this the bed has moved down too far for the setup to still fit
-WAIT_CLEAR_S = 20.0             # in all, how long to wait for the print head to leave the part (a tool change does it)
-BED_AWAY_MM = 4.0               # nozzle height above which the bed has moved from where the setup fits (a pause lifts it)
+# check once the first layer is done, while the bed is still at the top
+AUTO_LAYERS = (2, 4)
+# past this the bed has moved down too far for the setup to still fit
+LAST_LAYER = 10
+# in all, how long to wait for the print head to leave the part (a tool change does it)
+WAIT_CLEAR_S = 20.0
+# nozzle height above which the bed has moved from where the setup fits (a
+# pause lifts it)
+BED_AWAY_MM = 4.0
 KINDS = ("last", "setup")
 HEAD_BYTES, TAIL_BYTES = 64 * 1024, 256 * 1024
-_COLOUR_LINE = re.compile(r"^;\s*(?:filament_colou?r|extruder_colou?r)\s*=\s*(#[0-9A-Fa-f;#\s]+)$", re.M)
+_COLOUR_LINE = re.compile(r"^;\s*(?:filament_colou?r|extruder_colou?r)\s*=\s*(#[0-9A-Fa-f;#\s]+)$",
+                          re.M)
 
 _lock = threading.Lock()
 _running = set()                # printers being checked right now
-_done = {}                      # printer -> (file, layer, settled): settled False looks again after a later layer
+# printer -> (file, layer, settled): settled False looks again after a later layer
+_done = {}
 
 
 def _path(printer_id):
@@ -91,7 +99,8 @@ def _keep_picture(printer_id, kind, raw, ext):
 
 
 def _may_show(printer_id):
-    """A real camera's kept pictures are shown only while the camera bridge is on; a drawn one always."""
+    """A real camera's kept pictures are shown only while the camera bridge is on;
+    a drawn one always."""
     return not mock_moonraker.is_real(printer_id) or modules.is_enabled("camera")
 
 
@@ -106,9 +115,7 @@ def picture(printer_id, kind):
         return handle.read(), mime
 
 
-# ---------------------------------------------------------------------------
 # The print's own file, colours and heads
-# ---------------------------------------------------------------------------
 
 def _split_lines(chunks):
     tail = b""
@@ -122,7 +129,8 @@ def _split_lines(chunks):
 
 
 def first_layer(printer_id, name):
-    """`layer_check.read_first_layer` of the file a printer holds (its own copy first, then the library's)."""
+    """`layer_check.read_first_layer` of the file a printer holds (its own copy
+    first, then the library's)."""
     if mock_moonraker.is_real(printer_id):
         try:
             with mock_moonraker.stream_gcode(name) as (status, _headers, chunks):
@@ -138,19 +146,22 @@ def first_layer(printer_id, name):
             return layer_check.read_first_layer(handle)
     except (OSError, ValueError, LookupError):
         pass
-    if (name in sample_files.SAMPLES or name in sample_files.LEGACY) and name.lower().endswith(".gcode"):
+    if ((name in sample_files.SAMPLES or name in sample_files.LEGACY)
+            and name.lower().endswith(".gcode")):
         return layer_check.read_first_layer(sample_files.build(name).decode("utf-8").splitlines())
     return {"reason": f"The file of this print could not be read: {reason}"}
 
 
 def _heads(state):
-    """{file tool name: physical head name}: the printer's head map can send a colour to another head."""
+    """{file tool: physical head}, since the printer's head map can send a colour
+    to another head."""
     table = state.get("head_map_table") or []
     return {f"T{n}": f"T{table[n]}" if n < len(table) else f"T{n}" for n in range(4)}
 
 
 def _colours(file):
-    """{"T0": "#rrggbb"}: what the file asks each head for, from the printer's reading of the file, else the library's copy."""
+    """{"T0": "#rrggbb"}: the file's colour for each head, from the printer's
+    reading of the file or the library's copy."""
     needed = mock_moonraker.get_current_job_requirements() or {}
     found = _file_colours(file)
     if needed.get("filename") in (None, file):
@@ -161,7 +172,8 @@ def _colours(file):
 
 
 def _file_colours(name):
-    """The colour list the slicer writes into the file itself (near its start or its end), from the library's copy."""
+    """The colour list the slicer writes into the file itself (near its start or
+    its end), from the library's copy."""
     try:
         path = file_library._path(name)
         with open(path, "rb") as handle:
@@ -176,9 +188,7 @@ def _file_colours(name):
     return {}
 
 
-# ---------------------------------------------------------------------------
 # Pictures
-# ---------------------------------------------------------------------------
 
 def _decode(raw):
     picture_ = jpeg_reader.decode(raw, scale=2)
@@ -186,15 +196,19 @@ def _decode(raw):
 
 
 def _head_at(printer_id):
-    """Where the nozzle is (x, y, z), in the file's millimetres, or None when the printer does not say."""
+    """Where the nozzle is (x, y, z), in the file's millimetres, or None when the
+    printer does not say."""
     live = (_state(printer_id).get("sync") or {}).get("live")
     return (live[0], live[1], live[2]) if live else None
 
 
 def _over(at, areas):
-    """Whether the print head, with its nozzle at `at`, is over one of the printed `areas` (x0, y0, x1, y1 in bed mm)."""
+    """Whether the print head, with its nozzle at `at`, is over one of the printed
+    `areas` (x0, y0, x1, y1 in bed mm)."""
     near = layer_check.HEAD_HIDES_MM ** 2
-    return any(max(x0 - at[0], 0.0, at[0] - x1) ** 2 + max(y0 - at[1], 0.0, at[1] - y1) ** 2 < near for x0, y0, x1, y1 in areas)
+    return any(
+        max(x0 - at[0], 0.0, at[0] - x1)**2 + max(y0 - at[1], 0.0, at[1] - y1)**2 < near
+        for x0, y0, x1, y1 in areas)
 
 
 def _box(spots):
@@ -203,12 +217,15 @@ def _box(spots):
 
 
 def _capture(count, gap, sleep, where=None, areas=()):
-    """
-    `count` camera pictures `gap` seconds apart, as (decoded, as sent, nozzle places) rows. A picture that cannot be read
-    (torn while the camera was writing it, or a placeholder while it starts) is skipped, with two extra tries; two good
-    ones are enough. `where` tells where the nozzle is. Each picture waits, up to WAIT_CLEAR_S over all of them, while the
-    head is over one of the printed `areas` or lifted well above the print; a picture still taken with it lifted is not
-    used, as the bed is not where the setup fits. The places noted before and after a picture go with it.
+    """`count` camera pictures `gap` seconds apart, as (decoded, as sent, nozzle
+    places) rows.
+
+    An unreadable picture (torn, or a placeholder while the camera starts) is
+    skipped, with two extra tries; two good ones are enough. Each picture
+    waits, up to WAIT_CLEAR_S in all, while the head is over one of the printed
+    `areas` or lifted well above the print. One taken with it lifted isn't
+    used, because the setup doesn't fit the bed there. `where` tells where the
+    nozzle is.
     """
     good, problem, waited = [], None, 0.0
     for k in range(count + 2):
@@ -220,8 +237,9 @@ def _capture(count, gap, sleep, where=None, areas=()):
             waited += 0.25
             at = where()
         if at and at[2] > BED_AWAY_MM:
-            problem = ValueError("The print head is lifted well above the print (a pause does that), so the picture would not "
-                                 "line up. Check while the first layers print")
+            problem = ValueError(
+                "The print head is lifted well above the print (a pause does that), so the picture "
+                "would not line up. Check while the first layers print")
             continue
         try:
             data, mime = mock_moonraker.camera_snapshot()
@@ -239,9 +257,7 @@ def _capture(count, gap, sleep, where=None, areas=()):
     return good
 
 
-# ---------------------------------------------------------------------------
 # What the card shows
-# ---------------------------------------------------------------------------
 
 def _state(printer_id):
     with mock_moonraker.use_printer(printer_id):
@@ -254,7 +270,7 @@ def _layer(state):
 
 
 def _why_not(printer_id, state, data):
-    """Why a check cannot run now, in words; None when it can."""
+    """Why a check can't run now, or None when it can."""
     if state.get("state") not in ("printing", "paused") or not state.get("current_file"):
         return "Start a print: the check looks at its first layer."
     if not mock_moonraker.is_real(printer_id):
@@ -281,19 +297,22 @@ def status(printer_id):
     results = data["results"]
     setup = data.get("setup") or {}
     shown = _may_show(printer_id)
-    return {"printer": printer_id, "practice": not real, "calibrated": not real or bool(camera),
-            "printing": state.get("state") in ("printing", "paused"), "file": state.get("current_file"),
-            "layer": _layer(state), "can_check": reason is None, "reason": reason,
-            "checking": printer_id in _running, "auto": bool(data["auto"]), "pause": bool(data["pause"]),
-            "setup_picture": shown and _picture(printer_id, "setup")[0] is not None, "setup_file": setup.get("file"),
-            "setup_at": setup.get("at"), "setup_size": setup.get("size"), "points": camera.get("points"),
-            "last": results[0] if results else None, "history": results[1:8], "dots": data.get("dots") or [],
-            "picture": shown and _picture(printer_id, "last")[0] is not None}
+    return {
+        "printer": printer_id, "practice": not real, "calibrated": not real or bool(camera),
+        "printing": state.get("state") in ("printing", "paused"), "file": state.get("current_file"),
+        "layer": _layer(state), "can_check": reason is None, "reason": reason,
+        "checking": printer_id in _running, "auto": bool(data["auto"]),
+        "pause": bool(data["pause"]),
+        "setup_picture": shown and _picture(printer_id, "setup")[0] is not None,
+        "setup_file": setup.get("file"), "setup_at": setup.get("at"),
+        "setup_size": setup.get("size"), "points": camera.get("points"),
+        "last": results[0] if results else None, "history": results[1:8],
+        "dots": data.get("dots") or [],
+        "picture": shown and _picture(printer_id, "last")[0] is not None
+    }
 
 
-# ---------------------------------------------------------------------------
 # Setting up and checking
-# ---------------------------------------------------------------------------
 
 def take_setup_picture(printer_id, sleep=time.sleep):
     """While the setup shapes print: find them in the file and keep a picture to point at."""
@@ -305,7 +324,8 @@ def take_setup_picture(printer_id, sleep=time.sleep):
     if state.get("state") not in ("printing", "paused") or not name:
         raise ValueError("Print the setup shapes first, then take the picture while they print")
     if layer is not None and not 1 < layer <= LAST_LAYER:
-        raise ValueError("Take the picture once the first layer is done, within the first few layers")
+        raise ValueError(
+            "Take the picture once the first layer is done, within the first few layers")
     if not modules.is_enabled("camera"):
         raise ValueError("Switch on the camera bridge in Settings first")
     with mock_moonraker.use_printer(printer_id):
@@ -314,17 +334,21 @@ def take_setup_picture(printer_id, sleep=time.sleep):
             raise ValueError(first["reason"])
         bed = layer_check.setup_points(first)
         if bed is None:
-            raise ValueError("This print is not the setup shapes. Print the file Deja Vu1 added to Files")
+            raise ValueError(
+                "This print is not the setup shapes. Print the file Deja Vu1 added to Files")
         shapes = [(x - 15, y - 15, x + 15, y + 15) for x, y in bed]
         pairs = _capture(2, FRAME_GAP_S, sleep, lambda: _head_at(printer_id), shapes)
-        picture, data, _at = pairs[-1]                              # the newest: the first can be an old one
+        # the newest: the first can be an old one
+        picture, data, _at = pairs[-1]
     size = list(picture.full)
     _keep_picture(printer_id, "setup", data, ".jpg")
-    _update(printer_id, lambda d: d.update(setup={"file": name, "at": time.time(), "bed": bed, "size": size}))
+    _update(printer_id,
+            lambda d: d.update(setup={"file": name, "at": time.time(), "bed": bed, "size": size}))
 
 
 def set_corners(printer_id, points):
-    """The four shapes as the person picked them in the setup picture (fractions of the picture)."""
+    """Store the four shapes as picked in the setup picture (fractions of the
+    picture)."""
     setup = load(printer_id).get("setup") or {}
     if not setup.get("bed"):
         raise ValueError("Take the setup picture first")
@@ -335,7 +359,8 @@ def set_corners(printer_id, points):
     problem = layer_check.corner_problem(setup["bed"], picked)
     if problem:
         raise ValueError(problem)
-    _update(printer_id, lambda d: d.update(camera={"points": picked, "bed": setup["bed"], "at": time.time()}))
+    _update(printer_id,
+            lambda d: d.update(camera={"points": picked, "bed": setup["bed"], "at": time.time()}))
 
 
 def forget_setup(printer_id):
@@ -390,29 +415,36 @@ def _run(printer_id, auto, fault, sleep, publish):
             h = layer_check.homography(camera["bed"], camera["points"])
             ext = ".jpg"
         else:
-            drawn = layer_picture.draw(first, colours, fault=fault if fault in layer_picture.FAULTS else None, width=960, height=540)
+            drawn = layer_picture.draw(first, colours,
+                                       fault=fault if fault in layer_picture.FAULTS else None,
+                                       width=960, height=540)
             frames, shown, h, ext = [drawn], drawn.png(), layer_picture.camera(), ".png"
         found = layer_check.judge(frames, first, h, colours, heads_at)
     heads = _heads(state)
     for row in found["heads"]:
         row["head"] = heads.get(row["tool"], row["tool"])
         other = row.get("with")
-        row["words"] = layer_check.say(row["head"], heads.get(other, other) if other else None, row["verdict"],
-                                       coloured=bool(row["expected"]))
-    result = {"at": time.time(), "file": name, "layer": _layer(state), "verdict": found["verdict"],
-              "headline": layer_check.headline(found["verdict"], found["heads"]), "heads": found["heads"], "auto": bool(auto),
-              "practice": not real, "paused": False, "pause_problem": None,
-              "size": [frames[0].width, frames[0].height]}
+        row["words"] = layer_check.say(row["head"], heads.get(other, other) if other else None,
+                                       row["verdict"], coloured=bool(row["expected"]))
+    result = {
+        "at": time.time(), "file": name, "layer": _layer(state), "verdict": found["verdict"],
+        "headline": layer_check.headline(found["verdict"], found["heads"]), "heads": found["heads"],
+        "auto": bool(auto), "practice": not real, "paused": False, "pause_problem": None,
+        "size": [frames[0].width, frames[0].height]
+    }
     if result["verdict"] == "look" and real:
         if data["pause"] and auto:
             _pause(printer_id, name, result)
         _log_problem(printer_id, result)
     _keep_picture(printer_id, "last", shown, ext)
-    _update(printer_id, lambda d: d.update(results=([result] + d["results"])[:KEPT], dots=found["dots"]))
+    _update(printer_id,
+            lambda d: d.update(results=([result] + d["results"])[:KEPT], dots=found["dots"]))
     if publish and result["verdict"] == "look":
-        publish({"type": "layer_check", "printer": printer_id, "printer_name": mock_moonraker.printer_name(printer_id),
-                 "verdict": result["verdict"], "headline": result["headline"], "paused": result["paused"],
-                 "demo": not real})
+        publish({
+            "type": "layer_check", "printer": printer_id,
+            "printer_name": mock_moonraker.printer_name(printer_id), "verdict": result["verdict"],
+            "headline": result["headline"], "paused": result["paused"], "demo": not real
+        })
     return result
 
 
@@ -424,7 +456,7 @@ def _pause(printer_id, name, result):
         with mock_moonraker.use_printer(printer_id):
             mock_moonraker.pause_print()
         result["paused"] = True
-    except Exception as exc:                  # noqa: BLE001 - a refused pause is said, never raised over the result
+    except Exception as exc:  # a refused pause goes into the result
         result["pause_problem"] = str(exc)[:200]
 
 
@@ -432,13 +464,16 @@ def _log_problem(printer_id, result):
     words = " ".join([result["headline"]] + [row["words"] for row in result["heads"]
                                               if row["verdict"] in layer_check.BAD])
     try:
-        logbook.add(words[:logbook.MAX_TEXT], tags=["first layer"], printer_id=printer_id, auto=True)
+        logbook.add(
+            words[: logbook.MAX_TEXT], tags=["first layer"], printer_id=printer_id, auto=True
+        )
     except (ValueError, OSError) as exc:
         console.write(f"  first-layer check: the logbook entry was not saved ({exc})\n")
 
 
 def add_setup_model():
-    """The setup shapes as a model in Files, ready to slice and print. A second press finds the same one."""
+    """The setup shapes as a model in Files, ready to slice and print. A second
+    press finds the same one."""
     model = layer_check.setup_stl()
     if file_library.exists(SETUP_NAME) and file_library.read_bytes(SETUP_NAME) == model:
         return file_library.clean_name(SETUP_NAME)
@@ -446,9 +481,7 @@ def add_setup_model():
     return file_library.save(name, model, origin="layer_check")["name"]
 
 
-# ---------------------------------------------------------------------------
-# By itself, after the first layer
-# ---------------------------------------------------------------------------
+# Runs after the first layer
 
 def watch(printer_id, state, publish=None):
     """Called with every reading of a real printer: once a print, after its first layer, look."""
@@ -459,7 +492,8 @@ def watch(printer_id, state, publish=None):
     if state.get("state") != "printing" or not name or layer is None:
         return None
     tried = _done.get(printer_id)
-    if not AUTO_LAYERS[0] <= layer <= AUTO_LAYERS[1] or (tried and tried[0] == name and (tried[2] or layer <= tried[1])):
+    if (not AUTO_LAYERS[0] <= layer <= AUTO_LAYERS[1]
+            or (tried and tried[0] == name and (tried[2] or layer <= tried[1]))):
         return None
     _done[printer_id] = (name, layer, True)
     if not modules.is_enabled(MODULE) or not modules.is_enabled("camera"):
@@ -468,7 +502,9 @@ def watch(printer_id, state, publish=None):
     is_setup = "camera setup" in name.lower().replace("_", " ").replace("-", " ")
     if not (is_setup or (data["auto"] and data.get("camera"))):
         return None
-    worker = threading.Thread(target=_watched, args=(printer_id, is_setup, publish, (name, layer)), daemon=True,
+    worker = threading.Thread(target=_watched,
+                              args=(printer_id, is_setup, publish, (name, layer)),
+                              daemon=True,
                               name=f"first-layer-{printer_id}")
     worker.start()
     return worker
@@ -480,9 +516,11 @@ def _watched(printer_id, is_setup, publish, tried):
             take_setup_picture(printer_id)
         else:
             result = run(printer_id, auto=True, publish=publish)
-            if result["verdict"] == "cannot_tell" and any(row["verdict"] == "hidden" for row in result["heads"]):
-                _done[printer_id] = (tried[0], tried[1], False)      # something was in the way: look again next layer
-    except Exception as exc:                  # noqa: BLE001 - a background look never takes anything down
+            if (result["verdict"] == "cannot_tell"
+                    and any(row["verdict"] == "hidden" for row in result["heads"])):
+                # something was in the way: look again next layer
+                _done[printer_id] = (tried[0], tried[1], False)
+    except Exception as exc:  # a background look must not take anything down
         console.write(f"  first-layer check on {printer_id}: {exc}\n")
 
 

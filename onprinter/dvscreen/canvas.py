@@ -1,10 +1,10 @@
-"""
-A tiny drawing surface for the printer screen, in pure Python.
+"""A small drawing surface for the printer's screen.
 
-Pixels are kept in the display's own layout (4 bytes each, blue-green-red-unused on the U1's 32-bit panel), so a
-finished frame is copied to the screen in one step. Every fill works a whole row at a time with slice assignment,
-which keeps a full redraw cheap on the printer's small processor. Glass panels need no per-pixel blending: the
-wallpapers are vertical gradients, so a see-through panel is one blended colour per row.
+Pixels are in the display's own layout (4 bytes each, blue-green-red-unused on
+the U1's 32-bit panel), so a finished frame is copied in one step. Fills work a
+row at a time with slice assignment, which is quick enough for the printer's
+small processor. The wallpapers are vertical gradients, so a see-through panel
+is one blended colour per row.
 """
 
 import os
@@ -16,7 +16,7 @@ FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
 
 
 def rgb(hexstr):
-    """'#RRGGBB' -> (r, g, b). Anything else is grey, never an error on screen."""
+    """'#RRGGBB' -> (r, g, b). Anything else is grey."""
     try:
         h = str(hexstr).lstrip("#")
         if len(h) == 8:
@@ -28,7 +28,8 @@ def rgb(hexstr):
 
 def mix(a, b, t):
     """a blended toward b by t (0..1)."""
-    return (int(a[0] + (b[0] - a[0]) * t), int(a[1] + (b[1] - a[1]) * t), int(a[2] + (b[2] - a[2]) * t))
+    return (int(a[0] + (b[0] - a[0]) * t), int(a[1] + (b[1] - a[1]) * t),
+            int(a[2] + (b[2] - a[2]) * t))
 
 
 def luminance(c):
@@ -62,7 +63,8 @@ class Font:
         return sum(self.glyph(c)[2] for c in str(text))
 
     def rows(self, ch, fg, bg, order):
-        """The character's pixel rows, already blended from bg to fg, in the display's byte order. Cached."""
+        """The character's pixel rows, already blended from bg to fg, in the
+        display's byte order. Cached."""
         key = (ch, fg, bg)
         hit = self._cache.get(key)
         if hit is not None:
@@ -72,7 +74,8 @@ class Font:
         rows = []
         for y in range(h):
             line = cov[y * w:(y + 1) * w]
-            # Fully clear pixels are skipped (None) so a glyph never paints a box over what is behind it.
+            # Clear pixels are None and skipped, so a glyph doesn't paint a box
+            # over what is behind it.
             rows.append([(lut[v // 17] if v > 8 else None) for v in line])
         hit = (ox, oy, adv, w, h, rows)
         if len(self._cache) > 6000:
@@ -123,7 +126,8 @@ _RINGS = {}
 
 
 def _split(v):
-    """A position as a whole pixel and a fraction in quarters (0, 0.25, 0.5 or 0.75), so the tables below stay few."""
+    """A position as a whole pixel and a fraction in quarters (0, 0.25, 0.5 or
+    0.75), so the tables below stay few."""
     whole = int(math.floor(v))
     q = round((v - whole) * 4) / 4.0
     if q >= 1.0:
@@ -132,8 +136,9 @@ def _split(v):
 
 
 def _cover(px, py, qx, qy, r):
-    """How much of the pixel centred at (px, py) a box with its left edge at qx, top edge at qy and corner radius r covers
-    (the box runs on to the right and down)."""
+    """How much of the pixel centred at (px, py) a box covers, with its left edge
+    at qx, top edge at qy and corner radius r. The box runs on to the right and
+    down."""
     cx, cy = qx + r, qy + r
     dx, dy = cx - px, cy - py
     if dx > 0 and dy > 0:
@@ -149,8 +154,9 @@ def _cover(px, py, qx, qy, r):
 
 
 def _corner_rows(r, qx, qy):
-    """The top-left corner square (r + 1 pixels each way) as rows of (first fully covered column, [(column, share), ...]),
-    worked out once per radius and fraction."""
+    """The top-left corner square (r + 1 pixels each way) as rows of (first fully
+    covered column, [(column, share), ...]), worked out once per radius and
+    fraction."""
     key = (r, round(qx * 4), round(qy * 4))
     got = _CORNERS.get(key)
     if got is None:
@@ -176,7 +182,8 @@ def _band(i, q, t):
 
 
 def _ring_corner(r, t, qx, qy):
-    """The ring's corner square: the outer shape's coverage minus the inner shape's, as rows of shares."""
+    """The ring's corner square: the outer shape's coverage minus the inner
+    shape's, as rows of shares."""
     key = (r, t, round(qx * 4), round(qy * 4))
     got = _RINGS.get(key)
     if got is None:
@@ -200,7 +207,7 @@ class Canvas:
         self.buf = bytearray(width * height * 4)
         self.clip = (0, 0, width, height)
 
-    # -- colour helpers ---------------------------------------------------------------------------------------
+    # colour helpers
     def px(self, c):
         return bytes(_px(c, self.order))
 
@@ -223,7 +230,7 @@ class Canvas:
         x0, x1 = max(x0, cx0), min(x1, cx1)
         return (x0, x1) if x1 > x0 else None
 
-    # -- shapes -----------------------------------------------------------------------------------------------
+    # shapes
     def hline(self, x0, x1, y, c):
         s = self._span(int(x0), int(x1), int(y))
         if s:
@@ -253,7 +260,8 @@ class Canvas:
             out.append((int(edge), edge - int(edge)))
         return out
 
-    # -- smooth rounded shapes: every edge pixel takes the exact share of it the shape covers ---------------------
+    # smooth rounded shapes: every edge pixel takes the exact share of it the
+    # shape covers
     def _blend(self, x, y, col, v):
         """One pixel moved toward col by v (0 to 1), inside the clip."""
         cx0, cy0, cx1, cy1 = self.clip
@@ -283,8 +291,8 @@ class Canvas:
             b[start + k:(y * self.w + x1) * 4:4] = bytes(int(p * inv + add[k]) for p in row)
 
     def _blend_span(self, x0, x1, y, col, v):
-        """A row of pixels moved toward col by v. One mixed colour when what is under it is one colour (a plain wall or
-        card), pixel by pixel when it is not."""
+        """A row of pixels moved toward col by v: one mixed colour when the row is
+        one colour, pixel by pixel when it isn't."""
         a, m, b = self.get(x0, y), self.get((x0 + x1) // 2, y), self.get(x1 - 1, y)
         if a == m == b:
             self.hline(x0, x1, y, mix(a, col, v))
@@ -293,10 +301,12 @@ class Canvas:
                 self._blend(px, y, col, v)
 
     def rrect(self, x, y, w, h, r, c, alpha=1.0, rim=None, border=None):
-        """
-        A rounded box with smooth edges. x and y may be fractions of a pixel (a card gliding in lands between pixels,
-        so it moves smoothly); w and h are whole pixels. alpha < 1 blends it over what is already drawn, one colour per
-        row. border draws a smooth one-pixel outline in that colour; rim lights the top edge.
+        """A rounded box with smooth edges.
+
+        x and y may be fractions, so a card that glides in moves smoothly; w
+        and h are whole pixels. alpha < 1 blends it over what is there, one
+        colour per row. border draws a one-pixel outline in that colour, rim
+        lights the top edge.
         """
         w, h = int(round(w)), int(round(h))
         if w < 1 or h < 1:
@@ -308,13 +318,15 @@ class Canvas:
         R = r + 1
         tl, tr = _corner_rows(r, qx, qy), _corner_rows(r, 1.0 - qx, qy)
         bl, br = _corner_rows(r, qx, 1.0 - qy), _corner_rows(r, 1.0 - qx, 1.0 - qy)
-        left, right = 1.0 - qx, qx                      # the share of the first and last column the box covers
+        # the share of the first and last column the box covers
+        left, right = 1.0 - qx, qx
         top, bottom = 1.0 - qy, qy
         for j in range(rows):
             yy = y0 + j
             if yy < self.clip[1] or yy >= self.clip[3]:
                 continue
-            # between the corners the row is covered fully, except the first and last, which take their fractional share
+            # between the corners the row is covered fully, except the first
+            # and last, which take their fractional share
             vm = top if j == 0 else (bottom if j == rows - 1 else 1.0)
             if j < R:
                 lrow, rrow = tl[j], tr[j]
@@ -331,7 +343,9 @@ class Canvas:
             col = c
             if alpha < 1.0:
                 col = mix(self.get(x0 + w // 2, yy), c, alpha)
-            if alpha < 0.12:                 # an outlined card: no fill at all, so what is behind it stays (the dot field)
+            # an outlined card: no fill at all, so what is behind it stays (the
+            # dot field)
+            if alpha < 0.12:
                 continue
             if hi > lo and vm > 0.0:
                 if vm >= 0.999:
@@ -348,13 +362,15 @@ class Canvas:
             self.hline(xi + inset + 1, xi + w - inset - 1, yi, rim)
 
     def outline(self, x, y, w, h, r, c, thick=2):
-        """A rounded outline `thick` pixels wide with nothing filled inside, for a chosen item's ring. Smooth edges."""
+        """A rounded outline `thick` pixels wide with nothing filled inside, for a
+        chosen item's ring. Smooth edges."""
         w, h = int(round(w)), int(round(h))
         t = max(1, int(thick))
         if w < 2 * t + 1 or h < 2 * t + 1:
             return
         r = max(0, min(int(r), (w - 1) // 2, (h - 1) // 2))
-        if t > max(1, r):                       # a band thicker than the corner: draw it as thin rings, one inside another
+        # a band thicker than the corner: draw it as thin rings, one inside another
+        if t > max(1, r):
             for k in range(t):
                 self.outline(x + k, y + k, w - 2 * k, h - 2 * k, max(0, r - k), c, 1)
             return
@@ -371,7 +387,8 @@ class Canvas:
                 vb = _band(rows - 1 - j, 1.0 - qy, t) if bottom_zone else 0.0
                 v = max(vt, vb)
                 if v > 0.0:
-                    for px in range(x0 + R, x0 + w + 1 - R):          # between the corners: the straight top or bottom
+                    # between the corners: the straight top or bottom
+                    for px in range(x0 + R, x0 + w + 1 - R):
                         self._blend(px, yy, c, v)
                 jj, qyy = (j, qy) if top_zone else (rows - 1 - j, 1.0 - qy)
                 for left in (True, False):
@@ -387,7 +404,8 @@ class Canvas:
                             self._blend(x0 + i if left else x0 + w - i, yy, c, share)
 
     def blit_canvas(self, src, x, y):
-        """Copy a whole canvas of the same pixel order onto this one with its top-left at (x, y), cut to the clip."""
+        """Copy a whole canvas of the same pixel order onto this one with its
+        top-left at (x, y), cut to the clip."""
         cx0, cy0, cx1, cy1 = self.clip
         x, y = int(x), int(y)
         x0, x1 = max(cx0, x), min(cx1, x + src.w)
@@ -399,7 +417,8 @@ class Canvas:
             self.buf[o:o + (x1 - x0) * 4] = src.buf[a:a + (x1 - x0) * 4]
 
     def blend_mask(self, m, x, y, c):
-        """Paint colour c through a vec.Mask whose top-left sits at (x, y): solid runs copied, edges blended."""
+        """Paint colour c through a vec.Mask whose top-left sits at (x, y): solid
+        runs copied, edges blended."""
         full, edges = m.runs()
         x, y = int(x), int(y)
         for yy, a, b in full:
@@ -441,9 +460,9 @@ class Canvas:
         if fw >= 2:
             self.rrect(x, y, max(fw, min(w, h)), h, r, fillc)
 
-    # -- text -------------------------------------------------------------------------------------------------
     def text(self, x, y, s, fg, fontname="body", bg=None, maxw=None):
-        """Draw s with its top-left at (x, y). bg is sampled from the canvas when not given. Returns the width."""
+        """Draw s with its top-left at (x, y). bg is sampled from the canvas when
+        not given. Returns the width."""
         f = font(fontname)
         s = str(s)
         if maxw is not None and f.width(s) > maxw:
@@ -484,11 +503,13 @@ class Canvas:
         return self.text(int(rx - font(fontname).width(s)), y, s, fg, fontname, bg)
 
     def paragraph(self, x, y, s, fg, width, fontname="body", gap=2, max_lines=None, cut=True):
-        """Wrapped text; returns the y below the last line. Lines that would cross the clip's bottom become "…",
-        unless cut is False: a scrolling area wants every line counted so it knows how far there is to scroll."""
+        """Wrapped text; returns the y below the last line. Lines that would cross
+        the clip's bottom become "…", unless cut is False, for a scrolling area
+        that has to know its full length."""
         f = font(fontname)
         lines = f.wrap(s, width)
-        room = max(0, int((self.clip[3] - y + gap) // (f.line + gap)))   # never a half-drawn line at a clip edge
+        # no half-drawn line at a clip edge
+        room = max(0, int((self.clip[3] - y + gap) // (f.line + gap)))
         if cut and room < len(lines) and (max_lines is None or room < max_lines):
             max_lines = room
             if not room:
@@ -502,7 +523,8 @@ class Canvas:
         return y
 
     def blit(self, img, x, y):
-        """Copy an Image (w, h, rgb rows) onto the canvas, cut to the clip. One slice copy per row and channel."""
+        """Copy an Image (w, h, rgb rows) onto the canvas, cut to the clip. One
+        slice copy per row and channel."""
         w, h, data = img
         cx0, cy0, cx1, cy1 = self.clip
         x0, x1 = max(cx0, x), min(cx1, x + w)
@@ -518,7 +540,7 @@ class Canvas:
             self.buf[o + b:end:4] = src[2::3]
             self.buf[o + 3:end:4] = b"\xff" * (x1 - x0)
 
-    # -- output -----------------------------------------------------------------------------------------------
+    # output
     def to_png(self, path):
         """Write the frame as a PNG (simulator, tests and screenshots). Standard library only."""
         with open(path, "wb") as fh:
@@ -526,8 +548,9 @@ class Canvas:
 
     def png_bytes(self):
         """The frame as PNG bytes."""
-        # Channels are moved with slices, a row at a time: fast enough to copy the screen every second or two on the
-        # printer (Deja Vu1's live picture, remote.py) where a loop over every pixel would not be.
+        # Channels are moved with slices, a row at a time. That is fast enough
+        # to copy the screen every second or two on the printer (remote.py); a
+        # loop over every pixel isn't.
         w = self.w
         rgb = bytearray(w * 3)
         first, last = (0, 2) if self.order == "rgbx" else (2, 0)
@@ -542,8 +565,10 @@ class Canvas:
 
         def chunk(tag, data):
             body = tag + data
-            return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+            return (struct.pack(">I", len(data)) + body +
+                    struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF))
 
-        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", self.w, self.h, 8, 2, 0, 0, 0))
+        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR",
+                                           struct.pack(">IIBBBBB", self.w, self.h, 8, 2, 0, 0, 0))
         png += chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
         return png

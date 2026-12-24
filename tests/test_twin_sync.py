@@ -1,10 +1,8 @@
-"""
-The 3D twin follows the running print's own G-code (frontend/twin3d.js
-Twin3D.sync, fed by backend/print_preview.py's timeline). These tests run the
-browser code in Node against the timeline of a real sample file and a
-printer simulated from that same file: reading ahead of the nozzle as Klipper
-does, running slower than the file's nominal speeds, pausing, and leaving the
-path for a tool change.
+"""The 3D twin follows the running print's G-code (Twin3D.sync in
+frontend/twin3d.js, with the timeline from backend/print_preview.py). Runs in
+Node with a real sample file and a printer simulated from it: reading ahead of
+the nozzle as Klipper does, running slower than the file's speeds, pausing, and
+leaving the path for a tool change.
 """
 
 import json
@@ -17,8 +15,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
-import print_preview  # noqa: E402
-import sample_files  # noqa: E402
+import print_preview
+import sample_files
 
 RUNNER = r"""
 const fs = require('fs'), vm = require('vm');
@@ -97,8 +95,16 @@ class TwinFollowsTheGcode(unittest.TestCase):
     def setUpClass(cls):
         text = sample_files.build("two_benchies_two_colours.gcode").decode("utf-8")
         cls.preview = print_preview.build(text)
-        result = subprocess.run(["node", "-e", RUNNER, str(ROOT / "frontend/twin3d-part1.js"), str(ROOT / "frontend/twin3d.js")], input=json.dumps(cls.preview),
-                                capture_output=True, text=True, timeout=60, check=True)
+        result = subprocess.run([
+            "node", "-e", RUNNER,
+            str(ROOT / "frontend/twin3d-shapes.js"),
+            str(ROOT / "frontend/twin3d.js")
+        ],
+                                input=json.dumps(cls.preview),
+                                capture_output=True,
+                                text=True,
+                                timeout=60,
+                                check=True)
         cls.out = json.loads(result.stdout)
 
     def test_the_timeline_covers_the_whole_file(self):
@@ -126,7 +132,8 @@ class TwinFollowsTheGcode(unittest.TestCase):
 
     def test_progress_alone_places_it_on_the_simulated_printer(self):
         self.assertAlmostEqual(self.out["fromProgress"], self.out["atHalf"], delta=0.01)
-        for said, drawn in self.out["layers"]:          # within one layer: the file lifts the nozzle as it travels
+        # within one layer: the file lifts the nozzle as it travels
+        for said, drawn in self.out["layers"]:
             self.assertLessEqual(abs(said - drawn), 2, self.out["layers"])
 
     def test_another_file_is_not_followed(self):
@@ -141,9 +148,11 @@ class TwinFollowsTheGcode(unittest.TestCase):
 
 class TimelineFromOtherSlicers(unittest.TestCase):
     def test_cura_walls_and_skin_are_drawn(self):
-        text = "\n".join([";FLAVOR:Marlin", "G90", "M82", "G1 Z0.2 F600", ";TYPE:WALL-OUTER",
-                          "G1 X10 Y10 F3000", "G1 X20 Y10 E1", "G1 X20 Y20 E2", ";TYPE:SKIN", "G1 X10 Y20 E3",
-                          ";TYPE:FILL", "G1 X15 Y15 E4"])
+        text = "\n".join([
+            ";FLAVOR:Marlin", "G90", "M82", "G1 Z0.2 F600", ";TYPE:WALL-OUTER", "G1 X10 Y10 F3000",
+            "G1 X20 Y10 E1", "G1 X20 Y20 E2", ";TYPE:SKIN", "G1 X10 Y20 E3", ";TYPE:FILL",
+            "G1 X15 Y15 E4"
+        ])
         out = print_preview.build(text)
         self.assertEqual(len(out["tools"]["T0"]["walls"]), 1)
         self.assertEqual(len(out["tools"]["T0"]["fill"]), 1)

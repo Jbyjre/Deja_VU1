@@ -44,7 +44,8 @@ class ToolSetup(unittest.TestCase):
                 tool_setup.save({'heads': rows})
 
     def test_bad_height_colour_and_material_refused(self):
-        for k,v in [('height',float('nan')),('color_hex','red" onclick="x'),('material','PLA\nM112')]:
+        for k, v in [('height', float('nan')), ('color_hex', 'red" onclick="x'),
+                     ('material', 'PLA\nM112')]:
             rows = heads()
             rows[0][k] = v
             with self.assertRaises(ValueError):
@@ -58,7 +59,8 @@ class ToolSetup(unittest.TestCase):
             printer.live['state'] = 'ready'
             result = mock.set_filament(heads()[0])
             self.assertTrue(result['verified'])
-            self.assertEqual(mock.get_printer_state()['toolheads']['T0']['filament_color_hex'], '#123456')
+            self.assertEqual(mock.get_printer_state()['toolheads']['T0']['filament_color_hex'],
+                             '#123456')
 
     def test_simulated_busy_refuses(self):
         with mock.use_printer('u1-workshop'):
@@ -74,19 +76,29 @@ class ToolSetup(unittest.TestCase):
 
     def test_assigned_spool_drives_weight_check(self):
         import filament_inventory as inv
-        spools=[{'id':'small','material':'PLA','color_hex':'#123456','color_name':'Small spool','grams_remaining':5},
-                {'id':'large','material':'PLA','color_hex':'#123456','color_name':'Large spool','grams_remaining':1000}]
+        spools = [{
+            'id': 'small', 'material': 'PLA', 'color_hex': '#123456', 'color_name': 'Small spool',
+            'grams_remaining': 5
+        }, {
+            'id': 'large', 'material': 'PLA', 'color_hex': '#123456', 'color_name': 'Large spool',
+            'grams_remaining': 1000
+        }]
         rows = heads()
         rows[0]['spool_id'] = 'small'
-        with patch.object(inv,'get_inventory',return_value=spools),patch.object(inv,'_load',return_value=spools):
+        with patch.object(inv, 'get_inventory', return_value=spools), \
+                patch.object(inv, '_load', return_value=spools):
             tool_setup.save({'heads':rows})
-            checked=inv.estimate_for_job([{'toolhead':'T0','expected_material':'PLA','expected_color_hex':'#123456','grams':10}])
+            checked = inv.estimate_for_job([{
+                'toolhead': 'T0', 'expected_material': 'PLA', 'expected_color_hex': '#123456',
+                'grams': 10
+            }])
         self.assertEqual(checked[0]['spool_id'], 'small')
         self.assertEqual(checked[0]['status'], 'short')
 
     def test_multi_tool_consumption_does_not_charge_one_spool(self):
         import filament_inventory as inv
-        self.assertIsNone(inv.deduct_after_print({'toolheads_used':['T0','T1'],'filament_used_grams':50}))
+        self.assertIsNone(
+            inv.deduct_after_print({'toolheads_used': ['T0', 'T1'], 'filament_used_grams': 50}))
 
 
 class RealFilament(unittest.TestCase):

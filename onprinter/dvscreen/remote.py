@@ -1,18 +1,17 @@
-"""
-Deja Vu1 on a computer asks the printer's screen for two things, and this file answers them:
+"""Answers two requests from Deja Vu1 on a computer:
 
-- **Use a look:** the computer leaves an ask with a new "id" and a "look" in Moonraker's database (namespace "dejavu1",
-  key "remote"; a stock U1 refuses uploads to its config root, so the database is the way in). Older copies of Deja Vu1
-  uploaded `remote.json` to the screen's settings folder, which is still read where the folder is writable. The screen switches to that look and says so. A file that was
-  already there when the screen started is not a new ask, so a restart never switches the look by itself.
-- **Show me the screen:** the same file carries "live_for", in seconds (at most LIVE_MAX_S). For that long after the file
-  was written, counted on the printer's own clock from the file's modified time (so a computer whose clock is off still
-  works), the screen copies what it shows into Moonraker's logs folder: `dejavu1-screen.png`, the picture, and
-  `dejavu1-screen.json`, a small note with a beat that goes up every few seconds while the screen is running. The computer
-  reads both through Moonraker. The logs folder is read-only to Moonraker's clients, so nothing on the network can write
-  there through it; nothing is written at all unless someone asked in the last few minutes.
+- Use a look. The computer writes a new "id" and a "look" into Moonraker's
+  database (namespace "dejavu1", key "remote"), because a stock U1 refuses
+  uploads to its config root. Older versions uploaded `remote.json` to the
+  screen's settings folder, which is still read. A request that was already
+  there at start-up is ignored, so a restart doesn't switch the look.
+- Show the screen. The same record has "live_for" in seconds (at most
+  LIVE_MAX_S), counted on the printer's clock from the file's modified time.
+  Meanwhile the screen writes `dejavu1-screen.png` and `dejavu1-screen.json` (a
+  note with a beat that goes up every few seconds) to Moonraker's logs folder,
+  which clients can only read.
 
-Standard library only. Nothing here changes the printer: no G-code, no settings beyond the look the person picked.
+Nothing here sends G-code or changes a setting other than the look.
 """
 import json
 import os
@@ -32,19 +31,22 @@ DB_NAMESPACE = "dejavu1"
 LOOKS_EVERY_S = 10.0    # the looks the computer keeps for the screen are read this often
 LOOK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}\.json$")
 LOOK_MAX_BYTES = 64 * 1024
-FROM_DB = ".from-printer-database.json"   # which files in looks/ came from the database, so a removed one goes
+# which files in looks/ came from the database, so a removed one goes
+FROM_DB = ".from-printer-database.json"
 
 
 def logs_folder(config_dir, roots=None):
-    """Where Moonraker's logs root is. Moonraker's own list of roots wins; otherwise the folder next to the config one."""
+    """Where Moonraker's logs root is. Moonraker's own list of roots wins;
+    otherwise the folder next to the config one."""
     for row in roots or []:
-        if isinstance(row, dict) and row.get("name") == "logs" and isinstance(row.get("path"), str) and row["path"]:
+        if (isinstance(row, dict) and row.get("name") == "logs"
+                and isinstance(row.get("path"), str) and row["path"]):
             return row["path"]
     return os.path.join(os.path.dirname(os.path.abspath(config_dir)), "logs")
 
 
 def _write(path, data):
-    """Write a whole file at once: a reader sees the old one or the new one, never half of one."""
+    """Write a whole file in one step, so a reader doesn't find half of it."""
     tmp = path + ".tmp"
     with open(tmp, "wb") as fh:
         fh.write(data)
@@ -68,11 +70,13 @@ class Remote:
         self.player = None          # the computer's video offer (tube.offer_from checks it)
         self.video = None           # a video sent from the computer, until the screen takes it
         self.video_seen = None      # the last one that was there at start-up or was taken
-        self.trouble = None         # where a surprise is written down (safety.Trouble), set by the program
+        # where a surprise is written down (safety.Trouble), set by the program
+        self.trouble = None
 
-    # -- the database: read on a thread of its own, so a slow Moonraker never holds up drawing --------------------------
+    # the database, read on its own thread because Moonraker can be slow
     def attach(self, client, looks_dir=None, start=True):
-        """Read the computer's asks (and the looks it keeps for this screen) from Moonraker's database."""
+        """Read the computer's asks (and the looks it keeps for this screen) from
+        Moonraker's database."""
         self.client = client
         self.looks_dir = looks_dir
         self.db_ask = None          # the latest ask read from the database
@@ -86,7 +90,8 @@ class Remote:
         while not self.db_stop.is_set():
             try:
                 self.db_step(self.clock())
-            except Exception as exc:        # a bad answer must never end the thread that reads the computer's asks
+            # keep the thread going after a bad answer
+            except Exception as exc:
                 if self.trouble is not None:
                     self.trouble.note("reading the computer's asks", exc)
             self.db_stop.wait(POLL_S)
@@ -96,7 +101,8 @@ class Remote:
         if client is None or not hasattr(client, "db_get"):
             return
         found, ask = client.db_get(DB_NAMESPACE, "remote")
-        if found is not None:                          # None means Moonraker didn't answer: keep what we had
+        # None means Moonraker didn't answer: keep what we had
+        if found is not None:
             self.db_ask = ask if isinstance(ask, dict) else None
             self.db_read = True
         if self.looks_dir and now - self.looks_at >= LOOKS_EVERY_S:
@@ -110,11 +116,16 @@ class Remote:
             sent = sent if isinstance(sent, dict) else {}
             sent_id = str(sent.get("id") or "")[:64]
             if self.video_seen is not None and sent_id and sent_id != self.video_seen:
-                new = {"v": str(sent.get("v") or "")[:20], "title": str(sent.get("title") or "")[:120]}
-                self.player_at = now - LOOKS_EVERY_S          # read where to get it before saying it is here
-            self.video_seen = sent_id                         # whatever was waiting at start-up is not a new one
+                new = {
+                    "v": str(sent.get("v") or "")[:20], "title": str(sent.get("title") or "")[:120]
+                }
+                # read where to get it before saying it is here
+                self.player_at = now - LOOKS_EVERY_S
+            # whatever was waiting at start-up is not a new one
+            self.video_seen = sent_id
         if now - getattr(self, "player_at", -LOOKS_EVERY_S) >= LOOKS_EVERY_S:
-            # Where Deja Vu1 on the computer sends error-code videos to this screen (tube.py), every 10 s.
+            # Where Deja Vu1 on the computer sends error-code videos to this
+            # screen (tube.py), every 10 s.
             self.player_at = now
             got, player = client.db_get(DB_NAMESPACE, "player")
             if got is not None:
@@ -128,7 +139,8 @@ class Remote:
         return sent
 
     def sync_looks(self, looks):
-        """Copy the looks the computer keeps in the database into the screen's looks folder; drop ones it removed."""
+        """Copy the looks the computer keeps in the database into the screen's
+        looks folder; drop ones it removed."""
         try:
             os.makedirs(self.looks_dir, exist_ok=True)
             with open(os.path.join(self.looks_dir, FROM_DB), encoding="utf-8") as fh:
@@ -165,19 +177,22 @@ class Remote:
                 except OSError:
                     pass
         try:
-            _write(os.path.join(self.looks_dir, FROM_DB), json.dumps(sorted(now_names)).encode("utf-8"))
+            _write(os.path.join(self.looks_dir, FROM_DB),
+                   json.dumps(sorted(now_names)).encode("utf-8"))
         except OSError:
             pass
         return sorted(now_names)
 
     def _read_db_ask(self, now):
-        """(new look or None, acted) for the database's ask; the live time counts from when this screen first saw it."""
+        """(new look or None, acted) for the database's ask; the live time counts
+        from when this screen first saw it."""
         if not getattr(self, "db_read", False):
             return None, False
         ask = self.db_ask or {}
         ask_id = str(ask.get("id") or "")[:64]
         if getattr(self, "db_seen", None) is None:
-            self.db_seen = ask_id                      # whatever was waiting at start-up is not a new ask
+            # whatever was waiting at start-up is not a new ask
+            self.db_seen = ask_id
             return None, True
         if not ask_id or ask_id == self.db_seen:
             return None, True
@@ -211,7 +226,8 @@ class Remote:
         return stamp, ask
 
     def poll(self, now):
-        """A new look to use (its key), or None. Also starts or ends the live picture as the ask file says."""
+        """A new look to use (its key), or None. Also starts or ends the live
+        picture as the ask file says."""
         if now - self.poll_at < POLL_S and self.started:
             return None
         self.poll_at = now
@@ -244,7 +260,8 @@ class Remote:
         return self.live(now) and now - self.last_frame >= FRAME_GAP_S
 
     def write_frame(self, cv, now):
-        """Copy the picture the screen shows now. Errors are swallowed: the screen matters more than its copy."""
+        """Copy the picture the screen shows now. Errors are swallowed: the screen
+        matters more than its copy."""
         try:
             os.makedirs(self.logs_dir, exist_ok=True)
             _write(os.path.join(self.logs_dir, PICTURE), cv.png_bytes())
@@ -255,16 +272,21 @@ class Remote:
         return True
 
     def write_note(self, now, info, force=False):
-        """The note the computer reads: what is on the screen and a beat that shows the screen is still running."""
+        """The note the computer reads: what is on the screen and a beat that
+        shows the screen is still running."""
         if not self.live(now) or (not force and now - self.last_note < BEAT_S):
             return False
         self.beat += 1
         note = dict(info or {})
-        note.update({"beat": self.beat, "frames": self.frames, "live_left_s": int(max(0, self.live_until - now)),
-                     "picture_age_s": round(now - self.last_frame, 1) if self.frames else None})
+        note.update({
+            "beat": self.beat, "frames": self.frames,
+            "live_left_s": int(max(0, self.live_until - now)),
+            "picture_age_s": round(now - self.last_frame, 1) if self.frames else None
+        })
         try:
             os.makedirs(self.logs_dir, exist_ok=True)
-            _write(os.path.join(self.logs_dir, NOTE), json.dumps(note, separators=(",", ":")).encode("utf-8"))
+            _write(os.path.join(self.logs_dir, NOTE),
+                   json.dumps(note, separators=(",", ":")).encode("utf-8"))
         except OSError:
             return False
         self.last_note = now
@@ -272,15 +294,18 @@ class Remote:
 
 
 def choices(app):
-    """The looks a person can pick from the computer, in the screen's own order, then their own ones."""
+    """The looks to pick from on the computer, in the screen's own order, then
+    home-made ones."""
     from dvscreen import looks as looks_mod
     have = getattr(app, "looks", {}) or {}
-    keys = [k for k in looks_mod.ORDER if k in have] + sorted(k for k in have if k.startswith("custom-"))
+    keys = [k for k in looks_mod.ORDER if k in have] + sorted(
+        k for k in have if k.startswith("custom-"))
     return [{"key": k, "label": str(have[k].get("label") or k)[:40]} for k in keys]
 
 
 def use_look(app, key):
-    """Switch to the look the computer asked for; a look file that arrived a moment ago is read first."""
+    """Switch to the look the computer asked for; a look file that arrived a
+    moment ago is read first."""
     from dvscreen import looks as looks_mod
     if key not in [c["key"] for c in choices(app)]:
         app.looks = looks_mod.all_looks(app.custom_looks)
@@ -290,7 +315,8 @@ def use_look(app, key):
         return False
     inbox = getattr(app, "look_inbox", None)
     if isinstance(inbox, list) and key in inbox:
-        inbox.remove(key)                 # asked for by name from the computer: no need to ask again on the screen
+        # asked for by name from the computer: no need to ask again on the screen
+        inbox.remove(key)
     if getattr(app, "overlay", None) == "new_look" and getattr(app, "overlay_arg", None) == key:
         app.overlay = None
     app.settings.set("look", key)
@@ -302,6 +328,8 @@ def use_look(app, key):
 def info(app, asleep):
     """What the note tells the computer about the screen right now."""
     showing = app.look_key() if hasattr(app, "look_key") else app.settings.get("look")
-    return {"look": app.settings.get("look"), "showing": showing, "page": getattr(app, "page", None),
-            "overlay": getattr(app, "overlay", None), "asleep": bool(asleep), "w": app.w, "h": app.h,
-            "looks": choices(app), "version": getattr(app, "version", None)}
+    return {
+        "look": app.settings.get("look"), "showing": showing, "page": getattr(app, "page", None),
+        "overlay": getattr(app, "overlay", None), "asleep": bool(asleep), "w": app.w, "h": app.h,
+        "looks": choices(app), "version": getattr(app, "version", None)
+    }

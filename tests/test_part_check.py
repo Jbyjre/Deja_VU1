@@ -1,4 +1,5 @@
-"""part_check: what a model's triangles say about it (size, volume, weight if solid, closed or not)."""
+"""part_check: size, volume, solid weight and whether a model is closed, from its
+triangles."""
 
 import math
 import os
@@ -6,12 +7,13 @@ import sys
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import part_check  # noqa: E402
+import part_check
 
-FACES = [(0, 2, 3), (0, 3, 1), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4), (2, 6, 7), (2, 7, 3), (0, 4, 6), (0, 6, 2),
-         (1, 3, 7), (1, 7, 5)]
+FACES = [(0, 2, 3), (0, 3, 1), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4), (2, 6, 7), (2, 7, 3),
+         (0, 4, 6), (0, 6, 2), (1, 3, 7), (1, 7, 5)]
 
 
 def box(w=10.0, d=20.0, h=30.0, x=0.0, flip=False):
@@ -24,7 +26,8 @@ def sphere(radius=10.0, rings=24, around=48):
     def point(i, j):
         lat = math.pi * i / rings
         lon = 2 * math.pi * (j % around) / around
-        return (radius * math.sin(lat) * math.cos(lon), radius * math.sin(lat) * math.sin(lon), radius * math.cos(lat))
+        return (radius * math.sin(lat) * math.cos(lon), radius * math.sin(lat) * math.sin(lon),
+                radius * math.cos(lat))
     tris = []
     for i in range(rings):
         for j in range(around):
@@ -79,7 +82,8 @@ class TestClosedOrNot(unittest.TestCase):
     def test_a_box_is_closed_and_ready(self):
         facts = part_check.check(box())
         self.assertTrue(facts["watertight"])
-        self.assertEqual((facts["open_edges"], facts["non_manifold_edges"], facts["wrong_way_edges"], facts["pieces"]), (0, 0, 0, 1))
+        self.assertEqual((facts["open_edges"], facts["non_manifold_edges"],
+                          facts["wrong_way_edges"], facts["pieces"]), (0, 0, 0, 1))
         self.assertIn("ready to slice", facts["verdict"])
 
     def test_a_missing_face_is_an_open_gap(self):
@@ -104,7 +108,8 @@ class TestClosedOrNot(unittest.TestCase):
         self.assertTrue(facts["watertight"])
         self.assertTrue(facts["inside_out"])
         self.assertIn("inside out", facts["verdict"])
-        self.assertEqual(facts["volume_cm3"], 6.0)            # the size is the size either way round
+        # the size is the size either way round
+        self.assertEqual(facts["volume_cm3"], 6.0)
 
     def test_two_boxes_apart_are_two_pieces(self):
         facts = part_check.check(box() + box(x=50.0))
@@ -124,8 +129,11 @@ class TestClosedOrNot(unittest.TestCase):
         self.assertEqual(facts["pieces"], 1)
 
     def test_corners_a_micron_apart_are_one_corner(self):
-        tris = [tuple((x + 0.0004, y, z) if (x, y, z) == (0.0, 0.0, 0.0) and k == 1 else (x, y, z) for k, (x, y, z) in enumerate(t))
-                for t in box()]
+        tris = [
+            tuple((x + 0.0004, y, z) if (x, y, z) == (0.0, 0.0, 0.0) and k == 1 else (x, y, z)
+                  for k, (x, y, z) in enumerate(t))
+            for t in box()
+        ]
         self.assertTrue(part_check.check(tris)["watertight"])
 
     def test_a_huge_model_gets_its_size_and_weight_but_not_the_edge_count(self):

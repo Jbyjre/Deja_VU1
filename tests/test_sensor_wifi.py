@@ -1,7 +1,5 @@
-"""A colour checker on Wi-Fi: it announces itself, takes commands in the replies it gets, and the app says where it is.
-
-Synthetic messages again. Nothing here measures a colour.
-"""
+"""A colour checker on Wi-Fi: it announces itself, takes commands in the replies
+it gets, and the app says where it is."""
 
 import os
 import sys
@@ -10,7 +8,8 @@ import time
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
 import companion_sensor as sensor
 import mock_moonraker
@@ -39,15 +38,19 @@ class Announce(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        for patch in (mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
-                      mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
-                      mock.patch.object(sensor, "_readings", {}),
-                      mock.patch.object(sensor, "_unassigned", {}),
-                      mock.patch.object(sensor, "_commands", {}),
-                      mock.patch.object(sensor, "time"),
-                      mock.patch.object(mock_moonraker, "selected_printer_id", return_value="real-a"),
-                      mock.patch.object(mock_moonraker, "is_real", side_effect=lambda pid: pid.startswith("real-")),
-                      mock.patch("fleet.registered", return_value=[{"id": "real-a"}])):
+        for patch in (
+            mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
+            mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
+            mock.patch.object(sensor, "_readings", {}),
+            mock.patch.object(sensor, "_unassigned", {}),
+            mock.patch.object(sensor, "_commands", {}),
+            mock.patch.object(sensor, "time"),
+            mock.patch.object(mock_moonraker, "selected_printer_id", return_value="real-a"),
+            mock.patch.object(
+                mock_moonraker, "is_real", side_effect=lambda pid: pid.startswith("real-")
+            ),
+            mock.patch("fleet.registered", return_value=[{"id": "real-a"}]),
+        ):
             patch.start()
             self.addCleanup(patch.stop)
         self.clock(1000)
@@ -58,16 +61,19 @@ class Announce(unittest.TestCase):
         sensor.time.monotonic.return_value = now - 950
 
     def assign(self, *heads):
-        sensor.configure({"version": 1, "simulated": False, "bindings": [binding(h) for h in heads]})
+        sensor.configure({
+            "version": 1, "simulated": False, "bindings": [binding(h) for h in heads]
+        })
 
     def send(self, **extra):
         self.clock(self.now + 1)
         return sensor.ingest(message(self.now, **extra))
 
-    # -- a sensor that is not assigned yet ------------------------------------------------------------------
+    # a sensor that is not assigned yet
     def test_a_sensor_that_is_not_assigned_is_refused_and_listed_so_the_app_can_offer_it(self):
         with self.assertRaises(ValueError) as caught:
-            self.send(info={"firmware": "1.0.0", "transport": "wifi", "rssi": -61}, settings={"gain": 16})
+            self.send(info={"firmware": "1.0.0", "transport": "wifi", "rssi": -61},
+                      settings={"gain": 16})
         self.assertIn("not assigned", str(caught.exception))
         listed = sensor.status()["unassigned"]
         self.assertEqual(len(listed), 1)
@@ -102,15 +108,16 @@ class Announce(unittest.TestCase):
 
     def test_the_facts_a_sensor_sends_about_itself_are_checked(self):
         self.assign("T0")
-        for bad in ("text", ["a"], {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6, "g": 7, "h": 8, "i": 9},
-                    {"note": "x" * 300}, {"note": "café"}, {"bad name": 1}):
+        for bad in ("text", ["a"],
+                    {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "f": 6, "g": 7, "h": 8,
+                     "i": 9}, {"note": "x" * 300}, {"note": "café"}, {"bad name": 1}):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 self.send(info=bad)
         self.send(info={"firmware": "1.0.0", "wifi": True, "rssi": -70})
         self.assertEqual(sensor.read("T0")["reading"]["info"]["rssi"], -70)
 
-    # -- commands to the sensor ----------------------------------------------------------------------------
-    def test_a_command_rides_in_the_reply_to_the_sensors_next_reading_once_and_its_result_comes_back(self):
+    def test_a_command_rides_in_the_reply_to_the_sensors_next_reading_once_and_its_result_comes_back(
+            self):
         self.assign("T0")
         queued = sensor.queue_command({"toolhead": "T0", "cmd": "autogain"})
         self.assertEqual((queued["state"], queued["cmd"]), ("waiting", "autogain"))
@@ -118,7 +125,10 @@ class Announce(unittest.TestCase):
         self.assertEqual(reply["commands"], [{"id": queued["id"], "cmd": "autogain"}])
         self.assertEqual(sensor.read("T0")["command"]["state"], "sent")
         self.assertEqual(self.send()["commands"], [])  # delivered once
-        self.send(command_result={"id": queued["id"], "ok": True, "message": "Gain 32 keeps the brightest channel at 48 %."})
+        self.send(command_result={
+            "id": queued["id"], "ok": True,
+            "message": "Gain 32 keeps the brightest channel at 48 %."
+        })
         done = sensor.read("T0")["command"]
         self.assertEqual((done["state"], done["message"]),
                          ("done", "Gain 32 keeps the brightest channel at 48 %."))
@@ -127,7 +137,9 @@ class Announce(unittest.TestCase):
         self.assign("T0")
         queued = sensor.queue_command({"toolhead": "T0", "cmd": "set", "gain": 64})
         self.assertEqual(self.send()["commands"][0]["gain"], 64)
-        self.send(command_result={"id": queued["id"], "ok": False, "message": "gain must be one of the chip's."})
+        self.send(command_result={
+            "id": queued["id"], "ok": False, "message": "gain must be one of the chip's."
+        })
         self.assertEqual(sensor.read("T0")["command"]["state"], "failed")
 
     def test_a_command_nobody_picked_up_expires_in_words(self):
@@ -150,16 +162,27 @@ class Announce(unittest.TestCase):
 
     def test_commands_are_checked_before_they_are_queued(self):
         self.assign("T0")
-        bad = [{"toolhead": "T9", "cmd": "autogain"}, {"toolhead": "T0", "cmd": "explode"},
-               {"toolhead": "T1", "cmd": "autogain"},  # no sensor on T1
-               {"toolhead": "T0", "cmd": "set"}, {"toolhead": "T0", "cmd": "set", "gain": 3},
-               {"toolhead": "T0", "cmd": "set", "led_ma": 21}, {"toolhead": "T0", "cmd": "set", "led_ma": True},
-               {"toolhead": "T0", "cmd": "set", "led": "yes"}, "autogain", None]
+        bad = [
+            {"toolhead": "T9", "cmd": "autogain"},
+            {"toolhead": "T0", "cmd": "explode"},
+            {"toolhead": "T1", "cmd": "autogain"},  # no sensor on T1
+            {"toolhead": "T0", "cmd": "set"},
+            {"toolhead": "T0", "cmd": "set", "gain": 3},
+            {"toolhead": "T0", "cmd": "set", "led_ma": 21},
+            {"toolhead": "T0", "cmd": "set", "led_ma": True},
+            {"toolhead": "T0", "cmd": "set", "led": "yes"},
+            "autogain",
+            None,
+        ]
         for body in bad:
             with self.assertRaises(ValueError, msg=repr(body)):
                 sensor.queue_command(body)
-        self.assertEqual(sensor.queue_command({"toolhead": "T0", "cmd": "set", "gain": 0.5, "led_ma": 12,
-                                               "led": True})["state"], "waiting")
+        self.assertEqual(
+            sensor.queue_command(
+                {"toolhead": "T0", "cmd": "set", "gain": 0.5, "led_ma": 12, "led": True}
+            )["state"],
+            "waiting",
+        )
 
     def test_reassigning_clears_a_waiting_command(self):
         self.assign("T0")
@@ -173,18 +196,22 @@ class OverHttp(RealPrinterAPI):
         super().setUp()
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        for patch in (mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
-                      mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
-                      mock.patch.object(sensor, "_readings", {}),
-                      mock.patch.object(sensor, "_unassigned", {}),
-                      mock.patch.object(sensor, "_commands", {})):
+        for patch in (
+            mock.patch.object(sensor, "_PATH", os.path.join(folder.name, "sensors.json")),
+            mock.patch.object(cal, "_PATH", os.path.join(folder.name, "calibrations.json")),
+            mock.patch.object(sensor, "_readings", {}),
+            mock.patch.object(sensor, "_unassigned", {}),
+            mock.patch.object(sensor, "_commands", {}),
+        ):
             patch.start()
             self.addCleanup(patch.stop)
         modules.set_enabled("color_check", True)
         self.route = "?printer=" + self.pid
 
-    def test_a_sensor_posts_before_it_is_assigned_and_the_app_lists_it_then_a_command_reaches_it(self):
-        status, body = self.request("/api/colorcheck/readings" + self.route, message(int(time.time())))
+    def test_a_sensor_posts_before_it_is_assigned_and_the_app_lists_it_then_a_command_reaches_it(
+            self):
+        status, body = self.request("/api/colorcheck/readings" + self.route,
+                                    message(int(time.time())))
         self.assertEqual(status, 400)
         self.assertIn("not assigned", body["error"])
         _, listing = self.request("/api/colorcheck/sensors" + self.route)
@@ -192,9 +219,11 @@ class OverHttp(RealPrinterAPI):
         self.assertIsInstance(listing["server_time"], int)
         self.request("/api/colorcheck/sensors" + self.route,
                      {"version": 1, "simulated": False, "bindings": [binding()]})
-        status, queued = self.request("/api/colorcheck/command" + self.route, {"toolhead": "T0", "cmd": "autogain"})
+        status, queued = self.request("/api/colorcheck/command" + self.route,
+                                      {"toolhead": "T0", "cmd": "autogain"})
         self.assertEqual((status, queued["state"]), (200, "waiting"))
-        status, reply = self.request("/api/colorcheck/readings" + self.route, message(int(time.time())))
+        status, reply = self.request("/api/colorcheck/readings" + self.route,
+                                     message(int(time.time())))
         self.assertEqual(status, 200, reply)
         self.assertEqual(reply["commands"][0]["cmd"], "autogain")
         self.assertIsInstance(reply["server_time"], int)
@@ -202,12 +231,17 @@ class OverHttp(RealPrinterAPI):
     def test_a_bad_command_answers_400_in_words_and_the_switch_answers_403(self):
         self.request("/api/colorcheck/sensors" + self.route,
                      {"version": 1, "simulated": False, "bindings": [binding()]})
-        status, body = self.request("/api/colorcheck/command" + self.route, {"toolhead": "T0", "cmd": "explode"})
+        status, body = self.request("/api/colorcheck/command" + self.route,
+                                    {"toolhead": "T0", "cmd": "explode"})
         self.assertEqual(status, 400)
         self.assertIn("Unknown command", body["error"])
         modules.set_enabled("color_check", False)
-        self.assertEqual(self.request("/api/colorcheck/command" + self.route, {"toolhead": "T0", "cmd": "autogain"})[0],
-                         403)
+        self.assertEqual(
+            self.request(
+                "/api/colorcheck/command" + self.route, {"toolhead": "T0", "cmd": "autogain"}
+            )[0],
+            403,
+        )
         self.assertEqual(self.request("/api/colorcheck/connection" + self.route)[0], 403)
 
     def test_the_connection_route_names_the_computers_addresses_the_port_and_the_printer(self):

@@ -1,17 +1,14 @@
-"""The next step after each step: checks that need no browser.
-
-Confirm Print offers a fix for each reason it holds a print, a started print lands on the Printer page, the finished-
-print summary leads to the record, a second print and the next file in the queue, and one tray in the top bar lists
-the long jobs. The backend side (`fixes` in /api/print/confirm) is in test_print_gate.py; the browser walk is recorded
-in CHANGELOG.md.
-"""
+"""What comes after each step, read as source: Confirm Print offers a fix per
+reason, a started print opens the Printer page, the summary of a finished one
+leads to the record and the next file, and one tray lists the long jobs.
+test_print_gate.py covers the `fixes` in /api/print/confirm."""
 
 import os
 import re
 import sys
 import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend  # noqa: E402
+from frontend_parts import flat, read_frontend
 
 INDEX = read_frontend("index.html")
 ACTIVITY = read_frontend("activity.js")
@@ -22,15 +19,18 @@ class TestActivityTray(unittest.TestCase):
     def test_loaded_once_and_every_caller_checks_it_is_there(self):
         scripts = re.findall(r'<script src="([^"]+)"', INDEX)
         self.assertEqual(scripts.count("activity.js"), 1)
-        # It loads late, after the screens that report to it; they call it only when a job starts, and each checks first.
-        for name in ("workshop.js", "slicer-preview.js", "slicer-settings.js", "farm-part2.js"):
-            text = read_frontend(name)
+        # It loads late, after the screens that report to it; they call it only
+        # when a job starts, and each checks first.
+        for name in ("workshop.js", "slicer-preview.js", "slicer-settings.js", "farm-autoprint.js"):
+            text = flat(read_frontend(name))
             calls = len(re.findall(r"Activity\.(?:add|refresh)\(", text))
-            guarded = len(re.findall(r"window\.Activity(?:\)| &&) Activity\.(?:add|refresh)\(", text))
+            guarded = len(
+                re.findall(r"window\.Activity(?:\)| &&) Activity\.(?:add|refresh)\(", text))
             self.assertEqual(calls, guarded, name)
 
     def test_it_only_reads(self):
-        self.assertNotIn("postJSON", ACTIVITY)                    # the tray never starts, stops or changes a job
+        # the tray only shows jobs
+        self.assertNotIn("postJSON", ACTIVITY)
         for route in ("/api/slicer/jobs", "/api/slicer/engine", "/api/timelapse/jobs"):
             self.assertIn(route, ACTIVITY)
 
@@ -39,15 +39,16 @@ class TestActivityTray(unittest.TestCase):
         self.assertNotRegex(ACTIVITY, r"\$\{i\.text\}")
 
     def test_the_long_jobs_report_to_it(self):
-        self.assertIn("Activity.add({ text: `Starting ${name}", WORKSHOP)
+        self.assertIn("Activity.add({ text: `Starting ${name}", flat(WORKSHOP))
         self.assertIn("Activity.add(", WORKSHOP.split("async function uploadFiles")[1][:3000])
-        for name in ("slicer-preview.js", "slicer-settings.js", "farm-part2.js"):
+        for name in ("slicer-preview.js", "slicer-settings.js", "farm-autoprint.js"):
             self.assertIn("Activity.refresh()", read_frontend(name), name)
 
 
 class TestNextSteps(unittest.TestCase):
     def test_the_summary_has_its_next_steps(self):
-        for i in ("celebrate-record", "celebrate-again", "celebrate-next", "celebrate-next-go", "celebrate-timelapse"):
+        for i in ("celebrate-record", "celebrate-again", "celebrate-next", "celebrate-next-go",
+                  "celebrate-timelapse"):
             self.assertIn(f'id="{i}"', INDEX, i)
             self.assertIn(f"$('{i}')", WORKSHOP, i)
         self.assertIn("It starts only when you start it.", WORKSHOP)

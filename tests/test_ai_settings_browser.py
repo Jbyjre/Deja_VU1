@@ -1,11 +1,6 @@
-"""
-The AI settings card in a real browser (tools/ai-settings-check.js): a row for print watch and one for making parts, each choosing a connected AI and a model
-that the server keeps, "Same as chat" clearing both, the three hint levels taking the shortcuts, the rule writer and the glow away or bringing them back, the
-choice surviving a reload, the jump buttons opening the other settings, and the card fitting at 1366 and 390 px.
-
-Two stand-in local AIs are connected and no AI is asked. It needs Node, Playwright for Node and a Chromium, so it is skipped where they are missing
-(GitHub's Python jobs).
-"""
+"""The AI settings card in a real browser (tools/ai-settings-check.js) with two
+stand-in local AIs: a model per job, the three hint levels, a reload, and the
+card at 1366 and 390 px. Skipped without Node, Playwright and Chromium."""
 import os
 import shutil
 import subprocess
@@ -40,10 +35,14 @@ class TestTheAISettingsInTheBrowser(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_it_walked_the_whole_card(self):
-        for line in ("the AI settings card is the first of the set-up cards", "a row for print watch and one for making parts",
-                     "choosing an AI for making parts reaches the server", "a typed model name is kept",
-                     "print watch can have its own AI, and the watch card agrees", "the rule writer is gone when only warnings get a hint",
-                     "\"None\" leaves no shortcut and no rule writer", "the choice survives a reload", "the jump buttons open the other settings",
+        for line in ("the AI settings card is the first of the set-up cards",
+                     "a row for print watch and one for making parts",
+                     "choosing an AI for making parts reaches the server",
+                     "a typed model name is kept",
+                     "print watch can have its own AI, and the watch card agrees",
+                     "the rule writer is gone when only warnings get a hint",
+                     "\"None\" leaves no shortcut and no rule writer",
+                     "the choice survives a reload", "the jump buttons open the other settings",
                      "390-light: the card fits the window"):
             self.assertIn(line, self.out)
 

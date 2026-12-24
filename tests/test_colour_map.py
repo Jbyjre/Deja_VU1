@@ -1,4 +1,4 @@
-"""Tests for backend/colour_map.py: a project's colours onto the U1's four heads."""
+"""backend/colour_map.py: a project's colours onto the U1's four heads."""
 
 import io
 import itertools
@@ -10,45 +10,64 @@ import sys
 import unittest
 import zipfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "backend"))
 
-import colour_map  # noqa: E402
-import converter_3mf  # noqa: E402
+import colour_map
+import converter_3mf
 
 TRI = '<vertex x="0" y="0" z="0"/><vertex x="10" y="0" z="0"/><vertex x="0" y="10" z="0"/>'
 
 
 def _model(paint, app="BambuStudio-02.03.00.70", attr="paint_color"):
-    tris = "".join(f'<triangle v1="0" v2="1" v3="2"{f" {attr}={chr(34)}{p}{chr(34)}" if p else ""}/>' for p in paint)
-    return (f'<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" '
-            f'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
-            f'<metadata name="Application">{app}</metadata><resources><object id="1" type="model"><mesh>'
-            f'<vertices>{TRI}</vertices><triangles>{tris}</triangles></mesh></object></resources>'
-            f'<build><item objectid="1"/></build></model>')
+    tris = "".join(
+        f'<triangle v1="0" v2="1" v3="2"{f" {attr}={chr(34)}{p}{chr(34)}" if p else ""}/>'
+        for p in paint)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" '
+        'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata '
+        f'name="Application">{app}</metadata><resources><object id="1" type="model"><mesh>'
+        f'<vertices>{TRI}</vertices><triangles>{tris}</triangles></mesh></object></resources>'
+        '<build><item objectid="1"/></build></model>')
 
 
 def five_colour_project(extra_unused=True):
-    """A painted Benchy-like part: object on filament 1, paint in 2..5, filament 6 unused (an AMS slot)."""
+    """A painted Benchy-like part: object on filament 1, paint in 2..5, filament 6
+    unused (an AMS slot)."""
     colours = ["#F2F2F2", "#E02020", "#1030C0", "#0A1A60", "#20A040", "#FFD000"]
     if not extra_unused:
         colours = colours[:5]
     n = len(colours)
-    config = {"printer_model": "Bambu Lab X1 Carbon", "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",
-              "print_settings_id": "0.20mm Standard @BBL X1C", "layer_height": "0.2", "nozzle_diameter": ["0.4"],
-              "filament_colour": colours, "filament_type": ["PLA"] * n,
-              "filament_settings_id": [f"Bambu PLA Basic {i}" for i in range(n)],
-              "nozzle_temperature": [str(200 + i) for i in range(n)],
-              "inherits_group": ["0.20mm Standard @BBL X1C"] + [f"Bambu PLA Basic {i}" for i in range(n)] + ["X1C"],
-              "different_settings_to_system": ["wall_loops"] + [""] * n + [""],
-              "flush_volumes_matrix": [str(0 if i == j else 100 + 10 * i + j) for i in range(n) for j in range(n)],
-              "flush_volumes_vector": ["140"] * (2 * n), "support_filament": "0", "wipe_tower_filament": "4",
-              "printable_area": ["0x0", "256x0", "256x256", "0x256"]}
-    settings = ('<?xml version="1.0" encoding="UTF-8"?><config><object id="1"><metadata key="name" value="Boat"/>'
-                '<metadata key="extruder" value="1"/><part id="1" subtype="normal_part">'
-                '<metadata key="extruder" value="1"/></part></object>'
-                '<plate><metadata key="plater_id" value="1"/>'
-                f'<metadata key="filament_maps" value="{" ".join(["1"] * n)}"/></plate></config>')
-    # States 2..5 painted: "8" = 2, "0C" = 3, "1C" = 4, "2C" = 5, and one split triangle (4 children 1,2,0,3).
+    config = {
+        "printer_model": "Bambu Lab X1 Carbon",
+        "printer_settings_id": "Bambu Lab X1 Carbon 0.4 nozzle",
+        "print_settings_id": "0.20mm Standard @BBL X1C",
+        "layer_height": "0.2",
+        "nozzle_diameter": ["0.4"],
+        "filament_colour": colours,
+        "filament_type": ["PLA"] * n,
+        "filament_settings_id": [f"Bambu PLA Basic {i}" for i in range(n)],
+        "nozzle_temperature": [str(200 + i) for i in range(n)],
+        "inherits_group": ["0.20mm Standard @BBL X1C"]
+        + [f"Bambu PLA Basic {i}" for i in range(n)]
+        + ["X1C"],
+        "different_settings_to_system": ["wall_loops"] + [""] * n + [""],
+        "flush_volumes_matrix": [
+            str(0 if i == j else 100 + 10 * i + j) for i in range(n) for j in range(n)
+        ],
+        "flush_volumes_vector": ["140"] * (2 * n),
+        "support_filament": "0",
+        "wipe_tower_filament": "4",
+        "printable_area": ["0x0", "256x0", "256x256", "0x256"],
+    }
+    settings = (
+        '<?xml version="1.0" encoding="UTF-8"?><config><object id="1"><metadata key="name" '
+        'value="Boat"/><metadata key="extruder" value="1"/><part id="1" subtype="normal_part">'
+        '<metadata key="extruder" value="1"/></part></object><plate>'
+        '<metadata key="plater_id" value="1"/>'
+        f'<metadata key="filament_maps" value="{" ".join(["1"] * n)}"/></plate></config>')
+    # States 2..5 painted: "8" = 2, "0C" = 3, "1C" = 4, "2C" = 5, and one split
+    # triangle (4 children 1,2,0,3).
     paint = ["8", "0C", "1C", "2C", "", "0C084" + "3"]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
@@ -60,10 +79,11 @@ def five_colour_project(extra_unused=True):
 
 
 def prusa_project():
-    model_cfg = ('<?xml version="1.0" encoding="UTF-8"?><config><object id="1" instances_count="1">'
-                 '<metadata type="object" key="name" value="Frog"/><metadata type="object" key="extruder" value="5"/>'
-                 '<volume firstid="0" lastid="1"><metadata type="volume" key="extruder" value="0"/></volume>'
-                 '</object></config>')
+    model_cfg = (
+        '<?xml version="1.0" encoding="UTF-8"?><config><object id="1" instances_count="1"><metadata '
+        'type="object" key="name" value="Frog"/><metadata type="object" key="extruder" value="5"/>'
+        '<volume firstid="0" lastid="1"><metadata type="volume" key="extruder" value="0"/></volume>'
+        '</object></config>')
     ini = ("; generated by PrusaSlicer 2.8.1\n"
            "; extruder_colour = #00AA00;#FFFFFF;#000000;#FF0000;#00BB00\n"
            "; filament_colour = #00AA00;#FFFFFF;#000000;#FF0000;#00BB00\n"
@@ -111,13 +131,15 @@ class TestPaintCodec(unittest.TestCase):
 
 class TestColours(unittest.TestCase):
     def test_names(self):
-        for hex_, name in (("#FF0000", "red"), ("#0000FF", "blue"), ("#000080", "dark blue"), ("#FFFFFF", "white"),
-                           ("#000000", "black"), ("#808080", "grey"), ("#FFA500", "orange"), ("#8B4513", "brown"),
-                           ("#FFC0CB", "pink"), ("#00FF00", "green"), ("#FFFF00", "yellow")):
+        for hex_, name in (("#FF0000", "red"), ("#0000FF", "blue"), ("#000080", "dark blue"),
+                           ("#FFFFFF", "white"), ("#000000", "black"), ("#808080", "grey"),
+                           ("#FFA500", "orange"), ("#8B4513", "brown"), ("#FFC0CB", "pink"),
+                           ("#00FF00", "green"), ("#FFFF00", "yellow")):
             self.assertEqual(colour_map.colour_name(hex_), name, hex_)
 
     def test_distance_follows_how_alike_colours_look(self):
-        self.assertLess(colour_map.distance("#1030C0", "#0A1A60"), colour_map.distance("#1030C0", "#E02020"))
+        self.assertLess(colour_map.distance("#1030C0", "#0A1A60"),
+                        colour_map.distance("#1030C0", "#E02020"))
         self.assertAlmostEqual(colour_map.distance("#123456", "#123456"), 0.0)
 
 
@@ -127,7 +149,8 @@ class TestReadAndSuggest(unittest.TestCase):
         self.assertEqual(info["format"], "orca")
         self.assertEqual(info["source_label"], "MakerWorld / Bambu Studio")
         used = [f["n"] for f in info["filaments"] if f["used"]]
-        self.assertEqual(used, [1, 2, 3, 4, 5])  # 4 via the wipe tower and paint; 6 is an empty AMS slot
+        # 4 via the wipe tower and paint; 6 is an empty AMS slot
+        self.assertEqual(used, [1, 2, 3, 4, 5])
         self.assertFalse(info["filaments"][5]["used"])
         self.assertEqual(info["filaments"][1]["name"], "red")
 
@@ -141,18 +164,31 @@ class TestReadAndSuggest(unittest.TestCase):
 
     def test_matching_the_loaded_heads(self):
         info = colour_map.read(five_colour_project())
-        loaded = [{"colour": "#FFFFFF"}, {"colour": "#FF0000"}, {"colour": "#0000FF"}, {"colour": "#00FF00"}]
+        loaded = [{"colour": "#FFFFFF"}, {"colour": "#FF0000"}, {"colour": "#0000FF"},
+                  {"colour": "#00FF00"}]
         plan = colour_map.suggest(info["filaments"], loaded)
         self.assertEqual(plan[:5], [0, 1, 2, 2, 3])
-        # Chosen as a set: red and pink are both nearest to the red spool, but a pink one is loaded too.
+        # Chosen as a set: red and pink are both nearest to the red spool, but
+        # a pink one is loaded too.
         two = [_fil(1, "#E02020", "red"), _fil(2, "#E0506A", "pink")]
         spools = [{"colour": "#E8203A"}, {"colour": "#F078A8"}, {"colour": "#101010"}, {}]
-        self.assertEqual([min((0, 1, 2), key=lambda h: colour_map.distance(f["colour"], spools[h]["colour"])) for f in two], [0, 0])
+        self.assertEqual(
+            [
+                min((0, 1, 2), key=lambda h: colour_map.distance(f["colour"], spools[h]["colour"]))
+                for f in two
+            ],
+            [0, 0],
+        )
         self.assertEqual(colour_map.suggest(two, spools), [0, 1])
-        self.assertEqual(colour_map.suggest(two, [spools[0], {"colour": "#00A040"}]), [0, 0])       # green would be worse than sharing
-        self.assertEqual(colour_map.suggest(two, [dict(spools[0], type="PLA"), dict(spools[1], type="TPU")]), [0, 0])
+        # green would be worse than sharing
+        self.assertEqual(colour_map.suggest(two, [spools[0], {"colour": "#00A040"}]), [0, 0])
+        self.assertEqual(
+            colour_map.suggest(two, [dict(spools[0], type="PLA"), dict(spools[1], type="TPU")]),
+            [0, 0],
+        )
 
-        # The search finds the lowest total there is: checked against every combination, written out here on its own.
+        # The search finds the lowest total there is: checked against every
+        # combination, written out here on its own.
         def total(plan, wanted, heads):
             d = colour_map.distance
             pairs = [(a, b) for a in range(len(plan)) for b in range(a) if plan[a] == plan[b]]
@@ -160,19 +196,36 @@ class TestReadAndSuggest(unittest.TestCase):
                 d(wanted[a]["colour"], wanted[b]["colour"]) for a, b in pairs)
         pick = random.Random(24)
         for count in (1, 2, 3, 4, 5, 9):
-            wanted = [_fil(n + 1, "#%06X" % pick.randrange(1 << 24), "c%d" % n) for n in range(count)]
+            wanted = [
+                _fil(n + 1, "#%06X" % pick.randrange(1 << 24), "c%d" % n) for n in range(count)
+            ]
             heads = [{"colour": "#%06X" % pick.randrange(1 << 24)} for _ in range(4)]
             got = colour_map.suggest(wanted, heads)
             if count <= colour_map.MATCH_ALL:
-                least = min(total(p, wanted, heads) for p in itertools.product(range(4), repeat=count))
+                least = min(
+                    total(p, wanted, heads) for p in itertools.product(range(4), repeat=count))
                 self.assertAlmostEqual(total(got, wanted, heads), least, places=9)
             else:
-                near = [min(range(4), key=lambda h: colour_map.distance(f["colour"], heads[h]["colour"])) for f in wanted]
+                near = [
+                    min(range(4),
+                        key=lambda h: colour_map.distance(f["colour"], heads[h]["colour"]))
+                    for f in wanted
+                ]
                 self.assertLessEqual(total(got, wanted, heads), total(near, wanted, heads) + 1e-9)
 
     def test_different_materials_are_not_merged_while_another_grouping_exists(self):
-        fil = [{"n": i + 1, "colour": c, "type": t, "used": True} for i, (c, t) in enumerate(
-            [("#FF0000", "PLA"), ("#FE0000", "TPU"), ("#00FF00", "PLA"), ("#0000FF", "PLA"), ("#0000FE", "PLA")])]
+        fil = [
+            {"n": i + 1, "colour": c, "type": t, "used": True}
+            for i, (c, t) in enumerate(
+                [
+                    ("#FF0000", "PLA"),
+                    ("#FE0000", "TPU"),
+                    ("#00FF00", "PLA"),
+                    ("#0000FF", "PLA"),
+                    ("#0000FE", "PLA"),
+                ]
+            )
+        ]
         plan = colour_map.suggest(fil)
         self.assertNotEqual(plan[0], plan[1])
         self.assertEqual(plan[3], plan[4])
@@ -190,7 +243,7 @@ def _fil(n, colour, name, used=True, painted=0, kind="PLA"):
 
 
 class TestWhatSharingAHeadCosts(unittest.TestCase):
-    """When colours share a head, say how different the colour that changes looks, in words."""
+    """When colours share a head, say how different the one that changes looks."""
 
     def test_the_level_follows_the_bands(self):
         self.assertEqual(colour_map.merge_level(0.0), "close")
@@ -203,45 +256,73 @@ class TestWhatSharingAHeadCosts(unittest.TestCase):
         fil = colour_map.read(five_colour_project())["filaments"]
         heads, warnings = colour_map.describe(fil, colour_map.suggest(fil))
         shared = [h for h in heads if h["merged"]]
-        self.assertEqual(len(shared), 1)                      # blue and navy are the only pair that had to share
+        # blue and navy are the only pair that had to share
+        self.assertEqual(len(shared), 1)
         m = shared[0]["merged"][0]
         self.assertEqual((m["n"], m["level"]), (4, "near"))
-        self.assertAlmostEqual(m["distance"], colour_map.distance(fil[3]["colour"], fil[2]["colour"]), places=3)
-        self.assertIn("Filament 4 (dark blue) will print as filament 3 (dark blue): a visible difference.", warnings)
+        self.assertAlmostEqual(m["distance"],
+                               colour_map.distance(fil[3]["colour"], fil[2]["colour"]),
+                               places=3)
+        self.assertIn(
+            "Filament 4 (dark blue) will print as filament 3 (dark blue): a visible difference.",
+            warnings)
 
     def test_each_level_has_its_own_whole_sentence(self):
-        fil = [_fil(1, "#FF0000", "red", painted=9), _fil(2, "#FE0000", "red two"), _fil(3, "#0000FF", "blue")]
+        fil = [
+            _fil(1, "#FF0000", "red", painted=9),
+            _fil(2, "#FE0000", "red two"),
+            _fil(3, "#0000FF", "blue")
+        ]
         heads, warnings = colour_map.describe(fil, [0, 0, 0])
         self.assertEqual([m["level"] for m in heads[0]["merged"]], ["close", "far"])
-        self.assertIn("Filament 2 (red two) will print as filament 1 (red): a barely visible difference.", warnings)
-        self.assertIn("Filament 3 (blue) will print as filament 1 (red): a big difference.", warnings)
+        self.assertIn(
+            "Filament 2 (red two) will print as filament 1 (red): a barely visible difference.",
+            warnings)
+        self.assertIn("Filament 3 (blue) will print as filament 1 (red): a big difference.",
+                      warnings)
 
     def test_the_head_prints_the_colour_painted_most(self):
         fil = [_fil(1, "#FFFFFF", "white", painted=1), _fil(2, "#E02020", "red", painted=10)]
         heads, warnings = colour_map.describe(fil, [0, 0])
         self.assertEqual(heads[0]["name"], "red")
         self.assertEqual([m["n"] for m in heads[0]["merged"]], [1])
-        self.assertIn("Filament 1 (white) will print as filament 2 (red): a big difference.", warnings)
+        self.assertIn("Filament 1 (white) will print as filament 2 (red): a big difference.",
+                      warnings)
 
     def test_a_head_of_its_own_and_an_unused_filament_cost_nothing(self):
-        fil = [_fil(1, "#FF0000", "red"), _fil(2, "#00FF00", "green"), _fil(3, "#0000FF", "blue", used=False)]
-        heads, warnings = colour_map.describe(fil, [0, 1, 1])      # the unused one shares head 2 but prints nothing
+        fil = [
+            _fil(1, "#FF0000", "red"),
+            _fil(2, "#00FF00", "green"),
+            _fil(3, "#0000FF", "blue", used=False)
+        ]
+        # the unused one shares head 2 but prints nothing
+        heads, warnings = colour_map.describe(fil, [0, 1, 1])
         self.assertEqual([h["merged"] for h in heads], [[], []])
         self.assertFalse([w for w in warnings if "will print as" in w])
 
     def test_the_distance_table_is_for_used_colours_and_symmetric(self):
-        fil = [_fil(1, "#FF0000", "red"), _fil(2, "#0000FF", "blue"), _fil(3, "#00FF00", "green", used=False)]
+        fil = [
+            _fil(1, "#FF0000", "red"),
+            _fil(2, "#0000FF", "blue"),
+            _fil(3, "#00FF00", "green", used=False)
+        ]
         table = colour_map.colour_distances(fil)
         self.assertEqual(sorted(table), ["1", "2"])
         self.assertEqual(table["1"], {"2": table["2"]["1"]})
         self.assertAlmostEqual(table["1"]["2"], colour_map.distance("#FF0000", "#0000FF"), places=3)
-        self.assertEqual(colour_map.colour_distances([_fil(i, "#808080", "g%d" % i) for i in range(1, 40)], limit=5).keys(),
-                         {"1", "2", "3", "4", "5"})
+        self.assertEqual(
+            colour_map.colour_distances(
+                [_fil(i, "#808080", "g%d" % i) for i in range(1, 40)], limit=5
+            ).keys(),
+            {"1", "2", "3", "4", "5"},
+        )
 
     def test_more_colours_than_heads_is_said_with_the_numbers(self):
         five = colour_map.read(five_colour_project())["filaments"]
         self.assertEqual(colour_map.over_heads(five), {"used": 5, "heads": 4, "over": 1})
-        self.assertIsNone(colour_map.over_heads(colour_map.read(five_colour_project(extra_unused=False))["filaments"][:4]))
+        self.assertIsNone(
+            colour_map.over_heads(
+                colour_map.read(five_colour_project(extra_unused=False))["filaments"][:4]))
         self.assertIsNone(colour_map.over_heads([_fil(1, "#FF0000", "red")]))
 
 
@@ -269,16 +350,19 @@ class TestHowWellAHeadFits(unittest.TestCase):
 
 
 class TestMeasuredColourWins(unittest.TestCase):
-    """The colour checker's fresh reading replaces what the printer reports; anything else is ignored."""
+    """The colour checker's fresh reading replaces what the printer reports;
+    anything else is ignored."""
 
     def setUp(self):
-        import app_part1
+        import app_shared
         from unittest import mock
-        self.app, self.mock = app_part1, mock
+        self.app, self.mock = app_shared, mock
         state = {"toolheads": {"T0": {"filament_color_hex": "#FF0000", "filament_material": "PLA"},
                                "T1": {"filament_color_hex": "#00FF00", "filament_material": "PLA"}}}
-        self.patches = [mock.patch.object(app_part1.mock_moonraker, "is_connected", return_value=True),
-                        mock.patch.object(app_part1.mock_moonraker, "get_printer_state", return_value=state)]
+        self.patches = [
+            mock.patch.object(app_shared.mock_moonraker, "is_connected", return_value=True),
+            mock.patch.object(app_shared.mock_moonraker, "get_printer_state", return_value=state)
+        ]
         for p in self.patches:
             p.start()
 
@@ -287,14 +371,21 @@ class TestMeasuredColourWins(unittest.TestCase):
             p.stop()
 
     def test_a_fresh_reading_is_used_and_said(self):
-        views = {"T0": {"status": "reading", "detected_hex": "#AA0000"}, "T1": {"status": "stale", "detected_hex": "#0000FF"}}
-        with self.mock.patch.object(self.app.companion_sensor, "read", side_effect=lambda t: views.get(t)):
+        views = {
+            "T0": {"status": "reading", "detected_hex": "#AA0000"},
+            "T1": {"status": "stale", "detected_hex": "#0000FF"}
+        }
+        with self.mock.patch.object(self.app.companion_sensor,
+                                    "read",
+                                    side_effect=lambda t: views.get(t)):
             heads = self.app._loaded_heads()
         self.assertEqual((heads[0]["colour"], heads[0]["source"]), ("#AA0000", "sensor"))
         self.assertEqual((heads[1]["colour"], heads[1]["source"]), ("#00FF00", "printer"))
 
     def test_demo_data_never_takes_a_reading(self):
-        with self.mock.patch.object(self.app.companion_sensor, "read", side_effect=AssertionError("read")):
+        with self.mock.patch.object(self.app.companion_sensor,
+                                    "read",
+                                    side_effect=AssertionError("read")):
             heads = self.app._loaded_heads(demo=True)
         self.assertEqual(heads[0]["source"], "printer")
 
@@ -363,8 +454,12 @@ class TestConverterUsesTheMap(unittest.TestCase):
         self.assertFalse(any("toolheads" in w and "Reassign" in w for w in report["warnings"]))
 
     def test_other_orca_family_slicers_are_recognised(self):
-        for app, label in (("CrealityPrint-6.1.0", "Creality Print"), ("AnycubicSlicerNext-1.3.7", "Anycubic"),
-                           ("QIDIStudio-2.0", "QIDI Studio"), ("SomeFork-1.0", "OrcaSlicer-family")):
+        for app, label in (
+            ("CrealityPrint-6.1.0", "Creality Print"),
+            ("AnycubicSlicerNext-1.3.7", "Anycubic"),
+            ("QIDIStudio-2.0", "QIDI Studio"),
+            ("SomeFork-1.0", "OrcaSlicer-family"),
+        ):
             data = five_colour_project()
             buf = io.BytesIO()
             with zipfile.ZipFile(io.BytesIO(data)) as src, zipfile.ZipFile(buf, "w") as dst:
@@ -373,7 +468,8 @@ class TestConverterUsesTheMap(unittest.TestCase):
                     if item.filename == "3D/3dmodel.model":
                         body = body.replace(b"BambuStudio-02.03.00.70", app.encode())
                     dst.writestr(item, body)
-            cfg = json.loads(zipfile.ZipFile(io.BytesIO(buf.getvalue())).read("Metadata/project_settings.config"))
+            cfg = json.loads(zipfile.ZipFile(io.BytesIO(buf.getvalue())).read(
+                "Metadata/project_settings.config"))
             cfg["printer_model"] = "Some printer"
             out, report = converter_3mf.convert(_with_config(buf.getvalue(), cfg))
             self.assertIn(label, report["source_label"])
@@ -382,7 +478,8 @@ class TestConverterUsesTheMap(unittest.TestCase):
         out, report = converter_3mf.convert(prusa_project())
         self.assertEqual(report["source"], "prusa")
         self.assertEqual(report["colours"]["count_after"], 4)
-        self.assertIn("Metadata/Slic3r_PE_model.config", zipfile.ZipFile(io.BytesIO(out)).namelist())
+        self.assertIn("Metadata/Slic3r_PE_model.config",
+                      zipfile.ZipFile(io.BytesIO(out)).namelist())
 
 
 def _with_config(data, cfg):

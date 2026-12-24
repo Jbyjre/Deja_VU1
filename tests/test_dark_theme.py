@@ -1,11 +1,12 @@
-"""Light / Dark / System (frontend/theme-boot.js, frontend/dark.css): applied before first paint, readable."""
+"""Light, dark and system themes (frontend/theme-boot.js, dark.css): set before
+the first paint, and readable."""
 
 import os
 import re
 import unittest
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frontend_parts import read_frontend  # noqa: E402
+from frontend_parts import flat, read_frontend
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -41,10 +42,15 @@ class TestDarkTheme(unittest.TestCase):
         head = INDEX[:INDEX.index("</head>")]
         self.assertIn('<script src="theme-boot.js"></script>', head)
         sheets = re.findall(r'<link rel="stylesheet" href="([^"]+)"', head)
-        self.assertEqual(sheets[-10:], ["dark.css", "shell.css", "shell-panes.css", "cockpit.css", "twin-touch.css", "twin-layers.css", "slicer.css", "glass.css", "text.css", "looks.css"])   # the frame (shell.css) restyles after dark
+        # the frame (shell.css) restyles after dark
+        self.assertEqual(sheets[-10:], [
+            "dark.css", "shell.css", "shell-panes.css", "cockpit.css", "twin-touch.css",
+            "twin-layers.css", "slicer.css", "glass.css", "text.css", "looks.css"
+        ])
         self.assertLess(head.index('href="dark.css"'), head.index("theme-boot.js"))
         boot = read("theme-boot.js")
-        self.assertNotIn("defer", INDEX[INDEX.index("theme-boot.js") - 40:INDEX.index("theme-boot.js") + 20])
+        self.assertNotIn("defer",
+                         INDEX[INDEX.index("theme-boot.js") - 40:INDEX.index("theme-boot.js") + 20])
         for word in ("'dark'", "'system'", "prefers-color-scheme: dark", "data-theme", "dv-theme"):
             self.assertIn(word, boot)
 
@@ -54,26 +60,35 @@ class TestDarkTheme(unittest.TestCase):
         self.assertIn("color-scheme: dark", DARK)
 
     def test_text_colours_pass_wcag_aa_on_every_dark_panel(self):
-        for name in ("text", "text-dim", "text-faint", "accent-text", "ok-text", "warn-text", "bad-text"):
+        for name in ("text", "text-dim", "text-faint", "accent-text", "ok-text", "warn-text",
+                     "bad-text"):
             colour = token(name)
             self.assertIsNotNone(colour, f"dark.css has no --{name}")
             for panel, bg in PANELS.items():
-                self.assertGreaterEqual(contrast(colour, bg), 4.5, f"--{name} {colour} on the {panel} {bg}")
+                self.assertGreaterEqual(contrast(colour, bg), 4.5,
+                                        f"--{name} {colour} on the {panel} {bg}")
 
     def test_half_white_boxes_and_blackened_words_have_a_dark_rule(self):
-        """A box painted half white, or a word mixed with black, is made for a light page: each needs its own rule in the dark."""
+        """A half-white box or a word mixed with black is made for a light page
+        and needs its own rule in the dark."""
         rules = []
         for name in sorted(os.listdir(os.path.join(ROOT, "frontend"))):
             if name.endswith(".css"):
                 with open(os.path.join(ROOT, "frontend", name), encoding="utf-8") as fh:
                     text = re.sub(r"/\*.*?\*/", "", fh.read(), flags=re.S)
-                rules += [(name, m[1].strip(), m[2]) for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", text)]
+                rules += [(name, m[1].strip(), m[2])
+                          for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", text)]
         kinds = ((r"background(?:-color)?:\s*rgba\(255, ?255, ?255, ?0?\.[3-9]\d*\)", "background"),
                  (r"(?<![-\w])color:\s*color-mix\([^;]*\bblack\b", "color"))
-        # Dark words on a pale box on purpose, a transparent layer over a game, or a rule that reads the theme another way.
-        fine = {".bc-popup", ".beacon-hud", ".game-overlay", ".is-over", ".twin-sync", ".verdict", ".att-count", ".clear", ".check", ".blocked",
-                ".confirm", ".convert-fail", ".feature-finder", ".ms-tools", ".wf-views",
-                ".studio-drop", ".st-stack", ".st-metrics"}      # the last three are painted through their ids
+        # Dark words on a pale box, a transparent layer over a game, or a rule
+        # that reads the theme another way.
+        fine = {
+            ".bc-popup", ".beacon-hud", ".game-overlay", ".is-over", ".twin-sync", ".verdict",
+            ".att-count", ".clear", ".check", ".blocked", ".confirm", ".convert-fail",
+            ".feature-finder", ".ms-tools", ".wf-views",
+            # the last three are painted through their ids
+            ".studio-drop", ".st-stack", ".st-metrics"
+        }
         missing = []
         for pattern, kind in kinds:
             dark = " ".join(s for _, s, body in rules if "dark" in s and kind in body)
@@ -82,16 +97,18 @@ class TestDarkTheme(unittest.TestCase):
                     continue
                 for one in selector.split(","):
                     parts = re.findall(r"[.#][\w-]+", one)
-                    if parts and parts[-1] not in fine and not re.search(re.escape(parts[-1]) + r"(?![\w-])", dark):
+                    if (parts and parts[-1] not in fine
+                            and not re.search(re.escape(parts[-1]) + r"(?![\w-])", dark)):
                         missing.append(f"{name}: {one.strip()}")
         self.assertEqual(missing, [], "give these a rule in dark.css")
 
     def test_every_accent_has_a_readable_dark_shade(self):
-        accents = re.findall(r"\{ id: '([a-z]+)'.*?darkText: '(#[0-9a-f]{6})' \}", APP)
+        accents = re.findall(r"\{ id: '([a-z]+)'[^{}]*darkText: '(#[0-9a-f]{6})' \}", flat(APP))
         self.assertEqual(len(accents), 4)
         for ident, colour in accents:
             for panel, bg in PANELS.items():
-                self.assertGreaterEqual(contrast(colour, bg), 4.5, f"{ident} accent text on the {panel}")
+                self.assertGreaterEqual(contrast(colour, bg), 4.5,
+                                        f"{ident} accent text on the {panel}")
 
     def test_nothing_is_inverted(self):
         # Camera pictures, thumbnails and filament swatches keep their real colours.

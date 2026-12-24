@@ -1,6 +1,7 @@
-"""The printer's screen keeps the network address out of sight: it is filmed and photographed. No page in any look shows an
-address (or the Wi-Fi's MAC) until a button asks for it, and it hides itself again; the system's text console is kept off
-the picture, which is where a stray address in the bottom left corner could come from."""
+"""The printer's screen hides the network address, since it gets filmed and
+photographed. No page in any look shows an address or the Wi-Fi's MAC until a
+button asks for it, then it hides again. The text console, where a stray
+address could come from, is kept off the picture."""
 
 import os
 import re
@@ -14,7 +15,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "onprinter"))
 
-from dvscreen import canvas, device, looks, sim   # noqa: E402
+from dvscreen import canvas, device, looks, sim
 
 NUMBER_ADDRESS = re.compile(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b")
 MAC = re.compile(r"\b[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}\b")
@@ -58,9 +59,13 @@ class NoAddressUntilAsked(unittest.TestCase):
         self.assertEqual(found, [])
 
     def test_show_address_brings_it_back_on_the_pages_that_used_to_show_it(self):
-        for name, needle in (("settings-wifi", "192.168.1.50"), ("settings-wifi-net", "192.168.1.50"),
-                             ("settings-printer", "192.168.1.50"), ("phone", "http://192.168.1.50:8000/"),
-                             ("settings-log", "192.168.1.50")):
+        for name, needle in (
+            ("settings-wifi", "192.168.1.50"),
+            ("settings-wifi-net", "192.168.1.50"),
+            ("settings-printer", "192.168.1.50"),
+            ("phone", "http://192.168.1.50:8000/"),
+            ("settings-log", "192.168.1.50"),
+        ):
             app, hidden = scene(name)
             _app, shown = scene(name, reveal=True)
             self.assertFalse(any(needle in s for s in hidden.said), name)
@@ -98,7 +103,8 @@ class NoAddressUntilAsked(unittest.TestCase):
         app.dirty = False
         app.tick(t["now"])
         self.assertFalse(app.net_shown())
-        self.assertTrue(app.dirty)                            # the page is drawn again without the address
+        # the page is drawn again without the address
+        self.assertTrue(app.dirty)
         app.act("reveal_net")
         self.assertTrue(app.net_shown())
         app.act("hide_net")
@@ -107,7 +113,8 @@ class NoAddressUntilAsked(unittest.TestCase):
     def test_the_phone_sheet_keeps_its_qr_code_whatever_is_hidden(self):
         app, cv = scene("phone")
         white = sum(1 for i in range(0, len(cv.buf), 4) if cv.buf[i:i + 3] == b"\xff\xff\xff")
-        self.assertGreater(white, 4000)                       # the white square the code is drawn on
+        # the white square the code is drawn on
+        self.assertGreater(white, 4000)
 
     def test_joining_a_network_says_so_without_the_address(self):
         ok, words = sim.FakeWifi().join("Workshop")
@@ -115,7 +122,8 @@ class NoAddressUntilAsked(unittest.TestCase):
         self.assertNotRegex(words, NUMBER_ADDRESS)
 
     def test_help_links_to_the_internet_are_not_hidden(self):
-        # A video or guide address on the internet is not the printer's address, and a phone has to be able to type it.
+        # A video or guide address on the internet is not the printer's
+        # address, and a phone has to be able to type it.
         _app, cv = scene("help-video")
         self.assertTrue([s for s in cv.said if s.startswith("http")] or cv.said)
 
@@ -138,7 +146,8 @@ class TheConsoleStaysOffThePicture(unittest.TestCase):
         return 0
 
     def test_the_console_goes_to_graphics_mode_and_the_cursor_stops_blinking(self):
-        console = device.Console(devices=(os.path.join(self.tmp, "none"), self.tty), blink=self.blink)
+        console = device.Console(devices=(os.path.join(self.tmp, "none"), self.tty),
+                                 blink=self.blink)
         with mock.patch.object(device.fcntl, "ioctl", self.ioctl):
             self.assertTrue(console.take())
             self.assertIn((device.KDSETMODE, device.KD_GRAPHICS), self.calls)
@@ -146,8 +155,8 @@ class TheConsoleStaysOffThePicture(unittest.TestCase):
                 self.assertEqual(fh.read(), "0")
 
     def test_both_stay_off_when_the_screen_stops_so_nothing_is_redrawn_over_snapmakers_screen(self):
-        # Switching the console back to text mode redraws its text, a line with an address among it, over whatever is on
-        # the screen by then.
+        # Switching the console back to text mode draws its text, with an
+        # address in it, over whatever is on the screen by then.
         console = device.Console(devices=(self.tty,), blink=self.blink)
         with mock.patch.object(device.fcntl, "ioctl", self.ioctl):
             console.take()
@@ -163,10 +172,12 @@ class TheConsoleStaysOffThePicture(unittest.TestCase):
             console.take()
             console.give_back()
             self.assertTrue(console.take())
-        self.assertEqual(len([c for c in self.calls if c == (device.KDSETMODE, device.KD_GRAPHICS)]), 2)
+        self.assertEqual(
+            len([c for c in self.calls if c == (device.KDSETMODE, device.KD_GRAPHICS)]), 2)
 
     def test_a_printer_with_no_console_is_left_alone(self):
-        console = device.Console(devices=(os.path.join(self.tmp, "none"),), blink=os.path.join(self.tmp, "nothing"))
+        console = device.Console(devices=(os.path.join(self.tmp, "none"),),
+                                 blink=os.path.join(self.tmp, "nothing"))
         self.assertFalse(console.take())
         console.give_back()
 

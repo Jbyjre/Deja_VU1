@@ -1,10 +1,7 @@
-"""Deja Vu1 stops by itself when nobody uses it (backend/idle_stop.py), and a start by hand no longer switches on
-starting with the computer (start.py).
-
-In earlier versions one start by hand put Deja Vu1 in Windows' Task Scheduler for good: it started at sign-in, after every
-wake and every 5 minutes, and closing its window never stopped it, so Python ran all day on a computer that had
-not opened the dashboard since morning.
-"""
+"""Deja Vu1 stops when nobody uses it (backend/idle_stop.py), and a start by hand
+doesn't make it start with the computer (start.py). Earlier versions put
+themselves in Windows' Task Scheduler, so Python ran all day on a computer that
+hadn't opened the dashboard since morning."""
 
 import os
 import sys
@@ -15,7 +12,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, ROOT)
-import idle_stop  # noqa: E402
+import idle_stop
 
 
 class TestIdleStop(unittest.TestCase):
@@ -32,7 +29,8 @@ class TestIdleStop(unittest.TestCase):
         self.env.stop()
 
     def test_stops_after_the_wait_with_no_page_and_nothing_under_way(self):
-        idle_stop._state["since"] = 100.0                                    # the server started, or a page closed
+        # the server started, or a page closed
+        idle_stop._state["since"] = 100.0
         self.assertFalse(idle_stop.should_stop(now=100.0))
         self.assertFalse(idle_stop.should_stop(now=100.0 + 4 * 60))
         self.assertTrue(idle_stop.should_stop(now=100.0 + 5 * 60))
@@ -56,7 +54,8 @@ class TestIdleStop(unittest.TestCase):
         self.assertFalse(idle_stop.should_stop(now=100.0))
         self.assertFalse(idle_stop.should_stop(now=100.0 + 3600))
         self.busy.return_value = []
-        self.assertFalse(idle_stop.should_stop(now=100.0 + 3600 + 60))      # the wait starts when the job ends
+        # the wait starts when the job ends
+        self.assertFalse(idle_stop.should_stop(now=100.0 + 3600 + 60))
         self.assertTrue(idle_stop.should_stop(now=100.0 + 3600 + 60 + 5 * 60))
 
     def test_not_armed_only_when_started_by_hand(self):
@@ -89,13 +88,13 @@ class TestBusyReadsTheRealJobs(unittest.TestCase):
         self.assertEqual(idle_stop.busy(), [])
 
     def test_a_running_slice_counts(self):
-        import slicer_bridge_part1
-        with mock.patch.object(slicer_bridge_part1, "any_active", return_value=True):
+        import slicer_engine
+        with mock.patch.object(slicer_engine, "any_active", return_value=True):
             self.assertIn("a slice", idle_stop.busy())
 
     def test_a_check_that_fails_counts_as_busy(self):
-        import slicer_bridge_part1
-        with mock.patch.object(slicer_bridge_part1, "any_active", side_effect=RuntimeError("boom")):
+        import slicer_engine
+        with mock.patch.object(slicer_engine, "any_active", side_effect=RuntimeError("boom")):
             self.assertIn("a job whose state could not be read", idle_stop.busy())
 
 
@@ -110,7 +109,8 @@ class TestTheServerCountsPages(unittest.TestCase):
 
 
 class TestAStartByHandLeavesTheComputerAlone(unittest.TestCase):
-    """start.py never switches on starting with the computer, and takes away any entry an older version made."""
+    """start.py doesn't switch on starting with the computer, and takes away an
+    entry an older version made."""
 
     def setUp(self):
         import importlib
@@ -121,14 +121,15 @@ class TestAStartByHandLeavesTheComputerAlone(unittest.TestCase):
     def run_start(self, on):
         import autostart
         calls = []
-        with mock.patch.dict(os.environ, {"DEJAVU_NO_BROWSER": "1"}), \
-                mock.patch.dict(os.environ, {"DEJAVU_NO_REGISTER": ""}), \
-                mock.patch.object(self.start, "already_running", return_value="0.21.0"), \
-                mock.patch.object(self.start, "register_starters"), \
-                mock.patch.object(self.start, "show_ready"), \
-                mock.patch.object(self.start, "say", side_effect=calls.append), \
-                mock.patch.object(autostart, "status", return_value={"on": on, "supported": True}), \
-                mock.patch.object(autostart, "set_on", return_value={"on": False}) as set_on:
+        with mock.patch.dict(os.environ, {"DEJAVU_NO_BROWSER": "1"}), mock.patch.dict(
+            os.environ, {"DEJAVU_NO_REGISTER": ""}
+        ), mock.patch.object(
+            self.start, "already_running", return_value="0.21.0"
+        ), mock.patch.object(self.start, "register_starters"), mock.patch.object(
+            self.start, "show_ready"
+        ), mock.patch.object(self.start, "say", side_effect=calls.append), mock.patch.object(
+            autostart, "status", return_value={"on": on, "supported": True}
+        ), mock.patch.object(autostart, "set_on", return_value={"on": False}) as set_on:
             self.start.start_in_background()
         return set_on, " ".join(calls)
 
@@ -138,8 +139,8 @@ class TestAStartByHandLeavesTheComputerAlone(unittest.TestCase):
         self.assertIn("stops by itself", words)
 
     def test_an_entry_from_an_older_version_is_taken_away_even_one_the_owner_chose(self):
-        # Since 24 November 2026 nothing of Deja Vu1 starts with the computer or runs while unused. A choice
-        # file an older version wrote ({"on": true}) makes no difference.
+        # Since 24 November 2026 nothing starts with the computer. A choice
+        # file from an older version ({"on": true}) makes no difference.
         with open(os.path.join(self.data, "autostart-choice.json"), "w") as f:
             f.write('{"on": true}')
         set_on, words = self.run_start(on=True)

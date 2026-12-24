@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Deja Vu1 has run on one real U1. A report from yours, on another network with other filaments, tells us what holds up. A report that says everything matched is as useful as one that says something did not.
+        Deja Vu1 has run on one real U1. A report from yours, on another network with other filaments, shows me what holds up. It's just as useful to hear that everything matched.
   - type: input
     id: firmware
     attributes:
@@ -40,4 +40,4 @@ body:
     id: extra
     attributes:
       label: Pictures
-      description: A photo of the printer's screen beside a screenshot of Deja Vu1 is the best evidence.
+      description: A photo of the printer's screen beside a screenshot of Deja Vu1 helps most.

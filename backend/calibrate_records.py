@@ -1,12 +1,9 @@
-"""
-calibrate_records.py
-====================
+"""Calibration records per printer, in `<data>/calibrate.<printer>.json`: heater
+tunings, vibration compensation, and copies of the head offsets, each with its
+date.
 
-What the calibration helpers keep, per printer, in `<data>/calibrate.<printer>.json`: the heater tunings that were run, the
-vibration compensation read or calibrated, and copies of the head offsets the printer reported, each with its date. Real and demo records
-are kept apart (a `demo` flag, as in `mesh_history`), the newest are kept up to a limit and the oldest go first.
-
-These are records of what the printer said. They are never written to the printer, and forgetting one only removes the record.
+Real and demo records are kept apart, and the oldest go once the limit is
+reached. Nothing here is written to the printer.
 """
 import os
 import threading
@@ -38,14 +35,16 @@ def _load(printer_id):
 
 def _save(printer_id, data, demo):
     for kind in KINDS:
-        mine = sorted((e for e in data[kind] if bool(e.get("demo")) == bool(demo)), key=lambda e: e.get("at", 0))
+        mine = sorted((e for e in data[kind] if bool(e.get("demo")) == bool(demo)),
+                      key=lambda e: e.get("at", 0))
         drop = {e["id"] for e in mine[:-MAX_KEPT[kind]]} if len(mine) > MAX_KEPT[kind] else set()
         data[kind] = [e for e in data[kind] if e.get("id") not in drop]
     storage.save_json(_path(printer_id), data)
 
 
 def _number(value, places=3):
-    return round(float(value), places) if isinstance(value, (int, float)) and not isinstance(value, bool) and value == value else None
+    return (round(float(value), places) if isinstance(value, (int, float))
+            and not isinstance(value, bool) and value == value else None)
 
 
 def _entry(demo, now, **fields):
@@ -55,14 +54,18 @@ def _entry(demo, now, **fields):
 
 
 def add_pid(printer_id, demo, heater, label, target_c, values, kept, seconds=None, now=None):
-    """Record a heater tuning. `values` is {"kp", "ki", "kd"} or None when the printer did not say; `kept` says whether the printer keeps it itself."""
+    """Record a heater tuning. `values` is {"kp", "ki", "kd"} or None when the
+    printer didn't say; `kept` is whether the printer keeps it."""
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     now = int(now if now is not None else time.time())
-    values = {k: _number(values.get(k), 4) for k in ("kp", "ki", "kd")} if isinstance(values, dict) else None
+    values = ({k: _number(values.get(k), 4)
+               for k in ("kp", "ki", "kd")} if isinstance(values, dict) else None)
     with _lock:
         data = _load(printer_id)
-        row = _entry(demo, now, heater=str(heater)[:40], label=str(label)[:20], target_c=_number(target_c, 1), values=values,
-                     kept=kept if isinstance(kept, bool) else None, seconds=int(seconds) if isinstance(seconds, (int, float)) else None)
+        row = _entry(demo, now, heater=str(heater)[:40], label=str(label)[:20],
+                     target_c=_number(target_c, 1), values=values,
+                     kept=kept if isinstance(kept, bool) else None,
+                     seconds=int(seconds) if isinstance(seconds, (int, float)) else None)
         data["pid"].append(row)
         _save(printer_id, data, demo)
     return row
@@ -77,11 +80,15 @@ def _axes(axes):
         row = {}
         for key in ("recommended", "selected", "now"):
             v = a.get(key)
-            if isinstance(v, dict) and isinstance(v.get("type"), str) and _number(v.get("freq"), 1) is not None:
+            if (isinstance(v, dict) and isinstance(v.get("type"), str)
+                    and _number(v.get("freq"), 1) is not None):
                 row[key] = {"type": v["type"][:20], "freq": _number(v["freq"], 1)}
         fit = a.get("fit_for_selected")
         if isinstance(fit, dict):
-            row["vibrations"], row["smoothing"] = _number(fit.get("vibrations"), 1), _number(fit.get("smoothing"), 3)
+            row["vibrations"], row["smoothing"] = (
+                _number(fit.get("vibrations"), 1),
+                _number(fit.get("smoothing"), 3),
+            )
         row["default_used"] = bool(a.get("default_used"))
         if row.get("selected") or row.get("now"):
             out[letter] = row
@@ -95,10 +102,9 @@ def _same_axes(a, b):
 
 
 def add_shaper(printer_id, demo, source, axes, seconds=None, now=None):
-    """
-    Record the vibration compensation: `source` is "calibrated" (a run just ended) or "read" (the printer was asked what it uses). A "read"
-    that equals the newest record only moves that record's `seen_at`. Returns {"entry", "new"}.
-    """
+    """Record the vibration compensation: `source` is "calibrated" (a run just
+    ended) or "read" (the printer was asked). A "read" that equals the newest
+    record only moves its `seen_at`. Returns {"entry", "new"}."""
     if source not in ("calibrated", "read"):
         raise ValueError("Unknown source for a vibration compensation record")
     axes = _axes(axes)
@@ -108,23 +114,27 @@ def add_shaper(printer_id, demo, source, axes, seconds=None, now=None):
     now = int(now if now is not None else time.time())
     with _lock:
         data = _load(printer_id)
-        mine = sorted((e for e in data["shaper"] if bool(e.get("demo")) == bool(demo)), key=lambda e: e.get("at", 0))
+        mine = sorted((e for e in data["shaper"] if bool(e.get("demo")) == bool(demo)),
+                      key=lambda e: e.get("at", 0))
         if source == "read" and mine and _same_axes(mine[-1].get("axes"), axes):
             mine[-1]["seen_at"] = now
             _save(printer_id, data, demo)
             return {"entry": mine[-1], "new": False}
-        row = _entry(demo, now, source=source, axes=axes, seconds=int(seconds) if isinstance(seconds, (int, float)) else None)
+        row = _entry(demo, now, source=source, axes=axes,
+                     seconds=int(seconds) if isinstance(seconds, (int, float)) else None)
         data["shaper"].append(row)
         _save(printer_id, data, demo)
     return {"entry": row, "new": True}
 
 
 def keep_offsets(printer_id, demo, offsets, now=None):
-    """Keep a copy of the head offsets the printer reports ({"T0": [x, y, z], ...}). The same figures as the newest copy only move its `seen_at`."""
+    """Keep a copy of the head offsets the printer reports ({"T0": [x, y, z],
+    ...}). Unchanged figures only move the newest copy's `seen_at`."""
     clean = {}
     for label in calibrate_read.HEADS:
         v = (offsets or {}).get(label)
-        if isinstance(v, (list, tuple)) and len(v) == 3 and all(_number(x, 4) is not None for x in v):
+        if (isinstance(v, (list, tuple)) and len(v) == 3
+                and all(_number(x, 4) is not None for x in v)):
             clean[label] = [_number(x, 4) for x in v]
     if not clean:
         raise ValueError("The printer reports no head offsets, so there is nothing to keep")
@@ -132,7 +142,8 @@ def keep_offsets(printer_id, demo, offsets, now=None):
     now = int(now if now is not None else time.time())
     with _lock:
         data = _load(printer_id)
-        mine = sorted((e for e in data["offsets"] if bool(e.get("demo")) == bool(demo)), key=lambda e: e.get("at", 0))
+        mine = sorted((e for e in data["offsets"] if bool(e.get("demo")) == bool(demo)),
+                      key=lambda e: e.get("at", 0))
         if mine and mine[-1].get("heads") == clean:
             mine[-1]["seen_at"] = now
             _save(printer_id, data, demo)
@@ -150,7 +161,10 @@ def forget(printer_id, kind, entry_id, demo=False):
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     with _lock:
         data = _load(printer_id)
-        kept = [e for e in data[kind] if not (e.get("id") == str(entry_id) and bool(e.get("demo")) == bool(demo))]
+        kept = [
+            e for e in data[kind]
+            if not (e.get("id") == str(entry_id) and bool(e.get("demo")) == bool(demo))
+        ]
         if len(kept) == len(data[kind]):
             raise ValueError("That record is not in the list")
         data[kind] = kept
@@ -159,18 +173,21 @@ def forget(printer_id, kind, entry_id, demo=False):
 
 
 def listing(printer_id=None, demo=False):
-    """Every record of this printer (real or demo), newest first; each copy of the head offsets carries its change from the copy before it."""
+    """This printer's records (real or demo), newest first. Each copy of the head
+    offsets carries its change from the one before."""
     printer_id = printer_id or mock_moonraker.selected_printer_id()
     with _lock:
         data = _load(printer_id)
     out = {"printer": printer_id, "demo": bool(demo), "max": dict(MAX_KEPT)}
     for kind in KINDS:
-        rows = sorted((e for e in data[kind] if bool(e.get("demo")) == bool(demo)), key=lambda e: e.get("at", 0))
+        rows = sorted((e for e in data[kind] if bool(e.get("demo")) == bool(demo)),
+                      key=lambda e: e.get("at", 0))
         shown = []
         for i, row in enumerate(rows):
             row = dict(row)
             if kind == "offsets":
-                row["change"] = calibrate_read.compare_offsets(rows[i - 1].get("heads"), row.get("heads")) if i else None
+                row["change"] = (calibrate_read.compare_offsets(
+                    rows[i - 1].get("heads"), row.get("heads")) if i else None)
             shown.append(row)
         shown.reverse()
         out[kind] = shown

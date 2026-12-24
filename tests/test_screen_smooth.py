@@ -1,5 +1,6 @@
-"""Smooth edges: rounded boxes, outlines and circles on the printer's canvas cover exactly the area they should, at whole and
-fractional positions, and stay inside their box and the clip."""
+"""Smooth edges on the printer's canvas: rounded boxes, outlines and circles cover
+the area they should, at whole and fractional positions, and stay inside their
+box and the clip."""
 
 import math
 import os
@@ -9,7 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "onprinter"))
 
-from dvscreen import canvas   # noqa: E402
+from dvscreen import canvas
 
 W, H = 140, 110
 
@@ -26,8 +27,9 @@ def total(cv):
 
 class RoundedBoxes(unittest.TestCase):
     def test_the_covered_area_is_the_shapes_exact_area(self):
-        for x, y, w, h, r in [(10, 10, 60, 40, 14), (10.25, 10.5, 60, 40, 14), (10.75, 10.25, 61, 31, 15),
-                              (10, 10, 30, 12, 0), (10.25, 10.75, 33, 33, 16), (20.5, 20.5, 90, 70, 22),
+        for x, y, w, h, r in [(10, 10, 60, 40, 14), (10.25, 10.5, 60, 40, 14),
+                              (10.75, 10.25, 61, 31, 15), (10, 10, 30, 12, 0),
+                              (10.25, 10.75, 33, 33, 16), (20.5, 20.5, 90, 70, 22),
                               (5.5, 5.5, 9, 9, 4), (8, 8, 124, 48, 24)]:
             cv = blank()
             cv.rrect(x, y, w, h, r, (255, 255, 255))
@@ -52,7 +54,8 @@ class RoundedBoxes(unittest.TestCase):
         for k in range(5):
             cv = blank()
             cv.rrect(20 + k * 0.25, 20, 50, 40, 12, (255, 255, 255))
-            edges.append(cv.get(20, 40)[0])         # the left edge's first column fades out as the box moves right
+            # the left edge's first column fades out as the box moves right
+            edges.append(cv.get(20, 40)[0])
         self.assertEqual(edges, sorted(edges, reverse=True))
         self.assertEqual((edges[0], edges[-1]), (255, 0))
         self.assertTrue(all(0 < e < 255 for e in edges[1:-1]))
@@ -61,7 +64,8 @@ class RoundedBoxes(unittest.TestCase):
         cv = blank()
         cv.rrect(10, 10, 100, 48, 24, (255, 255, 255))
         shades = {cv.get(x, y)[0] for x in range(10, 36) for y in range(10, 58)}
-        self.assertGreater(len(shades), 12)          # many in-between greys along the curve, not 0 and 255 only
+        # many greys along the curve
+        self.assertGreater(len(shades), 12)
 
     def test_it_blends_over_what_is_there_and_respects_the_clip(self):
         cv = blank()

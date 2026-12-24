@@ -1,30 +1,32 @@
-# Deja Vu1 colour checker, firmware 1.0.0, for a Waveshare AS7341 on a Raspberry Pi Pico W.
-# CircuitPython 10.x. Copy this file to the CIRCUITPY drive as code.py, with adafruit_as7341.mpy and the
-# adafruit_bus_device and adafruit_register folders in CIRCUITPY/lib (docs/colour-checker.md has the steps).
+# Deja Vu1 colour checker: firmware for a Waveshare AS7341 on a Raspberry Pi
+# Pico W, for CircuitPython 10.x. Copy this file to the CIRCUITPY drive as
+# code.py, with adafruit_as7341.mpy and the adafruit_bus_device and
+# adafruit_register folders in CIRCUITPY/lib. docs/colour-checker.md has the
+# steps.
 #
-# Wiring: VCC (red) -> pin 36 3V3(OUT), GND (black) -> pin 38, SDA (blue) -> pin 6 GP4,
-# SCL (yellow) -> pin 7 GP5. INT (orange) and GPIO (green) stay unconnected. Power the Pico from its own
-# micro-USB socket with a USB wall charger. Never from the printer.
+# Wiring: VCC (red) -> pin 36 3V3(OUT), GND (black) -> pin 38, SDA (blue) ->
+# pin 6 GP4, SCL (yellow) -> pin 7 GP5. INT (orange) and GPIO (green) stay
+# unconnected. Power the Pico from its own micro-USB socket with a USB wall
+# charger, not from the printer.
 #
-# What it does: reads the sensor over and over with the board's two white LEDs on, and sends each
-# reading to Deja Vu1 in one or both of two ways:
-#   Wi-Fi: it posts the reading to Deja Vu1 on your computer (settings.toml or the app's setup screen
-#          holds your Wi-Fi name and password and the computer's address; docs/colour-checker.md).
-#   USB:   it prints one line per reading that starts with "DV1 " and holds one JSON object, and the
-#          Deja Vu1 page reads those lines in Chrome or Edge (Web Serial). It reads commands the same way:
-#          a line that starts with "DV1 " and holds a JSON object, for example DV1 {"cmd": "hello"}.
-#          Never send Ctrl-C: CircuitPython stops the program on it.
-# It also prints a plain line for people watching the console. The protocol is described in
-# docs/colour-sensor-api.md. The board's own LED says what the Wi-Fi is doing (see LED_HELP below).
+# It reads the sensor over and over with the board's two white LEDs on and
+# sends the raw counts to Deja Vu1, which turns them into a colour. Two ways,
+# one or both:
 #
-# A Pico on a wall charger has nobody to press a button, so nothing unexpected may leave it stopped: a failure is
-# reported (an "error" line with the code "crash") and the program carries on; five in a row start it again.
+# - Wi-Fi: posts to Deja Vu1 on your computer. settings.toml has the Wi-Fi
+#   name, password and the computer's address.
+# - USB: prints one line per reading, "DV1 " and a JSON object, which the Deja
+#   Vu1 page reads in Chrome or Edge (Web Serial). Commands come in the same
+#   form, for example DV1 {"cmd": "hello"}. Don't send Ctrl-C: CircuitPython
+#   stops the program on it.
 #
-# Raw counts only: this file never turns counts into a colour. Deja Vu1 does that from a white and a
-# dark reference you record, and it ties each reference to the settings in "settings" below.
+# docs/colour-sensor-api.md describes the protocol. The board's LED shows what
+# the Wi-Fi is doing (LED_HELP below).
 #
-# CircuitPython floats are single precision, so this file never holds a Unix time as a float: it counts
-# whole seconds as integers.
+# On a wall charger there is nobody to press a button, so an unexpected failure
+# is reported (an "error" line with the code "crash") and the program goes on;
+# five in a row restart it. CircuitPython floats are single precision, so times
+# are whole seconds as integers.
 import gc
 import json
 import os
@@ -50,47 +52,59 @@ except ImportError:
 FIRMWARE = "1.0.2"
 PROTOCOL = 1
 
-# -- Settings you may edit ------------------------------------------------------------------------------
+# Settings you may edit
 SDA_PIN = board.GP4  # physical pin 6
 SCL_PIN = board.GP5  # physical pin 7
-CHANNEL_ID = "inlet-0"  # names this sensor's place; change it only when more than one sensor shares a Pico
+# names this sensor's place; change it only when more than one sensor shares a Pico
+CHANNEL_ID = "inlet-0"
 DEFAULT_GAIN = 16  # used until a gain is saved: 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256 or 512
 DEFAULT_LED_MA = 10  # the board's two LEDs, in milliamps; Waveshare's own demo uses 10
 MAX_LED_MA = 20  # refused above this: Waveshare does not publish the LEDs' limit, so stay low
-ATIME = 100  # the library's defaults: (ATIME + 1) x (ASTEP + 1) x 2.78 microseconds = 280 ms per read
+# the library's defaults: (ATIME + 1) x (ASTEP + 1) x 2.78 microseconds = 280
+# ms per read
+ATIME = 100
 ASTEP = 999
 AVERAGE = 3  # readings averaged into each line
 LOW_LIGHT = 100  # the brightest of the eight bands below this: too dark to judge a colour
-UNSTABLE_PERCENT = 10  # "unstable" means a band moved more than this share between the averaged readings...
-UNSTABLE_COUNTS = 25  # ...and by more than this many counts (ordinary noise on a dim band is not instability)
-UNSTABLE_NOISE = 6  # ...and by more than this many square roots of the level: light noise grows with the root of
-#                     the signal, so a band at a few hundred counts spreads by more than 10 % while nothing moves
+# "unstable" means a band moved more than this share between the averaged readings...
+UNSTABLE_PERCENT = 10
+# ...and by more than this many counts (ordinary noise on a dim band is not instability)
+UNSTABLE_COUNTS = 25
+# ...and by more than this many square roots of the level: light noise grows
+# with the root of
+UNSTABLE_NOISE = 6
+# the signal, so a band at a few hundred counts spreads by more than 10 % while
+# nothing moves
 AUTOGAIN_TARGET = 0.5  # auto gain aims the brightest channel at this share of the ADC's full scale
 PERIOD_S = 2.0  # a new reading at most this often
 HTTP_TIMEOUT_S = 6  # how long to wait for the app before trying its next address
 WIFI_TIMEOUT_S = 15  # how long one try at joining the Wi-Fi may take
 WIFI_RETRY_S = 20  # wait this long between tries at joining the Wi-Fi
 CLOCK_REFRESH_S = 600  # ask the app for the time again this often
-CRASH_LIMIT = 5  # this many unexpected failures in a row and the program starts again by itself
-NET_HOLD_S = 10  # after a failed try, leave the app alone this long, so the readings keep their pace
+CRASH_LIMIT = 5  # this many unexpected failures in a row restart the program
+# after a failed try, leave the app alone this long, so the readings keep their pace
+NET_HOLD_S = 10
 DEFAULT_APP_PORT = 8000
-# The board's own LED (Pico W) says what the Wi-Fi is doing. Counted in blinks, repeated after each reading:
-LED_HELP = {"steady on": "readings are reaching Deja Vu1 (or Wi-Fi is not set up and USB is in use)",
-            "1 blink": "not on the Wi-Fi: wrong name or password, out of range, or a 5 GHz-only network",
-            "2 blinks": "on the Wi-Fi but cannot reach Deja Vu1: is it running, is the address right, "
-                        "is the firewall open",
-            "3 blinks": "Deja Vu1 answered but refused: not assigned to a head yet, the module is off, "
-                        "or the lock is on",
-            "4 blinks": "the sensor is not answering: check its four wires"}
+# The board's own LED (Pico W) says what the Wi-Fi is doing. Counted in blinks,
+# repeated after each reading:
+LED_HELP = {
+    "steady on": "readings are reaching Deja Vu1 (or Wi-Fi is not set up and USB is in use)",
+    "1 blink": "not on the Wi-Fi: wrong name or password, out of range, or a 5 GHz-only network",
+    "2 blinks": "on the Wi-Fi but cannot reach Deja Vu1: is it running, is the address right, "
+    "is the firewall open",
+    "3 blinks": "Deja Vu1 answered but refused: not assigned to a head yet, the module is off, "
+    "or the lock is on",
+    "4 blinks": "the sensor is not answering: check its four wires",
+}
 HUMAN_LINES = True  # also print a plain line per reading, for the serial console
-# --------------------------------------------------------------------------------------------------------
 
 GAINS = (0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512)  # the chip's register value is the index
 NAMES = ("f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8")
 BANDS = ("415", "445", "480", "515", "555", "590", "630", "680")
 MAGIC = b"DV1"
 NVM_LENGTH = 8
-NET_OFFSET = 16  # the network block starts here in non-volatile memory, after the 8 bytes of settings
+# the network block starts here in non-volatile memory, after the 8 bytes of settings
+NET_OFFSET = 16
 NET_MAGIC = b"DV1N"
 NET_MAX = 1000
 NET_KEYS = ("ssid", "password", "server", "printer", "code", "token")
@@ -140,12 +154,15 @@ def emit(message):
 
 
 def spread_too_big(spread, mean):
-    """Is a spread in counts larger than noise explains: a percentage of the level, a few counts and the noise?"""
-    return spread > max(UNSTABLE_COUNTS, UNSTABLE_PERCENT / 100.0 * mean, UNSTABLE_NOISE * max(mean, 0) ** 0.5)
+    """Is a spread in counts larger than noise explains: a percentage of the
+    level, a few counts and the noise?"""
+    return spread > max(UNSTABLE_COUNTS, UNSTABLE_PERCENT / 100.0 * mean,
+                        UNSTABLE_NOISE * max(mean, 0)**0.5)
 
 
 def mono_seconds():
-    """Whole seconds from a clock that never goes back (monotonic_ns keeps its precision; monotonic does not)."""
+    """Whole seconds from a clock that doesn't go back (monotonic_ns keeps its
+    precision, monotonic doesn't)."""
     try:
         return time.monotonic_ns() // 1000000000
     except AttributeError:
@@ -153,7 +170,8 @@ def mono_seconds():
 
 
 def mono_ms():
-    """Whole milliseconds from a clock that never goes back. An integer: a float clock loses its precision after days."""
+    """Whole milliseconds from the same clock. An integer, because a float loses
+    its precision after days."""
     try:
         return time.monotonic_ns() // 1000000
     except AttributeError:
@@ -161,7 +179,7 @@ def mono_ms():
 
 
 def restart():
-    """Start the program again (the same as a Ctrl-D at the console). A Pico on a charger has nobody to press anything."""
+    """Start the program again, as Ctrl-D does at the console."""
     reload = getattr(supervisor, "reload", None)
     if reload:
         reload()
@@ -216,7 +234,8 @@ def load_net_block():
 
 
 def save_net_block(data):
-    """Keep the app's network settings across a USB unplug. An empty dict erases them. False when there is no room."""
+    """Keep the app's network settings across a USB unplug. An empty dict erases
+    them. False when there is no room."""
     nvm = microcontroller.nvm
     if nvm is None or len(nvm) < NET_OFFSET + 8:
         return False
@@ -226,17 +245,24 @@ def save_net_block(data):
     body = json.dumps(data).encode()
     if len(body) > NET_MAX or NET_OFFSET + 6 + len(body) + 1 > len(nvm):
         return False
-    block = NET_MAGIC + bytes([len(body) // 256, len(body) % 256]) + body + bytes([sum(body) & 0xFF])
+    block = NET_MAGIC + bytes([len(body) // 256, len(body) % 256]) + body + bytes(
+        [sum(body) & 0xFF])
     if bytes(nvm[NET_OFFSET:NET_OFFSET + len(block)]) != block:  # flash wears: write only a change
         nvm[NET_OFFSET:NET_OFFSET + len(block)] = block
     return True
 
 
 def load_net():
-    """Wi-Fi and app settings: the app's saved block wins over settings.toml, key by key. The password stays here."""
-    net = {"ssid": getenv("CIRCUITPY_WIFI_SSID") or "", "password": getenv("CIRCUITPY_WIFI_PASSWORD") or "",
-           "server": clean_servers(getenv("DV1_SERVER")), "printer": getenv("DV1_PRINTER") or "",
-           "code": str(getenv("DV1_PAIR_CODE") or ""), "token": ""}
+    """Wi-Fi and app settings: the app's saved block wins over settings.toml, key
+    by key. The password stays here."""
+    net = {
+        "ssid": getenv("CIRCUITPY_WIFI_SSID") or "",
+        "password": getenv("CIRCUITPY_WIFI_PASSWORD") or "",
+        "server": clean_servers(getenv("DV1_SERVER")),
+        "printer": getenv("DV1_PRINTER") or "",
+        "code": str(getenv("DV1_PAIR_CODE") or ""),
+        "token": "",
+    }
     source = "file" if net["ssid"] else "none"
     saved = load_net_block()
     for key in NET_KEYS:
@@ -249,7 +275,8 @@ def load_net():
 
 
 class Link:
-    """The Wi-Fi side: join the network, find the app, stamp readings with its clock and post them."""
+    """The Wi-Fi side: join the network, find the app, stamp readings with its
+    clock and post them."""
 
     def __init__(self):
         self.net = load_net()
@@ -264,14 +291,16 @@ class Link:
         self.failed_at = -1000
         self.reported = None
 
-    # -- facts ------------------------------------------------------------------------------------------
+    # facts
     def public(self):
-        """What may be shown or sent about the network settings. Never the password or the pairing key."""
+        """The network settings that may be shown or sent, without the password
+        and the pairing key."""
         net = self.net
         joined = bool(wifi is not None and wifi.radio.connected)
-        info = {"wifi": wifi is not None, "ssid": net["ssid"], "source": net["source"], "joined": joined,
-                "server": ["%s:%d" % pair for pair in net["server"]], "printer": net["printer"],
-                "paired": bool(net["token"]), "state": self.state, "message": self.message}
+        info = {"wifi": wifi is not None, "ssid": net["ssid"], "source": net["source"],
+                "joined": joined, "server": ["%s:%d" % pair for pair in net["server"]],
+                "printer": net["printer"], "paired": bool(net["token"]), "state": self.state,
+                "message": self.message}
         if joined:
             info["ip"] = str(wifi.radio.ipv4_address)
             info["rssi"] = self.rssi()
@@ -297,17 +326,19 @@ class Link:
     def set(self, state, words):
         self.state, self.message = state, words
 
-    # -- joining the Wi-Fi ------------------------------------------------------------------------------
+    # joining the Wi-Fi
     def join(self):
-        """True when the board is on the Wi-Fi. Tries again every WIFI_RETRY_S seconds, never faster."""
+        """True when the board is on the Wi-Fi. Tries again every WIFI_RETRY_S
+        seconds."""
         if self.state == "off":
             return False
         if wifi.radio.connected:
             if self.pool is None:
                 self.pool = socketpool.SocketPool(wifi.radio)
             return True
-        if self.state != "no_wifi":  # it was working: say so at once, not after the next try
-            self.set("no_wifi", "The Wi-Fi \"%s\" dropped. Trying to join again." % self.net["ssid"])
+        if self.state != "no_wifi":  # it was working until now, so report it at once
+            self.set("no_wifi",
+                     "The Wi-Fi \"%s\" dropped. Trying to join again." % self.net["ssid"])
         now = mono_seconds()
         if now - self.attempt_at < WIFI_RETRY_S:
             return False
@@ -316,15 +347,18 @@ class Link:
         try:
             wifi.radio.connect(self.net["ssid"], self.net["password"], timeout=WIFI_TIMEOUT_S)
         except (ConnectionError, OSError, ValueError) as error:
-            self.set("no_wifi", "Could not join the Wi-Fi \"%s\" (%s). Check the name and password. The Pico W "
-                     "cannot use a 5 GHz-only network." % (self.net["ssid"], error))
+            self.set(
+                "no_wifi",
+                "Could not join the Wi-Fi \"%s\" (%s). Check the name and password. The Pico W "
+                "cannot use a 5 GHz-only network." % (self.net["ssid"], error))
             return False
         self.pool = socketpool.SocketPool(wifi.radio)
         return True
 
-    # -- talking to the app -----------------------------------------------------------------------------
+    # talking to the app
     def request(self, method, path, body=None, cookie=True):
-        """One HTTP call to the app, trying its addresses in turn. Returns (status, headers, data) or raises OSError."""
+        """One HTTP call to the app, trying its addresses in turn. Returns
+        (status, headers, data) or raises OSError."""
         servers = self.net["server"]
         if not servers:
             raise OSError("No address for Deja Vu1 is set (DV1_SERVER).")
@@ -346,8 +380,11 @@ class Link:
         if not all(c.isdigit() or c == "." for c in host):
             address = self.pool.getaddrinfo(host, port)[4][0]
         payload = json.dumps(body).encode() if body is not None else b""
-        head = ["%s %s HTTP/1.1" % (method, path), "Host: %s:%d" % (host, port), "User-Agent: " + USER_AGENT,
-                "Connection: close", "Accept: application/json"]
+        head = [
+            "%s %s HTTP/1.1" % (method, path),
+            "Host: %s:%d" % (host, port), "User-Agent: " + USER_AGENT, "Connection: close",
+            "Accept: application/json"
+        ]
         if body is not None:
             head += ["Content-Type: application/json", "Content-Length: %d" % len(payload)]
         if cookie and self.net["token"]:
@@ -388,7 +425,8 @@ class Link:
             parsed = json.loads(text[split + 4:].decode()) if text[split + 4:] else {}
         except (ValueError, UnicodeError):
             parsed = {}
-        if not isinstance(parsed, dict):  # something else answers on that port: treat it as an empty answer
+        # something else answers on that port: treat it as an empty answer
+        if not isinstance(parsed, dict):
             parsed = {}
         return status, headers, parsed
 
@@ -404,7 +442,8 @@ class Link:
         return None
 
     def stamp(self):
-        """A capture time in whole seconds that is never in the future and never repeats."""
+        """A capture time in whole seconds that isn't in the future and doesn't
+        repeat."""
         moment = self.offset + mono_seconds()
         moment = max(moment, self.last_stamp + 1)
         self.last_stamp = moment
@@ -416,16 +455,20 @@ class Link:
             self.synced_at = mono_seconds()
 
     def sync(self):
-        """Ask the app for its time, and check that the printer, the module and the address are right."""
+        """Ask the app for its time, and check that the printer, the module and
+        the address are right."""
         path = "/api/colorcheck/sensors?printer=" + self.net["printer"]
         status, _, data = self.request("GET", path)
-        if status == 401 and self.pair():  # the device lock is on: the first thing the app hears is the time request
+        # the device lock is on: the first thing the app hears is the time request
+        if status == 401 and self.pair():
             status, _, data = self.request("GET", path)
         if status == 200:
             self.learn_time(data.get("server_time"))
             if self.offset is None:  # an answer without the app's time is not the app's
-                self.set("refused", "Something answered at that address, but it is not Deja Vu1 (it sent no time). "
-                         "Check the address and port in DV1_SERVER.")
+                self.set(
+                    "refused",
+                    "Something answered at that address, but it is not Deja Vu1 (it sent no time). "
+                    "Check the address and port in DV1_SERVER.")
                 return False
             return True
         self.refused(status, data)
@@ -438,16 +481,20 @@ class Link:
                 "The pairing code was not accepted. " if self.net["code"] else "") +
                 "Show a pairing code (Settings, Pair a phone) and send it from the setup screen.")
         elif status == 403:
-            self.set("refused", words or "Deja Vu1 refused this message. Switch Right colour loaded? on in Settings.")
+            self.set(
+                "refused", words
+                or "Deja Vu1 refused this message. Switch Right colour loaded? on in Settings.")
         elif status == 404 or "printer" in words.lower():
-            self.set("refused", words or "Deja Vu1 does not know this printer id. Check DV1_PRINTER.")
+            self.set("refused",
+                     words or "Deja Vu1 does not know this printer id. Check DV1_PRINTER.")
         elif status == 421:
             self.set("refused", words or "Deja Vu1 does not answer to that address.")
         else:
             self.set("refused", words or "Deja Vu1 answered with status %d." % status)
 
     def pair(self):
-        """Use the pairing code once and keep the key it returns, when the app's device lock is on."""
+        """Use the pairing code once and keep the key it returns, when the app's
+        device lock is on."""
         code = self.net["code"]
         if not code or self.net.get("code_used") == code:
             return False
@@ -465,20 +512,28 @@ class Link:
         return False
 
     def send(self, message, result=None):
-        """Post one reading. Returns the commands the app sent back (a list), or None when it did not go through."""
+        """Post one reading. Returns the commands the app sent back (a list), or
+        None when it did not go through."""
         if self.state == "unreachable" and mono_seconds() - self.failed_at < NET_HOLD_S:
             return None
         try:
             if not self.join():
                 return None
             if not self.net["printer"]:
-                self.set("refused", "No printer id is set (DV1_PRINTER). Use the setup screen to make settings.toml.")
+                self.set(
+                    "refused",
+                    "No printer id is set (DV1_PRINTER). Use the setup screen to make "
+                    "settings.toml."
+                )
                 return None
             if self.offset is None or mono_seconds() - self.synced_at > CLOCK_REFRESH_S:
                 if not self.sync():
                     return None
-            body = {"version": 1, "simulated": False, "captured_at": self.stamp(), "calibrated": None}
-            for key in ("device_id", "channel_id", "sensor_id", "sensor_model", "raw", "quality_flags", "settings"):
+            body = {
+                "version": 1, "simulated": False, "captured_at": self.stamp(), "calibrated": None
+            }
+            for key in ("device_id", "channel_id", "sensor_id", "sensor_model", "raw",
+                        "quality_flags", "settings"):
                 body[key] = message[key]
             body["info"] = {"firmware": FIRMWARE, "transport": "wifi", "rssi": self.rssi() or 0}
             if result:
@@ -490,8 +545,10 @@ class Link:
             return self.answer(status, data)
         except OSError as error:
             self.failed_at = mono_seconds()
-            self.set("unreachable", "Could not reach Deja Vu1: no answer from %s. Is it running on the computer, on the "
-                     "same Wi-Fi, with Python allowed through the firewall?" % error)
+            self.set(
+                "unreachable",
+                "Could not reach Deja Vu1: no answer from %s. Is it running on the computer, on the "
+                "same Wi-Fi, with Python allowed through the firewall?" % error)
             return None
 
     def answer(self, status, data):
@@ -499,14 +556,17 @@ class Link:
             self.learn_time(data.get("server_time"))
             self.set("ok", "Readings are reaching Deja Vu1.")
             commands = data.get("commands")
-            return [c for c in commands if isinstance(c, dict)] if isinstance(commands, list) else []
+            return (
+                [c for c in commands if isinstance(c, dict)] if isinstance(commands, list) else [])
         words = str(data.get("error") or "")
         if status == 400 and "repeated or older" in words:
             self.last_stamp += 2  # a reading with the same second: skip it, the next one is later
             return []
         if status == 400 and "not assigned" in words:
-            self.set("refused", "Deja Vu1 sees this sensor but it is not assigned to a head yet. Open Right colour "
-                     "loaded? in Deja Vu1 and press Assign.")
+            self.set(
+                "refused",
+                "Deja Vu1 sees this sensor but it is not assigned to a head yet. Open Right colour "
+                "loaded? in Deja Vu1 and press Assign.")
         elif status == 400 and "clock" in words:
             self.offset = None  # ask for the time again next time
             self.set("refused", words)
@@ -529,7 +589,8 @@ class Checker:
         self.line = ""
         self.link = Link()
         self.failures = 0  # unexpected failures in a row (safe_step)
-        self.pending_result = None  # the answer to the last command that came by Wi-Fi, sent with the next reading
+        # the answer to the last command that came by Wi-Fi, sent with the next reading
+        self.pending_result = None
         self.reported_state = None
         self.led = None
         if digitalio is not None:
@@ -539,15 +600,17 @@ class Checker:
             except (AttributeError, ValueError, RuntimeError):
                 self.led = None
 
-    # -- the sensor -------------------------------------------------------------------------------------
+    # the sensor
     def connect(self):
         """Open the sensor. Returns None when it works, else a (code, words) pair."""
         if self.i2c is None:
             try:
                 self.i2c = busio.I2C(SCL_PIN, SDA_PIN)
             except RuntimeError as error:  # CircuitPython: "No pull up found on SDA or SCL"
-                return ("wiring", "The sensor wires are not reaching the Pico (%s). Unplug the USB and check blue on "
-                        "pin 6 (GP4) and yellow on pin 7 (GP5)." % error)
+                return (
+                    "wiring",
+                    "The sensor wires are not reaching the Pico (%s). Unplug the USB and check blue "
+                    "on pin 6 (GP4) and yellow on pin 7 (GP5)." % error)
         while not self.i2c.try_lock():
             pass
         try:
@@ -555,14 +618,18 @@ class Checker:
         finally:
             self.i2c.unlock()
         if SENSOR_ADDRESS not in found:
-            return ("no_sensor", "No AS7341 answered at 0x39. Unplug the USB, then check red on pin 36, black on "
-                    "pin 38, blue on pin 6 (GP4) and yellow on pin 7 (GP5). Blue and yellow swapped is the usual "
-                    "mistake.")
+            return (
+                "no_sensor",
+                "No AS7341 answered at 0x39. Unplug the USB, then check red on pin 36, black on pin "
+                "38, blue on pin 6 (GP4) and yellow on pin 7 (GP5). Blue and yellow swapped is the "
+                "usual mistake.")
         try:
             from adafruit_as7341 import AS7341, Gain
         except ImportError as error:
-            return ("library", "A library is missing (%s). Copy adafruit_as7341.mpy and the adafruit_bus_device and "
-                    "adafruit_register folders into CIRCUITPY/lib." % error)
+            return (
+                "library",
+                "A library is missing (%s). Copy adafruit_as7341.mpy and the adafruit_bus_device "
+                "and adafruit_register folders into CIRCUITPY/lib." % error)
         try:
             sensor = AS7341(self.i2c)
         except (RuntimeError, ValueError, OSError) as error:
@@ -583,19 +650,24 @@ class Checker:
         self.settled = False
 
     def describe(self):
-        return {"gain": self.settings["gain"], "led_ma": self.settings["led_ma"], "led": self.led_on,
-                "atime": ATIME, "astep": ASTEP, "average": AVERAGE, "full_scale": full_scale(ATIME, ASTEP)}
+        return {
+            "gain": self.settings["gain"], "led_ma": self.settings["led_ma"], "led": self.led_on,
+            "atime": ATIME, "astep": ASTEP, "average": AVERAGE,
+            "full_scale": full_scale(ATIME, ASTEP)
+        }
 
     def identity(self):
         return {"device_id": device_id(), "channel_id": CHANNEL_ID,
                 "sensor_id": "as7341-%d" % self.settings["generation"], "sensor_model": "AS7341"}
 
     def read_cycle(self):
-        """One pass over both banks of channels: (eight bands, clear, NIR, saturated). Each bank is a fresh read.
+        """One pass over both banks of channels: (eight bands, clear, NIR,
+        saturated). Each bank is a fresh read.
 
-        The chip reads six channels at a time. The library's private helpers give the chip's own saturation
-        bit (ASTATUS, bit 7) and the clear and NIR counts of each bank; when they are missing in a newer
-        library, the public reads stand in and only the count threshold can say "saturated".
+        The chip reads six channels at a time. The library's private helpers
+        give the saturation bit (ASTATUS, bit 7) and the clear and NIR counts
+        of each bank. If a newer library lacks them, the public reads are used
+        and only the count threshold can say "saturated".
         """
         sensor = self.sensor
         try:
@@ -608,7 +680,8 @@ class Checker:
             return bands, clear, nir, max(bands + (clear, nir)) >= full_scale(ATIME, ASTEP), 0
         saturated = bool((low_status | high_status) & 0x80)
         drift = abs(low_clear - high_clear)
-        return (low + high, (low_clear + high_clear) / 2.0, (low_nir + high_nir) / 2.0, saturated, drift)
+        return (low + high, (low_clear + high_clear) / 2.0, (low_nir + high_nir) / 2.0, saturated,
+                drift)
 
     @staticmethod
     def _bank(configure, sensor):
@@ -639,7 +712,9 @@ class Checker:
         if max(means) < LOW_LIGHT:
             flags.append("low_light")
         moved = len(rows) > 1 and any(
-            spread_too_big(max(row[i] for row in rows) - min(row[i] for row in rows), means[i]) for i in range(8))
+            spread_too_big(max(row[i] for row in rows) - min(row[i] for row in rows), means[i])
+            for i in range(8)
+        )
         if moved or any(spread_too_big(drift, clear) for drift, clear in drifts):
             flags.append("unstable")
         raw = dict(zip(NAMES, [int(round(v)) for v in means]))
@@ -647,7 +722,7 @@ class Checker:
         raw["nir"] = int(round(sum(nirs) / len(nirs)))
         return raw, flags
 
-    # -- commands from the app --------------------------------------------------------------------------
+    # commands from the app
     def read_commands(self):
         """Take whatever the host has typed, one line at a time, without waiting for more."""
         while supervisor.runtime.serial_bytes_available:
@@ -666,7 +741,10 @@ class Checker:
             command = json.loads(text[4:])
             name = command["cmd"]
         except (ValueError, KeyError, TypeError):
-            emit({"t": "ack", "cmd": None, "ok": False, "message": "That is not a command Deja Vu1 sends."})
+            emit({
+                "t": "ack", "cmd": None, "ok": False,
+                "message": "That is not a command Deja Vu1 sends."
+            })
             return
         if name == "hello":
             self.hello()
@@ -676,10 +754,10 @@ class Checker:
         emit(message)
 
     def execute(self, name, command, usb):
-        """Run one command from the app. Returns a dict with ok and a sentence; never raises."""
+        """Run one command from the app. Returns a dict with ok and a sentence."""
         try:
             return self._execute(name, command, usb)
-        except Exception as error:  # a bad command must never stop the readings
+        except Exception as error:  # the readings go on after a bad command
             return {"ok": False, "message": "That command failed: %s" % error}
 
     def _execute(self, name, command, usb):
@@ -710,7 +788,8 @@ class Checker:
             wanted["gain"] = command["gain"]
         if "led_ma" in command:
             value = command["led_ma"]
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not 4 <= value <= MAX_LED_MA:
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not 4 <= value <= MAX_LED_MA):
                 return {"ok": False, "message": "led_ma must be between 4 and %d." % MAX_LED_MA}
             wanted["led_ma"] = 4 + 2 * int((value - 4) // 2)  # the chip steps in twos
         if "led" in command:
@@ -718,13 +797,17 @@ class Checker:
         self.settings, self.led_on = wanted, led
         self.apply()
         self.persist()
-        return {"ok": True, "message": "Settings changed.", "settings": self.describe(), "gain": wanted["gain"]}
+        return {
+            "ok": True, "message": "Settings changed.", "settings": self.describe(),
+            "gain": wanted["gain"]
+        }
 
     def persist(self):
         save_settings(self.settings)
 
     def autogain(self):
-        """Pick the highest gain that keeps the brightest channel under the target, with the white target in place."""
+        """Pick the highest gain that keeps the brightest channel under the
+        target, with the white target in place."""
         if not self.led_on:
             return {"ok": False, "code": "led_off", "message": "Turn the light on first."}
         scale = full_scale(ATIME, ASTEP)
@@ -739,8 +822,11 @@ class Checker:
             if "saturated" in flags:
                 if gain == GAINS[0]:
                     self.restore_gain(before)
-                    return {"ok": False, "code": "too_bright",
-                            "message": "Too bright even at the lowest gain. Lower the light or move the target away."}
+                    return {
+                        "ok": False, "code": "too_bright",
+                        "message": "Too bright even at the lowest gain. Lower the light or move the "
+                                   "target away."
+                    }
                 gain = GAINS[GAINS.index(gain) - 1]
                 continue
             ideal = gain * AUTOGAIN_TARGET * scale / max(peak, 1)
@@ -750,23 +836,30 @@ class Checker:
             gain = choice
         else:
             self.restore_gain(before)
-            return {"ok": False, "code": "unsettled",
-                    "message": "The light level kept changing. Hold the target still and try again."}
+            return {
+                "ok": False, "code": "unsettled",
+                "message": "The light level kept changing. Hold the target still and try again."
+            }
         if peak < LOW_LIGHT:
             self.restore_gain(before)
-            return {"ok": False, "code": "too_dark", "peak": peak,
-                    "message": "Very little light even at the highest gain. Put the white target in place."}
+            return {
+                "ok": False, "code": "too_dark", "peak": peak,
+                "message": "Very little light even at the highest gain. Put the white target in "
+                           "place."
+            }
         self.persist()
         percent = round(100.0 * peak / scale, 1)
-        return {"ok": True, "gain": gain, "peak": peak, "full_scale": scale, "peak_percent": percent,
-                "message": "Gain %s keeps the brightest channel at %s %% of full scale." % (gain, percent),
-                "settings": self.describe()}
+        return {
+            "ok": True, "gain": gain, "peak": peak, "full_scale": scale, "peak_percent": percent,
+            "message": "Gain %s keeps the brightest channel at %s %% of full scale." %
+            (gain, percent), "settings": self.describe()
+        }
 
     def restore_gain(self, gain):
         self.settings["gain"] = gain
         self.apply()
 
-    # -- Wi-Fi settings, over USB -----------------------------------------------------------------------
+    # Wi-Fi settings, over USB
     def net_command(self, name, command):
         link = self.link
         if name == "net":
@@ -774,16 +867,25 @@ class Checker:
         if name == "wifi_clear":
             save_net_block({})
             link.reload()
-            return {"ok": True, "message": "The Wi-Fi settings the app saved are erased. settings.toml still applies.",
-                    "net": link.public()}
+            return {
+                "ok": True,
+                "message": "The Wi-Fi settings the app saved are erased. settings.toml still "
+                           "applies.",
+                "net": link.public()
+            }
         if name == "wifi_test":
             link.attempt_at = -1000
             if not link.join():
-                return {"ok": False, "message": link.message or "Wi-Fi is not set up.", "net": link.public()}
+                return {
+                    "ok": False, "message": link.message or "Wi-Fi is not set up.",
+                    "net": link.public()
+                }
             try:
                 ok = link.sync()
             except OSError as error:
-                link.set("unreachable", "Joined the Wi-Fi but could not reach Deja Vu1: no answer from %s." % error)
+                link.set(
+                    "unreachable",
+                    "Joined the Wi-Fi but could not reach Deja Vu1: no answer from %s." % error)
                 ok = False
             if ok:
                 link.set("ok", "Reached Deja Vu1.")
@@ -796,14 +898,21 @@ class Checker:
             saved["ssid"] = ssid
         password = command.get("password")
         if password is not None:
-            if not isinstance(password, str) or not (password == "" or 8 <= len(password) <= 63 or len(password) == 64):
-                return {"ok": False,
-                        "message": "A Wi-Fi password is 8 to 63 characters (or empty for an open network)."}
+            if (not isinstance(password, str)
+                    or not (password == "" or 8 <= len(password) <= 63 or len(password) == 64)):
+                return {
+                    "ok": False,
+                    "message": "A Wi-Fi password is 8 to 63 characters (or empty for an open "
+                               "network)."
+                }
             saved["password"] = password
         if "server" in command:
             servers = clean_servers(command["server"])
             if not servers:
-                return {"ok": False, "message": "Give the computer's address as 192.168.1.23 or 192.168.1.23:8000."}
+                return {
+                    "ok": False,
+                    "message": "Give the computer's address as 192.168.1.23 or 192.168.1.23:8000."
+                }
             saved["server"] = ["%s:%d" % pair for pair in servers]
             saved.pop("token", None)  # a key for another address is no use
         printer = command.get("printer")
@@ -819,11 +928,16 @@ class Checker:
             saved["code"] = code
             saved.pop("token", None)
         if not save_net_block(saved):
-            return {"ok": False, "message": "There is no room to keep the Wi-Fi settings on this board."}
+            return {
+                "ok": False, "message": "There is no room to keep the Wi-Fi settings on this board."
+            }
         link.reload()
-        return {"ok": True, "message": "Saved on the Pico. It never shows the password again.", "net": link.public()}
+        return {
+            "ok": True, "message": "Saved on the Pico. It never shows the password again.",
+            "net": link.public()
+        }
 
-    # -- the board's LED ------------------------------------------------------------------------------------
+    # the board's LED
     def blinks(self):
         if self.sensor is None:
             return 4
@@ -843,10 +957,11 @@ class Checker:
             time.sleep(0.18)
         time.sleep(0.3)
 
-    # -- output -----------------------------------------------------------------------------------------
+    # output
     def hello(self):
-        message = {"t": "hello", "protocol": PROTOCOL, "firmware": FIRMWARE, "sensor_ready": self.sensor is not None,
-                   "settings": self.describe(), "net": self.link.public()}
+        message = {"t": "hello", "protocol": PROTOCOL, "firmware": FIRMWARE,
+                   "sensor_ready": self.sensor is not None, "settings": self.describe(),
+                   "net": self.link.public()}
         message.update(self.identity())
         emit(message)
 
@@ -871,7 +986,8 @@ class Checker:
         return out
 
     def net_step(self, message):
-        """Send this reading by Wi-Fi, run what the app asked for in the reply, and say if the Wi-Fi state changed."""
+        """Send this reading by Wi-Fi, run what the app asked for in the reply,
+        and say if the Wi-Fi state changed."""
         link = self.link
         commands = link.send(message, self.pending_result)
         if commands is not None:
@@ -888,8 +1004,9 @@ class Checker:
         gc.collect()  # a board that runs for weeks keeps its memory in one piece
 
     def safe_step(self):
-        """step(), except that an unexpected failure is reported and survived. After CRASH_LIMIT in a row the program
-        starts again. Ctrl-C still stops it: it is not an Exception."""
+        """step(), but an unexpected failure is reported and survived. After
+        CRASH_LIMIT in a row the program restarts. Ctrl-C still stops it, since
+        that isn't an Exception."""
         try:
             self.step()
             self.failures = 0
@@ -905,7 +1022,8 @@ class Checker:
                 restart()
 
     def step(self):
-        """One pass of the main loop: reach the sensor, take commands, then a reading (or say what is wrong)."""
+        """One pass of the main loop: reach the sensor, take commands, then a
+        reading (or say what is wrong)."""
         if self.sensor is None:
             problem = self.connect()
             if problem:
@@ -916,25 +1034,33 @@ class Checker:
                 return
             self.problem = None
             self.hello()
-            print("AS7341 found. LEDs on at %d mA, gain %sx." % (self.settings["led_ma"], self.settings["gain"]))
+            print("AS7341 found. LEDs on at %d mA, gain %sx." %
+                  (self.settings["led_ma"], self.settings["gain"]))
         self.read_commands()
         started = mono_ms()
         try:
             raw, flags = self.measure()
-        except (OSError, RuntimeError) as error:  # the sensor wire came loose, or the chip stopped answering
+        # the sensor wire came loose, or the chip stopped answering
+        except (OSError, RuntimeError) as error:
             self.sensor = None
-            self.trouble("sensor_lost", "The sensor stopped answering (%s). Unplug the USB and check its four wires." %
-                         error)
+            self.trouble(
+                "sensor_lost",
+                "The sensor stopped answering (%s). Unplug the USB and check its four wires."
+                % error)
             self.show()
             return
         self.count += 1
-        message = {"t": "reading", "seq": self.count, "raw": raw, "quality_flags": flags, "settings": self.describe()}
+        message = {
+            "t": "reading", "seq": self.count, "raw": raw, "quality_flags": flags,
+            "settings": self.describe()
+        }
         message.update(self.identity())
         emit(message)
         if HUMAN_LINES:
             bands = "  ".join(b + ":" + str(raw[n]) for b, n in zip(BANDS, NAMES))
             note = "  << " + ", ".join(flags) if flags else ""
-            print("#%d nm %s  clear:%d  nir:%d%s" % (self.count, bands, raw["clear"], raw["nir"], note))
+            print("#%d nm %s  clear:%d  nir:%d%s" %
+                  (self.count, bands, raw["clear"], raw["nir"], note))
         self.net_step(message)
         self.show()
         while mono_ms() - started < PERIOD_S * 1000:
@@ -949,7 +1075,10 @@ def main():
     checker.hello()
     net = checker.link.public()
     if net["state"] == "off":
-        print("Wi-Fi is not set up: readings go over USB only. docs/colour-checker.md shows how to set it up.")
+        print(
+            "Wi-Fi is not set up: readings go over USB only. docs/colour-checker.md shows how to "
+            "set it up."
+        )
     else:
         print("Wi-Fi \"%s\" (from %s), app at %s" %
               (net["ssid"], net["source"], ", ".join(net["server"]) or "nothing yet"))

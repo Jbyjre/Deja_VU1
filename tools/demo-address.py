@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""
-The online demo's web address: one place to read it, one command to change it.
+"""The online demo's web address, in one place.
 
     python3 tools/demo-address.py                       show the address every file uses
     python3 tools/demo-address.py deja-vu1.pages.dev    use a new address everywhere
 
-The public site is the Cloudflare Pages project "deja-vu1", which publishes frontend/ from the main branch.
-The site's first address was a workers.dev one. Its Worker (wrangler.jsonc) now publishes tools/old-address/,
-whose one rule sends every visitor to the same page here, so old links keep working: this tool changes that
-rule with the rest. The social-card links need the full address (https://...), which is why it appears in a
-few files.
+The site is the Cloudflare Pages project "deja-vu1", which publishes frontend/
+from main. Its first address was a workers.dev one; that Worker
+(wrangler.jsonc) now publishes tools/old-address/, whose one rule forwards
+every visitor here, and this tool changes that rule too. Link previews need the
+full address, so it stands in a few files.
 """
 
 import re
@@ -22,13 +21,15 @@ VALID = re.compile(r"^[a-z0-9][a-z0-9-]*(\.[a-z0-9][a-z0-9-]*)*\.(?:workers|page
 SUFFIXES = {".md", ".json", ".html", ".py", ".js", ".txt", ".yml", ".yaml", ".jsonc"}
 NAMES = {"_redirects"}                       # files without an ending that hold the address
 SKIP_DIRS = {".git", "node_modules", "__pycache__", "demo", "data"}
-# Past releases keep the address they were published with; this tool and its test name the format only.
+# Past releases keep the address they were published with; this tool and its
+# test name the format only.
 SKIP_FILES = {"CHANGELOG.md", "demo-address.py", "test_demo_address.py"}
 
 
 def files(root=ROOT):
     for path in sorted(Path(root).rglob("*")):
-        if not path.is_file() or path.name in SKIP_FILES or (path.suffix.lower() not in SUFFIXES and path.name not in NAMES):
+        if (not path.is_file() or path.name in SKIP_FILES
+                or (path.suffix.lower() not in SUFFIXES and path.name not in NAMES)):
             continue
         if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
             continue

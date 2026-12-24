@@ -1,4 +1,5 @@
-"""The standalone G-code checker (tools/check-gcode.py) and the GitHub Action that runs it."""
+"""The G-code checker without the app (tools/check-gcode.py), and the GitHub
+Action that runs it."""
 
 import contextlib
 import importlib.util
@@ -15,9 +16,11 @@ from unittest import mock
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
-import sample_files  # noqa: E402
+import sample_files
 
-_spec = importlib.util.spec_from_file_location("check_gcode", os.path.join(ROOT, "tools", "check-gcode.py"))
+_spec = importlib.util.spec_from_file_location(
+    "check_gcode", os.path.join(ROOT, "tools", "check-gcode.py")
+)
 check_gcode = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(check_gcode)
 
@@ -36,7 +39,8 @@ class Checker(unittest.TestCase):
 
     def run_main(self, *argv, **env):
         out, err = io.StringIO(), io.StringIO()
-        with mock.patch.dict(os.environ, env), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        with mock.patch.dict(os.environ, env), contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(err):
             code = check_gcode.main(list(argv))
         return code, out.getvalue(), err.getvalue()
 
@@ -58,7 +62,8 @@ class Checker(unittest.TestCase):
     def test_sliced_plates_inside_a_3mf_are_checked_one_by_one(self):
         path = os.path.join(self.folder, "plates.gcode.3mf")
         with zipfile.ZipFile(path, "w") as archive:
-            archive.writestr("Metadata/plate_2.gcode", sample_files.build("unsafe_example_purge_past_bed.gcode"))
+            archive.writestr("Metadata/plate_2.gcode",
+                             sample_files.build("unsafe_example_purge_past_bed.gcode"))
             archive.writestr("Metadata/plate_1.gcode", sample_files.build("3dbenchy_pla.gcode"))
         code, out, _err = self.run_main(path, "--json")
         self.assertEqual(code, 1)
@@ -68,12 +73,16 @@ class Checker(unittest.TestCase):
         self.assertTrue(reports[1]["errors"])
 
     def test_strict_fails_on_a_warning(self):
-        path = self.write("warn.gcode", b"PRINT_START\nM109 S220\nG1 Z0.2\nSET_EXTRUDER_ROTATION_DISTANCE EXTRUDER=extruder DISTANCE=4.6\nG1 X10 E1\n")
+        path = self.write(
+            "warn.gcode",
+            b"PRINT_START\nM109 S220\nG1 Z0.2\nSET_EXTRUDER_ROTATION_DISTANCE EXTRUDER=extruder DISTANCE=4.6\nG1 X10 E1\n"
+        )
         self.assertEqual(self.run_main(path)[0], 0)
         self.assertEqual(self.run_main(path, "--strict")[0], 1)
 
     def test_patterns_reach_into_folders_and_nothing_matched_is_an_error(self):
-        self.write(os.path.join("prints", "a", "one.gcode"), sample_files.build("3dbenchy_pla.gcode"))
+        self.write(os.path.join("prints", "a", "one.gcode"),
+                   sample_files.build("3dbenchy_pla.gcode"))
         code, out, _err = self.run_main("--patterns", os.path.join(self.folder, "**", "*.gcode"))
         self.assertEqual(code, 0, out)
         self.assertIn("one.gcode: clear", out)
@@ -93,7 +102,8 @@ class Checker(unittest.TestCase):
         self.assertIn("CHECK_PATTERNS: ${{ inputs.files }}", action)
         self.assertIn('python3 "$CHECK_SCRIPT" --patterns "$CHECK_PATTERNS"', action)
         run_block = action.split("run: |", 1)[1]
-        self.assertNotIn("${{", run_block)                 # no input is pasted into the shell script itself
+        # no input is pasted into the shell script itself
+        self.assertNotIn("${{", run_block)
 
 
 if __name__ == "__main__":

@@ -1,10 +1,6 @@
-"""
-How fast the printer answers, and "try again now".
-
-The delay shown on the connection orb is measured, never guessed: the time a WebSocket ping takes to come back as a pong, and the time a
-quick question to the printer takes. A simulated printer has no network link and shows no delay. Nothing here reaches a real printer;
-`fake_moonraker.py` stands in for Moonraker.
-"""
+"""How fast the printer answers, and "Try again now". The delay on the connection
+orb is the time a WebSocket ping or a quick question takes, and a simulated
+printer shows none. fake_moonraker.py stands in for Moonraker."""
 import json
 import os
 import sys
@@ -16,10 +12,10 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
-import mock_moonraker                      # noqa: E402
-import moonraker_client as mc              # noqa: E402
-from test_moonraker_client import WireTest, wait_for   # noqa: E402
-from test_security import Served                       # noqa: E402
+import mock_moonraker
+import moonraker_client as mc
+from test_moonraker_client import WireTest, wait_for
+from test_security import Served
 
 
 class TheMiddleOfRecentTimes(unittest.TestCase):
@@ -34,7 +30,8 @@ class TheMiddleOfRecentTimes(unittest.TestCase):
         for ms in (30, 10, 20):
             p._note_rtt(ms)
         got = p.latency()
-        self.assertEqual((got["ms"], got["best_ms"], got["worst_ms"], got["samples"]), (20, 10, 30, 3))
+        self.assertEqual((got["ms"], got["best_ms"], got["worst_ms"], got["samples"]),
+                         (20, 10, 30, 3))
         p._note_rtt(100)
         self.assertEqual(p.latency()["ms"], 25)                     # 20 and 30
 
@@ -59,7 +56,8 @@ class TheMiddleOfRecentTimes(unittest.TestCase):
 
     def test_only_quick_questions_are_counted(self):
         self.assertIn("printer.objects.query", mc.MoonrakerPrinter.RTT_METHODS)
-        for slow in ("printer.gcode.script", "server.files.list", "server.history.list", "server.files.metadata"):
+        for slow in ("printer.gcode.script", "server.files.list", "server.history.list",
+                     "server.files.metadata"):
             self.assertNotIn(slow, mc.MoonrakerPrinter.RTT_METHODS)
 
     def test_the_wait_before_the_next_try_ends_at_once_for_try_again_now(self):
@@ -68,7 +66,8 @@ class TheMiddleOfRecentTimes(unittest.TestCase):
         threading.Timer(0.3, p.retry_now).start()
         self.assertFalse(p._pause(10.0))
         self.assertLess(time.monotonic() - began, 3.0)
-        self.assertFalse(p._retry_now.is_set())                      # one press is used up by one wait
+        # one press is used up by one wait
+        self.assertFalse(p._retry_now.is_set())
 
     def test_stopping_ends_the_wait_too(self):
         p = self.client()
@@ -83,7 +82,7 @@ class PongsAreTimedOnlyWhenAsked(unittest.TestCase):
 
     def reader(self, *frames):
         import io
-        import moonraker_client_part1 as part1
+        import moonraker_transport as part1
         import websocket as ws
         data = b"".join(ws.encode_frame(payload, opcode) for payload, opcode in frames)
         return part1.WebSocketClient(None, io.BytesIO(data)), ws
@@ -118,7 +117,7 @@ class PongsAreTimedOnlyWhenAsked(unittest.TestCase):
 
     def test_ping_remembers_when_it_was_sent(self):
         import io
-        import moonraker_client_part1 as part1
+        import moonraker_transport as part1
         sent = io.BytesIO()
         fake_socket = mock.Mock()
         fake_socket.sendall = sent.write
@@ -131,7 +130,8 @@ class PongsAreTimedOnlyWhenAsked(unittest.TestCase):
 class LatencyOverTheWire(WireTest):
     def test_a_real_connection_has_a_measured_delay_in_its_state_and_report(self):
         self.wait_connected()
-        self.assertTrue(wait_for(lambda: self.printer.latency() is not None), "the printer was never timed")
+        self.assertTrue(wait_for(lambda: self.printer.latency() is not None),
+                        "the printer was never timed")
         state = self.printer.snapshot()
         self.assertGreaterEqual(state["latency"]["ms"], 0)
         self.assertLess(state["latency"]["ms"], 5000)
@@ -144,11 +144,13 @@ class LatencyOverTheWire(WireTest):
         self.wait_connected()
         self.assertTrue(wait_for(lambda: self.printer._ws is not None))
         before = self.printer.latency()["samples"] if self.printer.latency() else 0
-        # A ping a few times: the stand-in answers each with a pong, and each pong is one more sample.
+        # A ping a few times: the stand-in answers each with a pong, and each
+        # pong is one more sample.
         for _ in range(3):
             self.printer._ws.ping()
             time.sleep(0.15)
-        self.assertTrue(wait_for(lambda: (self.printer.latency() or {}).get("samples", 0) >= before + 1))
+        self.assertTrue(
+            wait_for(lambda: (self.printer.latency() or {}).get("samples", 0) >= before + 1))
 
     def test_a_broken_listener_never_ends_the_link(self):
         self.wait_connected()
@@ -184,9 +186,11 @@ class RetryRoute(Served):
         with mock.patch.object(mock_moonraker, "retry_link", return_value=False) as retry:
             status, body, _ = self.call("/api/printers/retry", {"printer": "p1"})
         retry.assert_called_once_with("p1")
-        self.assertEqual((status, body), (200, {"printer": "p1", "connected": False, "retrying": True}))
+        self.assertEqual((status, body),
+                         (200, {"printer": "p1", "connected": False, "retrying": True}))
         with mock.patch.object(mock_moonraker, "retry_link", return_value=True):
-            self.assertEqual(self.call("/api/printers/retry", {"printer": "p1"})[1]["retrying"], False)
+            self.assertEqual(
+                self.call("/api/printers/retry", {"printer": "p1"})[1]["retrying"], False)
 
 
 class TheInterface(unittest.TestCase):

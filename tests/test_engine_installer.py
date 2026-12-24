@@ -1,10 +1,9 @@
-"""
-Tests for backend/engine_installer.py: installing and updating the slicing engine.
+"""backend/engine_installer.py: installing and updating the slicing engine.
 
-There is no way to download the real release here, so a small local "release server" stands in for GitHub (the installer takes
-its release list from DEJAVU_ENGINE_FEED when that names a loopback address) and a stand-in program plays the engine: it answers
-`--help` the way Snapmaker Orca's command line does. Every way an install can go wrong must end in words and in nothing
-installed; a working engine must never be replaced by one that fails its check.
+A small local server stands in for GitHub (DEJAVU_ENGINE_FEED names its
+address) and a script that answers `--help` like Snapmaker Orca for the engine.
+A failed install must leave nothing behind, and a working engine is only
+replaced by one that passes its check.
 """
 
 import hashlib
@@ -24,8 +23,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 
-import engine_installer as inst  # noqa: E402
-import slicer_bridge  # noqa: E402
+import engine_installer as inst
+import slicer_bridge
 
 ENGINE = textwrap.dedent('''\
     #!{python}
@@ -142,17 +141,22 @@ class InstallerTest(unittest.TestCase):
         slicer_bridge._DATA_DIR, slicer_bridge._PATH = self.old_bridge_dir
         inst.reset()
 
-    def publish(self, version="9.9.9", data=None, name=None, digest="auto", prerelease=False, draft=False, extra_assets=()):
+    def publish(self, version="9.9.9", data=None, name=None, digest="auto", prerelease=False,
+                draft=False, extra_assets=()):
         data = zip_bytes(version) if data is None else data
         name = name or f"Snapmaker_Orca_Windows_V{version}_portable.zip"
         Release.files[name] = data
-        asset = {"name": name, "size": len(data), "browser_download_url": f"{self.base}/download/{name}"}
+        asset = {
+            "name": name, "size": len(data), "browser_download_url": f"{self.base}/download/{name}"
+        }
         if digest == "auto":
             asset["digest"] = "sha256:" + hashlib.sha256(data).hexdigest()
         elif digest:
             asset["digest"] = digest
         assets = [asset] + list(extra_assets)
-        Release.feed.insert(0, {"tag_name": f"v{version}", "prerelease": prerelease, "draft": draft, "assets": assets})
+        Release.feed.insert(
+            0,
+            {"tag_name": f"v{version}", "prerelease": prerelease, "draft": draft, "assets": assets})
         return asset
 
     def install_and_wait(self, **kwargs):
@@ -161,11 +165,16 @@ class InstallerTest(unittest.TestCase):
 
 
 class TestFindingTheRelease(InstallerTest):
-    def test_the_newest_stable_release_for_this_system_is_offered_and_betas_and_other_systems_are_not(self):
+    def test_the_newest_stable_release_for_this_system_is_offered_and_betas_and_other_systems_are_not(
+            self):
         self.publish("2.4.5")
         self.publish("2.5.0", prerelease=True)
-        other = {"name": "Snapmaker_Orca_Mac_universal_V2.9.0.dmg", "size": 5, "browser_download_url": self.base + "/download/x"}
-        Release.feed.insert(0, {"tag_name": "v2.9.0", "prerelease": False, "draft": False, "assets": [other]})
+        other = {
+            "name": "Snapmaker_Orca_Mac_universal_V2.9.0.dmg", "size": 5,
+            "browser_download_url": self.base + "/download/x"
+        }
+        Release.feed.insert(
+            0, {"tag_name": "v2.9.0", "prerelease": False, "draft": False, "assets": [other]})
         self.publish("2.4.6", name="Snapmaker_Orca_Windows_V2.4.6_portable_Beta.zip")
         state = inst.check_for_update()
         self.assertEqual(state["offer"]["version"], "2.4.5")
@@ -173,8 +182,10 @@ class TestFindingTheRelease(InstallerTest):
         self.assertRegex(state["offer"]["size_words"], r"^\d+ (KB|MB)$")
         self.assertFalse(state["update"], "nothing is installed yet, so nothing is an update")
 
-    def test_a_pinned_release_is_checked_against_the_pin_even_if_the_release_list_says_otherwise(self):
-        # A list that has been tampered with (or a replaced file with a matching digest) cannot override what was hashed on 21 November.
+    def test_a_pinned_release_is_checked_against_the_pin_even_if_the_release_list_says_otherwise(
+            self):
+        # A list that has been tampered with (or a replaced file with a
+        # matching digest) cannot override what was hashed on 21 November.
         self.publish("2.4.1")
         state = inst.check_for_update()
         self.assertEqual(state["offer"]["verified"], "pinned")
@@ -202,7 +213,8 @@ class TestFindingTheRelease(InstallerTest):
         with self.assertRaises(ValueError):
             inst._check_url("http://github.com/Snapmaker/OrcaSlicer/x")
         inst._check_url("https://github.com/Snapmaker/OrcaSlicer/releases/download/v2.4.1/x")
-        inst._check_url("https://release-assets.githubusercontent.com/github-production-release-asset/1/2")
+        inst._check_url(
+            "https://release-assets.githubusercontent.com/github-production-release-asset/1/2")
 
     def test_the_pinned_files_name_the_files_snapmaker_published(self):
         for key, pattern in inst.ASSET_PATTERNS.items():
@@ -233,7 +245,8 @@ class TestInstalling(InstallerTest):
         self.assertEqual(slicer_bridge.slicer_path(), (program, "managed"))
         self.assertTrue(slicer_bridge.get_settings()["last_check"]["ok"])
         self.assertTrue(inst.is_managed(program))
-        self.assertFalse(os.path.exists(os.path.join(self.tmp, "engine", ".work")), "the download's working folder is cleaned up")
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "engine", ".work")),
+                         "the download's working folder is cleaned up")
 
     def test_the_engine_uses_its_own_settings_folder(self):
         self.publish("9.9.9")
@@ -241,15 +254,23 @@ class TestInstalling(InstallerTest):
         self.install_and_wait()
         folder = inst.data_dir_for_engine()
         self.assertTrue(folder.startswith(os.path.join(self.tmp, "engine")))
-        cmd = slicer_bridge.command_for("/x", {"machine": "m", "process": "p", "filaments": ["a"]}, "/m.3mf", "/o", datadir=folder)
+        cmd = slicer_bridge.command_for("/x", {"machine": "m", "process": "p", "filaments": ["a"]},
+                                        "/m.3mf",
+                                        "/o",
+                                        datadir=folder)
         self.assertEqual(cmd[cmd.index("--datadir") + 1], folder)
         self.assertEqual(cmd[-3:], ["--outputdir", "/o", "/m.3mf"][0:0] + cmd[-3:])
         self.assertEqual(cmd[-2:], ["/o", "/m.3mf"])
 
     def test_a_plate_the_person_arranged_is_sliced_without_being_arranged_again(self):
-        cmd = slicer_bridge.command_for("/x", {"machine": "m", "process": "p", "filaments": ["a"]}, "/m.3mf", "/o", keep_placement=True)
+        cmd = slicer_bridge.command_for("/x", {"machine": "m", "process": "p", "filaments": ["a"]},
+                                        "/m.3mf",
+                                        "/o",
+                                        keep_placement=True)
         self.assertEqual(cmd[cmd.index("--arrange") + 1], "0")
-        plain = slicer_bridge.command_for("/x", {"machine": "m", "process": "p", "filaments": ["a"]}, "/m.3mf", "/o")
+        plain = slicer_bridge.command_for("/x",
+                                          {"machine": "m", "process": "p", "filaments": ["a"]},
+                                          "/m.3mf", "/o")
         self.assertNotIn("--arrange", plain)
 
     def test_a_checksum_that_does_not_match_installs_nothing(self):
@@ -319,10 +340,12 @@ class TestInstalling(InstallerTest):
         self.assertTrue(inst.status()["update"], "a newer release is offered as an update")
         state = self.install_and_wait()
         self.assertEqual(state["job"]["state"], "failed", state["job"])
-        self.assertEqual(inst.managed_program(), first, "the engine that worked is still the one in use")
+        self.assertEqual(inst.managed_program(), first,
+                         "the engine that worked is still the one in use")
         self.assertEqual(state["installed"]["version"], "9.9.9")
 
-    def test_an_update_keeps_the_old_engine_until_the_new_one_passes_and_then_uses_the_new_one(self):
+    def test_an_update_keeps_the_old_engine_until_the_new_one_passes_and_then_uses_the_new_one(
+            self):
         self.publish("9.9.9")
         inst.check_for_update()
         self.install_and_wait()
@@ -398,27 +421,35 @@ class TestInstalling(InstallerTest):
         import shutil
         shutil.rmtree(os.path.join(self.tmp, "engine", "v9.9.9"))
         self.assertIsNone(inst.status()["installed"])
-        self.assertEqual(slicer_bridge.slicer_path()[1], "settings", "falls back to what is found on the computer")
+        self.assertEqual(slicer_bridge.slicer_path()[1], "settings",
+                         "falls back to what is found on the computer")
 
 
-@unittest.skipUnless(os.name == "posix" and sys.platform.startswith("linux"), "the Linux download runs its own unpacker")
+@unittest.skipUnless(os.name == "posix" and sys.platform.startswith("linux"),
+                     "the Linux download " "runs its own " "unpacker")
 class TestLinuxDownload(InstallerTest):
     key = "linux-x86_64"
 
     def test_the_linux_appimage_is_unpacked_by_its_own_extractor_and_the_program_is_found(self):
         script = APPIMAGE.format(python=sys.executable, engine=engine_text("9.9.9")).encode()
-        self.publish("9.9.9", data=script, name="Snapmaker_Orca_Linux_AppImage_Ubuntu2404_V9.9.9.AppImage")
+        self.publish("9.9.9",
+                     data=script,
+                     name="Snapmaker_Orca_Linux_AppImage_Ubuntu2404_V9.9.9.AppImage")
         inst.check_for_update()
         state = self.install_and_wait()
         self.assertEqual(state["job"]["state"], "done", state["job"])
         program = inst.managed_program()
-        self.assertTrue(program.endswith(os.path.join("squashfs-root", "bin", "snapmaker-orca")), program)
+        self.assertTrue(program.endswith(os.path.join("squashfs-root", "bin", "snapmaker-orca")),
+                        program)
         from slicer_profiles import roots
         self.assertIsNotNone(roots(program), "the presets next to the program are found")
 
     def test_an_appimage_that_will_not_unpack_says_so(self):
-        script = ("#!" + sys.executable + "\nimport sys\nsys.stderr.write('no thanks')\nsys.exit(2)\n").encode()
-        self.publish("9.9.9", data=script, name="Snapmaker_Orca_Linux_AppImage_Ubuntu2404_V9.9.9.AppImage")
+        script = ("#!" + sys.executable
+                  + "\nimport sys\nsys.stderr.write('no thanks')\nsys.exit(2)\n").encode()
+        self.publish("9.9.9",
+                     data=script,
+                     name="Snapmaker_Orca_Linux_AppImage_Ubuntu2404_V9.9.9.AppImage")
         inst.check_for_update()
         state = self.install_and_wait()
         self.assertEqual(state["job"]["state"], "failed")

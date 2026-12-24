@@ -1,24 +1,13 @@
-"""
-watch_only.py
-=============
+"""Watch-only mode: Deja Vu1 reads your printers but sends nothing that moves,
+heats, prints, uploads or changes a setting. Useful for trying it on a real U1.
 
-Watch-only mode: Deja Vu1 reads your printers and sends them nothing that
-moves, heats, prints, uploads or changes a setting. It is for trying Deja
-Vu1 on a real U1 knowing nothing will happen to the printer.
-
-It is enforced where commands leave the program, not on the page:
-moonraker_client refuses every write to a real printer while it is on (its
-HTTP requests and its WebSocket calls), so no screen, automation rule or
-queue can get round it. What still goes out:
-
-  reading          status, files, history, temperatures, the camera list
-  the camera       starting the printer's camera stream and WebRTC signalling
-  emergency stop   it only ever stops the printer, so it is never refused
-
-Simulated printers are not affected: they never send anything anyway.
+moonraker_client refuses every write to a real printer while it is on, over
+HTTP and the WebSocket, so screens, automations and the queue are all covered.
+Reading, starting the camera stream, WebRTC signalling and the emergency stop
+still go out.
 
 Settings -> Watch-only mode switches it. DEJAVU_WATCH_ONLY=1 keeps it on for
-that start whatever the switch says, so a test can begin watch-only.
+that start whatever the switch says.
 """
 
 import os
@@ -41,10 +30,10 @@ READ_POSTS = {
 }
 # WebSocket methods that only read (or stop).
 READ_CALLS = {
-    "server.connection.identify", "server.info", "machine.system_info",
-    "printer.objects.list", "printer.objects.query", "printer.objects.subscribe",
-    "printer.emergency_stop",
-    # Moonraker's list of the problems the U1 is holding: a query that changes nothing, although Moonraker files it as a POST.
+    "server.connection.identify", "server.info", "machine.system_info", "printer.objects.list",
+    "printer.objects.query", "printer.objects.subscribe", "printer.emergency_stop",
+    # Moonraker's list of the problems the U1 is holding: a query that changes
+    # nothing, although Moonraker files it as a POST.
     "server.exception.query",
 }
 MESSAGE = ("Watch-only mode is on, so Deja Vu1 sends nothing to your printers that moves, heats, "
@@ -52,7 +41,7 @@ MESSAGE = ("Watch-only mode is on, so Deja Vu1 sends nothing to your printers th
 
 
 class WatchOnly(PrinterRefused):
-    """A command refused because watch-only mode is on. Never a printer failure."""
+    """A command refused because watch-only mode is on; not a printer failure."""
 
 
 def _forced():
@@ -70,18 +59,24 @@ def is_on():
 
 def status():
     saved = _saved()
-    return {"on": is_on(), "forced": _forced(), "since": saved.get("since") if saved.get("on") else None,
-            "allowed": ["reading", "camera", "emergency stop"]}
+    return {
+        "on": is_on(), "forced": _forced(),
+        "since": saved.get("since") if saved.get("on") else None,
+        "allowed": ["reading", "camera", "emergency stop"]
+    }
 
 
 def set_on(on):
     """Switch it. Refused while DEJAVU_WATCH_ONLY keeps it on for this start."""
     on = bool(on)
     if not on and _forced():
-        raise ValueError("Watch-only mode was switched on when Deja Vu1 started (DEJAVU_WATCH_ONLY), "
-                         "so it stays on until Deja Vu1 starts without it")
+        raise ValueError(
+            "Watch-only mode was switched on when Deja Vu1 started (DEJAVU_WATCH_ONLY), "
+            "so it stays on until Deja Vu1 starts without it")
     with _lock:
-        storage.save_json(_PATH, {"on": on, "since": datetime.now().isoformat(timespec="seconds") if on else None})
+        storage.save_json(
+            _PATH,
+            {"on": on, "since": datetime.now().isoformat(timespec="seconds") if on else None})
     return status()
 
 

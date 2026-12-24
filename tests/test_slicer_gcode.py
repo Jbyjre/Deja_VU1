@@ -1,7 +1,6 @@
-"""
-The Preview's G-code reader (frontend/slicer-gcode-worker.js): the layers it finds must be the slicer's own. The reader has no graphics, so it
-runs in Node; this test runs tests/slicer_gcode_check.js and fails on any line that does not start with "ok".
-"""
+"""The Preview's G-code reader (frontend/slicer-gcode-worker.js) finds the
+slicer's own layers. Runs tests/slicer_gcode_check.js in Node and fails on any
+line that doesn't start with "ok"."""
 
 import os
 import shutil
@@ -14,7 +13,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 @unittest.skipUnless(shutil.which("node"), "Node is not installed")
 class TestSlicerGcodeReader(unittest.TestCase):
     def test_every_check_passes(self):
-        proc = subprocess.run(["node", os.path.join(HERE, "slicer_gcode_check.js")], capture_output=True, text=True, timeout=60)
+        proc = subprocess.run(["node", os.path.join(HERE, "slicer_gcode_check.js")],
+                              capture_output=True, text=True, timeout=60)
         lines = [ln for ln in proc.stdout.splitlines() if ln.startswith(("ok", "FAIL"))]
         self.assertGreaterEqual(len(lines), 5, proc.stdout + proc.stderr)
         failed = [ln for ln in lines if ln.startswith("FAIL")]

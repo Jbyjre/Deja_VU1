@@ -1,8 +1,4 @@
-"""
-Tests for the smaller support modules: updates, backup, camera, pairing.
-
-    python3 -m unittest discover tests
-"""
+"""The smaller modules: updates, backup, camera, pairing."""
 
 import os
 import sys
@@ -12,13 +8,13 @@ from unittest import mock
 import zipfile
 from io import BytesIO
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import backup       # noqa: E402
-import camera        # noqa: E402
-import pairing       # noqa: E402
-import updates       # noqa: E402
+import backup
+import camera
+import pairing
+import updates
 
 
 class TestUpdates(unittest.TestCase):
@@ -49,8 +45,8 @@ class TestBackup(unittest.TestCase):
         self.assertIn("manifest.json", archive.namelist())
 
     def test_skips_files_that_do_not_exist_yet(self):
-        # A fresh checkout may not have generated any data/*.json yet - the
-        # backup should still succeed with just a manifest, not crash.
+        # A fresh copy may have no data/*.json yet, and the backup still has to
+        # work with just a manifest.
         filename, data = backup.create_backup()
         self.assertGreater(len(data), 0)
 
@@ -101,7 +97,8 @@ class TestPairing(unittest.TestCase):
         generated = pairing.generate_code()
         device = pairing.redeem_code(generated["code"], "My Phone")
         self.assertEqual(device["name"], "My Phone")
-        # The device's key comes back once (the server puts it in a cookie); the list never shows it.
+        # The device's key comes back once, for the cookie. The list doesn't
+        # show it.
         key = device.pop("token")
         self.assertTrue(key)
         self.assertIn(device, pairing.list_devices())
@@ -134,7 +131,7 @@ class TestPairing(unittest.TestCase):
     def test_a_full_list_does_not_use_up_the_code(self):
         code = pairing.generate_code()["code"]
         with mock.patch.object(pairing, "MAX_DEVICES", 0):
-            with self.assertRaisesRegex(ValueError, "unpair one first"):
+            with self.assertRaisesRegex(ValueError, "Unpair one first"):
                 pairing.redeem_code(code, "My Phone")
         # Room again (one was unpaired): the same code still works.
         self.assertEqual(pairing.redeem_code(code, "My Phone")["name"], "My Phone")

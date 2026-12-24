@@ -1,17 +1,18 @@
-"""
-Reads a JPEG camera picture with the standard library alone, for the layer-one check (layer_check.py).
+"""Reads a JPEG camera picture with the standard library, for the first-layer
+check (layer_check.py).
 
-It reads what printer cameras write: baseline and extended sequential JPEG (SOF0, SOF1), 8 bits, grey or
-YCbCr with any sampling factors, restart markers. A progressive file is refused in words. `scale` 2, 4 or 8
-keeps only the lowest frequencies of each 8 by 8 block and gives a picture that many times smaller, several
-times faster than the whole picture and plenty for areas a few millimetres across. tests/test_jpeg_reader.py
-compares it with pictures made by another encoder.
+It handles what printer cameras write: baseline and extended sequential JPEG
+(SOF0, SOF1), 8 bits, grey or YCbCr with any sampling factors, restart markers.
+Progressive files are refused. `scale` 2, 4 or 8 keeps only the lowest
+frequencies of each 8 by 8 block, which gives a smaller picture several times
+faster.
 """
 
 import math
 import re
 
-MAX_PIXELS = 12_000_000          # a 4000 x 3000 picture; anything bigger is not a camera on a printer
+# a 4000 x 3000 picture; anything bigger is not a camera on a printer
+MAX_PIXELS = 12_000_000
 MAX_BYTES = 8 * 1024 * 1024
 
 # Zigzag position to row-major position in the 8 x 8 block.
@@ -41,7 +42,8 @@ class Picture:
         self.width = width
         self.height = height
         self.full = full
-        self.planes = planes          # [(bytearray, stride, num_x, den_x, num_y, den_y)]: Y, then Cb and Cr if colour
+        # [(bytearray, stride, num_x, den_x, num_y, den_y)]: Y, then Cb and Cr if colour
+        self.planes = planes
 
     def pixel(self, x, y):
         """(r, g, b) at a point of the (scaled) picture."""
@@ -67,8 +69,9 @@ class Picture:
         return out
 
 
-# Cameras that stream Motion JPEG often leave the decoding tables out and count on the standard ones from the JPEG
-# standard (ITU-T T.81, Annex K.3). These are the four of them, written as a DHT segment holds them.
+# Cameras that stream Motion JPEG often leave the decoding tables out and rely
+# on the standard ones (ITU-T T.81, Annex K.3). These are the four, written as
+# a DHT segment holds them.
 _STANDARD_TABLES = bytes.fromhex(
     "0000010501010101010100000000000000000102030405060708090a0b"
     "100002010303020403050504040000017d01020300041105122131410613516107227114328191a1082342b1c11552d1"
@@ -79,8 +82,7 @@ _STANDARD_TABLES = bytes.fromhex(
     "1100020102040403040705040400010277000102031104052131061241510761711322328108144291a1b1c109233352"
     "f0156272d10a162434e125f11718191a262728292a35363738393a434445464748494a535455565758595a6364656667"
     "68696a737475767778797a82838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2"
-    "c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae2e3e4e5e6e7e8e9eaf2f3f4f5f6f7f8f9fa"
-)
+    "c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae2e3e4e5e6e7e8e9eaf2f3f4f5f6f7f8f9fa")
 
 
 def _huffman(counts, values):
@@ -114,7 +116,8 @@ def _read_tables(body, dc_tables, ac_tables):
 
 
 def _fill_standard(dc_tables, ac_tables):
-    """Adds the standard tables for any number the picture left out; the picture's own tables win."""
+    """Adds the standard tables for any number the picture left out; the picture's
+    own tables win."""
     dc, ac = {}, {}
     _read_tables(_STANDARD_TABLES, dc, ac)
     for found, standard in ((dc_tables, dc), (ac_tables, ac)):
@@ -123,9 +126,13 @@ def _fill_standard(dc_tables, ac_tables):
 
 
 def _basis(n):
-    """The reduced inverse transform: sample x from frequency u, for an n by n output of an 8 by 8 block."""
-    return [[0.5 * (math.sqrt(0.5) if u == 0 else 1.0) * math.cos((2 * x + 1) * u * math.pi / (2 * n))
-             for u in range(n)] for x in range(n)]
+    """The reduced inverse transform: sample x from frequency u, for an n by n
+    output of an 8 by 8 block."""
+    return [[
+        0.5 * (math.sqrt(0.5) if u == 0 else 1.0) * math.cos((2 * x + 1) * u * math.pi / (2 * n))
+        for u in range(n)
+    ]
+            for x in range(n)]
 
 
 def _idct4(b):
@@ -141,7 +148,12 @@ def _idct4(b):
         f0, f1, f2, f3 = t[row], t[row + 1], t[row + 2], t[row + 3]
         e0, e1 = c * (f0 + f2), c * (f0 - f2)
         o0, o1 = d * f1 + e * f3, e * f1 - d * f3
-        v0, v1, v2, v3 = int(e0 + o0 + 128.5), int(e1 + o1 + 128.5), int(e1 - o1 + 128.5), int(e0 - o0 + 128.5)
+        v0, v1, v2, v3 = (
+            int(e0 + o0 + 128.5),
+            int(e1 + o1 + 128.5),
+            int(e1 - o1 + 128.5),
+            int(e0 - o0 + 128.5),
+        )
         out[row] = 0 if v0 < 0 else 255 if v0 > 255 else v0
         out[row + 1] = 0 if v1 < 0 else 255 if v1 > 255 else v1
         out[row + 2] = 0 if v2 < 0 else 255 if v2 > 255 else v2
@@ -208,7 +220,8 @@ def _parse(data):
                 comps.append({"id": ident, "h": sampling >> 4, "v": sampling & 15, "q": q})
             frame = (width, height, comps)
         elif 0xC2 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
-            raise ValueError("The camera writes a progressive JPEG, which the layer check does not read")
+            raise ValueError(
+                "The camera writes a progressive JPEG, which the layer check does not read")
         elif marker == 0xDD:
             restart = (body[0] << 8) | body[1]
         elif marker == 0xDA:
@@ -307,7 +320,8 @@ def _scan(data, comps, first, count, mcus_x, n, keep, basis):
                     if bits:
                         if nb < bits:
                             while nb <= 24:
-                                acc = ((acc << 8) | (data[pos] if pos < size else 0xFF)) & 0xFFFFFFFF
+                                acc = ((acc << 8) |
+                                       (data[pos] if pos < size else 0xFF)) & 0xFFFFFFFF
                                 pos += 1
                                 nb += 8
                         value = (acc >> (nb - bits)) & ((1 << bits) - 1)
@@ -322,7 +336,8 @@ def _scan(data, comps, first, count, mcus_x, n, keep, basis):
                     while k < 64:
                         if nb < 16:
                             while nb <= 24:
-                                acc = ((acc << 8) | (data[pos] if pos < size else 0xFF)) & 0xFFFFFFFF
+                                acc = ((acc << 8) |
+                                       (data[pos] if pos < size else 0xFF)) & 0xFFFFFFFF
                                 pos += 1
                                 nb += 8
                         entry = ac_table[(acc >> (nb - 16)) & 0xFFFF]
@@ -340,7 +355,8 @@ def _scan(data, comps, first, count, mcus_x, n, keep, basis):
                         k += symbol >> 4
                         if nb < bits:
                             while nb <= 24:
-                                acc = ((acc << 8) | (data[pos] if pos < size else 0xFF)) & 0xFFFFFFFF
+                                acc = ((acc << 8) |
+                                       (data[pos] if pos < size else 0xFF)) & 0xFFFFFFFF
                                 pos += 1
                                 nb += 8
                         value = (acc >> (nb - bits)) & ((1 << bits) - 1)
@@ -362,4 +378,6 @@ def _scan(data, comps, first, count, mcus_x, n, keep, basis):
                     else:
                         samples = _idct(block, n, basis)
                         for y in range(n):
-                            plane[top + y * stride:top + y * stride + n] = bytes(samples[y * n:y * n + n])
+                            plane[top + y * stride : top + y * stride + n] = bytes(
+                                samples[y * n : y * n + n]
+                            )

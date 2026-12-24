@@ -1,4 +1,5 @@
-"""The Projects list in Files: every slicer's projects in one list, and Open that sets a project up for the U1."""
+"""The Projects list in Files: every slicer's projects in one list, and Open,
+which sets a project up for the U1."""
 
 import io
 import json
@@ -16,13 +17,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "backend"))
 sys.path.insert(0, HERE)
 
-import converter_3mf   # noqa: E402
-import file_library    # noqa: E402
-import orca_import     # noqa: E402
-import project_index   # noqa: E402
-import safe_zip        # noqa: E402
-import sample_files    # noqa: E402
-from test_colour_map import five_colour_project, prusa_project   # noqa: E402
+import converter_3mf
+import file_library
+import orca_import
+import project_index
+import safe_zip
+import sample_files
+from test_colour_map import five_colour_project, prusa_project
 
 SLICE_INFO = b"""<?xml version="1.0" encoding="UTF-8"?>
 <config><header><header_item key="X-BBL-Client-Type" value="slicer"/></header>
@@ -37,7 +38,9 @@ SLICE_INFO = b"""<?xml version="1.0" encoding="UTF-8"?>
 def with_part(data, name, content):
     """A copy of a 3MF with one more part."""
     out = io.BytesIO()
-    with zipfile.ZipFile(io.BytesIO(data)) as src, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+    with zipfile.ZipFile(io.BytesIO(data)) as src, zipfile.ZipFile(
+        out, "w", zipfile.ZIP_DEFLATED
+    ) as dst:
         for item in src.infolist():
             dst.writestr(item, src.read(item.filename))
         dst.writestr(name, content)
@@ -103,18 +106,23 @@ class TestWhatAFileSaysAboutItself(Fixture):
         self.assertEqual(d["heads"], 4)
 
     def test_print_time_and_weight_come_from_the_sliced_plates_and_only_those(self):
-        sliced = with_part(sample_files.bambu_style_project(), "Metadata/slice_info.config", SLICE_INFO)
+        sliced = with_part(sample_files.bambu_style_project(), "Metadata/slice_info.config",
+                           SLICE_INFO)
         d = project_index.read_details(sliced)
         self.assertEqual(d["sliced"], {"hours": 2.0, "grams": 20.0})
         self.assertIsNone(project_index.read_details(sample_files.bambu_style_project())["sliced"])
 
     def test_the_library_reads_a_sliced_projects_time_and_weight_too(self):
-        # the queue, the desk and the cost read estimated_hours and filament_grams from the library summary
-        sliced = with_part(sample_files.bambu_style_project(), "Metadata/slice_info.config", SLICE_INFO)
+        # the queue, the desk and the cost read estimated_hours and
+        # filament_grams from the library summary
+        sliced = with_part(sample_files.bambu_style_project(), "Metadata/slice_info.config",
+                           SLICE_INFO)
         file_library.save("sliced-project.3mf", sliced)
         summary = file_library.describe("sliced-project.3mf")["summary"]
         self.assertEqual(summary["sliced"], {"hours": 2.0, "grams": 20.0})
-        self.assertEqual((summary["estimated_hours"], summary["filament_grams"], summary["estimate_from"]), (2.0, 20.0, "project"))
+        self.assertEqual(
+            (summary["estimated_hours"], summary["filament_grams"], summary["estimate_from"]),
+            (2.0, 20.0, "project"))
         file_library.save("plain-project.3mf", sample_files.bambu_style_project())
         plain = file_library.describe("plain-project.3mf")["summary"]
         self.assertIsNone(plain["sliced"])
@@ -123,15 +131,19 @@ class TestWhatAFileSaysAboutItself(Fixture):
         index = file_library._load_index()
         index["sliced-project.3mf"]["summary"].pop("sliced")
         file_library._save_index(index)
-        self.assertEqual(file_library.describe("sliced-project.3mf")["summary"]["sliced"], {"hours": 2.0, "grams": 20.0})
+        self.assertEqual(
+            file_library.describe("sliced-project.3mf")["summary"]["sliced"],
+            {"hours": 2.0, "grams": 20.0})
         file_library.delete("sliced-project.3mf")
         file_library.delete("plain-project.3mf")
 
     def test_a_slice_info_with_a_doctype_or_rubbish_numbers_gives_no_figures(self):
         bomb = b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><config><plate>' \
                b'<metadata key="prediction" value="9"/></plate></config>'
-        for body in (bomb, b"<config><plate><metadata key='prediction' value='nan'/></plate></config>",
-                     b"<config><plate><metadata key='prediction' value='-5'/></plate></config>", b"not xml"):
+        for body in (bomb,
+                     b"<config><plate><metadata key='prediction' value='nan'/></plate></config>",
+                     b"<config><plate><metadata key='prediction' value='-5'/></plate></config>",
+                     b"not xml"):
             d = project_index.read_details(with_part(sample_files.bambu_style_project(),
                                                       "Metadata/slice_info.config", body))
             self.assertIsNone(d["sliced"], body[:30])
@@ -142,7 +154,8 @@ class TestWhatAFileSaysAboutItself(Fixture):
         self.assertTrue(d["has_settings"])
 
     def test_a_project_says_whether_it_carries_a_picture(self):
-        self.assertTrue(project_index.read_details(sample_files.bambu_multiplate_project())["thumbnail"])
+        self.assertTrue(
+            project_index.read_details(sample_files.bambu_multiplate_project())["thumbnail"])
         self.assertFalse(project_index.read_details(five_colour_project())["thumbnail"])
         self.slicer_has("five.3mf", five_colour_project())
         self.assertFalse(self.row("five.3mf")["thumbnail"])
@@ -155,7 +168,8 @@ class TestWhatAFileSaysAboutItself(Fixture):
     def test_a_path_is_read_part_by_part_like_the_bytes(self):
         path = self.dir / "x.3mf"
         path.write_bytes(sample_files.bambu_multiplate_project())
-        self.assertEqual(project_index.read_details(path), project_index.read_details(path.read_bytes()))
+        self.assertEqual(project_index.read_details(path),
+                         project_index.read_details(path.read_bytes()))
 
 
 class TestTheList(Fixture):
@@ -177,7 +191,8 @@ class TestTheList(Fixture):
         names = {r["name"] for r in project_index.listing()["projects"]}
         self.assertIn("3dbenchy_pla.gcode", names)
         self.assertIn("sample_bambu_studio_layout.3mf", names)
-        gcode = next(r for r in project_index.listing()["projects"] if r["name"] == "3dbenchy_pla.gcode")
+        gcode = next(r for r in project_index.listing()["projects"]
+                     if r["name"] == "3dbenchy_pla.gcode")
         self.assertEqual(gcode["detail_state"], "ready")
         self.assertTrue(gcode["details"]["sliced"]["hours"] > 0)
 
@@ -226,7 +241,9 @@ class TestPermission(Fixture):
         self.slicer_has("a.3mf", sample_files.bambu_style_project())
         self._clear_links()
         self.assertIsNone(project_index.slicers_allowed())
-        with patch.object(orca_import, "scan", side_effect=AssertionError("a slicer folder was read")):
+        with patch.object(orca_import,
+                          "scan",
+                          side_effect=AssertionError("a slicer folder was read")):
             out = project_index.listing()
         self.assertEqual(out["projects"], [])
         self.assertIsNone(out["slicers_allowed"])
@@ -258,7 +275,8 @@ class TestPermission(Fixture):
     def test_the_library_lists_without_the_permission(self):
         self._clear_links()
         self.add_sample("3dbenchy_pla.gcode")
-        self.assertEqual([r["name"] for r in project_index.listing()["projects"]], ["3dbenchy_pla.gcode"])
+        self.assertEqual([r["name"] for r in project_index.listing()["projects"]],
+                         ["3dbenchy_pla.gcode"])
 
 
 class TestOpen(Fixture):
@@ -273,11 +291,14 @@ class TestOpen(Fixture):
         d = project_index.read_details(file_library.read_bytes(out["name"]))
         self.assertTrue(d["ready"])
         self.assertEqual(d["plates"], 3)
-        self.assertTrue(file_library.exists("Benchy plates.3mf"))        # the original stays as it came
+        # the original stays as it came
+        self.assertTrue(file_library.exists("Benchy plates.3mf"))
 
     def test_every_source_opens_without_a_separate_converter_step(self):
-        builds = {"bambu": sample_files.bambu_style_project, "elegoo": sample_files.elegoo_style_project,
-                  "five colours": sample_files.painted_benchy_project, "prusa": prusa_project}
+        builds = {
+            "bambu": sample_files.bambu_style_project, "elegoo": sample_files.elegoo_style_project,
+            "five colours": sample_files.painted_benchy_project, "prusa": prusa_project
+        }
         for label, build in builds.items():
             with self.subTest(label):
                 self.slicer_has(f"{label}.3mf", build())
@@ -355,11 +376,14 @@ class TestOpen(Fixture):
         os.utime(path, (time.time() + 60, time.time() + 60))
         changed = self.row("a_U1.3mf")
         self.assertTrue(changed["from"]["changed"])
-        self.assertEqual(changed["key"], "file:a_U1.3mf")             # the row is still the U1 copy ...
-        self.assertEqual(changed["open_key"], key)                    # ... but Open on it brings the slicer's new version in
+        # the row is still the U1 copy ...
+        self.assertEqual(changed["key"], "file:a_U1.3mf")
+        # ... but Open on it brings the slicer's new version in
+        self.assertEqual(changed["open_key"], key)
         again = project_index.open_project(changed["open_key"])
         self.assertFalse(again["unchanged"])
-        self.assertEqual(len(again["earlier"]), 2)                        # the original and the U1 copy
+        # the original and the U1 copy
+        self.assertEqual(len(again["earlier"]), 2)
         for name in again["earlier"]:
             self.assertTrue(file_library.exists(name))
             self.assertIn("-before-", name)
@@ -435,7 +459,8 @@ class TestCarryOnInTheSlicer(Fixture):
 
 
 class TestOpenInSnapmakerOrca(Fixture):
-    """Open in Snapmaker Orca: the program the Slicer already uses or finds, started with the project, never a path from the browser."""
+    """Open in Snapmaker Orca starts the program the Slicer uses or finds, with
+    the project. The browser doesn't send a path."""
 
     def setUp(self):
         super().setUp()
@@ -454,24 +479,29 @@ class TestOpenInSnapmakerOrca(Fixture):
 
     def found(self, chosen="", elsewhere=""):
         import slicer_bridge
-        return (patch.object(slicer_bridge, "slicer_path", lambda settings=None: (chosen, "detected")),
+        return (patch.object(slicer_bridge,
+                             "slicer_path",
+                             lambda settings=None: (chosen, "detected")),
                 patch.object(slicer_bridge, "found_elsewhere", lambda fresh=False: elsewhere))
 
     def test_snapmakers_own_build_is_preferred_and_started_with_the_project(self):
         orca = self.program("OrcaSlicer", "orca-slicer")
         snap = self.program("Snapmaker_Orca", "snapmaker-orca")
         a, b = self.found(orca, snap)
-        with a, b, patch.object(project_index.sys, "platform", "linux"), patch.object(project_index.subprocess, "Popen") as popen:
+        with a, b, patch.object(project_index.sys, "platform", "linux"), \
+                patch.object(project_index.subprocess, "Popen") as popen:
             self.assertEqual(project_index.slicer_app(), (snap, "Snapmaker Orca"))
             result = project_index.reveal(self.key, "orca")
         self.assertEqual(popen.call_args[0][0], [snap, str(self.dir / "a.3mf")])
         self.assertTrue(popen.call_args[1]["start_new_session"])
-        self.assertEqual((result["app"], result["words"]), ("Snapmaker Orca", "Opening it in Snapmaker Orca."))
+        self.assertEqual((result["app"], result["words"]),
+                         ("Snapmaker Orca", "Opening it in Snapmaker Orca."))
 
     def test_on_a_mac_the_app_bundle_is_opened_as_finder_would(self):
         snap = self.program("Snapmaker_Orca.app", "Contents", "MacOS", "Snapmaker_Orca")
         a, b = self.found(snap)
-        with a, b, patch.object(project_index.sys, "platform", "darwin"), patch.object(project_index.subprocess, "Popen") as popen:
+        with a, b, patch.object(project_index.sys, "platform", "darwin"), \
+                patch.object(project_index.subprocess, "Popen") as popen:
             project_index.reveal(self.key, "orca")
         bundle = os.path.join(self.programs, "Snapmaker_Orca.app")
         self.assertEqual(popen.call_args[0][0], ["open", "-a", bundle, str(self.dir / "a.3mf")])
@@ -479,7 +509,8 @@ class TestOpenInSnapmakerOrca(Fixture):
     def test_on_windows_it_starts_detached(self):
         snap = self.program("Snapmaker_Orca", "snapmaker-orca.exe")
         a, b = self.found(snap)
-        with a, b, patch.object(project_index.sys, "platform", "win32"), patch.object(project_index.subprocess, "Popen") as popen:
+        with a, b, patch.object(project_index.sys, "platform", "win32"), \
+                patch.object(project_index.subprocess, "Popen") as popen:
             project_index.reveal(self.key, "orca")
         self.assertEqual(popen.call_args[0][0], [snap, str(self.dir / "a.3mf")])
         self.assertTrue(popen.call_args[1]["creationflags"] & 0x8)
@@ -488,7 +519,8 @@ class TestOpenInSnapmakerOrca(Fixture):
         orca = self.program("OrcaSlicer", "orca-slicer")
         a, b = self.found(orca)
         with a, b, patch.object(project_index.subprocess, "Popen"):
-            self.assertEqual(project_index.reveal(self.key, "orca")["words"], "Opening it in OrcaSlicer.")
+            self.assertEqual(
+                project_index.reveal(self.key, "orca")["words"], "Opening it in OrcaSlicer.")
             self.assertEqual(project_index.listing()["slicer_app"], "OrcaSlicer")
 
     def test_none_found_is_said_in_words_and_nothing_starts(self):
@@ -503,10 +535,13 @@ class TestOpenInSnapmakerOrca(Fixture):
         snap = self.program("Snapmaker_Orca", "snapmaker-orca")
         a, b = self.found(snap)
         self.add_sample("3dbenchy_pla.gcode")
-        with a, b, patch.object(project_index.subprocess, "Popen", side_effect=PermissionError(13, "Permission denied")):
+        with a, b, patch.object(project_index.subprocess,
+                                "Popen",
+                                side_effect=PermissionError(13, "Permission denied")):
             with self.assertRaisesRegex(project_index.ProjectError, "Only .3mf"):
                 project_index.reveal("file:3dbenchy_pla.gcode", "orca")
-            with self.assertRaisesRegex(project_index.ProjectError, "Snapmaker Orca did not start: Permission denied"):
+            with self.assertRaisesRegex(project_index.ProjectError,
+                                        "Snapmaker Orca did not start: Permission denied"):
                 project_index.reveal(self.key, "orca")
 
 

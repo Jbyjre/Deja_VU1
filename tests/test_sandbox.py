@@ -1,24 +1,21 @@
-"""
-Tests for backend/sandbox.py - the farm simulator. It must drive the same
-simulation every other module reads (so the rest of the dashboard reacts),
-log what each step really did, and start prints only through Confirm Print.
-"""
+"""backend/sandbox.py, the farm simulator: it drives the simulation the other
+modules read, logs what each step did, and starts prints through Confirm Print."""
 
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import automations     # noqa: E402
-import file_library    # noqa: E402
-import fleet           # noqa: E402
-import live_feed       # noqa: E402
-import maintenance     # noqa: E402
-import mock_moonraker  # noqa: E402
-import print_queue     # noqa: E402
-import sandbox         # noqa: E402
+import automations
+import file_library
+import fleet
+import live_feed
+import maintenance
+import mock_moonraker
+import print_queue
+import sandbox
 
 
 class SandboxTest(unittest.TestCase):
@@ -54,7 +51,8 @@ class TestFarm(SandboxTest):
         self.assertEqual(len(ids), 8)
         overview = {p["id"]: p for p in fleet.overview()["printers"]}
         self.assertEqual(sum(1 for p in overview.values() if p["sandbox"]), 5)
-        self.assertEqual(sum(1 for p in overview.values() if p["sandbox"] and p["state"] == "printing"), 3)
+        self.assertEqual(
+            sum(1 for p in overview.values() if p["sandbox"] and p["state"] == "printing"), 3)
         self.assertTrue(all(pid in live_feed.fleet_snapshot()["printers"][i]["id"]
                             for i, pid in enumerate(ids)))
 
@@ -98,8 +96,12 @@ class TestEvents(SandboxTest):
 
     def test_bad_swap_is_a_real_mismatch(self):
         sandbox.fire("bad_swap", "u1-workshop", {"toolhead": "T0"})
-        rule = automations.add_rule({"name": "wrong colour", "trigger": {"type": "filament_mismatch"},
-                                     "action": {"type": "notify", "message": "Wrong filament"}}, demo=True)
+        rule = automations.add_rule(
+            {
+                "name": "wrong colour", "trigger": {"type": "filament_mismatch"},
+                "action": {"type": "notify", "message": "Wrong filament"}
+            },
+            demo=True)
         state = self.state("u1-workshop")
         fired = automations.evaluate("u1-workshop", state, set(), demo_printer=True)
         self.assertIn(rule["id"], fired)
@@ -116,7 +118,8 @@ class TestEvents(SandboxTest):
         sandbox.fire("network_restore", "previous")
         after = self.state("u1-workshop")
         self.assertNotIn("link_lost", after)
-        self.assertGreater(after["progress"], frozen["progress"])     # it kept printing behind the drop
+        # it kept printing behind the drop
+        self.assertGreater(after["progress"], frozen["progress"])
 
     def test_wear_makes_maintenance_overdue_by_its_own_counting(self):
         with mock_moonraker.use_printer("u1-garage"):
@@ -132,7 +135,8 @@ class TestEvents(SandboxTest):
         self.assertFalse(busy["ok"])
         self.assertIn("Confirm Print blocked it", busy["detail"])
         with mock_moonraker.use_printer("u1-garage"):
-            mock_moonraker.load_filament("T0", 1)                  # White on T0; the cube wants orange
+            # White on T0; the cube wants orange
+            mock_moonraker.load_filament("T0", 1)
         [wrong] = sandbox.fire("start_print", "u1-garage")
         self.assertIn("sliced for #F26A1B", wrong["detail"])
         self.assertEqual(self.state("u1-garage")["state"], "ready")
@@ -146,7 +150,8 @@ class TestEvents(SandboxTest):
         if overdue:
             self.assertIn("Held", first["detail"])                 # warnings need a person...
             [first] = sandbox.fire("start_print", pid, {"accept_warnings": True})
-        self.assertTrue(first["ok"], first)                         # ...who the step can stand in for
+        # ...who the step can stand in for
+        self.assertTrue(first["ok"], first)
         self.assertEqual(self.state(pid)["state"], "printing")
 
 
@@ -161,9 +166,11 @@ class TestScenarios(SandboxTest):
         self.assertEqual([s["fired"] for s in status["steps"]], [True, False, False])
         self.assertEqual(status["clock_s"], 120.0)
         status = sandbox.step(1000)
-        self.assertTrue(all(s["fired"] and s["outcome"]["ok"] for s in status["steps"]), status["steps"])
+        self.assertTrue(all(s["fired"] and s["outcome"]["ok"] for s in status["steps"]),
+                        status["steps"])
         fired = [(e["clock_s"], e["event"]) for e in reversed(status["log"]) if e["step"]]
-        self.assertEqual(fired, [(60.0, "runout"), (300.0, "network_drop"), (900.0, "network_restore")])
+        self.assertEqual(fired,
+                         [(60.0, "runout"), (300.0, "network_drop"), (900.0, "network_restore")])
 
     def test_presets_run_and_record_outcomes(self):
         sandbox.build_farm(4, busy_fraction=1.0, seed=9)

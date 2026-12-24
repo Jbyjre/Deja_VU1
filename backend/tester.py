@@ -1,23 +1,18 @@
-"""
-tester.py
-=========
+"""Tester mode: records how Deja Vu1 behaves, on this computer only.
 
-Tester mode: a record of how Deja Vu1 behaves, kept on this computer only.
+It is off until switched on (modules.TESTER_ALWAYS_ON is False). Testers use
+the app as usual, answer the 22 questions (tester_study.py) and save one zip
+file, which they attach to a GitHub bug report themselves. This is the
+recording half: it takes events from the browser and the server, masks private
+things and appends them to JSON Lines files under <data>/tester/.
+tester_report.py builds the report from them.
 
-It records only after the person switches Tester mode on (modules.TESTER_ALWAYS_ON is False). They use the app as usual,
-answer the 22 questions when they like (tester_study.py) and save one zip file, which they attach to a GitHub bug report
-themselves. This module is the recording half: it takes events from the browser and from the
-server, hides anything private, and appends them to JSON Lines files under <data>/tester/. tester_report.py
-reads them back and builds the report.
-
-Rules this file keeps:
-  - With the "tester" module off (a developer's DEJAVU_TESTER=0, or a build that makes it optional), nothing
-    is written and every tester route answers 403.
-  - Nothing is sent anywhere. There is no network call in this file.
-  - Recording never raises into the app: every hook swallows its own failures.
-  - Private things never reach the disk: addresses, keys, home-folder names, file names, printer names,
-    Wi-Fi names, serial numbers. mask() is applied to every string, in the browser's events and in the
-    server's own, and again when the report is built.
+- With the module off, nothing is written and every tester route answers 403.
+- There is no network call in this file.
+- Recording doesn't raise into the app; every hook swallows its own errors.
+- mask() runs on every string before it is written, and again for the report.
+  It hides addresses, keys, home folders, file and printer names, Wi-Fi names
+  and serial numbers.
 """
 
 import json
@@ -38,11 +33,14 @@ _DATA_DIR = storage.DATA_DIR
 SCHEMA_VERSION = 3
 MAX_TEXT = 300                    # longest string kept in one field
 MAX_NOTE = 1200                   # the tester's own notes may be longer
-MAX_OUTPUT = 400000               # a failed slice keeps the engine's whole output, up to this many characters (the start and the end beyond it)
+# a failed slice keeps this much of the engine's output, taken from the start
+# and the end
+MAX_OUTPUT = 400000
 MAX_LIST = 12
 EXPORT_LIMIT = 20 * 1024 * 1024   # events.jsonl inside the saved zip stays under this
 COMPACT_AT = 40 * 1024 * 1024     # raw events on disk before the oldest routine ones are summed up
-STOP_AT = 120 * 1024 * 1024       # past this nothing more is written (a stuck recorder never fills a disk)
+# stop writing here, so a stuck recorder can't fill the disk
+STOP_AT = 120 * 1024 * 1024
 SLOW_CLICK_MS = 1000              # a click that took longer than this to show a change
 SLOW_REQUEST_MS = 2000
 LONG_TASK_MS = 200
@@ -54,9 +52,7 @@ _compacting = threading.Event()
 _stats = {"written": 0, "refused": 0, "failed": 0}
 
 
-# ---------------------------------------------------------------------------
 # The switch
-# ---------------------------------------------------------------------------
 
 def enabled():
     """Is Tester mode on? Cached for a second so the hooks cost almost nothing while it is off."""
@@ -64,14 +60,15 @@ def enabled():
     if now - _switch["at"] > 1.0:
         try:
             _switch["on"] = bool(modules.is_enabled("tester"))
-        except Exception:                 # noqa: BLE001 - a broken switch reads as off
+        except Exception:  # a broken switch reads as off
             _switch["on"] = False
         _switch["at"] = now
     return _switch["on"]
 
 
 def refresh():
-    """Forget the cached switch (called when it is toggled, so turning it off stops recording at once)."""
+    """Forget the cached switch (called when it is toggled, so turning it off
+    stops recording at once)."""
     _switch["at"] = 0.0
 
 
@@ -79,64 +76,78 @@ def folder():
     return os.path.join(_DATA_DIR, "tester")
 
 
-# ---------------------------------------------------------------------------
 # Hiding what is private
-# ---------------------------------------------------------------------------
 
 _OCTET = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 _IPV4 = re.compile(r"(?<![\w.])" + _OCTET + r"(?:\." + _OCTET + r"){3}(?![\w])(?::\d{2,5})?")
-_IPV6 = re.compile(r"(?i)(?<![\w:])(?:(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?"
-                   r"|(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|::1)(?![\w:])")
+_IPV6 = re.compile(
+    r"(?i)(?<![\w:])(?:(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?"
+    r"|(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|::1)(?![\w:])")
 _MAC = re.compile(r"(?i)(?<![\w:-])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![\w:-])")
 _USERPATH = re.compile(r"(?i)((?:[a-z]:)?[\\/]{1,2}(?:users|home)[\\/]{1,2})"
                        r"(?:[^\\/\r\n'\"<>:|?*,;)\]]+(?=[\\/])|[^\\/\s'\"<>:|?*,;)\]]+)")
 _UNC = re.compile(r"(?<![\w\\])\\\\[\w.$-]+(?=\\)")
 _URL = re.compile(r"(?i)\b([a-z][a-z0-9+.-]{1,12}://)([^/\s'\"<>?#]+)")
-_QUERY_SECRET = re.compile(r"(?i)([?&;](?:api[_-]?key|apikey|token|access[_-]?token|key|secret|password|pwd|auth|"
-                           r"signature|sig)=)[^&\s'\"<>]+")
-_LOCAL_HOST = re.compile(r"(?i)\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:local|lan|home|internal|localdomain|"
-                         r"home\.arpa|ts\.net|duckdns\.org|nip\.io|ngrok(?:-free)?\.(?:app|io|dev)|"
-                         r"trycloudflare\.com|workers\.dev|pages\.dev|dyndns\.\w+|no-ip\.\w+)\b")
+_QUERY_SECRET = re.compile(
+    r"(?i)([?&;](?:api[_-]?key|apikey|token|access[_-]?token|key|secret|password|pwd|auth|"
+    r"signature|sig)=)[^&\s'\"<>]+")
+_LOCAL_HOST = re.compile(
+    r"(?i)\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:local|lan|home|internal|localdomain|"
+    r"home\.arpa|ts\.net|duckdns\.org|nip\.io|ngrok(?:-free)?\.(?:app|io|dev)|"
+    r"trycloudflare\.com|workers\.dev|pages\.dev|dyndns\.\w+|no-ip\.\w+)\b")
 _HOST_PORT = re.compile(r"(?i)\b(?!localhost\b)[a-z][a-z0-9-]{2,}(?=:\d{4,5}\b)")
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _BEARER = re.compile(r"(?i)\b(bearer|basic|token)\s+[A-Za-z0-9._~+/=-]{8,}")
-_SECRET_PAIR = re.compile(r"(?i)\b(api[_-]?key|apikey|x-api-key|access[_-]?token|refresh[_-]?token|auth(?:orization)?|"
-                          r"secret|password|passwd|pwd|token|webhook|api_key_sealed)(\\?[\"']?\s*[:=]\s*\\?[\"']?)"
-                          r"([^\s\"',;&}\\]{3,})")
-_KNOWN_KEYS = re.compile(r"\bsk-[A-Za-z0-9_-]{10,}|\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|"
-                         r"\bgithub_pat_[A-Za-z0-9_]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAIza[0-9A-Za-z_-]{30,}|"
-                         r"\bAKIA[0-9A-Z]{16}|\b\d{6,12}:[A-Za-z0-9_-]{30,}|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*")
+_SECRET_PAIR = re.compile(
+    r"(?i)\b(api[_-]?key|apikey|x-api-key|access[_-]?token|refresh[_-]?token|auth(?:orization)?|"
+    r"secret|password|passwd|pwd|token|webhook|api_key_sealed)(\\?[\"']?\s*[:=]\s*\\?[\"']?)"
+    r"([^\s\"',;&}\\]{3,})")
+_KNOWN_KEYS = re.compile(
+    r"\bsk-[A-Za-z0-9_-]{10,}|\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|"
+    r"\bgithub_pat_[A-Za-z0-9_]{20,}|\bxox[abprs]-[A-Za-z0-9-]{10,}|\bAIza[0-9A-Za-z_-]{30,}|"
+    r"\bAKIA[0-9A-Z]{16}|\b\d{6,12}:[A-Za-z0-9_-]{30,}|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*"
+)
 _LONG_HEX = re.compile(r"\b[0-9a-fA-F]{20,}\b")
-_LONG_TOKEN = re.compile(r"(?<![\w-])(?=[A-Za-z0-9_+-]*\d)(?=[A-Za-z0-9_+-]*[A-Za-z])[A-Za-z0-9_+-]{24,}(?![\w-])")
+_LONG_TOKEN = re.compile(
+    r"(?<![\w-])(?=[A-Za-z0-9_+-]*\d)(?=[A-Za-z0-9_+-]*[A-Za-z])[A-Za-z0-9_+-]{24,}(?![\w-])")
 _UUID = re.compile(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
-_SERIAL = re.compile(r"(?i)\b(serial(?:[_ -]?(?:number|no))?|s/n|device[_-]?id|machine[_-]?id|uuid)\b"
-                     r"(\\?[\"']?\s*[:=#]?\s*\\?[\"']?)([A-Za-z0-9-]{4,})")
+_SERIAL = re.compile(
+    r"(?i)\b(serial(?:[_ -]?(?:number|no))?|s/n|device[_-]?id|machine[_-]?id|uuid)\b"
+    r"(\\?[\"']?\s*[:=#]?\s*\\?[\"']?)([A-Za-z0-9-]{4,})")
 # A quoted Wi-Fi name may hold spaces; an unquoted one is a single word.
-_WIFI = re.compile(r"(?i)\b(wi-?fi(?: network)?(?: name)?|ssid|network name)(\s+[\"'“‘])([^\"'”’\n]{1,40})")
-_WIFI_WORD = re.compile(r"(?i)\b(ssid|network name)(\\?[\"']?\s*[:=]\s*\\?[\"']?)([^\s\"',;]{1,40})")
+_WIFI = re.compile(
+    r"(?i)\b(wi-?fi(?: network)?(?: name)?|ssid|network name)(\s+[\"'“‘])([^\"'”’\n]{1,40})")
+_WIFI_WORD = re.compile(
+    r"(?i)\b(ssid|network name)(\\?[\"']?\s*[:=]\s*\\?[\"']?)([^\s\"',;]{1,40})")
 
 _EXT = "gcode|gco|bgcode|3mf|stl|obj|step|stp|amf|ufp|ply|mp4|webm|mov|png|jpe?g|gif|webp|zip"
-_EXT_I = "(?i:" + _EXT + ")"            # only the extension ignores case: the capital-letter words below must not
-# A name in quotes, whichever quotes. An apostrophe inside a word (Joe's) does not close a single-quoted name.
+# only the extension ignores case: the capital-letter words below must not
+_EXT_I = "(?i:" + _EXT + ")"
+# A name in quotes, whichever quotes. An apostrophe inside a word (Joe's) does
+# not close a single-quoted name.
 _QUOTED_FILES = [re.compile(pattern) for pattern in (
     r"(?<!\w)()'((?:[^'\r\n]|'(?=\w)){1,200}?\.(" + _EXT_I + r"))'(?!\w)",
     r"()\"([^\"\r\n]{1,200}?\.(" + _EXT_I + r"))\"",
     r"()“([^”\r\n]{1,200}?\.(" + _EXT_I + r"))”",
     r"(?<!\w)()‘((?:[^’\r\n]|’(?=\w)){1,200}?\.(" + _EXT_I + r"))’(?!\w)",
     r"()`([^`\r\n]{1,200}?\.(" + _EXT_I + r"))`")]
-# Words that look like part of a name (a capital, a digit, an underscore) right before a file name go with it.
+# Words that look like part of a name (a capital, a digit, an underscore) right
+# before a file name go with it.
 _NAME_WORD = r"[A-Z0-9_(\[#][\w'()\[\]&+#,-]*"
 _HAS_EXT = re.compile(r"\.(?:" + _EXT + r")\b", re.I)
 _PATH_FILE = re.compile(r"(?:(?:" + _NAME_WORD + r")\s+){0,4}"
-                        r"(?:[A-Za-z]:)?(?:[\\/][^\\/\s\"'<>|*?:]+)*[\\/]?[^\\/\s\"'<>|*?:]+\.(" + _EXT_I + r")\b")
+                        r"(?:[A-Za-z]:)?(?:[\\/][^\\/\s\"'<>|*?:]+)*[\\/]?[^\\/\s\"'<>|*?:]+\.("
+                        + _EXT_I + r")\b")
 
 _known_cache = {"at": 0.0, "files": [], "printers": [], "spools": []}
-_seen_names = set()               # file names the hooks have handled this run (never written to disk)
+# file names the hooks have seen in this run, kept in memory
+_seen_names = set()
 _PLAIN_PRINTER = ("snapmaker u1", "u1", "printer", "demo printer")
 
 
 def _ids():
-    """The small numbers that stand in for files and printers: only salted hashes ever reach the disk."""
+    """The small numbers that stand in for files and printers: only salted hashes
+    ever reach the disk."""
     path = os.path.join(folder(), "ids.json")
     data = storage.load_json(path, None) if os.path.exists(path) else None
     if not isinstance(data, dict) or not data.get("salt"):
@@ -145,7 +156,8 @@ def _ids():
 
 
 def _label(kind, name):
-    """A stable number for a file or a printer, from its salted hash. The name itself is not kept."""
+    """A stable number for a file or a printer, from its salted hash. The name
+    itself is not kept."""
     name = str(name or "").strip().lower()
     if not name:
         return 0
@@ -166,13 +178,14 @@ def _label(kind, name):
 
 
 def _inline(name, ext=None):
-    """How a file appears inside a sentence: 'file 3 (3mf)'. It has no dot, so it is never taken for a name again."""
+    """How a file appears inside a sentence: 'file 3 (3mf)'. Without a dot, so
+    mask() doesn't take it for a name again."""
     ext = (ext if ext is not None else os.path.splitext(str(name))[1]).lower().lstrip(".")[:8]
     return "file %s (%s)" % (_label("file", name) or "?", ext or "?")
 
 
 def file_label(name, size=None):
-    """'file 3, .3mf, 2.4 MB' for a file name and byte size. The name itself is never kept."""
+    """'file 3, .3mf, 2.4 MB' for a file name and byte size."""
     name = str(name or "")
     if not name:
         return "file ?"
@@ -185,7 +198,8 @@ def file_label(name, size=None):
     if ext:
         parts.append(ext)
     if isinstance(size, (int, float)) and size >= 0:
-        parts.append("%.1f MB" % (size / 1048576.0) if size >= 104858 else "%d KB" % max(1, round(size / 1024.0)))
+        parts.append("%.1f MB" % (size / 1048576.0) if size >= 104858 else "%d KB"
+                     % max(1, round(size / 1024.0)))
     return ", ".join(parts)
 
 
@@ -195,7 +209,7 @@ def printer_label(printer_id):
 
 
 def _known_private():
-    """Names the person typed that must never appear: file names in the library, printer names, addresses."""
+    """Names you typed that must not appear: library files, printers, addresses."""
     now = time.monotonic()
     if now - _known_cache["at"] < 5.0:
         return _known_cache
@@ -203,7 +217,7 @@ def _known_private():
     try:
         import file_library
         files.update(str(n) for n in file_library._load_index())
-    except Exception:                      # noqa: BLE001 - a missing library only means fewer known names
+    except Exception:  # a missing library only means fewer known names
         pass
     try:
         import fleet
@@ -211,20 +225,24 @@ def _known_private():
             if isinstance(item, dict):
                 for key in ("name", "id", "moonraker_url", "url", "host", "serial"):
                     value = str(item.get(key) or "").strip()
-                    if len(value) >= 3 and value.lower() not in _PLAIN_PRINTER and not value.lower().startswith("demo printer"):
+                    if (len(value) >= 3 and value.lower() not in _PLAIN_PRINTER
+                            and not value.lower().startswith("demo printer")):
                         printers.add(value)
-    except Exception:                      # noqa: BLE001
+    except Exception:
         pass
     try:
         import filament_inventory
         for spool in filament_inventory.get_inventory():
             name = " ".join(str((spool or {}).get("color_name") or "").split())
-            if name != "Unnamed" and (len(name) >= 8 or " " in name):      # a plain "Black" is not a private name
+            # a plain "Black" is not a private name
+            if name != "Unnamed" and (len(name) >= 8 or " " in name):
                 spools.add(name)
-    except Exception:                      # noqa: BLE001
+    except Exception:
         pass
-    _known_cache.update(at=now, files=sorted((f for f in files if len(f) >= 3), key=len, reverse=True),
-                        printers=sorted(printers, key=len, reverse=True), spools=sorted(spools, key=len, reverse=True))
+    _known_cache.update(at=now,
+                        files=sorted((f for f in files if len(f) >= 3), key=len, reverse=True),
+                        printers=sorted(printers, key=len, reverse=True),
+                        spools=sorted(spools, key=len, reverse=True))
     return _known_cache
 
 
@@ -233,10 +251,9 @@ def forget_known():
 
 
 def mask(text, limit=MAX_TEXT):
-    """
-    The text with everything private replaced by a plain marker, and cut to `limit` characters.
-    Applied to every string before it is written and again when a report is built.
-    """
+    """The text with private things replaced by a marker, cut to `limit`
+    characters. Used on every string before it is written and again when a
+    report is built."""
     if text is None:
         return ""
     text = str(text)[:20000]
@@ -256,7 +273,9 @@ def mask(text, limit=MAX_TEXT):
     text = _USERPATH.sub(lambda m: m.group(1) + "<user>", text)
     text = _UNC.sub(r"\\\\<host>", text)
     if _HAS_EXT.search(text):
-        text = _PATH_FILE.sub(lambda m: _inline(os.path.basename(m.group(0).replace("\\", "/")), "." + m.group(1)), text)
+        text = _PATH_FILE.sub(
+            lambda m: _inline(os.path.basename(m.group(0).replace("\\", "/")), "." + m.group(1)),
+            text)
     text = _QUERY_SECRET.sub(r"\1<hidden>", text)
     text = _URL.sub(lambda m: m.group(1) + "<host>", text)
     text = _BEARER.sub(r"\1 <key>", text)
@@ -279,14 +298,14 @@ def mask(text, limit=MAX_TEXT):
 
 
 def mask_output(text, limit=MAX_OUTPUT):
-    """
-    Long program output (what a slicing engine printed), masked like every other string but kept whole: mask() looks at 20,000
-    characters at a time, so this masks it in pieces cut at line ends. Past `limit` the start and the end are kept.
-    """
+    """Long program output, masked and kept whole: mask() looks at 20,000
+    characters at a time, so this works in pieces cut at line ends. Past
+    `limit` the start and the end are kept."""
     text = "" if text is None else str(text)
     if len(text) > limit:
         head = limit // 4
-        text = "%s\n... (%d characters left out) ...\n%s" % (text[:head], len(text) - limit, text[-(limit - head):])
+        text = "%s\n... (%d characters left out) ...\n%s" % (text[:head], len(text) - limit,
+                                                             text[-(limit - head):])
     pieces, chunk, size = [], [], 0
     for line in text.split("\n"):
         if size + len(line) + 1 > 15000 and chunk:
@@ -304,7 +323,8 @@ _VERSION_OK = re.compile(r"[A-Za-z0-9._+~() /-]{1,80}")
 
 
 def version_text(value):
-    """A version string as it is (1.0.0.123 is a firmware, not an address), unless it holds anything odd."""
+    """A version string as it is (1.0.0.123 is a firmware, not an address), unless
+    there is something odd in it."""
     text = str(value if value is not None else "").strip()
     return text if _VERSION_OK.fullmatch(text) and not _LONG_HEX.search(text) else mask(text, 80)
 
@@ -327,7 +347,8 @@ def clean(value, limit=MAX_TEXT, depth=0):
 
 
 def route_of(path):
-    """A request path as the report shows it: no query, and anything that looks like a name or an id is ':id'."""
+    """A request path as the report shows it: no query, and anything that looks
+    like a name or an id is ':id'."""
     path = str(path or "").split("?")[0].split("#")[0]
     path = re.sub(r"^[a-z]+://[^/]+", "", path, flags=re.I)
     parts = []
@@ -338,9 +359,7 @@ def route_of(path):
     return mask("/".join(parts), 120)
 
 
-# ---------------------------------------------------------------------------
 # Writing events
-# ---------------------------------------------------------------------------
 
 def _day(t_ms):
     return time.strftime("%Y-%m-%d", time.localtime(t_ms / 1000.0))
@@ -349,10 +368,15 @@ def _day(t_ms):
 def _event_files():
     """Every events file, oldest first (the archive of summed-up days, then one file per day)."""
     try:
-        names = [n for n in os.listdir(folder()) if n.startswith("events-") and n.endswith(".jsonl")]
+        names = [
+            n for n in os.listdir(folder()) if n.startswith("events-") and n.endswith(".jsonl")
+        ]
     except OSError:
         return []
-    return [os.path.join(folder(), n) for n in sorted(names, key=lambda n: (n != "events-archive.jsonl", n))]
+    return [
+        os.path.join(folder(), n)
+        for n in sorted(names, key=lambda n: (n != "events-archive.jsonl", n))
+    ]
 
 
 def event_files():
@@ -386,10 +410,12 @@ def _append_lines(by_day):
                 _stats["refused"] += len(lines)
                 continue
             if _compacting.is_set():
-                day = today                  # finished days are being summed up: they must not change under it
+                # finished days are being summed up: they must not change under it
+                day = today
             data = "".join(lines)
             try:
-                with open(os.path.join(folder(), "events-%s.jsonl" % day), "a", encoding="utf-8", newline="\n") as f:
+                with open(os.path.join(folder(), "events-%s.jsonl" % day), "a", encoding="utf-8",
+                          newline="\n") as f:
                     f.write(data)
             except OSError:
                 _stats["failed"] += len(lines)
@@ -403,24 +429,25 @@ def _append_lines(by_day):
             _size["bytes"] = disk_bytes()
         if _size["bytes"] > COMPACT_AT and not _compacting.is_set():
             _compacting.set()
-            threading.Thread(target=_compact_in_background, name="tester-compact", daemon=True).start()
+            threading.Thread(target=_compact_in_background, name="tester-compact",
+                             daemon=True).start()
     return count
 
 
 def _compact_in_background():
     try:
         compact()
-    except Exception:                   # noqa: BLE001
+    except Exception:
         traceback.print_exc()
 
 
 def compact(target=None):
-    """
-    Sum up the routine events of every finished day into one archive file, oldest first, so the raw
-    record stays under COMPACT_AT. Errors, slow actions, notes and the printer's story are kept whole.
+    """Sum up the routine events of every finished day into one archive file,
+    oldest first, so the raw record stays under COMPACT_AT. Errors, slow
+    actions, notes and the printer's story are kept whole.
 
-    The slow part runs without the recorder's lock: while the flag is set, new events go to today's file only,
-    so the finished days it reads cannot change, and recording carries on.
+    The slow part runs without the recorder's lock. While the flag is set, new
+    events go only to today's file, so the days being read don't change.
     """
     import tester_report
     target = target or int(COMPACT_AT * 0.6)
@@ -430,7 +457,8 @@ def compact(target=None):
             files = _event_files()
             today = "events-%s.jsonl" % _day(time.time() * 1000)
             old = [p for p in files if os.path.basename(p) != today]
-            keep_today = sum(os.path.getsize(p) for p in files if p not in old and os.path.exists(p))
+            keep_today = sum(
+                os.path.getsize(p) for p in files if p not in old and os.path.exists(p))
         if not old:
             return 0
         out = os.path.join(folder(), ".archive.tmp")
@@ -455,10 +483,8 @@ def _line(event):
 
 
 def record(_kind, **fields):
-    """
-    One event from the server's own code (a refused command, a slice that failed). Does nothing while
-    Tester mode is off and never raises.
-    """
+    """One event from the server's own code (a refused command, a slice that
+    failed). Nothing happens while Tester mode is off."""
     if not enabled():
         return False
     try:
@@ -467,43 +493,73 @@ def record(_kind, **fields):
             if key in ("t", "k"):
                 continue
             if key in _VERSION_FIELDS:
-                event[key] = ({str(k)[:40]: version_text(v) for k, v in list(value.items())[:30]} if isinstance(value, dict)
-                              else version_text(value) if isinstance(value, (str, int, float)) else None)
+                event[key] = ({str(k)[:40]: version_text(v)
+                               for k, v in list(value.items())[:30]} if isinstance(value, dict) else
+                              version_text(value) if isinstance(value, (str, int, float)) else None)
             elif key in ("stdout", "stderr"):
                 event[key] = mask_output(value) if isinstance(value, (str, bytes)) else None
             else:
                 event[key] = clean(value, MAX_NOTE if key in ("report", "text") else MAX_TEXT)
         return bool(_append_lines({_day(event["t"]): [_line(event)]}))
-    except Exception:                   # noqa: BLE001 - the recorder never breaks the app
+    except Exception:  # the app goes on without the record
         _stats["failed"] += 1
         return False
 
 
-# What the browser may send. A value of the wrong shape is dropped, so no field can carry typed text.
-#   w: one short word-like token   n: a number   b: yes/no   t: text (masked)   l: a short list of text
+# What the browser may send; a value of the wrong shape is dropped, so typed
+# text can't get in. w: one short word-like token, n: a number, b: yes/no, t:
+# text (masked), l: a short list of text
 _BROWSER = {
-    "session": {"ev": "w", "device": "w", "ms": "n", "w": "n", "h": "n", "dpr": "n", "first": "b", "up": "n"},
-    "setup": {"browser": "w", "bver": "w", "ua_os": "w", "w": "n", "h": "n", "dpr": "n", "look": "w", "theme": "w",
-              "lang": "w", "touch": "b", "density": "w", "motion": "w", "cores": "n", "mem": "n", "ptr": "w",
-              "standalone": "b", "tz": "n", "contrast": "w", "transp": "w", "cpref": "w", "conn": "w", "secure": "b"},
+    "session": {"ev": "w", "device": "w", "ms": "n", "w": "n", "h": "n", "dpr": "n", "first": "b",
+                "up": "n"},
+    "setup": {
+        "browser": "w",
+        "bver": "w",
+        "ua_os": "w",
+        "w": "n",
+        "h": "n",
+        "dpr": "n",
+        "look": "w",
+        "theme": "w",
+        "lang": "w",
+        "touch": "b",
+        "density": "w",
+        "motion": "w",
+        "cores": "n",
+        "mem": "n",
+        "ptr": "w",
+        "standalone": "b",
+        "tz": "n",
+        "contrast": "w",
+        "transp": "w",
+        "cpref": "w",
+        "conn": "w",
+        "secure": "b",
+    },
     "screen": {"screen": "w", "ms": "n", "via": "t"},
-    "click": {"ctl": "t", "screen": "w", "paint": "n", "req": "n", "route": "t", "slow": "b", "how": "w", "btn": "n",
-              "mods": "w", "dbl": "b", "x": "n", "y": "n", "gap": "n", "role": "w"},
-    "change": {"ctl": "t", "screen": "w", "role": "w", "val": "w", "num": "n", "on": "b", "idx": "n", "of": "n",
-               "files": "n", "ext": "w"},
+    "click": {"ctl": "t", "screen": "w", "paint": "n", "req": "n", "route": "t", "slow": "b",
+              "how": "w", "btn": "n", "mods": "w", "dbl": "b", "x": "n", "y": "n", "gap": "n",
+              "role": "w"},
+    "change": {"ctl": "t", "screen": "w", "role": "w", "val": "w", "num": "n", "on": "b",
+               "idx": "n", "of": "n", "files": "n", "ext": "w"},
     "key": {"combo": "t", "screen": "w"},
     "long": {"ms": "n", "screen": "w", "ctl": "t"},
-    "req": {"route": "t", "method": "w", "status": "n", "ms": "n", "err": "t", "screen": "w", "slow": "b",
-            "n": "n", "ok": "n", "fail": "n", "p50": "n", "max": "n", "agg": "b", "bucket": "n"},
-    "err": {"kind": "w", "msg": "t", "file": "w", "line": "n", "col": "n", "screen": "w", "last": "l", "route": "t",
-            "stack": "l", "ctl": "t", "pstate": "w", "online": "b", "age": "n"},
+    "req": {"route": "t", "method": "w", "status": "n", "ms": "n", "err": "t", "screen": "w",
+            "slow": "b", "n": "n", "ok": "n", "fail": "n", "p50": "n", "max": "n", "agg": "b",
+            "bucket": "n"},
+    "err": {"kind": "w", "msg": "t", "file": "w", "line": "n", "col": "n", "screen": "w",
+            "last": "l", "route": "t", "stack": "l", "ctl": "t", "pstate": "w", "online": "b",
+            "age": "n"},
     "printer": {"ev": "w", "what": "t", "ms": "n"},
-    "fps": {"surface": "w", "fps": "n", "secs": "n", "triangles": "n", "layers": "n", "screen": "w"},
+    "fps": {"surface": "w", "fps": "n", "secs": "n", "triangles": "n", "layers": "n",
+            "screen": "w"},
     "feature": {"name": "w"},
-    "note": {"text": "t", "screen": "w", "last": "l", "tag": "w", "after_err": "b", "err": "t", "pstate": "w"},
-    "onboarding": {"ev": "w", "step": "n", "of": "n", "name": "t", "ms": "n", "how": "w", "first": "b"},
-    "perf": {"fcp": "n", "lcp": "n", "cls": "n", "dcl": "n", "load": "n", "ttfb": "n", "heap": "n", "nodes": "n",
-             "long": "n", "up": "n", "boot": "b"},
+    "note": {"text": "t", "screen": "w", "last": "l", "tag": "w", "after_err": "b", "err": "t",
+             "pstate": "w"},
+    "onboarding": {"ev": "w", "step": "n", "of": "n", "name": "t", "ms": "n", "how": "w",
+                   "first": "b"},
+    "perf": {"fcp": "n", "lcp": "n", "cls": "n", "dcl": "n", "load": "n", "ttfb": "n", "heap": "n",
+             "nodes": "n", "long": "n", "up": "n", "boot": "b"},
     "net": {"ev": "w", "code": "n", "clean": "b", "ms": "n", "screen": "w"},
     "study": {"ev": "w", "n": "n", "days": "n", "ms": "n", "sec": "n", "of": "n"},
     "resize": {"w": "n", "h": "n", "bp": "w"},
@@ -535,7 +591,8 @@ def _browser_event(raw, now_ms):
         if value is None:
             continue
         if shape == "n":
-            if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+            if (isinstance(value, (int, float)) and not isinstance(value, bool)
+                    and math.isfinite(value)):
                 event[field] = int(value) if float(value).is_integer() else round(float(value), 3)
         elif shape == "b":
             event[field] = bool(value)
@@ -574,9 +631,7 @@ def ingest(body):
     return {"accepted": accepted, "dropped": dropped, "enabled": True}
 
 
-# ---------------------------------------------------------------------------
-# What the server notes by itself
-# ---------------------------------------------------------------------------
+# what the server notes about itself
 
 def _where(exc, depth=5):
     try:
@@ -584,7 +639,7 @@ def _where(exc, depth=5):
         for frame in traceback.extract_tb(exc.__traceback__)[-depth:]:
             out.append("%s:%s in %s" % (os.path.basename(frame.filename), frame.lineno, frame.name))
         return out
-    except Exception:                   # noqa: BLE001
+    except Exception:
         return []
 
 
@@ -594,14 +649,15 @@ def note_error(kind, exc, route=None, status=None):
         return
     try:
         words = "%s: %s" % (type(exc).__name__, exc) if str(exc) else type(exc).__name__
-        record("err", kind=kind, msg=words, where=_where(exc), route=route_of(route) if route else None,
-               status=status, src="server")
-    except Exception:                   # noqa: BLE001
+        record("err", kind=kind, msg=words, where=_where(exc),
+               route=route_of(route) if route else None, status=status, src="server")
+    except Exception:
         pass
 
 
 def note_refused(route, status, words, kind="refused"):
-    """The printer, a safety check or watch-only turned a command down. The words are the app's own."""
+    """The printer, a safety check or watch-only turned a command down. The words
+    are the app's own."""
     if not enabled():
         return
     record("printer", ev=kind, route=route_of(route), status=status, words=words)
@@ -611,7 +667,8 @@ _feature_seen = {}
 
 
 def note_feature(name):
-    """A feature the browser can't report itself (the camera and time-lapse pictures load as plain images)."""
+    """A feature the browser can't report itself (the camera and time-lapse
+    pictures load as plain images)."""
     if not enabled():
         return
     now = time.monotonic()
@@ -621,14 +678,15 @@ def note_feature(name):
 
 
 def _record_versions(printer_id):
-    """What the printer says its versions are (server.info, machine.system_info). Never a name or a serial."""
+    """The printer's versions (server.info, machine.system_info), without its name
+    or serial number."""
     try:
         import mock_moonraker
         printer = mock_moonraker.real_printer(printer_id)
         facts = printer.version_facts() if printer is not None else None
         if facts:
             record("printer", ev="firmware", printer=printer_label(printer_id), facts=facts)
-    except Exception:                   # noqa: BLE001 - a printer that won't say is not recorded
+    except Exception:  # a printer that won't say is not recorded
         pass
 
 
@@ -636,7 +694,8 @@ _links = {}
 
 
 def note_link(printer_id, state, simulated):
-    """Connects, drops and reconnects of a real printer, from each reading the live feed publishes."""
+    """Connects, drops and reconnects of a real printer, from each reading the
+    live feed publishes."""
     if not enabled() or simulated:
         return
     try:
@@ -646,12 +705,14 @@ def note_link(printer_id, state, simulated):
         _links[printer_id] = "down" if lost else "up"
         if before is None and not lost:
             record("printer", ev="connect", printer=printer_label(printer_id))
-            threading.Thread(target=_record_versions, args=(printer_id,), name="tester-versions", daemon=True).start()
+            threading.Thread(
+                target=_record_versions, args=(printer_id,), name="tester-versions", daemon=True
+            ).start()
         elif before == "up" and lost:
             record("printer", ev="drop", printer=printer_label(printer_id))
         elif before == "down" and not lost:
             record("printer", ev="reconnect", printer=printer_label(printer_id))
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
 
 
@@ -660,27 +721,36 @@ _PRINT_EVENTS = {"started": "print_started", "finished": "print_finished", "fail
 
 
 def note_print_event(event):
-    """A print started, paused, resumed, finished, failed or was cancelled (from live_feed.publish_event)."""
+    """A print started, paused, resumed, finished, failed or was cancelled (from
+    live_feed.publish_event)."""
     if not enabled() or not isinstance(event, dict) or event.get("type") != "print_event":
         return
     kind = _PRINT_EVENTS.get(event.get("event"))
     if not kind:
         return
     summary = event.get("summary") or {}
-    record("printer", ev=kind, printer=printer_label(event.get("printer")), demo=bool(event.get("demo")),
+    record("printer",
+           ev=kind,
+           printer=printer_label(event.get("printer")),
+           demo=bool(event.get("demo")),
            file=file_label(event.get("file")) if event.get("file") else None,
-           hours=summary.get("hours"), grams=summary.get("grams"), material=summary.get("material"))
+           hours=summary.get("hours"),
+           grams=summary.get("grams"),
+           material=summary.get("material"))
 
 
 def note_problem(printer_id, problem, demo=False):
-    """The printer reported a problem (error_codes.py has its words). Only the code, its level and the wiki's title are kept."""
+    """The printer reported a problem (error_codes.py has its words). Only the
+    code, its level and the wiki's title are kept."""
     if not enabled() or not isinstance(problem, dict) or not problem.get("code"):
         return
     try:
-        said = ("%s: %s" % (problem["code"], problem["title"])) if problem.get("title") else problem["code"]
-        record("printer", ev="problem", printer=printer_label(printer_id), demo=bool(demo), code=problem["code"],
-               level=problem.get("level"), words=said, what=problem.get("level_name"))
-    except Exception:                   # noqa: BLE001
+        said = ("%s: %s" % (problem["code"], problem["title"])
+                if problem.get("title") else problem["code"])
+        record("printer", ev="problem", printer=printer_label(printer_id), demo=bool(demo),
+               code=problem["code"], level=problem.get("level"), words=said,
+               what=problem.get("level_name"))
+    except Exception:
         pass
 
 
@@ -696,31 +766,44 @@ def note_gate(filename, gate, size=None):
     if not enabled():
         return
     try:
-        record("gate", file=file_label(filename, size), verdict=gate.get("verdict"),
-               blocking=gate.get("blocking") or [], warnings=gate.get("warnings") or [],
-               info=len(gate.get("info") or []), printer_state=gate.get("printer_state"),
-               health=(gate.get("health") or {}).get("score") if isinstance(gate.get("health"), dict) else None)
-    except Exception:                   # noqa: BLE001
+        record("gate",
+               file=file_label(filename, size),
+               verdict=gate.get("verdict"),
+               blocking=gate.get("blocking") or [],
+               warnings=gate.get("warnings") or [],
+               info=len(gate.get("info") or []),
+               printer_state=gate.get("printer_state"),
+               health=(gate.get("health") or {}).get("score") if isinstance(
+                   gate.get("health"), dict) else None)
+    except Exception:
         pass
 
 
 def _slice_summary(receipt):
-    """A failed slice's report for help in few characters: what happened first (the stored line is cut at MAX_NOTE), the rest after."""
-    run, outcome, engine = receipt.get("run") or {}, receipt.get("outcome") or {}, receipt.get("engine") or {}
+    """A failed slice's report for help in few characters: what happened first
+    (the stored line is cut at MAX_NOTE), the rest after."""
+    run, outcome, engine = receipt.get("run") or {}, receipt.get("outcome") or {}, receipt.get(
+        "engine") or {}
     cause = outcome.get("cause") or {}
-    summary = {"outcome": {"status": outcome.get("status"), "message": outcome.get("message"), "cause": cause.get("code")},
-               "stage": (receipt.get("stage") or {}).get("reached"),
-               "run": {k: run.get(k) for k in ("exit_code", "seconds", "timeout_s")},
-               "result_json": run.get("orca_result"),
-               "engine": {k: engine.get(k) for k in ("app", "version")}, "command": run.get("command")}
+    summary = {
+        "outcome": {
+            "status": outcome.get("status"),
+            "message": outcome.get("message"),
+            "cause": cause.get("code"),
+        },
+        "stage": (receipt.get("stage") or {}).get("reached"),
+        "run": {k: run.get(k) for k in ("exit_code", "seconds", "timeout_s")},
+        "result_json": run.get("orca_result"),
+        "engine": {k: engine.get(k) for k in ("app", "version")},
+        "command": run.get("command"),
+    }
     return json.dumps(summary, default=str)
 
 
 def note_slice(job, receipt=None, output=None):
-    """
-    One slice: engine, version, worked or not, how long, and for a failure the cause, the exit code and everything the engine
-    printed (`output`: {"stdout": ..., "stderr": ...}), so the reason is never lost to a cut.
-    """
+    """One slice: engine, version, result, time, and for a failure the cause, the
+    exit code and everything the engine printed (`output`: {"stdout": ...,
+    "stderr": ...})."""
     if not enabled():
         return
     try:
@@ -731,22 +814,30 @@ def note_slice(job, receipt=None, output=None):
         try:
             from datetime import datetime
             if started and finished:
-                secs = round((datetime.fromisoformat(finished) - datetime.fromisoformat(started)).total_seconds(), 1)
+                secs = round((datetime.fromisoformat(finished)
+                              - datetime.fromisoformat(started)).total_seconds(), 1)
         except (ValueError, TypeError):
             secs = None
         failed = job.get("status") == "failed"
         output = output if isinstance(output, dict) else {}
         run = (receipt or {}).get("run") or {}
-        record("slice", engine=engine.get("app"), version=engine.get("version"), ok=job.get("status") in ("done", "queued"),
-               status=job.get("status"), secs=secs, stage=job.get("stage"),
-               cause=(job.get("cause") or {}).get("code") if isinstance(job.get("cause"), dict) else None,
-               model=file_label(job.get("model")) if job.get("model") else None,
-               exit=run.get("exit_code") if failed and isinstance(run.get("exit_code"), int) else None,
-               why=(job.get("error") or None) if failed else None,
-               stderr=output.get("stderr") if failed and output.get("stderr") else None,
-               stdout=output.get("stdout") if failed and output.get("stdout") else None,
-               report=_slice_summary(receipt) if (failed and receipt) else None)
-    except Exception:                   # noqa: BLE001
+        record(
+            "slice",
+            engine=engine.get("app"),
+            version=engine.get("version"),
+            ok=job.get("status") in ("done", "queued"),
+            status=job.get("status"),
+            secs=secs,
+            stage=job.get("stage"),
+            cause=(job.get("cause") or {}).get("code")
+            if isinstance(job.get("cause"), dict) else None,
+            model=file_label(job.get("model")) if job.get("model") else None,
+            exit=run.get("exit_code") if failed and isinstance(run.get("exit_code"), int) else None,
+            why=(job.get("error") or None) if failed else None,
+            stderr=output.get("stderr") if failed and output.get("stderr") else None,
+            stdout=output.get("stdout") if failed and output.get("stdout") else None,
+            report=_slice_summary(receipt) if (failed and receipt) else None)
+    except Exception:
         pass
 
 
@@ -756,14 +847,17 @@ def note_convert(name, report=None, error=None):
         return
     try:
         report = report or {}
-        record("convert", source=report.get("source_label") or report.get("source"), ok=error is None,
-               plates=report.get("plates") if isinstance(report.get("plates"), (int, float)) else
-               len(report.get("plates") or []) if isinstance(report.get("plates"), list) else None,
-               colours=report.get("filaments") if isinstance(report.get("filaments"), (int, float)) else
-               len(report.get("filaments") or []) if isinstance(report.get("filaments"), list) else None,
+        record("convert", source=report.get("source_label") or report.get("source"),
+               ok=error is None,
+               plates=report.get("plates") if isinstance(report.get("plates"), (int, float))
+               else len(report.get("plates") or []) if isinstance(report.get("plates"), list)
+               else None,
+               colours=report.get("filaments") if isinstance(report.get("filaments"), (int, float))
+               else len(report.get("filaments") or []) if isinstance(report.get("filaments"), list)
+               else None,
                warnings=report.get("warnings") or report.get("notes") or [], error=error,
                file=file_label(name))
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
 
 
@@ -778,26 +872,30 @@ def note_update_result(result):
             return
         os.makedirs(folder(), exist_ok=True)
         storage.save_json(marker, {"at": result.get("at")})
-        record("update", **{"from": result.get("previous"), "to": result.get("version"), "ok": bool(result.get("ok")),
-                            "words": result.get("message") or ""})
-    except Exception:                   # noqa: BLE001
+        record(
+            "update", **{
+                "from": result.get("previous"), "to": result.get("version"),
+                "ok": bool(result.get("ok")), "words": result.get("message") or ""
+            })
+    except Exception:
         pass
 
 
 SLOW_HANDLER_MS = 1500
-_NOT_TIMED = ("/api/camera/", "/api/live", "/api/timelapse/video", "/api/backup", "/api/tester/", "/api/assistant/chat",
-              "/api/files/raw")
+_NOT_TIMED = ("/api/camera/", "/api/live", "/api/timelapse/video", "/api/backup", "/api/tester/",
+              "/api/assistant/chat", "/api/files/raw")
 
 
 def note_handler(method, path, ms):
-    """A request the server itself took long to answer, so the report can tell a slow server from a slow network."""
+    """A request the server itself took long to answer, so the report can tell a
+    slow server from a slow network."""
     if ms < SLOW_HANDLER_MS or not enabled():
         return
     try:
         route = route_of(path)
         if not route.startswith(_NOT_TIMED):
             record("slowroute", method=str(method or "GET"), route=route, ms=int(ms))
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
 
 
@@ -807,7 +905,8 @@ _installed = {"hooks": False, "sampler": False}
 
 
 def _rss_mb():
-    """Memory this server uses, in MB, where the system says so (Linux and macOS; None on Windows)."""
+    """Memory this server uses, in MB, where the system says so (Linux and macOS;
+    None on Windows)."""
     try:
         with open("/proc/self/statm", encoding="ascii") as handle:
             return round(int(handle.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 1048576.0, 1)
@@ -818,14 +917,17 @@ def _rss_mb():
         import sys
         peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
         return round(peak / 1048576.0 if sys.platform == "darwin" else peak / 1024.0, 1)
-    except Exception:                   # noqa: BLE001
+    except Exception:
         return None
 
 
 def server_sample():
-    """What the server process is using: uptime, processor time, memory, threads and free disk space."""
-    out = {"up": int(time.time() - _started), "cpu": round(time.process_time(), 1), "threads": threading.active_count(),
-           "rss": _rss_mb()}
+    """What the server process is using: uptime, processor time, memory, threads
+    and free disk space."""
+    out = {
+        "up": int(time.time() - _started), "cpu": round(time.process_time(), 1),
+        "threads": threading.active_count(), "rss": _rss_mb()
+    }
     try:
         import shutil
         out["disk_free"] = int(shutil.disk_usage(_DATA_DIR).free / 1048576)
@@ -841,14 +943,14 @@ def _sampler_loop():
         try:
             if enabled():
                 record("server", **server_sample())
-        except Exception:               # noqa: BLE001
+        except Exception:
             pass
         gone.wait(SAMPLE_EVERY)
 
 
 def install_hooks():
-    """Uncaught exceptions on server threads are recorded too (the usual handler still runs), and the server notes
-    its own memory and processor use every five minutes."""
+    """Record uncaught exceptions on server threads too (the usual handler still
+    runs), and the server's memory and processor use every five minutes."""
     if not _installed["hooks"]:
         _installed["hooks"] = True
         previous = threading.excepthook
@@ -856,7 +958,7 @@ def install_hooks():
         def hook(args):
             try:
                 note_error("thread", args.exc_value)
-            except Exception:           # noqa: BLE001
+            except Exception:
                 pass
             previous(args)
 
@@ -866,17 +968,18 @@ def install_hooks():
         threading.Thread(target=_sampler_loop, name="tester-sampler", daemon=True).start()
 
 
-# ---------------------------------------------------------------------------
 # Status and deleting
-# ---------------------------------------------------------------------------
 
 def status():
     import tester_report
     import tester_study
     totals = tester_report.totals()
-    return {"on": True, "always_on": bool(modules.TESTER_ALWAYS_ON), "schema_version": SCHEMA_VERSION, **totals,
-            "bytes": disk_bytes(), "limit_bytes": EXPORT_LIMIT, "write_failures": _stats["failed"],
-            "refused": _stats["refused"], "study": tester_study.describe()}
+    return {
+        "on": True, "always_on": bool(modules.TESTER_ALWAYS_ON), "schema_version": SCHEMA_VERSION,
+        **totals, "bytes": disk_bytes(), "limit_bytes": EXPORT_LIMIT,
+        "write_failures": _stats["failed"], "refused": _stats["refused"],
+        "study": tester_study.describe()
+    }
 
 
 def delete_all():
@@ -888,7 +991,8 @@ def delete_all():
         except OSError:
             names = []
         for name in names:
-            if name.startswith(".") or name.endswith((".jsonl", ".json", ".tmp", ".prev")) or ".corrupt-" in name:
+            if (name.startswith(".") or name.endswith((".jsonl", ".json", ".tmp", ".prev"))
+                    or ".corrupt-" in name):
                 try:
                     os.remove(os.path.join(folder(), name))
                     removed += 1
@@ -901,6 +1005,6 @@ def delete_all():
     try:
         import tester_report
         tester_report.forget()
-    except Exception:                   # noqa: BLE001
+    except Exception:
         pass
     return {"deleted": removed}

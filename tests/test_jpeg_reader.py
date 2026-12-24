@@ -1,7 +1,6 @@
-"""
-The JPEG reader that the first-layer camera check uses (backend/jpeg_reader.py), against small fixtures whose
-reference pixels came from a full-featured JPEG library (tests/fixtures/camera/*.rgb.z). Standard library only.
-"""
+"""The JPEG reader of the first-layer camera check (backend/jpeg_reader.py),
+against small fixtures whose reference pixels came from a full JPEG library
+(tests/fixtures/camera/*.rgb.z)."""
 
 import os
 import random
@@ -15,8 +14,12 @@ sys.path.insert(0, os.path.join(HERE, "..", "backend"))
 import jpeg_reader
 
 FIXTURES = os.path.join(HERE, "fixtures", "camera")
-SIZES = {"blocks_444": (96, 64), "blocks_422_restart": (97, 65), "blocks_420": (128, 96), "grey_restart": (65, 47)}
-# (x as a fraction, y as a fraction, the colour painted there): the middles of the four solid blocks.
+SIZES = {
+    "blocks_444": (96, 64), "blocks_422_restart": (97, 65), "blocks_420": (128, 96),
+    "grey_restart": (65, 47)
+}
+# (x as a fraction, y as a fraction, the colour painted there): the middles of
+# the four solid blocks.
 BLOCKS = [(0.25, 0.25, (200, 32, 40)), (0.75, 0.25, (30, 110, 200)), (0.25, 0.75, (236, 196, 24)),
           (0.75, 0.75, (40, 160, 90))]
 
@@ -47,8 +50,9 @@ class Decoding(unittest.TestCase):
                 want = zlib.decompress(read(name + ".rgb.z"))
                 self.assertEqual(len(got), len(want))
                 mean = sum(abs(a - b) for a, b in zip(got, want)) / len(want)
-                # The reference smooths the half-size colour channels at full size and this reader repeats them,
-                # which only shows along colour edges: wherever the picture is flat the two agree closely.
+                # The reference smooths the half-size colour channels and this
+                # reader repeats them, which only shows along colour edges.
+                # Flat areas agree closely.
                 self.assertLess(mean, 4.0)
                 width, height = size
                 flat = 0
@@ -61,9 +65,11 @@ class Decoding(unittest.TestCase):
                             got_pixel = picture.pixel(x, y)
                             want_pixel = want[(y * width + x) * 3:(y * width + x) * 3 + 3]
                             for a, b in zip(got_pixel, want_pixel):
-                                self.assertLessEqual(abs(a - b), 5, (name, x, y, got_pixel, tuple(want_pixel)))
+                                self.assertLessEqual(abs(a - b), 5,
+                                                     (name, x, y, got_pixel, tuple(want_pixel)))
                 self.assertGreater(flat, 10)
-                # A camera that leaves the decoding tables out means the standard ones: the picture reads the same.
+                # A camera that leaves the decoding tables out means the
+                # standard ones: the picture reads the same.
                 self.assertEqual(jpeg_reader.decode(without_tables(read(name + ".jpg"))).rgb(), got)
 
     def test_smaller_sizes_keep_the_colours(self):
@@ -94,7 +100,8 @@ class Refusals(unittest.TestCase):
         self.assertIn("progressive", str(caught.exception).lower())
 
     def test_things_that_are_not_a_jpeg(self):
-        for junk in (b"", b"hello", b"\x89PNG\r\n\x1a\n" + bytes(40), b"\xff\xd8", b"\xff\xd8\xff\xd9"):
+        for junk in (b"", b"hello", b"\x89PNG\r\n\x1a\n" + bytes(40), b"\xff\xd8",
+                     b"\xff\xd8\xff\xd9"):
             with self.subTest(junk=junk[:8]):
                 with self.assertRaises(ValueError):
                     jpeg_reader.decode(junk)

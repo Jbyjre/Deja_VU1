@@ -8,7 +8,7 @@ The simplest companion only sends raw counts. Once you've recorded a white refer
 works out the colour and keeps it with `source: "deja-vu1"` and the calibration's ID. Your companion can also report its own
 colour, calibration reference and confidence. Deja Vu1 keeps those as they were sent, because it can't check them.
 
-A colour doesn't tell you the material or the transmission distance, and it never approves or blocks a print. Confirm Print shows the
+A colour doesn't tell you the material or the transmission distance, and it doesn't approve or block a print. Confirm Print shows the
 sensor's colour next to the file's colour and the printer's report, and still decides from those two.
 
 The tests use made-up messages, a stand-in Pico and a stand-in printer. For readings of 22 real spools, see
@@ -58,7 +58,7 @@ sensors. Assignments are kept in `colour_sensors.json`, so they survive a restar
 - Every save clears that printer's latest readings, even if the list is the same.
 
 IDs and the model name are 1 to 64 letters, digits, dots, colons, hyphens or underscores, starting with a letter or digit. Don't put
-anything personal in them. Always send the same sensor ID for the same chip, because the server can't tell chips apart by itself.
+anything personal in them. Always send the same sensor ID for the same chip, because the server can't tell chips apart.
 
 ## Send an observation
 
@@ -108,15 +108,15 @@ Three optional fields travel with a reading:
 A successful reply has `accepted: true`, `version`, `printer_id`, `toolhead`, the current
 `sensor` observation, `server_time` (the app's Unix time in whole seconds) and `commands` (see Commands).
 A message that isn't valid gets 400 and the previous reading stays. If the module is off you get 403. A sample
-never makes Deja Vu1 send a command to a printer.
+doesn't make Deja Vu1 send a command to a printer.
 
 ### Time stamps for a sensor with no clock
 
 A CircuitPython float has about seven significant digits, so it cannot hold a Unix time to better than a few
 minutes. Send `captured_at` as a whole number of seconds. `GET /api/colorcheck/sensors` and every accepted reading
 return `server_time` as a whole number. A sensor that learns the offset between `server_time` and its own
-monotonic clock can stamp each reading on the app's clock. Never stamp ahead: a reading more than two seconds
-in the future is refused. The firmware also refuses to repeat a second, so readings two seconds apart never collide.
+monotonic clock can stamp each reading on the app's clock. Don't stamp ahead: a reading more than two seconds
+in the future is refused. The firmware also refuses to repeat a second, so readings two seconds apart don't collide.
 
 ### A sensor that is not assigned yet
 
@@ -150,7 +150,7 @@ Right colour loaded? module switch gates it, and it stays out of the online demo
 ### Pico serial protocol (USB)
 
 The firmware prints one line per message that starts with `DV1 ` and holds one JSON object. A host sends commands the
-same way, one line each. Anything else on the line is console chatter and a host ignores it. Never send Ctrl-C: it
+same way, one line each. Anything else on the line is console chatter and a host ignores it. Don't send Ctrl-C: it
 stops the program.
 
 | `t` | From the Pico | Holds |
@@ -164,12 +164,12 @@ stops the program.
 Commands to the Pico (`{"cmd": ...}`): `hello`, `set`, `autogain`, `new_sensor` as above, and over USB only
 `wifi_set` (`ssid`, `password`, `server`, `printer`, `code`: any of them), `wifi_clear` (erase what the app saved), `wifi_test`
 (join and reach the app now) and `net` (report the Wi-Fi state). The Pico stores the Wi-Fi details in its non-volatile
-memory, never repeats the password and refuses `wifi_*` commands that arrive over Wi-Fi.
+memory, doesn't repeat the password and refuses `wifi_*` commands that arrive over Wi-Fi.
 
 `quality_flags` from the firmware: `saturated` (the chip's own saturation bit, or a count at full scale), `low_light` (the
 brightest of the eight bands under 100 counts) and `unstable` (a band moved more than 10 % and 25 counts between the readings it
 averages, or the two banks of channels disagreed about the clear channel). A dark reference accepts `low_light`, because an
-empty holder is dim on purpose, and refuses every other flag.
+empty holder is dim, and refuses every other flag.
 
 ### Pico Wi-Fi behaviour
 
@@ -184,7 +184,7 @@ once at `/api/pairing/redeem` and send the `dv_device` key it receives in `Set-C
 `POST /api/colorcheck/bench?printer=<id>` keeps the head's latest reading (under five seconds old, and newer than the last one
 kept) as a labelled sample: `{"toolhead", "spool": {"brand", "material", "name", "hex"}, "blind", "insertion", "mode"}`, where
 `hex` is the colour on the spool's label or listing and `mode` is `strand` or `surface`. The sample holds the app's own raw
-counts, flags, settings and the references in force, never values from the page. `GET /api/colorcheck/bench` lists them
+counts, flags, settings and the references in force, and nothing the page typed in. `GET /api/colorcheck/bench` lists them
 (`?full=1` adds the counts), and `POST /api/colorcheck/bench/delete` removes a sample (`id`) or a spool (`spool`). `tools/colour-bench.py`
 reports on them.
 
@@ -206,7 +206,7 @@ the printer is connected; its `checks` list stays empty for real printers.
 
 Only `reading` has a `detected_hex`. The original message stays under `reading` so you can look at it, even when it's old or was
 rejected, but don't treat it as a current measurement. A sample's age is worked out from the capture time and from a clock that can't be
-set back, so changing the computer's clock doesn't keep an old reading alive. If your companion stops, its reading simply runs out. After a
+set back, so changing the computer's clock doesn't keep an old reading alive. If your companion stops, its reading runs out. After a
 restart Deja Vu1 still has the assignments, but not the readings. If the dashboard can't refresh the card, it clears the colour and says
 readings are unavailable.
 
@@ -231,7 +231,7 @@ sensor in `GET /api/colorcheck/sensors`. The Right colour loaded? card has butto
 
 A reference is taken from the head's latest reading, which must be under 5 seconds old and carry no
 quality flag, so the target is in place when it is recorded. A dark reference that is not darker than
-the white one, a missing channel or an unsupported model answers 400 in words and changes nothing.
+the white one, a missing channel or an unsupported model answers 400 with the reason and changes nothing.
 Replacing the chip (`sensor_id`), moving the channel or removing the assignment drops that head's
 calibration at once; a deleted printer's calibrations go with its assignments on the next assignment save.
 Saving the same assignment again keeps the calibration. Calibration needs the

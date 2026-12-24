@@ -1,15 +1,11 @@
-/* Deja Vu1 arcade, part 4 of 7: the arcade shell and picker, Asteroids, Pong and Minesweeper.
- * Loaded right after games-arcade.js by app.js loadGames(); the parts share one global scope.
- */
-/* ==========================================================================
-   While You Wait: six fresh offline arcade games
-
-   Rebuilt from the rules of Asteroids, Pong, Minesweeper, Guideline Tetris,
-   Pac-Man, and Klondike. This section owns every game timer and listener;
-   it never reads printer state and never calls the network.
-   ========================================================================== */
+// The arcade's shell and picker, Asteroids, Pong and Minesweeper. Loaded after
+// games-arcade.js (app.js loadGames) and shares the arcade's global names.
+// While You Wait: Asteroids, Pong, Minesweeper, Tetris, Pac-Man and Klondike.
+// Every game timer and listener is registered here, so stopping a game cleans
+// up after it.
 let activeGame = null;
 let gameStop = () => {};
+
 const gameBest = key => {
   try {
     return Number(localStorage.getItem(key)) || 0;
@@ -17,41 +13,51 @@ const gameBest = key => {
     return 0;
   }
 };
+
 const setGameBest = (key, value) => {
   try {
     localStorage.setItem(key, String(value));
   } catch (_) {}
 };
+
 function gameTools() {
   const clean = [],
     timers = [];
+
   const on = (target, type, fn, opts) => {
     target.addEventListener(type, fn, opts);
     clean.push(() => target.removeEventListener(type, fn, opts));
   };
+
   const every = (fn, ms) => {
     const id = frameEvery(fn, ms);
     timers.push(id);
     return id;
   };
+
   const later = (fn, ms) => {
     const id = setTimeout(fn, ms);
     timers.push(id);
     return id;
   };
+
   gameStop = () => {
     clean.splice(0).forEach(fn => fn());
     timers.splice(0).forEach(clearTimeout);
     gameStop = () => {};
   };
+
   return { on, every, later };
 }
+
 function gameFrame(title, help, content) {
   return `<div class="arcade-frame"><div class="arcade-head"><div><b>${title}</b><span>${help}</span></div></div>${content}</div>`;
 }
+
 function gameStats(html) {
   $('game-stats').innerHTML = html;
 }
+
 function gameFull(host, tools) {
   const button = document.createElement('button');
   button.className = 'btn small arcade-full';
@@ -67,16 +73,19 @@ function gameFull(host, tools) {
   });
   host.querySelector('.arcade-head').appendChild(button);
 }
+
 function gameCanvas(host, id, width, height) {
   const canvas = host.querySelector(`#${id}`);
   canvas.width = width;
   canvas.height = height;
   return [canvas, canvas.getContext('2d')];
 }
+
 function stopCurrentGame() {
   gameStop();
   activeGame = null;
 }
+
 function renderGame(name) {
   stopCurrentGame();
   activeGame = name;
@@ -91,10 +100,12 @@ function renderGame(name) {
     })[name] || newAsteroids
   )();
 }
+
 function startCurrentGame() {
   const button = document.querySelector('#game-picker button.active');
   renderGame(button?.dataset.game || 'asteroids');
 }
+
 function initGames() {
   document.querySelectorAll('#game-picker button').forEach(button =>
     button.addEventListener('click', () => {
@@ -105,6 +116,7 @@ function initGames() {
     })
   );
 }
+
 function arcadeShell(host, title, help, body, stats, tools) {
   gameStats(stats);
   host.innerHTML = gameFrame(title, help, body);
@@ -117,11 +129,12 @@ function newAsteroids() {
     W = 760,
     H = 440,
     host = $('game-host');
-  /* Classic-fidelity pass, tuned against the 1979 arcade original: all-large
-     waves (4, 6, 8, 10, capped at 11), large -> medium -> small splitting,
-     20/50/100 scoring with an extra ship every 10,000, big and small saucers
-     whose aim sharpens as the score climbs, a hyperspace that can kill you,
-     a respawn that waits for a clear center, and touch pads for mobile. */
+
+  // Tuned against the 1979 original: waves of large rocks (4, 6, 8, 10, capped
+  // at 11) that split into medium and small, 20/50/100 points, an extra ship
+  // every 10,000, big and small saucers whose aim gets better with the score,
+  // a hyperspace that can kill you, and a respawn that waits for a clear
+  // centre. Touch pads on a phone.
   arcadeShell(
     host,
     'Asteroids',
@@ -145,10 +158,12 @@ function newAsteroids() {
     loop = null,
     respawnWait = 0;
   const keys = {};
+
   const wrap = o => {
     o.x = (o.x + W) % W;
     o.y = (o.y + H) % H;
   };
+
   const makeRock = (x, y, size = 3, speedScale = 1) => ({
     x,
     y,
@@ -158,10 +173,14 @@ function newAsteroids() {
     vy: (Math.random() - 0.5) * 2.2 * speedScale,
     spin: (Math.random() - 0.5) * 0.05,
     angle: Math.random() * 6.28,
-    points: Array.from({ length: 9 }, (_, i) => 0.78 + Math.random() * 0.35 + Math.sin(i * 2.7) * 0.04)
+    points: Array.from(
+      { length: 9 },
+      (_, i) => 0.78 + Math.random() * 0.35 + Math.sin(i * 2.7) * 0.04
+    )
   });
-  /* Every wave opens with large rocks only, spread away from the ship, and
-     drifts a little faster each wave, the original ramp. */
+
+  // Every wave opens with large rocks away from the ship, drifting a little
+  // faster than the last.
   const waveRocks = count => {
     rocks = [];
     const px = ship ? ship.x : W / 2,
@@ -175,6 +194,7 @@ function newAsteroids() {
       rocks.push(makeRock(x, y, 3, 1 + wave * 0.06));
     }
   };
+
   const spawnSaucer = () => {
     const small = score >= 40000 || Math.random() < 0.35;
     const fromLeft = Math.random() < 0.5;
@@ -188,6 +208,7 @@ function newAsteroids() {
       cd: 60
     };
   };
+
   const scheduleSaucer = () => {
     if (saucerTimer) return;
     saucerTimer = tools.later(
@@ -198,6 +219,7 @@ function newAsteroids() {
       12000 + Math.random() * 9000
     );
   };
+
   function reset() {
     ship = { x: W / 2, y: H / 2, a: -Math.PI / 2, vx: 0, vy: 0, inv: 120 };
     rocks = [];
@@ -216,10 +238,19 @@ function newAsteroids() {
     waveRocks(4);
     scheduleSaucer();
   }
+
   function burst(x, y, color = '#ffcf66', count = 12) {
     for (let i = 0; i < count; i++)
-      sparks.push({ x, y, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, life: 1, color });
+      sparks.push({
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 5,
+        vy: (Math.random() - 0.5) * 5,
+        life: 1,
+        color
+      });
   }
+
   function awardPoints(points) {
     score += points;
     if (score >= nextExtra) {
@@ -228,6 +259,7 @@ function newAsteroids() {
       burst(W / 2, 24, '#9ef0b1', 14);
     }
   }
+
   /* Four shots in flight, matching the arcade cabinet's shot limit. */
   function fire() {
     if (!playing || !ship || shots.filter(s => !s.hostile).length >= 4) return;
@@ -239,8 +271,9 @@ function newAsteroids() {
       life: 60
     });
   }
-  /* Hyperspace is the classic gamble: a small chance of self-destruct, and
-     you can rematerialize right on top of a rock. */
+
+  // Hyperspace has a small chance of self-destruct, and you can land on a
+  // rock.
   function hyperspace() {
     if (!playing || !ship) return;
     burst(ship.x, ship.y, '#65c9ff', 14);
@@ -253,6 +286,7 @@ function newAsteroids() {
     }
     ship.inv = 40;
   }
+
   function loseGame() {
     playing = false;
     clearInterval(loop);
@@ -264,6 +298,7 @@ function newAsteroids() {
       `<b>FIELD LOST</b><span>${score.toLocaleString()} points · wave ${wave}</span><button class="btn primary">Retry</button>`;
     $('asteroids-overlay').style.display = 'flex';
   }
+
   function hitShip(force) {
     if (ship.inv > 0 && !force) return;
     burst(ship.x, ship.y, '#ff806e', 26);
@@ -275,6 +310,7 @@ function newAsteroids() {
     }
     respawnWait = 90;
   }
+
   function tick() {
     if (!playing) return;
     if (ship) {
@@ -285,6 +321,7 @@ function newAsteroids() {
         ship.vy += Math.sin(ship.a) * 0.12;
         burst(ship.x - Math.cos(ship.a) * 11, ship.y - Math.sin(ship.a) * 11, '#ff9c66', 1);
       }
+
       ship.vx *= 0.991;
       ship.vy *= 0.991;
       ship.x += ship.vx;
@@ -292,7 +329,7 @@ function newAsteroids() {
       wrap(ship);
       if (ship.inv) ship.inv--;
     } else if (respawnWait > 0) {
-      /* Classic respawn discipline: never drop a new ship into danger. */
+      // wait for a clear centre
       respawnWait--;
       if (respawnWait === 0) {
         const danger =
@@ -302,12 +339,14 @@ function newAsteroids() {
         else ship = { x: W / 2, y: H / 2, a: -Math.PI / 2, vx: 0, vy: 0, inv: 150 };
       }
     }
+
     shots.forEach(s => {
       s.x += s.vx;
       s.y += s.vy;
       s.life--;
       wrap(s);
     });
+
     shots = shots.filter(s => s.life > 0);
     rocks.forEach(r => {
       r.x += r.vx;
@@ -315,6 +354,7 @@ function newAsteroids() {
       r.angle += r.spin;
       wrap(r);
     });
+
     if (saucer) {
       saucer.x += saucer.vx;
       saucer.y += saucer.vy;
@@ -324,17 +364,20 @@ function newAsteroids() {
         saucer.vy *= -1;
       }
       saucer.cd--;
-      /* The small saucer leads its shots; its accuracy tightens with score,
-         becoming near-hitscan deep into a run, exactly like the original. */
+
+      // The small saucer leads its shots, and gets more accurate with the
+      // score.
       if (saucer.cd <= 0) {
         saucer.cd = saucer.small ? 34 : 80;
         let angle;
         const aimChance = Math.min(1, 0.12 + score / 60000);
+
         if (saucer.small && ship && Math.random() < aimChance)
           angle =
             Math.atan2(ship.y - saucer.y, ship.x - saucer.x) +
             (Math.random() - 0.5) * Math.max(0.05, 0.5 - score / 80000);
         else angle = Math.random() * Math.PI * 2;
+
         shots.push({
           x: saucer.x,
           y: saucer.y,
@@ -344,14 +387,17 @@ function newAsteroids() {
           hostile: true
         });
       }
+
       if ((saucer.x < -30 && saucer.vx < 0) || (saucer.x > W + 30 && saucer.vx > 0)) {
         saucer = null;
         scheduleSaucer();
       }
     }
+
     for (let si = shots.length - 1; si >= 0; si--) {
       const s = shots[si];
       let consumed = false;
+
       for (let ri = rocks.length - 1; ri >= 0; ri--) {
         const r = rocks[ri];
         if (Math.hypot(s.x - r.x, s.y - r.y) < r.r) {
@@ -361,17 +407,23 @@ function newAsteroids() {
           burst(r.x, r.y);
           if (r.size > 1) {
             const childSpeed = 1 + wave * 0.06 + (3 - r.size) * 0.25;
-            rocks.push(makeRock(r.x, r.y, r.size - 1, childSpeed), makeRock(r.x, r.y, r.size - 1, childSpeed));
+            rocks.push(
+              makeRock(r.x, r.y, r.size - 1, childSpeed),
+              makeRock(r.x, r.y, r.size - 1, childSpeed)
+            );
           }
+
           if (!rocks.length && !saucer) {
             wave++;
             $('as-wave').textContent = wave;
             waveRocks(Math.min(4 + (wave - 1) * 2, 11));
           }
+
           consumed = true;
           break;
         }
       }
+
       if (consumed) continue;
       if (saucer && Math.hypot(s.x - saucer.x, s.y - saucer.y) < saucer.r + 3) {
         shots.splice(si, 1);
@@ -381,17 +433,21 @@ function newAsteroids() {
         scheduleSaucer();
         continue;
       }
+
       if (s.hostile && ship && Math.hypot(s.x - ship.x, s.y - ship.y) < 12) {
         shots.splice(si, 1);
         hitShip();
       }
     }
+
     if (ship) {
       rocks.forEach(r => {
         if (Math.hypot(ship.x - r.x, ship.y - r.y) < r.r + 8) hitShip();
       });
-      if (ship && saucer && Math.hypot(ship.x - saucer.x, ship.y - saucer.y) < saucer.r + 10) hitShip();
+      if (ship && saucer && Math.hypot(ship.x - saucer.x, ship.y - saucer.y) < saucer.r + 10)
+        hitShip();
     }
+
     sparks.forEach(p => {
       p.x += p.vx;
       p.y += p.vy;
@@ -400,6 +456,7 @@ function newAsteroids() {
     sparks = sparks.filter(p => p.life > 0);
     draw();
   }
+
   function draw() {
     ctx.fillStyle = '#07111e';
     ctx.fillRect(0, 0, W, H);
@@ -422,6 +479,7 @@ function newAsteroids() {
       ctx.restore();
       ctx.globalAlpha = 1;
     }
+
     rocks.forEach(r => {
       ctx.save();
       ctx.translate(r.x, r.y);
@@ -434,10 +492,12 @@ function newAsteroids() {
           y = Math.sin(a) * r.r * p;
         i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
       });
+
       ctx.closePath();
       ctx.stroke();
       ctx.restore();
     });
+
     if (saucer) {
       ctx.save();
       ctx.translate(saucer.x, saucer.y);
@@ -452,12 +512,14 @@ function newAsteroids() {
       ctx.stroke();
       ctx.restore();
     }
+
     shots.forEach(s => {
       ctx.fillStyle = s.hostile ? '#ff8e68' : '#ffe69b';
       ctx.beginPath();
       ctx.arc(s.x, s.y, 2.2, 0, 7);
       ctx.fill();
     });
+
     sparks.forEach(p => {
       ctx.globalAlpha = p.life;
       ctx.fillStyle = p.color;
@@ -467,10 +529,18 @@ function newAsteroids() {
     $('as-score').textContent = score.toLocaleString();
     $('as-lives').textContent = lives;
   }
-  /* Hold-to-move pads register on pointerdown; a document-wide pointerup and
-     pointercancel release them, so a finger sliding off a button cannot leave
-     thrust or rotation stuck on. */
-  const padMap = { ccw: 'ArrowLeft', cw: 'ArrowRight', thrust: 'ArrowUp', fire: 'Space', hyper: 'KeyH' };
+
+  // The pads react on pointerdown and are released by a document-wide
+  // pointerup or pointercancel, so a finger sliding off a button can't leave
+  // thrust or rotation on.
+  const padMap = {
+    ccw: 'ArrowLeft',
+    cw: 'ArrowRight',
+    thrust: 'ArrowUp',
+    fire: 'Space',
+    hyper: 'KeyH'
+  };
+
   document.querySelectorAll('[data-ast]').forEach(button => {
     button.style.touchAction = 'none';
   });
@@ -483,6 +553,7 @@ function newAsteroids() {
         else reset();
         return;
       }
+
       if (code === 'KeyH') {
         hyperspace();
         return;
@@ -490,11 +561,14 @@ function newAsteroids() {
       keys[code] = true;
     });
   });
+
   const releasePads = () => {
     keys.ArrowLeft = keys.ArrowRight = keys.ArrowUp = false;
   };
+
   tools.on(document, 'pointerup', releasePads);
   tools.on(document, 'pointercancel', releasePads);
+
   const input = event => {
     if (event.code === 'Space') {
       event.preventDefault();
@@ -504,15 +578,21 @@ function newAsteroids() {
       }
       return;
     }
+
     if (event.code === 'KeyH') {
       if (event.type === 'keydown') hyperspace();
       return;
     }
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyD', 'KeyS'].includes(event.code)) {
+    if (
+      ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyD', 'KeyS'].includes(
+        event.code
+      )
+    ) {
       event.preventDefault();
       keys[event.code] = event.type === 'keydown';
     }
   };
+
   tools.on(document, 'keydown', input);
   tools.on(document, 'keyup', input);
   tools.on(canvas, 'pointerdown', () => {
@@ -548,6 +628,7 @@ function newPong() {
     rally = 0,
     playing = false,
     loop;
+
   function reset() {
     p = H / 2 - 45;
     ai = p;
@@ -557,9 +638,16 @@ function newPong() {
     $('pong-overlay').style.display = 'none';
     loop = tools.every(tick, 16);
   }
+
   function serve(direction) {
-    ball = { x: W / 2, y: H / 2, vx: direction * (5 + Math.min(2, rally * 0.08)), vy: (Math.random() - 0.5) * 4 };
+    ball = {
+      x: W / 2,
+      y: H / 2,
+      vx: direction * (5 + Math.min(2, rally * 0.08)),
+      vy: (Math.random() - 0.5) * 4
+    };
   }
+
   function point(won) {
     if (won) you++;
     else them++;
@@ -575,12 +663,14 @@ function newPong() {
       $('pong-overlay').style.display = 'flex';
     } else serve(won ? 1 : -1);
   }
+
   function tick() {
     if (!playing) return;
     ball.x += ball.vx;
     ball.y += ball.vy;
     if (ball.y < 10 || ball.y > H - 10) ball.vy *= -1;
     const target = ball.vx > 0 ? ball.y - 42 : H / 2 - 45;
+
     ai += Math.max(-3.8, Math.min(3.8, target - ai)) * 0.08;
     if (ball.x < 38 && ball.x > 22 && ball.y > p - 8 && ball.y < p + 98 && ball.vx < 0) {
       ball.x = 38;
@@ -589,6 +679,7 @@ function newPong() {
       ball.vy = impact * 5.2;
       rally++;
     }
+
     if (ball.x > W - 38 && ball.x < W - 22 && ball.y > ai - 8 && ball.y < ai + 98 && ball.vx > 0) {
       ball.x = W - 38;
       const impact = (ball.y - (ai + 45)) / 45;
@@ -596,10 +687,12 @@ function newPong() {
       ball.vy = impact * 5.2;
       rally++;
     }
+
     if (ball.x < -20) point(false);
     if (ball.x > W + 20) point(true);
     draw();
   }
+
   function draw() {
     ctx.fillStyle = '#101827';
     ctx.fillRect(0, 0, W, H);
@@ -621,10 +714,12 @@ function newPong() {
     $('po-you').textContent = you;
     $('po-rally').textContent = rally;
   }
+
   const steer = event => {
     const rect = canvas.getBoundingClientRect();
     p = Math.max(0, Math.min(H - 90, ((event.clientY - rect.top) / rect.height) * H - 45));
   };
+
   tools.on(canvas, 'pointermove', steer);
   tools.on(canvas, 'pointerdown', () => {
     if (!playing) reset();
@@ -649,6 +744,7 @@ function newMines() {
   );
   const board = $('mine-board');
   let cells, started, over, flags, seconds, timer;
+
   function newGame() {
     cells = Array.from({ length: S * S }, () => ({ mine: false, open: false, flag: false, n: 0 }));
     started = over = false;
@@ -661,8 +757,10 @@ function newMines() {
       button.dataset.i = i;
       board.appendChild(button);
     }
+
     draw();
   }
+
   const neighbors = i => {
     const r = Math.floor(i / S),
       c = i % S,
@@ -673,8 +771,10 @@ function newMines() {
           cc = c + dc;
         if ((dr || dc) && rr >= 0 && rr < S && cc >= 0 && cc < S) out.push(rr * S + cc);
       }
+
     return out;
   };
+
   function plant(first) {
     const safe = new Set([first, ...neighbors(first)]),
       choices = [...Array(S * S).keys()].filter(i => !safe.has(i));
@@ -692,6 +792,7 @@ function newMines() {
       $('mi-time').textContent = seconds;
     }, 1000);
   }
+
   function reveal(i) {
     if (over || cells[i].flag || cells[i].open) return;
     if (!started) plant(i);
@@ -707,8 +808,10 @@ function newMines() {
       draw();
       return;
     }
+
     if (!cells[i].n) neighbors(i).forEach(reveal);
     const safe = cells.filter(c => !c.mine && c.open).length;
+
     if (safe === S * S - M) {
       over = true;
       clearInterval(timer);
@@ -720,14 +823,17 @@ function newMines() {
       $('mine-face').textContent = '😎';
       $('mine-message').textContent = 'Clear field. Clean sweep.';
     }
+
     draw();
   }
+
   function flag(i) {
     if (over || cells[i].open) return;
     cells[i].flag = !cells[i].flag;
     flags += cells[i].flag ? 1 : -1;
     draw();
   }
+
   function draw() {
     [...board.children].forEach((button, i) => {
       const c = cells[i];
@@ -735,8 +841,10 @@ function newMines() {
       button.textContent = c.flag ? '⚑' : c.open ? (c.mine ? '✹' : c.n || '') : '';
       button.style.setProperty('--n', c.n);
     });
+
     $('mi-count').textContent = M - flags;
   }
+
   tools.on(board, 'click', e => {
     const cell = e.target.closest('.mine-cell');
     if (cell) reveal(Number(cell.dataset.i));

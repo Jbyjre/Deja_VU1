@@ -1,19 +1,19 @@
-"""Tests for backend/live_feed.py - the 250 ms cache, events and their side effects."""
+"""backend/live_feed.py: the 250 ms cache, events and what they set off."""
 
 import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import automations     # noqa: E402
-import file_library    # noqa: E402
-import live_feed       # noqa: E402
-import maintenance     # noqa: E402
-import mock_moonraker  # noqa: E402
-import print_queue     # noqa: E402
-import timelapse       # noqa: E402
+import automations
+import file_library
+import live_feed
+import maintenance
+import mock_moonraker
+import print_queue
+import timelapse
 
 
 class TestLiveFeed(unittest.TestCase):
@@ -127,10 +127,13 @@ class TestLiveFeed(unittest.TestCase):
         live_feed._prev_state["u1-garage"] = "ready"
         live_feed._detect("u1-garage", {"state": "printing", "current_file": "a.gcode"})
         self.assertEqual(print_queue.bed_state("u1-garage")["state"], "in_use")
-        live_feed._detect("u1-garage", {"state": "ready", "current_file": "a.gcode"})      # cancelled
+        # cancelled
+        live_feed._detect("u1-garage", {"state": "ready", "current_file": "a.gcode"})
         bed = print_queue.bed_state("u1-garage")
-        self.assertEqual((bed["state"], bed["file"], bed["outcome"]), ("awaiting_clear", "a.gcode", "cancelled"))
-        self.assertTrue(any(e.get("type") == "queue" and e.get("bed") for e in live_feed.events_since(0)))
+        self.assertEqual((bed["state"], bed["file"], bed["outcome"]),
+                         ("awaiting_clear", "a.gcode", "cancelled"))
+        self.assertTrue(
+            any(e.get("type") == "queue" and e.get("bed") for e in live_feed.events_since(0)))
 
     def test_climate_history_is_sampled(self):
         live_feed.tick(0.25)
@@ -141,7 +144,9 @@ class TestLiveFeed(unittest.TestCase):
     def test_fleet_snapshot_lists_every_printer(self):
         snap = live_feed.fleet_snapshot()
         self.assertEqual([p["id"] for p in snap["printers"]], mock_moonraker.printer_ids())
-        self.assertEqual([a for p in snap["printers"] for a in p["alerts"] if a["level"] == "error"], [])   # a calm start
+        # a calm start
+        self.assertEqual(
+            [a for p in snap["printers"] for a in p["alerts"] if a["level"] == "error"], [])
         mock_moonraker.start_in_trouble()
         self.addCleanup(mock_moonraker.start_in_trouble, False)
         live_feed.reset()
@@ -175,4 +180,5 @@ class TestOnePrinterFailing(unittest.TestCase):
         finally:
             mock_moonraker.advance = real_advance
         for pid in ("u1-studio", "u1-garage"):
-            self.assertIn(pid, live_feed._cache)          # before: the whole tick stopped at the first
+            # before: the whole tick stopped at the first
+            self.assertIn(pid, live_feed._cache)

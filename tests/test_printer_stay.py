@@ -1,11 +1,7 @@
-"""
-Deja Vu1 staying on the printer: after a restart of the U1 the screen comes back by itself, and the printer's own copy of the
-app can say what a restart will do and change it without a computer (backend/on_printer.py, onprinter/scripts/install.sh
-`stay` and `leave`, POST /api/on-printer/stay). Checked with the real script against temporary folders and with stand-in
-programs. The test uses a stand-in; the feature itself runs on a real U1 (docs/testing.md).
-
-    python3 -m unittest tests.test_printer_stay
-"""
+"""Starting on the printer after a restart, and changing that from the printer's
+own page (backend/on_printer.py, onprinter/scripts/install.sh `stay` and
+`leave`, POST /api/on-printer/stay). Runs the real script against temporary
+folders and stand-in programs."""
 
 import os
 import shutil
@@ -21,8 +17,8 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, HERE)
 
-import on_printer                              # noqa: E402
-from test_api import APITestCase               # noqa: E402
+import on_printer
+from test_api import APITestCase
 
 INSTALL_SH = os.path.join(ROOT, "onprinter", "scripts", "install.sh")
 HAS_SH = os.name != "nt" and bool(shutil.which("sh"))
@@ -30,7 +26,8 @@ HAS_SH = os.name != "nt" and bool(shutil.which("sh"))
 
 @unittest.skipUnless(HAS_SH, "the installer is a printer shell script")
 class InstallStayCase(unittest.TestCase):
-    """`install.sh stay` and `leave` change only the start-up file; the screen on show is not touched."""
+    """`install.sh stay` and `leave` change only the start-up file; the screen on
+    show is not touched."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -44,12 +41,17 @@ class InstallStayCase(unittest.TestCase):
                 fh.write("echo %s >> '%s'\n" % (name, self.ran))
         self.boot = os.path.join(self.tmp, "S99dejavu1")
         self.oem = os.path.join(self.tmp, "oem-debug")
-        self.env = dict(os.environ, DEJAVU_DIR=self.dir, DEJAVU_BOOT_FILE=self.boot, DEJAVU_OEM_DEBUG=self.oem,
-                        DEJAVU_FLAG=os.path.join(self.tmp, "flag"), DEJAVU_HEARTBEAT=os.path.join(self.tmp, "heart"))
+        self.env = dict(os.environ,
+                        DEJAVU_DIR=self.dir,
+                        DEJAVU_BOOT_FILE=self.boot,
+                        DEJAVU_OEM_DEBUG=self.oem,
+                        DEJAVU_FLAG=os.path.join(self.tmp, "flag"),
+                        DEJAVU_HEARTBEAT=os.path.join(self.tmp, "heart"))
 
     def run_install(self, *args):
-        done = subprocess.run(["sh", INSTALL_SH] + list(args), env=self.env, timeout=60, stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, universal_newlines=True)
+        done = subprocess.run(["sh", INSTALL_SH] + list(args), env=self.env, timeout=60,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              universal_newlines=True)
         return done.returncode, done.stdout
 
     def ran_scripts(self):
@@ -62,8 +64,10 @@ class InstallStayCase(unittest.TestCase):
         code, out = self.run_install("stay")
         self.assertEqual(code, 0, out)
         self.assertTrue(os.path.isfile(self.boot))
-        self.assertTrue(os.stat(self.boot).st_mode & stat.S_IXUSR, "the start-up file must be executable")
-        self.assertTrue(os.path.exists(self.oem), "the printer keeps its own changes only with this file")
+        self.assertTrue(
+            os.stat(self.boot).st_mode & stat.S_IXUSR, "the start-up file must be executable")
+        self.assertTrue(os.path.exists(self.oem),
+                        "the printer keeps its own changes only with this file")
         self.assertIn("starts after every restart", out)
         self.assertIn("After a restart: Deja Vu1's screen.", out)
         self.assertEqual(self.ran_scripts(), [], "no script may start or stop the screen")
@@ -76,14 +80,16 @@ class InstallStayCase(unittest.TestCase):
         self.assertIn("%s/onprinter/scripts/start.sh" % self.dir, text)
         self.assertIn("%s/onprinter/scripts/stop.sh" % self.dir, text)
         self.assertIn("sleep 20", text)
-        self.assertEqual(subprocess.run(["sh", "-n", self.boot]).returncode, 0, "the file must be valid shell")
+        self.assertEqual(
+            subprocess.run(["sh", "-n", self.boot]).returncode, 0, "the file must be valid shell")
 
     def test_leave_takes_the_start_up_file_away_and_changes_nothing_else(self):
         self.run_install("stay")
         code, out = self.run_install("leave")
         self.assertEqual(code, 0, out)
         self.assertFalse(os.path.exists(self.boot))
-        self.assertTrue(os.path.exists(self.oem), "the printer's own persistence file is not ours to remove")
+        self.assertTrue(os.path.exists(self.oem),
+                        "the printer's own persistence file is not ours to remove")
         self.assertTrue(os.path.isdir(self.dir), "the files stay for next time")
         self.assertIn("After a restart: Snapmaker's screen.", out)
         self.assertEqual(self.ran_scripts(), [])
@@ -108,7 +114,8 @@ class InstallStayCase(unittest.TestCase):
         open(self.boot, "w").close()
         os.chmod(self.boot, 0o755)
         code, out = self.run_install("check")
-        self.assertIn("After a restart: Snapmaker's screen.", out, "a start-up file the printer would not keep promises nothing")
+        self.assertIn("After a restart: Snapmaker's screen.", out,
+                      "a start-up file the printer would not keep promises nothing")
         open(self.oem, "w").close()
         code, out = self.run_install("check")
         self.assertIn("After a restart: Deja Vu1's screen.", out)
@@ -128,9 +135,12 @@ class PrinterSideCase(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.mounts = os.path.join(self.tmp, "mounts")
         self.set_mount(True)
-        for name, value in (("FLAG", os.path.join(self.tmp, "flag")), ("BOOT_FILE", os.path.join(self.tmp, "S99")),
-                            ("OEM_FILE", os.path.join(self.tmp, "oem")),
-                            ("TROUBLE_LOG", os.path.join(self.tmp, "trouble.log"))):
+        for name, value in (
+            ("FLAG", os.path.join(self.tmp, "flag")),
+            ("BOOT_FILE", os.path.join(self.tmp, "S99")),
+            ("OEM_FILE", os.path.join(self.tmp, "oem")),
+            ("TROUBLE_LOG", os.path.join(self.tmp, "trouble.log")),
+        ):
             patcher = mock.patch.object(on_printer, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -150,10 +160,12 @@ class PrinterSideCase(unittest.TestCase):
             open(on_printer.OEM_FILE, "w").close()
 
     def test_a_restart_starts_deja_vu1_only_when_both_facts_hold(self):
-        self.assertEqual(on_printer.persistence(), {"stays": False, "boot_file": False, "printer_keeps": False})
+        self.assertEqual(on_printer.persistence(),
+                         {"stays": False, "boot_file": False, "printer_keeps": False})
         self.make_boot(with_oem=False)
         got = on_printer.persistence()
-        self.assertEqual((got["stays"], got["boot_file"], got["printer_keeps"]), (False, True, False))
+        self.assertEqual((got["stays"], got["boot_file"], got["printer_keeps"]),
+                         (False, True, False))
         open(on_printer.OEM_FILE, "w").close()
         self.assertTrue(on_printer.persistence()["stays"])
 
@@ -167,12 +179,16 @@ class PrinterSideCase(unittest.TestCase):
 
     def test_the_status_says_what_is_on_why_and_what_a_restart_does(self):
         got = on_printer.status(self.mounts)
-        self.assertEqual((got["screen"], got["why"], got["stays"], got["last_problem"]), ("deja_vu1", "", False, ""))
+        self.assertEqual((got["screen"], got["why"], got["stays"], got["last_problem"]),
+                         ("deja_vu1", "", False, ""))
         self.assertTrue(got["files"])
         with open(on_printer.FLAG, "w") as fh:
             fh.write("Deja Vu1's screen stopped 3 times in 10 minutes\nsecond line\n")
         with open(on_printer.TROUBLE_LOG, "w") as fh:
-            fh.write("2026-12-21 10:00:00  draw: ValueError: old\n\n2026-12-21 10:05:00  poller: OSError: newer\n\n")
+            fh.write(
+                "2026-12-21 10:00:00  draw: ValueError: old\n\n"
+                "2026-12-21 10:05:00  poller: OSError: newer\n\n"
+            )
         self.make_boot()
         got = on_printer.status(self.mounts)
         self.assertEqual(got["screen"], "snapmaker")
@@ -192,27 +208,40 @@ class PrinterSideCase(unittest.TestCase):
         def run(argv, **kwargs):
             calls.append((argv, kwargs.get("env", {}).get("DEJAVU_DIR")))
             self.make_boot()
-            return mock.Mock(returncode=0, stdout="Checked: Deja Vu1 starts after every restart (start-up file in place, "
-                                                  "and the printer keeps it).\nRight now: Snapmaker's screen.\n"
-                                                  "After a restart: Deja Vu1's screen.\n  note  something small\n")
+            return mock.Mock(
+                returncode=0,
+                stdout="Checked: Deja Vu1 starts after every restart (start-up file in place, "
+                "and the printer keeps it).\nRight now: Snapmaker's screen.\n"
+                "After a restart: Deja Vu1's screen.\n  note  something small\n")
         got = on_printer.set_stays(True, run=run)
         self.assertEqual(calls, [(["sh", on_printer.INSTALL_SCRIPT, "stay"], on_printer.ROOT)])
         self.assertTrue(got["stays"])
         self.assertIn("starts after every restart", got["said"])
         self.assertNotIn("Right now", got["said"])
         self.assertEqual(got["notes"], ["something small"])
-        on_printer.set_stays(False, run=lambda argv, **k: calls.append((argv, None)) or mock.Mock(returncode=0, stdout=""))
+        on_printer.set_stays(False,
+                             run=lambda argv, **k: calls.append(
+                                 (argv, None)) or mock.Mock(returncode=0, stdout=""))
         self.assertEqual(calls[-1][0][-1], "leave")
 
     def test_a_script_that_refuses_is_worded_and_nothing_is_claimed(self):
         with self.assertRaises(ValueError) as why:
-            on_printer.set_stays(True, run=lambda *a, **k: mock.Mock(
-                returncode=1, stdout="Deja Vu1's screen files are not on this printer, so there is nothing to start.\n"))
+            on_printer.set_stays(
+                True,
+                run=lambda *a, **k: mock.Mock(
+                    returncode=1,
+                    stdout=
+                    "Deja Vu1's screen files are not on this printer, so there is nothing to "
+                    "start.\n",
+                ),
+            )
         self.assertIn("nothing to start", str(why.exception))
         with self.assertRaises(ValueError):
-            on_printer.set_stays(True, run=mock.Mock(side_effect=subprocess.TimeoutExpired("sh", 30)))
+            on_printer.set_stays(True,
+                                 run=mock.Mock(side_effect=subprocess.TimeoutExpired("sh", 30)))
 
-    def test_showing_deja_vu1s_screen_on_a_printer_that_has_not_switched_it_on_runs_the_checked_start(self):
+    def test_showing_deja_vu1s_screen_on_a_printer_that_has_not_switched_it_on_runs_the_checked_start(
+            self):
         self.set_mount(False)
         calls = []
 
@@ -225,10 +254,14 @@ class PrinterSideCase(unittest.TestCase):
 
     def test_a_first_start_that_fails_gives_the_printers_reasons(self):
         self.set_mount(False)
-        failing = mock.Mock(returncode=1, stdout="  step  checks\n  NO    no /dev/fb0 screen device\n  NO    only 3 MB free, "
-                                                 "50 MB needed\nNothing changed.\n")
+        failing = mock.Mock(
+            returncode=1,
+            stdout="  step  checks\n  NO    no /dev/fb0 screen device\n  NO    only 3 MB free, "
+            "50 MB needed\nNothing changed.\n")
         with self.assertRaises(ValueError) as why:
-            on_printer.switch_screen("deja_vu1", run=lambda *a, **k: failing, mounts_path=self.mounts)
+            on_printer.switch_screen("deja_vu1",
+                                     run=lambda *a, **k: failing,
+                                     mounts_path=self.mounts)
         self.assertIn("didn't start", str(why.exception))
         self.assertIn("no /dev/fb0", str(why.exception))
         self.assertIn("50 MB needed", str(why.exception))
@@ -251,8 +284,9 @@ class StayRouteCase(APITestCase):
 
     def test_on_the_printer_the_answer_is_the_new_state(self):
         sent = []
-        with mock.patch.object(on_printer, "active", return_value=True), \
-                mock.patch.object(on_printer, "set_stays", side_effect=lambda stay: sent.append(stay) or {"stays": stay}):
+        with mock.patch.object(on_printer, "active", return_value=True), mock.patch.object(
+            on_printer, "set_stays", side_effect=lambda stay: sent.append(stay) or {"stays": stay}
+        ):
             status, body = self.post("/api/on-printer/stay", {"stay": True})
             self.assertEqual((status, body), (200, {"stays": True}))
             status, body = self.post("/api/on-printer/stay", {"stay": False})

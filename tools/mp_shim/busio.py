@@ -1,4 +1,4 @@
-"""Stand-in I2C bus: one device at 0x39."""
+"""An I2C bus with one device at 0x39."""
 
 
 class I2C:

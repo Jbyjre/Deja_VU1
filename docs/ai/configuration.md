@@ -16,7 +16,7 @@ Environment variables are set before the program starts and last for that start 
 | `DEJAVU_SLICER_PATH` | a program path | Names the slicing engine (Snapmaker Orca or OrcaSlicer) and skips the search for one. |
 | `DEJAVU_NO_BROWSER` | `1` | The launcher does not open a browser or app window. For a computer with no screen. |
 | `DEJAVU_WINDOW` | `browser`, `window`, `none` | How the launcher opens the dashboard: a browser tab, its own app window, or nothing. Overrides the saved choice. |
-| `DEJAVU_IDLE_MINUTES` | a number of minutes; 0 means never | How long after the last page closes a launcher-started copy waits before stopping itself. Default 5. A copy started by hand never stops by itself. |
+| `DEJAVU_IDLE_MINUTES` | a number of minutes; 0 means never | How long after the last page closes a launcher-started copy waits before stopping itself. Default 5. A copy started by hand does not stop by itself. |
 | `DEJAVU_TESTER` | `0` | Keeps one run out of Tester mode and makes every `/api/tester` route answer 403. Tester mode is off unless the person switches it on in Settings. |
 | `DEJAVU_DEMO_TROUBLE` | `1` | The practice printers start with a wrong spool and a worn head instead of a calm print. For tests and for recording the online demo. |
 | `DEJAVU_RATE_LIMIT` | `0` or `1` | `0` turns the per-device command limit off for one start. `1` turns it on under the test runner. |
@@ -37,7 +37,7 @@ Environment variables are set before the program starts and last for that start 
 | `DEJAVU_LAUNCH_ID` | `start.py` | A random id for one launch. `/api/app/alive` returns it so the launcher can tell its own server from another. |
 | `DEJAVU_BACKGROUND` | `start.py` | `1` for a server started without a window. Idle stop is armed only then. |
 | `DEJAVU_BACKGROUND_PARENT` | `start.py` | Set while the launcher starts its helper process; it changes the launcher's own message. |
-| `DEJAVU_START_ERROR` | `start.py` | A file path. If the server fails to start, its last error line is written there so the launcher can say why in words after an update. |
+| `DEJAVU_START_ERROR` | `start.py` | A file path. If the server fails to start, its last error line is written there so the launcher can say why after an update. |
 | `DEJAVU_NO_REGISTER` | tests | `1` stops the launcher registering the `deja-vu1://` link handler. |
 | `DEJAVU_ON_PRINTER` | `onprinter/scripts/phone-page.sh` | `1` when the server runs on the U1 itself. |
 | `DEJAVU_FLAG` | the printer-screen app | A flag file's path on the printer. Default `/tmp/dejavu1-use-stock`. |

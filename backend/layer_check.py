@@ -1,13 +1,14 @@
-"""
-The first-layer check: where the file's first layer puts plastic, does the printer's camera see it there, in
-the colour the file asks for? Pure functions: no printer, no files, no clock.
+"""The first-layer check: does the camera see plastic where the file puts it, in
+the colour the file asks for? No printer, files or clock here.
 
-`read_first_layer` reads which square millimetres each head covers on the first layer. Four points the person
-picked in the camera picture tie the bed's millimetres to the picture (`homography`). `judge` then samples the
-picture where each head's plastic should be and where bare plate should be, and says per head: it is there, it
-is missing, it is patchy, its colour is wrong, two heads look swapped, or the camera cannot tell. Lighting and
-the camera's white balance move colours a lot, so only gross colour differences count, and a part that looks
-like the plate (black on a dark plate) is "cannot tell", never a guess.
+`read_first_layer` finds which square millimetres each head covers. Four points
+picked in the camera picture tie bed millimetres to the picture (`homography`).
+`judge` samples where plastic should be and where bare plate should be, and
+says per head: there, missing, patchy, wrong colour, swapped with another, or
+can't tell.
+
+Lighting and white balance move colours a lot, so only gross differences count,
+and a part that looks like the plate (black on a dark plate) is "cannot tell".
 """
 
 import itertools
@@ -19,32 +20,39 @@ import gcode_tools
 BED = 270.0                     # the U1's print area in millimetres
 GRID = 270                      # one cell per square millimetre
 DEFAULT_WIDTH = 0.45
-MAX_LINES = 3_000_000           # a first layer is tens of thousands of lines; this only stops a hostile file
-MAX_SAMPLES = 900               # per head: enough for a steady median, cheap enough for a small computer
-COVERED = 0.8                   # this share of a head's spots must differ from the plate to say "it is there"
+# a first layer is tens of thousands of lines; this only stops a hostile file
+MAX_LINES = 3_000_000
+# per head: enough for a steady median, cheap enough for a small computer
+MAX_SAMPLES = 900
+# this share of a head's spots must differ from the plate to say "it is there"
+COVERED = 0.8
 NOTHING = 0.25                  # under this share, nothing is there
-MIN_DIFFERENCE = 9.0            # CIEDE2000 a spot must differ from the plate (raised for a noisy plate)
-MUST_SHOW = 16.0                # "nothing there" means something only for a colour that would differ this much in any light
+# CIEDE2000 a spot must differ from the plate (raised for a noisy plate)
+MIN_DIFFERENCE = 9.0
+# "nothing there" means something only for a colour that would differ this much
+# in any light
+MUST_SHOW = 16.0
 EXPOSURES = (0.45, 0.7, 1.0, 1.35)
-UNSTABLE = 36                   # brightness change between pictures that says something moved over the spot
-HEAD_HIDES_MM = 45.0            # a spot this close to the nozzle is behind the print head: the picture says nothing of it
+# brightness change between pictures that says something moved over the spot
+UNSTABLE = 36
+# a spot this close to the nozzle is behind the print head: the picture says
+# nothing of it
+HEAD_HIDES_MM = 45.0
 ORDER = ("square", "circle", "triangle", "ring")
-# Lines the camera should not be asked about: the purge lines and tower mix colours, supports and sparse infill
-# are printed with gaps on purpose, and a skirt is one thin line.
-_NOT_SAMPLED = ("custom", "skirt", "prime tower", "prime-tower", "wipe tower", "support", "sparse infill", "fill")
+# Not judged: purge lines and the tower mix colours, supports and sparse infill
+# have gaps, and a skirt is one thin line.
+_NOT_SAMPLED = ("custom", "skirt", "prime tower", "prime-tower", "wipe tower", "support",
+                "sparse infill", "fill")
 BAD = ("missing", "patchy", "colour", "swapped")
 
 
-# ---------------------------------------------------------------------------
 # The file's first layer
-# ---------------------------------------------------------------------------
 
 def read_first_layer(lines):
-    """
-    What the first layer covers. `lines` is any iterable of text lines; reading stops where the second layer
-    begins, so a printer's file can be read as it arrives. Returns {"tools", "cells" (tool: spots the camera
-    can judge), "paint" (every printed spot: tool), "parts" ((tool, object): spots)} or {"reason"}.
-    """
+    """What the first layer covers. `lines` is any iterable of text lines; reading
+    stops at the second layer, so a file can be read as it arrives. Returns
+    {"tools", "cells" (tool: spots the camera can judge), "paint" (every
+    printed spot: tool), "parts" ((tool, object): spots)} or {"reason"}."""
     x = y = e = 0.0
     absolute = absolute_e = True
     tool, obj, feature, width = 0, None, "", DEFAULT_WIDTH
@@ -92,9 +100,11 @@ def read_first_layer(lines):
             if layer == 1 and extruded > 0 and (nx != x or ny != y):
                 points = [(nx, ny)]
                 if cmd in ("G2", "G3"):
-                    i, j = gcode_tools._num(params.get("I")) or 0.0, gcode_tools._num(params.get("J")) or 0.0
+                    i, j = gcode_tools._num(params.get("I")) or 0.0, gcode_tools._num(
+                        params.get("J")) or 0.0
                     if i or j:
-                        arc = gcode_tools._arc_points({"X": x, "Y": y, "Z": 0.0}, {"X": nx, "Y": ny, "Z": 0.0}, i, j,
+                        arc = gcode_tools._arc_points({"X": x, "Y": y, "Z": 0.0},
+                                                      {"X": nx, "Y": ny, "Z": 0.0}, i, j,
                                                       cmd == "G2")
                         points = [(px, py) for px, py, _z in arc]
                 spots = []
@@ -128,9 +138,14 @@ def read_first_layer(lines):
         elif cmd == "EXCLUDE_OBJECT_END":
             obj = None
     if not layer:
-        return {"reason": "This file does not mark where each layer starts, so its first layer cannot be told apart"}
+        return {
+            "reason": "This file does not mark where each layer starts, so its first layer cannot "
+                      "be told apart"
+        }
     if not cells:
-        return {"reason": "Nothing on this file's first layer is wide enough for the camera to judge"}
+        return {
+            "reason": "Nothing on this file's first layer is wide enough for the camera to judge"
+        }
     return {"tools": sorted(cells), "cells": cells, "paint": paint, "parts": parts}
 
 
@@ -147,7 +162,8 @@ def _walk(x0, y0, x1, y1, out):
 
 
 def interior(spots):
-    """The spots with plastic all round them: the camera reads these without seeing the plate at an edge."""
+    """The spots with plastic all round them: the camera reads these without
+    seeing the plate at an edge."""
     return {(i, j) for i, j in spots
             if all((i + a, j + b) in spots for a in (-1, 0, 1) for b in (-1, 0, 1))}
 
@@ -172,12 +188,11 @@ def _grown(spots, reach):
     return grown
 
 
-# ---------------------------------------------------------------------------
 # Tying the bed to the picture
-# ---------------------------------------------------------------------------
 
 def _area(points):
-    return sum(points[k][0] * points[(k + 1) % 4][1] - points[(k + 1) % 4][0] * points[k][1] for k in range(4)) / 2
+    return sum(points[k][0] * points[(k + 1) % 4][1] - points[(k + 1) % 4][0] * points[k][1]
+               for k in range(4)) / 2
 
 
 def _convex(points):
@@ -189,7 +204,8 @@ def _convex(points):
 
 
 def corner_problem(bed_points, picture_points):
-    """Why these four picked points cannot tie the bed to the picture, in words; None when they can."""
+    """Why these four points can't tie the bed to the picture, or None when they
+    can."""
     if len(picture_points) != 4 or len(bed_points) != 4:
         return "Pick all four shapes"
     for u, v in picture_points:
@@ -199,15 +215,19 @@ def corner_problem(bed_points, picture_points):
         if math.dist(a, b) < 0.03:
             return "Two picked points are on top of each other: pick each shape once"
     if not _convex(picture_points) or abs(_area(picture_points)) < 0.02:
-        return "Those points do not make the outline of the four shapes: pick them in the order asked"
-    # Picture y grows downward and bed y grows toward the back, so a camera above the bed turns the order round.
+        return (
+            "Those points do not make the outline of the four shapes: pick them in the order asked"
+        )
+    # Picture y grows downward and bed y grows toward the back, so a camera
+    # above the bed turns the order round.
     if (_area(picture_points) > 0) == (_area(bed_points) > 0):
         return "Those points are mirrored: pick the shapes in the order asked"
     return None
 
 
 def homography(bed_points, picture_points):
-    """The 3 x 3 map from bed millimetres to picture fractions (0 to 1) through four points; ValueError in words."""
+    """The 3 x 3 map from bed millimetres to picture fractions (0 to 1) through
+    four points. Raises ValueError with the reason."""
     problem = corner_problem(bed_points, picture_points)
     if problem:
         raise ValueError(problem)
@@ -224,7 +244,10 @@ def _solve(rows):
     for col in range(n):
         pivot = max(range(col, n), key=lambda r: abs(rows[r][col]))
         if abs(rows[pivot][col]) < 1e-10:
-            raise ValueError("Those points do not make the outline of the four shapes: pick them in the order asked")
+            raise ValueError(
+                "Those points do not make the outline of the four shapes: pick them in the order "
+                "asked"
+            )
         rows[col], rows[pivot] = rows[pivot], rows[col]
         for r in range(n):
             if r != col and rows[r][col]:
@@ -242,9 +265,7 @@ def project(h, bx, by):
     return (h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w
 
 
-# ---------------------------------------------------------------------------
 # Colour
-# ---------------------------------------------------------------------------
 
 def parse_hex(text):
     value = str(text or "").strip().lstrip("#")
@@ -274,12 +295,13 @@ def lab(rgb):
     xr = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047
     yr = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b
     zr = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883
-    fx, fy, fz = (t ** (1 / 3) if t > 216 / 24389 else (841 / 108) * t + 4 / 29 for t in (xr, yr, zr))
+    fx, fy, fz = (t**(1 / 3) if t > 216 / 24389 else (841 / 108) * t + 4 / 29 for t in (xr, yr, zr))
     return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
 
 
 def de2000(first, second, light_weight=1.0):
-    """CIEDE2000 between two L*a*b* colours; `light_weight` above 1 makes brightness count for less."""
+    """CIEDE2000 between two L*a*b* colours; `light_weight` above 1 makes
+    brightness count for less."""
     l1, a1, b1 = first
     l2, a2, b2 = second
     mean_c = (math.hypot(a1, b1) + math.hypot(a2, b2)) / 2
@@ -305,20 +327,21 @@ def de2000(first, second, light_weight=1.0):
     else:
         mean_h = (h1 + h2 + 360) / 2 if h1 + h2 < 360 else (h1 + h2 - 360) / 2
     t = (1 - 0.17 * math.cos(math.radians(mean_h - 30)) + 0.24 * math.cos(math.radians(2 * mean_h))
-         + 0.32 * math.cos(math.radians(3 * mean_h + 6)) - 0.20 * math.cos(math.radians(4 * mean_h - 63)))
+         + 0.32 * math.cos(math.radians(3 * mean_h + 6))
+         - 0.20 * math.cos(math.radians(4 * mean_h - 63)))
     rotation = 30 * math.exp(-(((mean_h - 275) / 25) ** 2))
     rc = 2 * math.sqrt(mean_cp ** 7 / (mean_cp ** 7 + 25.0 ** 7))
     sl = 1 + 0.015 * (mean_l - 50) ** 2 / math.sqrt(20 + (mean_l - 50) ** 2)
     sc, sh = 1 + 0.045 * mean_cp, 1 + 0.015 * mean_cp * t
     rt = -math.sin(math.radians(2 * rotation)) * rc
-    return math.sqrt((dl / (light_weight * sl)) ** 2 + (dc / sc) ** 2 + (dh / sh) ** 2 + rt * (dc / sc) * (dh / sh))
+    return math.sqrt((dl / (light_weight * sl))**2 + (dc / sc)**2 + (dh / sh)**2
+                     + rt * (dc / sc) * (dh / sh))
 
 
 def colour_is_wrong(expected, seen, plate_light=50.0):
-    """
-    Only gross differences between two L*a*b* colours: another hue, grey for a vivid colour, or black for white.
-    `plate_light` is the plate's L* in the same picture: in a dim one, a white part can look dark grey.
-    """
+    """Is there a gross difference between two L*a*b* colours: another hue, grey
+    for a vivid colour, black for white? `plate_light` is the plate's L* in the
+    same picture, since a white part can look dark grey in a dim one."""
     le, ae, be = expected
     ls, a_s, bs = seen
     chroma_e, chroma_s = math.hypot(ae, be), math.hypot(a_s, bs)
@@ -335,9 +358,7 @@ def colour_is_wrong(expected, seen, plate_light=50.0):
     return (le > 80 and ls < 35 and plate_light > 20) or (le < 20 and ls > 70)
 
 
-# ---------------------------------------------------------------------------
 # The judgement
-# ---------------------------------------------------------------------------
 
 def _spread(items, limit):
     if len(items) <= limit:
@@ -361,7 +382,8 @@ def _pixels(h, spots, width, height):
 
 
 def _open(frames, heads_at, i, j):
-    """The pictures in which the print head was not over the spot (bed mm). `heads_at` holds each picture's nozzle places."""
+    """The pictures in which the print head was not over the spot (bed mm).
+    `heads_at` holds each picture's nozzle places."""
     if not heads_at:
         return frames
     near = HEAD_HIDES_MM * HEAD_HIDES_MM
@@ -370,10 +392,9 @@ def _open(frames, heads_at, i, j):
 
 
 def _read(frames, px, py):
-    """
-    The middle colour of a spot over the pictures; None when no two of them agree, because something moved
-    across it. With three pictures a moving head that covers a spot once does not count.
-    """
+    """The middle colour of a spot over the pictures, or None when no two agree
+    because something moved across it. With three pictures a head that covers a
+    spot once doesn't count."""
     if not frames:
         return None
     values = [frame.pixel(px, py) for frame in frames]
@@ -385,7 +406,8 @@ def _read(frames, px, py):
 
 
 def _plate(frames, h, grown, width, height, box, heads_at=None):
-    """Bare plate near a head's printing: at least 6 mm from anything printed, close to the head's own spots."""
+    """Bare plate near a head's printing: at least 6 mm from anything printed,
+    close to the head's own spots."""
     x0, y0, x1, y1 = box
     near, far = [], []
     for j in range(8, GRID - 8, 3):
@@ -401,12 +423,15 @@ def _plate(frames, h, grown, width, height, box, heads_at=None):
 
 
 def judge(frames, first, h, colours, heads_at=None):
-    """
-    What the pictures show for each head of the first layer. `frames` are pictures of one size taken a few
-    seconds apart (the middle value hides a moving head), `first` is `read_first_layer`'s answer, `h` the bed to
-    picture map and `colours` {"T0": "#rrggbb" or None}. `heads_at` gives, for each picture, the places (bed mm)
-    the nozzle was as it was taken: spots behind the print head are left out of that picture. Returns {"verdict", "heads", "dots"}; verdict is "look"
-    (something is wrong), "ok" (every head is there in its colour) or "cannot_tell".
+    """What the pictures show for each head of the first layer.
+
+    `frames`: pictures of one size a few seconds apart (the middle value hides
+    a moving head). `first`: from `read_first_layer`. `h`: the bed to picture
+    map. `colours`: {"T0": "#rrggbb" or None}. `heads_at`: for each picture,
+    where the nozzle was (bed mm); spots behind the print head are left out.
+
+    Returns {"verdict", "heads", "dots"}, the verdict being "look" (something
+    is wrong), "ok" or "cannot_tell".
     """
     width, height = frames[0].width, frames[0].height
     grown = _grown(first["paint"], 6)
@@ -418,18 +443,22 @@ def judge(frames, first, h, colours, heads_at=None):
             spots = sorted(first["cells"][tool])
         spots = _spread(spots, MAX_SAMPLES)
         expected = parse_hex(colours.get(name))
-        head = {"tool": name, "expected": to_hex(expected) if expected else None, "seen": None, "coverage": None,
-                "samples": 0, "verdict": "not_in_view"}
+        head = {
+            "tool": name, "expected": to_hex(expected) if expected else None, "seen": None,
+            "coverage": None, "samples": 0, "verdict": "not_in_view"
+        }
         heads.append(head)
         inside = _pixels(h, spots, width, height)
         if len(inside) < max(10, 0.6 * len(spots)):
             continue
-        read = [(_read(_open(frames, heads_at, i, j), px, py), u, v) for px, py, u, v, i, j in inside]
+        read = [(_read(_open(frames, heads_at, i, j), px, py), u, v)
+                for px, py, u, v, i, j in inside]
         values = [(c, u, v) for c, u, v in read if c is not None]
         if len(values) < max(10, 0.4 * len(inside)):
             head["verdict"] = "hidden"
             continue
-        box = (min(i for i, _ in spots), min(j for _, j in spots), max(i for i, _ in spots), max(j for _, j in spots))
+        box = (min(i for i, _ in spots), min(j for _, j in spots), max(i for i, _ in spots),
+               max(j for _, j in spots))
         plate = _plate(frames, h, grown, width, height, box, heads_at)
         if len(plate) < 30:
             head["verdict"] = "hidden"
@@ -448,22 +477,23 @@ def judge(frames, first, h, colours, heads_at=None):
         measured.append((head, tool, expected, seen, plate_lab, threshold, coverage, visible))
     light = _light(measured)
     for head, tool, expected, seen, plate_lab, threshold, coverage, visible in measured:
-        head["verdict"] = _verdict(expected, lab(seen), plate_lab, coverage, visible, threshold, light)
+        head["verdict"] = _verdict(expected, lab(seen), plate_lab, coverage, visible, threshold,
+                                   light)
         if head["verdict"] == "ok":
-            worst, blocked = _worst_part(frames, first, tool, h, width, height, plate_lab, threshold, heads_at)
+            worst, blocked = _worst_part(frames, first, tool, h, width, height, plate_lab,
+                                         threshold, heads_at)
             if worst is not None and worst < 0.55:
                 head["verdict"] = "patchy"
             elif blocked:
-                head["verdict"] = "hidden"      # one of its parts was behind the print head: not judged, so not passed
+                # one of its parts was behind the print head: not judged, so not passed
+                head["verdict"] = "hidden"
     _find_swaps(heads)
     return {"verdict": _overall(heads), "heads": heads, "dots": _spread(dots, 1200)}
 
 
 def _light(measured):
-    """
-    How the pictures show the heads that are clearly there against the file's colours: a gain for red, green and
-    blue (brightness and the camera's colour cast), or None when no head says.
-    """
+    """A gain for red, green and blue (brightness and colour cast) from the heads
+    that are clearly there, or None when there are none."""
     gains = [[], [], []]
     for _head, _tool, expected, seen, _plate_lab, _threshold, coverage, _visible in measured:
         if not expected or coverage < COVERED or sum(expected) <= 180:
@@ -475,21 +505,25 @@ def _light(measured):
 
 
 def shows_against(expected, plate, light=None):
-    """
-    How far the file's colour would differ from the plate (L*a*b*) in these pictures: under the light the other
-    heads show, or, when none says, the least over a range of brightnesses.
-    """
+    """How far the file's colour would differ from the plate (L*a*b*) in these
+    pictures: under the light the other heads show, else the least over a range
+    of brightnesses."""
     lights = (light,) if light else tuple((k, k, k) for k in EXPOSURES)
-    return min(de2000(lab(tuple(min(255, int(c * g)) for c, g in zip(expected, gain))), plate) for gain in lights)
+    return min(
+        de2000(lab(tuple(min(255, int(c * g)) for c, g in zip(expected, gain))), plate)
+        for gain in lights
+    )
 
 
 def _verdict(expected, seen, plate, coverage, visible, threshold, light=None):
-    """`visible` is how far the spots that differ from the plate differ: a part that shows in places is patchy."""
+    """`visible` is how far the spots that differ from the plate differ: a part
+    that shows in places is patchy."""
     if max(seen[0], plate[0]) < 12:
         return "too_dark"
     if coverage >= COVERED:
         return "colour" if expected and colour_is_wrong(lab(expected), seen, plate[0]) else "ok"
-    # A colour that could pass for the plate in this light is never "missing" or "patchy": it is "cannot tell".
+    # A colour that could pass for the plate in this light can't be called
+    # missing or patchy.
     if expected:
         shows = shows_against(expected, plate, light) >= MUST_SHOW
     else:
@@ -500,10 +534,9 @@ def _verdict(expected, seen, plate, coverage, visible, threshold, light=None):
 
 
 def _worst_part(frames, first, tool, h, width, height, plate_lab, threshold, heads_at=None):
-    """
-    With several objects on a head, one missing object hides in the head's average: judge each alone. Returns the
-    worst share of an object that shows, and whether the print head hid most of one of them.
-    """
+    """One missing object hides in the average of a head with several, so judge
+    each alone. Returns the worst share of an object that shows, and whether
+    the print head hid most of one."""
     parts = [spots for (t, _obj), spots in first["parts"].items() if t == tool]
     if len(parts) < 2:
         return None, False
@@ -525,17 +558,22 @@ def _worst_part(frames, first, tool, h, width, height, plate_lab, threshold, hea
 
 
 def _find_swaps(heads):
-    """
-    Two heads loaded the wrong way round show the other's colour. The light moves both colours alike, so the
-    difference between the two places is compared with the difference the file asks for: the opposite direction
-    means swapped.
-    """
-    seen = [x for x in heads if x["expected"] and x["seen"] and x["verdict"] in ("ok", "colour", "cannot_tell")]
+    """Two heads loaded the wrong way round show each other's colour. Light moves
+    both alike, so compare the difference between the two places with the one
+    the file asks for; the opposite direction means swapped."""
+    seen = [
+        x for x in heads
+        if x["expected"] and x["seen"] and x["verdict"] in ("ok", "colour", "cannot_tell")
+    ]
     pairs = []
     for first, second in itertools.combinations(seen, 2):
-        if "ok" not in (first["verdict"], second["verdict"]) and "colour" not in (first["verdict"], second["verdict"]):
+        if ("ok" not in (first["verdict"], second["verdict"])
+                and "colour" not in (first["verdict"], second["verdict"])):
             continue
-        want = [a - b for a, b in zip(lab(parse_hex(first["expected"])), lab(parse_hex(second["expected"])))]
+        want = [
+            a - b
+            for a, b in zip(lab(parse_hex(first["expected"])), lab(parse_hex(second["expected"])))
+        ]
         got = [a - b for a, b in zip(lab(parse_hex(first["seen"])), lab(parse_hex(second["seen"])))]
         wanted, found = math.hypot(*want), math.hypot(*got)
         if wanted < 25 or found < max(12.0, 0.25 * wanted):
@@ -563,15 +601,18 @@ HEADLINES = {
 
 
 def headline(verdict, rows):
-    """The one sentence on top. Two heads the wrong way round are named there, with what to do, when nothing else is wrong."""
+    """The one sentence on top. Two heads the wrong way round are named there,
+    with what to do, when nothing else is wrong."""
     swapped = sorted((row for row in rows if row["verdict"] == "swapped"), key=lambda r: r["tool"])
-    if len(swapped) == 2 and not any(row["verdict"] in BAD and row["verdict"] != "swapped" for row in rows):
+    if (len(swapped) == 2
+            and not any(row["verdict"] in BAD and row["verdict"] != "swapped" for row in rows)):
         return f"{swapped[0]['head']} and {swapped[1]['head']} look swapped. Check which spool is in which head."
     return HEADLINES[verdict]
 
 
 def say(head, other=None, verdict=None, coloured=True):
-    """One sentence about one head; `head` and `other` are the names shown to the person (T0 to T3)."""
+    """One sentence about one head. `head` and `other` are the names shown (T0 to
+    T3)."""
     if verdict == "ok" and not coloured:
         return f"{head} is there. The file gives no colour, so only the plastic was checked."
     if verdict == "ok":
@@ -593,12 +634,11 @@ def say(head, other=None, verdict=None, coloured=True):
     return f"{head}'s part is outside the camera picture."
 
 
-# ---------------------------------------------------------------------------
 # The setup shapes: print them once, then pick each in the camera picture
-# ---------------------------------------------------------------------------
 
 def setup_points(first):
-    """The centres of the four setup shapes as the file places them, in ORDER (bed mm); None for any other file."""
+    """The centres of the four setup shapes as the file places them, in ORDER (bed
+    mm); None for any other file."""
     spots = set()
     for found in first["cells"].values():
         spots |= found
@@ -608,8 +648,8 @@ def setup_points(first):
         island, queue = {start}, [start]
         while queue:
             i, j = queue.pop()
-            for near in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1), (i + 1, j + 1), (i - 1, j - 1),
-                         (i + 1, j - 1), (i - 1, j + 1)):
+            for near in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1), (i + 1, j + 1),
+                         (i - 1, j - 1), (i + 1, j - 1), (i - 1, j + 1)):
                 if near in spots:
                     spots.remove(near)
                     island.add(near)
@@ -634,7 +674,8 @@ def setup_points(first):
 
 
 def _prism(outline, hole, height):
-    """Triangles of a flat shape `height` thick: `outline` and `hole` are matching counter-clockwise loops."""
+    """Triangles of a flat shape `height` thick: `outline` and `hole` are matching
+    counter-clockwise loops."""
     triangles = []
     n = len(outline)
 
@@ -662,17 +703,20 @@ def _prism(outline, hole, height):
 
 
 def _round(cx, cy, r, n=48):
-    return [(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+    return [(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n))
+            for k in range(n)]
 
 
 def setup_stl(height=0.4):
     """Four flat shapes about 180 mm apart, as one binary STL. A slicer centres it on the plate."""
     side = 30.0
     tall = side * math.sqrt(3) / 2
-    triangle = [(225 - side / 2, 225 - tall / 3), (225 + side / 2, 225 - tall / 3), (225.0, 225 + 2 * tall / 3)]
+    triangle = [(225 - side / 2, 225 - tall / 3), (225 + side / 2, 225 - tall / 3),
+                (225.0, 225 + 2 * tall / 3)]
     square = [(33.0, 33.0), (57.0, 33.0), (57.0, 57.0), (33.0, 57.0)]
     triangles = (_prism(square, None, height) + _prism(_round(225, 45, 12), None, height)
-                 + _prism(triangle, None, height) + _prism(_round(45, 225, 14), _round(45, 225, 7), height))
+                 + _prism(triangle, None, height)
+                 + _prism(_round(45, 225, 14), _round(45, 225, 7), height))
     out = [b"Deja Vu1 camera setup shapes".ljust(80, b" "), struct.pack("<I", len(triangles))]
     for a, b, c in triangles:
         ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]

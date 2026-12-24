@@ -1,9 +1,6 @@
-"""
-The layer slider on the 3D twin (frontend/twin-layers.js): what it says and where it sits for a print being laid, a layer the person looks at
-instead of following the printer, a print that has not started, and nothing to slide through. The words are facts the twin holds (the layers laid
-so far, the file's layer count, a layer's height), so the table below runs the real file in Node. The markup, the load order and the twin's three
-calls are read as text so a rename fails here and not in front of a person.
-"""
+"""The layer slider on the 3D twin (frontend/twin-layers.js), run in Node: a
+running print, an earlier layer, a print that hasn't started, and nothing to
+slide through. The markup and the load order are read as text."""
 
 import json
 import re
@@ -16,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
 sys.path.insert(0, str(ROOT / "tests"))
-from frontend_parts import read_frontend  # noqa: E402  (a split file comes back whole)
+from frontend_parts import flat, read_frontend  # a split file comes back whole
 
 RUNNER = r"""
 const fs = require('fs'), vm = require('vm');
@@ -59,7 +56,12 @@ def _read(name):
 class WhatTheSliderSays(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        done = subprocess.run(["node", "-e", RUNNER, str(FRONTEND / "twin-layers.js")], capture_output=True, text=True, timeout=60, check=True)
+        done = subprocess.run(["node", "-e", RUNNER,
+                               str(FRONTEND / "twin-layers.js")],
+                              capture_output=True,
+                              text=True,
+                              timeout=60,
+                              check=True)
         cls.out = json.loads(done.stdout)
 
     def test_a_file_whose_colours_change_with_height_says_the_colour_and_where_it_changes(self):
@@ -82,7 +84,7 @@ class WhatTheSliderSays(unittest.TestCase):
     def test_the_twin_hands_the_files_colour_bands_to_the_slider(self):
         twin = read_frontend("twin3d.js")
         self.assertIn("bands: data.colour || null", twin)
-        self.assertIn("layerColours() { return print ? print.bands : null; }", twin)
+        self.assertIn("layerColours() { return print ? print.bands : null; }", flat(twin))
         slider = _read("twin-layers.js")
         self.assertIn("model.layerColours()", slider)
         self.assertIn("pointer-events: none", _read("twin-layers.css"))
@@ -107,7 +109,8 @@ class WhatTheSliderSays(unittest.TestCase):
         v = self.out["notStarted"]
         self.assertEqual(v["text"], "No layer is down yet. The print has 240.")
         self.assertEqual(v["value"], 1)
-        self.assertEqual(self.out["notStartedViewing"]["text"], "Layer 12 of 240, 2.40 mm. The printer has not started it yet.")
+        self.assertEqual(self.out["notStartedViewing"]["text"],
+                         "Layer 12 of 240, 2.40 mm. The printer has not started it yet.")
 
     def test_a_height_that_is_unknown_is_left_out_not_invented(self):
         for key in ("noHeights", "badHeight"):
@@ -133,7 +136,8 @@ class WhatTheSliderSays(unittest.TestCase):
         self.assertEqual(e, 55)
         self.assertEqual(f, 1)
         self.assertEqual(g, 1)
-        self.assertEqual(h, 240)       # nothing laid yet: any layer can be looked at, clamped to the file
+        # nothing laid yet: any layer can be looked at, clamped to the file
+        self.assertEqual(h, 240)
         self.assertEqual(i, 5)
         self.assertIsNone(j)
         self.assertIsNone(k)
@@ -146,14 +150,15 @@ class TheSliderIsWiredIn(unittest.TestCase):
         scripts = re.findall(r'<script src="([^"]+)"', html)
         self.assertIn("twin-layers.js", scripts)
         self.assertLess(scripts.index("twin-touch.js"), scripts.index("twin-layers.js"))
-        self.assertLess(scripts.index("twin-layers.js"), scripts.index("workshop-part1.js"))
+        self.assertLess(scripts.index("twin-layers.js"), scripts.index("workshop-status.js"))
         styles = re.findall(r'<link rel="stylesheet" href="([^"]+)"', html)
         self.assertLess(styles.index("twin-touch.css"), styles.index("twin-layers.css"))
         self.assertLess(styles.index("twin-layers.css"), styles.index("glass.css"))
 
     def test_the_markup_is_a_labelled_group_with_a_named_slider(self):
         html = _read("index.html")
-        group = re.search(r'<div class="twin-layers" id="twin-layers"([^>]*)>(.*?)</div>', html, re.S)
+        group = re.search(r'<div class="twin-layers" id="twin-layers"([^>]*)>(.*?)</div>', html,
+                          re.S)
         self.assertIsNotNone(group)
         self.assertIn('role="group"', group.group(1))
         self.assertIn('aria-label="Look at a layer"', group.group(1))
@@ -175,12 +180,13 @@ class TheSliderIsWiredIn(unittest.TestCase):
             self.assertIn("model." + name, _read("twin-layers.js"))
 
     def test_the_page_hands_the_twin_to_the_slider_and_clears_it(self):
-        source = _read("workshop-part2.js")
+        source = _read("workshop-twin.js")
         self.assertIn("TwinLayers.update(twin.model)", source)
         self.assertIn("TwinLayers.update(null)", source)
 
     def test_the_slider_never_swallows_a_key_press(self):
-        # Halt's H H is a shortcut on the page's document: a slider that stopped key presses would silence it while focused.
+        # Halt's H H is a shortcut on the page's document: a slider that
+        # stopped key presses would silence it while focused.
         source = _read("twin-layers.js")
         self.assertNotRegex(source, r"['\"]keydown['\"]")
         self.assertNotRegex(source, r"['\"]keyup['\"]")

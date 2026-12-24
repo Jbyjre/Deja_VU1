@@ -1,46 +1,26 @@
-"""
-converter_3mf.py
-================
+"""Converts a project from MakerWorld, NexPrint or another Orca-family slicer into
+one that opens in Snapmaker Orca, set up for the U1.
 
-One-click conversion of a print project downloaded from MakerWorld (Bambu
-Lab's model site, whose projects are Bambu Studio 3MF files) or NexPrint
-(Elegoo's model site, whose projects open in Elegoo Slicer / OrcaSlicer)
-into a project that opens in Snapmaker Orca set up for the Snapmaker U1.
+Bambu Studio, OrcaSlicer, Elegoo Slicer and Snapmaker Orca share one 3MF
+layout, and only Metadata/project_settings.config names a printer, so that is
+what gets rewritten. Snapmaker Orca's loader (PresetBundle.cpp, Preset.cpp,
+load_external_preset) reads a parent profile from `inherits_group` and takes
+every setting from it that isn't listed in `different_settings_to_system`. So:
 
-Why this works at all: Bambu Studio, OrcaSlicer, Elegoo Slicer and
-Snapmaker Orca are one family of slicers (Orca forked Bambu Studio; the
-other two fork Orca). They share the same 3MF project layout:
+- printer: parent "Snapmaker U1 (<nozzle> nozzle)", keeping nothing from the
+  old one. Bed size, start/end G-code and the tool change come from Snapmaker's
+  profile.
+- print: parent "<layer height> Standard @Snapmaker U1 (...)", keeping the
+  settings the creator changed and the exact layer height.
+- filament: parent "Generic <material>" for the U1, keeping each colour.
 
-  3D/3dmodel.model                  the geometry (plus 3D/Objects/*.model)
-  Metadata/model_settings.config    per-object and per-plate assignments
-  Metadata/project_settings.config  every print, filament and printer setting (JSON)
-  Metadata/plate_N.png              plate thumbnails
+The old start/end G-code becomes a comment, so a slicer without the U1 profile
+can't send another brand's start sequence. Sliced G-code inside the project is
+removed, since it was made for another machine.
 
-Only project_settings.config names a printer, so that is the one part this
-converter rewrites. How it rewrites it follows what Snapmaker Orca's loader
-does (PresetBundle.cpp / Preset.cpp, load_external_preset): for each of the
-print, filament and printer sections, `inherits_group` names a built-in
-parent profile and `different_settings_to_system` lists which settings the
-project deliberately changed. Every setting NOT on that list is taken from
-the parent profile. So the converter:
-
-  printer  -> parent "Snapmaker U1 (<nozzle> nozzle)". Nothing kept from
-              the old printer, so the U1's real bed size, start/end G-code
-              and tool-change sequence all come from Snapmaker's profile.
-  print    -> parent "<layer height> Standard @Snapmaker U1 (...)", keeping
-              the settings the creator deliberately changed (infill, walls...)
-              and their exact layer height.
-  filament -> parent "Generic <material>" for the U1, keeping each colour.
-
-The old printer's start/end G-code is also replaced with a comment, so even
-a slicer without the U1 profile installed can't send another brand's start
-sequence to a U1. Sliced G-code stored inside the project (MakerWorld
-"print-ready" files) is removed: it was sliced for a different machine.
-
-The profile names used below were read from Snapmaker's own profile folder
-(github.com/Snapmaker/OrcaSlicer, resources/profiles/Snapmaker, commit
-da53bc5, 22 Sep 2026). This converter has not yet been checked by opening
-its output in Snapmaker Orca itself - that is listed as unverified.
+Profile names are from github.com/Snapmaker/OrcaSlicer,
+resources/profiles/Snapmaker, commit da53bc5, 22 Sep 2026. Opening the result
+in Snapmaker Orca itself hasn't been tested.
 """
 
 import io
@@ -102,30 +82,32 @@ _MACHINE_GCODE_KEYS = ("machine_start_gcode", "machine_end_gcode", "change_filam
                        "machine_pause_gcode", "template_custom_gcode", "printing_by_object_gcode")
 
 
-# Every way a conversion can fail, with a code to quote in a bug report,
-# the stage it failed at, and a concrete recovery suggestion.
+# Every way a conversion can fail: a code for bug reports, the stage, and what
+# to do about it.
 ERRORS = {
-    "not_3mf":      ("CV-101", "Opening the file",
-                     "Download the project again - the file may be incomplete, or it isn't a 3MF"),
-    "no_model":     ("CV-102", "Reading the model",
-                     "Re-save the project from its slicer, then try again"),
-    "bad_model":    ("CV-103", "Reading the model",
-                     "Open the project in its own slicer and save it again; the model part is damaged"),
-    "bad_settings": ("CV-104", "Reading the print settings",
-                     "Open the project in its own slicer and save it again; the settings part is damaged"),
-    "damaged":      ("CV-105", "Reading the file",
-                     "Download the project again - part of the archive can't be read safely"),
-    "snapmaker":    ("CV-201", "Recognising the project",
-                     "Nothing to do: open it in the Slicer or in Snapmaker Orca as it is"),
-    "unsupported":  ("CV-202", "Recognising the project",
-                     "Open the model in Snapmaker Orca and choose the Snapmaker U1 printer there"),
-    "model_only":   ("CV-203", "Recognising the project",
-                     "Open it directly in Snapmaker Orca and pick the Snapmaker U1 printer"),
+    "not_3mf": ("CV-101", "Opening the file",
+                "Download the project again. The file may be incomplete, or it isn't a 3MF"),
+    "no_model": ("CV-102", "Reading the model",
+                 "Re-save the project from its slicer, then try again"),
+    "bad_model": (
+        "CV-103", "Reading the model",
+        "Open the project in its own slicer and save it again; the model part is damaged"),
+    "bad_settings": (
+        "CV-104", "Reading the print settings",
+        "Open the project in its own slicer and save it again; the settings part is damaged"),
+    "damaged": ("CV-105", "Reading the file",
+                "Download the project again. Part of the archive can't be read safely"),
+    "snapmaker": ("CV-201", "Recognising the project",
+                  "Nothing to do: open it in the Slicer or in Snapmaker Orca as it is"),
+    "unsupported": ("CV-202", "Recognising the project",
+                    "Open the model in Snapmaker Orca and choose the Snapmaker U1 printer there"),
+    "model_only": ("CV-203", "Recognising the project",
+                   "Open it directly in Snapmaker Orca and pick the Snapmaker U1 printer"),
 }
 
 
 class ConversionError(ValueError):
-    """The file can't be converted; the message says why in plain words."""
+    """The file can't be converted. The message says why."""
 
     def __init__(self, message, kind="damaged"):
         super().__init__(message)
@@ -140,13 +122,12 @@ class _Done(Exception):
 
 
 def _read_application(archive):
-    """
-    The <metadata name="Application"> at the top of the model part. Read as
-    a stream and stopped as soon as the metadata is over (it comes before
-    the meshes), so a large model is never loaded to answer one question.
-    """
+    """The <metadata name="Application"> at the top of the model part. Read as a
+    stream that stops before the meshes, so a large model isn't loaded for one
+    line."""
     if "3D/3dmodel.model" not in archive.namelist():
-        raise ConversionError("This 3MF has no 3D/3dmodel.model part, so it isn't a model project", "no_model")
+        raise ConversionError("This 3MF has no 3D/3dmodel.model part, so it isn't a model project",
+                              "no_model")
     found, current = {}, {"name": None, "text": []}
 
     def start(name, attrs):
@@ -186,8 +167,8 @@ def detect_source(application, config, prusa=False):
     app = application.lower()
     if app.startswith("snapmaker") or printer.startswith("Snapmaker"):
         return "snapmaker"
-    # OrcaSlicer writes the same project layout Snapmaker Orca reads (one
-    # is a fork of the other), whichever printer the project was set up for.
+    # OrcaSlicer writes the layout Snapmaker Orca reads, whichever printer the
+    # project was for.
     if app.startswith("orcaslicer"):
         return "orca"
     if app.startswith("bambustudio") or printer.startswith("Bambu Lab"):
@@ -197,14 +178,15 @@ def detect_source(application, config, prusa=False):
     if prusa or app.startswith("prusaslicer") or app.startswith("superslicer"):
         return "prusa"
     # Creality Print, Anycubic Slicer Next, QIDI Studio, Flashforge Orca and
-    # other forks write the same project_settings.config as Orca does.
+    # other forks write the same project_settings.config.
     if config is not None and ("filament_colour" in config or "inherits_group" in config):
         return "orca_family"
     return "unknown"
 
 
 def source_label_for(source, application):
-    """The words for where a project came from (the report's source_label, and the Projects list)."""
+    """The words for where a project came from (the report's source_label, and the
+    Projects list)."""
     return {"makerworld": "MakerWorld (Bambu Studio)",
             "nexprint": "NexPrint (Elegoo Slicer)",
             "orca": "OrcaSlicer"}.get(source) or colour_map.source_label(
@@ -212,11 +194,11 @@ def source_label_for(source, application):
 
 
 def inspect(source):
-    """
-    What a project is, read without changing it. source is the file's bytes or a path.
-    Returns {"source", "source_label", "application", "ready", "has_settings"}: ready is a project already
-    set up for a Snapmaker printer, has_settings is False for a model with no slicer project in it.
-    Raises ConversionError only when the file is not a readable 3MF.
+    """What a project is, without changing it. source is the file's bytes or a
+    path. Returns {"source", "source_label", "application", "ready",
+    "has_settings"}: ready means it is already for a Snapmaker printer,
+    has_settings is False for a plain model. Raises ConversionError for an
+    unreadable 3MF.
     """
     try:
         archive = safe_zip.open_archive(source, "3MF project")
@@ -239,8 +221,12 @@ def inspect(source):
                 config = None
     prusa = config is None and bool({colour_map.PRUSA_MODEL, colour_map.PRUSA_CONFIG} & names)
     kind = detect_source(application, config, prusa=prusa)
-    return {"source": kind, "source_label": source_label_for(kind, application) if kind != "unknown" else "",
-            "application": application, "ready": kind == "snapmaker", "has_settings": config is not None or prusa}
+    return {
+        "source": kind,
+        "source_label": source_label_for(kind, application) if kind != "unknown" else "",
+        "application": application, "ready": kind == "snapmaker",
+        "has_settings": config is not None or prusa
+    }
 
 
 def _nearest(options, value):
@@ -258,12 +244,11 @@ def _split_keys(text):
 
 
 def convert(data, plan=None, loaded=None):
-    """
-    Convert project bytes. Returns (new_bytes, report). Raises
-    ConversionError with a plain explanation when it can't.
+    """Convert project bytes and return (new_bytes, report). Raises
+    ConversionError with the reason when it can't.
 
-    A project with more than four filaments (or a chosen plan) is first put
-    onto the U1's four heads by colour_map; plan and loaded are passed on.
+    A project with more than four filaments (or a chosen plan) first goes onto
+    the U1's four heads through colour_map, which gets plan and loaded.
     """
     colour_report = None
     try:
@@ -291,30 +276,44 @@ def convert(data, plan=None, loaded=None):
         except safe_zip.DamagedArchive as exc:
             raise ConversionError(str(exc), "damaged")
         except (ValueError, UnicodeDecodeError):
-            raise ConversionError("The project's settings file is damaged and can't be read", "bad_settings")
+            raise ConversionError("The project's settings file is damaged and can't be read",
+                                  "bad_settings")
 
     if config is not None and not isinstance(config,dict):
-        raise ConversionError("The project's settings must be an object, not a list or a single value", "bad_settings")
+        raise ConversionError(
+            "The project's settings must be an object, not a list or a single value",
+            "bad_settings")
     source = detect_source(application, config)
     if source == "snapmaker":
-        raise ConversionError("This project is already set up for a Snapmaker printer, so there is nothing to convert. "
-                              "Open it in the Slicer as it is.", "snapmaker")
+        raise ConversionError(
+            "This project is already set up for a Snapmaker printer, so there is nothing to "
+            "convert. Open it in the Slicer as it is.",
+            "snapmaker",
+        )
     if source == "unknown":
         raise ConversionError(
-            "Projects from Bambu Studio, OrcaSlicer and its forks (Elegoo, Creality, Anycubic, QIDI) and "
-            f"PrusaSlicer are supported. This file says it was made by '{application or 'an unnamed program'}'",
+            "Projects from Bambu Studio, OrcaSlicer and its forks (Elegoo, Creality, Anycubic, "
+            "QIDI) and PrusaSlicer are supported. This file says it was made by "
+            f"'{application or 'an unnamed program'}'",
             "unsupported")
     if config is None:
         raise ConversionError(
             "This 3MF only contains the model, with no print settings to convert. Open it "
             "directly in Snapmaker Orca and pick the Snapmaker U1 printer", "model_only")
 
-    report = {"source": source,
-              "source_label": source_label_for(source, application),
-              "colours": colour_report,
-              "application": application, "changes": [], "kept": [], "warnings": [],
-              "unverified": ("Built from Snapmaker Orca's source code and profile files. Open it in "
-                             "Snapmaker Orca to look over the plates before you print.")}
+    report = {
+        "source": source,
+        "source_label": source_label_for(source, application),
+        "colours": colour_report,
+        "application": application,
+        "changes": [],
+        "kept": [],
+        "warnings": [],
+        "unverified": (
+            "Built from Snapmaker Orca's source code and profile files. Open it in "
+            "Snapmaker Orca to look over the plates before you print."
+        ),
+    }
     new = dict(config)
 
     def change(key, value):
@@ -323,18 +322,29 @@ def convert(data, plan=None, loaded=None):
             report["changes"].append({"setting": key, "from": old, "to": value})
         new[key] = value
 
-    # -- nozzle and printer ---------------------------------------------------
+    # nozzle and printer
     nozzles = _as_list(config.get("nozzle_diameter")) or ["0.4"]
     try:
         nozzle = f"{float(nozzles[0]):.1f}"
     except (ValueError,TypeError):
-        raise ConversionError("The project has an unreadable nozzle diameter. Choose the fitted nozzle in its source slicer first", "bad_settings")
+        raise ConversionError(
+            "The project has an unreadable nozzle diameter. Choose the fitted nozzle in its source "
+            "slicer first",
+            "bad_settings")
     if nozzle not in U1_PROCESSES:
-        raise ConversionError(f"The U1 has no {nozzle} mm nozzle profile. Choose a supported fitted nozzle before converting", "bad_settings")
+        raise ConversionError(
+            f"The U1 has no {nozzle} mm nozzle profile. Choose a supported fitted nozzle before "
+            "converting",
+            "bad_settings")
     if len(set(map(str,nozzles)))>1:
-        report['warnings'].append('Different source nozzle sizes are retained. Choose a matching installed mixed-nozzle profile before slicing; this conversion does not implement different per-head layer heights')
+        report['warnings'].append(
+            'Different source nozzle sizes are retained. Choose a matching installed mixed-nozzle '
+            'profile before slicing; this conversion does not implement different per-head layer '
+            'heights'
+        )
     printer_preset = f"Snapmaker U1 ({nozzle} nozzle)"
-    original_printer = config.get("printer_settings_id") or config.get("printer_model") or "unknown printer"
+    original_printer = (config.get("printer_settings_id") or config.get("printer_model")
+                        or "unknown printer")
     report["original_printer"] = original_printer
 
     change("printer_model", "Snapmaker U1")
@@ -342,38 +352,40 @@ def convert(data, plan=None, loaded=None):
     change("printer_settings_id", printer_preset)
     change("printable_area", list(U1_PRINTABLE_AREA))
     change("printable_height", U1_PRINTABLE_HEIGHT)
-    change("printer_notes", f"Converted by Deja Vu1 from {report['source_label']} ({original_printer})")
+    change("printer_notes",
+           f"Converted by Deja Vu1 from {report['source_label']} ({original_printer})")
     for key in _MACHINE_GCODE_KEYS:
         if key in new:
-            change(key, f"; {key} for {original_printer} removed by Deja Vu1 - "
-                        "select the Snapmaker U1 printer profile to use Snapmaker's own")
+            change(key, f"; {key} for {original_printer} removed by Deja Vu1. Select "
+                        "the Snapmaker U1 printer profile to use Snapmaker's own")
 
-    # -- print (process) profile ------------------------------------------------
+    # print (process) profile
     try:
         layer_height = float(config.get("layer_height") or 0.2)
     except (TypeError, ValueError):
         raise ConversionError("The project has an unreadable layer height", "bad_settings")
     if not math.isfinite(layer_height) or not .01<=layer_height<=1:
-        raise ConversionError("The project has an invalid layer height. Correct it in its source slicer first", "bad_settings")
+        raise ConversionError(
+            "The project has an invalid layer height. Correct it in its source slicer first",
+            "bad_settings")
     options = U1_PROCESSES[nozzle]
     process = options[_nearest(options.keys(), layer_height)]
     change("print_settings_id", process)
 
-    # -- filaments --------------------------------------------------------------
     colours = _as_list(config.get("filament_colour"))
     types = _as_list(config.get("filament_type"))
     count = max(len(colours), len(types), len(_as_list(config.get("filament_settings_id"))), 1)
     # Snapmaker Orca counts filaments by filament_colour alone
-    # (PresetBundle::load_config_file_config) and reads the printer from
-    # slot count + 1 of inherits_group, so every filament needs a colour -
-    # otherwise the printer would be read from a filament's slot.
+    # (PresetBundle::load_config_file_config) and reads the printer from slot
+    # count + 1 of inherits_group. A filament without a colour would shift that
+    # and put the printer in a filament's slot.
     if len(colours) < count:
         missing = list(range(len(colours) + 1, count + 1))
         colours = colours + ["#FFFFFF"] * (count - len(colours))
         change("filament_colour", colours)
         report["warnings"].append(
-            f"Filament{'s' if len(missing) > 1 else ''} {', '.join(map(str, missing))} had no colour in the "
-            "project; set to white - pick the real colour in Snapmaker Orca")
+            f"Filament{'s' if len(missing) > 1 else ''} {', '.join(map(str, missing))} had no "
+            "colour in the project; set to white. Pick the real colour in Snapmaker Orca")
     if colour_report:
         report["warnings"].extend(colour_report["warnings"])
     if count > U1_TOOLHEADS:
@@ -385,11 +397,14 @@ def convert(data, plan=None, loaded=None):
         material = (types[i] if i < len(types) else (types[0] if types else "PLA")).upper()
         preset = U1_FILAMENTS[nozzle].get(material)
         if not preset:
-            raise ConversionError(f"No verified U1 preset for {material} with a {nozzle} mm nozzle (filament {i+1}). Set up that material in Orca; it will not be silently replaced with PLA", "bad_settings")
+            raise ConversionError(
+                f"No verified U1 preset for {material} with a {nozzle} mm nozzle (filament {i+1}). "
+                "Set up that material in Orca; it will not be silently replaced with PLA",
+                "bad_settings")
         filament_presets.append(preset)
     change("filament_settings_id", filament_presets)
 
-    # -- which parent profile each section follows, and what it keeps -------------
+    # which parent profile each section follows, and what it keeps
     old_diff = _as_list(config.get("different_settings_to_system"))
     old_diff += [""] * (count + 2 - len(old_diff))
     print_keep = sorted(set(_split_keys(old_diff[0])) | {"layer_height"})
@@ -399,9 +414,10 @@ def convert(data, plan=None, loaded=None):
                       {"filament_colour"})
         filament_keep.append(";".join(keys))
     change("inherits_group", [process] + filament_presets + [printer_preset])
-    # Snapmaker Orca fills every printer setting not listed here from the
-    # U1 profile; printer_notes carries the "converted from" note.
-    change("different_settings_to_system", [";".join(print_keep)] + filament_keep + ["printer_notes"])
+    # Settings not listed here come from the U1 profile. printer_notes carries
+    # the "converted from" note.
+    change("different_settings_to_system",
+           [";".join(print_keep)] + filament_keep + ["printer_notes"])
     for key in ("compatible_printers", "print_compatible_printers"):
         if key in new or key == "print_compatible_printers":
             change(key, [printer_preset])
@@ -411,7 +427,7 @@ def convert(data, plan=None, loaded=None):
     report["printer_profile"] = printer_preset
     report["filament_profiles"] = filament_presets
 
-    # -- where the objects sit ----------------------------------------------------
+    # where the objects sit
     replaced = {}
     layout = reposition_plates(archive, config.get("printable_area"))
     report["plates"] = {k: v for k, v in layout.items() if k != "model"}
@@ -419,13 +435,14 @@ def convert(data, plan=None, loaded=None):
     if layout.get("model") is not None:
         replaced[MODEL_PART] = layout["model"]
 
-    # -- rebuild the archive ----------------------------------------------------
+    # rebuild the archive
     out = io.BytesIO()
     dropped = []
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
         for item in archive.infolist():
             name = item.filename
-            if re.match(r"Metadata/plate_\d+\.gcode(\.md5)?$", name) or name == "Metadata/slice_info.config":
+            if (re.match(r"Metadata/plate_\d+\.gcode(\.md5)?$", name)
+                    or name == "Metadata/slice_info.config"):
                 dropped.append(name)
                 continue
             if name == PROJECT_CONFIG:
@@ -435,8 +452,8 @@ def convert(data, plan=None, loaded=None):
             elif item.is_dir():
                 target.writestr(item, b"")
             else:
-                # Copied as a stream, part by part, each size-checked: a
-                # large model never sits in memory twice.
+                # Copied as a stream, part by part, with each size checked, so
+                # a large model isn't in memory twice.
                 entry = zipfile.ZipInfo(name, item.date_time)
                 entry.compress_type = zipfile.ZIP_DEFLATED
                 try:
@@ -447,58 +464,50 @@ def convert(data, plan=None, loaded=None):
                     raise ConversionError(str(exc), "damaged")
     if dropped:
         report["warnings"].append(
-            "Removed G-code that was already sliced for the original printer - "
-            "slice again in Snapmaker Orca")
+            "Removed G-code that was already sliced for the original printer. Slice "
+            "again in Snapmaker Orca")
     report["removed_parts"] = dropped
     return out.getvalue(), report
 
 
 def _convert_prusa(data, info, plan, loaded):
-    """
-    A PrusaSlicer project for the U1. Snapmaker Orca opens these with their
-    geometry, paint and each object's extruder number, and keeps its own
-    printer and filament settings (OrcaSlicer Plater.cpp, En3mfType::From_Prusa),
-    so only the colours need to fit four heads; the settings stay as they are.
-    """
+    """A PrusaSlicer project for the U1. Snapmaker Orca opens these with their
+    geometry, paint and extruder numbers but its own printer and filament
+    settings (OrcaSlicer Plater.cpp, En3mfType::From_Prusa), so only the
+    colours have to fit four heads."""
     try:
         new, colours = colour_map.apply(data, plan, loaded)
     except colour_map.ColourMapError as exc:
         raise ConversionError(str(exc), "bad_settings")
-    heads = ", ".join(f"head {h['head'] + 1}: {h['name']} {h['type'] or ''}".strip() for h in colours["heads"])
-    report = {"source": "prusa", "source_label": info["source_label"], "application": info["application"],
-              "colours": colours, "changes": [], "kept": [], "warnings": list(colours["warnings"]),
-              "original_printer": "the PrusaSlicer printer", "printer_profile": "Snapmaker U1 (pick it in Snapmaker Orca)",
-              "print_profile": "Snapmaker Orca's own", "layer_height": None, "filament_profiles": [],
-              "plates": None, "removed_parts": [],
-              "unverified": ("Snapmaker Orca reads PrusaSlicer projects through OrcaSlicer's importer. Open it with "
-                             "the Snapmaker U1 printer selected and check the colours before you slice.")}
+    heads = ", ".join(f"head {h['head'] + 1}: {h['name']} {h['type'] or ''}".strip()
+                      for h in colours["heads"])
+    report = {
+        "source": "prusa", "source_label": info["source_label"], "application": info["application"],
+        "colours": colours, "changes": [], "kept": [], "warnings": list(colours["warnings"]),
+        "original_printer": "the PrusaSlicer printer",
+        "printer_profile": "Snapmaker U1 (pick it in Snapmaker Orca)",
+        "print_profile": "Snapmaker Orca's own", "layer_height": None, "filament_profiles": [],
+        "plates": None, "removed_parts": [], "unverified": (
+            "Snapmaker Orca reads PrusaSlicer projects through OrcaSlicer's importer. Open it with "
+            "the Snapmaker U1 printer selected and check the colours before you slice.")
+    }
     report["warnings"].insert(0, f"Load these colours: {heads}")
     return new, report
 
 
-# ---------------------------------------------------------------------------
 # Plates
 #
-# Bambu Studio, OrcaSlicer and Snapmaker Orca lay a project's plates out in
-# a grid, each plate one bed-width plus a fifth apart (PartPlate.cpp in
-# Snapmaker's OrcaSlicer: LOGICAL_PART_PLATE_GAP = 1/5, plate i's origin at
-# column * width * 1.2, -row * depth * 1.2, with the plate width and depth
-# taken as whole millimetres of the bed's extent - Plater.cpp reset_size).
-# When a project is opened, which plate an object belongs to is rebuilt
-# from where the object is (PartPlateList::load_from_3mf_structure: "we
-# will rebuild later"), not from the plate list in the file.
+# The Orca family lays plates out in a grid, one bed-width plus a fifth apart:
+# plate i starts at column * width * 1.2, -row * depth * 1.2, in whole
+# millimetres of the bed (PartPlate.cpp LOGICAL_PART_PLATE_GAP, Plater.cpp
+# reset_size). On opening, an object's plate is worked out from where it sits
+# (PartPlateList::load_from_3mf_structure), not from the list in the file.
 #
-# A Bambu bed is 256 mm and the U1's 270 mm, so plate 2 of a MakerWorld
-# project sits 307.2 mm along in the file but the U1's plate 2 starts at
-# 324 mm: without moving them, objects from plate 2 on would land between
-# plates or on the wrong one. So every object on a plate is moved by the
-# same amount - to the same spot on the U1's plate, centred the same way -
-# keeping its height, rotation, scale and its place among its neighbours.
-# A plate whose objects can't all be matched up safely is left exactly as
-# it was rather than moved in part, and the report says which.
-#
-# Plate positions follow the slicer's documented bed-coordinate layout.
-# ---------------------------------------------------------------------------
+# A Bambu bed is 256 mm and the U1's 270 mm, so plate 2 sits at 307.2 mm in the
+# file but starts at 324 mm on the U1, and objects from plate 2 on would land
+# between plates. So all objects of a plate move by the same amount, keeping
+# height, rotation, scale and their places. A plate whose objects can't all be
+# matched is left as it was, and the report names it.
 
 MODEL_PART = "3D/3dmodel.model"
 MODEL_SETTINGS = "Metadata/model_settings.config"
@@ -566,12 +575,9 @@ _BUILD = re.compile(rb"<(?:[A-Za-z_][\w.-]*:)?build[\s>/]")
 
 
 def reposition_plates(archive, source_area):
-    """
-    Move each plate's objects onto the matching U1 plate. Returns a dict:
-    count, moved, skipped (plate ids), shift_mm per moved plate, warnings,
-    and "model" - the rewritten 3D/3dmodel.model bytes, or None if nothing
-    had to change.
-    """
+    """Move each plate's objects onto the matching U1 plate. Returns a dict:
+    count, moved, skipped (plate ids), shift_mm per moved plate, warnings, and
+    "model", the rewritten 3D/3dmodel.model bytes or None if nothing changed."""
     result = {"count": 0, "moved": [], "skipped": [], "shift_mm": {}, "warnings": [], "model": None}
     names = set(archive.namelist())
     if MODEL_SETTINGS not in names:
@@ -581,7 +587,7 @@ def reposition_plates(archive, source_area):
                                                 what="3MF project"))
     except (safe_zip.DamagedArchive, expat.ExpatError):
         result["warnings"].append("The project's plate list couldn't be read, so objects were left "
-                                  "where they were - check each plate in Snapmaker Orca")
+                                  "where they were. Check each plate in Snapmaker Orca")
         return result
     plates = [p for p in plates if p["instances"]]
     result["count"] = len(plates)
@@ -589,15 +595,18 @@ def reposition_plates(archive, source_area):
         return result
     src, dst = _bed(source_area), _bed(U1_PRINTABLE_AREA)
     if src is None:
-        result["warnings"].append("The project doesn't say how big its original bed was, so objects were "
-                                  "left where they were - check each plate in Snapmaker Orca")
+        result["warnings"].append(
+            "The project doesn't say how big its original bed was, so objects were "
+            "left where they were. Check each plate in Snapmaker Orca")
         return result
-    if (src["width"], src["depth"], src["cx"], src["cy"]) == (dst["width"], dst["depth"], dst["cx"], dst["cy"]):
+    if (src["width"], src["depth"], src["cx"], src["cy"]) == (dst["width"], dst["depth"], dst["cx"],
+                                                              dst["cy"]):
         return result
     info = archive.getinfo(MODEL_PART)
     if info.file_size > _MAX_BUILD_PART:
-        result["warnings"].append("The model is too large to re-place safely, so objects were left where they "
-                                  "were - check each plate in Snapmaker Orca")
+        result["warnings"].append(
+            "The model is too large to re-place safely, so objects were left where they "
+            "were. Check each plate in Snapmaker Orca")
         return result
     try:
         model = safe_zip.read(archive, MODEL_PART, limit=_MAX_BUILD_PART, what="3MF project")
@@ -640,27 +649,31 @@ def reposition_plates(archive, source_area):
         for match, values, _, _ in found:
             local_x = values[9] + dx - col * dst["stride_x"]
             local_y = values[10] + dy + row * dst["stride_y"]
-            overhang |= not (dst["min_x"] <= local_x <= dst["max_x"] and dst["min_y"] <= local_y <= dst["max_y"])
+            overhang |= not (dst["min_x"] <= local_x <= dst["max_x"]
+                             and dst["min_y"] <= local_y <= dst["max_y"])
             values = values[:9] + [values[9] + dx, values[10] + dy] + values[11:]
             edits.append((match, values))
         result["moved"].append(plate["id"])
         result["shift_mm"][plate["id"]] = [round(dx, 3), round(dy, 3)]
         if overhang:
             result["warnings"].append(
-                f"Plate {plate['id']}: an object's centre is outside the U1's 270 x 270 mm bed - "
+                f"Plate {plate['id']}: an object's centre is outside the U1's 270 x 270 mm bed, because "
                 "the original bed was bigger. Rearrange that plate in Snapmaker Orca")
 
     if result["skipped"]:
         result["warnings"].append(
-            f"Plate{'s' if len(result['skipped']) > 1 else ''} {', '.join(result['skipped'])} couldn't be "
-            "matched up object by object, so left exactly as it was - check its position in Snapmaker Orca")
+            f"Plate{'s' if len(result['skipped']) > 1 else ''} {', '.join(result['skipped'])} "
+            "couldn't be matched up object by object, so left exactly as it was. Check its "
+            "position in Snapmaker Orca"
+        )
     if not edits:
         return result
     out, last = [], 0
     for match, values in sorted(edits, key=lambda e: e[0].start()):
         tag = match.group(0)
         new_transform = " ".join(_fmt(v) for v in values).encode()
-        tag = re.sub(rb'(\btransform\s*=\s*")[^"]*(")', lambda m: m.group(1) + new_transform + m.group(2), tag, count=1)
+        tag = re.sub(rb'(\btransform\s*=\s*")[^"]*(")',
+                     lambda m: m.group(1) + new_transform + m.group(2), tag, count=1)
         out += [model[last:match.start()], tag]
         last = match.end()
     out.append(model[last:])

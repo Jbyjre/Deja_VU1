@@ -1,10 +1,5 @@
-"""
-Tests for spoolman_bridge.py - importing spools from Spoolman into the
-filament inventory, against a stand-in that answers the way Spoolman's
-API does (spoolman/api/v1/models.py and spool.py, commit d102f94).
-
-    python3 -m unittest discover tests
-"""
+"""spoolman_bridge.py: importing spools, against a stand-in that answers like
+Spoolman's API (spoolman/api/v1/models.py and spool.py, commit d102f94)."""
 
 import json
 import os
@@ -14,22 +9,28 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import filament_inventory  # noqa: E402
-import spoolman_bridge     # noqa: E402
+import filament_inventory
+import spoolman_bridge
 
 
-def spool(sid, name, material, color_hex=None, remaining=None, archived=False, multi=None, vendor="Polymaker"):
-    filament = {"id": 100 + sid, "registered": "2026-01-01T00:00:00Z", "name": name, "material": material,
-                "density": 1.24, "diameter": 1.75, "vendor": {"id": 1, "name": vendor, "registered": "2026-01-01T00:00:00Z"}}
+def spool(sid, name, material, color_hex=None, remaining=None, archived=False, multi=None,
+          vendor="Polymaker"):
+    filament = {
+        "id": 100 + sid, "registered": "2026-01-01T00:00:00Z", "name": name, "material": material,
+        "density": 1.24, "diameter": 1.75,
+        "vendor": {"id": 1, "name": vendor, "registered": "2026-01-01T00:00:00Z"}
+    }
     if color_hex is not None:
         filament["color_hex"] = color_hex
     if multi is not None:
         filament["multi_color_hexes"] = multi
-    out = {"id": sid, "registered": "2026-01-01T00:00:00Z", "filament": filament, "used_weight": 0.0,
-           "used_length": 0.0, "archived": archived}
+    out = {
+        "id": sid, "registered": "2026-01-01T00:00:00Z", "filament": filament, "used_weight": 0.0,
+        "used_length": 0.0, "archived": archived
+    }
     if remaining is not None:                      # response_model_exclude_none drops nulls
         out["remaining_weight"] = remaining
     return out
@@ -50,8 +51,12 @@ class FakeSpoolman:
                 if self.path.split("?")[0] != "/api/v1/spool":
                     body, status = b'{"message": "Not Found"}', 404
                 else:
-                    # Spoolman leaves archived spools out unless asked (allow_archived=False).
-                    body, status = json.dumps([s for s in fake.spools if not s["archived"]]).encode(), 200
+                    # Spoolman leaves archived spools out unless asked
+                    # (allow_archived=False).
+                    body, status = (
+                        json.dumps([s for s in fake.spools if not s["archived"]]).encode(),
+                        200,
+                    )
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))
@@ -86,7 +91,9 @@ class TestSpoolmanImport(unittest.TestCase):
         self.addCleanup(self.fake.close)
 
     def imported(self):
-        return {s["spoolman_id"]: s for s in filament_inventory.get_inventory() if s.get("spoolman_id")}
+        return {
+            s["spoolman_id"]: s for s in filament_inventory.get_inventory() if s.get("spoolman_id")
+        }
 
     def test_spools_come_in_with_colour_and_grams(self):
         result = spoolman_bridge.import_spools(self.fake.url + "/")
@@ -98,10 +105,11 @@ class TestSpoolmanImport(unittest.TestCase):
         self.assertEqual(got["1"]["color_name"], "Polymaker PolyTerra Charcoal")
         self.assertEqual(got["2"]["color_hex"], "#ff0000")              # first of a multi-colour
         self.assertEqual(got["5"]["color_hex"], "#3b82f6")              # alpha dropped
-        # No weight in Spoolman stays unknown: never 0 g, which would mean an empty roll.
+        # No weight in Spoolman stays unknown; 0 g would mean an empty roll.
         self.assertIsNone(got["5"]["grams_remaining"])
         self.assertEqual(got["5"]["weight_source"], "unknown")
-        self.assertEqual((got["1"]["weight_source"], got["1"]["weight_from"]), ("estimated", "spoolman"))
+        self.assertEqual((got["1"]["weight_source"], got["1"]["weight_from"]),
+                         ("estimated", "spoolman"))
         self.assertEqual(result["unknown_weight"], 1)
         self.assertNotIn("4", got)                                      # archived stays out
         self.assertTrue(any("no colour" in s for s in result["skipped"]))
@@ -123,7 +131,8 @@ class TestSpoolmanImport(unittest.TestCase):
         self.assertEqual(again["repaired_unknown"], 0)
 
     def test_an_older_import_that_saved_unknown_as_zero_is_repaired(self):
-        # Before this fix, spool 5 was stored as 0 g. Write that record as it was saved then.
+        # Before this fix, spool 5 was stored as 0 g. Write that record as it
+        # was saved then.
         spoolman_bridge.import_spools(self.fake.url)
         rows = filament_inventory.get_inventory()
         for row in rows:
@@ -132,7 +141,8 @@ class TestSpoolmanImport(unittest.TestCase):
             if row["spoolman_id"] == "5":
                 row["grams_remaining"] = 0.0
         filament_inventory._save(rows)
-        self.assertEqual(self.imported()["5"]["weight_source"], "estimated")   # labelled, not changed, on read
+        # labelled, not changed, on read
+        self.assertEqual(self.imported()["5"]["weight_source"], "estimated")
         result = spoolman_bridge.import_spools(None)
         self.assertEqual(result["repaired_unknown"], 1)
         self.assertIsNone(self.imported()["5"]["grams_remaining"])

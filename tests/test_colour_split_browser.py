@@ -1,10 +1,7 @@
-"""
-"Every colour, more than four heads" in Files, in a real browser (tools/colour-split-check.js): a six-band tower can only be printed with
-hand swaps and says how often the print stops and which spool goes where; three animals split into two jobs and say why no hand swap
-helps. The sentences match the server's plan, the hand-swap copy and the job files are saved, and the copy shows its pauses with
-"Slice with the pauses". At 1366 px light, 390 px and 1366 px dark. It needs Node, Playwright for Node and a Chromium, so it is skipped
-where they are missing.
-"""
+""""Every colour, more than four heads" in Files, in a real browser
+(tools/colour-split-check.js): a six-band tower that needs hand swaps, and
+three animals that split into two jobs. Skipped without Node, Playwright and
+Chromium."""
 
 import os
 import shutil
@@ -51,7 +48,9 @@ class TestMoreColoursThanHeads(unittest.TestCase):
                 self.assertIn(f"{label}: {line}", self.out)
 
     def test_the_copies_were_saved(self):
-        self.assertIn("desktop: \"Save the hand-swap copy\" saves it and names it (tower (hand swaps).3mf)", self.out)
+        self.assertIn(
+            "desktop: \"Save the hand-swap copy\" saves it and names it (tower (hand swaps).3mf)",
+            self.out)
         self.assertIn("desktop: \"Save 2 job files\" saves both", self.out)
 
 

@@ -1,9 +1,5 @@
-"""
-Regression tests for defects found in the October 2026 code audit. Each
-test names the failure it guards against.
-
-    python3 -m unittest tests.test_audit_fixes
-"""
+"""Regression tests for defects from the October 2026 code audit, each named after
+what went wrong."""
 
 import io
 import os
@@ -12,24 +8,24 @@ import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "backend"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                "backend"))
 
-import app as dv_app         # noqa: E402
-import color_check           # noqa: E402
-import gcode_tools           # noqa: E402
-import led_status            # noqa: E402
-import live_feed             # noqa: E402
-import maintenance           # noqa: E402
-import pairing               # noqa: E402
-import updates               # noqa: E402
+import app as dv_app
+import color_check
+import gcode_tools
+import led_status
+import live_feed
+import maintenance
+import pairing
+import updates
 
 
 class FileMetadataIsSanitised(unittest.TestCase):
 
     def test_only_real_hex_colours_survive(self):
-        # A colour ends up in a style attribute in the browser; a url(...)
-        # tacked onto it would make the page fetch an outside address.
+        # A colour ends up in a style attribute, where url(...) after it would
+        # make the page fetch an outside address.
         meta = gcode_tools.parse_metadata(
             "; filament_colour = #ff0000 url(http://x/y);#00FF00;#0000ffcc;red\nG28\n")
         self.assertEqual(meta["filament_colours"], ["#00FF00", "#0000ffcc"])
@@ -69,7 +65,8 @@ class PairingCodeAndTheDeviceLimit(unittest.TestCase):
 
     def test_a_refused_correct_code_still_works_after_unpairing(self):
         code = pairing.generate_code()["code"]
-        full = [{"id": f"device-{i}", "name": "x", "paired_at": ""} for i in range(pairing.MAX_DEVICES)]
+        full = [{"id": f"device-{i}", "name": "x", "paired_at": ""}
+                for i in range(pairing.MAX_DEVICES)]
         with mock.patch.object(pairing, "_load_devices", return_value=full):
             with self.assertRaises(ValueError):
                 pairing.redeem_code(code, "Phone")
@@ -127,12 +124,14 @@ class NoFalseStartWhenAPrinterFirstAnswers(unittest.TestCase):
 
     def test_a_print_already_running_when_the_printer_answers_is_not_started(self):
         live_feed._detect("u1-garage", {"state": "error", "never_connected": True})
-        events, _, _ = live_feed._detect("u1-garage", {"state": "printing", "current_file": "a.gcode"})
+        events, _, _ = live_feed._detect("u1-garage",
+                                         {"state": "printing", "current_file": "a.gcode"})
         self.assertEqual(events, [])
 
     def test_a_real_start_is_still_announced(self):
         live_feed._detect("u1-garage", {"state": "ready"})
-        events, _, _ = live_feed._detect("u1-garage", {"state": "printing", "current_file": "a.gcode"})
+        events, _, _ = live_feed._detect("u1-garage",
+                                         {"state": "printing", "current_file": "a.gcode"})
         self.assertEqual(events, ["started"])
 
 
@@ -173,7 +172,7 @@ if __name__ == "__main__":
 
 
 class TestHeaterFaultRing(unittest.TestCase):
-    """A heater fault marks its own head, so that head's dock ring shows the fault, not "ready"."""
+    """A heater fault marks its own head, so that dock ring shows the fault."""
 
     def setUp(self):
         import mock_moonraker

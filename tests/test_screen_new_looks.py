@@ -1,5 +1,6 @@
-"""The printer screen's dot field and the Dots and Timer looks: the way the dots follow a finger, settle and stop, the
-digits that roll when a number changes, and that every look still draws on a made-up printer."""
+"""The Dots and Timer looks of the printer's screen: dots that follow a finger and
+settle, digits that roll when a number changes, and every look drawn on a
+made-up printer."""
 
 import math
 import os
@@ -8,7 +9,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "onprinter"))
 
-from dvscreen import canvas, dotfield, looks, sim, ui_stock_pages, ui_timer, walls  # noqa: E402
+from dvscreen import canvas, dotfield, looks, sim, ui_stock_pages, ui_timer, walls
 
 
 def run_field(field, start, seconds, step=0.02):
@@ -68,8 +69,12 @@ class TestTheDotField(unittest.TestCase):
         for i in range(1, 21):
             f.touch("move", 80 + i * 15, 160, t)
             t = run_field(f, t, 0.03)
-        left = [(math.hypot(ex, ey)) for (px, py), ex, ey in zip(f.rest, f.dx, f.dy) if abs(px - 80) < 30]
-        right = [(math.hypot(ex, ey)) for (px, py), ex, ey in zip(f.rest, f.dx, f.dy) if abs(px - 380) < 30]
+        left = [(math.hypot(ex, ey))
+                for (px, py), ex, ey in zip(f.rest, f.dx, f.dy)
+                if abs(px - 80) < 30]
+        right = [(math.hypot(ex, ey))
+                 for (px, py), ex, ey in zip(f.rest, f.dx, f.dy)
+                 if abs(px - 380) < 30]
         self.assertGreater(max(right), 3.0)
         self.assertGreater(max(right), 2 * max(left))
 
@@ -77,7 +82,8 @@ class TestTheDotField(unittest.TestCase):
         f = dotfield.Field()
         f.touch("down", 240, 160, 0.0)
         t = run_field(f, 0.0, 0.5)
-        near = min(range(len(f.rest)), key=lambda i: math.hypot(f.rest[i][0] - 240 - 40, f.rest[i][1] - 160))
+        near = min(range(len(f.rest)),
+                   key=lambda i: math.hypot(f.rest[i][0] - 240 - 40, f.rest[i][1] - 160))
         start_sign = 1 if f.dx[near] > 0 else -1
         self.assertNotEqual(f.dx[near], 0.0)
         f.touch("up", 240, 160, t)
@@ -115,7 +121,8 @@ class TestTheDotField(unittest.TestCase):
         f = dotfield.Field()
         f.touch("down", 240, 160, 0.0)
         f.step(0.01)
-        f.step(30.0)                                                    # the screen was busy for half a minute
+        # the screen was busy for half a minute
+        f.step(30.0)
         for ex, ey in zip(f.dx, f.dy):
             self.assertLess(math.hypot(ex, ey), 60.0)
 
@@ -181,7 +188,8 @@ class TestTheDotsLook(unittest.TestCase):
     def test_every_page_of_the_look_has_the_dots_under_it(self):
         lk = looks.all_looks(None)["dots"]
         self.assertEqual(lk["wall"], "dots")
-        for scene in ("home-printing", "files", "controls", "settings"):      # a sheet that covers the screen hides the wall, so those scenes are left out
+        # a sheet that covers the screen hides the wall, so those scenes are left out
+        for scene in ("home-printing", "files", "controls", "settings"):
             name, state, first, second = next(s for s in sim.scenes() if s[0] == scene)
             app = sim.make(state, "dots")
             sim._run(app, first, second)
@@ -189,8 +197,14 @@ class TestTheDotsLook(unittest.TestCase):
             app.render(cv)
             quiet, _lit = walls.dot_colours(lk)
             cx, cy = dotfield.rest_points(480, 320)[0]
-            self.assertTrue(any(cv.get(int(cx) + dx, int(cy) + dy) != cv.get(int(cx) + 9, int(cy) + 9)
-                                for dx in (0, 1) for dy in (0, 1)), scene)
+            self.assertTrue(
+                any(
+                    cv.get(int(cx) + dx, int(cy) + dy) != cv.get(int(cx) + 9, int(cy) + 9)
+                    for dx in (0, 1)
+                    for dy in (0, 1)
+                ),
+                scene,
+            )
 
 
 class TestRollingDigits(unittest.TestCase):
@@ -232,7 +246,8 @@ class TestRollingDigits(unittest.TestCase):
         steady.text(10, 20, "1", (240, 240, 240), "title")
         w = canvas.font("title").width("1")
         left = bytes(mid)
-        # the left digit's columns are the same in the middle of the roll as in a plain "1"
+        # the left digit's columns are the same in the middle of the roll as in
+        # a plain "1"
         for y in range(20, 20 + canvas.font("title").line):
             a = ((y * 200) + 10) * 4
             self.assertEqual(left[a:a + (w - 1) * 4], bytes(steady.buf)[a:a + (w - 1) * 4])
@@ -282,7 +297,8 @@ class TestTheTimerLook(unittest.TestCase):
         app = sim.make(dict(sim.DEMO), "timer")
         app.render(canvas.Canvas(480, 320))
         keys = set(app.__dict__["_rolls"])
-        self.assertTrue(any(k.startswith("tl") for k in keys))          # the time left sits in drum windows
+        # the time left sits in drum windows
+        self.assertTrue(any(k.startswith("tl") for k in keys))
         app = sim.make(idle, "timer")
         app.render(canvas.Canvas(480, 320))
         self.assertTrue(any(k.startswith("tc") for k in app.__dict__["_rolls"]))      # the clock
@@ -302,7 +318,8 @@ class TestTheTimerLook(unittest.TestCase):
                               (dict(sim.DEMO, state="standby", progress=0.0, left=None), {"nav"})):
             app = sim.make(state, "timer")
             app.render(canvas.Canvas(480, 320))
-            self.assertTrue(wanted <= {h[4] for h in app.hits}, (state["state"], {h[4] for h in app.hits}))
+            self.assertTrue(wanted <= {h[4] for h in app.hits},
+                            (state["state"], {h[4] for h in app.hits}))
 
     def test_every_look_draws_every_scene(self):
         for look in looks.ORDER:

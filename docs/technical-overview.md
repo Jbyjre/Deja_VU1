@@ -20,9 +20,9 @@ You start it with `python3 start.py` or a double-click launcher, and the dashboa
 
 The U1 runs Klipper with Moonraker in front of it. Deja Vu1 uses Moonraker's public API and nothing else on the printer.
 
-- **Live state.** One WebSocket per printer subscribes to what the dashboard shows (the four extruders, the bed, the chamber, the print job, fans, lights, filament sensors). Klipper sends those updates every 0.25 s, so the server's live loop runs at the same 250 ms (`backend/live_feed.py`).
-- **Commands.** Pause, resume, cancel, temperatures, moves, the head map for a print and G-code from the Console go over Moonraker's HTTP API. The server answers with what the printer reported back, and if the printer refuses, you see that in its own words.
-- **Files and the camera.** Uploads, the printer's file list and time-lapses go through Moonraker's file manager, and the camera through the stream address the printer offers.
+- Live state: one WebSocket per printer subscribes to what the dashboard shows (the four extruders, the bed, the chamber, the print job, fans, lights, filament sensors). Klipper sends those updates every 0.25 s, so the server's live loop runs at the same 250 ms (`backend/live_feed.py`).
+- Commands: Pause, resume, cancel, temperatures, moves, the head map for a print and G-code from the Console go over Moonraker's HTTP API. The server answers with what the printer reported back, and if the printer refuses, you see that in its own words.
+- Files and the camera: uploads, the printer's file list and time-lapses go through Moonraker's file manager, and the camera through the stream address the printer offers.
 - **Halt** sends Klipper's emergency stop. Then it offers Restart firmware, which the server only allows while the printer reports an error.
 
 In watch-only mode the server refuses every write to a real printer. Reading, the camera and Halt still work. [Connecting a real printer](real-printer.md) has the details and the firmware versions I've seen.
@@ -40,27 +40,27 @@ Deja Vu1 doesn't make up numbers. With no printer connected and demo data off, e
 | Cost | Your own prices (Settings, Print cost) times the file's grams and hours |
 | A time corrected by history | This printer's own finished prints compared with their estimates, once there are three |
 | Bed temperature advice, bonding advice, care intervals | Snapmaker's published tables and guides, named next to the advice |
-| Demo printers | A simulation, labelled on every panel, that never reaches a real printer (every demo and sandbox hook starts with `_sim()`) |
+| Demo printers | A simulation, labelled on every panel, that doesn't reach a real printer (every demo and sandbox hook starts with `_sim()`) |
 
 ## How it fails safely
 
 - **Confirm Print** compares the file with the printer before a print: the 270 mm build volume, the heads and temperatures the file uses (with line numbers), the colour in each head, spool weight, overdue care and whether the bed is clear. It blocks, warns or clears. When you press Start the server runs the same check again, even from a phone, so an old dialog can't let something through that has changed since.
-- **Controls that could hurt a print wait while it runs**, and say why. The nozzle is kept off the bed.
+- Controls that could hurt a print wait while it runs, and say why. The nozzle is kept off the bed.
 - **The AI assistant** asks for named steps, and the server checks each one (heater limits, the printer's size, no moves before homing, the nozzle 2 mm off the bed). It can open Confirm Print but can't press Start.
-- **Another AI app gets less than that.** It's off until you turn it on, and heating, pushing filament, cancelling and starting are always refused.
-- **The first layer check** only pauses a print if you turn that on, and never cancels one. If it can't see a colour against the plate, it says "cannot tell".
+- Another AI app gets less than that. It's off until you turn it on, and heating, pushing filament, cancelling and starting are always refused.
+- **The first layer check** only pauses a print if you turn that on, and doesn't cancel one. If it can't see a colour against the plate, it says "cannot tell".
 - **Print only the rest** follows the skipped layers so it knows each head's temperature, retraction and pressure advance. It refuses what it can't move safely, and its file goes through the same checks as any other.
 - **A lost link** shows on every screen. The connection orb says live, slow, quiet or offline with the measured delay, and the 3D twin says how old its reading is.
-- **Updates never wait for a print**, because the printer runs its file by itself. Deja Vu1 holds back anything it would send to the printer while it restarts.
+- Updates never wait for a print, because the printer runs its file by itself. Deja Vu1 holds back anything it would send to the printer while it restarts.
 - **On the network** there's no login. A host-name allowlist (which stops DNS rebinding), an Origin check on every command, anti-framing headers and a Content-Security-Policy without inline scripts protect it. In Settings, Security you choose who may use it: any device on your network, this computer and paired devices, or only this computer. [Security](security.md) also says what it doesn't protect against.
-- **Nothing leaves the computer unless you start it.** There are no analytics, crash reports or accounts. A test fails if the code can reach an address that [What leaves this computer](privacy.md) doesn't list.
+- Nothing leaves the computer unless you start it. There are no analytics, crash reports or accounts. A test fails if the code can reach an address that [What leaves this computer](privacy.md) doesn't list.
 
 ## How it is tested
 
 - **The test suite** has over 4,000 tests in Python's `unittest`. The API tests start the real server on a spare port. Printers are simulated or answered by `tests/fake_moonraker.py`, a Moonraker stand-in I wrote by following Moonraker's source, so no test needs a printer (the app itself runs on a real U1: [testing](testing.md)). GitHub Actions runs it on Python 3.8, 3.10, 3.12 and 3.13 before every merge and every release.
-- **Browser checks.** The tools in `tools/*-check.js` drive Chromium through each feature on demo data at 1366 px and 390 px, in light and dark. `tools/browser-walk.js` opens every place and puts scripts into names to prove they show as text. `tools/text-audit.js` fails on text that's cut off, overlapping or too small. They're skipped where Node, Playwright or Chromium is missing.
-- **The first layer check.** `tools/layer-check-bench.py` draws 576 first layers with different colours, lights, plates and faults, and fails on a false alarm or a silent miss. [The guide](layer-check.md) has the last results and every number it uses.
-- **The real engine.** `tools/engine-selftest.py` slices with the engine that's installed on your own computer.
+- Browser checks: the tools in `tools/*-check.js` drive Chromium through each feature on demo data at 1366 px and 390 px, in light and dark. `tools/browser-walk.js` opens every place and puts scripts into names to prove they show as text. `tools/text-audit.js` fails on text that's cut off, overlapping or too small. They're skipped where Node, Playwright or Chromium is missing.
+- The first layer check: `tools/layer-check-bench.py` draws 576 first layers with different colours, lights, plates and faults, and fails on a false alarm or a silent miss. [The guide](layer-check.md) has the last results and every number it uses.
+- The real engine: `tools/engine-selftest.py` slices with the engine that's installed on your own computer.
 
 [What has been tested](testing.md) has the dated results, the test count of the latest full run, and every failure with what I did about it.
 
@@ -87,7 +87,7 @@ The slicing engines I've run for real are Snapmaker_Orca 02.08.01.55 and OrcaSli
 | The custom UI on the printer | `onprinter/` |
 | The printer link | `backend/moonraker_client.py`. The simulated printers in `backend/mock_moonraker.py` share its interface |
 | The Slicer | `frontend/slicer*.js`, `backend/slicer_bridge.py` |
-| The 3D twin | `frontend/twin3d-part1.js`, `frontend/twin3d.js` |
+| The 3D twin | `frontend/twin3d-shapes.js`, `frontend/twin3d.js` |
 | A map of everything | [Architecture](architecture.md) |
 
 Deja Vu1 is MIT licensed, and every change is in the public history. [CREDITS.md](../CREDITS.md) lists every project it talks to or learned file formats from, with its licence.

@@ -1,10 +1,11 @@
-"""Draws single pictures of the U1's own touchscreen (Deja Vu1's screen) for the marketing pictures.
+"""Draws single pictures of the U1's touchscreen (Deja Vu1's screen) for the
+marketing pictures.
 
     python3 tools/marketing-images/printer_screens.py [output-folder]
 
-Each picture is the screen's real drawing code at its real size, 480 by 320, with made-up printer states, the same way
-tools/readme-images/onprinter.py draws the README's pictures. Nothing here talks to a printer. Pillow is only used to
-write the PNG files out at 2x with a smooth filter.
+It uses the screen's own drawing code at 480 by 320 with made-up printer
+states, like tools/readme-images/onprinter.py. Pillow writes the PNG files at
+2x with a smooth filter.
 """
 
 import os
@@ -14,23 +15,24 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "onprinter"))
 
-from PIL import Image  # noqa: E402
+from PIL import Image
 
-from dvscreen import canvas, sim  # noqa: E402
+from dvscreen import canvas, sim
 
-OUT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "out", "screens")
+OUT = (os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(
+    os.path.dirname(__file__), "out", "screens"))
 TMP = tempfile.mkdtemp(prefix="dvscreen-marketing-")
 SCENES = {scene[0]: scene for scene in sim.scenes()}
 
-# (look, scene) pairs the marketing pictures use. Add one here, then use "<look>-<scene>.png" in a composition.
-WANTED = [
-    ("enhanced", "home-printing"), ("enhanced", "home-idle"), ("enhanced", "error-message"), ("enhanced", "filament"),
-    ("enhanced", "temperatures"), ("enhanced", "calibrating"), ("enhanced", "up-next"), ("enhanced", "queue"),
-    ("enhanced", "files"), ("enhanced", "controls"), ("enhanced", "help"), ("enhanced", "settings"),
-    ("enhanced", "start-up"), ("enhanced", "live"), ("enhanced", "clock-face"), ("enhanced", "your-ai"),
-    ("daylight", "home-printing"), ("night", "home-printing"), ("dashboard", "home-printing"),
-    ("halo", "home-printing"), ("big", "home-printing"),
-]
+# (look, scene) pairs the marketing pictures use. Add one here, then use
+# "<look>-<scene>.png" in a composition.
+WANTED = [("enhanced", "home-printing"), ("enhanced", "home-idle"), ("enhanced", "error-message"),
+          ("enhanced", "filament"), ("enhanced", "temperatures"), ("enhanced", "calibrating"),
+          ("enhanced", "up-next"), ("enhanced", "queue"), ("enhanced", "files"),
+          ("enhanced", "controls"), ("enhanced", "help"), ("enhanced", "settings"),
+          ("enhanced", "start-up"), ("enhanced", "live"), ("enhanced", "clock-face"),
+          ("enhanced", "your-ai"), ("daylight", "home-printing"), ("night", "home-printing"),
+          ("dashboard", "home-printing"), ("halo", "home-printing"), ("big", "home-printing"), ]
 
 
 def draw(look, name):

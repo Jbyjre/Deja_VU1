@@ -1,8 +1,9 @@
-"""
-A drawn camera picture of a file's first layer, for practice printers and the tests, and a small PNG writer to
-show it. The camera sits above and in front of the bed. `fault` puts a mistake into the picture so the check
-can be seen to catch it: "swap" loads two spools the wrong way round, "missing" leaves one head's plastic out,
-"patchy" punches holes into one head's printing.
+"""Draws a camera picture of a file's first layer, for simulated printers and the
+tests, and writes it as PNG. The camera sits above and in front of the bed.
+
+`fault` puts in a mistake for the check to find: "swap" loads two spools the
+wrong way round, "missing" leaves one head's plastic out, "patchy" punches
+holes in it.
 """
 
 import random
@@ -11,7 +12,8 @@ import zlib
 
 import layer_check
 
-# Where the bed's corners (0,0), (270,0), (270,270), (0,270) appear, as fractions of the picture.
+# Where the bed's corners (0,0), (270,0), (270,270), (0,270) appear, as
+# fractions of the picture.
 BED_CORNERS = [(0, 0), (270, 0), (270, 270), (0, 270)]
 PICTURE_CORNERS = [(0.13, 0.93), (0.87, 0.93), (0.73, 0.2), (0.27, 0.2)]
 PLATE = (86, 80, 70)
@@ -60,13 +62,17 @@ def _faulty(fault, paint, colours, rng):
         holes = set()
         while len(holes) < 0.45 * len(mine):
             cx, cy = rng.choice(mine)
-            holes.update((cx + a, cy + b) for a in range(-7, 8) for b in range(-7, 8) if a * a + b * b <= 49)
-        paint = {spot: tool for spot, tool in paint.items() if not (tool == tools[0] and spot in holes)}
+            holes.update(
+                (cx + a, cy + b) for a in range(-7, 8) for b in range(-7, 8) if a * a + b * b <= 49)
+        paint = {
+            spot: tool for spot, tool in paint.items() if not (tool == tools[0] and spot in holes)
+        }
     return paint, colours
 
 
 def draw(first, colours, fault=None, width=480, height=270, seed=7, light=(1.0, 1.0, 1.0)):
-    """What the camera would see of `first` (`layer_check.read_first_layer`), in `colours` ({"T0": "#rrggbb"})."""
+    """What the camera would see of `first` (`layer_check.read_first_layer`), in
+    `colours` ({"T0": "#rrggbb"})."""
     rng = random.Random(seed)
     noise = [rng.choice((-4, -2, 0, 0, 2, 4)) for _ in range(4096)]
     paint = dict(first["paint"])
@@ -113,7 +119,10 @@ def png(width, height, rgb):
         raw += rgb[y * row:(y + 1) * row]
 
     def chunk(tag, body):
-        return struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body) & 0xFFFFFFFF)
+        return struct.pack(">I", len(body)) + tag + body + struct.pack(
+            ">I",
+            zlib.crc32(tag + body) & 0xFFFFFFFF)
 
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b""))

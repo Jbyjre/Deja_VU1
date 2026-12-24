@@ -1,21 +1,22 @@
-"""
-The Printer screen place: puts Deja Vu1's screen on a Snapmaker U1 from this computer, one plain step at a time.
+"""Puts Deja Vu1's screen on a Snapmaker U1 from this computer (the Printer screen
+page).
 
-What the page asks for, and what answers it:
-  status(address)        live checks that need no password: the printer answers (Moonraker, port 7125), Root Access is on
-                         (the printer's SSH, port 22, answers), this copy has the screen files, this computer has ssh,
-                         and what the last run found on that printer. Changes nothing.
-  start(address, mode, password)
-                         runs one step on the printer in the background: check (changes nothing), try (until the next
-                         restart), keep (after every restart), off (Snapmaker's screen for good) or remove.
-  job()                  where that step is: a stage, a percentage from real figures (bytes sent, steps the printer
-                         reported), the printer's own lines and, at the end, what happened in words.
-  forget_key(address)    after a firmware update the printer's key changes; this forgets the old one from our own list.
+- status(address): checks that need no password. Does the printer answer
+  (Moonraker, port 7125), is Root Access on (SSH, port 22), are the screen
+  files and ssh here, and what the last run found.
+- start(address, mode, password): one step in the background. check changes
+  nothing, try lasts until the next restart, keep starts it after every
+  restart, off brings Snapmaker's screen back for good, remove takes everything
+  away.
+- job(): the stage, a percentage from bytes sent and steps reported, the
+  printer's own lines and how it ended.
+- forget_key(address): a firmware update changes the printer's key, so drop the
+  old one from our list.
 
-The password is typed on the page, kept only in this process's memory for the one run and handed to the computer's own
-ssh program through SSH_ASKPASS: a small helper that ssh starts prints it. It is never written to a file, a log, the job
-or a reply. When this computer's ssh never asks the helper (an old or unusual ssh), the job says so and the page offers
-the terminal window from on_printer.open_installer instead.
+The password is kept in memory for the one run and handed to ssh through
+SSH_ASKPASS, a small helper that ssh starts. It isn't written to a file, a log,
+the job or a reply. If this computer's ssh doesn't call the helper, the job
+says so and the page offers the terminal window from on_printer.open_installer.
 """
 
 import os
@@ -35,15 +36,18 @@ import storage
 MODES = ("check", "try", "keep", "off", "remove")
 MOONRAKER_PORT = 7125
 SSH_PORT = 22
-PHONE_PORT = 8000                      # Deja Vu1's own page on the printer (phone-page.sh), when it was put there
+# Deja Vu1's own page on the printer (phone-page.sh), when it was put there
+PHONE_PORT = 8000
 PORTS = (MOONRAKER_PORT, SSH_PORT, PHONE_PORT)
 CHUNK = 64 * 1024
 SLACK = 256 * 1024                     # what a pipe and ssh can hold before the printer lets it in
 RUN_TIMEOUT_S = 600
 KEYS_PATH = os.path.join(storage.DATA_DIR, "printer-screen-keys")
 STATE_PATH = os.path.join(storage.DATA_DIR, "printer-screen.json")
-NO_SSH = ("This computer has no ssh program. On Windows open Settings > System > Optional features, press View features "
-          "or Add a feature, and add OpenSSH Client. macOS and Linux have it already.")
+NO_SSH = (
+    "This computer has no ssh program. On Windows open Settings > System > "
+    "Optional features, press View features or Add a feature, and add OpenSSH Client. macOS and "
+    "Linux have it already.")
 
 _lock = threading.Lock()
 _job = None
@@ -80,7 +84,8 @@ def ssh_version(program=None, run=subprocess.run):
 
 
 def probe(address, port, timeout=1.5):
-    """Does something on the printer answer on this port? Opens a connection and closes it; sends nothing."""
+    """Does something on the printer answer on this port? Opens a connection and
+    closes it; sends nothing."""
     try:
         conn = socket.create_connection((address, port), timeout)
         conn.close()
@@ -96,10 +101,10 @@ _probes_lock = threading.Lock()
 
 
 def _probed(address, port):
-    """The port check for the page, without holding up its answer. The page asks every few seconds; a printer port
-    that drops the connection instead of refusing it took the whole 1.5 s timeout each time (a tester's report showed
-    every answer of this route at about 1.5 s), so a recent answer is reused and an older one is checked again in the
-    background. Only the first check for an address waits."""
+    """The port check for the page, without holding up its answer. The page asks
+    every few seconds, and a port that drops connections took the whole 1.5 s
+    timeout each time. A recent answer is reused and an older one refreshed in
+    the background; only the first check for an address waits."""
     key = (address, port)
     now = time.monotonic()
     with _probes_lock:
@@ -152,9 +157,9 @@ def _remember(address, facts):
 
 
 def status(address="", ports=PORTS):
-    """Everything the page shows before a password is typed. Never changes anything on the printer or here.
-    `phone_page` says whether Deja Vu1's own page answers on the printer: it starts with the screen after a restart, so
-    it is the live sign that Deja Vu1 is running there now (None when the third port was not asked)."""
+    """What the page shows before a password is typed. Changes nothing.
+    `phone_page` is whether Deja Vu1's page answers on the printer, which means
+    it is running there now (None when that port wasn't asked)."""
     info = on_printer.install_info()
     address = str(address or "").strip() or info.get("address") or ""
     answer = {"on_printer": info.get("on_printer", False), "files": on_printer.files_present(),
@@ -162,7 +167,10 @@ def status(address="", ports=PORTS):
               "job": job()}
     if address and _valid(address):
         found = {}
-        probes = [threading.Thread(target=lambda p=p: found.__setitem__(p, _probed(address, p))) for p in ports]
+        probes = [
+            threading.Thread(target=lambda p=p: found.__setitem__(p, _probed(address, p)))
+            for p in ports
+        ]
         for t in probes:
             t.start()
         for t in probes:
@@ -181,11 +189,16 @@ def job():
     with _lock:
         if _job is None:
             return None
-        return {k: (list(v) if isinstance(v, list) else v) for k, v in _job.items() if not k.startswith("_")}
+        return {
+            k: (list(v) if isinstance(v, list) else v)
+            for k, v in _job.items()
+            if not k.startswith("_")
+        }
 
 
 def forget_key(address):
-    """Drop the printer's old key from Deja Vu1's own list (not the person's), so its new one is taken next time."""
+    """Drop the printer's old key from Deja Vu1's list, so the new one is
+    accepted. Your own known_hosts isn't touched."""
     address = str(address or "").strip()
     if not _valid(address):
         raise ValueError("Type the printer's IP address, such as 192.168.1.60")
@@ -203,7 +216,8 @@ def forget_key(address):
 
 
 def _helper(folder):
-    """The askpass helper, ready for ssh to start: its command and the file it marks when ssh asked it."""
+    """The askpass helper, ready for ssh to start: its command and the file it
+    marks when ssh asked it."""
     script = os.path.join(folder, "ask.py")
     with open(script, "w", encoding="utf-8") as fh:
         fh.write(HELPER)
@@ -221,8 +235,8 @@ _VERSIONS = {}
 
 
 def ssh_name(program, run=subprocess.run):
-    """This computer's ssh program in its own words ("OpenSSH_for_Windows_9.5p1, LibreSSL 3.8.2"), or "" if it doesn't
-    say. Shown when a step fails, so a report says which ssh refused the password."""
+    """This computer's ssh version ("OpenSSH_for_Windows_9.5p1, LibreSSL 3.8.2"),
+    or "". Shown when a step fails, so a report says which ssh it was."""
     if not program:
         return ""
     if program not in _VERSIONS:
@@ -230,8 +244,8 @@ def ssh_name(program, run=subprocess.run):
         try:
             options = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)} \
                 if sys.platform.startswith("win") else {}
-            done = run([program, "-V"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                       timeout=5, **options)
+            done = run([program, "-V"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, timeout=5, **options)
             text = (done.stderr or b"") + (done.stdout or b"")
             first = text.decode("utf-8", "replace").strip().splitlines()[:1]
             if first and re.match(r"^(OpenSSH|Dropbear|PuTTY|plink)", first[0], re.I):
@@ -243,10 +257,13 @@ def ssh_name(program, run=subprocess.run):
 
 
 def ssh_args(program, address):
-    return [program, "-T", "-o", "StrictHostKeyChecking=accept-new", "-o", "UserKnownHostsFile=%s" % KEYS_PATH,
-            "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "PubkeyAuthentication=no",
-            "-o", "PreferredAuthentications=password,keyboard-interactive", "-o", "NumberOfPasswordPrompts=1",
-            "root@%s" % address]
+    return [
+        program, "-T", "-o", "StrictHostKeyChecking=accept-new", "-o",
+        "UserKnownHostsFile=%s" % KEYS_PATH, "-o", "ConnectTimeout=10", "-o",
+        "ServerAliveInterval=15", "-o", "PubkeyAuthentication=no", "-o",
+        "PreferredAuthentications=password,keyboard-interactive", "-o", "NumberOfPasswordPrompts=1",
+        "root@%s" % address
+    ]
 
 
 def start(address, mode, password, phone=True, popen=subprocess.Popen):
@@ -269,12 +286,16 @@ def start(address, mode, password, phone=True, popen=subprocess.Popen):
         if _job is not None and _job["state"] == "running":
             raise ValueError("A step is already running on the printer. Wait for it to finish.")
         _count += 1
-        _job = {"id": _count, "mode": mode, "address": address, "state": "running", "stage": "connecting",
-                "percent": 0, "sent": 0, "total": 0, "ok": [], "problems": [], "notes": [], "lines": [],
-                "now": "", "after": "", "running": False, "result": "", "reason": "", "message": "",
-                "phone": bool(phone), "started": int(time.time())}
+        _job = {
+            "id": _count, "mode": mode, "address": address, "state": "running",
+            "stage": "connecting", "percent": 0, "sent": 0, "total": 0, "ok": [], "problems": [],
+            "notes": [], "lines": [], "now": "", "after": "", "running": False, "result": "",
+            "reason": "", "message": "", "phone": bool(phone), "started": int(time.time())
+        }
         current = _job
-    threading.Thread(target=_run, args=(current, installer, program, password, phone, popen), daemon=True).start()
+    threading.Thread(target=_run,
+                     args=(current, installer, program, password, phone, popen),
+                     daemon=True).start()
     return job()
 
 
@@ -288,7 +309,8 @@ def _line(current, text):
     if not text:
         return
     with _lock:
-        if current["percent"] < 72:                    # the printer is talking, so it let ssh in and has the bytes
+        # the printer is talking, so it let ssh in and has the bytes
+        if current["percent"] < 72:
             current["percent"], current["stage"] = 72, "printer"
         if len(current["lines"]) < 120:
             current["lines"].append(text[:300])
@@ -302,7 +324,8 @@ def _line(current, text):
             current["notes"].append(rest)
         elif text.startswith("  step "):
             current["stage"] = rest
-            current["percent"] = max(current["percent"], {"checks": 74, "starting": 80, "waiting": 84}.get(rest, 0))
+            current["percent"] = max(current["percent"],
+                                     {"checks": 74, "starting": 80, "waiting": 84}.get(rest, 0))
         elif text.startswith("Right now:"):
             current["now"] = text[len("Right now:"):].strip()
         elif text.startswith("After a restart:"):
@@ -318,34 +341,40 @@ def _reason(err, asked, code):
         return "wrong_password" if asked else "no_askpass"
     if "Connection refused" in err:
         return "root_access_off"
-    if re.search(r"timed out|No route to host|Network is unreachable|Could not resolve|Name or service not known", err):
+    if re.search(
+            r"timed out|No route to host|Network is unreachable|Could not resolve|Name or service not known",
+            err):
         return "unreachable"
     return "ssh_failed" if code == 255 else "printer_said"
 
 
 MESSAGES = {
-    "printer_key": "The printer's key changed, which happens after a firmware update. Press Trust the printer's new key "
-                   "and try again.",
-    "wrong_password": "The printer didn't take that password. Snapmaker's standard one is snapmaker, unless you changed "
-                      "it.",
-    "no_askpass": "This computer's ssh program didn't take the password from Deja Vu1. Press Use a terminal window: "
-                  "when it asks for the password, type snapmaker (Snapmaker's standard one) and press Enter.",
-    "root_access_off": "The printer refused the connection, so Root Access is off. Switch it on on the printer and try "
-                       "again.",
-    "unreachable": "The printer didn't answer. Check that it is on, on the same Wi-Fi, and that the address is right.",
+    "printer_key": "The printer's key changed, which happens after a firmware update. Press Trust "
+    "the printer's new key and try again.",
+    "wrong_password": "The printer didn't take that password. Snapmaker's standard one is "
+    "snapmaker, unless you changed it.",
+    "no_askpass": "This computer's ssh program didn't take the password from Deja Vu1. Press Use a "
+    "terminal window: when it asks for the password, type snapmaker (Snapmaker's "
+    "standard one) and press Enter.",
+    "root_access_off": "The printer refused the connection, so Root Access is off. Switch it on on "
+    "the printer and try again.",
+    "unreachable": "The printer didn't answer. Check that it is on, on the same Wi-Fi, and that the "
+                   "address is right.",
     "ssh_failed": "ssh couldn't finish the connection. The printer's own words are below.",
-    "screen_failed": "Deja Vu1's screen didn't start, so Snapmaker's screen is back on the printer. The printer's words "
-                     "are below.",
-    "not_ready": "The printer isn't ready for Deja Vu1's screen yet. Each line marked as a problem below says why. "
-                 "Nothing was changed.",
+    "screen_failed": "Deja Vu1's screen didn't start, so Snapmaker's screen is back on the printer. "
+                     "The printer's words are below.",
+    "not_ready": "The printer isn't ready for Deja Vu1's screen yet. Each line marked as a problem "
+    "below says why. Nothing was changed.",
     "printer_said": "That step didn't finish. The printer's own words are below.",
     "timeout": "The printer didn't finish within ten minutes, so Deja Vu1 stopped waiting.",
 }
 DONE = {
     "check": "The printer is ready for Deja Vu1's screen. Nothing was changed.",
     "try": "Deja Vu1's screen is on the printer now. A restart brings Snapmaker's screen back.",
-    "keep": "Deja Vu1's screen is on the printer and starts again after every restart, until a firmware update.",
-    "off": "Snapmaker's screen is back, after restarts too. Deja Vu1's files stay on the printer for next time.",
+    "keep": "Deja Vu1's screen is on the printer and starts again after every restart, until a "
+            "firmware update.",
+    "off": "Snapmaker's screen is back, after restarts too. Deja Vu1's files stay on the printer "
+           "for next time.",
     "remove": "Deja Vu1 is off the printer and Snapmaker's screen is back.",
 }
 
@@ -365,14 +394,21 @@ def _run(current, installer, program, password, phone, popen):
             payload = b""
         _set(current, total=len(payload), percent=2)
         env = dict(os.environ, SSH_ASKPASS=_helper(folder), SSH_ASKPASS_REQUIRE="force",
-                   DISPLAY=os.environ.get("DISPLAY") or ":0", DEJAVU_SSH_PW=password, DEJAVU_ASK_MARK=mark)
+                   DISPLAY=os.environ.get("DISPLAY") or ":0", DEJAVU_SSH_PW=password,
+                   DEJAVU_ASK_MARK=mark)
         options = {"cwd": installer.ROOT}
         if sys.platform.startswith("win"):
             options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
         else:
-            options["start_new_session"] = True       # no terminal to ask on, so ssh asks the helper
-        proc = popen(ssh_args(program, current["address"]) + [installer.remote_command(mode, phone)],
-                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, **options)
+            # no terminal to ask on, so ssh asks the helper
+            options["start_new_session"] = True
+        proc = popen(ssh_args(program, current["address"])
+                     + [installer.remote_command(mode, phone)],
+                     stdin=subprocess.PIPE,
+                     stdout=subprocess.PIPE,
+                     stderr=subprocess.PIPE,
+                     env=env,
+                     **options)
         del env
         errors = []
 
@@ -384,18 +420,24 @@ def _run(current, installer, program, password, phone, popen):
             for raw in iter(proc.stderr.readline, b""):
                 errors.append(raw.decode("utf-8", "replace")[:300])
 
-        readers = [threading.Thread(target=read_out, daemon=True), threading.Thread(target=read_err, daemon=True)]
+        readers = [
+            threading.Thread(target=read_out, daemon=True),
+            threading.Thread(target=read_err, daemon=True)
+        ]
         for t in readers:
             t.start()
         try:
-            # ssh reads what it sends only once the printer let it in. The first SLACK bytes fit in the pipe before
-            # that, so the bar moves only for bytes past them, and the printer's first line moves it on (_line).
+            # ssh reads its input only once the printer has let it in, but the
+            # first SLACK bytes fit in the pipe before that. So the bar counts
+            # bytes past them, and the printer's first line moves it on
+            # (_line).
             total = len(payload)
             for at in range(0, total, CHUNK):
                 proc.stdin.write(payload[at:at + CHUNK])
                 sent = min(total, at + CHUNK)
                 if sent > SLACK:
-                    _set(current, stage="sending", sent=sent, percent=5 + int(65 * (sent - SLACK) / (total - SLACK)))
+                    _set(current, stage="sending", sent=sent,
+                         percent=5 + int(65 * (sent - SLACK) / (total - SLACK)))
                 else:
                     _set(current, sent=sent, percent=5)
             proc.stdin.close()
@@ -430,7 +472,11 @@ def _finish(current, code, err, asked):
     elif code == "timeout":
         result, reason, message = "failed", "timeout", MESSAGES["timeout"]
     elif code == "error":
-        result, reason, message = "failed", "ssh_failed", "ssh couldn't start: %s" % err.strip()[:200]
+        result, reason, message = (
+            "failed",
+            "ssh_failed",
+            "ssh couldn't start: %s" % err.strip()[:200],
+        )
     else:
         reason = _reason(err, asked, code)
         if reason == "printer_said":
@@ -439,11 +485,16 @@ def _finish(current, code, err, asked):
             elif any("didn't start" in line for line in current["lines"]):
                 reason = "screen_failed"
         result, message = "failed", MESSAGES[reason]
-    tail = [line.strip() for line in err.splitlines() if line.strip() and "Permanently added" not in line][-4:]
+    tail = [
+        line.strip()
+        for line in err.splitlines()
+        if line.strip() and "Permanently added" not in line
+    ][-4:]
     asks = result != "ok" and reason in ("no_askpass", "wrong_password", "ssh_failed")
     version = ssh_name(_ssh_program()) if asks else ""
-    _set(current, state="done", result=result, reason=reason, message=message, percent=100 if result == "ok" else
-         current["percent"], ssh_words=tail, stage="done", ssh_version=version)
+    _set(current, state="done", result=result, reason=reason, message=message,
+         percent=100 if result == "ok" else current["percent"], ssh_words=tail, stage="done",
+         ssh_version=version)
     forget_probes()
     if result == "ok" or mode == "check" or current["now"]:
         facts = {"mode": mode, "result": result, "phone": bool(current.get("phone"))}

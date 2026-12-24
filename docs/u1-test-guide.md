@@ -1,6 +1,6 @@
 # Trying the custom UI on your U1 in 30 minutes
 
-This goes through every part of [the custom UI on the printer's own screen](on-printer.md), in an order where you can undo each step. Snapmaker's screen is never more than one restart away. Write down what you see in the table at the end, or take a photo of the screen, which is even better.
+This goes through every part of [the custom UI on the printer's own screen](on-printer.md), in an order where you can undo each step. Snapmaker's screen is one restart away at most. Write down what you see in the table at the end, or take a photo of the screen, which is even better.
 
 ## Before you start (5 minutes)
 
@@ -18,7 +18,7 @@ This goes through every part of [the custom UI on the printer's own screen](on-p
 | 4 | Hold the top-left corner of the screen | After 3 seconds "Keep holding for Snapmaker's screen", and after 8 Snapmaker's own screen, with no line of text (such as an address) at its bottom left | 1 min |
 | 5 | Press **Put it on my printer** again | Deja Vu1's screen is back | 2 min |
 | 6 | On the printer, go to Settings and pick a few of the looks, then **Mix looks** and save a mix | Each look changes the layout and not only the colours, and you see the mix before you save it | 3 min |
-| 7 | In the app, make a look and press **Send to the printer** | The printer offers it by itself, without a restart, and it's under Settings › Look | 3 min |
+| 7 | In the app, make a look and press **Send to the printer** | The printer offers it without a restart, and it's under Settings › Look | 3 min |
 | 8 | On the printer, go to Settings, Screen, **On my phone**, and scan the QR code with the phone | Deja Vu1's dashboard opens on the phone, straight from the printer | 3 min |
 | 9 | Open Files, pick a small one and start it, then press Pause and Resume on Home | The file's time, grams, colours and finish time. Pause and Resume work, and if the printer refuses something, the screen says so | 5 min |
 | 10 | Restart the printer | Deja Vu1's screen comes back about 20 seconds after the printer's own start-up, because **Put it on my printer** keeps it | 3 min |

@@ -1,4 +1,4 @@
-"""Stand-in for the board's LED pin."""
+"""The board's LED pin."""
 
 
 class Direction:

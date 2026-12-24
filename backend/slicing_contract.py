@@ -1,4 +1,5 @@
-"""Conservative, independently computed contracts for an external slicing engine."""
+"""What Deja Vu1 asks of a slicing engine and checks in its output: layer heights,
+line widths and tool order, worked out here without the engine."""
 
 import math
 import re
@@ -11,12 +12,11 @@ THICK_MODES = ('consistent', 'adaptive', 'fixed')
 
 
 def thick_layer_settings(mode='fixed', tolerance=80):
-    """
-    How a head with a thicker preferred height combines layers where a part's
-    outline changes: consistent (two heights at most, most uniform walls),
-    adaptive (also intermediate multiples) or fixed (always the preferred
-    height; curved edges become steps). Tolerance is how far an outline may
-    drift sideways across one thick run, as a percentage of that head's nozzle.
+    """How a head with a thicker layer height combines layers where a part's
+    outline changes: consistent (two heights at most), adaptive (also multiples
+    in between) or fixed (always the preferred height, so curved edges become
+    steps). Tolerance is how far an outline may drift sideways across one thick
+    run, as a percentage of the nozzle.
     """
     mode = str(mode or 'fixed').strip().lower()
     if mode not in THICK_MODES:
@@ -31,12 +31,10 @@ def thick_layer_settings(mode='fixed', tolerance=80):
 
 
 def tool_layers(heads, first_height, mode='fixed', tolerance=80):
-    """
-    Accept exact 0.005 mm heights on a grid every fitted head can print. The
-    grid is the base (object) layer: every head prints a whole number of base
-    layers at once, so a 0.6 mm head at three times the base prints one thick
-    layer for every three thin ones.
-    """
+    """Exact 0.005 mm heights on a grid every fitted head can print. The grid is
+    the base (object) layer, and a head prints a whole number of base layers at
+    once: a 0.6 mm head at three times the base prints one thick layer for
+    every three thin ones."""
     thick = thick_layer_settings(mode, tolerance)
     if len(heads) != 4 or [h['toolhead'] for h in heads] != ['T0', 'T1', 'T2', 'T3']:
         raise ValueError('Save all four physical heads T0 to T3 first')
@@ -45,7 +43,8 @@ def tool_layers(heads, first_height, mode='fixed', tolerance=80):
         height = float(h['height'])
         lo, hi = layer_planner.U1_LIMITS[h['nozzle']]
         if not math.isfinite(height) or not lo <= height <= hi:
-            raise ValueError(f"{h['toolhead']}: preferred height must be {lo:g}–{hi:g} mm for this nozzle")
+            raise ValueError(
+                f"{h['toolhead']}: preferred height must be {lo:g}–{hi:g} mm for this nozzle")
         tick = round(height * 200)
         if abs(tick / 200 - height) > 1e-7:
             raise ValueError('Preferred heights must be multiples of 0.005 mm')
@@ -57,12 +56,13 @@ def tool_layers(heads, first_height, mode='fixed', tolerance=80):
     minimum = max(layer_planner.U1_LIMITS[h['nozzle']][0] for h in heads)
     if grid < minimum - 1e-7:
         raise ValueError(
-            f'These heights require a {grid:g} mm coordination grid, below a fitted nozzle’s minimum of {minimum:g} mm. Choose heights with a larger common step; purge and fallback paths also use that step'
+            f'These heights require a {grid:g} mm coordination grid, below a fitted nozzle’s '
+            f'minimum of {minimum:g} mm. Choose heights with a larger common step; purge and '
+            'fallback paths also use that step'
         )
     first = float(first_height)
-    if not math.isfinite(first) or any(
-        not layer_planner.U1_LIMITS[h['nozzle']][0] <= first <= layer_planner.U1_LIMITS[h['nozzle']][1] for h in heads
-    ):
+    if (not math.isfinite(first) or any(not layer_planner.U1_LIMITS[h['nozzle']][0] <= first <=
+                                        layer_planner.U1_LIMITS[h['nozzle']][1] for h in heads)):
         raise ValueError('The first-layer height is outside one or more nozzle limits')
     return {
         'grid': grid,
@@ -70,7 +70,9 @@ def tool_layers(heads, first_height, mode='fixed', tolerance=80):
         'mode': 'per_tool',
         **thick,
         'heads': [dict(h, every=t // divisor, ok=True) for h, t in zip(heads, ticks)],
-        'note': 'Preferred heights combine paths where geometry permits. First layers, shared surfaces, supports and purge may use finer paths. Inspect the actual output before printing.',
+        'note': 'Preferred heights combine paths where geometry permits. First layers, shared '
+        'surfaces, supports and purge may use finer paths. Inspect the actual output before '
+        'printing.',
     }
 
 
@@ -138,8 +140,12 @@ def deposition_evidence(text):
                 if k in args:
                     xyz[i] = args[k]
         elif command in ('G0', 'G1'):
-            dest = [args.get(k, xyz[i]) if absolute else xyz[i] + args.get(k, 0.0) for i, k in enumerate('XYZ')]
-            delta = args.get('E', e.get(tool, 0.0)) - e.get(tool, 0.0) if extr_absolute else args.get('E', 0.0)
+            dest = [
+                args.get(k, xyz[i]) if absolute else xyz[i] + args.get(k, 0.0)
+                for i, k in enumerate('XYZ')
+            ]
+            delta = (args.get('E', e.get(tool, 0.0))
+                     - e.get(tool, 0.0) if extr_absolute else args.get('E', 0.0))
             if 'E' in args:
                 e[tool] = args['E'] if extr_absolute else e.get(tool, 0.0) + args['E']
             if delta < 0:
@@ -147,8 +153,8 @@ def deposition_evidence(text):
             recovered = min(max(delta, 0.0), debt.get(tool, 0.0))
             debt[tool] = debt.get(tool, 0.0) - recovered
             if delta - recovered > 1e-7 and math.hypot(dest[0] - xyz[0], dest[1] - xyz[1]) > 1e-7:
-                # Restrict this evidence to the model envelope; startup outside it is still
-                # checked by the full pre-flight analyser and never granted an allowance.
+                # Only inside the model's box. Startup moves outside it are
+                # checked by the pre-flight analyser, without an allowance.
                 if (
                     all(0 <= v <= 270 for v in dest)
                     and feature in model_features
@@ -159,7 +165,8 @@ def deposition_evidence(text):
                     if height is not None and math.isfinite(height):
                         declared.setdefault(tool, set()).add(round(height, 5))
                     distance = math.hypot(dest[0] - xyz[0], dest[1] - xyz[1])
-                    if feature == 'outer wall' and distance >= 3 and height and width and abs(dest[2] - xyz[2]) < 1e-6:
+                    if (feature == 'outer wall' and distance >= 3 and height and width
+                            and abs(dest[2] - xyz[2]) < 1e-6):
                         samples.setdefault(tool, {})
                         if height not in samples[tool] and len(samples[tool]) < 8:
                             samples[tool][height] = {
@@ -171,19 +178,23 @@ def deposition_evidence(text):
                             }
             xyz = dest
     return {
-        'source': 'Labelled model-feature XY extrusion coordinates; startup, purge, travel and retraction recovery excluded',
+        'source': 'Labelled model-feature XY extrusion coordinates; startup, purge, travel and '
+                  'retraction recovery excluded',
         'tools': [
             {
                 'toolhead': f'T{t}',
                 'extrusion_moves': moves[t],
                 'deposition_levels': len(zs),
                 'z_steps_mm': dict(
-                    sorted(Counter(round(b - a, 5) for a, b in zip(sorted(zs), sorted(zs)[1:])).items())
+                    sorted(
+                        Counter(round(b - a, 5) for a, b in zip(sorted(zs), sorted(zs)[1:])).items()
+                    )
                 ),
                 'path_heights_mm': sorted(declared.get(t, set())),
                 'outer_wall_samples': list(samples.get(t, {}).values()),
             }
             for t, zs in sorted(levels.items())
         ],
-        'note': 'Z steps are file-derived evidence, not a guarantee of thickness on every feature or a physical measurement. Path heights are engine declarations.',
+        'note': 'Z steps are file-derived evidence, not a guarantee of thickness on every feature '
+                'or a physical measurement. Path heights are engine declarations.',
     }

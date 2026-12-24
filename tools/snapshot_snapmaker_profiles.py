@@ -1,17 +1,13 @@
-"""
-Snapshot the Snapmaker U1 profile facts the 3MF converter depends on.
-
-Reads a local checkout of Snapmaker's OrcaSlicer (github.com/Snapmaker/OrcaSlicer)
-and writes tests/fixtures/snapmaker_u1_profiles.json, which
+r"""Takes the Snapmaker U1 profile facts the 3MF converter depends on from a
+checkout of Snapmaker's OrcaSlicer (github.com/Snapmaker/OrcaSlicer) and writes
+tests/fixtures/snapmaker_u1_profiles.json, which
 tests/test_converter_orca_rules.py checks the converter against. Run it again
-whenever Snapmaker updates its profiles:
+when Snapmaker updates its profiles:
 
     git clone --depth 1 --filter=blob:none --sparse https://github.com/Snapmaker/OrcaSlicer orca
     git -C orca sparse-checkout set --no-cone '/resources/profiles/Snapmaker.json' \
         '/resources/profiles/Snapmaker/**' '/src/libslic3r/Preset.cpp'
     python3 tools/snapshot_snapmaker_profiles.py orca
-
-Standard library only. Nothing here runs when the dashboard runs.
 """
 
 import json
@@ -27,10 +23,10 @@ META_KEYS = {"type", "name", "inherits", "from", "instantiation", "setting_id", 
 
 
 def preset_options(checkout):
-    """The setting names each profile type owns, from Preset.cpp's lists
+    """The setting names each profile type has, from Preset.cpp's lists
     (s_Preset_print_options, s_Preset_filament_options, and
-    s_Preset_printer_options + s_Preset_machine_limits_options). Commented-out
-    names are left out, exactly as the compiler would."""
+    s_Preset_printer_options + s_Preset_machine_limits_options), without the
+    commented-out ones."""
     src = open(os.path.join(checkout, "src", "libslic3r", "Preset.cpp"), encoding="utf-8").read()
     src = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
     src = re.sub(r"//[^\n]*", "", src)
@@ -41,9 +37,13 @@ def preset_options(checkout):
             raise SystemExit(f"{name} not found in Preset.cpp")
         return re.findall(r'"([^"]+)"', m.group(1))
 
-    return {"process": sorted(set(block("s_Preset_print_options"))),
-            "filament": sorted(set(block("s_Preset_filament_options"))),
-            "machine": sorted(set(block("s_Preset_printer_options") + block("s_Preset_machine_limits_options")))}
+    return {
+        "process": sorted(set(block("s_Preset_print_options"))),
+        "filament": sorted(set(block("s_Preset_filament_options"))),
+        "machine": sorted(
+            set(block("s_Preset_printer_options") + block("s_Preset_machine_limits_options"))
+        ),
+    }
 
 
 def main(checkout):
@@ -74,10 +74,15 @@ def main(checkout):
     for name in index:
         resolve(name)
     visible = {n: p for n, p in cache.items() if str(p.get("instantiation")).lower() == "true"}
-    machines = {n: p for n, p in visible.items() if p["_kind"] == "machine" and p.get("printer_model") == "Snapmaker U1"}
+    machines = {
+        n: p
+        for n, p in visible.items()
+        if p["_kind"] == "machine" and p.get("printer_model") == "Snapmaker U1"
+    }
 
     def keys(kind):
-        return sorted({k for p in cache.values() if p["_kind"] == kind for k in p} - META_KEYS - {"_kind"})
+        return sorted({k for p in cache.values() if p["_kind"] == kind
+                       for k in p} - META_KEYS - {"_kind"})
 
     def compatible(p):
         return sorted(set(p.get("compatible_printers") or []) & set(machines))
@@ -88,17 +93,42 @@ def main(checkout):
     except (OSError, subprocess.CalledProcessError):
         commit = "unknown"
     snapshot = {
-        "source": {"repository": "https://github.com/Snapmaker/OrcaSlicer", "commit": commit,
-                   "vendor_profile_version": vendor.get("version")},
-        "machines": {n: {k: p.get(k) for k in ("printer_model", "printer_variant", "nozzle_diameter",
-                                               "printable_area", "printable_height")}
-                     for n, p in sorted(machines.items())},
-        "processes": {n: {"layer_height": p.get("layer_height"), "compatible_printers": compatible(p)}
-                      for n, p in sorted(visible.items()) if p["_kind"] == "process" and compatible(p)},
-        "filaments": {n: {"filament_type": (p.get("filament_type") or [None])[0],
-                          "compatible_printers": compatible(p)}
-                      for n, p in sorted(visible.items()) if p["_kind"] == "filament" and compatible(p)},
-        "keys": {"process": keys("process"), "filament": keys("filament"), "machine": keys("machine")},
+        "source": {
+            "repository": "https://github.com/Snapmaker/OrcaSlicer",
+            "commit": commit,
+            "vendor_profile_version": vendor.get("version"),
+        },
+        "machines": {
+            n: {
+                k: p.get(k)
+                for k in (
+                    "printer_model",
+                    "printer_variant",
+                    "nozzle_diameter",
+                    "printable_area",
+                    "printable_height",
+                )
+            }
+            for n, p in sorted(machines.items())
+        },
+        "processes": {
+            n: {"layer_height": p.get("layer_height"), "compatible_printers": compatible(p)}
+            for n, p in sorted(visible.items())
+            if p["_kind"] == "process" and compatible(p)
+        },
+        "filaments": {
+            n: {
+                "filament_type": (p.get("filament_type") or [None])[0],
+                "compatible_printers": compatible(p),
+            }
+            for n, p in sorted(visible.items())
+            if p["_kind"] == "filament" and compatible(p)
+        },
+        "keys": {
+            "process": keys("process"),
+            "filament": keys("filament"),
+            "machine": keys("machine"),
+        },
         "options": preset_options(checkout),
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

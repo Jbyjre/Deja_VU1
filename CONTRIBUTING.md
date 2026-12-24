@@ -15,13 +15,13 @@ You need Python 3.8 or newer and nothing else. Flip **Demo data** in the header 
 
 The project is built on these, so a change that breaks one needs a very good reason.
 
-- **No dependencies.** It's standard-library Python and plain HTML, CSS and JavaScript, without a build step or a CDN. The fonts are in `frontend/fonts/`, so it works offline.
-- **No invented numbers.** With no printer and no demo data, panels are empty. They never show zeros or placeholders, and demo data always has a label.
-- **Honest controls.** A button says what it sent, then shows only what the printer reports back. If the printer refuses, the app says so.
-- **Facts from source.** Read how Moonraker, Klipper, Snapmaker's firmware, Orca or another service works in its source or docs, note the commit, and test against a stand-in that follows it. If you couldn't check something, say so in the docs.
-- **Ideas, not code, from GPL projects.** This project is MIT. You can study how a GPL or non-commercial project works, but write the code fresh and never paste theirs. [CREDITS.md](CREDITS.md) lists what Deja Vu1 talks to and ships.
-- **Plain words.** An error says what happened and what to do.
-- **Accessible.** Use real buttons and form controls, visible focus and targets of at least 24 px, and respect reduced motion, reduced transparency and increased contrast.
+- No dependencies: it's standard-library Python and plain HTML, CSS and JavaScript, without a build step or a CDN. The fonts are in `frontend/fonts/`, so it works offline.
+- No invented numbers: with no printer and no demo data, panels are empty. They don't show zeros or placeholders, and demo data always has a label.
+- Controls: a button says what it sent, then shows what the printer reports back. If the printer refuses, the app says so.
+- Facts from source: read how Moonraker, Klipper, Snapmaker's firmware, Orca or another service works in its source or docs, note the commit, and test against a stand-in that follows it. If you couldn't check something, say so in the docs.
+- GPL projects are for ideas only, because this project is MIT. You can study how a GPL or non-commercial project works, but write the code fresh and don't paste theirs. [CREDITS.md](CREDITS.md) lists what Deja Vu1 talks to and ships.
+- Plain words: an error says what happened and what to do.
+- Accessible: use real buttons and form controls, visible focus and targets of at least 24 px, and respect reduced motion, reduced transparency and increased contrast.
 
 ## Making a change
 
@@ -36,9 +36,9 @@ The project is built on these, so a change that breaks one needs a very good rea
 You can use the first three without anything else from Deja Vu1. The plugin is the link between OrcaSlicer and the app. They're MIT licensed
 unless it says something else.
 
-- **A stand-in U1** (`tests/fake_moonraker.py`, started with `python3 tools/stand-in-printer.py`) answers like the printer does, so you can build a printer tool without a printer on your desk.
+- A stand-in U1 (`tests/fake_moonraker.py`, started with `python3 tools/stand-in-printer.py`) answers like the printer does, so you can build a printer tool without a printer on your desk.
 - **A G-code checker** for the command line, with a GitHub Action that runs it on every push ([docs/check-gcode.md](docs/check-gcode.md)).
-- **The colour sensor's messages**, if you want to design your own sensor ([docs/colour-sensor-api.md](docs/colour-sensor-api.md)).
+- The colour sensor's messages, if you want to design your own sensor ([docs/colour-sensor-api.md](docs/colour-sensor-api.md)).
 - **An OrcaSlicer plugin** that hands a sliced file to Deja Vu1 ([orca-plugin/README.md](orca-plugin/README.md), AGPL 3.0).
 
 ## Good places to help

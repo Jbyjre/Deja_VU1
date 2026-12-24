@@ -1,10 +1,5 @@
-"""
-The printers' pictures and the wall in a real browser (tools/farm-cams-check.js), on demo data: every card showing a picture of its own that says it is
-not a photo, each head with the spool it holds, pictures asked for one at a time and at a gentle pace, none while the list is not on screen, a press on a
-picture opening that printer, Cards, Wall and Live pictures remembered across a reload, a picture that stops coming dimmed with its reason and its age,
-and nothing running off a phone's screen. Light, dark and a phone. It needs Node, Playwright for Node and a Chromium, so it is skipped where they
-are missing.
-"""
+"""The printers' pictures and the wall in a real browser, on demo data
+(tools/farm-cams-check.js). Skipped without Node, Playwright and Chromium."""
 
 import os
 import shutil

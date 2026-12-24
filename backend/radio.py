@@ -1,9 +1,8 @@
-"""
-Internet radio for the workshop: finding stations and keeping your own list.
+"""Internet radio for the workshop: station search and your own list.
 
-The search asks Radio Browser, a public directory of stations run by volunteers (radio-browser.info), and only when you
-press Search. The browser that plays a station connects to that station itself; Deja Vu1 passes no sound along. Your
-list is kept on this computer, so every device that opens Deja Vu1 shows the same stations.
+The search asks Radio Browser (radio-browser.info), a public directory run by
+volunteers, when you press Search. The browser that plays a station connects to
+it directly. The list is kept here, so every device shows the same stations.
 """
 
 import os
@@ -16,7 +15,8 @@ import storage
 
 MODULE = "sounds"
 _PATH = os.path.join(storage.DATA_DIR, "radio.json")
-SERVERS = ("https://all.api.radio-browser.info", "https://de1.api.radio-browser.info", "https://fi1.api.radio-browser.info")
+SERVERS = ("https://all.api.radio-browser.info", "https://de1.api.radio-browser.info",
+           "https://fi1.api.radio-browser.info")
 LIMIT = 40
 MAX_KEPT = 60
 _lock = threading.Lock()
@@ -29,7 +29,8 @@ def _text(value, limit=80):
 def clean_url(url):
     url = str(url or "").strip()
     parts = urlsplit(url)
-    if parts.scheme not in ("http", "https") or not parts.hostname or re.search(r"[\s\x00-\x1f\"'<>\\]", url) or len(url) > 500:
+    if (parts.scheme not in ("http", "https") or not parts.hostname
+            or re.search(r"[\s\x00-\x1f\"'<>\\]", url) or len(url) > 500):
         raise ValueError("A station address starts with http:// or https://")
     if parts.username or parts.password:
         raise ValueError("Leave the name and password out of a station address")
@@ -39,7 +40,9 @@ def clean_url(url):
 def _get(path):
     failed = None
     for server in SERVERS:
-        got = outbound.send(server + path, "The radio directory", headers={"User-Agent": "DejaVu1"}, timeout=8)
+        got = outbound.send(
+            server + path, "The radio directory", headers={"User-Agent": "DejaVu1"}, timeout=8
+        )
         if got["ok"]:
             return got["body"]
         failed = got["error"]
@@ -58,8 +61,12 @@ def _row(raw):
     if not name:
         return None
     tags = [t for t in (_text(t, 24) for t in str(raw.get("tags") or "").split(",")) if t][:3]
-    rate = raw.get("bitrate") if isinstance(raw.get("bitrate"), int) and 0 < raw["bitrate"] < 2000 else None
-    return {"name": name, "url": url, "country": _text(raw.get("country"), 40), "codec": _text(raw.get("codec"), 12), "kbps": rate, "tags": tags}
+    rate = (raw.get("bitrate")
+            if isinstance(raw.get("bitrate"), int) and 0 < raw["bitrate"] < 2000 else None)
+    return {
+        "name": name, "url": url, "country": _text(raw.get("country"), 40),
+        "codec": _text(raw.get("codec"), 12), "kbps": rate, "tags": tags
+    }
 
 
 def search(words, country=""):
@@ -92,7 +99,8 @@ def search(words, country=""):
 def _load():
     data = storage.load_json(_PATH, {})
     rows = data.get("stations") if isinstance(data, dict) else None
-    return [r for r in rows if isinstance(r, dict) and r.get("url") and r.get("name")] if isinstance(rows, list) else []
+    return ([r for r in rows if isinstance(r, dict) and r.get("url") and r.get("name")]
+            if isinstance(rows, list) else [])
 
 
 def kept():
