@@ -187,9 +187,20 @@ async function walk(browser, server, address, shots) {
     if (shots) await page.screenshot({ path: path.join(shots, name + '.png') });
   };
 
+  // Setup skipped: the first page has the way back to the printer step.
+  let page = await visit(browser, server, LAPTOP);
+  await page.click('#setup-skip');
+  await page.evaluate(() => showTab('overview'));
+  await page.locator('[data-connect-printer]:visible').first().click();
+  check(
+    /Step 2 of 5/.test(await stepText(page)),
+    'Without a printer, Connect your U1 on the page opens the printer step'
+  );
+  await page.context().close();
+
   // A laptop: every step opens, the printer step has room around its parts,
   // the picker's checkbox is not stretched.
-  let page = await visit(browser, server, LAPTOP);
+  page = await visit(browser, server, LAPTOP);
 
   check(/Step 1 of 5/.test(await stepText(page)), 'A laptop sees five setup steps');
   await shot(page, 'step1-welcome');

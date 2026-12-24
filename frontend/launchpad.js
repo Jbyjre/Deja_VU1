@@ -717,12 +717,12 @@
     }
   }
 
-  function open() {
+  function open(at) {
     returnFocus = document.activeElement;
-    step = 0;
     mode = tourOn() ? 'demo' : 'real';
     names = (onPhone() ? PHONE_STEPS : COMPUTER_STEPS).slice();
     if (wantsLanguage()) names.unshift('Language');
+    step = Math.max(0, names.indexOf(at));
     typedUrl = '';
     added = [];
     found = null;
@@ -735,7 +735,13 @@
     refreshInfo();
   }
 
-  $('setup-replay').onclick = open;
+  $('setup-replay').onclick = () => open();
+
+  // The two ways out of an empty page (EMPTY in app-shell.js).
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-connect-printer]')) open('Your printer');
+    else if (e.target.closest('[data-try-demo]')) setDemo(true);
+  });
   $('setup-skip').onclick = finish;
 
   $('setup-next').onclick = async () => {

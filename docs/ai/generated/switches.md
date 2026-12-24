@@ -55,7 +55,7 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 | `DEJAVU_ALLOWED_HOSTS` | `backend/app.py` |
 | `DEJAVU_ASK_MARK` | `backend/screen_setup.py` |
 | `DEJAVU_BACKGROUND` | `backend/idle_stop.py`, `backend/readiness.py`, `start.py` |
-| `DEJAVU_BACKGROUND_PARENT` | `backend/readiness.py`, `start.py` |
+| `DEJAVU_BACKGROUND_PARENT` | `start.py` |
 | `DEJAVU_BOOT_FILE` | `backend/on_printer.py` |
 | `DEJAVU_DATA_DIR` | `backend/app_updates.py`, `backend/backup.py`, `backend/storage.py`, `start.py` |
 | `DEJAVU_DEMO_TROUBLE` | `backend/mock_printers.py` |

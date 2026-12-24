@@ -1221,6 +1221,14 @@ body {
   line-height: 1.55;
 }
 
+.empty-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 /* maintenance tasks */
 
 .tasks {

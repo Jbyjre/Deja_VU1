@@ -177,10 +177,7 @@ const WorkshopStatus = (() => {
   function demoNeeded(what) {
     return serverMissing()
       ? needsServerEmpty(what)
-      : empty(
-          `No printer connected`,
-          `Connect your printer in Set up & help, or turn on demo data to explore ${what}.`
-        );
+      : empty(`No printer connected`, `Connect your own, or try the demo to see ${what}.`);
   }
 
   // The live connection
