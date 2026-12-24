@@ -1,11 +1,50 @@
 """Prints the GitHub release notes for a version from frontend/versions.json,
-which the app's version history also reads. Usage: python3
-tools/release-notes.py 0.8.0"""
+which the app's version history also reads.
+
+Usage: python3 tools/release-notes.py 0.8.0
+"""
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+REPO = 'https://github.com/Jbyjre/Deja_VU1'
+GUIDE = f'{REPO}/blob/main/docs/getting-started.md'
+
+
+def what_changed(entry):
+    """The changes, each said once: most versions have one, and it is their name and
+    summary too."""
+    name, summary, changes = entry['name'].rstrip('.'), entry['summary'], entry['changes']
+    lines = []
+    if not any(text.startswith(name) for text in changes + [summary]):
+        lines += [f'## {name}', '']
+    if len(changes) == 1:
+        only = changes[0]
+        return lines + [only if only[-1] in '.!?)' else only + '.', '']
+    if summary.rstrip('.') not in changes and not re.fullmatch(r'\d+ improvements, listed below\.',
+                                                               summary):
+        lines += [summary, '']
+    return lines + [f'- {change}' for change in changes] + ['']
+
+
+def getting_it(package='Deja_VU1.zip', checksums=True, updates='Settings › Updates'):
+    """GitHub shows a line break in these notes as one, so a paragraph is one line."""
+    lines = [
+        '### Getting it', '',
+        f'If you already have Deja Vu1, open {updates} and press Check for updates. If Install '
+        "can't finish there (0.8.0's button has a bug), "
+        f'[paste the update command]({GUIDE}#updating) once instead.', '',
+        f'New here? [Paste one block]({REPO}#install) into PowerShell on Windows, or into '
+        'Terminal on a Mac or Linux. If you would rather not, download '
+        f'`{package}` below, extract it and double-click the launcher for your computer. '
+        f'[Getting started]({GUIDE}) has every step, and the '
+        '[online demo](https://deja-vu1.pages.dev/?demo) needs no install.'
+    ]
+    if checksums:
+        lines += ['', "`SHA256SUMS.txt` has each zip's SHA-256 checksum, to check a download."]
+    return lines
 
 
 def notes(version):
@@ -13,25 +52,7 @@ def notes(version):
     entry = next((v for v in data['versions'] if v['version'] == version), None)
     if entry is None:
         raise SystemExit(f'frontend/versions.json has no entry for {version}')
-    lines = [f"## {entry['name']}", '', entry['summary'], '', '### What changed', '']
-    lines += [f'- {change}' for change in entry['changes']]
-    lines += [
-        '', '### Install or update', '',
-        '- **Already running Deja Vu1?** Open Settings › Updates › Check for updates.',
-        '- **On 0.8.0, or Install can\'t finish?** Paste the update command for your computer: '
-        '[update in one '
-        'paste](https://github.com/Jbyjre/Deja_VU1/blob/main/docs/getting-started.md#updating). '
-        '0.8.0\'s Install button has a bug, so 0.8.0 copies need this once.',
-        '- **New here?** Paste one block into PowerShell (Windows) or Terminal (Mac, Linux): '
-        '[install in one paste](https://github.com/Jbyjre/Deja_VU1#install). '
-        'No code: download `Deja_VU1.zip` below, extract it, and double-click the launcher for '
-        'your computer. Step by step: '
-        '[getting started](https://github.com/Jbyjre/Deja_VU1/blob/main/docs/getting-started.md).',
-        '- **Try it first:** the [online demo](https://deja-vu1.pages.dev/?demo) needs no install.',
-        '- **Check a download:** `SHA256SUMS.txt` below lists the SHA-256 checksum of each zip.',
-        '', 'In the app, Settings › Updates shows this version and can take you on a tour of it.'
-    ]
-    return '\n'.join(lines) + '\n'
+    return '\n'.join(what_changed(entry) + getting_it()) + '\n'
 
 
 if __name__ == '__main__':
