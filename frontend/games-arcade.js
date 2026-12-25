@@ -898,8 +898,16 @@ function newBreakoutDeep() {
       setMessage('Keep the rally alive · edge hits create sharp returns.');
     } else if (status === 'paused') {
       status = 'playing';
+      $('dbd-pause').textContent = 'Pause';
       setMessage('Back in play.');
     }
+  }
+
+  function pauseOrGo() {
+    if (status !== 'playing') return launch();
+    status = 'paused';
+    $('dbd-pause').textContent = 'Resume';
+    setMessage('Paused. Press P or Resume to carry on.');
   }
 
   function gameOver() {
@@ -1187,10 +1195,7 @@ function newBreakoutDeep() {
       e.preventDefault();
     keys[e.code] = true;
     if (e.code === 'Space') launch();
-    if (e.code === 'KeyP' && status === 'playing') {
-      status = 'paused';
-      setMessage('Paused · press P or the button to resume');
-    }
+    if (e.code === 'KeyP' && !e.repeat) pauseOrGo();
   };
 
   const up = e => {
@@ -1213,12 +1218,7 @@ function newBreakoutDeep() {
     movePaddle(e.clientX);
     launch();
   });
-  t.on($('dbd-pause'), 'click', () => {
-    if (status === 'playing') {
-      status = 'paused';
-      setMessage('Paused');
-    } else if (status === 'paused') launch();
-  });
+  t.on($('dbd-pause'), 'click', pauseOrGo);
 
   t.on($('dbd-overlay'), 'click', e => {
     if (e.target.closest('button')) {
