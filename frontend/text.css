@@ -275,14 +275,19 @@ html.has-shell
   font-size: 11px;
 }
 
-/* notifications: at most three lines in the bubble (the orb's list keeps all
-   of it, and so does the title) */
+/* notifications: at most three lines in the bubble, all of it while you point
+   at it. A problem ends with what to do about it, so it gets its whole text. */
 html.has-shell .ob-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: hidden;
+}
+
+html.has-shell .orb-bubble-wrap:is(.is-bad, .is-warn, .is-held) .ob-text {
+  -webkit-line-clamp: 12;
+  line-clamp: 12;
 }
 
 html.has-shell .orb-bubble {

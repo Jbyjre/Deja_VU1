@@ -962,12 +962,13 @@ const unreadList = body => `<p class="log-empty">${esc(unreadWords(body))}</p>`;
 // names and connection state, no figures.
 let addedPrinters = [];
 
-// The added printer this screen is waiting for when none of them answers. With
-// demo data off, "No printer connected" would read as if it had been removed.
+// The printer this screen is about, when it was added but isn't answering.
+// "No printer connected" would read as if it had been removed.
 function unreachablePrinter() {
-  if (demoOn || serverMissing() || !addedPrinters.length || addedPrinters.some(p => p.connected))
-    return null;
-  return addedPrinters.find(p => p.id === currentPrinter) || addedPrinters[0];
+  if (demoOn || serverMissing()) return null;
+  // without a choice the server answers for the first one
+  const chosen = addedPrinters.find(p => p.id === currentPrinter) || addedPrinters[0];
+  return chosen && !chosen.connected ? chosen : null;
 }
 
 async function loadAddedPrinters() {

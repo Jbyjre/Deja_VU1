@@ -642,7 +642,8 @@ class HttpTransport:
         # reads as if somebody had typed it.
         two_doors = self.endpoint.other_door() is not None
         ep = self.endpoint.host if two_doors else self.endpoint.label
-        if isinstance(exc, OSError) and sys.platform == "darwin":
+        here = self.endpoint.host in ("localhost", "::1") or self.endpoint.host.startswith("127.")
+        if isinstance(exc, OSError) and sys.platform == "darwin" and not here:
             import discovery
             if discovery.network_blocked():
                 return discovery.BLOCKED

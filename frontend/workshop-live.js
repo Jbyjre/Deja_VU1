@@ -1535,6 +1535,31 @@ const WorkshopLive = (() => {
   const tabAgain = () =>
     window.dispatchEvent(new CustomEvent('dv-tab', { detail: { tab: currentTab(), again: true } }));
 
+  // The chosen printer goes silent or answers again: the cards that asked it
+  // something ask again, so none is left saying "Ready to go".
+  const link = { id: null, up: null, timer: null };
+
+  function followLink(state) {
+    const id = state.printer_id || currentPrinter;
+    const up = !state.link_lost;
+    const changed = link.id === id && link.up !== up;
+
+    link.id = id;
+    link.up = up;
+    if (!changed) return;
+    clearTimeout(link.timer);
+    link.timer = setTimeout(async () => {
+      await loadAddedPrinters();
+      if (link.up) await refreshAll();
+      else {
+        loadHealth();
+        loadCost();
+      }
+      onTab(currentTab());
+      tabAgain();
+    }, 700);
+  }
+
   async function refresh() {
     $('demo-tools-card').hidden = !demoOn;
 
@@ -1597,6 +1622,7 @@ const WorkshopLive = (() => {
         loadChamber();
       }
     }, 15000);
+    window.addEventListener('dv-state', e => followLink(e.detail));
     window.addEventListener('resize', () => moveTabBlob(currentTab()));
     // rail.js has just lit another button of the phone's bar
     window.addEventListener('dv-place', () => moveTabBlob(currentTab()));
