@@ -137,7 +137,7 @@ class Simulated(unittest.TestCase):
             calibrate_jobs.refuse_if_running(PID)
         for route in ("/api/printer/control/jog", "/api/printer/control/gcode",
                       "/api/printer/control/temperature", "/api/printer/control/start"):
-            with self.assertRaisesRegex(ValueError, "Halt on the Printer screen", msg=route):
+            with self.assertRaisesRegex(ValueError, "Halt on the Printer page", msg=route):
                 calibrate_jobs.refuse_control(route, PID)
         for route in ("/api/printer/control/estop", "/api/printer/control/restart"):
             calibrate_jobs.refuse_control(route, PID)           # allowed: the way out of a run
@@ -284,7 +284,7 @@ class OverHttp(APITestCase):
         status, body = self.post("/api/printer/control/jog" + self.q,
                                  {"axis": "X", "distance": 1, "speed": 10})
         self.assertEqual(status, 400)
-        self.assertIn("Halt on the Printer screen", body["error"])
+        self.assertIn("Halt on the Printer page", body["error"])
         status, body = self.post("/api/printer/control/shaper-tune" + self.q, {"clear": True})
         self.assertEqual(status, 400)
         self.assertTrue(
@@ -297,7 +297,7 @@ class OverHttp(APITestCase):
         )
         status, body = self.post("/api/printer/control/jog" + self.q,
                                  {"axis": "X", "distance": 1, "speed": 10})
-        self.assertNotIn("Halt on the Printer screen", str(body))
+        self.assertNotIn("Halt on the Printer page", str(body))
 
     def test_the_module_switch_is_enforced(self):
         modules.set_enabled("printer_control", False)
