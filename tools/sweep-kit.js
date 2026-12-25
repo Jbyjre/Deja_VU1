@@ -105,7 +105,9 @@ async function openBrowser(playwright, width, extra = {}) {
   const exe = findChromium(playwright);
   const browser = await playwright.chromium.launch({
     executablePath: exe || undefined,
-    args: ['--no-sandbox']
+    args: ['--no-sandbox'],
+    // Playwright hides scroll bars; a Mac with a mouse shows them.
+    ignoreDefaultArgs: ['--hide-scrollbars']
   });
   const context = await browser.newContext({
     viewport: { width, height: width <= 720 ? 844 : 900 },

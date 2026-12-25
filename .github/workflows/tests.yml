@@ -16,8 +16,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # A run started by hand is a rehearsal on a branch: a job that fails is red in the list of jobs, and the run itself
-# still ends, so read the jobs (tools/preflight.py --after-push does). On main and on a pull request a red job fails
-# the run.
+# still ends, so read the jobs (tools/preflight.py --after-push does). On main and on a pull request a job that fails
+# fails the run.
 jobs:
   # A merge often puts files on main that a rehearsal has just tested. The same files aren't tested twice.
   tested:
@@ -89,7 +89,9 @@ jobs:
     name: Install on ${{ matrix.os }}
     needs: tested
     if: needs.tested.outputs.run == ''
-    continue-on-error: ${{ github.event_name == 'workflow_dispatch' }}
+    # GitHub is short of Macs at times and gives up on a job that has waited 15 minutes for one. The last job tells
+    # that from a Mac where something went wrong.
+    continue-on-error: ${{ github.event_name == 'workflow_dispatch' || contains(fromJSON('["macos-15", "macos-15-intel", "macos-26", "xcode-27"]'), matrix.os) }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -114,6 +116,7 @@ jobs:
         if: matrix.os == 'macos-15-intel'
         run: |
           pkill -x Safari || true
+          defaults write -g AppleShowScrollBars -string Always
           sudo safaridriver --enable
           python tools/safari-check.py
 
@@ -135,9 +138,26 @@ jobs:
       - name: Install it where there is no Python
         run: |
           python3 tools/package-update.py "$RUNNER_TEMP/app.zip"
+          for wait in 10 30 0; do docker pull -q '${{ matrix.image }}' && break; sleep $wait; done
           docker run --rm -v "$PWD/frontend/install.sh:/install.sh:ro" -v "$RUNNER_TEMP/app.zip:/app.zip:ro" \
             -e DEJAVU_ZIP=/app.zip '${{ matrix.image }}' sh -c '
               command -v curl || command -v wget || { apt-get update && apt-get install -y wget ca-certificates; } >/dev/null
               command -v tar && command -v gzip || zypper -n install tar gzip >/dev/null
               sh < /install.sh' | tee "$RUNNER_TEMP/said.txt"
           grep -q 'ready and fully working' "$RUNNER_TEMP/said.txt"
+
+  result:
+    name: Every computer passed
+    needs: [tested, test, install, install-linux]
+    if: always() && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Read how each job ended
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100
+        run: |
+          gh api "$JOBS" --jq '.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0) | .name' |
+            while read -r name; do echo "::warning::$name never started: GitHub had no such computer free"; done
+          gh api "$JOBS" --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name' | tee red.txt
+          test ! -s red.txt
