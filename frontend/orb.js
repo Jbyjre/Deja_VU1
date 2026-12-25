@@ -374,5 +374,7 @@ window.Orb = (() => {
     if (!panel.hidden) renderApp();
   }
 
-  return { notify, open, close, setApp, history };
+  const dismiss = item => item && remove(item, true);
+
+  return { notify, dismiss, open, close, setApp, history };
 })();

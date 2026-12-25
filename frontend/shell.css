@@ -1389,9 +1389,14 @@ html.has-shell .bottom-nav button {
     bottom: calc(100dvh - 100vw - 2px - env(safe-area-inset-top, 0px));
   }
 
-  /* With a part's card open in the picture, it goes just under the picture,
-     clear of the card's buttons and the print's progress. */
-  html.has-shell body[data-tab="control"][data-shown~="part"] .strip .orb-dock .orb-stack {
+  /* With a part's card open or the Slicer's plate in the picture, it goes just
+     under the picture, clear of the model, the card's buttons and the print's
+     progress. */
+  html.has-shell
+    body[data-tab="control"]:is([data-shown~="part"], [data-shown~="plate"])
+    .strip
+    .orb-dock
+    .orb-stack {
     top: calc(env(safe-area-inset-top, 0px) + 100vw + 94px);
     bottom: auto;
   }

@@ -181,12 +181,14 @@ const bedPixels = async page => {
   const canvas = await page.$('#twin-model canvas');
   if (!at || !canvas) return null;
   const box = await canvas.boundingBox();
+  // a phone's picture is a third as wide, and so is the model in it
+  const half = Math.min(120, box.width / 6);
   const png = await page.screenshot({
     clip: {
-      x: Math.max(0, box.x + at[0] - 120),
-      y: Math.max(0, box.y + at[1] - 150),
-      width: 240,
-      height: 200
+      x: Math.max(0, box.x + at[0] - half),
+      y: Math.max(0, box.y + at[1] - half * 1.25),
+      width: half * 2,
+      height: (half * 5) / 3
     }
   });
 

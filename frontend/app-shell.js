@@ -1627,7 +1627,8 @@ function renderStatusRibbon(data) {
     pill: 'body > .live-pill',
     orb: '#link-orb',
     sheet: '.cp-sheet',
-    part: '.tt-sheet'
+    part: '.tt-sheet',
+    plate: '#twin-plate-off'
   };
 
   const mark = () => {
