@@ -699,6 +699,9 @@ window.ScreenSetup = (() => {
   // An offer at the top of Overview for a real U1 that answers and has no Deja
   // Vu1 screen yet, until it is used or set aside.
   function offer(state) {
+    const shown = el('ps-offer');
+    if (shown) shown.hidden = !state || !!state.link_lost;
+
     if (
       !state ||
       state.real !== true ||
@@ -710,7 +713,7 @@ window.ScreenSetup = (() => {
       return;
 
     const home = el('tab-overview');
-    if (!home || el('ps-offer') || offerAsked) return;
+    if (!home || shown || offerAsked) return;
     offerAsked = true;
 
     // On the printer itself there is nothing to set up: the place holds the

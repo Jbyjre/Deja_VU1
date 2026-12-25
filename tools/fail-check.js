@@ -255,13 +255,27 @@ async function sweep(context, base, next, report, floating) {
       }
     };
 
-    await walk(null);
-    for (const opener of [...done]) {
-      if (!(await open(place))) break;
-      if (await open(place, opener)) {
-        if (left(await page.evaluate(markControls))) await walk(opener);
+    // Some buttons load the page again. That ends what was running in it, so
+    // the walk starts over and goes on with the next control.
+    const steady = async run => {
+      for (let i = 0; i < 20; i++) {
+        try {
+          return await run();
+        } catch (e) {
+          if (!/context was destroyed|navigation|Cannot find context/i.test(e.message)) throw e;
+          await fresh();
+        }
       }
-    }
+
+      throw new Error(`${place.id} keeps loading the page again`);
+    };
+
+    await steady(() => walk(null));
+    for (const opener of [...done])
+      await steady(async () => {
+        if (!(await open(place, opener))) return;
+        if (left(await page.evaluate(markControls))) await walk(opener);
+      });
 
     const here = report.filter(r => r.place === place.id && toLookAt(r));
     console.log(`${place.id}: ${done.size} pressed`);

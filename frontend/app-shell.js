@@ -227,7 +227,7 @@ async function runCommand(button, path, body, labels) {
   try {
     result = await postJSON(api(path), body || {});
   } catch (err) {
-    result = { ok: false, status: 0, body: { error: 'Could not reach the dashboard server' } };
+    result = { ok: false, status: 0, body: { error: err.message } };
   }
 
   const ms = Math.round(performance.now() - started);

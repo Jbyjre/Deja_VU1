@@ -234,6 +234,7 @@ const AssistantChat = (() => {
   }
 
   function showConnect() {
+    if (!aiState.st) return; // the panel says why
     stopPoll();
     head('connect');
 
@@ -1593,7 +1594,7 @@ const AssistantChat = (() => {
       if (!go) return;
       if (!aiState.open) await toggle(true);
       if (go.dataset.aiOpen === 'connect') showConnect();
-      else if (aiState.st.ready) showChat();
+      else if (aiState.st && aiState.st.ready) showChat();
     });
   }
 

@@ -502,6 +502,15 @@ html[data-theme="dark"] .xp-more {
 }
 
 /* A thin outline keeps a black or dark-grey swatch visible on the dark page. */
+/* the drawn printer, its ink light on the dark sheet */
+html[data-theme="dark"] .wf {
+  --ink: oklch(93% 0.012 250);
+  --ink-mid: oklch(76% 0.015 250);
+  --ink-light: oklch(58% 0.015 250);
+  --ink-faint: oklch(38% 0.015 250);
+  --pick: oklch(74% 0.14 255);
+}
+
 html[data-theme="dark"]
   :is(
     .accent-swatch,

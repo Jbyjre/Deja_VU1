@@ -114,6 +114,8 @@
       // the floating dock's column (Simulated, Ask, the orb) and a margin;
       // slicer.css keeps the same
       const CORNER = 280;
+      const tools = q('#sl-toolbar');
+      let toolsWidth = 0;
 
       const place = () => {
         host.style.setProperty('--sl-views-w', `${Math.ceil(views.offsetWidth)}px`);
@@ -125,6 +127,11 @@
           'sl-plates-up',
           dock + 30 + views.offsetWidth + 10 + plates.scrollWidth + CORNER > room
         );
+
+        // The tool bar's buttons are narrower where that keeps them in one row.
+        if (!host.classList.contains('sl-tools-tight'))
+          toolsWidth = [...tools.children].reduce((sum, group) => sum + group.offsetWidth + 2, 12);
+        host.classList.toggle('sl-tools-tight', toolsWidth > room - dock - 56);
       };
 
       const watch = new ResizeObserver(place);

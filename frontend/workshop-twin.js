@@ -772,7 +772,8 @@ const WorkshopTwin = (() => {
       H = twin.h,
       bw = Math.min(W - 16, 300),
       bh = 30,
-      bx0 = W - 8 - bw,
+      // the help and assistant buttons float over the corner itself
+      bx0 = W - 8 - bw - (W > 720 ? 108 : 0),
       by0 = H - 8 - bh;
     const cw = [0.34, 0.2, 0.2, 0.26].map(f => f * bw);
     let cx = bx0,

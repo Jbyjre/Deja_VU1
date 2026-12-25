@@ -153,9 +153,11 @@ const FarmFleet = (() => {
     const bar = $('fc-bar');
     if (!bar) return;
 
-    // Every action on the bar is a printer command, so it needs printer control too.
-    bar.hidden =
-      !liveData() || !cmd.fleet.length || cmd.moduleOff || modGate.off.has('printer_control');
+    // Every action on the bar is a printer command, so it needs printer control
+    // too. One printer has its own page for that.
+    const one = cmd.fleet.length < 2;
+    bar.hidden = !liveData() || one || cmd.moduleOff || modGate.off.has('printer_control');
+    $('fleet-grid').classList.toggle('is-one', one);
     const n = cmd.selected.size;
 
     $('fc-count').textContent = n

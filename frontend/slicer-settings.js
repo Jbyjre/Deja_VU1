@@ -490,7 +490,7 @@
     const d = w.data,
       box = q('#sl-blk-process');
     if (!d || !d.ready) {
-      box.innerHTML = `<div class="sl-bh"><span class="sl-bt">Process</span></div><p class="sl-hint">${esc(d && d.problem ? d.problem : 'Reading the engine’s presets…')}</p>`;
+      box.innerHTML = `<div class="sl-bh"><span class="sl-bt">Process</span></div><p class="sl-hint">${d && d.problem ? 'The print settings show here once the slicing engine works.' : 'Reading the engine’s presets…'}</p>`;
       return;
     }
 

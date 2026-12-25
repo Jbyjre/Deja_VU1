@@ -267,7 +267,8 @@
   margin-bottom: 6px;
 }
 
-.ov-quiet .btn {
+:is(.ov-quiet, #ov-now-body) > .btn[data-retry-printer] {
+  justify-self: start;
   margin-top: 10px;
 }
 

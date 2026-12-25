@@ -202,6 +202,9 @@ let updateTicks = 0;
 // how long the server must stay silent before the page says anything: a
 // restart or a wake-up from sleep is over by then
 const QUIET_MS = 10000;
+// a request that ran out of time can be a computer with its hands full; only a
+// refused one says that nothing is there
+const BUSY_MS = 30000;
 const serverWatch = { fails: 0, since: 0, pid: null, el: null, shown: false };
 
 function serverStrip(text, help, longGone = false) {
@@ -290,7 +293,7 @@ async function watchServer() {
   if (++serverWatch.fails === 1) serverWatch.since = Date.now();
   // a short loss passes without a word (failed reads ask for an early check,
   // so this counts time)
-  if (Date.now() - serverWatch.since < QUIET_MS) return;
+  if (Date.now() - serverWatch.since < (stop.signal.aborted ? BUSY_MS : QUIET_MS)) return;
   serverWatch.shown = true;
   let updating = 0;
 
