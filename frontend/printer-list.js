@@ -105,6 +105,7 @@ const PrinterList = (() => {
 
     $('add-printer-form').hidden = isModuleDisabled(data);
     if (isModuleDisabled(data)) {
+      host.dataset.sig = '';
       host.innerHTML = moduleDisabledEmpty('Printer fleet');
       return;
     }
@@ -112,7 +113,8 @@ const PrinterList = (() => {
     // wrong.
     if (Array.isArray(data.printers)) wsState.registry = addedPrinters = data.printers;
     else if (!wsState.registry.length) {
-      host.innerHTML = `<p class="field-hint keep">${esc(`The list didn’t load: ${data.error || 'no answer from Deja Vu1'}`)}</p>`;
+      host.innerHTML = `<p class="field-hint keep">${esc(unreadWords(data))}</p>`;
+      host.dataset.sig = '';
       return;
     }
     draw();

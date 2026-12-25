@@ -241,7 +241,12 @@ const ScreenLooks = (() => {
   async function load() {
     const got = await getJSON('/api/screen-looks').catch(() => null);
     if (!got || !got.builtin) {
-      body().innerHTML = `<p class="log-empty">The look maker needs Deja Vu1 running on a computer or on the printer.</p>`;
+      if (tourOn() || serverMissing()) {
+        body().innerHTML = `<p class="log-empty">The look maker needs Deja Vu1 running on a computer or on the printer.</p>`;
+      } else {
+        body().innerHTML = unreadList(got);
+        setTimeout(load, 5000);
+      }
       return;
     }
     cat = got;

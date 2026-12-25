@@ -110,8 +110,9 @@
 
     if (!data || data.error || !Array.isArray(data.copies)) {
       $('mem-status').textContent =
-        (data && data.error) ||
-        'Safety copies belong to the copy of Deja Vu1 running on your computer.';
+        tourOn() || serverMissing()
+          ? 'Safety copies belong to the copy of Deja Vu1 running on your computer.'
+          : unreadWords(data);
       $('mem-now').disabled = true;
       paint($('mem-list'), '');
       return;

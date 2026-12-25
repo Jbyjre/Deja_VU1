@@ -1,10 +1,21 @@
 name: Tests
+run-name: ${{ inputs.name }}
 
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: 'Only the install check, on this Mac (macos-15, macos-26...); empty runs everything'
+        default: ''
+      commit:
+        description: 'The commit to check on that Mac'
+        default: ''
+      name:
+        description: 'The name of this run in the list'
+        default: ''
 
 permissions:
   contents: read
@@ -12,16 +23,16 @@ permissions:
 
 # A newer push to a pull request replaces the run of the older one.
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.ref }}-${{ inputs.name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# A run started by hand is a rehearsal on a branch: a job that fails is red in the list of jobs, and the run itself
-# still ends, so read the jobs (tools/preflight.py --after-push does). On main and on a pull request a job that fails
-# fails the run.
+# A run started by hand is a rehearsal on a branch: a job that fails is red in the list of jobs and the run still ends
+# green, so read the jobs (tools/preflight.py --after-push does). Everywhere else a job that fails fails the run.
 jobs:
   # A merge often puts files on main that a rehearsal has just tested. The same files aren't tested twice.
   tested:
     name: Look for a green run of the same files
+    if: inputs.mac == ''
     runs-on: ubuntu-24.04
     outputs:
       run: ${{ steps.look.outputs.run }}
@@ -36,13 +47,13 @@ jobs:
         run: |
           files_of() { gh api "$HERE/git/commits/$1" --jq .tree.sha; }
           mine="$(files_of "$GITHUB_SHA")"
-          gh api "$HERE/actions/workflows/tests.yml/runs?status=success&per_page=10" \
-            --jq '.workflow_runs[] | [.id, .head_sha] | @tsv' > runs.txt
+          gh api "$HERE/actions/workflows/tests.yml/runs?status=success&per_page=50" \
+            --jq '.workflow_runs[] | select(.display_title | startswith("Install on") | not) | [.id, .head_sha] | @tsv' |
+            head -10 > runs.txt
           while read -r run sha; do
             test "$(files_of "$sha")" = "$mine" || continue
-            red="$(gh api "$HERE/actions/runs/$run/jobs?per_page=100" \
-              --jq '[.jobs[] | select(.conclusion != "success")] | length')"
-            if [ "$red" = 0 ]; then
+            gh api "$HERE/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | [.conclusion, .name] | @tsv' > jobs.txt
+            if [ "$(grep -c '^success.Python' jobs.txt)" = 12 ] && ! grep -v '^success\|^skipped' jobs.txt; then
               echo "Every job of run $run passed on these files."
               echo "run=$run" >> "$GITHUB_OUTPUT"
               break
@@ -89,14 +100,12 @@ jobs:
     name: Install on ${{ matrix.os }}
     needs: tested
     if: needs.tested.outputs.run == ''
-    # GitHub is short of Macs at times and gives up on a job that has waited 15 minutes for one. The last job tells
-    # that from a Mac where something went wrong.
-    continue-on-error: ${{ github.event_name == 'workflow_dispatch' || contains(fromJSON('["macos-15", "macos-15-intel", "macos-26", "xcode-27"]'), matrix.os) }}
+    continue-on-error: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, windows-2022, windows-11-arm, macos-15, macos-15-intel, macos-26, xcode-27, ubuntu-24.04, ubuntu-24.04-arm]
+        os: [windows-2025, windows-2022, windows-11-arm, ubuntu-24.04, ubuntu-24.04-arm]
 
     steps:
       - name: Check out repository
@@ -112,8 +121,53 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: python tools/install-check.py --really
 
+  # The same on Macs. GitHub is short of them at times: a job that waited 15 minutes for one fails its whole run, even
+  # with continue-on-error. So each Mac gets a run of its own, and one that never got a Mac is a warning here.
+  ask-for-macs:
+    name: Install on ${{ matrix.mac }}
+    needs: tested
+    if: needs.tested.outputs.run == '' && github.event_name != 'pull_request'
+    continue-on-error: ${{ github.event_name == 'workflow_dispatch' }}
+    permissions:
+      actions: write
+      contents: read
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15, macos-15-intel, macos-26, xcode-27]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Start its run and wait for the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ask-for-a-mac.py ${{ matrix.mac }}
+
+  mac:
+    name: On ${{ inputs.mac }}
+    if: inputs.mac != ''
+    runs-on: ${{ inputs.mac || 'ubuntu-24.04' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.commit }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install, open, repair and update it
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python tools/install-check.py --really
+
       - name: Open setup and every screen in Safari
-        if: matrix.os == 'macos-15-intel'
+        if: inputs.mac == 'macos-15-intel'
         run: |
           pkill -x Safari || true
           defaults write -g AppleShowScrollBars -string Always
@@ -145,19 +199,3 @@ jobs:
               command -v tar && command -v gzip || zypper -n install tar gzip >/dev/null
               sh < /install.sh' | tee "$RUNNER_TEMP/said.txt"
           grep -q 'ready and fully working' "$RUNNER_TEMP/said.txt"
-
-  result:
-    name: Every computer passed
-    needs: [tested, test, install, install-linux]
-    if: always() && github.event_name != 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Read how each job ended
-        env:
-          GH_TOKEN: ${{ github.token }}
-          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100
-        run: |
-          gh api "$JOBS" --jq '.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0) | .name' |
-            while read -r name; do echo "::warning::$name never started: GitHub had no such computer free"; done
-          gh api "$JOBS" --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name' | tee red.txt
-          test ! -s red.txt

@@ -68,6 +68,7 @@ function markControls() {
     'button, [role="button"], [role="switch"], input[type=checkbox], input[type=radio], select'
   )) {
     if (el.closest('#rail, #pb-parts, #toasts, [hidden], [inert]') || el.disabled) continue;
+    if (el.id === 'language-choice') continue; // the answers are looked for in English
     const box = (el.matches('input') && el.closest('label')) || el;
     if (!box.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     if (box.getBoundingClientRect().width < 2) continue;

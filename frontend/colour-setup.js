@@ -1205,7 +1205,12 @@ const ColourSetup = (() => {
     const say = $('cs-o-say');
 
     if (!p || typeof p !== 'object' || !p.sensitivity) {
-      say.textContent = 'Options are kept by Deja Vu1 on your computer. Start it to change them.';
+      if (tourOn() || serverMissing()) {
+        say.textContent = 'Options are kept by Deja Vu1 on your computer. Start it to change them.';
+      } else {
+        say.textContent = unreadWords(p);
+        setTimeout(loadOptions, 5000);
+      }
       return;
     }
     $('cs-o-sensitivity').value = p.sensitivity;

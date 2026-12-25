@@ -944,7 +944,11 @@ function needsServerEmpty(what) {
 // if everything in it were gone.
 const didNotLoad = body => !body || (!!body.error && !body.module_disabled && !body.server_missing);
 
+// Set by every card that says so; app-start.js reads again until none does.
+let unreadSaid = false;
+
 function unreadWords(body) {
+  unreadSaid = true;
   const why = String((body && body.error) || 'Deja Vu1 isn’t answering').replace(/[.\s]+$/, '');
   return `This didn’t load: ${why}. It shows again as soon as that works.`;
 }
