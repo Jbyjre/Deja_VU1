@@ -730,8 +730,9 @@ window.ScreenSetup = (() => {
     card.className = 'card liquid-glass ps-offer';
     card.id = 'ps-offer';
     card.setAttribute('aria-labelledby', 'ps-offer-title');
+    card.setAttribute('aria-describedby', 'ps-offer-why');
     card.innerHTML = `<div><h2 id="ps-offer-title">${esc(t('Put Deja Vu1 on your printer\u2019s screen'))}</h2>
-      <p class="card-sub">${esc(t('Your U1 is connected. Four short steps put Deja Vu1\u2019s screen on its touch screen, and Snapmaker\u2019s screen is always one hold of a corner away.'))}</p></div>
+      <p class="card-sub" id="ps-offer-why">${esc(t('Your U1 is connected. Four short steps put Deja Vu1\u2019s screen on its touch screen, and Snapmaker\u2019s screen is always one hold of a corner away.'))}</p></div>
       <div class="ps-actions"><button class="btn primary" type="button" data-ps-offer="go">${esc(t('Set it up'))}</button>
       <button class="btn" type="button" data-ps-offer="later">${esc(t('Not now'))}</button></div>`;
     home.prepend(card);

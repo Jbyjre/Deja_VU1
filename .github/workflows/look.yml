@@ -1,0 +1,38 @@
+name: Look
+on:
+  push:
+    branches: [mac-checks]
+permissions:
+  contents: read
+jobs:
+  look:
+    name: ${{ matrix.size }} ${{ matrix.look }}
+    runs-on: macos-15-intel
+    continue-on-error: true
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {size: 1440x830, look: light}
+          - {size: 1280x720, look: dark}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: |
+          sw_vers; system_profiler SPDisplaysDataType | grep -i resolution || true
+          defaults write -g AppleShowScrollBars -string Always
+          sudo safaridriver --enable
+          python lab/bars.py ${{ matrix.size }} ${{ matrix.look }} "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.size }}-${{ matrix.look }}
+          path: ${{ runner.temp }}/shots
+  arm:
+    runs-on: macos-15
+    continue-on-error: true
+    steps:
+      - run: sw_vers

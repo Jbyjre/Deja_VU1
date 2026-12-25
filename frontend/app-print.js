@@ -331,10 +331,9 @@ const CONTROL_LABELS = {
 function linkLostWords(state) {
   const name = state.printer_name || 'The printer';
   if (state.never_connected) {
-    return (
-      `${name} hasn't answered yet${state.state_message ? ` (${state.state_message})` : ''}. ` +
-      'Check it is switched on and that this computer can reach its network. The dashboard keeps trying, and looks for it at a new address by itself.'
-    );
+    return state.state_message
+      ? `${name} hasn't answered yet. ${whatNow(state.state_message)}`
+      : whatNow(`${name} hasn't answered yet`);
   }
 
   const at =
@@ -343,7 +342,7 @@ function linkLostWords(state) {
 
   return (
     `No live link to ${name}${at ? ` since ${at}` : ''}. Its last reading is shown. ` +
-    'Controls come back when it answers; the dashboard keeps trying.'
+    'Controls come back when it answers. Deja Vu1 keeps trying.'
   );
 }
 
@@ -645,6 +644,11 @@ async function loadFilament() {
     return;
   }
 
+  if (didNotLoad(data)) {
+    if (!host.querySelector('.spool-row')) host.innerHTML = unreadList(data);
+    return;
+  }
+
   const spools = data.spools || [];
   if (typeof data.low_grams === 'number') spoolLowLine = data.low_grams;
   const lowInput = $('spool-low-grams');
@@ -719,10 +723,10 @@ async function loadFilament() {
   });
 
   host.querySelectorAll('[data-remove-spool]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      postJSON(api(`/api/filament/spools/${btn.dataset.removeSpool}/remove`), {}).then(
-        loadFilament
-      );
+    btn.addEventListener('click', async () => {
+      const path = `/api/filament/spools/${btn.dataset.removeSpool}/remove`;
+      if (await postOrSay(api(path), {}, why => `Couldn't remove the spool: ${why}`))
+        loadFilament();
     });
   });
 

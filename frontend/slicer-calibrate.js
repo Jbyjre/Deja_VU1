@@ -391,7 +391,7 @@
     });
     if (!made.ok) return say(made.body.error || 'The tower could not be made.', 'warn');
     try {
-      const res = await fetch(`/api/files/raw?name=${encodeURIComponent(made.body.file)}`);
+      const res = await fetchRead(`/api/files/raw?name=${encodeURIComponent(made.body.file)}`);
       if (!res.ok) throw new Error(`The server said ${res.status}`);
       const mesh = await DV3D.parseModel(await res.arrayBuffer(), made.body.file);
       P().clear();

@@ -30,9 +30,13 @@
     const canvas = document.getElementById('sl-canvas');
     try {
       state.view = new SliceScene.SliceScene(canvas);
-    } catch (e) {
-      document.getElementById('sl-stage').innerHTML =
-        `<p class="sl-nogl">The 3D view needs WebGL, and this browser did not give it (${SL.esc(e.message)}). Try another browser or turn on hardware acceleration.</p>`;
+    } catch (_) {
+      const stage = document.getElementById('sl-stage');
+      stage.replaceChildren();
+      stage.insertAdjacentHTML(
+        'afterend',
+        '<p class="sl-nogl">The 3D view needs WebGL, and this browser did not give it. Try another browser or turn on hardware acceleration.</p>'
+      );
       return;
     }
 

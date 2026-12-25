@@ -273,7 +273,9 @@
       if (!data)
         paint(
           body,
-          `<p class="log-empty">${esc((res && res.error) || 'The record of prints belongs to the copy of Deja Vu1 running on your computer.')}</p>`
+          serverMissing()
+            ? '<p class="log-empty">The record of prints belongs to the copy of Deja Vu1 running on your computer.</p>'
+            : unreadList(res)
         );
 
       return;

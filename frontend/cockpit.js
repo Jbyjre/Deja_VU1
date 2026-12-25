@@ -612,7 +612,10 @@
   }
 
   function jobHtml(s, full) {
-    if (!s || !s.state) return '<span class="tile-empty">No printer connected</span>';
+    if (!s || !s.state) {
+      const away = unreachablePrinter();
+      return `<span class="tile-empty">${esc(away ? unreachableWords(away)[0] : 'No printer connected')}</span>`;
+    }
     const pct = Math.round((s.progress || 0) * 100);
 
     if (s.link_lost)

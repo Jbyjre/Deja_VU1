@@ -306,7 +306,7 @@
         }
       }
 
-      const res = await fetch(api('/api/files/raw?name=' + encodeURIComponent(v.file)));
+      const res = await fetchRead(api('/api/files/raw?name=' + encodeURIComponent(v.file)));
 
       if (!res.ok)
         throw new Error(

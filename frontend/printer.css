@@ -267,6 +267,10 @@
   margin-bottom: 6px;
 }
 
+.ov-quiet .btn {
+  margin-top: 10px;
+}
+
 .ov-figs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -453,6 +457,19 @@
   font: 600 13px/1.3 var(--font-sans);
   text-align: center;
   padding: 0 16px;
+}
+
+.pcam-empty b {
+  font-weight: inherit;
+}
+
+/* the reason, where the line under the picture has no room (cockpit.css) */
+.pcam-empty small {
+  display: none;
+  max-width: 46ch;
+  margin: 4px auto 0;
+  font: 400 12px/1.4 var(--font-sans);
+  text-wrap: balance;
 }
 
 .pcam-mode {
@@ -2088,6 +2105,10 @@ details.oi-app[open] > summary {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid color-mix(in oklch, var(--text) 9%, transparent);
+}
+
+.tl-printer:empty {
+  display: none;
 }
 
 .tl-printer h3 {

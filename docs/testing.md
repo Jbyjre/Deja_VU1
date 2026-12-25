@@ -100,7 +100,7 @@ AI assistant, which also ran through a paid API key.
 
 ## Automated
 
-- The test suite: 4681 tests on Python 3.13 (Linux, 24 December 2026, release 0.23.14 plus the new install line and setup): 4649 passed
+- The test suite: 4690 tests on Python 3.13 (Linux, 25 December 2026, release 0.23.16 plus the Mac app and the new setup): 4681 passed
   and 9 were skipped, so none failed. Seven of the skipped ones need MicroPython and the sensor library's source, which weren't on
   that computer. It ran in three parallel parts with `tools/test-chunks.py`.
 - Colour checker benchmark (22 December 2026, real sensor, real spools): 22 spools, 244 readings, scored by the app's
@@ -112,9 +112,13 @@ AI assistant, which also ran through a paid API key.
   double-click file, moves to another port when 8000 is taken, starts the copy that's there without a connection, works for
   an account name like Jürgen 山田, refuses a
   damaged download, and gets its own Python when there is none. It passed on Windows 11 for ARM, Windows Server 2022 and
-  2025, macOS 15 (Intel and Apple chip), macOS 26 and Ubuntu 24.04 (PC and ARM). In containers without Python the line also
+  2025, macOS 15 (Intel and Apple chip), macOS 26, macOS 27 and Ubuntu 24.04 (PC and ARM). In containers without Python the line also
   set the app up on Debian 12, Fedora, Alpine, Arch and openSUSE. No printer was connected in any of these. The line hasn't been
   tried on Windows 10 or on a Raspberry Pi itself yet.
+- A Mac's first day (25 December 2026), on GitHub's Macs with a stand-in printer: the line pasted into Terminal starts Deja Vu1 in
+  its own app, macOS asks its one question about the network, **Allow** opens it, setup connects the printer, the app keeps running
+  after Terminal quits, and the slicing engine installs and slices a 3DBenchy. Setup and every screen also open in the real Safari
+  (`tools/safari-check.py`). No real printer was on the same network as a Mac yet.
 - On GitHub: the suite runs on Python 3.8, 3.10, 3.12, 3.13, 3.14 and 3.15 before every release is published.
 - Check by check: [the full record](evidence/record.md) lists what each feature's tests cover, with dates.
 

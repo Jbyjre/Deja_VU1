@@ -46,8 +46,7 @@ window.Logbook = (() => {
     if (mine !== seq) return;
     if (!data || data.error || !Array.isArray(data.entries)) {
       card.hidden = !!(data && data.module_disabled);
-      $('lb-list').innerHTML =
-        `<li class="log-empty">${esc((data && data.error) || 'The logbook is not available.')}</li>`;
+      $('lb-list').innerHTML = `<li>${unreadList(data)}</li>`;
       return;
     }
 

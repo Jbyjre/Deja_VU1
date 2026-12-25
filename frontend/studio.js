@@ -1233,7 +1233,7 @@ const Studio = (() => {
       source: 'built-in',
       colours: [],
       suggestions: BUILT_IN.map(c => ({ ...c, td_mm: estimateTD(c.hex), td_source: 'estimate' })),
-      note: `${why} Pick colours yourself; nothing here claims you own them.`
+      note: `${why} Pick from these common colours, or add your own.`
     };
   }
 
@@ -1258,7 +1258,7 @@ const Studio = (() => {
       data = builtInPalette(
         data && data.server_missing
           ? "Your filament inventory is on the Deja Vu1 server, which isn't running at this address."
-          : "Couldn't read your filament inventory from the dashboard server."
+          : "Couldn't read your filament inventory: Deja Vu1 didn't answer."
       );
     }
 

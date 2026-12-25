@@ -1361,18 +1361,22 @@ const ColourSetup = (() => {
             sensor_id: s.sensor_id,
             sensor_model: s.sensor_model
           }));
-        await postJSON(api('/api/colorcheck/sensors'), {
-          version: 1,
-          simulated: false,
-          bindings: kept
-        });
+        await postOrSay(
+          api('/api/colorcheck/sensors'),
+          { version: 1, simulated: false, bindings: kept },
+          why => `Couldn't remove the sensor: ${why}`
+        );
         await refresh();
       } else if (t.dataset.csTest) await channelTest(t.dataset.csTest);
       else if (t.dataset.csCal) await calibrate(t.dataset.csCal);
       else if (t.dataset.csGain) await autoBrightness();
       else if (t.dataset.csGoto || t.dataset.clStep) goToStep(t.dataset.csGoto || t.dataset.clStep);
       else if (t.dataset.csBenchRemove) {
-        await postJSON(api('/api/colorcheck/bench/delete'), { spool: t.dataset.csBenchRemove });
+        await postOrSay(
+          api('/api/colorcheck/bench/delete'),
+          { spool: t.dataset.csBenchRemove },
+          why => `Couldn't remove the reading: ${why}`
+        );
         await loadBench();
       } else if (t.hasAttribute('data-cs-newsensor')) {
         const r = await runCommand({ cmd: 'new_sensor' });

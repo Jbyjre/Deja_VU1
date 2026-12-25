@@ -393,11 +393,13 @@ const EMPTY = (title, sub) => {
   // answering instead.
   const away = title === 'No printer connected' && unreachablePrinter();
   if (away) [title, sub] = unreachableWords(away);
-  // launchpad.js listens for both buttons.
+  // launchpad.js listens for the first two buttons, printer-list.js for the third.
   const ways =
     title === 'No printer connected'
       ? `<div class="empty-ways"><button type="button" class="btn small primary" data-connect-printer>Connect your U1</button><button type="button" class="btn small" data-try-demo>Try the demo</button></div>`
-      : '';
+      : away
+        ? `<div class="empty-ways">${retryButton(away)}</div>`
+        : '';
   return `
   <div class="empty">
     <span class="empty-mark" aria-hidden="true"></span>
@@ -938,6 +940,15 @@ function needsServerEmpty(what) {
   </div>`;
 }
 
+// Stands in an empty list whose read failed, where "none yet" would read as
+// if everything in it were gone.
+const didNotLoad = body => !body || (!!body.error && !body.module_disabled && !body.server_missing);
+
+function unreadList(body) {
+  const why = String((body && body.error) || 'Deja Vu1 isn’t answering').replace(/[.\s]+$/, '');
+  return `<p class="log-empty">${esc(`This didn’t load: ${why}. It shows again as soon as that works.`)}</p>`;
+}
+
 // Printers added by address (/api/fleet/registry, loaded by workshop.js):
 // names and connection state, no figures.
 let addedPrinters = [];
@@ -955,6 +966,19 @@ async function loadAddedPrinters() {
   if (data && Array.isArray(data.printers)) addedPrinters = data.printers;
 }
 
+// Why a printer is silent, what to try, and what Deja Vu1 does meanwhile. A
+// reason that ends in a question or names a setting has the advice in it.
+function whatNow(why, hint) {
+  const reason = String(why).replace(/([^?])[.\s]*$/, '$1.');
+  const advice =
+    hint ||
+    (/\?$|Local Network/.test(reason)
+      ? ''
+      : 'Check that it is on, and on the same Wi-Fi as this computer.');
+
+  return `${advice ? `${reason} ${advice}` : reason} Deja Vu1 keeps trying, and looks for it at a new address too.`;
+}
+
 /* [title, sub] for a printer that was added but isn't answering. */
 function unreachableWords(p) {
   const why = String(p.link || '')
@@ -968,10 +992,42 @@ function unreachableWords(p) {
   // likely reason, so it is said first.
   const hint = p.network_hint && (p.network_hint.short || p.network_hint.words);
 
-  return [
-    `${p.name} isn't answering`,
-    `${why}. ${hint || 'Check it is switched on and that this computer can reach its network.'} The dashboard keeps trying, and looks for it at a new address by itself.`
-  ];
+  return [`${p.name} isn't answering`, whatNow(why, hint)];
+}
+
+const retryButton = p =>
+  `<button type="button" class="btn small" data-retry-printer="${esc(p.id)}">Try again now</button>`;
+
+// What stands in the way when a button needs a printer: the added printer that
+// is silent, or that there is none.
+function noPrinterWords(otherwise) {
+  const away = unreachablePrinter();
+  return away ? unreachableWords(away).join('. ') : otherwise;
+}
+
+// "Try again now": ends the wait before the next attempt, then says how it
+// went. Nothing saved changes.
+async function retryPrinter(id, button) {
+  const label = button.textContent;
+
+  button.disabled = true;
+  button.textContent = 'Trying…';
+  const r = await postJSON('/api/printers/retry', { printer: id });
+  let up = r.ok && r.body.connected;
+
+  for (let i = 0; r.ok && !up && i < 5; i++) {
+    await new Promise(done => setTimeout(done, 1200));
+    await loadAddedPrinters();
+    up = addedPrinters.some(p => p.id === id && p.connected);
+  }
+
+  const p = addedPrinters.find(x => x.id === id);
+
+  if (up) toast('The printer is connected', 'ok');
+  else if (r.ok && p) toast(unreachableWords(p).join('. '), 'bad', 9000);
+  else toast(r.body.error || 'Could not try again', 'bad', 7000);
+  button.disabled = false;
+  button.textContent = label;
 }
 
 /* "No printer" wording, unless there's no server to have a printer at all. */

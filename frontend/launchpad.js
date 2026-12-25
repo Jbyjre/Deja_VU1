@@ -850,8 +850,7 @@
     if (!benchy || tourOn() || serverMissing() || !window.Slicer || onPhone()) return;
     try {
       const list = (await getJSON('/api/files')).files || [];
-      if (!list.some(f => f.name === '3dbenchy.stl'))
-        await postJSON('/api/files/samples', { name: '3dbenchy.stl' });
+      if (!list.some(f => f.name === '3dbenchy.stl')) await addSample('3dbenchy.stl');
       await Slicer.open('3dbenchy.stl');
     } catch (e) {
       toast(`The sample could not be opened: ${e.message || e}`, 'warn');
@@ -1215,11 +1214,13 @@
         $('stock-camera-status').textContent = demoOn
           ? 'Demo illustration · not a camera photo'
           : 'Requesting a new camera picture…';
-        const response = await fetch(api('/api/camera/snapshot?t=' + Date.now()));
+        const response = await fetchRead(api('/api/camera/snapshot?t=' + Date.now()));
 
         if (!response.ok || (response.headers.get('Content-Type') || '').includes('json')) {
           const d = await response.json();
-          throw new Error(d.error || 'No printer connected. Connect your U1 or choose demo data.');
+          throw new Error(
+            d.error || noPrinterWords('No printer connected. Connect your U1 or choose demo data.')
+          );
         }
         const blob = await response.blob();
         if (run !== cameraRun) return;

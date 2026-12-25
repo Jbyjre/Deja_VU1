@@ -21,8 +21,8 @@
     try {
       if (file.size > 256 * 1024 * 1024)
         throw new Error('Choose a backup ZIP no larger than 256 MB.');
-      const response = await fetch('/api/backup/preview', { method: 'POST', body: file }),
-        data = await response.json();
+      const response = await fetchSend('/api/backup/preview', file),
+        data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || 'The backup could not be validated.');
       preview = data;
       review.innerHTML = `<h3>Review recovery copy</h3><p>${esc(data.files)} files · ${esc((data.bytes / 1048576).toFixed(1))} MB · ${esc(data.created_at || 'date unavailable')}</p><p>${esc(data.note)}</p><details><summary>Compare with current data</summary><ul>${data.changes

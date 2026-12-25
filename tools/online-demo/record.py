@@ -574,9 +574,10 @@ def record():
                 params = {"demo": 1, "printer": pid, "name": out_name}
                 keep(key_for("/api/files/plates", params), *srv.get("/api/files/plates", **params))
 
-        shutil.rmtree(OUT, ignore_errors=True)
-        os.makedirs(os.path.join(OUT, "files"))
-        os.makedirs(os.path.join(OUT, "thumbs"))
+        # The screen folder (record_screen.py) and the video come from elsewhere.
+        for folder in ("files", "thumbs", "answers"):
+            shutil.rmtree(os.path.join(OUT, folder), ignore_errors=True)
+            os.makedirs(os.path.join(OUT, folder))
         for kind, raw in layer_pictures.items():
             with open(os.path.join(OUT, f"layer-check-{kind}.png"), "wb") as f:
                 f.write(raw)

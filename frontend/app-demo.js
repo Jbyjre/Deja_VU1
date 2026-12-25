@@ -1473,7 +1473,7 @@ function serverReady() {
 // only if the outage lasts.
 class ServerLost extends Error {
   constructor(url) {
-    super('Deja Vu1 did not answer');
+    super('Deja Vu1 didn\u2019t answer. It may be restarting; try again in a moment');
     this.name = 'ServerLost';
     this.quiet = true;
     this.url = url;
@@ -1505,6 +1505,17 @@ async function fetchRead(url) {
       checkServerSoon();
       throw new ServerLost(url);
     }
+  }
+}
+
+// An upload isn't sent twice, so it fails at once. Browsers have their own words
+// for a lost connection (Safari's are "Load failed"), and ServerLost has ours.
+async function fetchSend(url, body) {
+  try {
+    return await fetch(url, { method: 'POST', body });
+  } catch (err) {
+    checkServerSoon();
+    throw new ServerLost(url);
   }
 }
 
@@ -1671,4 +1682,19 @@ async function postJSON(url, payload) {
   }
 
   return { ok: response.ok, status: response.status, body };
+}
+
+// For a button that has no line of its own for bad news: a message says what
+// went wrong. Answers with the server's reply, or null.
+async function postOrSay(url, payload, sentence) {
+  const r = await postJSON(url, payload);
+  if (r.ok) return r.body;
+  toast(sentence(r.body.error || `HTTP ${r.status}`), 'bad', 7000);
+  return null;
+}
+
+// Puts one of the sample files in the library, or throws the reason.
+async function addSample(name) {
+  const r = await postJSON('/api/files/samples', { name });
+  if (!r.ok) throw new Error(r.body.error || `HTTP ${r.status}`);
 }

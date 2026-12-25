@@ -81,7 +81,7 @@
     P.name = name;
     paintMessage('Reading the G-code…');
     try {
-      const res = await fetch(`/api/files/raw?name=${encodeURIComponent(name)}`);
+      const res = await fetchRead(`/api/files/raw?name=${encodeURIComponent(name)}`);
       if (!res.ok) throw new Error(`The file could not be read (${res.status})`);
       const data = await parseInWorker(await res.arrayBuffer());
       if (!data.n) throw new Error('This G-code has no moves to show.');

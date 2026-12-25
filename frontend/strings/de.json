@@ -6461,7 +6461,7 @@
  "b88602028b": "Einstellungen durchsuchen",
  "a59161a54f": "Wie viele Einstellungen",
  "61ad4afa5a": "Einstellungsgruppen",
- "503bd758c7": "Die 3D-Ansicht braucht WebGL, und dieser Browser hat es nicht bereitgestellt ({0}). Probier einen anderen Browser oder schalte die Hardwarebeschleunigung ein.",
+ "e1ce579dab": "Die 3D-Ansicht braucht WebGL, und dieser Browser hat es nicht bereitgestellt. Probier einen anderen Browser oder schalte die Hardwarebeschleunigung ein.",
  "102acb4ebe": "Versuch:",
  "f2e00d5423": "Druckt {0}%",
  "fd9f19be68": "Zum Nothalt von {0} nochmal drücken",

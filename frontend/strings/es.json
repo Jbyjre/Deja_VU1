@@ -6461,7 +6461,7 @@
  "b88602028b": "Buscar en los ajustes",
  "a59161a54f": "Cuántos ajustes",
  "61ad4afa5a": "Grupos de ajustes",
- "503bd758c7": "La vista 3D necesita WebGL y este navegador no lo dio ({0}). Prueba con otro navegador o activa la aceleración por hardware.",
+ "e1ce579dab": "La vista 3D necesita WebGL y este navegador no lo dio. Prueba con otro navegador o activa la aceleración por hardware.",
  "102acb4ebe": "Prueba:",
  "f2e00d5423": "Imprimiendo {0} %",
  "fd9f19be68": "Pulsa otra vez para hacer Halt a {0}",

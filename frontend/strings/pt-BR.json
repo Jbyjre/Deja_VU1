@@ -6461,7 +6461,7 @@
  "b88602028b": "Pesquisar as configurações",
  "a59161a54f": "Quantas configurações",
  "61ad4afa5a": "Grupos de configurações",
- "503bd758c7": "A visualização 3D precisa de WebGL, e este navegador não o forneceu ({0}). Tente outro navegador ou ative a aceleração de hardware.",
+ "e1ce579dab": "A visualização 3D precisa de WebGL, e este navegador não o forneceu. Tente outro navegador ou ative a aceleração de hardware.",
  "102acb4ebe": "Tente:",
  "f2e00d5423": "Imprimindo {0}%",
  "fd9f19be68": "Pressione de novo para parar {0}",

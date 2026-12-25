@@ -124,7 +124,12 @@
       aiState.autoFrom = Math.min(aiState.autoFrom, aiState.seen);
       postJSON(api('/api/assistant/decide'), { thread: threadId(), n, approve: yes, always }).then(
         res => {
-          if (!res.ok) toast(res.body.error || 'That step could not be decided', 'bad');
+          if (!res.ok) {
+            toast(res.body.error || 'That step could not be decided', 'bad');
+            t.parentElement.querySelectorAll('button').forEach(b => {
+              b.disabled = false;
+            });
+          }
           if (always) refresh();
           poll();
         }
