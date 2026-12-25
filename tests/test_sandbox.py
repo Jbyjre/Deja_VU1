@@ -138,7 +138,7 @@ class TestEvents(SandboxTest):
             # White on T0; the cube wants orange
             mock_moonraker.load_filament("T0", 1)
         [wrong] = sandbox.fire("start_print", "u1-garage")
-        self.assertIn("sliced for #F26A1B", wrong["detail"])
+        self.assertIn("sliced for orange (#F26A1B)", wrong["detail"])
         self.assertEqual(self.state("u1-garage")["state"], "ready")
 
         sandbox.build_farm(1, busy_fraction=0, seed=4)             # farm printers load orange on T0
