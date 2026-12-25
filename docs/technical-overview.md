@@ -71,7 +71,7 @@ camera and time-lapses, the Printer page's controls and the AI assistant.
 
 Every part that works with the printer has run on that U1 since then, including the first layer check, Print only the rest, the black box, the custom UI, the colour checker and printer care. WLED light strips are the one exception. [What has been tested](testing.md) has the dated record, and there are [photos](evidence/README.md).
 
-The slicing engines I've run for real are Snapmaker_Orca 02.08.01.55 and OrcaSlicer 2.4.2 on Linux, and Snapmaker Orca v2.4.1 on Linux and Windows.
+The slicing engines I've run for real are Snapmaker_Orca 02.08.01.55 and OrcaSlicer 2.4.2 on Linux, and Snapmaker Orca v2.4.1 on Linux, Windows and macOS.
 
 ## Reading the code
 

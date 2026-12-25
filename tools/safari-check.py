@@ -4,11 +4,13 @@ then every screen in the sidebar and in Settings.
     python3 tools/safari-check.py              pictures only of what fails
     python3 tools/safari-check.py --shots DIR  a picture of every screen
 
-Needs a Mac with "sudo safaridriver --enable" done once. It uses a data folder
+Needs a Mac with "sudo safaridriver --enable" done once, and Safari closed. It uses a data folder
 and a port of its own. GitHub's Macs run it with every change.
 """
 import argparse
 import base64
+import functools
+import http.server
 import json
 import os
 from pathlib import Path
@@ -17,6 +19,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -51,6 +54,11 @@ def answers(url, seconds=40):
         except OSError:
             time.sleep(0.25)
     raise SystemExit(f'Nothing answered at {url}')
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
 
 
 class Safari:
@@ -101,17 +109,15 @@ class Safari:
 
 
 # Errors while a page loads come before any WebDriver script, so every script is
-# also read once more for words this Safari doesn't know.
+# read once more for words this Safari doesn't know. The app's own pages don't
+# allow that, so it happens on a page of its own.
 UNREADABLE = '''
-const out = [];
-for (const s of document.querySelectorAll('script[src]')) {
+return arguments[0].filter(name => {
   const r = new XMLHttpRequest();
-  r.open('GET', s.src, false);
+  r.open('GET', name, false);
   r.send();
-  try { if (s.type !== 'module') new Function(r.responseText); }
-  catch (e) { out.push(s.src.split('/').pop() + ': ' + e.message); }
-}
-return out;'''
+  try { new Function(r.responseText); return false; } catch (e) { return true; }
+});'''
 LISTEN = '''
 window.dvErrors = [];
 addEventListener('error', e => dvErrors.push(e.message + ' ' + (e.filename || '').split('/').pop() + ':' + e.lineno));
@@ -133,11 +139,21 @@ def places():
     return listed + [('settings-' + s, 'modules', s) for s in SETTINGS]
 
 
+def scripts(safari):
+    page = (ROOT / 'frontend' / 'index.html').read_text(encoding='utf-8')
+    names = re.findall(r'<script src="([\w./-]+)', page)
+    files = functools.partial(Quiet, directory=str(ROOT / 'frontend'))
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), files)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    safari.open(f'http://127.0.0.1:{server.server_address[1]}/llms.txt')
+    unreadable = safari.run(UNREADABLE, names)
+    check(names and not unreadable, f'Safari reads all {len(names)} scripts', unreadable)
+    server.shutdown()
+
+
 def setup(safari, printer, shots):
     check(safari.wait("return !!document.querySelector('#setup-dialog[open]')"),
           'Setup opens by itself')
-    unreadable = safari.run(UNREADABLE)
-    check(not unreadable, 'Safari reads every script', unreadable)
     safari.run(LISTEN)
     safari.press('#setup-next')
     safari.wait("return !!document.querySelector('#setup-find, #setup-network')", 40)
@@ -199,6 +215,7 @@ def main():
         safari = Safari(driver_port)
         print(f'Safari {safari.version}')
         safari.ask('POST', '/window/rect', {'x': 0, 'y': 0, 'width': 1366, 'height': 900})
+        scripts(safari)
         safari.open(f'http://localhost:{port}/')
         setup(safari, printer, args.shots)
         screens(safari, args.shots)

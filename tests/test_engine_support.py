@@ -53,11 +53,12 @@ class TestAssess(unittest.TestCase):
         self.assertIn("Shared layer heights only", windows["detail"])
         self.assertIn("arrange and orient", windows["evidence"])
         mac = support.assess("Snapmaker_Orca", "2.4.1", "Darwin")
-        self.assertEqual(mac["level"], "untested")
-        self.assertIn("recorded runs are on Linux and Windows", mac["title"])
-        self.assertIn("macOS is next", mac["title"])
+        self.assertEqual(mac["level"], "tested")
+        self.assertIn("sliced on macOS", mac["title"])
+        other = support.assess("Snapmaker_Orca", "2.4.1", "FreeBSD")
+        self.assertIn("recorded runs are on Linux and Windows and macOS", other["title"])
         # not pointed at a different build
-        self.assertNotIn("02.08.01.55", mac["title"])
+        self.assertNotIn("02.08.01.55", other["title"])
 
     def test_a_release_with_no_alias_is_still_another_version(self):
         self.assertIn("9.9.9", support.assess("Snapmaker_Orca", "9.9.9", "Windows")["title"])
