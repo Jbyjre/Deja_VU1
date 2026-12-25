@@ -576,7 +576,7 @@ const ColourSetup = (() => {
     paint(
       $('cs-module-live'),
       st.moduleOff
-        ? '<div class="cs-notice"><p class="cs-line"><span class="cs-dot" data-state="bad"></span><span><strong>Right colour loaded?</strong> is switched off (Settings, Optional extras). Nothing below works until it is on.</span></p><button type="button" class="btn small primary" data-turn-on="color_check">Turn it on</button></div>'
+        ? '<div class="cs-notice"><p class="cs-line"><span class="cs-dot" data-state="bad"></span><span><strong>Right colour loaded?</strong> is switched off (Settings › Advanced › Optional extras). Nothing below works until it is on.</span></p><button type="button" class="btn small primary" data-turn-on="color_check">Turn it on</button></div>'
         : ''
     );
     if (!document.activeElement || !document.activeElement.closest('#cs-find-live select'))

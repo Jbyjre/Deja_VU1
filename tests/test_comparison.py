@@ -71,6 +71,30 @@ class TestCompareCurrentJob(unittest.TestCase):
         self.assertEqual(result["differences"], [])        # nothing on the printer to compare
         self.assertEqual(len(result["likely_causes"]), 1)  # the file's own history still counts
 
+    def compare(self, job, head):
+        history = [{**_HISTORY[0], "filename": "vase.gcode", "status": "completed",
+                    "toolheads_used": ["T0"], **job}]
+        state = {"current_file": "vase.gcode", "active_toolhead": "T0", "toolheads": {"T0": head}}
+        with patch("comparison.mock_moonraker.get_print_history", return_value=history), patch(
+            "comparison.mock_moonraker.get_printer_state", return_value=state
+        ):
+            return comparison.compare_current_job()["differences"]
+
+    def test_the_same_spool_under_two_names_is_not_a_difference(self):
+        # A real U1 names the spool, and the file names its slicer's preset.
+        head = {"filament_color_name": "Snapmaker PLA orange", "filament_color_hex": "#F26A1B"}
+        job = {"filament_color_name": "PLA SnapSpeed @U1", "filament_color_hex": "#F2701E"}
+        self.assertEqual(self.compare(job, head), [])
+        blue = {"filament_color_name": "PLA blue", "filament_color_hex": "#3B82F6"}
+        self.assertEqual(self.compare(job, blue), [
+            "Last successful run used PLA SnapSpeed @U1 (orange); the active toolhead now has "
+            "PLA blue loaded."
+        ])
+
+    def test_a_head_with_nothing_reported_is_not_a_difference(self):
+        job = {"filament_color_name": "Black", "filament_color_hex": "#1c1c1e"}
+        self.assertEqual(self.compare(job, {"filament_color_name": None}), [])
+
     def test_no_history_for_unknown_file(self):
         with patch("comparison.mock_moonraker.get_print_history", return_value=_HISTORY):
             result = comparison.compare_current_job(filename="never_printed.gcode")

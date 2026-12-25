@@ -426,7 +426,7 @@ def saved_video_path(printer_id, name):
         raise ValueError("Bad video name")
     path = os.path.join(_saved_dir(printer_id), name)
     if not os.path.isfile(path):
-        raise FileNotFoundError("No such video")
+        raise ValueError("That video isn't on this computer any more")
     return path, VIDEO_TYPES[name.rsplit(".", 1)[1].lower()]
 
 
@@ -452,7 +452,7 @@ def saved_video(printer_id, name):
         raise ValueError("Bad video name")
     path = os.path.join(_saved_dir(printer_id), name)
     if not os.path.isfile(path):
-        raise FileNotFoundError("No such video")
+        raise ValueError("That video isn't on this computer any more")
     with open(path, "rb") as fh:
         return fh.read(), VIDEO_TYPES[name.rsplit(".", 1)[1].lower()]
 

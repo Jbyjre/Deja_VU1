@@ -5,18 +5,8 @@
 
 const Workshop = (() => {
   // from the workshop-*.js files, loaded before this one
-  const {
-    fmtHours,
-    isLive,
-    live,
-    loadRegistry,
-    printerName,
-    tween,
-    twin,
-    twinAnchor,
-    twinFx,
-    twinPickAt
-  } = WorkshopStatus;
+  const { fmtHours, isLive, live, printerName, tween, twin, twinAnchor, twinFx, twinPickAt } =
+    WorkshopStatus;
   const { flipbookVideo, loadCamera, morph, stopCamera } = WorkshopCamera;
   const { showSlicerPlate } = WorkshopTwin;
   const {
@@ -102,7 +92,7 @@ const Workshop = (() => {
     openDiff,
     loadQueue,
     loadFiles,
-    loadRegistry,
+    loadRegistry: PrinterList.load,
     printerName,
     fmtHours,
     openDialog,

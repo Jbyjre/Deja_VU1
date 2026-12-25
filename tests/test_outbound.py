@@ -367,9 +367,12 @@ class TestFailuresInWords(unittest.TestCase):
         # Make DNS fail here: a network proxy may answer .invalid with a 403.
         with patch("urllib.request.urlopen",
                    side_effect=URLError(socket.gaierror(-2, "Name not known"))):
-            r = outbound.send("http://no-such-device.invalid/json/info", "The WLED device")
+            r = outbound.send("http://wled-shelf.local/json/info", "The WLED device")
+            away = outbound.send("https://api.github.com/x", "GitHub")
         self.assertFalse(r["ok"])
-        self.assertIn("Can't find", r["error"])
+        self.assertIn("Can't find 'wled-shelf.local' on the network", r["error"])
+        # without internet, GitHub's address isn't the thing to check
+        self.assertIn("internet connection", away["error"])
 
     def test_too_slow(self):
         slow = StandIn(lambda *a: (time.sleep(1.5), (200, {}))[1])
@@ -389,8 +392,16 @@ class TestFailuresInWords(unittest.TestCase):
     def test_a_web_page_instead_of_json(self):
         svc = StandIn(lambda *a: (200, b"<html>login</html>"))
         self.addCleanup(svc.close)
-        self.assertIn("not with JSON",
-                      outbound.send(f"http://127.0.0.1:{svc.port}/", "The WLED device")["error"])
+        r = outbound.send(f"http://127.0.0.1:{svc.port}/", "the WLED device")
+        self.assertIn("not the WLED device (the answer began", r["error"])
+        self.assertTrue(r["other_page"])
+
+    def test_a_sentence_starts_with_a_capital_and_a_name_keeps_its_own(self):
+        svc = StandIn(lambda *a: (500, b"{}"))
+        self.addCleanup(svc.close)
+        url = f"http://127.0.0.1:{svc.port}/"
+        self.assertTrue(outbound.send(url, "the printer")["error"].startswith("The printer "))
+        self.assertTrue(outbound.send(url, "go2rtc")["error"].startswith("go2rtc "))
 
 
 if __name__ == "__main__":

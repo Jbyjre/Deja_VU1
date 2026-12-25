@@ -424,7 +424,17 @@
           await navigator.clipboard.writeText(JSON.stringify(r.body, null, 2));
           say('The help report is on the clipboard.', 'ok');
         } catch (_) {
-          say('The report could not be copied. Open Files › Slicing to read it.', 'warn');
+          const text = document.createElement('textarea');
+          text.readOnly = true;
+          text.rows = 8;
+          text.value = JSON.stringify(r.body, null, 2);
+          text.setAttribute('aria-label', 'Help report');
+          box.append(text);
+          text.select();
+          say(
+            'The browser refused to copy it. The report is on the card, ready to copy by hand.',
+            'warn'
+          );
         }
       })
     );

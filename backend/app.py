@@ -424,7 +424,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
 
     def _module_blocked(self, module_id):
         if module_id and not modules.is_enabled(module_id):
-            self._send_json({"error": "Module disabled", "module_disabled": True}, status=403)
+            self._send_json({"error": modules.off_words(module_id), "module_disabled": True},
+                            status=403)
             return True
         return False
 
@@ -566,8 +567,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             self._send_json(
                 {
                     "error": "This dashboard only answers devices that have been paired with it. "
-                             "Enter the pairing code shown on a paired device (Settings, Pair a "
-                             "phone), or open it on the computer it runs on.",
+                             "Enter the pairing code shown on a paired device (Settings, Phone & "
+                             "away), or open it on the computer it runs on.",
                     "pairing_required": True,
                 },
                 status=401,
@@ -652,7 +653,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             return self._send_json({
                 "alive": True, "version": app_updates.version(), "server_pid": os.getpid(),
                 "launch_id": os.environ.get("DEJAVU_LAUNCH_ID", ""),
-                "restarting": update_hold.active(), "your_changes": your_changes.stamp()
+                "restarting": update_hold.active(), "your_changes": your_changes.stamp(),
+                "started_by": os.environ.get("DEJAVU_STARTED_BY", "")
             })
         if self.path.startswith("/api/live") and websocket.is_upgrade_request(self.headers):
             idle_stop.socket_opened()
@@ -927,9 +929,9 @@ def _install_update(server, repair=False, background=False):
     """
     if os.environ.get("DEJAVU_LAUNCHER") != "1":
         raise ValueError(
-            "This copy was started without the double-click launcher, so it can't restart into an "
-            "update. Close its window and start Deja Vu1 with the launcher, or paste the update "
-            "block"
+            "This copy was started without the double-click launcher, so it can't update or repair "
+            "itself. Close its window and start Deja Vu1 with the launcher, or paste the install "
+            "line again"
         )
     if app_updates.job_running():
         raise ValueError("An update is already being installed. This page shows its progress")
@@ -1010,14 +1012,8 @@ def _bind(attempts=10, wait=0.5):
                 raise
             if attempt + 1 < attempts:
                 time.sleep(wait)
-    print("=" * 58)
-    print(f"  Deja Vu1 couldn't start: port {PORT} is already in use by another program.")
-    print("  Close that program (or another Deja Vu1 window) and start Deja Vu1 again,")
-    print("  or start it on a different port, for example 8001:")
-    print("    Windows (PowerShell):  $env:PORT=8001; py -3 start.py")
-    print("    Mac or Linux:          PORT=8001 python3 start.py")
-    print("  Then open http://localhost:8001")
-    print("=" * 58, flush=True)
+    print(f"  Deja Vu1 couldn't start: port {PORT} is already in use by another program.",
+          flush=True)
     sys.exit(PORT_IN_USE)
 
 
@@ -1073,7 +1069,7 @@ def main():
         print("  connection problems are printed here.")
     else:
         print("  No printer added yet: demo data is available, and a real")
-        print("  printer can be added by address under Fleet > Add printer.")
+        print("  printer can be added under Printer > All printers.")
     print("  Live updates every 250 ms over /api/live (WebSocket).")
     print("  Press Ctrl+C to stop.")
     print("=" * 58)

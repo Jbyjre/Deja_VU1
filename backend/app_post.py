@@ -12,6 +12,7 @@ import automations
 import backup
 import project_plates
 import logbook
+import mac_app
 import print_record
 import camera
 import color_check
@@ -473,10 +474,10 @@ class PostRoutes:
         if route in ("/api/maker/build", "/api/maker/calibration"):
             if self._module_blocked("photo_studio") or self._module_blocked("file_library"):
                 return None
-            body=self._read_json_body()
+            body = self._read_json_body()
             return self._send_json(
-                model_maker.build(body) if route.endswith("/build") else model_maker.
-                save_calibration(body))
+                model_maker.build(body) if route.endswith("/build")
+                else model_maker.save_calibration(body))
 
         if route == "/api/maintenance/done":
             return self._handle_maintenance(
@@ -759,7 +760,7 @@ class PostRoutes:
                 return None
             body = self._read_json_body()
             if route == "/api/files/samples":
-                return self._send_json(file_library.add_samples())
+                return self._send_json(file_library.add_samples(body.get("name")))
             if route == "/api/files/delete":
                 return self._send_json(file_library.delete(body.get("name")))
             if route == "/api/files/edit":
@@ -1035,6 +1036,14 @@ class PostRoutes:
                     return self._send_json(automations.test_fire(rule_id, target))
             return self._send_json({"error": "Unknown endpoint"}, status=404)
 
+        if route == "/api/printers/network":
+            # Opens macOS's switch for it, on the Mac itself.
+            if not self._this_computer():
+                return self._send_json(
+                    {"error": "Open this on the Mac that runs Deja Vu1: System Settings, Privacy "
+                     "& Security, Local Network"}, status=403)
+            return self._send_json({"opened": mac_app.open_network_settings()})
+
         if route == "/api/printers/discover":
             # This computer's own networks; {"wider": true} adds nearby home
             # ranges and the Tailscale network (discovery.wider_places).
@@ -1100,12 +1109,19 @@ class PostRoutes:
                 return None
             body = self._read_json_body()
             return self._send_json(
-                fleet.add(body.get("name"), body.get("moonraker_url"), body.get("api_key")))
+                fleet.add(body.get("name"), body.get("moonraker_url"), body.get("api_key"),
+                          body.get("serial"), body.get("own_name")))
 
-        if route.startswith("/api/fleet/registry/") and route.endswith("/remove"):
+        if route.startswith("/api/fleet/registry/") and route.endswith(("/remove", "/update")):
             if self._module_blocked("fleet"):
                 return None
-            return self._send_json({"printers": fleet.remove(route.split("/")[4])})
+            target = route.split("/")[4]
+            if route.endswith("/remove"):
+                return self._send_json({"printers": fleet.remove(target)})
+            body = self._read_json_body()
+            return self._send_json(
+                fleet.update(target, body.get("name"), body.get("moonraker_url"),
+                             body.get("api_key")))
 
         if route == "/api/camera/settings":
             if self._module_blocked("camera"):

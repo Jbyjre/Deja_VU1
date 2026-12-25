@@ -2,10 +2,13 @@
 the start on a computer where something is in the way. tools/install-check.py
 plays the whole install on Windows, macOS and Linux."""
 import errno
+import hashlib
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -20,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'backend'))
 import desktop
 import discovery
+import mac_app
 import moonraker_transport
 import readiness
 import start
@@ -225,11 +229,18 @@ class StartInTheWay(unittest.TestCase):
     def test_a_mac_that_blocks_the_network_is_told_which_switch_to_turn_on(self):
         link = moonraker_transport.HttpTransport(
             moonraker_transport.Endpoint('http://192.168.1.50:7125'))
-        blocked = OSError(errno.EHOSTUNREACH, 'No route to host')
-        with patch.object(moonraker_transport.sys, 'platform', 'darwin'):
-            self.assertIn('Local Network', link._explain(blocked, 5))
-        with patch.object(moonraker_transport.sys, 'platform', 'linux'):
-            self.assertIn('No route to host', link._explain(blocked, 5))
+        gone = OSError(errno.EHOSTUNREACH, 'No route to host')
+        with patch.object(sys, 'platform', 'darwin'), patch.object(
+                discovery, 'home_address', return_value='192.168.1.20'):
+            with patch.object(discovery.socket, 'socket') as made:
+                made.return_value.__enter__.return_value.sendto.side_effect = gone
+                self.assertIn('switch on Deja Vu1', link._explain(gone, 5))
+                self.assertIn('switch on Deja Vu1', link._explain(TimeoutError(), 5))
+            with patch.object(discovery.socket, 'socket'):
+                self.assertIn('Is the printer on', link._explain(gone, 5))
+        with patch.object(sys, 'platform', 'linux'):
+            self.assertFalse(discovery.network_blocked())
+            self.assertIn('Is the printer on', link._explain(gone, 5))
 
     def test_a_linux_computer_without_a_desktop_has_no_screen(self):
         self.assertTrue(desktop.no_screen('linux', {}))
@@ -259,15 +270,69 @@ class Icon(unittest.TestCase):
         self.assertIn('Terminal=false', entry)
         self.assertTrue(start_icon.status('linux', self.env)['on'])
 
-    def test_a_mac_gets_an_app_that_says_why_it_needs_the_network(self):
+    def old_mac_app(self, name, identifier):
+        app = Path(self.home, 'Applications', name)
+        (app / 'Contents' / 'MacOS').mkdir(parents=True)
+        (app / 'Contents' / 'MacOS' / 'deja-vu1').write_text('#!/bin/sh\n')
+        (app / 'Contents' / 'Info.plist').write_bytes(
+            plistlib.dumps({'CFBundleIdentifier': identifier}))
+        return app
+
+    def test_a_mac_gets_the_app_that_macos_lets_onto_the_network(self):
         place = self.make('darwin')
-        self.assertTrue(place.endswith('Applications/Deja Vu1.app'))
-        plist = Path(place, 'Contents', 'Info.plist').read_text(encoding='utf-8')
-        self.assertIn('NSLocalNetworkUsageDescription', plist)
-        self.assertIn('--icon', Path(place, 'Contents', 'MacOS', 'deja-vu1').read_text())
+        self.assertEqual(place, os.path.join(self.home, 'Applications', 'Deja Vu1.app'))
+        with open(os.path.join(place, 'Contents', 'Info.plist'), 'rb') as f:
+            plist = plistlib.load(f)
+        self.assertIn('Press Allow', plist['NSLocalNetworkUsageDescription'])
+        program = Path(place, 'Contents', 'MacOS', plist['CFBundleExecutable'])
+        self.assertTrue(os.access(program, os.X_OK))
+        # One file for both kinds of Mac: Intel (0x1000007) and Apple chip.
+        head = program.read_bytes()[:48]
+        self.assertEqual(head[:8], b'\xca\xfe\xba\xbe\0\0\0\2')
+        self.assertEqual({head[8:12], head[28:32]}, {b'\1\0\0\7', b'\1\0\0\x0c'})
         icon = Path(place, 'Contents', 'Resources', 'deja-vu1.icns').read_bytes()
         self.assertEqual(icon[:4], b'icns')
-        self.assertEqual(int.from_bytes(icon[4:8], 'big'), len(icon))
+        self.assertTrue(Path(place, 'Contents', '_CodeSignature', 'CodeResources').is_file())
+        self.assertTrue(start_icon.status('darwin', self.env)['on'])
+
+    def test_the_mac_app_is_as_it_was_signed(self):
+        # A changed file breaks the signature, and macOS then refuses the app.
+        sealed = plistlib.loads((ROOT / 'backend' / 'mac' / 'CodeResources').read_bytes())
+        icon = (ROOT / 'backend' / 'mac' / 'deja-vu1.icns').read_bytes()
+        self.assertEqual(sealed['files2']['Resources/deja-vu1.icns']['hash2'],
+                         hashlib.sha256(icon).digest())
+        # The program holds the SHA-256 of Info.plist and of CodeResources.
+        program = (ROOT / 'backend' / 'mac' / 'deja-vu1').read_bytes()
+        for name in ('Info.plist', 'CodeResources'):
+            data = (ROOT / 'backend' / 'mac' / name).read_bytes()
+            self.assertEqual(program.count(hashlib.sha256(data).digest()), 2, name)
+
+    def test_the_mac_start_file_runs_this_copy_and_finds_a_python_again(self):
+        self.make('darwin', python=sys.executable)
+        start = mac_app.start_file(self.env)
+        done = subprocess.run(['/bin/sh', start, '--help'], capture_output=True, text=True,
+                              env={**os.environ, 'HOME': self.home})
+        self.assertIn('Starts Deja Vu1', done.stdout, done.stderr)
+        self.make('darwin', python='/gone/python3')
+        done = subprocess.run(['/bin/sh', start, '--help'], capture_output=True, text=True,
+                              env={**os.environ, 'HOME': self.home})
+        self.assertIn('Starts Deja Vu1', done.stdout, done.stderr)
+
+    def test_the_script_apps_of_an_older_version_go(self):
+        old = self.old_mac_app('Deja Vu1.app', 'io.github.jbyjre.dejavu1')
+        link = self.old_mac_app('Deja Vu1 Link.app', 'io.github.jbyjre.dejavu1.link')
+        other = self.old_mac_app('Other.app', 'com.example.other')
+        self.assertEqual(self.make('darwin'), str(old))
+        self.assertEqual(mac_app._id(str(old)), mac_app.ID)
+        self.assertFalse(link.exists())
+        self.assertTrue(other.exists())
+
+    def test_somebody_who_deleted_the_mac_app_keeps_it_deleted(self):
+        place = self.make('darwin')
+        shutil.rmtree(place)
+        self.assertIsNone(self.make('darwin'))
+        self.assertFalse(os.path.exists(place))
+        self.assertIn('Application Support', mac_app.current(self.env))
 
     def test_windows_gets_a_start_menu_shortcut(self):
         asked = {}

@@ -119,7 +119,7 @@ window.Phone = (() => {
             <p class="phone-label">No camera? Type this into Safari or Chrome’s address bar</p>
             <div class="phone-address"><code>${addressHtml(data.origin)}</code>
               <button type="button" class="btn small" data-phone="copy">Copy</button></div>
-            <p class="field-hint">${port ? `Use a <b>colon</b> before ${esc(port)}, not a dot. ` : ''}If your phone shows search results, type <code>${esc(scheme)}://</code> in front.
+            <p class="field-hint">${port ? `<span>Use a <b>colon</b> before ${esc(port)}, not a dot.</span> ` : ''}If your phone shows search results, type <code>${esc(scheme)}://</code> in front.
               Pairing code, if asked: <b class="phone-code">${esc(String(data.code).replace(/(\d{3})(\d{3})/, '$1 $2'))}</b></p>
           </div>
         </div>
@@ -129,7 +129,7 @@ window.Phone = (() => {
         <ul>
           <li><b>Same Wi-Fi, not a guest network.</b> Guest networks keep devices apart on purpose. Mobile data won’t reach your home either.</li>
           <li><b>Allow Python through the firewall.</b> When Windows asks about Python, tick <i>Private networks</i> and press Allow. Missed it? Search Windows for “Allow an app through Windows Firewall” and tick Python’s Private box. On a Mac, allow incoming connections for Python. Don’t turn the firewall off.</li>
-          <li><b>Keep the computer awake.</b> Deja Vu1 runs in the background on it; if the phone can't reach it, open http://localhost:8000 on the computer.</li>
+          <li><b>Keep the computer awake.</b> Deja Vu1 runs in the background on it; if the phone can't reach it, open ${esc(localAddress())} on the computer.</li>
           <li><b>VPN on either device?</b> Pause it and try again.</li>
           ${others.length ? `<li><b>This computer has more than one address.</b> If the code doesn’t open, try typing ${others.map(o => `<code>${addressHtml(o)}</code>`).join(' or ')}.</li>` : ''}
         </ul>

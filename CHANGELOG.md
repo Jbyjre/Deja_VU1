@@ -2,13 +2,32 @@
 
 Newest first. Each entry says what changed for someone using the dashboard,
 and what is and isn't verified. The version numbers match the `VERSION` file,
-the app's version history (Settings → Version & updates, from
+the app's version history (Settings › Updates, from
 `frontend/versions.json`) and the releases on GitHub. Version numbers before
 0.8.0 were given afterwards to rounds of work, dated from the git history;
 0.8.0 is the first version published as a download.
 
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
+
+**25 December 2026: several printers, and every screen checked**
+
+- Several U1s? Setup finds them all, and one press connects them together. Each gets the name you gave it on its own screen, and you can rename it there and then.
+- The list of your printers has **Edit** now. Change a printer's name, move it to a new address or sign in again, and its history, queue and upkeep stay.
+  Before, you had to remove it and add it again.
+- A printer you already added isn't added twice, even if its address changed. A list can hold 12.
+- Typed the address of your router by mistake? Deja Vu1 now says that it isn't a printer and where to find the right address.
+- In the nine other languages, about 230 texts without a translation came out as a mix of two languages, and so did a third of the version history. They
+  show in English now, and the new setup and printer texts are translated.
+- The tour points at what is really on your screen, on a phone as well, and the Slicer has a short tour of its own.
+- The dark look is readable in every step of setup, and each step fits on a laptop screen.
+- On a phone, the bar at the bottom marks the place you are in, and the row of tabs scrolls to the open one.
+- Adding a sample model at the end of setup takes under a second. It took 12.
+- Fixed: a colour warning for two names of the same colour, a server error for a missing time-lapse or logbook entry, and texts that named a
+  place that no longer exists.
+- Turning on **Away from home** now tells you what keeps Deja Vu1 running while you're out: the computer awake, with a page of it open.
+- `python3 start.py --stop` stops a running copy, and `--help` lists the options.
+- Checked with stand-in printers on Linux, a computer screen and a phone screen, light and dark.
 
 **24 December 2026, afternoon: install with one line, and a shorter setup**
 

@@ -16,7 +16,7 @@
 // English. pre, code, kbd, textarea and anything with translate="no" or
 // data-no-i18n are left alone.
 //
-// Choosing a language (Settings, Appearance) saves it in this browser
+// Choosing a language (Settings, Look) saves it in this browser
 // (dejavu1.lang) and reloads the page. ?lang=de does the same from a link.
 // ?lang=pseudo shows every catalogued text accented and about a quarter
 // longer, to find texts that aren't in the catalogue or don't fit. ?i18n=debug
@@ -83,6 +83,7 @@
   // the catalogue, once loaded
   let ready = lang === 'en';
   const exact = new Map(); // English text -> translation (plain texts and templates alike)
+  const untranslated = new Set(); // whole texts that have no translation yet and stay as they are
   const reverse = new Map(); // translation -> English text, for plain texts
   const byHead = new Map(); // first 3 letters of a pattern's opening words -> [pattern]
   const loose = []; // patterns that open with a piece: tested by their longest fixed part
@@ -242,6 +243,8 @@
       ),
       names,
       translation,
+      parts,
+      letters: (fixed.match(/[^\W\d_]/g) || []).length,
       size: fixed.length,
       head: parts[0],
       must: parts.reduce((a, b) => (b.length > a.length ? b : a), '')
@@ -250,19 +253,22 @@
 
   function install(en, tr) {
     exact.clear();
+    untranslated.clear();
     reverse.clear();
     byHead.clear();
     loose.length = 0;
     backwards.length = 0;
     cache.clear();
     for (const key of Object.keys(en)) {
-      const english = en[key];
-      let translation = pseudo ? pseudoize(english) : tr[key];
-      if (typeof translation !== 'string' || !translation.trim()) continue;
-      if (translation === english) continue;
-      exact.set(english, translation);
-      const pattern = compile(english, translation);
-      const back = pattern && compile(translation, english);
+      const text = en[key];
+      const translation = pseudo ? pseudoize(text) : tr[key];
+      if (typeof translation !== 'string' || !translation.trim() || translation === text) {
+        if (!HAS_SLOT.test(text)) untranslated.add(text);
+        continue;
+      }
+      exact.set(text, translation);
+      const pattern = compile(text, translation);
+      const back = pattern && compile(translation, text);
       if (back) backwards.push(back);
       if (pattern) {
         const head = pattern.head;
@@ -273,7 +279,7 @@
           loose.push(pattern);
         }
       } else if (!reverse.has(translation)) {
-        reverse.set(translation, english);
+        reverse.set(translation, text);
       }
     }
 
@@ -301,7 +307,37 @@
     });
   }
 
+  // "{0} on {1}" also fits "Swap the screen on your printer", which would come
+  // out as half a translation in the wrong order. So a slot next to a word may
+  // hold a name or a figure, but no piece of an English sentence, unless the
+  // words around it are enough to be sure of the pattern. After punctuation
+  // ("Not saved: {0}") a sentence is fine.
+  const RUNNING =
+    /\b(the|a|an|is|are|was|were|it|its|this|that|these|you|your|has|have|can|be|there|what|which|The|This|Your|It|You|There)\b/;
+  const JOINING = /\b(with|for|from|by|on|in|at|to|of|and|or|when|if|not|no)\b/g;
+  const FILE = /\.\w{2,5}$/;
+
+  function running(piece) {
+    const said = collapse(piece || '');
+    if (!/\s/.test(said) || FILE.test(said) || exact.has(said)) return false;
+    return RUNNING.test(said) || (said.match(JOINING) || []).length > 1;
+  }
+
+  function fits(p, m) {
+    const inside = [];
+    for (let i = 0; i < p.names.length; i++) {
+      const before = p.parts[i].trimEnd();
+      let piece = m[i + 1];
+      while (!p.parts[i + 1] && i + 1 < p.names.length) piece += m[++i + 1];
+      const after = p.parts[i + 1].trimStart();
+      const alone = before ? !/[\w’'”")%°]$/.test(before) : !/^[\w(]/.test(after);
+      if (!alone && running(piece)) inside.push(piece);
+    }
+    return !inside.length || (p.letters >= 16 && inside.join('').length < 3 * p.letters);
+  }
+
   function matchPattern(core) {
+    if (untranslated.has(core)) return null;
     const lists = [];
     if (core.length >= 3) {
       const h = byHead.get(core.slice(0, 3).toLowerCase());
@@ -312,7 +348,7 @@
       for (const p of list) {
         if (p.must.length > 2 && core.indexOf(p.must) < 0) continue;
         const m = p.re.exec(core);
-        if (!m) continue;
+        if (!m || !fits(p, m)) continue;
         const values = {},
           raw = {};
 
@@ -622,7 +658,7 @@
     else location.replace(url.toString());
   }
 
-  // The picker in Settings, Appearance.
+  // The picker in Settings, Look.
   function picker() {
     const select = document.getElementById('language-choice');
     if (!select) return;

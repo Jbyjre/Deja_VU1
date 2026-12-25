@@ -2,7 +2,6 @@
 reading thread or the connection fails: the error is logged and the screen goes
 on, where it used to fall back to Snapmaker's."""
 
-import http.server
 import os
 import shutil
 import socket

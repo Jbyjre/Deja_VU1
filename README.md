@@ -152,7 +152,7 @@ colour-blind safe colours · radio · ten games · sounds
 Every part that works with the printer has run on my U1, with Snapmaker's own firmware on it, except WLED light strips. Snapmaker
 sponsored that printer through its Innovation Fund.
 
-There are 4658 automated tests too, run with stand-in printers. On 24 December 2026, 4649 passed and 9 were skipped. The install line
+There are 4681 automated tests too, run with stand-in printers. On 25 December 2026, 4672 passed and 9 were skipped. The install line
 also runs on GitHub's own Windows, Mac and Linux computers before a change goes out. That's the only Mac the app has been on so far,
 and the WLED strips have only met a stand-in.
 
@@ -177,9 +177,9 @@ irm https://deja-vu1.pages.dev/install.ps1 | iex
 curl -fsSL https://deja-vu1.pages.dev/install.sh | sh
 ```
 
-Setup then looks for your U1 on the network and you press **Connect**. Nothing gets installed on the printer unless you choose the
-custom UI. If you'd rather look around first, turn on **Watch-only mode** in Settings, and the only thing the app will send to the
-printer is Halt.
+Setup then looks for your U1 on the network and you press **Connect**. If it finds more than one, one press
+adds them all. Nothing gets installed on the printer unless you choose the custom UI. If you'd rather look around first, turn on
+**Watch-only mode** in Settings, and the only thing the app will send to the printer is Halt.
 
 <a name="update"></a>Updates install from Settings, even during a print. The same line updates or repairs the app too, and your
 settings and files stay.

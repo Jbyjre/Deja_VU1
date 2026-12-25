@@ -380,6 +380,15 @@ def attach_real_printer(printer_id, name, url, api_key=None, on_change=None, sta
     return printer
 
 
+def order_real_printers(ids):
+    """Keep the printers in this order. Connecting one again puts it last, and
+    the first is the one a page shows when nobody has picked any."""
+    with _fleet_lock:
+        for printer_id in ids:
+            if printer_id in _REAL:
+                _REAL[printer_id] = _REAL.pop(printer_id)
+
+
 def detach_real_printer(printer_id):
     with _fleet_lock:
         printer = _REAL.pop(printer_id, None)

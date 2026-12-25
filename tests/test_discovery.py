@@ -156,7 +156,7 @@ class TestProbe(unittest.TestCase):
         self.addCleanup(srv.server_close)
         self.addCleanup(srv.shutdown)
         r = discovery.probe(f"http://127.0.0.1:{srv.server_address[1]}")
-        self.assertIn("isn't Moonraker", r["error"])
+        self.assertIn("isn't a printer", r["error"])
 
 
 class TestDiscover(unittest.TestCase):

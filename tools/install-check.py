@@ -14,6 +14,7 @@ import http.server
 import json
 import os
 from pathlib import Path
+import platform
 import shutil
 import socket
 import socketserver
@@ -92,6 +93,7 @@ class Person:
     """Somebody with a new computer: pastes the line, double-clicks files."""
 
     def __init__(self, work, really):
+        self.really = really
         self.home = Path.home() if really else work / "home"
         (self.home / "Documents").mkdir(parents=True, exist_ok=True)
         self.site = serve(ROOT / "frontend").server_address[1]
@@ -149,7 +151,9 @@ def icon(person):
         shown = person.run(["powershell", "-NoProfile", "-Command", script])[1]
         return place, "start.py" in shown and "pythonw.exe" in shown, shown
     if MAC:
-        place = person.home / "Applications" / "Deja Vu1.app"
+        place = next((p for p in (person.home / "Applications/Deja Vu1.app",
+                                  Path("/Applications/Deja Vu1.app")) if p.exists()),
+                     person.home / "Applications/Deja Vu1.app")
         code, shown = person.run(["plutil", "-lint", str(place / "Contents/Info.plist")])
         return place, code == 0, shown
     place = person.home / ".local/share/applications/deja-vu1.desktop"
@@ -159,10 +163,94 @@ def icon(person):
 def open_icon(person, place):
     if WINDOWS:
         return person.run(["cmd", "/c", "start", "", "/wait", str(place)])
+    if MAC and person.really:
+        return person.run(["open", str(place)])
     if MAC:
-        return person.run([str(place / "Contents/MacOS/deja-vu1")])
+        start = person.home / "Library/Application Support/Deja Vu1/start.sh"
+        return person.run(["/bin/sh", str(start), "--icon"])
     line = next(x for x in place.read_text().splitlines() if x.startswith("Exec="))
     return person.run(["/bin/sh", "-c", line[5:]])
+
+
+def wait_for(answer, seconds=30):
+    for _ in range(seconds * 2):
+        if answer():
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def picture(name):
+    """The whole screen, where DEJAVU_SHOTS names a folder for it."""
+    if os.environ.get("DEJAVU_SHOTS"):
+        subprocess.run(["screencapture", "-x", f"{os.environ['DEJAVU_SHOTS']}/{name}.png"])
+
+
+def press(button, process="UserNotificationCenter"):
+    """Press a button in a window of macOS. Works where this program may
+    control the Mac, as on GitHub's."""
+    script = (f'tell application "System Events" to tell process "{process}" to click button '
+              f'"{button}" of window 1')
+    return subprocess.run(["osascript", "-e", script], capture_output=True).returncode == 0
+
+
+def mac_app(person, place, version):
+    """What only a Mac does: the app in the Dock, macOS's question about the
+    network, quitting. Deja Vu1 runs when this begins."""
+    def alive():
+        try:
+            return ask("/api/app/alive")
+        except (OSError, ValueError):
+            return {}
+
+    def blocked():
+        return ask("/api/printers/network")["blocked"]
+
+    def printer():
+        return ask("/api/printers/test", body={"moonraker_url": f"{network}.77:7125"})["error"]
+
+    check(alive().get("started_by") == "mac-app", "The pasted line starts it as an app of its own",
+          alive())
+    picture("running")
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect(("192.0.2.1", 9))
+        network = s.getsockname()[0].rsplit(".", 1)[0]
+    if int(platform.mac_ver()[0].split(".")[0]) >= 15:
+        check(blocked(), "macOS keeps it off the network until somebody presses Allow")
+        time.sleep(2)
+        picture("question")
+        said = printer()
+        check("switch on Deja Vu1" in said, "A printer's address then says which switch it is", said)
+        check(wait_for(lambda: press("Allow"), 10) and wait_for(lambda: not blocked(), 10),
+              "Pressing Allow lets it onto the network at once")
+        said = printer()
+        check("Is the printer on" in said, "Then an address without a printer says that", said)
+    check(ask("/api/printers/discover", body={}).get("printers") == [], "The search runs")
+
+    subprocess.run(["osascript", "-e", 'tell application "Deja Vu1" to quit'], timeout=60)
+    check(wait_for(lambda: not alive(), 20), "Quitting the app stops Deja Vu1")
+    subprocess.run(["open", str(place)])
+    check(wait_for(alive) and not blocked(), "The icon starts it again and macOS doesn't ask again")
+    program = str(place / "Contents/MacOS/deja-vu1")
+    subprocess.run(["pkill", "-9", "-f", program])
+    check(wait_for(lambda: not alive(), 20), "Forcing the app to quit leaves nothing running")
+    subprocess.run(["open", "deja-vu1://start"])
+    check(wait_for(alive) and not blocked(), "The offline page's Start link starts it")
+
+    folder = person.folder()
+    moved = folder.with_name("Deja moved")
+    stop()
+    time.sleep(3)
+    folder.rename(moved)
+    subprocess.run(["open", str(place)])
+    time.sleep(4)
+    picture("folder-gone")
+    check(press("Close", "deja-vu1") or press("Close", "Deja Vu1"),
+          "Without its folder the app says so and how to repair it")
+    moved.rename(folder)
+    time.sleep(2)
+    person.paste()
+    check(alive().get("version") == version, "The pasted line starts it once more")
 
 
 def other_letters(person, work, version):
@@ -212,6 +300,8 @@ def main():
             time.sleep(0.5)
             place, good, shown = icon(person)
         check(good, f"There is an icon to open it again: {place}", shown)
+        if MAC and args.really:
+            mac_app(person, place, version)
 
         (folder / "backend/data/mine.json").write_text("{}")
         (folder / "frontend/app.js").write_text("broken")

@@ -13,7 +13,7 @@ You install it yourself, because it doesn't come with Deja Vu1.
 
 1. Install [Tailscale](https://tailscale.com/download) on the computer that runs Deja Vu1 and on your phone. Sign both in to **the
    same** Tailscale account and connect.
-2. On that computer, open Deja Vu1 at `http://localhost:8000`, go to **Settings → Away from home** and press **Turn on Away from
+2. On that computer, open Deja Vu1 at `http://localhost:8000`, go to **Settings › Phone & away** and press **Turn on Away from
    home**.
 3. The first time, Tailscale may want you to switch on HTTPS for your account. The card then shows a **Switch on HTTPS in Tailscale**
    button. Sign in, press Enable and come back, and the card notices.
@@ -21,6 +21,10 @@ You install it yourself, because it doesn't come with Deja Vu1.
    point its camera at the code. Deja Vu1 opens and pairs. **More → Install app** puts it on the home screen, and because this is an
    https address, Chrome installs it without any extra setting.
 5. To test it, turn the phone's Wi-Fi off, leave Tailscale connected and open the app on mobile data.
+
+Before you go out, leave the computer awake with a page of Deja Vu1 open on it. Deja Vu1 stops 5 minutes after its last page closes,
+unless something is printing, and a phone can't start it again from outside. On a computer that should always have it running, start it
+with `DEJAVU_IDLE_MINUTES=0` ([as on a Raspberry Pi](getting-started.md#on-a-raspberry-pi-without-a-screen)).
 
 The button runs Tailscale's own command, `tailscale serve --bg --yes http://127.0.0.1:8000`, which shares Deja Vu1 with your Tailscale
 devices and nobody else (**Serve**). It doesn't use **Funnel**, Tailscale's public sharing, because that would put an app without a login
@@ -58,9 +62,9 @@ over networks you control, and there are three ways to do that:
 
 1. **Keep Deja Vu1 at home with the printer** and open it from anywhere with Tailscale, as above. It's the same idea as Snapmaker's
    cloud, because the side at home connects out and nothing at home is opened to the internet.
-2. With a second router, a mesh system or an extender at home, use Printers → Add a printer → **Look further**. It tries the
-   address ranges home routers often use, as well as every network this computer is on. You can also type the printer's address, as long
-   as your routers pass traffic between their networks.
+2. With a second router, a mesh system or an extender at home, use **Printer › All printers**. After a first search it offers
+   **Look further**, which tries the address ranges home routers often use, as well as every network this computer is on. You can also
+   type the printer's address, as long as your routers pass traffic between their networks.
 3. With Deja Vu1 somewhere else, install Tailscale on any computer that stays at home and let it share its home network with your
    tailnet (your private Tailscale network). That's called a subnet router: run `tailscale set --advertise-routes=192.168.1.0/24` with
    your own range, then approve the route in Tailscale's admin console. **Look further** reads your tailnet

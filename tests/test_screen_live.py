@@ -12,7 +12,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "onprinter"))
 
-from dvscreen import canvas, gtrack, live, looks, moon, settings, sim, twin, ui
+from dvscreen import canvas, gtrack, live, looks, moon, settings, sim
 
 LAYERS, SIZE = 60, 40.0
 

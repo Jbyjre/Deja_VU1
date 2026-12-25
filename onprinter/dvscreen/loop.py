@@ -281,7 +281,6 @@ class Loop:
         return ok
 
     def draw(self, now):
-        app, asks = self.app, self.asks
         shown = None
         ok, due = self.attempt("working out whether to draw", self.due, now)
         if ok and due:

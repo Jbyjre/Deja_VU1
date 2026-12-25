@@ -61,7 +61,7 @@ const ColourBridge = (() => {
   function why() {
     if (!('serial' in navigator)) {
       return window.isSecureContext === false
-        ? "Chrome only allows USB on this computer's own address. Open Deja Vu1 at http://localhost:8000 on the computer the Pico is plugged into."
+        ? `Chrome only allows USB on this computer's own address. Open Deja Vu1 at ${localAddress()} on the computer the Pico is plugged into.`
         : 'This browser cannot talk to a USB device. Use Chrome or Edge on a computer, or use the Wi-Fi route.';
     }
 

@@ -135,7 +135,9 @@ def add_profile(name, machine, process, filaments):
         raise ValueError("Give the profile a name")
     if isinstance(filaments, str):
         filaments = [filaments]
-    filaments = [f for f in (filaments or []) if str(f or "").strip()]
+    elif not isinstance(filaments, list):
+        filaments = []
+    filaments = [f for f in filaments if str(f or "").strip()]
     if not filaments:
         raise ValueError("Choose at least one filament preset")
     if len(filaments) > 4:
@@ -886,7 +888,7 @@ def export(job_id=None):
     Home folders are hidden; file names and engine output are not."""
     if job_id:
         with _lock:
-            job = _jobs.get(job_id)
+            job = _jobs.get(str(job_id))
             if not job or job.get("printer_id") != mock_moonraker.selected_printer_id():
                 raise ValueError("This slice job is not available for this printer")
             job, trace = dict(job), dict(_traces.get(job_id) or {})

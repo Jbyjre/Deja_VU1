@@ -94,8 +94,13 @@ def open_dashboard(url, mode=None):
         return 'none'
     found = app_browser() if mode == 'window' else None
     if found:
+        command = [found[1], f'--app={url}']
+        if sys.platform == 'darwin':
+            # Opened by macOS and not as a part of Deja Vu1, or the browser
+            # would ask for its permissions in Deja Vu1's name.
+            command = ['/usr/bin/open', '-n', '-a', found[0], '--args', f'--app={url}']
         try:
-            subprocess.Popen([found[1], f'--app={url}'],
+            subprocess.Popen(command,
                              stdin=subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL,
@@ -103,5 +108,6 @@ def open_dashboard(url, mode=None):
             return 'window'
         except OSError:
             pass  # fall back to an ordinary tab rather than opening nothing
-    webbrowser.open(url)
+    if sys.platform != 'darwin' or subprocess.call(['/usr/bin/open', url]):
+        webbrowser.open(url)
     return 'browser'

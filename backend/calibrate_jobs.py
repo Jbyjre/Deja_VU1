@@ -50,7 +50,7 @@ def busy_words(printer_id=None):
     job = _jobs.get(printer_id or _printer_id())
     what = _doing(job) if job else "calibrating"
     return (
-        f"The printer is {what} for you. It runs that to the end, and Halt on the Printer screen is "
+        f"The printer is {what} for you. It runs that to the end, and Halt on the Printer page is "
         "the only thing that stops it (the printer then needs a firmware restart). Wait for it to "
         "finish before sending anything else")
 

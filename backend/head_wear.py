@@ -292,7 +292,7 @@ def mark_done(printer_id, demo, head, task_id, on=None, state=None, history=None
     """Record care for one head. `on` is the day it was done (YYYY-MM-DD, today by
     default, not in the future). The counters and hours are saved as they are
     now, and later tool changes count from here."""
-    task = _TASKS_BY_ID.get(task_id)
+    task = _TASKS_BY_ID.get(str(task_id))
     if task is None:
         raise ValueError("Unknown care task")
     if state is None:

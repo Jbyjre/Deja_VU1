@@ -557,12 +557,22 @@ def move_charge(charge_id, to_spool_id):
 def forecast(history):
     """Per spool: grams left, the average use of a finished print in that material
     and colour, and how many more such prints that makes."""
+    import color_check
+
+    def same_colour(job, spool):
+        # The print has its slicer's name for the filament and the spool has yours.
+        if job["filament_color_name"] == spool["color_name"]:
+            return True
+        known = job["filament_color_name"] != "Unknown" and job.get("filament_color_hex")
+        return bool(known) and (color_check.color_distance(known, spool["color_hex"])
+                                <= color_check.WARN_TOLERANCE)
+
     out = []
     for spool in _load():
         similar = [j["filament_used_grams"] for j in history
                    if j["status"] == "completed"
                    and j["filament_type"].upper() == spool["material"].upper()
-                   and j["filament_color_name"] == spool["color_name"]]
+                   and same_colour(j, spool)]
         avg = sum(similar) / len(similar) if similar else None
         grams = spool.get("grams_remaining")
         out.append({

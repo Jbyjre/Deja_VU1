@@ -262,7 +262,7 @@ def _heater_off(job):
         printer_control.set_bed_temperature(0)
         return None
     except Exception as exc:  # the reason is shown, whatever it is
-        return f"The bed heater could not be turned off ({exc}). Turn it off on the Printer screen."
+        return f"The bed heater could not be turned off ({exc}). Turn it off on the Printer page."
 
 
 def _run(job):

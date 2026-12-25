@@ -237,7 +237,7 @@ class Slider(unittest.TestCase):
         bx, by, bw, bh = app.slider_box()
         app.touch_event("down", bx + 5, by + bh - 12)
         app.touch_event("up", bx + 5, by + bh - 12)
-        cv = self.draw(app)
+        self.draw(app)
         lv = next(iter(app.lives.values()))
         self.assertIsNotNone(lv.cut)
         self.assertEqual(lv.cut, app.track.layer_end(1))
