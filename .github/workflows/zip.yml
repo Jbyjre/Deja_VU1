@@ -12,7 +12,7 @@ jobs:
   lab:
     name: ${{ matrix.what }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
