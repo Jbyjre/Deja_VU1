@@ -294,7 +294,11 @@ function renderOverviewControl(state) {
 
   setText(
     $('ov-file'),
-    running || state.state === 'complete' ? state.current_file || '' : 'Ready for a print'
+    running || state.state === 'complete'
+      ? state.current_file || ''
+      : lost
+        ? 'Nothing was printing at the last report'
+        : 'Ready for a print'
   );
   const barWidth = `${Math.round((state.progress || 0) * 100)}%`;
   if ($('ov-bar').style.width !== barWidth) $('ov-bar').style.width = barWidth;

@@ -309,6 +309,14 @@ html[data-backdrop]:not([data-backdrop="still"])
     width: max-content;
   }
 
+  html.has-shell .appearance-card .theme-choice {
+    gap: 2px;
+  }
+
+  html.has-shell .appearance-card .theme-choice button {
+    padding-inline: 10px;
+  }
+
   html.has-shell .appearance-card .bp-row {
     gap: 14px 24px;
   }

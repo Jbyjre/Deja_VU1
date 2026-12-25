@@ -118,11 +118,15 @@ async function run(playwright, names) {
     );
 
     const wrong = [];
+    // with a second printer these can be about that one
+    const alone =
+      names.length === 1 ? '|· Idle$|^Idle$|1 ready|Ready for a print|nothing queued' : '';
 
     for (const place of readPlaces()) {
       await go(place.id);
       await page.waitForTimeout(900);
-      for (const text of await page.evaluate(find, WRONG.source)) wrong.push(place.id + ' ' + text);
+      for (const text of await page.evaluate(find, WRONG.source + alone))
+        wrong.push(place.id + ' ' + text);
     }
     check(
       !wrong.length,
@@ -130,8 +134,19 @@ async function run(playwright, names) {
       wrong.join('\n      ')
     );
 
-    await go('history');
+    // A rule somebody is writing outlives the screen's own reading.
+    await go('automations');
+    const field = page.locator('main input[type=text]:visible').first();
+    await field.fill('half a rule');
     await plugs[0].back();
+    await page.waitForFunction(() => !lastPrinterState.link_lost, null, { timeout: 40000 });
+    await page.waitForTimeout(2500);
+    check(
+      (await field.count()) && (await field.inputValue()) === 'half a rule',
+      `${label}: what is half typed stays`
+    );
+
+    await go('history');
     check(await health('Ready to go'), `${label}: the screen picks up when it is back`);
     check(!thrown.length, `${label}: no script error`, thrown.join('\n      '));
     printers.forEach(p => p.stop());

@@ -581,9 +581,11 @@ const WorkshopLive = (() => {
       );
       setText(
         f('meta'),
-        p.remaining_hours != null
-          ? `${fmtHours(p.remaining_hours)} left · done ${doneAt(p.remaining_hours)}`
-          : p.state_message || ''
+        silent && !p.never_connected
+          ? ''
+          : p.remaining_hours != null
+            ? `${fmtHours(p.remaining_hours)} left · done ${doneAt(p.remaining_hours)}`
+            : p.state_message || ''
       );
 
       // Each head with its spool: the colour, its name and material when the
@@ -1538,6 +1540,20 @@ const WorkshopLive = (() => {
   // something ask again, so none is left saying "Ready to go".
   const link = { id: null, up: null, timer: null };
 
+  // The list of printers comes once a second and stops coming when the last one
+  // goes silent, so its row is marked here.
+  function markSilent(id, state) {
+    const since = (state.link_lost_at || '').slice(11, 19) || 'a moment ago';
+    const text = `No answer since ${since}, showing its last report`;
+    renderFleet(
+      live.fleet.map(p =>
+        p.id !== id || p.link_lost
+          ? p
+          : { ...p, link_lost: true, alerts: [{ level: 'error', text }, ...(p.alerts || [])] }
+      )
+    );
+  }
+
   function followLink(state) {
     const id = state.printer_id || currentPrinter;
     const up = !state.link_lost;
@@ -1546,16 +1562,23 @@ const WorkshopLive = (() => {
     link.id = id;
     link.up = up;
     if (!changed) return;
+    if (!up) markSilent(id, state);
+    const askAgain = async () => {
+      if (unsentDraft()) {
+        link.timer = setTimeout(askAgain, 5000);
+        return;
+      }
+      if (link.up) await refreshAll();
+      onTab(currentTab());
+      tabAgain();
+    };
+
     clearTimeout(link.timer);
     link.timer = setTimeout(async () => {
       await loadAddedPrinters();
-      if (link.up) await refreshAll();
-      else {
-        loadHealth();
-        loadCost();
-      }
-      onTab(currentTab());
-      tabAgain();
+      loadHealth();
+      loadCost();
+      askAgain();
     }, 700);
   }
 

@@ -204,7 +204,10 @@
     const objs = P()
       .onPlate()
       .filter(o => !o.hidden);
-    if (!objs.length) return false;
+    if (!objs.length) {
+      note('No model on this plate is showing. The eye in the list shows one again.', 4500);
+      return false;
+    }
     const list = objs.map(o => ({
       name: o.name,
       positions: M.worldShape(o).positions,

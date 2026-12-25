@@ -958,6 +958,22 @@ function unreadWords(body) {
 
 const unreadList = body => `<p class="log-empty">${esc(unreadWords(body))}</p>`;
 
+// Something typed or chosen on the open screen and not sent yet. Drawing the
+// screen again would lose it, so that waits, for three minutes at most.
+let draft = null;
+let draftAt = 0;
+
+for (const type of ['input', 'change'])
+  document.addEventListener(type, e => {
+    if (!e.target.matches('main :is(input:not([type=search]), textarea, select)')) return;
+    draft = e.target;
+    draftAt = Date.now();
+  });
+document.addEventListener('submit', () => (draft = null));
+
+const unsentDraft = () =>
+  !!draft && draft.getClientRects().length > 0 && Date.now() - draftAt < 180000;
+
 // Printers added by address (/api/fleet/registry, loaded by workshop.js):
 // names and connection state, no figures.
 let addedPrinters = [];
