@@ -86,8 +86,8 @@ async function slowPresses(context, base) {
   let asked = 0;
   let cancelled = 0;
 
-  await page.route('**/api/slicer/engine', async route => {
-    const answer = await (await route.fetch()).json();
+  const answer = await (await fetch(base + '/api/slicer/engine')).json();
+  const installing = route => {
     const job = {
       state: 'running',
       stage: 'downloading',
@@ -95,11 +95,13 @@ async function slowPresses(context, base) {
       bytes: asked * 2e6,
       total: 274e6
     };
-    await route.fulfill({ json: { ...answer, job } });
-  });
+    return route.fulfill({ json: { ...answer, job } });
+  };
+
+  await page.route('**/api/slicer/engine', installing);
   await page.route('**/api/slicer/engine/*', route => {
     cancelled++;
-    return route.fulfill({ json: { ok: true } });
+    return installing(route);
   });
   await openDashboard(page, base, false);
   await page.evaluate(() => (location.hash = '#/slicer'));

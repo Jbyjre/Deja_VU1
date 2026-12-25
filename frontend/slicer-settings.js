@@ -706,7 +706,7 @@
       const next = await getJSON('/api/slicer/engine').catch(() => null);
       if (!next) return;
       state.engine = next;
-      if (JSON.stringify(next) !== before) afterPress(q('#sl-engine'), paintEngine);
+      if (JSON.stringify(next) !== before) paintEngine();
       engineButton();
       const now = next.job && next.job.state;
       if (now === 'running') return;
@@ -725,7 +725,9 @@
     if (c) c.remove();
   }
 
-  function paintEngine() {
+  const paintEngine = () => afterPress(q('#sl-engine'), drawEngine);
+
+  function drawEngine() {
     const card = q('#sl-engine'),
       e = state.engine;
     if (!card || !e) return;
@@ -816,7 +818,9 @@
         <a href="${esc((e.licence || {}).source || '#')}" target="_blank" rel="noopener noreferrer">Source</a> · <a href="${esc((e.licence || {}).url || '#')}" target="_blank" rel="noopener noreferrer">Licence</a></p>`;
     on(q('#sl-e-close'), 'click', closeEngine);
     on(q('#sl-e-cancel'), 'click', async () => {
-      state.engine = (await postJSON('/api/slicer/engine/cancel', {})).body;
+      const r = await postJSON('/api/slicer/engine/cancel', {});
+      if (!r.ok) return say(r.body.error || 'The install could not be stopped', 'warn');
+      state.engine = r.body;
       paintEngine();
     });
 
