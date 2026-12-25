@@ -352,6 +352,14 @@ var demoOn = false;
       say($('banner-text'), 'The colour checker is switched off.');
       say(button, 'Switch it on');
     } else if (offline) say($('banner-text'), offline);
+
+    // Nothing here works before the first answer: show the page, but asleep.
+    const asleep = !S && (moduleOff || !!offline);
+    document.body.classList.toggle('is-asleep', asleep);
+    document
+      .querySelectorAll('main, .bt-tabs, .bt-status')
+      .forEach(part => part.toggleAttribute('inert', asleep));
+    if (asleep) say($('spool-name'), 'Your spools show here');
   }
 
   function referenceWords(kind, ref) {

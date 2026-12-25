@@ -1658,6 +1658,11 @@ html.ai-glow-on .ai-glow::after {
   display: none;
 }
 
+.ai-send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .ai-compose .btn.small {
   align-self: center;
 }

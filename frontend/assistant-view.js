@@ -383,7 +383,15 @@ const AssistantView = (() => {
     'Catch me up: anything that needs me, prints that finished or failed lately, care that is due, filament running low and what is in the queue. Keep it short, and skip anything that is fine.';
   const showIdeas = () => (+store.get(OPENS) || 0) <= IDEAS_FOR;
 
+  // Send is grey while there is nothing to send.
+  function sendable() {
+    const box = el.body.querySelector('#ai-text'),
+      send = el.body.querySelector('#ai-send');
+    if (box && send) send.disabled = !box.value.trim() && !aiState.photo;
+  }
+
   function drawAttached() {
+    sendable();
     const host = el.body.querySelector('#ai-attached');
     if (!host) return;
     host.hidden = !aiState.photo;
@@ -1431,6 +1439,7 @@ const AssistantView = (() => {
     demo,
     demoWatch,
     drawAttached,
+    sendable,
     drawPage,
     el,
     glow,

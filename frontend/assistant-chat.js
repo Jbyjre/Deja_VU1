@@ -18,6 +18,7 @@ const AssistantChat = (() => {
     demo,
     demoWatch,
     drawAttached,
+    sendable,
     drawPage,
     el,
     glow,
@@ -888,6 +889,7 @@ const AssistantChat = (() => {
     text.addEventListener('input', () => {
       text.style.height = 'auto';
       text.style.height = Math.min(text.scrollHeight, 140) + 'px';
+      sendable();
       costSoon();
     });
     el.body
@@ -1203,6 +1205,7 @@ const AssistantChat = (() => {
 
     box.value = '';
     box.style.height = 'auto';
+    sendable();
     if (aiState.lastTrouble && text.includes(aiState.lastTrouble)) aiState.lastTrouble = '';
     el.body.querySelector('#ai-ideas').hidden = true;
     if (aiState.st.demo) return demoSend(text);

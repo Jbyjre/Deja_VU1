@@ -161,6 +161,10 @@ textarea {
   white-space: nowrap;
 }
 
+.is-asleep :is(main, .bt-tabs, .bt-status) {
+  opacity: 0.5;
+}
+
 .bt-tabs {
   display: inline-flex;
   background: var(--well);
