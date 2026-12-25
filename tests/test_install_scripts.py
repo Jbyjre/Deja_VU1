@@ -15,7 +15,7 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -215,6 +215,26 @@ class StartInTheWay(unittest.TestCase):
             discovery._by_name['thread'].join()
             self.assertEqual(discovery._addresses_of_this_name(wait=0.1), ['192.168.7.7'])
             discovery._by_name['thread'].join()
+
+    def test_a_mac_reads_its_addresses_without_looking_up_its_name(self):
+        said = Mock(stdout=(
+            'lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> mtu 16384\n'
+            '\tinet 127.0.0.1 netmask 0xff000000\n'
+            'en0: flags=8863<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n'
+            '\tinet6 fe80::1c%en0 prefixlen 64 secured scopeid 0xb\n'
+            '\tinet 192.168.1.20 netmask 0xffffff00 broadcast 192.168.1.255\n'
+            'en7: flags=8863<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST> mtu 1500\n'
+            '\tinet 10.0.0.4 netmask 0xffffff00 broadcast 10.0.0.255\n'
+            'bridge100: flags=8a63<UP,BROADCAST,RUNNING,MULTICAST> mtu 1500\n'
+            '\tinet 192.168.64.1 netmask 0xffffff00 broadcast 192.168.64.255\n'))
+        self.assertEqual(discovery._mac_addresses(run=lambda *_, **__: said),
+                         ['192.168.1.20', '10.0.0.4'])
+        with patch.object(sys, 'platform', 'darwin'), \
+                patch.object(discovery, 'home_address', return_value='192.168.1.20'), \
+                patch.object(discovery, '_mac_addresses', return_value=['192.168.1.20', '10.0.0.4']), \
+                patch.object(discovery, '_addresses_of_this_name') as by_name:
+            self.assertEqual(discovery.home_addresses(), ['192.168.1.20', '10.0.0.4'])
+        by_name.assert_not_called()
 
     def test_a_virus_scanner_reading_the_test_file_is_not_a_full_disk(self):
         with tempfile.TemporaryDirectory() as data, \

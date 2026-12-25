@@ -24,6 +24,7 @@ import re
 import select
 import socket
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -217,7 +218,7 @@ def home_addresses():
     first = home_address()
     if first:
         found.append(first)
-    for name in _addresses_of_this_name():
+    for name in (_mac_addresses() if sys.platform == "darwin" else _addresses_of_this_name()):
         try:
             ip = ipaddress.ip_address(name)
         except ValueError:
@@ -227,12 +228,27 @@ def home_addresses():
     return found[:6]
 
 
+def _mac_addresses(run=subprocess.run):
+    """The addresses of a Mac's Wi-Fi and cable connections. Looking up the
+    Mac's own name instead would take up to 20 seconds, and macOS 15 and newer
+    ask a second question for it, about "Python"."""
+    try:
+        said = run(["/sbin/ifconfig"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    found = []
+    for part in re.split(r"^(?=\S)", said, flags=re.M):
+        if re.match(r"en\d+:", part):
+            found += re.findall(r"^\s+inet (\S+)", part, flags=re.M)
+    return found
+
+
 _by_name = {"thread": None, "found": [], "took": 0}
 
 
 def _addresses_of_this_name(wait=1.0):
-    """The addresses behind this computer's own name. A Mac, or a router that
-    doesn't know the name, can take 20 seconds to say so. This waits one second
+    """The addresses behind this computer's own name. A router that doesn't
+    know the name can take 20 seconds to say so. This waits one second
     the first time and lets the lookup finish for the next caller."""
     def look():
         began = time.monotonic()
