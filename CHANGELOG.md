@@ -612,6 +612,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.23.17 (25 December 2026): Deja Vu1 is a Mac app now, and several printers connect at once
+
+- Deja Vu1 is a Mac app now, and several printers connect at once
+
 ## 0.23.16 (24 December 2026): Install it free takes you straight to the line to paste
 
 - Install it free takes you straight to the line to paste

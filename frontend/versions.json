@@ -6,6 +6,24 @@
   },
   "versions": [
     {
+      "version": "0.23.17",
+      "date": "2026-12-25",
+      "name": "Deja Vu1 is a Mac app now, and several printers connect at once",
+      "published": true,
+      "summary": "Deja Vu1 is a Mac app now, and several printers connect at once.",
+      "changes": [
+        "Deja Vu1 is a Mac app now, and several printers connect at once"
+      ],
+      "highlights": [
+        {
+          "title": "What changed",
+          "tab": "modules",
+          "target": "#version-history",
+          "text": "Every version is listed here, newest first. Open What changed for the full list."
+        }
+      ]
+    },
+    {
       "version": "0.23.16",
       "date": "2026-12-24",
       "name": "Install it free takes you straight to the line to paste",
