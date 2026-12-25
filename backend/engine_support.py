@@ -49,6 +49,16 @@ VERIFIED = (
         "own arrange; shared layer heights only",
     },
     {
+        "app": "Snapmaker_Orca",
+        "version": "01.10.01.50",
+        "system": "Darwin",
+        "per_head_heights": False,
+        "evidence": "docs/engine-support.md: the same v2.4.1 release, installed by Deja Vu1 on "
+        "GitHub's Mac (macOS 26.7, Apple chip) and run through the app's own plate project on 25 "
+        "December 2026: the 3DBenchy sliced in 9.6 s (240 layers), the engine's arrange and "
+        "orient exported; shared layer heights only",
+    },
+    {
         "app": "OrcaSlicer",
         "version": "2.4.2",
         "system": "Linux",

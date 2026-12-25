@@ -292,8 +292,8 @@ computer runs is for the computer's own browser to pick. It is refused from anot
 One isn't fixed yet: **Forget all keys does not say when the system key store refused.** `ai_vault.drop` ignores what
 `security delete-generic-password` (macOS) and `secret-tool clear` (Linux) answer, so a key that those could not remove
 stays in your system's key store while the screen says it was forgotten. The Deja Vu1 files are blank either
-way. Reporting it needs the exit codes of both programs for "nothing there to delete", which were not checked on a real
-Mac or a Linux desktop. Two nearby `except` blocks leave a failed ChatGPT sign-out and a failed printer re-link out of
+way. Reporting it needs the exit codes of both programs for "nothing there to delete": 44 on macOS (read on GitHub's Mac
+on 25 December 2026), not yet checked on a Linux desktop. Two nearby `except` blocks leave a failed ChatGPT sign-out and a failed printer re-link out of
 the answer without saying so.
 
 ## Not done yet
@@ -302,13 +302,13 @@ the answer without saying so.
   show who made it.
 - Keys kept by other programs: forget all keys asks Deja Vu1's own stores to let go. A sign-in made inside the
   Claude Code or ChatGPT program belongs to that program, so only the link to it is forgotten. The system key stores
-  (Windows Data Protection, the macOS Keychain, the Linux keyring) are asked to remove the key; that was not run on
-  Windows or macOS.
+  (Windows Data Protection, the macOS Keychain, the Linux keyring) are asked to remove the key. Saving, reading and
+  removing one ran on macOS 26 and wasn't run on Windows.
 - A slow, steady stream of commands: the command limit is a fixed count in a short window, so it stops a flood
   and not a trickle.
 - Forget all keys and the system key stores: it does not say when the macOS Keychain or the Linux keyring refused
-  to remove a key (see the review above). The exit codes of `security delete-generic-password` and `secret-tool clear`
-  for "nothing to delete" need a real Mac and a Linux desktop to check.
+  to remove a key (see the review above). The exit code of `secret-tool clear` for "nothing to delete" needs a Linux
+  desktop to check.
 - Windows and macOS: all of these checks ran on Linux. The rule for Windows device names is only tested as logic.
 - The security tests use stand-ins, a Host label for another device and a stand-in printer for yours. I haven't
   captured network traffic.

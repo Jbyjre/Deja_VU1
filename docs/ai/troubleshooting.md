@@ -38,7 +38,7 @@ Put the phone, the computer and the printer on the same trusted home network. Gu
 Firewall, with the Windows or Mac firewall left on:
 
 - Windows: mark the home connection Private; in Windows Security > Firewall & network protection > Allow an app through firewall, allow the Python program on **Private** networks only.
-- Mac: System Settings > Network > Firewall > Options; allow incoming connections for Python. "Block all incoming connections" prevents access.
+- Mac: System Settings > Network > Firewall > Options; allow incoming connections for Deja Vu1 and Python. "Block all incoming connections" prevents access.
 - Linux with UFW: allow TCP port 8000 from the person's own subnet only, for example `sudo ufw allow proto tcp from 192.168.1.0/24 to any port 8000`. That subnet is an example and must be replaced with the person's real one.
 
 Installing on a phone: Chrome on Android offers an app install only from a secure address (`https://`, `localhost`, or an address listed under `chrome://flags/#unsafely-treat-insecure-origin-as-secure`). On a plain home address it offers a shortcut. The fix is in `docs/getting-started.md` ("Install it on your phone"), or use a Tailscale or Cloudflare `https://` address. iPhone: Safari > Share > Add to Home Screen. Deja Vu1 does not cache printer readings or queue commands offline.
@@ -48,8 +48,8 @@ Installing on a phone: Chrome on Android offers an app install only from a secur
 Use the table in `connect-printer.md` ("What the app says when something is wrong"). Short answers:
 
 - Find printers finds nothing: wake the printer and type its address. A different subnet, blocked discovery traffic or a nonstandard port can hide it.
-- Connection refused. Check the IP and port. Moonraker may not be running there.
-- Unauthorized, or an API key prompt: supply the printer's key, or sign in with the row the app shows. Do not disable authentication to remove the message.
+- Connection refused. The printer may still be starting. Then check the IP and port; **Edit** on the printer corrects them.
+- Unauthorized, or an API key prompt: press **Edit** on the printer under Printer > All printers and enter the username and password of its web page, or its API key. Do not disable authentication to remove the message.
 - Empty readings: check that **Demo data** is off, which printer is selected, **Printer link** in Settings, and the connection error shown. With no connection there are no numbers, by design.
 - Buttons are greyed out. Check whether Watch-only mode is on (a **Watch-only** label shows in the corner), whether a print is running (controls that could harm it are held, each with its reason), and whether the link was lost.
 - A print is refused at Start. Confirm Print lists what is wrong and its line number. The person can read the list; **Print anyway** starts the job when they decide to. Do not press it for them.
@@ -62,7 +62,7 @@ See `slicing.md`. The common ones: the engine is not installed or not ready (the
 ## An update did not take
 
 - Safe to retry. A safety copy is made first, and the old version comes back on its own if the new one fails to start.
-- "This copy was started without the double-click launcher, so it can't restart itself" (or "...into an update") means the server was started with `python3 backend/app.py`. Close it and start Deja Vu1 with the launcher (`python3 start.py` or the double-click file), or paste the install line.
+- "This copy was started without the double-click launcher, so it can't restart itself" (or "...update or repair itself") means the server was started with `python3 backend/app.py`. Close it and start Deja Vu1 with the launcher (`python3 start.py` or the double-click file), or paste the install line.
 - Paste the install line from `install.md`. It also repairs a copy and keeps settings, printers and files.
 - `backend/data/update-result.json` and `backend/data/logs/launcher.log` say what the last update did.
 - The repository's history was rewritten on 23 December 2026, with every file the same. A clone made with git or GitHub Desktop before then shows "This copy has its own commits" under Settings > Updates. The person must not pull or push in GitHub Desktop. `docs/getting-started.md` has the one-time steps.

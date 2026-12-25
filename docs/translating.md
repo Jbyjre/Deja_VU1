@@ -57,7 +57,9 @@ New texts are written in English and stay English until the next translation rou
 A sentence the code builds from pieces (`Couldn't change ${name}: ${why}`) is listed as
 `Couldn't change {0}: {1}`. The page matches the finished sentence against that pattern, translates
 the sentence, and puts the pieces back where the translation wants them, so a language may reorder
-them. A piece that is a whole text of its own ("on", "Sign in") is translated too.
+them. A piece that is a whole text of its own ("on", "Sign in") is translated too. A short pattern such as
+`{0} on {1}` only takes names and figures as its pieces. It would fit many whole sentences too, and turn
+one without a translation into a mix of two languages. `tests/i18n_match_check.js` checks that.
 
 Some pieces are English word endings or small English words that change with a count:
 `{0} setting{1} changed` gets "" or "s" in `{1}`, and a sentence may get "it" or "them". A slot glued
@@ -158,7 +160,7 @@ A new language is a lot of work, about 9,800 texts. Later rounds send only what 
 a language with its own script that contain none of it, the translations that grew most compared with
 the English (the labels that may not fit), and a sample of pairs that is the same each time.
 
-- Open the app in the language: Settings, Language. Walk through Overview, Printer, Files, Slicer,
+- Open the app in the language: Settings › Look, under Language. Walk through Overview, Printer, Files, Slicer,
   Settings and the Confirm Print window.
 - Read 30 texts per language with a native speaker or a second translator: five buttons, five
   sentences with pieces in them, five tooltips.

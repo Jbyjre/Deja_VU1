@@ -4,6 +4,7 @@ small functions that read Moonraker's values."""
 from datetime import datetime
 from urllib.parse import urlencode, urlparse
 import base64
+import colour_map
 import contextlib
 import errno
 import gcode_tools
@@ -125,6 +126,10 @@ class PrinterUnreachable(PrinterCommandError):
 
 class PrinterRefused(PrinterCommandError):
     """The printer answered, and the answer was no."""
+
+
+class SignInNeeded(PrinterRefused):
+    """Moonraker wants a key and got none, or an old one."""
 
 
 class ComputerWoke(PrinterUnreachable):
@@ -350,8 +355,9 @@ def translate_history_job(job):
         "start_time": _iso(start), "end_time": _iso(end), "print_duration_hours": round(
             _num(job.get("print_duration"), 0.0) / 3600.0, 4), "filament_used_grams": round(
                 grams, 1), "filament_grams_estimated": estimated, "filament_type": material,
-        "filament_color_name": str(meta.get("filament_name") or colour
-                                   or "Unknown").split(";")[0][:60], "filament_color_hex": colour
+        "filament_color_name": str(meta.get("filament_name")
+                                   or (colour_map.colour_name(colour) if colour else "Unknown")
+                                   ).split(";")[0][:60], "filament_color_hex": colour
         or "#888888", "toolheads_used": sorted({r["toolhead"] for r in required}) or ["T0"],
         # False: the file names no heads, so T0 above is only a placeholder
         "toolheads_known": bool(required) and heads_named(meta), "source": "moonraker",
@@ -446,6 +452,13 @@ def device_name_from(info):
     product = _obj(_obj(info, "system_info"), "product_info")
     name = " ".join((_str(product.get("device_name")) or "").split())[:40]
     return name if name.lower() not in FACTORY_NAMES else None
+
+
+def shown_name(typed, own, chosen_over=None):
+    """The newer of a printer's two names: the one set on the printer itself, or
+    the one chosen here. chosen_over is what the printer called itself when the
+    name was chosen, so renaming it on its own screen later still shows."""
+    return typed if not own or own == chosen_over else own
 
 
 def live_or_commanded(th, mr):
@@ -550,13 +563,11 @@ def exclude_refusal(state, name):
     return None
 
 
-def refused_words(status, message):
-    """What to do when Moonraker refuses the dashboard itself (no or wrong API key)."""
+def sign_in_words(status, message=""):
     return (
-        f"Moonraker refused the dashboard ({status}: {message or 'Unauthorized'}). Remove this "
-        "printer and add it again with its API key (Fleet -> "
-        "Add a printer), or add this computer's address to [authorization] trusted_clients in "
-        "moonraker.conf")
+        f"The printer asks for a sign-in ({status} {message or 'Unauthorized'}). Under Printer, "
+        "All printers, press Edit on it and enter the username and password of its web page, or "
+        "its API key")
 
 
 def placeholder_state(printer_id, name, reason):
@@ -617,9 +628,19 @@ class HttpTransport:
         self._log = log or (lambda entry: None)
 
     def _explain(self, exc, timeout):
-        ep = self.endpoint.label
+        # A U1 is tried on two ports in turn, and naming the one of the moment
+        # reads as if somebody had typed it.
+        two_doors = self.endpoint.other_door() is not None
+        ep = self.endpoint.host if two_doors else self.endpoint.label
+        if isinstance(exc, OSError) and sys.platform == "darwin":
+            import discovery
+            if discovery.network_blocked():
+                return discovery.BLOCKED
         if isinstance(exc, socket.gaierror):
             return f"Can't find '{self.endpoint.host}' on the network. Check the printer's address"
+        if isinstance(exc, ConnectionRefusedError) and two_doors:
+            return (f"{ep} is on the network but refused the connection. The printer may still be "
+                    "starting, or its address changed and another device has this one now")
         if isinstance(exc, ConnectionRefusedError):
             return (f"{ep} refused the connection. Is Moonraker running there, and is "
                     f"{self.endpoint.port} its port? (Moonraker usually uses 7125)")
@@ -633,11 +654,8 @@ class HttpTransport:
             return f"{ep} answered with something that isn't HTTP. Is that the right port?"
         if isinstance(exc, ssl.SSLError):
             return f"The secure connection to {ep} failed: {exc.reason or exc}"
-        if isinstance(exc, OSError) and exc.errno == errno.EHOSTUNREACH and sys.platform == "darwin":
-            # what macOS answers for an app without its Local Network permission
-            return (f"Can't reach {ep}. Either it's off, or macOS keeps Deja Vu1 off your network: "
-                    "in System Settings, Privacy & Security, Local Network, switch on Deja Vu1, "
-                    "Python or Terminal")
+        if isinstance(exc, OSError) and exc.errno in (errno.EHOSTUNREACH, errno.EHOSTDOWN):
+            return f"No answer from {ep}. Is the printer on and on this network?"
         if isinstance(exc, OSError) and exc.strerror:
             return f"Can't reach {ep}: {exc.strerror}"
         return f"Can't reach {ep}: {exc}"
@@ -730,8 +748,8 @@ class HttpTransport:
             decoded = json.loads(data.decode("utf-8")) if data else None
         except (UnicodeDecodeError, ValueError):
             start = data[:60].decode("utf-8", "replace").strip()
-            words = (f"{self.endpoint.label} answered {status}, but not with JSON (it began "
-                     f"\"{start}\") - is that address Moonraker itself?")
+            words = (f"Something answered at {self.endpoint.label}, but not a printer (the answer "
+                     f"began \"{start}\"). Check the printer's address")
             entry.update(error=words)
             self._log(entry)
             if status and status >= 400:
@@ -742,20 +760,21 @@ class HttpTransport:
         if status >= 400:
             err = decoded.get("error") if isinstance(decoded, dict) else None
             message = clean_error(err.get("message") if isinstance(err, dict) else err)
-            if status in (401, 403) and not (status == 403 and "in use" in message.lower()):
-                # a 403 about a file in use is no sign-in problem
-                words = refused_words(status, message)
+            # a 403 about a file in use is no sign-in problem
+            locked = status in (401, 403) and not (status == 403 and "in use" in message.lower())
+            if locked:
+                words = sign_in_words(status, message)
             elif status == 404:
                 words = f"Moonraker has no {path} ({message})"
             elif status == 503:
-                words = f"{message} - Klipper isn't running or isn't connected to Moonraker"
+                words = f"{message}. Klipper isn't running or isn't connected to Moonraker"
             else:
                 words = message
             # An answer the caller expects (the U1 has no update manager) isn't
             # logged as a failure.
             entry["note" if status in expected else "error"] = words
             self._log(entry)
-            err_obj = PrinterRefused(words)
+            err_obj = (SignInNeeded if locked else PrinterRefused)(words)
             err_obj.status = status
             # Moonraker's own text, for a caller that words one refusal itself
             err_obj.detail = message
@@ -809,14 +828,15 @@ def _stream_method(self, path, byte_range=None, idle_timeout=30.0):
         entry["status"] = resp.status
         if resp.status >= 400:
             message = clean_error(resp.read(2048).decode("utf-8", "replace")[:200])
-            if resp.status in (401, 403):
-                words = refused_words(resp.status, message)
+            locked = resp.status in (401, 403)
+            if locked:
+                words = sign_in_words(resp.status, message)
             elif resp.status == 404:
                 words = f"Moonraker has no {path.split('?')[0]}"
             else:
                 words = message or f"{self.endpoint.label} answered {resp.status}"
             entry["error"] = words
-            err_obj = PrinterRefused(words)
+            err_obj = (SignInNeeded if locked else PrinterRefused)(words)
             err_obj.status = resp.status
             raise err_obj
 
@@ -903,9 +923,7 @@ class WebSocketClient:
         if code != 101:
             sock.close()
             if code in (401, 403):
-                raise PrinterRefused(
-                    f"Moonraker refused the live connection ({code}) - it needs an API key, "
-                    "or this computer added to trusted_clients")
+                raise SignInNeeded(sign_in_words(code))
             if code == 404:
                 raise PrinterRefused(
                     f"{endpoint.label} has no /websocket. Is that address Moonraker?")

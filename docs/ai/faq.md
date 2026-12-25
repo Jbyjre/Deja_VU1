@@ -14,7 +14,7 @@ Read this when: you want a short, checked answer to a common question. Each answ
 
 **Does it need an account or a cloud service?** No. There is no account, no usage count, no analytics and no crash report. Anything that touches the internet starts with something the person did. `docs/privacy.md` lists each connection. Source: `README.md`, `docs/privacy.md`.
 
-**What does it need to run?** Python 3.8 or newer and nothing else, and the installer gets a private copy when there is none. The README names Windows 10 and 11, macOS, Linux and a Raspberry Pi. Windows 11, macOS 15 and 26 and Linux have a recorded run; Windows 10 and a Raspberry Pi itself do not. Source: `install.md`, `status-and-evidence.md`.
+**What does it need to run?** Python 3.8 or newer and nothing else, and the installer gets a private copy when there is none. The README names Windows 10 and 11, macOS, Linux and a Raspberry Pi. Windows 11, macOS 15, 26 and 27 and Linux have a recorded run; Windows 10 and a Raspberry Pi itself do not. Source: `install.md`, `status-and-evidence.md`.
 
 ## Install, start, update
 

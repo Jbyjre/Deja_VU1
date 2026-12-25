@@ -36,12 +36,12 @@
   // the place's own buttons
   function openAddPrinter() {
     const form = $('add-printer-form'),
-      name = $('fleet-add-name');
+      find = $('fleet-find');
     if (form) form.open = true;
-    if (!name) return;
+    if (!find) return;
     // opens the part and any fold it sits in (app.js Sections)
-    name.scrollIntoView({ block: 'center' });
-    name.focus({ preventScroll: true });
+    find.scrollIntoView({ block: 'center' });
+    find.focus({ preventScroll: true });
   }
 
   // Keyed by the part's address. `mirror` copies one of the screen's controls
@@ -160,6 +160,7 @@
       const on = b.dataset.part === destId;
       b.setAttribute('aria-selected', String(on));
       b.tabIndex = on ? 0 : -1;
+      if (on) slideTo(row, b);
     });
   }
 

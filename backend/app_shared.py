@@ -445,6 +445,7 @@ _APP_ROUTES = {
         lambda q: comparison.diff_profiles(_q(q, "a"), _q(q, "b")),
     ),
     "/api/fleet/registry": ("fleet", lambda q: fleet.registry()),
+    "/api/printers/network": ("fleet", lambda q: {"blocked": discovery.network_blocked()}),
     "/api/printers/diagnostics": ("fleet", lambda q: fleet.diagnostics(_q(q, "printer"))),
     "/api/automations": ("automations", lambda q: {"rules": automations.list_rules()}),
     "/api/automations/log": ("automations", lambda q: {"log": automations.get_log()}),

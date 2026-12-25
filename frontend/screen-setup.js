@@ -93,9 +93,12 @@ window.ScreenSetup = (() => {
       );
     } else if (mode === 'computer' && s.ssh === false) {
       banner.hidden = false;
-      banner.textContent = t(
-        'This computer has no ssh program, which Deja Vu1 needs to reach the printer. On Windows open Settings, System, Optional features, and add OpenSSH Client. macOS and Linux have it already.'
-      );
+      banner.textContent = [
+        t('This computer has no ssh program, which Deja Vu1 needs to reach the printer.'),
+        s.get_ssh
+      ]
+        .filter(Boolean)
+        .join(' ');
     } else if (mode === 'computer' && lostIt(s)) {
       banner.hidden = false;
       banner.textContent = t(

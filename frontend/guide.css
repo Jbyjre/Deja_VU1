@@ -1519,6 +1519,7 @@ body > .live-pill {
 
 .setup-printer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
   width: 100%;
@@ -1541,6 +1542,46 @@ body > .live-pill {
   color: var(--text-dim);
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+
+.setup-printer i {
+  font-style: normal;
+}
+
+.setup-printer div .setup-why {
+  color: var(--bad-text);
+}
+
+.setup-signin {
+  flex: 1 0 100%;
+  padding: 4px 0 6px;
+}
+
+.setup-signin .field-hint {
+  margin: 0 0 4px;
+}
+
+.setup-signin > .btn {
+  margin-top: 12px;
+}
+
+.setup-dialog .setup-rename {
+  min-height: 0;
+  max-width: 320px;
+  margin: 0;
+  padding: 6px 10px;
+  font-weight: 600;
+}
+
+#setup-network {
+  justify-self: start;
+  margin-top: 8px;
+}
+
+.setup-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .setup-printer.is-added {
@@ -1621,18 +1662,6 @@ body > .live-pill {
 
 #setup-connect {
   margin-top: 12px;
-}
-
-#setup-login {
-  margin-top: 10px;
-  padding: 10px 14px 12px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid var(--hair);
-}
-
-#setup-login .field-hint {
-  margin-top: 0;
 }
 
 .setup-key-more {

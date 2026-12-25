@@ -25,12 +25,12 @@ _searched_at = {}
 _lock = threading.Lock()
 
 
-def remember_serials():
-    """Keep each connected printer's serial number with its saved entry."""
+def remember():
+    """Keep each connected printer's serial number and own name with its saved entry."""
     for pid in mock_moonraker.real_printer_ids():
         printer = mock_moonraker.real_printer(pid)
-        if printer is not None and printer.is_connected() and getattr(printer, "serial", None):
-            fleet.remember_serial(pid, printer.serial)
+        if printer is not None and printer.is_connected():
+            fleet.remember(pid, printer.serial, printer.device_name)
 
 
 def check(now=None, search=None, publish=None):
@@ -39,7 +39,7 @@ def check(now=None, search=None, publish=None):
     search = search or (lambda urls: discovery.discover(urls, wider=True))
     moves = []
     with _lock:
-        remember_serials()
+        remember()
         entries = fleet.registered()
         for entry in entries:
             pid, serial = entry["id"], entry.get("serial")

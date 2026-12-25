@@ -17,12 +17,9 @@ the printer's story stay, and totals are counted before the thinning.
 import io
 import json
 import os
-import platform
-import random
 import time
 import zipfile
 
-import storage
 import tester
 import tester_study
 from tester_report_render import README, render_findings, render_html  # the report's pages

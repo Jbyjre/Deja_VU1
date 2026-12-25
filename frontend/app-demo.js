@@ -1522,7 +1522,8 @@ async function getJSON(url) {
   if (path !== '/api/modules') {
     await freshModules();
     const owner = modGate.routes[path];
-    if (owner && modGate.off.has(owner)) return { error: 'Module disabled', module_disabled: true };
+    if (owner && modGate.off.has(owner))
+      return { error: `${modGate.nameOf[owner]} is switched off.`, module_disabled: true };
   }
 
   const response = await fetchRead(url);

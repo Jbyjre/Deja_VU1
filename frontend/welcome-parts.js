@@ -213,7 +213,7 @@
     while (walk.nextNode()) nodes.push(walk.currentNode);
     for (const n of nodes) {
       const bit = document.createDocumentFragment();
-      for (const w of n.textContent.split(/(?<=\s)/)) {
+      for (const w of n.textContent.match(/\S*\s|\S+$/g) || []) {
         const s = make('span', 'unsaid');
         s.textContent = w;
         bit.append(s);

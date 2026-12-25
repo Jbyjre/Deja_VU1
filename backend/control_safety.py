@@ -299,7 +299,7 @@ def get_plate(printer_id=None):
 
 
 def set_plate(plate, printer_id=None):
-    if plate not in PLATES:
+    if not isinstance(plate, str) or plate not in PLATES:
         raise ValueError("Choose one of the plates in the list")
     stored = storage.load_json(_path(), {})
     stored = stored if isinstance(stored, dict) else {}

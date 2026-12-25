@@ -211,6 +211,19 @@ class TestReading(RealPrinterAPI):
         _, reg = self.request("/api/fleet/registry")
         self.assertEqual(reg["printers"][0]["link"], "Connected")
 
+    def test_a_printer_whose_connection_is_switched_off_says_so(self):
+        self.request("/api/modules/printer_link/toggle", {"enabled": False})
+        self.addCleanup(self.request, "/api/modules/printer_link/toggle", {"enabled": True})
+        row = self.request("/api/fleet/registry")[1]["printers"][0]
+        self.assertTrue(row["link_off"])
+        self.assertIn("switched off", row["link"])
+
+    def test_a_part_that_is_switched_off_answers_with_its_name(self):
+        self.request("/api/modules/fleet/toggle", {"enabled": False})
+        self.addCleanup(self.request, "/api/modules/fleet/toggle", {"enabled": True})
+        status, body = self.request("/api/fleet/registry")
+        self.assertEqual((status, body["error"]), (403, "Printer fleet is switched off."))
+
 
 class TestDemoAndRealStayApart(RealPrinterAPI):
     def test_the_fleet_shows_simulated_printers_only_with_demo_on(self):
@@ -521,7 +534,7 @@ class TestPrinting(RealPrinterAPI):
                 "ok": ok, "url": url, "moonraker_version": None,
                 "klippy_state": "ready" if ok else None, "u1": ok, "toolheads": 4 if ok else None,
                 "needs_key": False,
-                "error": None if ok else "Something answered there, but it isn't Moonraker"
+                "error": None if ok else "Something answered at that address, but it isn't a printer"
             }
         with patch.object(discovery, "probe", probe):
             status, body = self.request("/api/printers/test",

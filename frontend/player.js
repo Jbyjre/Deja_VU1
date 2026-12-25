@@ -2,8 +2,7 @@
 // print) and the printer's own videos: play and pause, a scrub bar, single
 // frames, speed, full screen and Loop, which starts off. A video can be
 // downloaded, a flipbook saved as a video. Keys: Space plays and pauses, the
-// arrows step a frame, F fills the screen. Opened from Printer › Camera &
-// time-lapses, Printer › Prints and the finished-print summary.
+// arrows step a frame, F fills the screen.
 'use strict';
 (() => {
   const dialog = $('flip-dialog');

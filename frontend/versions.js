@@ -196,12 +196,15 @@ window.Versions = (() => {
 
     coming.hidden = !changes.length;
     coming.innerHTML = changes.length
-      ? `<li class="vc-coming-head">Coming in this update</li>${changes.map(c => `<li>${esc(c)}</li>`).join('')}`
+      ? `<li class="vc-coming-head">Coming in this update</li>${changes.map(c => `<li ${NOTES}>${esc(c)}</li>`).join('')}`
       : '';
     $('app-update-badge').hidden = !(latest && latest.available);
     renderHistory(v, latest);
     renderChip(v, latest);
   }
+
+  // Release notes are written in English only.
+  const NOTES = 'lang="en" data-no-i18n';
 
   function renderHistory(v, latest) {
     const items = [];
@@ -219,13 +222,13 @@ window.Versions = (() => {
     history.forEach(h => {
       const here = h.version === String(v).replace(/-.*$/, '');
       items.push(`<li class="vh-item${here ? ' is-here' : ''}">
-        <div class="vh-head"><span class="vh-num">v${esc(h.version)}</span><strong class="vh-name">${esc(h.name)}</strong>
+        <div class="vh-head"><span class="vh-num">v${esc(h.version)}</span><strong class="vh-name" ${NOTES}>${esc(h.name)}</strong>
           ${here ? '<span class="vh-tag is-here">You’re here</span>' : ''}
           ${h.published ? '<span class="vh-tag">Published</span>' : ''}
           <time class="vh-date" datetime="${esc(h.date)}">${esc(day(h.date))}</time></div>
-        <p class="vh-sum">${esc(h.summary)}</p>
+        <p class="vh-sum" ${NOTES}>${esc(h.summary)}</p>
         <div class="vh-foot">
-          <details class="vh-more"><summary>What changed · ${h.changes.length}</summary><ul>${h.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul></details>
+          <details class="vh-more"><summary>What changed · ${h.changes.length}</summary><ul ${NOTES}>${h.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul></details>
           ${h.highlights && h.highlights.length ? `<button type="button" class="btn small" data-vtour="${esc(h.version)}">${esc(I18n.t('Tour v{version}', { version: h.version }))}</button>` : ''}
         </div></li>`);
     });
@@ -317,7 +320,7 @@ window.Versions = (() => {
         hero: `v${e.version}`,
         eyebrow: `What’s new · ${day(e.date)}`,
         title: e.name,
-        html: `<p>${esc(e.summary)}</p><ol class="guide-stops">${e.highlights.map(h => `<li>${esc(h.title)}</li>`).join('')}</ol>
+        html: `<p ${NOTES}>${esc(e.summary)}</p><ol class="guide-stops" ${NOTES}>${e.highlights.map(h => `<li>${esc(h.title)}</li>`).join('')}</ol>
         <p class="guide-aside">${e.published ? 'Published on GitHub as a release.' : 'Built and tested, but not published as a download.'} ${e.highlights.length} stops, about a minute.</p>`
       }
     ];
@@ -329,7 +332,7 @@ window.Versions = (() => {
       chapter: true,
       eyebrow: `Everything in v${e.version}`,
       title: 'The full list',
-      html: `<ul class="guide-changes">${e.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`
+      html: `<ul class="guide-changes" ${NOTES}>${e.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`
     });
 
     Guide.start(steps, { name: `What’s new in v${e.version}`, doneLabel: 'Done' });

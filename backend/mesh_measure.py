@@ -10,7 +10,7 @@ Stop works until the probe begins, and turns the heater off if the measure had
 turned it on. Klipper can't cancel BED_MESH_CALIBRATE, so after that only Halt
 stops it and the printer needs a firmware restart; the page says so first. If
 Deja Vu1 stops during heating, the bed stays at its target until it is turned
-off on the Printer screen.
+off on the Printer page.
 """
 
 import threading
@@ -158,7 +158,7 @@ def stop():
         if not job["can_stop"]:
             raise ValueError(
                 "The printer is probing the bed and runs that to the end. Halt on the Printer "
-                "screen stops it at once, and the printer then needs a firmware restart")
+                "page stops it at once, and the printer then needs a firmware restart")
         job["stopping"] = True
         job["_stop"].set()
         return {"job": _view(job)}
@@ -262,7 +262,7 @@ def _heater_off(job):
         printer_control.set_bed_temperature(0)
         return None
     except Exception as exc:  # the reason is shown, whatever it is
-        return f"The bed heater could not be turned off ({exc}). Turn it off on the Printer screen."
+        return f"The bed heater could not be turned off ({exc}). Turn it off on the Printer page."
 
 
 def _run(job):

@@ -472,7 +472,7 @@ window.CameraWindow = (() => {
     if (!pinned() && screenNow() !== openedOn) close();
   });
 
-  // Settings › Reset layout (Panes.reset) puts the camera window back too:
+  // Reset layout in Settings › Preferences (Panes.reset) puts the camera window back too:
   // closed, unpinned, its place and size forgotten
   document.addEventListener('dv-layout-reset', () => {
     close();

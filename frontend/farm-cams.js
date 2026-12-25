@@ -80,7 +80,7 @@ const FarmCams = (() => {
   /* The words for a refused or failed picture, from what the server answered. */
   function failure(status, body) {
     const said = body && typeof body.error === 'string' ? body.error.trim() : '';
-    if (said) return said;
+    if (said) return said.replace(/([^.!?])$/, '$1.');
     if (body && body.connected === false) return 'This printer is not connected.';
     return status === 403
       ? 'The camera is switched off in Settings.'
@@ -209,6 +209,15 @@ const FarmCams = (() => {
       const blob = await r.blob();
       const next = URL.createObjectURL(blob);
       const old = c.url;
+      const pic = new Image();
+
+      pic.src = next;
+      try {
+        await pic.decode();
+      } catch (e) {
+        URL.revokeObjectURL(next);
+        throw new Error('The camera sent a damaged picture.');
+      }
 
       c.url = next;
       c.kind = blob.type.includes('svg') ? 'demo' : 'photo';

@@ -187,6 +187,17 @@ class TestUnknownWeights(unittest.TestCase):
         spool = filament_inventory.get_inventory()[0]
         self.assertEqual((spool["grams_remaining"], spool["weight_source"]), (480.0, "estimated"))
 
+    def test_forecast_finds_past_prints_by_colour_when_the_names_differ(self):
+        filament_inventory.add_spool("PLA", "Signal red", "#e02020", 500.0)
+        done = {"status": "completed", "filament_type": "PLA", "filament_used_grams": 25.0}
+        history = [
+            {**done, "filament_color_name": "PLA SnapSpeed @U1", "filament_color_hex": "#dd2222"},
+            {**done, "filament_color_name": "PLA Basic", "filament_color_hex": "#2244ee"},
+            {**done, "filament_color_name": "Unknown", "filament_color_hex": "#888888"},
+        ]
+        row = filament_inventory.forecast(history)[0]
+        self.assertEqual((row["avg_grams_per_print"], row["prints_left"]), (25.0, 20))
+
     def test_forecast_has_no_prints_left_for_an_unknown_weight(self):
         filament_inventory.add_spool("PLA", "Red", "#ff0000", None)
         history = [{"status": "completed", "filament_type": "PLA", "filament_color_name": "Red",

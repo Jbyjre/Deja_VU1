@@ -87,7 +87,7 @@ def content(platform=None, here=HERE, python=None):
             run = f'start "Deja Vu1" /min "{python}" "{start}" --ensure\r\n'
         return (
             "@echo off\r\n"
-            "rem Starts Deja Vu1 at sign-in. Turn it off in Deja Vu1: Settings, Desktop app.\r\n"
+            "rem Starts Deja Vu1 at sign-in. Turn it off in Deja Vu1: Settings, Updates.\r\n"
             "set DEJAVU_NO_BROWSER=1\r\n"
             f'cd /d "{here}"\r\n' + run)
     if kind == "mac":
@@ -144,7 +144,7 @@ def task_xml(here=HERE, python=None, user=None, now=None):
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
     <Author>Deja Vu1</Author>
-    <Description>Keeps the Deja Vu1 dashboard running for {user}: starts it at sign-in, after the computer wakes and every 5 minutes if it has stopped. Turn it off in Deja Vu1: Settings, Desktop app.</Description>
+    <Description>Keeps the Deja Vu1 dashboard running for {user}: starts it at sign-in, after the computer wakes and every 5 minutes if it has stopped. Turn it off in Deja Vu1: Settings, Updates.</Description>
   </RegistrationInfo>
   <Triggers>
     <LogonTrigger>
@@ -337,7 +337,7 @@ def _remove(where):
         pass
 
 
-# Settings > Stop and Ctrl+C leave this note, so the 5-minute check doesn't
+# Stop Deja Vu1 and Ctrl+C leave this note, so the 5-minute check doesn't
 # start Deja Vu1 again. Starting it by hand removes the note; so does a restart
 # of the computer or STOP_HOURS.
 

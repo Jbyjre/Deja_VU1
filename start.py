@@ -4,14 +4,19 @@ Double-click start-windows.bat (Windows), start-mac.command (macOS) or
 start-linux.sh (Linux), or run python3 start.py. Deja Vu1 runs apart from that
 window, so closing the window doesn't stop it. It stops 5 minutes after its
 last page closes, once no print, slice or download is under way
-(backend/idle_stop.py), or with Settings -> Version & updates -> Stop. It
+(backend/idle_stop.py), or with Settings, Updates, Stop. It
 doesn't start with the computer.
 
     python3 start.py --background   the same (the install line uses this)
     python3 start.py --foreground   run in this window; Ctrl+C stops it
     python3 start.py --check        only check a running copy
+    python3 start.py --stop         stop a running copy, as Settings, Updates, Stop does
+    python3 start.py --terminal     the dashboard in this window (docs/terminal.md)
+    python3 start.py --mcp          the connection for other AI apps (docs/ai-apps.md)
     python3 start.py --from-link    what the offline page's "Start Deja Vu1" button runs (the deja-vu1:// link)
-    python3 start.py --icon         what the icon in the Start menu, app menu or Applications folder runs
+    python3 start.py --icon         what the icon in the Start menu or app menu runs
+    python3 start.py --app          what the Mac app runs, for as long as it is open
+    python3 start.py --open         open the page of a running copy
     python3 start.py --ensure       what old start-with-the-computer entries run; now removes that entry
 
 Once the dashboard answers, the window shows whether Deja Vu1 is ready, or what
@@ -23,6 +28,7 @@ Google Chrome); DEJAVU_WINDOW=browser|window|none overrides it for one start.
 """
 import os
 import shlex
+import signal
 import subprocess
 import json
 from urllib.error import HTTPError
@@ -51,7 +57,20 @@ def saved_port():
         return 8000
 
 
-PORT_CHOSEN = bool(os.environ.get("PORT"))      # picked by whoever started it, so it stays
+def chosen_port():
+    """The port in the PORT setting, or None. One that can't be a port is left out,
+    so the server started from here doesn't trip over it either."""
+    asked = os.environ.get("PORT")
+    if not asked:
+        return None
+    if asked.strip().isdigit() and 1 <= int(asked) <= 65535:
+        return int(asked)
+    del os.environ["PORT"]
+    print(f"PORT is set to {asked!r}, which isn't a port number, so it is left out.", flush=True)
+    return None
+
+
+PORT_CHOSEN = chosen_port() is not None         # picked by whoever started it, so it stays
 PORT = int(os.environ["PORT"]) if PORT_CHOSEN else saved_port()
 if PORT != 8000:
     os.environ["PORT"] = str(PORT)
@@ -368,7 +387,7 @@ def ready_report():
                                       PORT)
             rep["next"] = "repair"
             return rep
-        detail = f"Nothing answers at {url}: Deja Vu1 isn't running ({getattr(exc, 'reason', exc)})"
+        detail = f"Nothing answers at {url}: Deja Vu1 isn't running"
         return readiness.summarise([
             readiness._check("address", "Address", "bad", detail,
                              "Open it from its icon or its double-click launcher")
@@ -396,7 +415,7 @@ def ready_report():
             readiness._check(
                 "program", "Program", "note", f"Version {found.get('version', '?')} answers. It is "
                 "older than the full check, so only the address, page and demo data were checked",
-                "Update it from Settings > Version & updates")
+                "Update it from Settings > Updates")
         ] if exc.code == 404 else [
             readiness._check("program", "Program", "bad", f"The ready check answered {exc.code}",
                              "Paste the line below, which also restarts it")
@@ -441,6 +460,23 @@ def show_ready(report=None, everything=False, here=False):
 def check_only():
     sys.path.insert(0, os.path.join(HERE, "backend"))
     return 0 if show_ready(everything=True)["ready"] else 1
+
+
+def stop_running():
+    if not info():
+        say(f"Deja Vu1 isn't running at http://localhost:{PORT}.")
+        return 0
+    try:
+        local("/api/app/stop", {})
+    except OSError as exc:
+        log(f"The running copy didn't take the stop: {exc!r}")
+    for _ in range(40):
+        time.sleep(0.25)
+        if not info():
+            say("Deja Vu1 has stopped. A print on the printer carries on.")
+            return 0
+    say("Deja Vu1 is still answering. Close its window, or restart this computer.")
+    return 1
 
 
 def supervise(ensure=False):
@@ -627,7 +663,7 @@ def supervise(ensure=False):
             words = str(exc) if isinstance(exc, ValueError) else f"{type(exc).__name__}: {exc}"
             say(f"The update could not be finished: {words}")
             say("Deja Vu1 starts with the files it has. If something looks wrong, paste the update "
-                "block (Settings > Version & updates, or the README) to put fresh app files in "
+                "block (Settings > Updates, or the README) to put fresh app files in "
                 "place.")
             readiness.record_update(DATA_DIR, False, "the new version", before, words)
             if child is not None and child.poll() is None:
@@ -673,7 +709,7 @@ def supervise(ensure=False):
                 show_port_in_use()
                 return 0
             if code in (0, 75, -2, -15):
-                # 0: stopped by hand (Settings > Stop, Ctrl+C); 75: an update
+                # 0: stopped by hand (Settings > Updates > Stop, Ctrl+C); 75: an update
                 # restart; -2 / -15: interrupted, or ended by the system.
                 if code != 75:
                     log(f"Stopped (exit code {code})")
@@ -732,13 +768,17 @@ def start_in_background():
     running = already_running()
     if not running and not other_launcher_alive() and move_port():
         running = already_running()
+    by_app = False
+    if running:
+        print(f"Deja Vu1 {running} is already running at http://localhost:{PORT}.", flush=True)
+    else:
+        say("Starting Deja Vu1…")
+        by_app = start_mac_app()
+        running = by_app
     if not running:
-        folder = os.path.join(DATA_DIR, "logs")
-        os.makedirs(folder, exist_ok=True)
-        out_path = os.path.join(folder, "background.log")
-        if os.path.exists(out_path) and os.path.getsize(out_path) > LOG_LIMIT:
-            os.remove(out_path)
-        env = dict(os.environ, DEJAVU_NO_BROWSER="1", DEJAVU_BACKGROUND="1")
+        out_path = background_log()
+        env = dict(os.environ, DEJAVU_NO_BROWSER="1", DEJAVU_BACKGROUND="1",
+                   DEJAVU_STARTED_BY="window")
         env.pop("DEJAVU_BACKGROUND_PARENT", None)
         python = sys.executable
         child = None
@@ -767,7 +807,6 @@ def start_in_background():
                     child = subprocess.Popen(command, **kwargs)
             else:
                 child = subprocess.Popen(command, **kwargs)
-        say("Starting Deja Vu1 in the background…")
         deadline = time.monotonic() + START_WAIT
         ended = None
         while time.monotonic() < deadline and not already_running():
@@ -791,8 +830,6 @@ def start_in_background():
                     f"{out_path}"
                     )
             return 1
-    else:
-        print(f"Deja Vu1 {running} is already running at http://localhost:{PORT}.", flush=True)
     # Older versions could start with the computer. Remove their entry, whoever
     # chose it.
     if os.environ.get("DEJAVU_NO_REGISTER") != "1":
@@ -810,7 +847,8 @@ def start_in_background():
     if not report["ready"]:
         return 0        # what to do next is the last thing on the screen
     n = idle_minutes()
-    stops = (f"You can close this window. Deja Vu1 stops by itself {n} minute"
+    stops = (f"You can close this window{' and quit Terminal' if by_app else ''}. "
+             f"{'Its icon is in the Dock while it runs. ' if by_app else ''}Deja Vu1 stops by itself {n} minute"
              f"{'' if n == '1' else 's'} after its last page closes, unless a print, a slice or a "
              "download is still under way.")
     if no_screen():
@@ -826,6 +864,96 @@ def start_in_background():
             "Updates.", WIDTH)
     else:
         say(f"{stops} To start it again, {how_to_start_again()}.", WIDTH)
+    return 0
+
+
+def background_log():
+    """The file for what a start without a window prints."""
+    folder = os.path.join(DATA_DIR, "logs")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "background.log")
+    if os.path.exists(path) and os.path.getsize(path) > LOG_LIMIT:
+        os.remove(path)
+    return path
+
+
+def start_mac_app():
+    """Start Deja Vu1 through its Mac app, the only way that keeps its access to
+    the home network when Terminal quits. The version that answers, or None
+    where the app can't start it (over SSH with nobody signed in, say)."""
+    if sys.platform != "darwin" or os.environ.get("DEJAVU_NO_REGISTER") == "1":
+        return None
+    try:
+        import mac_app
+        import start_icon
+        if not mac_app.usable():
+            return None
+        try:
+            start_icon.make(DATA_DIR)
+        except OSError as exc:        # macOS can refuse changes to an app, and the one there works
+            log(f"The Deja Vu1 app couldn't be brought up to date: {exc!r}")
+        app = mac_app.current()
+        for _ in range(40):           # an app that is closing can't be opened yet
+            if not mac_app.running():
+                break
+            time.sleep(0.25)
+        settings = [f"--set={k}={v}" for k, v in os.environ.items()
+                    if (k.startswith("DEJAVU_") or k == "PORT") and k != "DEJAVU_BACKGROUND_PARENT"]
+        if not app or not mac_app.launch(app, ["--no-open"] + settings):
+            log("macOS didn't open the Deja Vu1 app")
+            return None
+    except Exception as exc:
+        log(f"The Deja Vu1 app couldn't be made: {exc!r}")
+        return None
+    started = time.monotonic()
+    while time.monotonic() - started < START_WAIT:
+        running = already_running()
+        if running:
+            return running
+        if time.monotonic() - started > 25 and not other_launcher_alive():
+            break
+        time.sleep(0.5)
+    log("The Deja Vu1 app opened but didn't start Deja Vu1")
+    return None
+
+
+def leave_with(parent):
+    """macOS closes the network to what is left when the app was forced to quit."""
+    while os.getppid() == parent:
+        time.sleep(2)
+    os.kill(os.getpid(), signal.SIGTERM)
+
+
+def start_from_app(args):
+    """What the Mac app runs. The app ends when this does."""
+    settings = [a[len("--set="):] for a in args if a.startswith("--set=")]
+    if settings:
+        os.environ.update(s.split("=", 1) for s in settings if "=" in s)
+        rest = [a for a in args if not a.startswith("--set=")]
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + rest)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    threading.Thread(target=leave_with, args=(os.getppid(),), daemon=True).start()
+    with open(background_log(), "ab") as out:
+        os.dup2(out.fileno(), 1)
+        os.dup2(out.fileno(), 2)
+    os.environ.update(DEJAVU_BACKGROUND="1", DEJAVU_STARTED_BY="mac-app")
+    if "--no-open" in args or "--from-link" in args:
+        os.environ["DEJAVU_NO_BROWSER"] = "1"
+    found = info(timeout=3.0)
+    if found and found.get("started_by") == "window":
+        # It lost the network when Terminal quit, or will.
+        log("Taking over from the copy that a Terminal window started")
+        stop_running()
+        for _ in range(20):
+            if not other_launcher_alive():
+                break
+            time.sleep(0.25)
+        found = None
+    if not found and not other_launcher_alive():
+        move_port()
+    code = supervise()
+    if code:
+        say_in_a_window()
     return 0
 
 
@@ -852,17 +980,21 @@ def start_from_icon():
     """What the icon runs. It has no console, so a failure is shown in a window."""
     code = start_in_background()
     if code:
-        try:
-            import start_icon
-            import paste_blocks
-            start_icon.tell("Deja Vu1 couldn't start. To repair it, paste this line into "
-                            f"{'PowerShell' if os.name == 'nt' else 'Terminal'}:\n\n"
-                            f"{paste_blocks.for_this_computer('update')}\n\n"
-                            "What went wrong is written in "
-                            f"{os.path.join(DATA_DIR, 'logs', 'background.log')}")
-        except Exception as exc:
-            log(f"The message couldn't be shown: {exc!r}")
+        say_in_a_window()
     return code
+
+
+def say_in_a_window():
+    try:
+        import start_icon
+        import paste_blocks
+        start_icon.tell("Deja Vu1 couldn't start. To repair it, paste this line into "
+                        f"{'PowerShell' if os.name == 'nt' else 'Terminal'}:\n\n"
+                        f"{paste_blocks.for_this_computer('update')}\n\n"
+                        "What went wrong is written in "
+                        f"{os.path.join(DATA_DIR, 'logs', 'background.log')}")
+    except Exception as exc:
+        log(f"The message couldn't be shown: {exc!r}")
 
 
 def idle_minutes():
@@ -875,15 +1007,22 @@ def idle_minutes():
 
 def show_port_in_use():
     import readiness
-    windows = os.name == "nt"
-    other = "$env:PORT=8001; py -3 start.py" if windows else "PORT=8001 python3 start.py"
+    start = os.path.join(HERE, "start.py")
+    free = next((p for p in range(PORT + 1, PORT + 20) if port_free(p)), PORT + 1)
+    if os.name == "nt":
+        other = f'$env:PORT={free}; & "{sys.executable}" "{start}"'
+    else:
+        other = f"PORT={free} {shlex.quote(sys.executable)} {shlex.quote(start)}"
     show_ready(dict(readiness.summarise([readiness._check(
         "address", "Address", "bad", f"Port {PORT} is already used by another program",
         f"Close that program and start Deja Vu1 again, or use another port: {other}, "
-        "then open http://localhost:8001")], PORT), next=None))
+        f"then open http://localhost:{free}")], PORT), next=None))
 
 
 def main(args):
+    if args[:1] in (["--help"], ["-h"]):
+        print(__doc__.strip())
+        return 0
     find_certificates()
     if "--terminal" in args:
         import terminal
@@ -895,6 +1034,14 @@ def main(args):
         return mcp_server.main(args, ensure=start_in_background)
     if "--check" in args:
         return check_only()
+    if "--stop" in args:
+        return stop_running()
+    if "--app" in args:
+        return start_from_app(args)
+    if "--open" in args:
+        if already_running():
+            open_when_ready()
+        return 0
     if "--from-link" in args:
         # the offline page that asked goes back to the dashboard itself
         os.environ["DEJAVU_NO_BROWSER"] = "1"
@@ -917,7 +1064,7 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         try:
             import autostart
-            autostart.mark_stopped(DATA_DIR)  # Ctrl+C counts as Settings > Stop
+            autostart.mark_stopped(DATA_DIR)  # Ctrl+C counts as Stop Deja Vu1
         except Exception:
             pass
         print("Stopped.")

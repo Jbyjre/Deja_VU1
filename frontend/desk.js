@@ -405,7 +405,7 @@ window.FarmDesk = (() => {
         <div class="dk-lane dk-ruler-row"><div class="dk-name"><small>${clock(now)} now</small></div><div class="dk-track dk-ruler">${ruler}<span class="dk-now" aria-hidden="true"></span></div></div>
         ${lanes}</div></div>
       <p class="dk-key"><span class="dk-k is-run"></span>printing <span class="dk-k is-paused"></span>paused <span class="dk-k is-queued"></span>queued <span class="dk-k is-wait"></span>waits for you <span class="dk-k is-night"></span>outside your hours · Times are the slicer's estimates; real prints run longer or shorter.</p>`
-      : `<p class="log-empty">No printers yet. Add one below, or turn on Demo data to see the simulated farm.</p>`;
+      : `<p class="log-empty">No printers yet. Add one under All printers, or turn on demo data to see a simulated farm.</p>`;
   }
 
   // Best printer
@@ -595,7 +595,7 @@ window.FarmDesk = (() => {
           <td>${have == null ? '<span class="dk-tag">no spools tracked</span>' : short > 0 && unknownW ? `<span class="dk-tag">weigh ${unknownW === 1 ? 'a spool' : 'spools'} to know</span>` : short > 0 ? `<span class="dk-tag is-bad">short ${Math.round(short)} g</span>` : `<span class="dk-tag is-ok">covered</span>`}</td></tr>`;
         })
         .join('')}</tbody></table>
-      <p class="dk-note">From the slicer's per-head figures for each queued file${unknown ? `; ${unknown} file${unknown > 1 ? 's' : ''} had none and ${unknown > 1 ? 'are' : 'is'} left out` : ''}. Spools are matched by material and a close colour. Track spools in Maintenance → Filament inventory.</p>`;
+      <p class="dk-note">From the slicer's per-head figures for each queued file${unknown ? `; ${unknown} file${unknown > 1 ? 's' : ''} had none and ${unknown > 1 ? 'are' : 'is'} left out` : ''}. Spools are matched by material and a close colour. Track spools in Maintenance › Filament.</p>`;
   }
 
   // Heads across your printers: their tool change counts side by side, with
@@ -730,7 +730,7 @@ window.FarmDesk = (() => {
         <div><dt>Cost per piece</dt><dd>${money(each)}</dd></div><div><dt>Print time</dt><dd>${fmtH(s.estimated_hours)}</dd></div>
         <div><dt>Plate brings in</dt><dd>${money(revenue)}</dd></div><div><dt>Margin</dt><dd>${revenue != null && total != null ? money(revenue - total) + (revenue ? ` · ${Math.round(((revenue - total) / revenue) * 100)}%` : '') : '—'}</dd></div>
         <div class="is-key"><dt>Per printer hour</dt><dd>${money(perHour)}</dd></div></dl>
-        <p class="dk-note">${note}Rates from Printer → Prints &amp; upkeep → Print cost. Labour, wear and failed prints are not included. Prices are kept in this browser.</p>`
+        <p class="dk-note">${note}Rates from Printer › Prints, Print cost. Labour, wear and failed prints are not included. Prices are kept in this browser.</p>`
       : '<p class="log-empty">Prices aren’t available right now. Reload the page and try again.</p>';
   }
 

@@ -105,9 +105,9 @@ class TestTheOfferAndTheBuilder(unittest.TestCase):
         self.assertIn("Workshop.loadRegistry()", settings)
 
     def test_a_printer_that_is_not_connected_offers_try_again(self):
-        part1 = _read("frontend", "workshop-status.js")
-        self.assertIn('data-reg-retry="${esc(p.id)}"', part1)
-        self.assertIn("postJSON('/api/printers/retry', { printer: b.dataset.regRetry })", part1)
+        script = _read("frontend", "printer-list.js")
+        self.assertIn('data-reg-retry="${id}"', script)
+        self.assertIn("postJSON('/api/printers/retry', { printer: b.dataset.regRetry })", script)
 
     def test_the_photo_studio_has_an_empty_preview_that_goes_away(self):
         maker = _read("frontend", "maker.js")

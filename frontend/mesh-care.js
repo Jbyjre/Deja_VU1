@@ -377,7 +377,7 @@ window.MeshCare = (() => {
 
       toast(
         done
-          ? 'The twin now has a see-through case and looks from above. Press the printer on the Printer screen to change that with its own buttons.'
+          ? 'The twin now has a see-through case and looks from above. Press the printer on the Printer page to change that with its own buttons.'
           : 'The twin is not ready yet. Try again in a moment.',
         done ? 'ok' : 'warn',
         7000
@@ -495,7 +495,7 @@ window.MeshCare = (() => {
         $('mcare-twin-on').focus();
         if (!paintTwin() && onTwin)
           toast(
-            'The twin is not showing yet. Open the Printer screen with the twin visible, then try again.',
+            'The twin is not showing yet. Open the Printer page with the twin visible, then try again.',
             'warn',
             6000
           );

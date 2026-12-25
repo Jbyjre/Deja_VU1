@@ -29,7 +29,7 @@ class Logbook(unittest.TestCase):
                 a['id'])
             logbook.delete(a['id'], printer_id='u1-garage')
             self.assertEqual(len(logbook.entries('u1-garage', demo=True)['entries']), 1)
-            with self.assertRaises(KeyError):
+            with self.assertRaises(ValueError):
                 logbook.delete(a['id'], printer_id='u1-garage')
 
     def test_demo_and_real_entries_never_mix(self):

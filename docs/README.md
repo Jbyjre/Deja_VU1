@@ -7,6 +7,7 @@ New here? Start with [getting started](getting-started.md). It covers installing
 | | |
 |---|---|
 | [Getting started](getting-started.md) | Install it, update it, and the questions people ask |
+| [Deja Vu1 on a Mac](mac.md) | Every step on a Mac, what macOS asks and what to press |
 | [Connect your U1](real-printer.md) | Find the printer, or type its address. [What happens at the first connection](first-connection.md) |
 | [Use it away from home](remote-access.md) | Without opening your printer to the internet |
 | [Back up](backup-and-recovery.md) | Your settings and files, and how to get them back |

@@ -2,7 +2,7 @@
 
 Newest first. Each entry says what changed for someone using the dashboard,
 and what is and isn't verified. The version numbers match the `VERSION` file,
-the app's version history (Settings → Version & updates, from
+the app's version history (Settings › Updates, from
 `frontend/versions.json`) and the releases on GitHub. Version numbers before
 0.8.0 were given afterwards to rounds of work, dated from the git history;
 0.8.0 is the first version published as a download.
@@ -10,12 +10,46 @@ the app's version history (Settings → Version & updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**25 December 2026: a proper Mac app**
+
+- On a Mac, Deja Vu1 is an app now. The install line puts it in Applications, it's in the Dock while it runs, and quitting it stops Deja Vu1.
+- macOS 15 and newer ask whether Deja Vu1 may find devices on your network. Press **Allow** and setup goes on to your printer. Before, some Macs
+  never asked and kept the printer out of reach. If you said no, setup tells you and opens the right setting.
+- The slicing engine installs on a Mac. The download used to finish and then stop with "the slicing program was not in it".
+- You can quit Terminal after installing. On macOS 15 that used to cut Deja Vu1 off from the printer.
+- Deja Vu1 keeps a plugged-in Mac awake while a print runs.
+- New Macs get the Deja Vu1 folder in the home folder, away from iCloud. It no longer looks in your Downloads folder unless you ask it to search for a slicer.
+- Older versions of Safari can read every script.
+- [Deja Vu1 on a Mac](docs/mac.md) has every step, every question macOS asks and what to press.
+- A browser without 3D graphics gets the reason on the Slicer's screen. It used to sit behind a panel.
+- Checked on GitHub's Macs with a stand-in printer: macOS 15 on an Intel chip, and macOS 26 and 27 on Apple chips. On macOS 15 every
+  screen was also opened in Safari. No real U1 was connected to a Mac.
+
+**25 December 2026: several printers, and every screen checked**
+
+- Several U1s? Setup finds them all, and one press connects them together. Each gets the name you gave it on its own screen, and you can rename it there and then.
+- The list of your printers has **Edit** now. Change a printer's name, move it to a new address or sign in again, and its history, queue and upkeep stay.
+  Before, you had to remove it and add it again.
+- A printer you already added isn't added twice, even if its address changed. A list can hold 12.
+- Typed the address of your router by mistake? Deja Vu1 now says that it isn't a printer and where to find the right address.
+- In the nine other languages, about 230 texts without a translation came out as a mix of two languages, and so did a third of the version history. They
+  show in English now, and the new setup and printer texts are translated.
+- The tour points at what is really on your screen, on a phone as well, and the Slicer has a short tour of its own.
+- The dark look is readable in every step of setup, and each step fits on a laptop screen.
+- On a phone, the bar at the bottom marks the place you are in, and the row of tabs scrolls to the open one.
+- Adding a sample model at the end of setup takes under a second. It took 12.
+- Fixed: a colour warning for two names of the same colour, a server error for a missing time-lapse or logbook entry, and texts that named a
+  place that no longer exists.
+- Turning on **Away from home** now tells you what keeps Deja Vu1 running while you're out: the computer awake, with a page of it open.
+- `python3 start.py --stop` stops a running copy, and `--help` lists the options.
+- Checked with stand-in printers on Linux, on a computer screen and a phone screen, light and dark.
+
 **24 December 2026, afternoon: install with one line, and a shorter setup**
 
 - One line installs Deja Vu1 on Windows, Mac or Linux and opens it. The same line updates it, and repairs a copy with missing or broken files. Your
   settings, printers and files stay. It's in the [README](README.md#install) and in [Getting started](docs/getting-started.md).
 - No Python on your computer? The line gets a copy that only Deja Vu1 uses, checks it against a known checksum, and leaves the rest of your computer alone.
-- There's an icon to open it again: in the Start menu on Windows, in Applications in your home folder on a Mac, and in the app menu on Linux.
+- There's an icon to open it again: in the Start menu on Windows, in Applications on a Mac, and in the app menu on Linux.
 - Another program on port 8000 no longer stops the start. Deja Vu1 moves to the next free port, says so, and stays there.
 - Setup is shorter: your printer first, then a look, then your phone. Each step asks for one thing, and the code to scan with your phone is on the page.
 - Skipped setup? Pages that need a printer now have two buttons: connect your U1, or try the demo.

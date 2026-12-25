@@ -37,7 +37,7 @@ READ_CALLS = {
     "server.exception.query",
 }
 MESSAGE = ("Watch-only mode is on, so Deja Vu1 sends nothing to your printers that moves, heats, "
-           "prints or changes a setting. Turn it off in Settings, Watch-only mode")
+           "prints or changes a setting. Turn it off in Settings, Printers & connection")
 
 
 class WatchOnly(PrinterRefused):

@@ -239,7 +239,7 @@ def installer_command(address, mode, phone=True):
 
 
 MISSING_FILES = (
-    "This copy doesn't have the printer-screen files yet. Open Settings, Version & updates and "
+    "This copy doesn't have the printer-screen files yet. Open Settings, Updates and "
     "press Check for updates, then Install: the update puts them in place")
 
 

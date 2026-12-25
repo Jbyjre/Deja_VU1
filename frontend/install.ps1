@@ -199,7 +199,9 @@ function Install-DejaVu1 {
     function Stop-Running($folder) {
         $port = 8000
         $saved = Join-Path $folder 'backend\data\port.txt'
-        if (Test-Path -LiteralPath $saved) { $port = [int](Get-Content -LiteralPath $saved -TotalCount 1) }
+        try {
+            if (Test-Path -LiteralPath $saved) { $port = [int](Get-Content -LiteralPath $saved -TotalCount 1) }
+        } catch { }
         try {
             Invoke-RestMethod "http://127.0.0.1:$port/api/app/stop" -Method Post -Body '{"for_update":true}' `
                 -ContentType 'application/json' -TimeoutSec 5 -UseBasicParsing | Out-Null

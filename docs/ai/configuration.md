@@ -36,6 +36,7 @@ Environment variables are set before the program starts and last for that start 
 | `DEJAVU_LAUNCHER_VERSION` | `start.py` | The launcher's version, shown in the readiness report. |
 | `DEJAVU_LAUNCH_ID` | `start.py` | A random id for one launch. `/api/app/alive` returns it so the launcher can tell its own server from another. |
 | `DEJAVU_BACKGROUND` | `start.py` | `1` for a server started without a window. Idle stop is armed only then. |
+| `DEJAVU_STARTED_BY` | `start.py` | `mac-app` for a server the Mac app started, `window` for one a Terminal window started. The next start uses it to move Deja Vu1 into the app. |
 | `DEJAVU_BACKGROUND_PARENT` | `start.py` | Set while the launcher starts its helper process; it changes the launcher's own message. |
 | `DEJAVU_START_ERROR` | `start.py` | A file path. If the server fails to start, its last error line is written there so the launcher can say why after an update. |
 | `DEJAVU_NO_REGISTER` | tests | `1` stops the launcher registering the `deja-vu1://` link handler. |

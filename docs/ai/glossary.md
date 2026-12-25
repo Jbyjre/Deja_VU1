@@ -20,7 +20,7 @@ Read this when: a person uses a word you need to be sure of, or you need a one-l
 
 **Extended Firmware.** A community-built firmware for the U1, separate from Snapmaker's stock firmware. Deja Vu1 recognises its camera listing and its web sign-in, tested against stand-ins. `docs/real-printer.md`.
 
-**Farm, Sandbox.** The fleet view (up to 12 printers) and a test area with simulated printers and scripted problems. Practice printers are the simulated ones: Settings, **Show Practice printers**.
+**Farm, Sandbox.** The fleet view (up to 12 printers) and a test area with simulated printers and scripted problems. Practice printers are the simulated ones: Settings > Printers & connection > **Show Practice printers**.
 
 **G-code.** The list of commands a slicer writes and a printer follows, line by line: heat, move, extrude, change head. Deja Vu1 reads a file's G-code to show time, filament, heads and colours, and to find problems.
 

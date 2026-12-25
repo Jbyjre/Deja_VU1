@@ -460,7 +460,7 @@ const AssistantView = (() => {
   };
   const PLACE = {
     printers: 'All printers',
-    printer: 'the Printer screen',
+    printer: 'the Printer page',
     files: 'the file Library',
     slice: 'the Slicer',
     queue: 'the queue',
@@ -907,7 +907,7 @@ const AssistantView = (() => {
     if (!host || host.closest('[hidden]')) return;
     if (!aiState.st) {
       host.innerHTML =
-        '<section class="card liquid-glass"><div class="card-head"><div><h2>AI assistant</h2><p class="card-sub">Switched off. Turn it on in Settings, Optional extras.</p></div></div></section>';
+        '<section class="card liquid-glass"><div class="card-head"><div><h2>AI assistant</h2><p class="card-sub">Switched off. Turn it on in Settings › Advanced › Optional extras.</p></div></div></section>';
       return;
     }
 
@@ -1315,7 +1315,7 @@ const AssistantView = (() => {
       <b>${esc(word[e.verdict] || e.verdict)}</b>${e.severity && SEV_NAME[e.severity] ? ` <em class="ai-sev is-${esc(e.severity)}">${esc(SEV_NAME[e.severity])}</em>` : ''}${e.rehearsal ? ' <em class="ai-sev">Rehearsal</em>' : ''}
       <span>${esc(e.printer_name || e.printer || '')} · ${esc(when)}${e.reason ? ` · ${esc(e.reason)}` : ''}</span><p>${esc(e.why || '')}</p>
       ${did ? `<p class="ai-watch-did">${esc(did)}</p>` : ''}
-      ${e.paused && !e.rehearsal ? '<p class="ai-watch-did">The print is paused. <a href="#/printer">Resume or cancel it on the Printer screen.</a></p>' : ''}
+      ${e.paused && !e.rehearsal ? '<p class="ai-watch-did">The print is paused. <a href="#/printer">Resume or cancel it on the Printer page.</a></p>' : ''}
       ${why.length ? `<details class="ai-watch-why"><summary>Why</summary>${why.map(t => `<p>${esc(t)}</p>`).join('')}</details>` : ''}
       ${judge}</div></li>`;
   }

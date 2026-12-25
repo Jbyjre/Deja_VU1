@@ -23,6 +23,7 @@
     last: null,
     loaded: false,
     error: '',
+    off: '',
     q: '',
     source: 'all',
     sort: 'new',
@@ -330,7 +331,8 @@
       b.setAttribute('aria-pressed', String(b.dataset.view === state.view));
     let html;
 
-    if (state.error) html = `<li class="pj-empty log-empty">${esc(state.error)}</li>`;
+    if (state.off) html = `<li class="pj-empty">${moduleDisabledEmpty(state.off)}</li>`;
+    else if (state.error) html = `<li class="pj-empty log-empty">${esc(state.error)}</li>`;
     else if (!state.loaded) html = '<li class="pj-empty log-empty">Looking…</li>';
     else if (!state.list.length) {
       html = `<li class="pj-empty"><b>No projects yet</b><span>Add a model or a project file, or save one in a slicer on this computer.</span>
@@ -351,13 +353,11 @@
     try {
       const data = await getJSON('/api/projects');
       if (!data || data.error || !Array.isArray(data.projects)) {
-        state.error =
-          data && data.module_disabled
-            ? 'Files is switched off in Settings, so there is nothing to list.'
-            : 'The list of projects could not be read. Deja Vu1 is not answering.';
+        state.off = data && data.module_disabled ? 'Print file library' : '';
+        state.error = 'The list of projects could not be read. Deja Vu1 is not answering.';
         if (!state.loaded) state.loaded = true;
       } else {
-        state.error = '';
+        state.error = state.off = '';
         state.list = data.projects;
         state.slicers = data.slicers || [];
         state.found = !!data.found;

@@ -42,10 +42,42 @@ def _reason_from(body):
     return None
 
 
+def cause(exc):
+    """The few words that go between brackets after "Couldn't reach ...",
+    without an error number or a class name."""
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, socket.gaierror):
+        return "its address wasn't found"
+    if isinstance(reason, ConnectionRefusedError):
+        return "the connection was refused"
+    if isinstance(reason, (socket.timeout, TimeoutError)):
+        return "no answer in time"
+    if isinstance(reason, ssl.SSLError):
+        return "the secure connection failed"
+    if isinstance(reason, OSError) and reason.strerror:
+        return reason.strerror[0].lower() + reason.strerror[1:]
+    return str(reason) or type(reason).__name__
+
+
 def explain(exc, what, url, timeout):
+    """Why a request failed, as a sentence. `what`: "the printer"."""
+    return _capital(_reason(exc, what, url, timeout), what)
+
+
+def _capital(words, what):
+    """A sentence that starts with "the printer" gets its capital; a name such as
+    go2rtc keeps its own."""
+    return "T" + words[1:] if what.startswith("the ") and words.startswith("the ") else words
+
+
+def _reason(exc, what, url, timeout):
     host = _host(url)
     reason = getattr(exc, "reason", exc)
     if isinstance(reason, socket.gaierror):
+        name = urlparse(url).hostname or ""
+        if "." in name and not name.endswith((".local", ".lan", ".home", ".internal")):
+            return (f"Can't find '{name}'. Check this computer's internet connection, and the "
+                    "address if you typed it")
         return f"Can't find '{urlparse(url).hostname}' on the network. Check {what}'s address"
     if isinstance(reason, ConnectionRefusedError):
         return f"{what} at {host} refused the connection. Is it on, and is that the right address and port?"
@@ -102,25 +134,27 @@ def send(
             words = (
                 f"{what} refused the request ({exc.code}"
                 + (f": {reason}" if reason else "")
-                + ") - check the token or key saved for it"
+                + "). Check the token or key saved for it"
             )
         elif exc.code == 404:
             words = f"{what} has nothing at that address (404)" + (f": {reason}" if reason else "")
         elif exc.code == 429:
             words = (
-                f"{what} says too many messages, too fast (429) - it will take them again shortly"
+                f"{what} says too many messages, too fast (429). It takes them again shortly"
             )
         else:
             words = f"{what} answered {exc.code}" + (f": {reason}" if reason else f" {exc.reason}")
-        return {"ok": False, "status": exc.code, "error": words}
+        return {"ok": False, "status": exc.code, "error": _capital(words, what)}
     except (urllib.error.URLError, OSError, http.client.HTTPException, ValueError) as exc:
         return {"ok": False, "status": None, "error": explain(exc, what, url, timeout)}
     if len(body) > MAX_REPLY:
         return {
-            "ok": False, "status": status, "error": f"{what}'s reply was far larger than expected"
+            "ok": False, "status": status,
+            "error": _capital(f"{what}'s reply was far larger than expected", what)
         }
     if declared and declared.isdigit() and int(declared) != len(body):
-        return {"ok": False, "status": status, "error": f"{what}'s reply was cut off part-way"}
+        return {"ok": False, "status": status,
+                "error": _capital(f"{what}'s reply was cut off part-way", what)}
     result = {"ok": True, "status": status, "ms": round((time.monotonic() - started) * 1000)}
     if not body:
         result["body"] = None
@@ -130,9 +164,9 @@ def send(
         except (ValueError, UnicodeDecodeError):
             start = body[:40].decode("utf-8", "replace").strip()
             return {
-                "ok": False, "status": status,
-                "error": f"{what} answered, but not with JSON (it began \"{start}\") - is that "
-                         f"address really {what}?"
+                "ok": False, "status": status, "other_page": True,
+                "error": f"Something answered, but not {what} (the answer began \"{start}\"). "
+                         "Check the address"
             }
     else:
         result["body"] = body.decode("utf-8", "replace")

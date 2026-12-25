@@ -257,7 +257,7 @@ The Pico W's own LED repeats this after each reading.
 | The Pico says "The firmware hit an unexpected problem" | It carries on by itself, and starts again after five in a row. Press **Copy the report** (below) and send it with the Pico's console text. |
 | 1 blink | Check the name and password, including capitals. The Pico W can't join a network that's only 5 GHz. Some routers hide the 2.4 GHz band behind one shared name, so turn on a separate 2.4 GHz name. |
 | 3 blinks, "not assigned" | Open the setup window and assign the sensor to a head. |
-| 3 blinks, "device lock" | The Pico has to pair like a phone does. Show a pairing code (Settings, Pair a phone), put it in the pairing code box of the setup window, make the file again and give it to the Pico within 10 minutes. I've only tested this against prepared answers and not against a locked server. |
+| 3 blinks, "device lock" | The Pico has to pair like a phone does. Show a pairing code (Settings › Phone & away), put it in the pairing code box of the setup window, make the file again and give it to the Pico within 10 minutes. I've only tested this against prepared answers and not against a locked server. |
 | The Pico ignores `settings.toml` | The file may be called `settings.toml.txt`. Also, unplug the Pico and plug it in again after every change. |
 | "No AS7341 answered at 0x39" | Unplug the USB and check red on pin 36, black on pin 38, blue on pin 6 and yellow on pin 7. Usually blue and yellow are swapped. |
 | The USB panel says the port is busy | Close other pages and programs that show the Pico, such as a serial console, code.circuitpython.org or Mu. |

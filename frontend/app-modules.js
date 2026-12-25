@@ -361,7 +361,7 @@ function useMeasuredColour(hex) {
   if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return;
   if (!form || !form.offsetParent) {
     toast(
-      'The spool form is hidden. Turn on Filament inventory in Settings, Optional extras.',
+      'The spool form is hidden. Turn on Filament inventory in Settings › Advanced › Optional extras.',
       'info'
     );
     return;

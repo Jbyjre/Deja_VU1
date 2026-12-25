@@ -25,10 +25,11 @@ curl -fsSL https://deja-vu1.pages.dev/install.sh | sh
 ```
 
 It tells you what it's doing while it works, and at the end your browser opens [the app](http://localhost:8000). You can close the
-window then, because Deja Vu1 keeps running without it. The line does this:
+window then, because Deja Vu1 keeps running without it. [Deja Vu1 on a Mac](mac.md) goes through it step by step, with every
+question macOS asks. The line does this:
 
-- It puts the newest release in a **Deja_VU1** folder in Documents and checks the download first. If your Documents folder is synced
-  by OneDrive or iCloud, or can't be written to, the folder goes in your home folder instead. If you already have Deja Vu1 somewhere,
+- It puts the newest release in a **Deja_VU1** folder in Documents and checks the download first. On a Mac, or if your Documents
+  folder is synced by OneDrive or can't be written to, the folder goes in your home folder instead. If you already have Deja Vu1 somewhere,
   it updates that copy. Your settings and files are inside the folder, in `backend/data/`, so keep it.
 - If the computer has no Python 3.8 or newer, it downloads a copy that only Deja Vu1 uses. You don't need an administrator password.
 - It adds Deja Vu1 to the Start menu, your Applications folder or your app menu, so you can open it from there next time.
@@ -49,7 +50,7 @@ You can read both scripts before you run them: [install.ps1](../frontend/install
 ### Or download the zip
 
 1. Download **[Deja_VU1.zip](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)**, unzip it and move the
-   **Deja_VU1** folder into Documents.
+   **Deja_VU1** folder into Documents (on a Mac, your home folder).
 2. Open the folder and double-click the file for your computer:
 
    - Windows: `start-windows.bat`. If a blue "Windows protected your PC" box comes up, press **More info**, then **Run anyway**.
@@ -63,28 +64,31 @@ Settings › Updates.
 
 ### Set it up
 
-Setup opens the first time. It has five short steps, and you can skip any of them and come back later from **Settings**.
+Setup opens the first time. It asks for your language and then has five short steps. You can skip any of them and come back later from
+**Settings**.
 
 ![Two setup steps: a Snapmaker U1 found on the network with a Connect button, and a code to scan with a phone](img/setup.jpg)
 
 1. **Welcome.** Type a name if you like (it stays in this browser on this device) and pick how much help you want.
 2. **Your printer.** Deja Vu1 looks for printers on your network straight away. Press **Connect** next to your U1, and it shows the
-   bed temperature it just read. The firmware the U1 came with is fine, and so are the community ones.
+   bed temperature it just read. With several printers, connect them one by one or press **Connect all**, and rename any of them in the
+   list. The firmware the U1 came with is fine, and so are the community ones.
 
    If nothing shows up, type the address from the printer's screen, under **Settings › Wi-Fi**. It's four numbers with dots between
    them, such as `192.168.1.50`. Setup lists what usually hides a printer:
 
    - The U1 only joins 2.4 GHz Wi-Fi, and it has to be on the same home network as the computer. A guest network keeps them apart.
    - If the printer's network settings have a LAN or developer access switch, turn it on.
-   - On a Mac, let Deja Vu1 find devices on your network: **System Settings › Privacy & Security › Local Network**.
+   - A Mac with macOS 15 or newer asks whether Deja Vu1 may find devices on local networks. Press **Allow**. If you said no, switch it
+     on in **System Settings › Privacy & Security › Local Network**.
    - If you gave the printer a login or an access key, setup asks for it. Keep the key out of screenshots and bug reports.
 3. **Make it yours.** Pick a look.
 4. **Your phone.** Scan the code with your phone's camera while it's on the same Wi-Fi, or type the address next to it.
 5. **Ready.** It says where to open Deja Vu1 next time. Take the tour, or add the slicer's engine or your own AI, if you like.
 
 Then check that the temperatures and the print status match the printer. A connection that works doesn't prove every button does,
-so the [first connection](first-connection.md) guide starts with only watching. You can add or change printers later under
-**Printers → Add a printer**, and adding one doesn't start a print.
+so the [first connection](first-connection.md) guide starts with only watching. **Printer › All printers** adds another printer later,
+and **Edit** on one changes its name, address or sign-in. Adding one doesn't start a print.
 
 If you'd rather explore first, press **Try the demo** in the printer step. Its numbers are labelled as simulated, and its buttons
 can't reach a real U1.
@@ -191,7 +195,8 @@ your router, because the app has no login.
 - Windows: set your home connection to Private. In Windows Security → Firewall & network protection → Allow an app through
   firewall, allow the Python program that runs Deja Vu1 on **Private** networks, and leave Public unticked. Keep the firewall on.
   [Microsoft's guide](https://support.microsoft.com/en-us/windows/security/firewall/risks-of-allowing-apps-through-windows-firewall).
-- Mac: if the firewall is on, go to System Settings → Network → Firewall → Options and allow incoming connections for Python.
+- Mac: if the firewall is on, go to System Settings → Network → Firewall → Options and allow incoming connections for Deja Vu1
+  and Python.
   "Block all incoming connections" can stop it from working. [Apple's guide](https://support.apple.com/en-ie/guide/mac-help/mh34041/mac).
 - Linux: it depends on your firewall. On Ubuntu with UFW, allow TCP port 8000 **only from your own home network**. For
   `192.168.1.0/24` that's `sudo ufw allow proto tcp from 192.168.1.0/24 to any port 8000`, but use your own network's numbers.
@@ -261,8 +266,8 @@ says **Deja Vu1 is ready and fully working**, or tells you what's wrong. Your se
 You can skip this if you installed with the line or from the zip.
 
 On 23 December 2026 I rewrote the project's history on GitHub to tidy the notes and names on old saved versions (commits). Every file
-stayed the same, but each commit got a new ID, so a git or GitHub Desktop copy from before that day can't update the normal way. **Settings →
-Version & updates** will say "This copy has its own commits", and GitHub Desktop will offer to pull and push at the same time. Please
+stayed the same, but each commit got a new ID, so a git or GitHub Desktop copy from before that day can't update the normal way. **Settings ›
+Updates** will say "This copy has its own commits", and GitHub Desktop will offer to pull and push at the same time. Please
 don't do either, because it would bring the old history back into your copy.
 
 You only have to do one of these once, and your settings, printers and files in `backend/data/` stay where they are.

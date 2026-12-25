@@ -1,5 +1,5 @@
 // The background behind the dashboard: one canvas that moves around the
-// pointer and springs back. Chosen in Settings > Appearance and in setup, and
+// pointer and springs back. Chosen in Settings > Look and in setup, and
 // remembered in this browser.
 //
 // Styles

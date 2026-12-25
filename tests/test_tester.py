@@ -20,6 +20,7 @@ import sys
 import threading
 import time
 import unittest
+from unittest import mock
 import zipfile
 from http.server import HTTPServer
 from urllib.error import HTTPError
@@ -580,6 +581,25 @@ class TestTheReport(TesterBase):
                          {"verdict": "clear", "blocking": [], "warnings": [], "info": []}, 1000)
         tester.note_slice({"status": "done", "model": "M.stl"},
                           {"engine": {"app": "Orca", "version": "2.4.2"}})
+
+    def test_a_mac_says_which_one_it_is_and_whether_it_may_use_the_network(self):
+        import discovery
+        import mac_app
+
+        def sysctl(*_, **__):
+            return mock.Mock(stdout="Macmini8,1\nIntel(R) Core(TM) i5-8500B CPU @ 3.00GHz\n"
+                                    "17179869184\n")
+        model = mac_app.model(run=sysctl)
+        self.assertEqual(model, "Macmini8,1, Intel Core i5-8500B, 16 GB")
+        with mock.patch.object(sys, "platform", "darwin"), \
+                mock.patch.object(mac_app, "model", return_value=model), \
+                mock.patch.object(discovery, "network_blocked", return_value=True):
+            facts = tester_report.setup_facts()
+        self.assertEqual(facts["model"], model)
+        self.synthetic_session()
+        page = tester_report.render_html(tester_report.build_report(server_setup=facts))
+        self.assertIn("<dt>Mac</dt><dd>" + model + "</dd>", page)
+        self.assertIn("<dt>Local network</dt><dd>blocked by macOS</dd>", page)
 
     def test_the_report_holds_every_section(self):
         self.synthetic_session()

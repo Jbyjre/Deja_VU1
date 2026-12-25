@@ -79,6 +79,7 @@ class TestDarkTheme(unittest.TestCase):
                 rules += [(name, m[1].strip(), m[2])
                           for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", text)]
         kinds = ((r"background(?:-color)?:\s*rgba\(255, ?255, ?255, ?0?\.[3-9]\d*\)", "background"),
+                 (r"background(?:-color)?:\s*color-mix\([^;]* [1-4]?\d%, white\)", "background"),
                  (r"(?<![-\w])color:\s*color-mix\([^;]*\bblack\b", "color"))
         # Dark words on a pale box, a transparent layer over a game, or a rule
         # that reads the theme another way.

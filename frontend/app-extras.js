@@ -1,7 +1,7 @@
 // Optional extras, pairing, notifications, updates, print cost, the smart home
 // bridges, the games loader and the moving highlight. Loaded after
 // app-print.js and shares the global names of the app-*.js files before it.
-// Settings > Optional extras lists what needs something outside Deja Vu1: a
+// Settings > Advanced > Optional extras lists what needs something outside Deja Vu1: a
 // program, a device, another service. Ordinary settings (camera, time-lapses,
 // continue on another device) switch in their own card.
 
@@ -376,7 +376,12 @@ async function loadCost() {
     host,
     rows.length
       ? rows.join('')
-      : EMPTY('No cost data yet', 'Turn on demo data, or connect a printer, to see estimates.')
+      : EMPTY(
+          'No cost data yet',
+          current && current.connected === false
+            ? 'Connect a printer, or turn on demo data, to see estimates.'
+            : 'A print gets an estimate here once it runs, and stays when it ends.'
+        )
   );
 }
 

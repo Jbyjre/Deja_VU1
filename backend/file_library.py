@@ -542,9 +542,13 @@ def restore_original(name):
     return save(name, data, origin="restored")
 
 
-def add_samples():
+def add_samples(only=None):
+    """Add the sample files, or just the one named: building all of them takes
+    about ten seconds."""
+    if only and only not in list(sample_files.SAMPLES):
+        raise ValueError("There is no sample file with that name")
     added = []
-    for sample in sample_files.SAMPLES:
+    for sample in [only] if only else sample_files.SAMPLES:
         if not exists(sample):
             save(sample, sample_files.build(sample), origin="sample")
             added.append(sample)

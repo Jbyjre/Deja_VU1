@@ -39,7 +39,7 @@ try it (see [security](../SECURITY.md)).
    The printer reports several times a second during a print, so the log gets long. That's why `2> dejavu-log.txt` puts it in a file
    in that folder. The terminal still shows the address to open, and if the app doesn't start, the reason is in the file.
 3. Open **http://localhost:8000** in a browser on that computer. It will say that no printer is connected.
-4. Go to **Printers → Add a printer**, give it a name and paste the address. The IP address alone (`192.168.1.50`) is enough. If you
+4. Go to **Printer › All printers**, press **Add printer** and paste the address. The IP address alone (`192.168.1.50`) is enough. If you
    copied it from the browser while the printer's web page was open (`http://192.168.1.50/#/`), that works too, because **Test** and
    **Add printer** tidy it up and use port 7125 when nothing on port 80 is Moonraker. Only add an API key if your Moonraker asks for
    one.
@@ -48,7 +48,7 @@ try it (see [security](../SECURITY.md)).
 6. Watch your print for a few minutes. Compare the heads, temperatures, progress and finish time with the printer's own screen.
 7. This step is optional, and only for when you're happy for the printer to move. Stop Deja Vu1, start it again without
    `DEJAVU_WATCH_ONLY=1`, and check that Watch-only mode is off under Settings › Printers & connection. While nothing is printing,
-   press **Printer → Home all** and watch the 3D twin. Its head should travel with the printer's at about the same pace, around a third
+   open **Printer › Control**, press **Move**, then **Home all**, and watch the 3D twin. Its head should travel with the printer's at about the same pace, around a third
    of a second behind, and stop where the printer stops.
 
    Until the printer has homed, the twin says "Not homed" and shows the head where Deja Vu1 last saw it, or "position unknown" if this

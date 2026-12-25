@@ -2,7 +2,7 @@
 
 This is a ten-minute read about how Deja Vu1 is put together: its parts, how it talks to a Snapmaker U1, where each figure on the screen comes from, how it fails safely, how it's tested and what has run on a real printer. Each section links to the longer document. I wrote it for release 0.20.72 and checked it against the code on 12 December 2026.
 
-![By the numbers: 4658 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](img/explainer-by-the-numbers.jpg)
+![By the numbers: 4690 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](img/explainer-by-the-numbers.jpg)
 
 ## The parts
 
@@ -37,7 +37,7 @@ Deja Vu1 doesn't make up numbers. With no printer connected and demo data off, e
 | The loaded colour and material of each head | The printer's report and, if the colour checker is set up, its fresh reading, labelled as measured |
 | Time left | The printer's own figure if it gives one. Otherwise it's worked out from progress, labelled as an estimate, with a line that says where it came from |
 | A file's time, filament, heads, colours and moves | The G-code itself (`backend/gcode_tools.py`), or a sliced project's `slice_info.config` |
-| Cost | Your own prices (Settings, Print cost) times the file's grams and hours |
+| Cost | Your own prices (Printer › Prints, under Print cost) times the file's grams and hours |
 | A time corrected by history | This printer's own finished prints compared with their estimates, once there are three |
 | Bed temperature advice, bonding advice, care intervals | Snapmaker's published tables and guides, named next to the advice |
 | Demo printers | A simulation, labelled on every panel, that doesn't reach a real printer (every demo and sandbox hook starts with `_sim()`) |
@@ -71,7 +71,7 @@ camera and time-lapses, the Printer page's controls and the AI assistant.
 
 Every part that works with the printer has run on that U1 since then, including the first layer check, Print only the rest, the black box, the custom UI, the colour checker and printer care. WLED light strips are the one exception. [What has been tested](testing.md) has the dated record, and there are [photos](evidence/README.md).
 
-The slicing engines I've run for real are Snapmaker_Orca 02.08.01.55 and OrcaSlicer 2.4.2 on Linux, and Snapmaker Orca v2.4.1 on Linux and Windows.
+The slicing engines I've run for real are Snapmaker_Orca 02.08.01.55 and OrcaSlicer 2.4.2 on Linux, and Snapmaker Orca v2.4.1 on Linux, Windows and macOS.
 
 ## Reading the code
 

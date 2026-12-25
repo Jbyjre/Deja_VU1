@@ -312,7 +312,7 @@
       if (!data.found) {
         paint(
           out,
-          `<p class="log-empty">No slicer settings folder found. Looked in ${esc(data.looked_in || 'the usual places')}. If your slicer is on another computer, run Deja Vu1 there, or add projects with Files → Upload.</p>`
+          `<p class="log-empty">No slicer settings folder found. Looked in ${esc(data.looked_in || 'the usual places')}. If your slicer is on another computer, run Deja Vu1 there, or add projects under Files › Projects.</p>`
         );
         return;
       }

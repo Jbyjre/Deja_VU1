@@ -17,18 +17,22 @@ Whatever turns up is asked what it is (GET /server/info,
 are U1s and which need an API key.
 """
 
+import errno
 import ipaddress
 import random
 import re
 import select
 import socket
 import struct
+import subprocess
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 import outbound
 import remote
+from moonraker_transport import device_name_from
 
 MOONRAKER_PORT = 7125
 SERVICES = ("_snapmaker._tcp.local.", "_moonraker._tcp.local.")
@@ -126,6 +130,28 @@ def _from_records(records):
     return found
 
 
+BLOCKED = ("macOS keeps Deja Vu1 off your home network, so it can't reach the printer. In System "
+           "Settings, Privacy & Security, Local Network, switch on Deja Vu1")
+
+
+def network_blocked():
+    """Whether macOS keeps Deja Vu1 off the home network. macOS 15 and newer ask
+    the first time a program sends something there; until somebody presses Allow
+    they refuse every packet at once. Asking this brings the question up."""
+    if sys.platform != "darwin":
+        return False
+    address = home_address()
+    if not address:
+        return False
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP) as sock:
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(address))
+            sock.sendto(build_query(), MDNS_ADDR)
+    except OSError as exc:
+        return exc.errno == errno.EHOSTUNREACH
+    return False
+
+
 def ask_network(wait=1.5):
     """Ask over mDNS from every home-network connection this computer has (Wi-Fi
     and a cable can be on different networks). Returns what answered."""
@@ -192,7 +218,7 @@ def home_addresses():
     first = home_address()
     if first:
         found.append(first)
-    for name in _addresses_of_this_name():
+    for name in (_mac_addresses() if sys.platform == "darwin" else _addresses_of_this_name()):
         try:
             ip = ipaddress.ip_address(name)
         except ValueError:
@@ -202,12 +228,27 @@ def home_addresses():
     return found[:6]
 
 
+def _mac_addresses(run=subprocess.run):
+    """The addresses of a Mac's Wi-Fi and cable connections. Looking up the
+    Mac's own name instead can take 20 seconds, and macOS counts it as using
+    the local network."""
+    try:
+        said = run(["/sbin/ifconfig"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    found = []
+    for part in re.split(r"^(?=\S)", said, flags=re.M):
+        if re.match(r"en\d+:", part):
+            found += re.findall(r"^\s+inet (\S+)", part, flags=re.M)
+    return found
+
+
 _by_name = {"thread": None, "found": [], "took": 0}
 
 
 def _addresses_of_this_name(wait=1.0):
-    """The addresses behind this computer's own name. A Mac, or a router that
-    doesn't know the name, can take 20 seconds to say so. This waits one second
+    """The addresses behind this computer's own name. A router that doesn't
+    know the name can take 20 seconds to say so. This waits one second
     the first time and lets the lookup finish for the next caller."""
     def look():
         began = time.monotonic()
@@ -263,8 +304,8 @@ def network_hint(url, own=None):
                  "different networks (two Wi-Fi names, a guest network or a second router), and "
                  "many routers keep such networks apart. Easiest fix: put this computer and the "
                  "printer on the same Wi-Fi. If your router does pass traffic between them, check "
-                 "that the printer is switched on. Printers > Look further and Settings > "
-                 "Away from home cover other setups."
+                 "that the printer is switched on. Look further, under Printer > All printers, and "
+                 "Away from home, under Settings > Phone & away, cover other setups."
     }
 
 
@@ -347,13 +388,18 @@ def sweep_many(networks, port=MOONRAKER_PORT, timeout=0.4, singles=()):
 
 # what is it?
 
+_NOT_A_PRINTER = ("Something answered at that address, but it isn't a printer. The right address "
+                  "is on the printer's screen, under Settings, Wi-Fi")
+
+
 def probe(url, api_key=None, timeout=3.0):
     """Ask an address what it is. Returns {"ok", "url", "moonraker_version",
-    "klippy_state", "u1", "toolheads", "needs_key", "error"}."""
+    "klippy_state", "u1", "toolheads", "needs_key", "error", "serial", "name"};
+    name is the one set on the printer, None while it has the factory name."""
     url = str(url or "").strip().rstrip("/")
     headers = {"X-Api-Key": api_key} if api_key else None
     out = {"ok": False, "url": url, "moonraker_version": None, "klippy_state": None, "u1": None,
-           "toolheads": None, "needs_key": False, "error": None}
+           "toolheads": None, "needs_key": False, "error": None, "serial": None, "name": None}
     info = outbound.send(
         f"{url}/server/info", "the printer", method="GET", headers=headers, timeout=timeout
     )
@@ -362,12 +408,20 @@ def probe(url, api_key=None, timeout=3.0):
             out["needs_key"] = True
             out["error"] = ("The printer answered and asks for a sign-in. Enter the username and "
                             "password from its web page (or its API key)")
+        elif info.get("other_page") or info.get("status") == 404:
+            out["error"] = _NOT_A_PRINTER
+        elif info.get("status") in (502, 503, 504):
+            out["error"] = ("The printer's web page answers, but the part Deja Vu1 talks to "
+                            "(Moonraker) doesn't yet. If the printer was just switched on, wait a "
+                            "minute and try again")
+        elif network_blocked():
+            out["error"] = BLOCKED
         else:
             out["error"] = info["error"]
         return out
     result = info["body"].get("result") if isinstance(info["body"], dict) else None
     if not isinstance(result, dict) or "klippy_state" not in result:
-        out["error"] = "Something answered there, but it isn't Moonraker"
+        out["error"] = _NOT_A_PRINTER
         return out
     out.update(ok=True,
                moonraker_version=result.get("moonraker_version"),
@@ -385,11 +439,11 @@ def probe(url, api_key=None, timeout=3.0):
     # Snapmaker's Moonraker reports the model and serial number (u1-moonraker
     # machine.py product_info). The serial identifies the same printer at a new
     # address.
-    out["serial"] = None
     system = outbound.send(
         f"{url}/machine/system_info", "the printer", method="GET", headers=headers, timeout=timeout
     )
     if system["ok"] and isinstance(system["body"], dict):
+        out["name"] = device_name_from(system["body"].get("result"))
         product = (((system["body"].get("result") or {}).get("system_info")
                     or {}).get("product_info") or {})
         if isinstance(product, dict):
@@ -504,7 +558,8 @@ def discover(
             (ip, port), seen = item
             url = f"http://{ip}:{port}"
             r = probe(url, timeout=2.5)
-            return {**r, "ip": ip, "port": port, "name": seen["name"], "source": seen["source"],
+            return {**r, "ip": ip, "port": port, "name": r["name"] or seen["name"],
+                    "source": seen["source"],
                     "where": seen.get("where"), "serial": r.get("serial") or seen.get("serial"),
                     "u1": r["u1"] if r["u1"] is not None else seen["u1"], "added": url in known}
         with ThreadPoolExecutor(max_workers=16) as pool:
@@ -512,7 +567,7 @@ def discover(
         found.sort(key=lambda r: (not r["u1"], r["ip"]))
         return {
             "printers": found, "how": how, "seconds": round(time.monotonic() - started, 1),
-            "wider": bool(wider)
+            "wider": bool(wider), "blocked": not found and hosts is None and network_blocked()
         }
     finally:
         _lock.release()

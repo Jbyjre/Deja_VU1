@@ -11,10 +11,8 @@ const WorkshopLive = (() => {
     badge,
     demoNeeded,
     enc,
-    findPrinters,
     fmtHours,
     live,
-    loadRegistry,
     money,
     printerName,
     qs,
@@ -22,7 +20,6 @@ const WorkshopLive = (() => {
     renderAttention,
     renderChip,
     ringSVG,
-    showTest,
     since,
     tintRoom,
     wsState
@@ -58,7 +55,6 @@ const WorkshopLive = (() => {
     reportView,
     sentence,
     stopCamera,
-    syncNav,
     tlForget,
     tlKeep,
     tlReset
@@ -373,7 +369,7 @@ const WorkshopLive = (() => {
         'ok',
         9000
       );
-      loadRegistry();
+      PrinterList.load();
     } else if (event.type === 'queue') {
       if (event.started) toast(`Queue started ${event.started.filename}`, 'ok');
       if (event.held)
@@ -391,7 +387,7 @@ const WorkshopLive = (() => {
   }
 
   // Every printer with its state, to pick without leaving the tab. With one
-  // printer or none, the chip opens the Fleet tab.
+  // printer or none, the chip opens All printers.
   function openPrinterMenu(chip, fromKeyboard) {
     if (live.fleet.length < 2) {
       showTab('fleet');
@@ -407,7 +403,7 @@ const WorkshopLive = (() => {
 
     items.push({
       value: '__fleet',
-      html: '<span class="gm-label">All printers</span><span class="gm-note">Fleet tab</span>',
+      html: '<span class="gm-label">All printers</span><span class="gm-note">add, rename, compare</span>',
       divider: true
     });
     openMenu(
@@ -458,8 +454,14 @@ const WorkshopLive = (() => {
 
     // The remembered printer can be gone (removed, or a sandbox printer torn
     // down), and every request would then ask for an unknown one. Fall back to
-    // the default.
-    if (currentPrinter && live.fleet.length && !live.fleet.some(p => p.id === currentPrinter)) {
+    // the default. One added a moment ago isn't in this list yet.
+    const justAdded = !demoOn && addedPrinters.some(p => p.id === currentPrinter);
+    if (
+      currentPrinter &&
+      live.fleet.length &&
+      !justAdded &&
+      !live.fleet.some(p => p.id === currentPrinter)
+    ) {
       currentPrinter = '';
       store.set(PRINTER_KEY, '');
       reconnect();
@@ -476,7 +478,8 @@ const WorkshopLive = (() => {
       return;
     }
 
-    const ids = live.fleet.map(p => p.id).join(',');
+    // a new name or web page draws the cards again too
+    const ids = JSON.stringify(live.fleet.map(p => [p.id, p.name, p.web_url]));
 
     if (grid.dataset.ids !== ids) {
       grid.dataset.ids = ids;
@@ -539,8 +542,10 @@ const WorkshopLive = (() => {
       }
       const st = f('state');
 
-      setText(st, STATE_WORD[p.state] || p.state);
-      setVar(st, '--dot', STATE_COLOR[p.state] || '');
+      const silent = p.never_connected ? 'Not connected' : p.link_lost ? 'No answer' : '';
+
+      setText(st, silent || STATE_WORD[p.state] || p.state);
+      setVar(st, '--dot', silent ? '#8e8e93' : STATE_COLOR[p.state] || '');
 
       // The ring is drawn once and then only its arc moves, so its CSS
       // transition can glide.
@@ -550,20 +555,29 @@ const WorkshopLive = (() => {
       if (!ring.firstElementChild)
         ring.innerHTML = `${ringSVG(progress, STATE_HEX[p.state])}<span class="fc-pct"></span>`;
       const arc = qs('.rs-fill', ring),
-        circ = 2 * Math.PI * 15.5;
+        circ = 2 * Math.PI * 15.5,
+        waiting = p.state === 'ready' && !silent,
+        running = p.state === 'printing' || p.state === 'paused' || progress > 0;
 
-      setVar(arc, 'stroke', STATE_HEX[p.state] || '#8e8e93');
+      setVar(arc, 'stroke', silent ? '#8e8e93' : STATE_HEX[p.state] || '#8e8e93');
 
       // A ready printer gets a whole ring in ink, since an empty grey circle
       // looked switched off.
-      setVar(arc, 'stroke-dashoffset', String(p.state === 'ready' ? 0 : circ * (1 - progress)));
+      setVar(arc, 'stroke-dashoffset', String(waiting ? 0 : circ * (1 - progress)));
       setText(
         qs('.fc-pct', ring),
-        p.state === 'ready' ? 'Ready' : `${Math.round(progress * 100)}%`
+        waiting ? 'Ready' : silent && !running ? '—' : `${Math.round(progress * 100)}%`
       );
       setText(
         f('file'),
-        p.current_file || (p.state === 'error' ? p.state_message : 'Ready for a print')
+        p.current_file ||
+          (p.never_connected
+            ? 'Waiting for its first answer'
+            : silent
+              ? 'Nothing was printing at the last report'
+              : p.state === 'error'
+                ? p.state_message
+                : 'Ready for a print')
       );
       setText(
         f('meta'),
@@ -579,7 +593,7 @@ const WorkshopLive = (() => {
         Object.entries(p.docks || {})
           .map(([th, d]) => {
             const empty = d.loaded === false,
-              what = empty ? I18n.t('empty') : [d.name, d.material].filter(Boolean).join(' ');
+              what = empty ? I18n.t('empty') : spoolWords(d.name, d.material);
             return `
         <span class="fc-dock ${esc(d.status)}${empty ? ' is-empty' : ''}" title="${esc(th)}: ${esc(what || d.status)}${what ? ', ' + esc(d.status) : ''}">
           <span class="fc-dock-chip" style="background:${empty ? 'transparent' : esc(d.color)}"></span>${esc(th)}${what ? ` <small class="fc-dock-what">${esc(what)}</small>` : ''}
@@ -593,7 +607,7 @@ const WorkshopLive = (() => {
         <span><small>Nozzle</small><b>${p.nozzle_temperature != null ? formatTemp(p.nozzle_temperature) : '—'}</b></span>
         <span><small>Bed</small><b>${formatTemp(p.bed_temperature)}</b></span>
         <span><small>Chamber</small><b>${p.chamber_temperature != null ? formatTemp(p.chamber_temperature) : '—'}</b></span>
-        <span${p.health_band === 'blocked' ? ' class="is-blocked" title="Confirm Print would refuse the loaded job"' : ''}><small>Health</small><b>${p.health ?? '—'}${p.health_band === 'blocked' ? " · can't start" : ''}</b></span>`
+        <span${p.health_band === 'blocked' && !silent ? ' class="is-blocked" title="Confirm Print would refuse the loaded job"' : ''}><small>Health</small><b>${silent ? '—' : (p.health ?? '—')}${p.health_band === 'blocked' && !silent ? " · can't start" : ''}</b></span>`
       );
       const alerts = p.alerts || [];
 
@@ -614,104 +628,7 @@ const WorkshopLive = (() => {
     $('printer-chip').addEventListener('click', e =>
       openPrinterMenu(e.currentTarget, e.detail === 0)
     );
-    $('fleet-find').addEventListener('click', e => findPrinters(e.currentTarget));
-    $('fleet-find-wider').addEventListener('click', e => findPrinters(e.currentTarget, true));
-    $('fleet-add-test').addEventListener('click', async e => {
-      const btn = e.currentTarget;
-      btn.disabled = true;
-      btn.textContent = 'Testing…';
-      const r = await postJSON('/api/printers/test', {
-        moonraker_url: $('fleet-add-url').value,
-        api_key: $('fleet-add-key').value
-      });
-
-      btn.disabled = false;
-      btn.textContent = 'Test';
-
-      // The address that answered (tidied, or on Moonraker's own port) is the
-      // one to add.
-      if (r.ok && r.body.url && (r.body.ok || r.body.needs_key))
-        $('fleet-add-url').value = r.body.url;
-      showTest(r.ok ? r.body : { ok: false, error: r.body.error });
-    });
-
-    $('fleet-login').addEventListener('submit', async e => {
-      e.preventDefault();
-      const btn = e.submitter || e.target.querySelector('button');
-
-      btn.disabled = true;
-      btn.textContent = 'Signing in…';
-      const r = await postJSON('/api/printers/login', {
-        moonraker_url: $('fleet-add-url').value,
-        username: $('fleet-login-user').value,
-        password: $('fleet-login-pass').value
-      });
-
-      $('fleet-login-pass').value = '';
-      btn.disabled = false;
-      btn.textContent = 'Sign in';
-      if (!r.ok) {
-        showTest({ ok: false, needs_key: true, error: r.body.error });
-        return;
-      }
-      $('fleet-add-key').value = r.body.api_key;
-      const t = await postJSON('/api/printers/test', {
-        moonraker_url: r.body.url,
-        api_key: r.body.api_key
-      });
-
-      showTest(t.ok ? t.body : { ok: false, error: t.body.error });
-      if (t.ok && t.body.ok)
-        toast("Signed in. The printer's key is filled in: press Add printer", 'ok', 6000);
-    });
-
-    $('fleet-add-form').addEventListener('submit', async e => {
-      e.preventDefault();
-      const submit = e.submitter || e.target.querySelector('button[type=submit]');
-      const label = submit ? submit.textContent : '';
-
-      if (submit) {
-        submit.disabled = true;
-        submit.textContent = 'Checking the address…';
-      }
-
-      // Add the address that really answers (a pasted web-page address becomes
-      // Moonraker's). A printer that is switched off is still added, and
-      // connects when it comes on.
-      const t = await postJSON('/api/printers/test', {
-        moonraker_url: $('fleet-add-url').value,
-        api_key: $('fleet-add-key').value
-      });
-
-      if (t.ok && t.body.url && (t.body.ok || t.body.needs_key))
-        $('fleet-add-url').value = t.body.url;
-      if (submit) {
-        submit.disabled = false;
-        submit.textContent = label;
-      }
-      const r = await postJSON('/api/fleet/registry', {
-        name: $('fleet-add-name').value,
-        moonraker_url: $('fleet-add-url').value,
-        api_key: $('fleet-add-key').value
-      });
-
-      if (r.ok) {
-        toast(`${r.body.name} added, connecting to it now`, 'ok', 5000);
-        e.target.reset();
-        $('fleet-login').hidden = true;
-      } else toast(`Couldn't add it: ${r.body.error}`, 'bad', 6000);
-
-      loadRegistry();
-
-      // Show the connection opening (or why it can't) without a reload.
-      if (r.ok)
-        [2000, 5000, 10000, 20000].forEach(ms =>
-          setTimeout(() => {
-            loadRegistry();
-            refreshAll();
-          }, ms)
-        );
-    });
+    PrinterList.init();
   }
 
   function openLocalFiles(list) {
@@ -842,7 +759,7 @@ const WorkshopLive = (() => {
       const btn = e.currentTarget,
         name = 'sample_makerworld_three_plates.3mf';
       try {
-        if (!files.list.some(f => f.name === name)) await postJSON('/api/files/samples', {});
+        if (!files.list.some(f => f.name === name)) await postJSON('/api/files/samples', { name });
         $('cv-note').textContent =
           'Converting the sample: a 3DBenchy and a gear on plate 1, a vase on plate 2, another Benchy on plate 3…';
         await convertFromCard(name, btn);
@@ -1090,7 +1007,7 @@ const WorkshopLive = (() => {
             : a === 'home_assistant'
               ? `<input type="text" id="rf-entity" value="sensor.dejavu1_alert" aria-label="Entity"> <input type="text" id="rf-state" value="on" aria-label="State" style="width:90px">`
               : a === 'macro'
-                ? `<input type="text" id="rf-macro" placeholder="LIGHT_OFF" aria-label="Macro name" style="text-transform:uppercase"> <span class="log-empty">As the printer lists it under Printer → Printer's own buttons</span>`
+                ? `<input type="text" id="rf-macro" placeholder="LIGHT_OFF" aria-label="Macro name" style="text-transform:uppercase"> <span class="log-empty">As the printer lists it under Printer › Control › Buttons</span>`
                 : a === 'cool_down'
                   ? '<span class="log-empty">Sets every head and the bed to off on the printer that triggered the rule. Never while it prints.</span>'
                   : a.startsWith('plugin:')
@@ -1462,7 +1379,7 @@ const WorkshopLive = (() => {
     $('qa-status').addEventListener('click', () => showTab('control'));
     initHoldToCancel();
     initDockStack();
-    syncNav(currentTab());
+    moveTabBlob(currentTab());
     nav.dataset.ready = '1';
   }
 
@@ -1577,8 +1494,8 @@ const WorkshopLive = (() => {
   // wiring
 
   function onTab(name) {
-    syncNav(name);
-    if (name === 'fleet') loadRegistry();
+    moveTabBlob(name);
+    if (name === 'fleet') PrinterList.load();
     if (name === 'files') {
       loadFiles();
       loadQueue();
@@ -1610,7 +1527,7 @@ const WorkshopLive = (() => {
 
     // The empty cards name an added printer that isn't answering, so its list
     // comes first.
-    const reg = liveData() ? null : loadRegistry();
+    const reg = liveData() ? null : PrinterList.load();
 
     if (!liveData()) {
       await reg;
@@ -1626,7 +1543,7 @@ const WorkshopLive = (() => {
       loadChamber(),
       loadFiles(),
       loadQueue(),
-      reg || loadRegistry(),
+      reg || PrinterList.load(),
       loadRules(),
       loadRuleLog(),
       loadForecast(),
@@ -1668,6 +1585,8 @@ const WorkshopLive = (() => {
       }
     }, 15000);
     window.addEventListener('resize', () => moveTabBlob(currentTab()));
+    // rail.js has just lit another button of the phone's bar
+    window.addEventListener('dv-place', () => moveTabBlob(currentTab()));
   }
 
   return { closeDialog, init, nudgeLive, onTab, reconnect, refresh, selectPrinter, watchLive };

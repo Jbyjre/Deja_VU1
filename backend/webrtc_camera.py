@@ -22,6 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import outbound
 import storage
 
 _DATA_DIR = storage.DATA_DIR
@@ -158,7 +159,7 @@ def exchange(offer, timeout=8):
             f"go2rtc refused the connection ({exc.code}{': ' + detail if detail else ''})")
     except (urllib.error.URLError, OSError) as exc:
         where = _split_auth(settings["go2rtc_url"])[0]
-        raise ValueError(f"Couldn't reach go2rtc at {where}: {getattr(exc, 'reason', exc)}")
+        raise ValueError(f"Couldn't reach go2rtc at {where}: {outbound.cause(exc)}")
     try:
         return {"type": "answer", "sdp": _check_sdp(json.loads(body), "answer")}
     except ValueError:

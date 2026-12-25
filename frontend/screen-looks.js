@@ -283,7 +283,7 @@ const ScreenLooks = (() => {
     const off = look[key] === null;
     const canOff = key === 'rim' || key === 'border' || key === 'glow' || key === 'glow2';
     return `<label class="slk-colour"><input type="color" data-slk-colour="${esc(key)}" value="${esc(look[key] || '#000000')}"${off ? ' disabled' : ''}>
-      <span>${esc(name)}</span>${canOff ? `<span class="slk-off"><input type="checkbox" data-slk-none="${esc(key)}"${off ? ' checked' : ''}> None</span>` : ''}</label>`;
+      <span>${esc(name)}</span>${canOff ? `<span class="slk-off"><input type="checkbox" data-slk-none="${esc(key)}" aria-label="${esc(I18n.t('No colour'))}"${off ? ' checked' : ''}> None</span>` : ''}</label>`;
   }
 
   function draw() {

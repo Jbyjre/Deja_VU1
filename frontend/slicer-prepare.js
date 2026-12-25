@@ -1667,7 +1667,7 @@
     try {
       let list = (await getJSON('/api/files')).files || [];
       if (!list.some(f => f.name === '3dbenchy.stl')) {
-        await postJSON('/api/files/samples', {});
+        await postJSON('/api/files/samples', { name: '3dbenchy.stl' });
         list = (await getJSON('/api/files')).files || [];
       }
       await openFromLibrary('3dbenchy.stl');

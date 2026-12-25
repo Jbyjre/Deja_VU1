@@ -277,8 +277,7 @@ html[data-theme="dark"]
 html[data-theme="dark"] .world-hotbar button:not(.selected),
 html[data-theme="dark"] .touch-pad button,
 html[data-theme="dark"] .pi-copy code,
-html[data-theme="dark"] details.oi-app,
-html[data-theme="dark"] #setup-login {
+html[data-theme="dark"] details.oi-app {
   background-color: var(--raised);
   border-color: var(--edge);
 }
@@ -392,6 +391,39 @@ html[data-theme="dark"] .btn.estop {
   background: #c8102e;
   border-color: #e0455c;
   color: #fff;
+}
+
+/* tinted boxes that mix with white for a light page */
+html[data-theme="dark"]
+  :is(
+    .phone-status,
+    .st-plan-text,
+    .dk-k.is-queued,
+    .dk-facts .is-key,
+    .xp-pop .xp-def,
+    .px-es.is-hit,
+    .gm-node.is-core,
+    .ms-ico,
+    .pe-row.is-set
+  ),
+html[data-theme="dark"] .cv-steps li::before {
+  background-color: color-mix(in oklch, var(--accent) 20%, var(--raised));
+}
+
+html[data-theme="dark"] .dk-head.is-close {
+  background-color: color-mix(in oklch, var(--warn) 20%, var(--raised));
+}
+
+html[data-theme="dark"] :is(.phone-status.is-done, .sr-count.is-ready, .sr-ready) {
+  background-color: color-mix(in oklch, var(--ok) 20%, var(--raised));
+}
+
+html[data-theme="dark"] :is(.ls-problems, .convert-code, .plate-item.is-selected) {
+  background-color: color-mix(in oklch, var(--bad) 18%, var(--raised));
+}
+
+html[data-theme="dark"] :is(.pe-bar, .glass-menu) {
+  background-color: var(--raised);
 }
 
 /* pop-ups, sheets and panels drawn with white */

@@ -181,15 +181,11 @@ class StartLink(unittest.TestCase):
         self.assertNotIn("%1", command)
         self.assertEqual(reg.roots, {"HKCU"})
 
-    def test_mac_link_app_claims_the_link(self):
-        where = launch_link.register(
-            "darwin", self.env, here=self.HERE, python=self.PY, run=lambda *a, **k: None
-        )
-        plist = plistlib.loads(Path(where, "Contents", "Info.plist").read_bytes())
+    def test_the_mac_app_claims_the_link(self):
+        plist = plistlib.loads((ROOT / "backend" / "mac" / "Info.plist").read_bytes())
         self.assertEqual(plist["CFBundleURLTypes"][0]["CFBundleURLSchemes"], ["deja-vu1"])
-        script = Path(where, "Contents", "MacOS", "deja-vu1-link")
-        self.assertTrue(os.access(script, os.X_OK))
-        self.assertIn("--from-link", script.read_text())
+        self.assertEqual(launch_link.register("darwin", self.env), launch_link.where(
+            "darwin", self.env))
 
 
 class FakeWinreg:

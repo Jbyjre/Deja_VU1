@@ -30,7 +30,8 @@ Everything the dashboard shows comes from a small JSON API on the same address (
 |---|---|---|---|
 | GET | `/api/fleet` |  | One overview row per printer |
 | GET | `/api/fleet/registry` |  | Printers you added by address, each with its link |
-| POST | `/api/fleet/registry` | `{"name", "moonraker_url", "api_key" (optional)}` | Add one |
+| POST | `/api/fleet/registry` | `{"moonraker_url", "name" (optional), "api_key" (optional)}` | Add one. Without a name it gets the printer's own |
+| POST | `/api/fleet/registry/<id>/update` | `{"name", "moonraker_url", "api_key"}`, only what changes | Rename it, move it to another address or sign in. A saved key isn't sent to a new address |
 | POST | `/api/fleet/registry/<id>/remove` |  | Remove one |
 | POST | `/api/fleet/broadcast` | `{"action": "preheat\|pause\|resume\|cancel\|home", "printers": [ids] (empty = all), "params": {...}}` | One row per printer: ok, or why not |
 | POST | `/api/fleet/route` | `{"filename", "to"}` or `{"from_printer", "item_id", "to"}` | Send a file or a queued print to another printer's queue |
@@ -43,6 +44,8 @@ Everything the dashboard shows comes from a small JSON API on the same address (
 |---|---|---|---|
 | GET | `/api/printers/diagnostics?printer=<id>` |  | A real printer's connection: state, last error, and the last exchanges with its Moonraker (what was sent and received) |
 | POST | `/api/printers/discover` | `{"wider": true}` | Find Moonraker on the home network (mDNS, then port 7125); also nearby home ranges and the Tailscale network |
+| GET | `/api/printers/network` | | Whether macOS keeps Deja Vu1 off the home network; asking brings up its question |
+| POST | `/api/printers/network` | `{}` | Open the Mac's setting for that (only from the computer itself) |
 | POST | `/api/printers/test` | `{"moonraker_url", "api_key"}` | Try a Moonraker address before adding it |
 | POST | `/api/printers/login` | `{"moonraker_url", "username", "password"}` | Read a printer's API key with its web-page login |
 | POST | `/api/camera/find` |  | Find and save the selected printer's camera feed |

@@ -169,15 +169,15 @@ def select(provider=None, model=None, mode=None, never_ask=None, talk=None, hint
         if model is not None and target:
             s["models"][target] = _model_name(model)
         if mode is not None:
-            if mode not in MODES:
+            if not isinstance(mode, str) or mode not in MODES:
                 raise ValueError("Unknown mode")
             s["mode"] = mode
         if talk is not None:
-            if talk not in TALK:
+            if not isinstance(talk, str) or talk not in TALK:
                 raise ValueError("Choose short, normal or detailed")
             s["talk"] = talk
         if hints is not None:
-            if hints not in HINTS:
+            if not isinstance(hints, str) or hints not in HINTS:
                 raise ValueError("Choose all, few or none")
             s["hints"] = hints
         if jobs is not None:
@@ -290,6 +290,7 @@ def estimate(tid, text="", printer_id=None, demo=False, context=None, job=None):
 
 def test(provider):
     """Check a connection with one tiny request and, when it answers, make it the one in use."""
+    ai_providers.provider(provider)
     s = _settings()
     model = s["models"].get(provider, "")
     result = ai_providers.test(provider, model)

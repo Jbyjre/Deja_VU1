@@ -132,11 +132,11 @@ const FarmAutoprint = (() => {
   // wait for the result.
   async function testSlice() {
     if (ap.testing) return;
-    ap.testing = 'Adding the sample models…';
+    ap.testing = 'Adding the sample model…';
     renderReady();
     try {
       if (!ap.models.some(m => m.name === '3dbenchy.stl')) {
-        const added = await postJSON('/api/files/samples', {});
+        const added = await postJSON('/api/files/samples', { name: '3dbenchy.stl' });
         if (!added.ok) throw new Error(added.body.error || 'The sample models could not be added');
         if (window.Workshop) Workshop.loadFiles();
         await loadModels();

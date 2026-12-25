@@ -10,6 +10,8 @@ filament and toolheads of the last clean run.
 
 from collections import Counter
 
+import color_check
+import colour_map
 import mock_moonraker
 
 
@@ -26,6 +28,30 @@ def _most_common(values):
     if not values:
         return None
     return Counter(values).most_common(1)[0][0]
+
+
+def _colour_words(thing):
+    """A job's or a head's colour: its name, with the plain colour when the name
+    (a slicer's preset) doesn't say one."""
+    name = thing.get("filament_color_name") or "a colour the printer doesn't report"
+    colour = colour_map.clean_hex(thing.get("filament_color_hex"))
+    plain = colour_map.colour_name(colour) if colour and name != "Unknown" else ""
+    if not plain or plain.split()[-1] in name.lower():
+        return name
+    return f"{name} ({plain})"
+
+
+def _colour_changed(job, head):
+    """Whether a head holds another colour than a print used. The colours decide
+    when both are known: the file names its slicer's preset and the printer its
+    spool, so the names of the same spool differ."""
+    if not head.get("filament_color_name"):
+        return False
+    then = colour_map.clean_hex(job.get("filament_color_hex"))
+    now = colour_map.clean_hex(head.get("filament_color_hex"))
+    if then and now and job["filament_color_name"] != "Unknown":
+        return color_check.compare(then, now)["verdict"] == "mismatch"
+    return head["filament_color_name"] != job["filament_color_name"]
 
 
 def compare_current_job(filename=None, limit=3):
@@ -58,11 +84,11 @@ def compare_current_job(filename=None, limit=3):
                 f"{', '.join(last_good['toolheads_used'])}; this run's active "
                 f"toolhead is {active}."
             )
-        active_color = state["toolheads"][active]["filament_color_name"]
-        if active_color != last_good["filament_color_name"]:
+        head = state["toolheads"][active]
+        if _colour_changed(last_good, head):
             differences.append(
-                f"Last successful run used {last_good['filament_color_name']}; "
-                f"the active toolhead now has {active_color} loaded."
+                f"Last successful run used {_colour_words(last_good)}; "
+                f"the active toolhead now has {_colour_words(head)} loaded."
             )
 
     if past_failed:
@@ -129,13 +155,16 @@ def side_by_side(filename=None):
         ("Toolheads", ", ".join(last["toolheads_used"]),
          ", ".join(sorted({r["toolhead"] for r in required})) or (active or "—")),
         ("Filament type", last["filament_type"], now_material or "—"),
-        ("Filament colour (active toolhead)", last["filament_color_name"],
-         dock["filament_color_name"] if dock else "—"),
     ]
+    rows = [{"field": f, "last_clean": a, "now": b, "changed": a != b} for f, a, b in rows]
+    rows.append({
+        "field": "Filament colour (active toolhead)", "last_clean": _colour_words(last),
+        "now": _colour_words(dock) if dock else "—",
+        "changed": bool(dock) and _colour_changed(last, dock)
+    })
     return {
         "has_history": True, "filename": filename, "from_job_id": last["job_id"],
-        "printed_at": last["start_time"],
-        "rows": [{"field": f, "last_clean": a, "now": b, "changed": a != b} for f, a, b in rows],
+        "printed_at": last["start_time"], "rows": rows,
     }
 
 

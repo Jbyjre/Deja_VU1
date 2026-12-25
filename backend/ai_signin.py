@@ -32,6 +32,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import ai_vault
+import outbound
 import storage
 
 _DATA_DIR = storage.DATA_DIR
@@ -154,7 +155,7 @@ def _post_form(url, fields, timeout=30):
         return error.code, body if isinstance(body, dict) else {}
     except (urllib.error.URLError, OSError, ValueError) as error:
         raise SignInError(
-            f"Couldn't reach OpenAI's sign-in ({getattr(error, 'reason', error)}). Check this "
+            f"Couldn't reach OpenAI's sign-in ({outbound.cause(error)}). Check this "
             "computer's internet connection; a school or work network, or a firewall, may block "
             "auth.openai.com."
         )
@@ -169,7 +170,7 @@ def _keys(refresh=False):
                 _jwks["at"] = time.time()
         except (urllib.error.URLError, OSError, ValueError) as error:
             raise SignInError(
-                f"Couldn't read OpenAI's signing keys ({getattr(error, 'reason', error)}). Try "
+                f"Couldn't read OpenAI's signing keys ({outbound.cause(error)}). Try "
                 "again."
             )
     return _jwks["keys"]

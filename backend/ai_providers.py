@@ -27,6 +27,7 @@ import urllib.request
 
 import ai_signin
 import ai_vault
+import outbound
 import storage
 
 _DATA_DIR = storage.DATA_DIR
@@ -196,7 +197,7 @@ CLAUDE_ALIASES = [("fable", "Fable: the most capable, where your plan includes i
 
 
 def provider(pid):
-    if pid not in _BY_ID:
+    if not isinstance(pid, str) or pid not in _BY_ID:
         raise ValueError(f"Unknown AI provider: {pid}")
     return _BY_ID[pid]
 
@@ -525,13 +526,12 @@ def _http(pid, url, payload=None, headers=None, timeout=TIMEOUT):
             pass
         raise AIError(_scrub(_explain(error.code, str(detail), p), pid))
     except (urllib.error.URLError, OSError, ValueError) as error:
-        reason = getattr(error, "reason", error)
         where = (
             "Is the program running on this computer?"
             if p["kind"] in ("local", "custom")
             else "Check this computer's internet connection."
         )
-        raise AIError(_scrub(f"Couldn't reach {p['name']}: {reason}. {where}", pid))
+        raise AIError(_scrub(f"Couldn't reach {p['name']}: {outbound.cause(error)}. {where}", pid))
     try:
         return json.loads(raw)
     except ValueError:
@@ -994,7 +994,7 @@ def _chatgpt_open(url, payload=None, timeout=TIMEOUT):
         raise AIError(_explain(error.code, detail, provider("chatgpt")))
     except (urllib.error.URLError, OSError, ValueError) as error:
         raise AIError(
-            f"Couldn't reach ChatGPT: {getattr(error, 'reason', error)}. A ChatGPT plan runs on "
+            f"Couldn't reach ChatGPT: {outbound.cause(error)}. A ChatGPT plan runs on "
             "OpenAI's computers, so this computer needs an internet connection for it; a school or "
             "work network, or a firewall, may block api.openai.com.")
 

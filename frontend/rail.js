@@ -441,6 +441,7 @@
 
     const more = document.getElementById('bn-more');
     if (more) more.classList.toggle('active', !dockPlaces.includes(d.place));
+    window.dispatchEvent(new CustomEvent('dv-place'));
     if (d.group === 'more') setMore(true, false); // you can't be somewhere that is folded away
     applyNarrow();
     paintStatus(true);

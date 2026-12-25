@@ -7,9 +7,9 @@ status: "ready" works with a live printer and no extra parts,
 "hardware_pending" waits for a physical add-on, "optional" is off by default.
 
 kind says where its switch is. "extra" needs something outside Deja Vu1 (a
-program, a device, another service) and is listed in Settings > Optional
-extras. "setting" has its switch in its own card. "core" is always on and has
-no switch, though tests can turn it off.
+program, a device, another service) and is listed in Settings, Advanced,
+Optional extras. "setting" has its switch in its own card. "core" is always
+on and has no switch, though tests can turn it off.
 
 Tester mode is a "setting", off until switched on. TESTER_ALWAYS_ON = True
 brings back the old tester build that recorded from the first start.
@@ -436,6 +436,12 @@ def get_all():
             row["plugin"] = _PLUGIN_OWNED[module["id"]]
         rows.append(row)
     return rows
+
+
+def off_words(module_id):
+    module = _BY_ID[module_id]
+    where = " Turn it on in Settings, Advanced, Optional extras" if module["kind"] == "extra" else ""
+    return f"{module['name']} is switched off.{where}"
 
 
 def is_enabled(module_id):
