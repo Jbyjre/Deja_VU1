@@ -31,7 +31,7 @@ s = sc.Safari(dp)
 try:
     print('Safari', s.version, s.ask('POST', '/window/rect', {'x': 0, 'y': 0, 'width': W, 'height': H}))
     s.open(f'http://localhost:{port}/')
-    s.run("localStorage.setItem('dejavu1.pref.theme', arguments[0])", look)
+    s.run("localStorage.setItem('dejavu1.pref.theme', arguments[0]); if (arguments[1]) localStorage.setItem('dejavu1.rail.mode', 'wide')", look, len(sys.argv) > 4)
     s.open(f'http://localhost:{port}/')
     sc.setup(s, printer, shots)
     def shot(name):
@@ -42,7 +42,7 @@ try:
         s.run('showTab(arguments[0]); if (arguments[1]) Sections.choose(arguments[0], arguments[1]); scrollTo(0, 0);', tab, section)
         time.sleep(1.4); shot(name)
     pr.terminate(); time.sleep(14)
-    for name, tab in (('overview', 'overview'), ('printer', 'printer')):
+    for name, tab in (('overview', 'overview'), ('printer', 'control')):
         s.run('showTab(arguments[0])', tab); time.sleep(3); shot('printer-off-' + name)
     s.run("document.querySelector('[data-retry-printer]') && document.querySelector('[data-retry-printer]').click()")
     time.sleep(9); shot('printer-off-retried')

@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   look:
-    name: ${{ matrix.size }} ${{ matrix.look }}
+    name: ${{ matrix.size }} ${{ matrix.look }} ${{ matrix.rail }}
     runs-on: macos-15-intel
     continue-on-error: true
     timeout-minutes: 14
@@ -16,6 +16,8 @@ jobs:
         include:
           - {size: 1440x830, look: light}
           - {size: 1280x720, look: dark}
+          - {size: 1440x830, look: dark, rail: wide}
+          - {size: 735x830, look: light}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -25,14 +27,32 @@ jobs:
           sw_vers; system_profiler SPDisplaysDataType | grep -i resolution || true
           defaults write -g AppleShowScrollBars -string Always
           sudo safaridriver --enable
-          python lab/bars.py ${{ matrix.size }} ${{ matrix.look }} "$RUNNER_TEMP/shots"
+          python lab/bars.py ${{ matrix.size }} ${{ matrix.look }} "$RUNNER_TEMP/shots" ${{ matrix.rail }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.size }}-${{ matrix.look }}
+          name: ${{ matrix.size }}-${{ matrix.look }}${{ matrix.rail }}
           path: ${{ runner.temp }}/shots
-  arm:
-    runs-on: macos-15
+  press:
+    name: Press ${{ matrix.part }}
+    runs-on: macos-15-intel
     continue-on-error: true
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
     steps:
-      - run: sw_vers
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: |
+          defaults write -g AppleShowScrollBars -string Always
+          sudo safaridriver --enable
+          python lab/press.py ${{ matrix.part }} 3 "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: press-${{ matrix.part }}
+          path: ${{ runner.temp }}/shots
