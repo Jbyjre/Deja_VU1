@@ -96,6 +96,23 @@ class BackgroundStart(unittest.TestCase):
             self.start.main(["--ensure"])
             sup.assert_called_with(ensure=True)
 
+    def test_help_and_stop_start_nothing(self):
+        said = []
+        running = iter([{"version": "1"}, {"version": "1"}, None])
+        with mock.patch.object(self.start, "start_in_background") as begin, mock.patch.object(
+            self.start, "info", side_effect=lambda *_: next(running, None)
+        ), mock.patch.object(self.start, "local") as asked, mock.patch.object(
+            self.start, "say", side_effect=said.append
+        ), mock.patch("builtins.print") as printed:
+            self.assertEqual(self.start.main(["--help"]), 0)
+            self.assertIn("start.py --stop", printed.call_args[0][0])
+            self.assertEqual(self.start.main(["--stop"]), 0)
+            asked.assert_called_once_with("/api/app/stop", {})
+            self.assertEqual(self.start.main(["--stop"]), 0)
+        begin.assert_not_called()
+        self.assertIn("has stopped", said[0])
+        self.assertIn("isn't running", said[1])
+
     def test_the_five_minute_check_leaves_a_stopped_copy_stopped(self):
         sys_path = str(ROOT / "backend")
         import sys

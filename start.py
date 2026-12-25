@@ -10,6 +10,9 @@ doesn't start with the computer.
     python3 start.py --background   the same (the install line uses this)
     python3 start.py --foreground   run in this window; Ctrl+C stops it
     python3 start.py --check        only check a running copy
+    python3 start.py --stop         stop a running copy, as Settings, Updates, Stop does
+    python3 start.py --terminal     the dashboard in this window (docs/terminal.md)
+    python3 start.py --mcp          the connection for other AI apps (docs/ai-apps.md)
     python3 start.py --from-link    what the offline page's "Start Deja Vu1" button runs (the deja-vu1:// link)
     python3 start.py --icon         what the icon in the Start menu, app menu or Applications folder runs
     python3 start.py --ensure       what old start-with-the-computer entries run; now removes that entry
@@ -454,6 +457,23 @@ def show_ready(report=None, everything=False, here=False):
 def check_only():
     sys.path.insert(0, os.path.join(HERE, "backend"))
     return 0 if show_ready(everything=True)["ready"] else 1
+
+
+def stop_running():
+    if not info():
+        say(f"Deja Vu1 isn't running at http://localhost:{PORT}.")
+        return 0
+    try:
+        local("/api/app/stop", {})
+    except OSError as exc:
+        log(f"The running copy didn't take the stop: {exc!r}")
+    for _ in range(40):
+        time.sleep(0.25)
+        if not info():
+            say("Deja Vu1 has stopped. A print on the printer carries on.")
+            return 0
+    say("Deja Vu1 is still answering. Close its window, or restart this computer.")
+    return 1
 
 
 def supervise(ensure=False):
@@ -901,6 +921,9 @@ def show_port_in_use():
 
 
 def main(args):
+    if args[:1] in (["--help"], ["-h"]):
+        print(__doc__.strip())
+        return 0
     find_certificates()
     if "--terminal" in args:
         import terminal
@@ -912,6 +935,8 @@ def main(args):
         return mcp_server.main(args, ensure=start_in_background)
     if "--check" in args:
         return check_only()
+    if "--stop" in args:
+        return stop_running()
     if "--from-link" in args:
         # the offline page that asked goes back to the dashboard itself
         os.environ["DEJAVU_NO_BROWSER"] = "1"
