@@ -31,6 +31,7 @@ const QUERIES = [
 function listed(query) {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   const box = document.getElementById('feature-search');
+  if (!box) return []; // a page of its own, such as the bench test
   box.blur();
   box.focus();
   box.value = query;
@@ -108,7 +109,7 @@ async function run(playwright, name) {
         });
         const found = await page
           .waitForFunction(title => choose(title), entry, { timeout: 8000, polling: 300 })
-          .catch(e => /navigation|destroyed/.test(e.message)); // it left for another page
+          .catch(() => new URL(page.url()).pathname !== '/'); // it left for another page
         if (!found) {
           dead.push(`${entry}: not listed any more`);
           continue;

@@ -6678,6 +6678,7 @@
  "c65a04b72c": "Drop to put it on the plate",
  "8c6db34738": "Click the face that should lie flat on the plate.",
  "1f43a95d64": "Click two points on a model to measure between them.",
+ "8748c67667": "No model on this plate is showing. The eye in the list shows one again.",
  "a139582890": "The 3D view shows the plate once a printer is connected or demo data is on.",
  "215f4aec3a": "The plate is on the printer's bed in the 3D view, seen from above with the case see-through. Nothing was sent to the printer.",
  "873e980f27": "The plate is on the printer's bed in the 3D view, seen from above. Nothing was sent to the printer.",

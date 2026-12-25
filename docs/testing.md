@@ -100,10 +100,10 @@ AI assistant, which also ran through a paid API key.
 
 ## Automated
 
-- The test suite: 4707 tests on Python 3.13 (Linux, 25 December 2026, release 0.23.17 plus the changes after it): 4698 passed
+- The test suite: 4708 tests on Python 3.13 (Linux, 25 December 2026, release 0.23.17 plus the changes after it): 4699 passed
   and 9 were skipped, so none failed. Seven of the skipped ones need MicroPython and the sensor library's source, which weren't on
   that computer. It ran in three parallel parts with `tools/test-chunks.py`.
-- Every button (25 December 2026): `tools/button-sweep.js --deep` pressed 8,191 of them in Chromium, with no printer, one, several and one that
+- Every button (25 December 2026): `tools/button-sweep.js --deep` pressed 9,588 of them in Chromium, with no printer, one, several and one that
   was switched off, at phone width and in the online demo. In Safari on macOS 15, 1,041 presses gave no script error. `tools/fail-check.js`
   presses them while the server refuses, `tools/finder-check.js` chooses all 137 entries of **Find anything**, and `tools/printer-gone-check.js`
   switches a printer off and on again. All of it ran with stand-in printers.

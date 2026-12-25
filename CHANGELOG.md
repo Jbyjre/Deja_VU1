@@ -20,7 +20,8 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - **Halt** says so when it can't reach the printer, also from the keyboard (H H) and from **Find anything**. It used to keep quiet.
 - Every entry of **Find anything** goes somewhere. "Add a printer" and "AI assistant" went nowhere.
 - A wrong pairing code gets an answer, and **Check again** under Phone & away says what it found.
-- A printer that is switched off is named on every screen, with what to check and **Try again now**. Some cards kept saying "Ready to go". With two printers, others said "No printer connected".
+- A printer that is switched off is named on every screen, with what to check and **Try again now**. Some cards kept saying "Ready to go", "Idle" or "1 ready". With two printers, others said "No printer connected".
+- What you have typed and not saved stays when the printer or Deja Vu1 drops out and comes back.
 - Messages from the printer that have no error code, such as "Timer too close", come with what happened and what to do. These 11 explanations are in English in every language for now.
 - When a command is refused or a list can't be read, the screen says so and why. A card that didn't load is read again until it does.
 - A problem message shows its whole text. The last line, which has the advice, used to be cut off.
@@ -28,7 +29,7 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - Blackjack deals, doubles and stands by the rules, and Brick Break pauses with P.
 - On a Mac, tips and key lists name ⌘ and Option, and the delete key of a MacBook removes files on the printer too.
 - Without 3D graphics the Slicer says why, and names Lockdown Mode on a Mac.
-- Checked by pressing every button on every screen with no printer, one, several and one that is switched off, at phone width and in the online demo: more than 8,000 presses in Chromium.
+- Checked by pressing every button on every screen with no printer, one, several and one that is switched off, at phone width and in the online demo: 9,588 presses in Chromium.
   Another 1,041 were in Safari on macOS 15 with a stand-in printer. Safari 16 and 17 weren't run; the page's styles were compared with the published list of what they support.
 
 **25 December 2026: a proper Mac app**

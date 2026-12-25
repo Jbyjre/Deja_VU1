@@ -2247,7 +2247,7 @@ ol > li.log-empty {
   transform: translateX(-100%);
 } /* the last label ends at the track's end (the marker for now is the very last child) */
 
-.dk-now {
+.dk-ruler .dk-now {
   position: absolute;
   left: 0;
   top: 18px;
