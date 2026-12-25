@@ -364,11 +364,11 @@
         sl.state === 'done' && sl.result
           ? `<button type="button" class="sl-btn" id="sl-view">Preview</button>`
           : '';
-      buttons += `<button type="button" class="sl-btn sl-primary" id="sl-slice"${count && !blocked ? '' : ' disabled'}${blocked ? ` title="${esc(why)}" aria-describedby="sl-go-why"` : ''}>${ic('layers')}Slice plate</button>`;
+      buttons += `<button type="button" class="sl-btn sl-primary" id="sl-slice"${count && !blocked ? '' : ' disabled'}${blocked ? ` title="${esc(why)}" aria-describedby="sl-go-why"` : count ? '' : ' title="The plate is empty, so there is nothing to slice."'}>${ic('layers')}Slice plate</button>`;
     }
 
     box.innerHTML = info + buttons;
-    box.hidden = state.page === 'preview' && sl.state === 'idle' && !sl.result ? false : false;
+    box.hidden = false;
     on(q('#sl-slice'), 'click', onSliceClick);
     on(q('#sl-cancel'), 'click', cancelSlice);
     on(q('#sl-back'), 'click', () => window.Sections && Sections.choose('slicer', 'prepare'));
