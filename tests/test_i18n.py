@@ -244,6 +244,15 @@ class TestTheCatalogue(unittest.TestCase):
         self.assertIn('id="language-note"', html)
 
 
+class TestTheMatcher(unittest.TestCase):
+    def test_a_text_without_a_translation_stays_whole(self):
+        if not shutil.which("node"):
+            self.skipTest("Node isn't installed")
+        proc = subprocess.run(["node", os.path.join(HERE, "i18n_match_check.js")],
+                              capture_output=True, encoding="utf-8", timeout=300)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+
 class TestSpanishIsInstalled(unittest.TestCase):
     """Spanish, since 23 November 2026. Machine translated, not yet read by a
     native speaker."""

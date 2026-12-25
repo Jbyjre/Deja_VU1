@@ -1544,6 +1544,10 @@ body > .live-pill {
   overflow-wrap: anywhere;
 }
 
+.setup-printer i {
+  font-style: normal;
+}
+
 .setup-printer div .setup-why {
   color: var(--bad-text);
 }

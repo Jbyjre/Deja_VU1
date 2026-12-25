@@ -35,6 +35,7 @@
     found = null,
     searching = false,
     renaming = '',
+    renameText = null,
     opensOn = '',
     lastConnect = Promise.resolve(),
     engine = null,
@@ -459,7 +460,7 @@
       ? ''
       : `<button class="btn ${several || !p.u1 ? '' : 'primary'}" type="button" data-setup-found="${url}" aria-label="Connect ${esc(title)} at ${esc(p.ip)}" ${row.busy ? 'disabled' : ''}>${row.busy ? 'Connecting…' : row.error ? 'Try again' : 'Connect'}</button>`;
 
-    return `<div class="setup-printer"><div><strong>${esc(title)}</strong><span>${esc(p.ip)}${note ? ` · ${note}` : ''}</span>${row.error ? `<span class="setup-why" role="alert">${esc(row.error)}</span>` : ''}</div>${button}
+    return `<div class="setup-printer"><div><strong>${esc(title)}</strong><span>${esc(p.ip)}${note ? ` · <i>${note}</i>` : ''}</span>${row.error ? `<span class="setup-why" role="alert">${esc(row.error)}</span>` : ''}</div>${button}
       ${
         row.ask
           ? `<form class="setup-signin" data-setup-signin="${url}">
@@ -476,9 +477,9 @@
   function addedRow(p) {
     const name =
       renaming === p.id
-        ? `<input class="setup-rename" id="setup-rename" type="text" maxlength="40" autocomplete="off" aria-label="Name of this printer" value="${esc(p.name)}">`
+        ? `<input class="setup-rename" id="setup-rename" type="text" maxlength="40" autocomplete="off" aria-label="Name of this printer" value="${esc(renameText === null ? p.name : renameText)}">`
         : `<strong>${esc(p.name)}</strong>`;
-    return `<div class="setup-printer is-added"><span class="setup-tick" aria-hidden="true">✓</span><div>${name}<span data-setup-added="${esc(p.id)}">${esc(PrinterList.hostOf(p.url))}${p.reading ? ` · ${esc(p.reading)}` : ''}</span></div>${renaming === p.id ? '' : `<button class="btn small" type="button" data-setup-rename="${esc(p.id)}" aria-label="Rename ${esc(p.name)}">Rename</button>`}</div>`;
+    return `<div class="setup-printer is-added"><span class="setup-tick" aria-hidden="true">✓</span><div>${name}<span data-setup-added="${esc(p.id)}">${esc(PrinterList.hostOf(p.url))}${p.reading ? ` · <i>${esc(p.reading)}</i>` : ''}</span></div>${renaming === p.id ? '' : `<button class="btn small" type="button" data-setup-rename="${esc(p.id)}" aria-label="Rename ${esc(p.name)}">Rename</button>`}</div>`;
   }
 
   function paintFound() {
@@ -490,13 +491,20 @@
     const again = searching
       ? `<div class="setup-printer is-looking"><span class="setup-spin" aria-hidden="true"></span><div><strong>Looking on your home network…</strong><span>${none ? 'Nearby address ranges too this time, so it takes about 20 seconds.' : 'This takes a few seconds.'}</span></div></div>`
       : `<div class="setup-search">${ready.length > 1 ? `<button class="btn primary" type="button" id="setup-all">${ready.length === 2 ? 'Connect both U1s' : `Connect all ${ready.length} U1s`}</button>` : ''}<button class="btn ${ready.length > 1 ? '' : 'small'}" type="button" id="setup-find">Search again</button></div>`;
-    const typing = box.contains(document.activeElement) ? document.activeElement.id : '';
+
+    // A reading that arrives draws the list again. What somebody is typing stays, with its cursor.
+    const field = box.contains(document.activeElement) ? document.activeElement : null;
+    const cursor = field && field.value !== undefined && [field.selectionStart, field.selectionEnd];
+    if ($('setup-rename')) {
+      renameText = $('setup-rename').value;
+      $('setup-rename').onblur = null;
+    }
 
     box.innerHTML =
       added.map(addedRow).join('') + rest.map(p => foundRow(p, ready.length > 1)).join('') + again;
-    if (typing && $(typing) && $(typing).setSelectionRange) {
-      $(typing).focus();
-      $(typing).setSelectionRange(99, 99);
+    if (field && field.id && $(field.id)) {
+      $(field.id).focus();
+      if ($(field.id).setSelectionRange) $(field.id).setSelectionRange(...cursor);
     }
 
     box.querySelectorAll('[data-setup-found]').forEach(b => {
@@ -519,6 +527,7 @@
     box.querySelectorAll('[data-setup-rename]').forEach(b => {
       b.onclick = () => {
         renaming = b.dataset.setupRename;
+        renameText = null;
         paintFound();
         $('setup-rename').select();
       };

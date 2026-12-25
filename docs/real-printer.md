@@ -30,7 +30,7 @@ already in the list isn't added twice: Deja Vu1 knows it by its serial number, e
 
 The same list, under **Printer › All printers** and **Settings › Printers & connection**, is where you change one later:
 
-- **Edit** changes its name, its address, or the sign-in it uses. The print history, the queue and the notes stay with it.
+- **Edit** changes its name, its address, or the sign-in it uses. The print history, the queue and the upkeep stay with it.
 - **Details** shows what the connection is doing.
 - **Remove** takes it off the list after a second press. Nothing changes on the printer.
 

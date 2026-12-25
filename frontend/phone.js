@@ -119,7 +119,7 @@ window.Phone = (() => {
             <p class="phone-label">No camera? Type this into Safari or Chrome’s address bar</p>
             <div class="phone-address"><code>${addressHtml(data.origin)}</code>
               <button type="button" class="btn small" data-phone="copy">Copy</button></div>
-            <p class="field-hint">${port ? `Use a <b>colon</b> before ${esc(port)}, not a dot. ` : ''}If your phone shows search results, type <code>${esc(scheme)}://</code> in front.
+            <p class="field-hint">${port ? `<span>Use a <b>colon</b> before ${esc(port)}, not a dot.</span> ` : ''}If your phone shows search results, type <code>${esc(scheme)}://</code> in front.
               Pairing code, if asked: <b class="phone-code">${esc(String(data.code).replace(/(\d{3})(\d{3})/, '$1 $2'))}</b></p>
           </div>
         </div>

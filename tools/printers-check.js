@@ -97,6 +97,13 @@ async function setup(browser, server, urls) {
   check(await has(page, '#setup-found', 'the bed is at'), 'Each shows a live reading');
 
   const third = `[data-setup-found="${urls[2]}"]`;
+  // The third printer's first reading waits until somebody is typing.
+  let letItCome;
+  const typing = new Promise(resolve => (letItCome = resolve));
+  await page.route('**/api/printer?printer=*', async route => {
+    await typing;
+    await route.continue();
+  });
   await page.click(third);
   await page.fill('#setup-user', 'admin');
   await page.fill('#setup-pass', 'wrong');
@@ -113,9 +120,21 @@ async function setup(browser, server, urls) {
   check((await registry(server)).length === 3, 'Continue signs in with what was typed');
 
   await page.click('[data-setup-rename] >> nth=1');
-  await page.fill('#setup-rename', 'By the window');
-  await page.press('#setup-rename', 'Enter');
-  check(await has(page, '#setup-found', 'By the window'), 'A printer can be renamed in setup');
+  await page.fill('#setup-rename', 'By the win');
+  letItCome();
+  await page
+    .waitForFunction(
+      () => document.querySelectorAll('#setup-found .is-added i').length === 3,
+      null,
+      { timeout: 15000 }
+    )
+    .catch(() => {});
+  await page.keyboard.type('dow');
+  await page.keyboard.press('Enter');
+  check(
+    await has(page, '#setup-found', 'By the window'),
+    'A printer can be renamed in setup, also when a reading arrives halfway'
+  );
   await page.shot('setup');
 
   while (await page.$('#setup-dialog[open]')) {
