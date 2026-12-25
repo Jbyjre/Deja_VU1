@@ -376,10 +376,11 @@ class ReadingTheReplies(unittest.TestCase):
 
     def test_an_error_line_ends_the_wait_at_once(self):
         lines = ["!! Heater extruder not heating at expected rate"]
+        calibrate_jobs.SETTLE_QUIET, calibrate_jobs.SETTLE_MAX = 5.0, 5.0
         began = time.monotonic()
         got = calibrate_jobs._heard(self.Heard(lines), "PID_CALIBRATE", calibrate_jobs._has_pid)
         self.assertEqual(got, lines)
-        self.assertLess(time.monotonic() - began, 0.15)
+        self.assertLess(time.monotonic() - began, 2.5)
         self.assertEqual(self.asked, [])
 
     def test_both_axes_must_be_in_before_a_shaper_state_counts_as_read(self):

@@ -37,8 +37,11 @@ class SlowPrinter(unittest.TestCase):
                 mock_moonraker.cancel_print()
         real_upload = mock_moonraker.upload_file
 
+        self.uploading = threading.Event()
+
         def slow_upload(*args, **kwargs):
-            time.sleep(1.0)                       # a real upload over Wi-Fi
+            self.uploading.set()
+            time.sleep(2.0)                       # a real upload over Wi-Fi
             return real_upload(*args, **kwargs)
         mock_moonraker.upload_file = slow_upload
         self.addCleanup(lambda: setattr(mock_moonraker, "upload_file", real_upload))
@@ -70,14 +73,14 @@ class TestQueue(SlowPrinter):
         print_queue.add(CUBE, printer_id="u1-workshop")
         worker = threading.Thread(target=lambda: print_queue.start_next("u1-workshop"))
         worker.start()
-        time.sleep(0.2)                            # the start is now uploading
+        self.assertTrue(self.uploading.wait(10))
         began = time.monotonic()
         print_queue.add(CUBE, printer_id="u1-studio")
         print_queue.get("u1-studio")
         print_queue.get("u1-workshop")
-        self.assertLess(time.monotonic() - began, 0.5)     # before: waited out the whole upload
+        self.assertLess(time.monotonic() - began, 1.5)     # before: waited out the whole upload
         self.assertEqual(print_queue.get("u1-workshop")["items"][0]["status"], "starting")
-        worker.join(5)
+        worker.join(10)
         self.assertEqual(print_queue.get("u1-workshop")["items"][0]["status"], "started")
 
     def test_two_devices_pressing_start_next_start_one_print(self):
@@ -85,7 +88,7 @@ class TestQueue(SlowPrinter):
         print_queue.add(CUBE, printer_id="u1-workshop")
         a, b = self.run_together(
             lambda: print_queue.start_next("u1-workshop"),
-            lambda: (time.sleep(0.1), print_queue.start_next("u1-workshop"))[1])
+            lambda: (self.uploading.wait(10), print_queue.start_next("u1-workshop"))[1])
         outcomes = sorted(k for r in (a, b) for k in ("started", "busy") if k in r)
         self.assertEqual(outcomes, ["busy", "started"])
         items = print_queue.get("u1-workshop")["items"]
@@ -96,13 +99,13 @@ class TestQueue(SlowPrinter):
         print_queue.add(CUBE, printer_id="u1-workshop")
         worker = threading.Thread(target=lambda: print_queue.start_next("u1-workshop"))
         worker.start()
-        time.sleep(0.2)
+        self.assertTrue(self.uploading.wait(10))
         item = print_queue.get("u1-workshop")["items"][0]
         with self.assertRaises(ValueError):
             print_queue.remove(item["id"], printer_id="u1-workshop")
         with self.assertRaises(ValueError):
             fleet.route_file(None, "u1-studio", "u1-workshop", item["id"])
-        worker.join(5)
+        worker.join(10)
         self.assertEqual(print_queue.get("u1-studio")["items"], [])        # never on both queues
 
     def test_a_move_is_all_or_nothing(self):
@@ -119,7 +122,7 @@ class TestManualStart(SlowPrinter):
         def start():
             with mock_moonraker.use_printer("u1-workshop"):
                 return printer_control.start_print(CUBE, confirmed=True)
-        a, b = self.run_together(start, lambda: (time.sleep(0.1), start())[1])
+        a, b = self.run_together(start, lambda: (self.uploading.wait(10), start())[1])
         self.assertIsInstance(a, dict)
         self.assertIsInstance(b, ValueError)
         self.assertIn("being started", str(b))

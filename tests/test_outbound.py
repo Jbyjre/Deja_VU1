@@ -375,11 +375,11 @@ class TestFailuresInWords(unittest.TestCase):
         self.assertIn("internet connection", away["error"])
 
     def test_too_slow(self):
-        slow = StandIn(lambda *a: (time.sleep(1.5), (200, {}))[1])
+        slow = StandIn(lambda *a: (time.sleep(3.0), (200, {}))[1])
         self.addCleanup(slow.close)
         began = time.monotonic()
         r = outbound.send(f"http://127.0.0.1:{slow.port}/", "Home Assistant", timeout=0.5)
-        self.assertLess(time.monotonic() - began, 1.4)
+        self.assertLess(time.monotonic() - began, 2.5)
         self.assertIn("No answer", r["error"])
 
     def test_error_status_keeps_the_services_reason(self):

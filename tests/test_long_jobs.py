@@ -53,11 +53,11 @@ class TestLongJobs(RealPrinterAPI):
         return self.request("/api/timelapse/jobs")[1]
 
     def test_keep_returns_at_once_and_the_copy_runs_in_the_background(self):
-        self.fake.video_chunk_delay = 0.05           # 16 pieces of 64 KB: about 0.8 s
+        self.fake.video_chunk_delay = 0.15           # 16 pieces of 64 KB: about 2.4 s
         started = time.time()
         status, body = self.keep()
         self.assertEqual(status, 202, body)
-        self.assertLess(time.time() - started, 0.6, "the press must not wait for the copy")
+        self.assertLess(time.time() - started, 1.8, "the press must not wait for the copy")
         self.assertEqual(body["job"]["state"], "running")
         self.assertEqual(body["job"]["name"], "run.mp4")
         self.assertTrue(
