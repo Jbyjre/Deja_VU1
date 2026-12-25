@@ -34,7 +34,7 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - One line installs Deja Vu1 on Windows, Mac or Linux and opens it. The same line updates it, and repairs a copy with missing or broken files. Your
   settings, printers and files stay. It's in the [README](README.md#install) and in [Getting started](docs/getting-started.md).
 - No Python on your computer? The line gets a copy that only Deja Vu1 uses, checks it against a known checksum, and leaves the rest of your computer alone.
-- There's an icon to open it again: in the Start menu on Windows, in Applications in your home folder on a Mac, and in the app menu on Linux.
+- There's an icon to open it again: in the Start menu on Windows, in Applications on a Mac, and in the app menu on Linux.
 - Another program on port 8000 no longer stops the start. Deja Vu1 moves to the next free port, says so, and stays there.
 - Setup is shorter: your printer first, then a look, then your phone. Each step asks for one thing, and the code to scan with your phone is on the page.
 - Skipped setup? Pages that need a printer now have two buttons: connect your U1, or try the demo.

@@ -38,7 +38,7 @@ Put the phone, the computer and the printer on the same trusted home network. Gu
 Firewall, with the Windows or Mac firewall left on:
 
 - Windows: mark the home connection Private; in Windows Security > Firewall & network protection > Allow an app through firewall, allow the Python program on **Private** networks only.
-- Mac: System Settings > Network > Firewall > Options; allow incoming connections for Python. "Block all incoming connections" prevents access.
+- Mac: System Settings > Network > Firewall > Options; allow incoming connections for Deja Vu1 and Python. "Block all incoming connections" prevents access.
 - Linux with UFW: allow TCP port 8000 from the person's own subnet only, for example `sudo ufw allow proto tcp from 192.168.1.0/24 to any port 8000`. That subnet is an example and must be replaced with the person's real one.
 
 Installing on a phone: Chrome on Android offers an app install only from a secure address (`https://`, `localhost`, or an address listed under `chrome://flags/#unsafely-treat-insecure-origin-as-secure`). On a plain home address it offers a shortcut. The fix is in `docs/getting-started.md` ("Install it on your phone"), or use a Tailscale or Cloudflare `https://` address. iPhone: Safari > Share > Add to Home Screen. Deja Vu1 does not cache printer readings or queue commands offline.

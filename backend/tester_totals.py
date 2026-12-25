@@ -3,8 +3,10 @@ from them (build_report)."""
 
 from collections import Counter, deque
 import modules
+import os
 import platform
 import re
+import sys
 import tester
 import tester_questions
 import tester_study
@@ -1198,6 +1200,13 @@ def setup_facts():
     """What the server knows: versions, the computer, which modules are on. No
     names, no addresses."""
     facts = {"os": _os_name(), "python": platform.python_version(), "machine": platform.machine()}
+    if sys.platform == "darwin":
+        import discovery
+        import mac_app
+        facts["model"] = mac_app.model()
+        facts["local_network"] = "blocked by macOS" if discovery.network_blocked() else "allowed"
+        app = os.environ.get("DEJAVU_STARTED_BY") == "mac-app"
+        facts["started_by"] = "the Deja Vu1 app" if app else "a Terminal window"
     try:
         import app_updates
         facts["app_version"] = app_updates.version()

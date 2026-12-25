@@ -9,6 +9,7 @@ network without asking; they are replaced.
 
 import os
 import plistlib
+import re
 import shlex
 import shutil
 import subprocess
@@ -146,6 +147,17 @@ def usable():
         return False
     import pwd
     return os.path.realpath(_home()) == os.path.realpath(pwd.getpwuid(os.getuid()).pw_dir)
+
+
+def model(run=subprocess.run):
+    """What kind of Mac this is, such as "Mac14,3, Apple M2, 8 GB"."""
+    try:
+        said = run(["/usr/sbin/sysctl", "-n", "hw.model", "machdep.cpu.brand_string", "hw.memsize"],
+                   capture_output=True, text=True, timeout=5).stdout.split("\n")
+        chip = re.sub(r"\((R|TM)\)| CPU| @.*", "", said[1])
+        return f"{said[0]}, {chip}, {int(said[2]) // 2 ** 30} GB"
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        return None
 
 
 def running():

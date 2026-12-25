@@ -5,7 +5,7 @@ Read this when: a person asks you to install, start, repair or move Deja Vu1, or
 ## Know this first
 
 - Deja Vu1 runs on the person's computer. It needs Python 3.8 or newer; when there is none, the installer and the double-click files get a private copy for it. It uses the standard library only, so there is no `pip install`, no Node and no build step.
-- The app's folder is the whole installation. Their printers, settings and files live inside it, in `backend/data/`. They should keep the folder, normally in Documents.
+- The app's folder is the whole installation. Their printers, settings and files live inside it, in `backend/data/`. They should keep the folder, normally in Documents (on a Mac, the home folder).
 - The dashboard opens at `http://localhost:8000`.
 - It stops on its own 5 minutes after the last page closes, as long as nothing is printing, slicing, installing an engine or updating. It does not start with the computer. A person who says "it stopped" has usually seen this working as designed: they open it again from its icon (Start menu, Applications, app menu) or the launcher in its folder.
 - Nothing is installed on the printer. Do not tell the person to install anything on it.
@@ -37,10 +37,10 @@ curl -fsSL https://deja-vu1.pages.dev/install.sh | sh
 
 What it does, in order (`frontend/install.ps1`, `frontend/install.sh`):
 
-1. Finds the copy that ran last. Without one it uses `Documents/Deja_VU1`, or `Deja_VU1` in the home folder when Documents is missing, synced by OneDrive or iCloud, or not writable. A git clone is left as it is.
+1. Finds the copy that ran last. Without one it uses `Documents/Deja_VU1`, or `Deja_VU1` in the home folder on a Mac and when Documents is missing, synced by OneDrive or iCloud, or not writable. A git clone is left as it is.
 2. Looks for Python 3.8 or newer. Without one it downloads Python 3.14 for Deja Vu1 alone and compares its SHA-256 (Windows: python.org's embeddable package, in `%LOCALAPPDATA%\DejaVu1\python`; Mac and Linux: python-build-standalone, in `~/Library/Application Support/Deja Vu1/python` or `~/.local/share/deja-vu1/python`). It asks for no administrator rights.
 3. Downloads the newest release and compares it with the release's `SHA256SUMS.txt`. Offline, it starts the copy that is there.
-4. Stops a running copy, puts the new files in place and starts `start.py --background`, which opens the browser and adds an icon.
+4. Stops a running copy, puts the new files in place and starts `start.py --background`, which opens the browser and adds an icon. On a Mac that icon is an app, and the start goes through it. `docs/mac.md` has every question macOS asks.
 
 When it stops, the window says why and what to try. Common cases:
 
@@ -56,7 +56,7 @@ Options, set before the line: `DEJAVU_HOME` (the folder to use), `DEJAVU_NO_STAR
 ## Method B: the ZIP
 
 1. Download https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip
-2. Unzip it and move the `Deja_VU1` folder into Documents.
+2. Unzip it and move the `Deja_VU1` folder into Documents (on a Mac, the home folder).
 3. Open the folder and double-click the file for the computer:
    - Windows: `start-windows.bat`. If a blue "Windows protected your PC" box appears, press **More info**, then **Run anyway**.
    - Mac: `start-mac.command`. The first time, macOS blocks a file from the internet: **System Settings > Privacy & Security**, scroll down, **Open Anyway**, confirm.

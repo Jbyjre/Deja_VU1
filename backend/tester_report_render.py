@@ -451,8 +451,10 @@ def render_html(report, theme=None, sample=False):
     add("</details></section>")
 
     add("<section aria-labelledby=\"setup\"><h2 id=\"setup\">Setup</h2><dl>")
+    mac = ((("Mac", server["model"]), ("Local network", server.get("local_network")),
+            ("Started by", server.get("started_by"))) if server.get("model") else ())
     for label, value in (
-            ("Deja Vu1", server.get("app_version")), ("Computer", server.get("os")),
+            ("Deja Vu1", server.get("app_version")), ("Computer", server.get("os")), *mac,
             ("Python", server.get("python")), ("Printers added", server.get("printers_added")),
             ("Watch-only", {True: "on", False: "off"}.get(server.get("watch_only"))),
             ("Slicing engine",

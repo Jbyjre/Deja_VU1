@@ -18,11 +18,12 @@ about 1.2 MB and works after about 1.4 seconds. In a browser on the same compute
 | What | What it is | When it runs |
 |---|---|---|
 | The launcher | `start.py`, run by Python. Double-clicking `start-windows.bat`, `start-mac.command` or `start-linux.sh` runs it. | It starts the server, opens the dashboard and shows whether everything works. A small copy of it stays to restart the server after a crash and to install updates, and ends with the server. |
+| The Mac app | **Deja Vu1** in Applications, a small program (`backend/mac/`) that starts the launcher and stays open beside it. macOS gives the permission to use your home network to this app. | On a Mac, as long as the server runs. Quitting it stops Deja Vu1. |
 | The server | `backend/app.py`, run by Python. It answers the pages at http://localhost:8000. | While you use Deja Vu1, and until 5 minutes after its last page closes. |
 | The slicing engine | Snapmaker Orca, either your own copy or the one Deja Vu1 downloaded into its own folder. | Only while it's slicing, at lower priority so the rest of the computer stays quick. |
 | The pages | Your browser tab, or the installed app window. | While you have them open. Closing them doesn't harm a print. |
 
-On Windows, the launcher and the server show up in Task Manager as **Python** or **pythonw.exe** (Python without a window). On a Mac they're **Python** in Activity Monitor. There's no other program, service or background helper.
+On Windows, the launcher and the server show up in Task Manager as **Python** or **pythonw.exe** (Python without a window). On a Mac you see **Deja Vu1** in the Dock, and **Python** next to it in Activity Monitor. There's no other program, service or background helper.
 
 ### What it does while it runs
 
