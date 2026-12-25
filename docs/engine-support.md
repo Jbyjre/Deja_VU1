@@ -78,7 +78,7 @@ blocked and shouldn't be printed.
 
 ## Next to record
 
-- macOS builds, and the Windows builds of any release other than v2.4.1. On Windows, the engine check
+- The macOS and Windows builds of any release other than v2.4.1. On Windows, the engine check
   reads the version from the engine's settings file because the engine prints `--help` to a console
   window; the v2.4.1 build was read that way on 22 November 2026.
 - Other versions of Snapmaker Orca and OrcaSlicer, including newer releases.
@@ -171,7 +171,7 @@ The Slicer's **Install engine** button downloads Snapmaker's own release and not
   run found a fault in Deja Vu1 itself: the plate project stored every triangle with three private corners, which the engine read as a surface in loose
   pieces ("empty layer between 0 and 2.05", exit code -100), so everything except a part with whole-number corners failed to slice. Triangles
   that meet now share their corners (`tests/test_plate_project.py`). In the engine's exported arrange and orient the Benchy's origin sits at the middle
-  of its height (z 24.0 for 48 mm). **Not run:** the macOS install, and the installer's own download and unpack on Linux (the run
+  of its height (z 24.0 for 48 mm). **Not run:** the installer's own download and unpack on Linux (the run
   fetched the same file by hand because the release list's address was not reachable from that sandbox).
 - <a id="the-windows-run-of-22-november-2026"></a>**The Windows run of 22 November 2026.** The Slicer's Install engine button downloaded and
   installed the v2.4.1 Windows zip on Windows 11 (175 MB at about 6 MB a second, 4 minutes 3 seconds in all, about 3.5 minutes of it unpacking, with
@@ -181,6 +181,10 @@ The Slicer's **Install engine** button downloads Snapmaker's own release and not
   refused with the reason. `python3 tools/engine-selftest.py` passed 7 of 9 steps: the engine's own arrange and orient crashed with exit code 3221225477.
   The app does not use them (it arranges and orients itself and slices plate projects with `--arrange 0 --orient 0`), so slicing is not affected.
   The cause of the crash is not known.
+- <a id="the-mac-run-of-25-december-2026"></a>**The Mac run of 25 December 2026.** On GitHub's Mac with an Apple chip (macOS 26.7, no printer), Deja Vu1 downloaded and
+  installed the v2.4.1 disk image (274 MB, checksum pinned) in 33 seconds, and `python3 tools/engine-selftest.py` passed 9 of 9 steps, with the
+  3DBenchy sliced in 9.6 s (240 layers, 12.07 g). Earlier versions of Deja Vu1 stopped after the download on every Mac: the program in the disk
+  image is called `Snapmaker_Orca`, and they looked for it in small letters.
 - The plate's drawing: Snapmaker Orca ships the U1's plate model and texture under the AGPL-3.0, so Deja Vu1 does not copy them. It draws its
   own plate from measurements of the engine's bed model (a 0.5 mm sheet, 276 × 293 mm, a straight back edge, straight sides and a narrower front
   edge that widens through chamfers; the printable area is 270 × 270 mm from x 0.5, y 1; 270.05 mm tall) with its own lettering, ruler and
@@ -195,8 +199,7 @@ The Slicer's **Install engine** button downloads Snapmaker's own release and not
   recorded runs.
 - The v2.4.1 release names itself two ways: `--help` prints `Snapmaker_Orca-01.10.01.50` and the settings file it exports says
   `"version": "2.4.1"`. A Windows engine can only be read through the settings file, so the support table treats the two as one build
-  (`engine_support.RELEASE_BUILDS`). A Windows engine of that release reads as "Tested: this exact build has sliced on Windows", a macOS one as
-  "Ready to slice. This build's recorded runs are on Linux and Windows; macOS is next", and a different version still reads as another version.
+  (`engine_support.RELEASE_BUILDS`). A Windows engine of that release reads as "Tested: this exact build has sliced on Windows", and a different version still reads as another version.
 - A 3MF reaches the engine as a temporary copy. Points no triangle uses are left out of it, a plate built from a project that nests its parts
   points at the parts themselves, and a project the engine refuses as too new (-24) is tried once more with `--allow-newer-file`. If the
   engine does not know that option, the first message stays. The library file isn't changed.

@@ -63,7 +63,7 @@ Since then, to 22 December 2026, on the same U1: every part of the app that work
 
 ## Slicing engines
 
-Deja Vu1 runs Snapmaker Orca as a separate program. Builds that have a recorded run: Snapmaker_Orca 02.08.01.55 (Linux), Snapmaker_Orca 01.10.01.50 (v2.4.1, the release the Slicer installs; Linux and Windows) and OrcaSlicer 2.4.2 (Linux). Any other build shows "Not tested" in the Slicer and still slices. The full table and the pinned checksums are in `slicing.md` and `docs/engine-support.md`.
+Deja Vu1 runs Snapmaker Orca as a separate program. Builds that have a recorded run: Snapmaker_Orca 02.08.01.55 (Linux), Snapmaker_Orca 01.10.01.50 (v2.4.1, the release the Slicer installs; Linux, Windows and macOS) and OrcaSlicer 2.4.2 (Linux). Any other build shows "Not tested" in the Slicer and still slices. The full table and the pinned checksums are in `slicing.md` and `docs/engine-support.md`.
 
 ## The automated checks
 
