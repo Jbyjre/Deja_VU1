@@ -143,7 +143,7 @@ def _number(value, spec):
 
 
 def test(test_id):
-    if test_id not in TESTS:
+    if not isinstance(test_id, str) or test_id not in TESTS:
         raise ValueError("That calibration test does not exist")
     return TESTS[test_id]
 

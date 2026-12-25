@@ -102,7 +102,7 @@ def update(entry_id, fix=None, printer_id=None):
                     e["fixed_at"] = time.strftime("%Y-%m-%dT%H:%M:%S") if e["fix"] else None
                 storage.save_json(_path(printer_id), rows)
                 return e
-    raise KeyError("That logbook entry no longer exists")
+    raise ValueError("That logbook entry no longer exists")
 
 
 def delete(entry_id, printer_id=None):
@@ -111,7 +111,7 @@ def delete(entry_id, printer_id=None):
         rows = _load(printer_id)
         kept = [e for e in rows if e["id"] != entry_id]
         if len(kept) == len(rows):
-            raise KeyError("That logbook entry no longer exists")
+            raise ValueError("That logbook entry no longer exists")
         storage.save_json(_path(printer_id), kept)
     return {"deleted": entry_id}
 

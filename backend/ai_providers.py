@@ -196,7 +196,7 @@ CLAUDE_ALIASES = [("fable", "Fable: the most capable, where your plan includes i
 
 
 def provider(pid):
-    if pid not in _BY_ID:
+    if not isinstance(pid, str) or pid not in _BY_ID:
         raise ValueError(f"Unknown AI provider: {pid}")
     return _BY_ID[pid]
 
