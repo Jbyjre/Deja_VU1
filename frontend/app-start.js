@@ -205,7 +205,7 @@ const QUIET_MS = 10000;
 // a request that ran out of time can be a computer with its hands full; only a
 // refused one says that nothing is there
 const BUSY_MS = 30000;
-const serverWatch = { fails: 0, since: 0, pid: null, el: null, shown: false };
+const serverWatch = { fails: 0, since: 0, pid: null, el: null, shown: false, stale: false };
 
 function serverStrip(text, help, longGone = false) {
   if (!serverWatch.el) {
@@ -248,10 +248,8 @@ async function aliveInfo(signal) {
 
 function typingNow() {
   const el = document.activeElement;
-  return (
-    unsentDraft() ||
-    (!!el && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !!el.value)))
-  );
+  if (unsentDraft() || !el) return unsentDraft();
+  return el.isContentEditable || ((el.tagName === 'SELECT' || el.matches(TYPED)) && !!el.value);
 }
 
 // again: the screen stays as it is (the Slicer keeps its view)
@@ -295,9 +293,11 @@ async function watchServer() {
     const restarted = serverWatch.pid && d.server_pid && d.server_pid !== serverWatch.pid;
 
     serverWatch.pid = d.server_pid || serverWatch.pid;
-    if (serverWatch.shown || restarted) {
+    // this page is from before the restart, so it reloads as soon as it can
+    if (restarted) serverWatch.stale = true;
+    if (serverWatch.shown || serverWatch.stale) {
       if (serverWatch.el) serverWatch.el.hidden = true;
-      if (restarted && !typingNow() && !document.querySelector('dialog[open]')) {
+      if (serverWatch.stale && !typingNow() && !document.querySelector('dialog[open]')) {
         toast('Deja Vu1 is back. Reloading this page…', 'ok', 3000);
         setTimeout(() => location.reload(), 1200);
         // only if the page had said it stopped

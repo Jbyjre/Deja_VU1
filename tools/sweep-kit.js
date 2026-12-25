@@ -28,6 +28,11 @@ function findChromium(playwright) {
   return candidates.find(p => p && fs.existsSync(p)) || null;
 }
 
+// The parts of Settings, in the order of its list.
+const SETTINGS_SECTIONS = (
+  'connection look prefs phone security alerts ' + 'tester updates plugins yours advanced help'
+).split(' ');
+
 // The places in the sidebar, read from frontend/rail.js: id, words and the tab
 // each opens.
 function readPlaces() {
@@ -200,6 +205,7 @@ async function openDashboard(page, base, demo = true) {
 
 module.exports = {
   ROOT,
+  SETTINGS_SECTIONS,
   findChromium,
   readPlaces,
   freePort,

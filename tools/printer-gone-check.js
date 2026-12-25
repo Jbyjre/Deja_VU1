@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Switches the chosen printer off while its screens are open, and on again.
 // Fails when a screen says "No printer connected" about a printer that was
-// added, keeps an old "Ready to go", or doesn't pick up when it is back.
+// added, keeps an old "Ready to go", or doesn't pick up when it is back. Then
+// it restarts Deja Vu1 with a field half typed: nothing typed may get lost.
 //
 //     node tools/printer-gone-check.js
 //     node tools/printer-gone-check.js --probe     only looks whether it can run
@@ -148,6 +149,32 @@ async function run(playwright, names) {
 
     await go('history');
     check(await health('Ready to go'), `${label}: the screen picks up when it is back`);
+
+    // An update restarts Deja Vu1: the page reloads, after what is half typed.
+    await page.waitForTimeout(4500); // the page asks who answers every 4 seconds
+    await page.route('**/api/app/alive', async route => {
+      const answer = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...answer, server_pid: -1 } });
+    });
+    await go('automations');
+    await field.fill('half a rule');
+    await page.evaluate(() => {
+      document.activeElement.blur();
+      window.before = true;
+    });
+    await page.waitForTimeout(9000);
+    check(await page.evaluate(() => window.before), `${label}: a restart waits for the typing`);
+    await field.fill('');
+    await page.evaluate(() => document.activeElement.blur());
+    check(
+      await page
+        .waitForFunction(() => !window.before, null, { timeout: 20000 })
+        .then(
+          () => true,
+          () => false
+        ),
+      `${label}: then the page reloads`
+    );
     check(!thrown.length, `${label}: no script error`, thrown.join('\n      '));
     printers.forEach(p => p.stop());
     plugs.slice(1).forEach(p => p.pull());

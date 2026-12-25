@@ -19,6 +19,8 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - A grey button says what it waits for when you point at it.
 - **Halt** says so when it can't reach the printer, also from the keyboard (H H) and from **Find anything**. It used to keep quiet.
 - Every entry of **Find anything** goes somewhere. "Add a printer" and "AI assistant" went nowhere.
+- **Cancel** counts every time while the slicing engine downloads or a plate is sliced. The button was drawn again every second, and a press in that moment was lost.
+- The G-code console fills its floating window, and the page reloads after an update as soon as you have finished typing.
 - A wrong pairing code gets an answer, and **Check again** under Phone & away says what it found.
 - A printer that is switched off is named on every screen, with what to check and **Try again now**. Some cards kept saying "Ready to go", "Idle" or "1 ready". With two printers, others said "No printer connected".
 - What you have typed and not saved stays when the printer or Deja Vu1 drops out and comes back.

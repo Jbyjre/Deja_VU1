@@ -706,7 +706,7 @@
       const next = await getJSON('/api/slicer/engine').catch(() => null);
       if (!next) return;
       state.engine = next;
-      if (JSON.stringify(next) !== before && q('#sl-engine')) paintEngine();
+      if (JSON.stringify(next) !== before) afterPress(q('#sl-engine'), paintEngine);
       engineButton();
       const now = next.job && next.job.state;
       if (now === 'running') return;
