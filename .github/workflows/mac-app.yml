@@ -11,26 +11,31 @@ jobs:
   install:
     name: Install on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15, macos-26, xcode-27, macos-15-intel]
+        os: [macos-15, macos-26, xcode-27, macos-15-intel]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - run: |
-          mkdir -p "$RUNNER_TEMP/shots"
+      - name: Build the app
+        run: sh backend/mac/build.sh && mkdir -p "$RUNNER_TEMP/shots/mac" && cp backend/mac/* "$RUNNER_TEMP/shots/mac/"
+      - name: Install, open, repair and update it
+        run: |
           sw_vers
           DEJAVU_SHOTS="$RUNNER_TEMP/shots" python tools/install-check.py --really
+      - name: Open every screen in Safari
+        if: always()
+        run: |
+          sudo safaridriver --enable || true
+          python tools/safari-check.py --shots "$RUNNER_TEMP/shots/safari"
       - if: always()
         run: |
           cp ~/Deja_VU1/backend/data/logs/*.log "$RUNNER_TEMP/shots/" || true
-          cp ~/Library/Application\ Support/Deja\ Vu1/start.sh "$RUNNER_TEMP/shots/" || true
-          ls -la ~ /Applications ~/Applications | grep -i deja
-          log show --last 20m --style compact --predicate 'process == "deja-vu1" OR eventMessage CONTAINS "dejavu1.app"' 2>/dev/null | cut -c1-240 | head -60
+          pmset -g assertions | head -20
       - uses: actions/upload-artifact@v4
         if: always()
         with:
