@@ -1270,8 +1270,7 @@ const WorkshopLive = (() => {
 
     // a failed look keeps the list
     if (!hasData(data)) {
-      if (!host.dataset.drawn)
-        setHTML(flips, didNotLoad(data) ? unreadList(data) : demoNeeded('time-lapses'));
+      if (!host.dataset.drawn) setHTML(flips, demoNeeded('time-lapses', data));
       return;
     }
     if (!Array.isArray(data.sessions)) {
