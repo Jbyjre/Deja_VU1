@@ -2,7 +2,7 @@
 
 This is a ten-minute read about how Deja Vu1 is put together: its parts, how it talks to a Snapmaker U1, where each figure on the screen comes from, how it fails safely, how it's tested and what has run on a real printer. Each section links to the longer document. I wrote it for release 0.20.72 and checked it against the code on 12 December 2026.
 
-![By the numbers: 4681 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](img/explainer-by-the-numbers.jpg)
+![By the numbers: 4689 automated tests, a 250 ms server loop target, 12 printers on one dashboard, 0 packages to install beyond Python, 7 maintenance tasks, 28 Home Assistant sensors, 27 printers in the farm sandbox, and the 270 mm per axis U1 build volume its files are checked against](img/explainer-by-the-numbers.jpg)
 
 ## The parts
 

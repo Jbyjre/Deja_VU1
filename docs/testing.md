@@ -100,7 +100,7 @@ AI assistant, which also ran through a paid API key.
 
 ## Automated
 
-- The test suite: 4681 tests on Python 3.13 (Linux, 24 December 2026, release 0.23.14 plus the new install line and setup): 4649 passed
+- The test suite: 4689 tests on Python 3.13 (Linux, 25 December 2026, release 0.23.16 plus the Mac app and the new setup): 4680 passed
   and 9 were skipped, so none failed. Seven of the skipped ones need MicroPython and the sensor library's source, which weren't on
   that computer. It ran in three parallel parts with `tools/test-chunks.py`.
 - Colour checker benchmark (22 December 2026, real sensor, real spools): 22 spools, 244 readings, scored by the app's
