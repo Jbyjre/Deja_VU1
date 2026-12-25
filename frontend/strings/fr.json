@@ -6055,6 +6055,7 @@
  "a139582890": "La vue 3D montre la plaque dès qu’une imprimante est connectée ou que les données de démo sont activées.",
  "215f4aec3a": "La plaque est sur le plateau de l’imprimante dans la vue 3D, vue de dessus avec le boîtier transparent. Rien n’a été envoyé à l’imprimante.",
  "873e980f27": "La plaque est sur le plateau de l’imprimante dans la vue 3D, vue de dessus. Rien n’a été envoyé à l’imprimante.",
+ "0b8347b005": "Sélectionne d'abord un modèle, puis Suppr le retire.",
  "5999d73419": "Ce modèle est d'une seule pièce, il n'y a donc rien à diviser.",
  "1df908091e": "Divisé en {0} pièces.",
  "2a37272f2e": "Un objet ne tenait pas sur cette plaque, il est donc passé sur la plaque {plate}. Ctrl Z l'annule.",

@@ -6055,6 +6055,7 @@
  "a139582890": "La vista 3D muestra la placa cuando hay una impresora conectada o los datos de demostración están activados.",
  "215f4aec3a": "La placa está en la cama de la impresora en la vista 3D, vista desde arriba con la carcasa transparente. No se envió nada a la impresora.",
  "873e980f27": "La placa está en la cama de la impresora en la vista 3D, vista desde arriba. No se envió nada a la impresora.",
+ "0b8347b005": "Selecciona primero un modelo y luego Supr lo quita.",
  "5999d73419": "Este modelo es una sola pieza sólida, así que no hay nada que dividir.",
  "1df908091e": "Dividido en {0} piezas.",
  "2a37272f2e": "Un objeto no cabía en esta placa, así que pasó a la placa {plate}. Ctrl Z lo deshace.",

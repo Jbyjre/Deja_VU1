@@ -6055,6 +6055,7 @@
  "a139582890": "Die 3D-Ansicht zeigt die Platte, sobald ein Drucker verbunden ist oder die Demodaten an sind.",
  "215f4aec3a": "Die Platte liegt in der 3D-Ansicht auf dem Druckbett, von oben gesehen und mit durchsichtigem Gehäuse. Es wurde nichts an den Drucker gesendet.",
  "873e980f27": "Die Platte liegt in der 3D-Ansicht auf dem Druckbett, von oben gesehen. Es wurde nichts an den Drucker gesendet.",
+ "0b8347b005": "Wähle zuerst ein Modell aus, dann entfernt Entf es.",
  "5999d73419": "Dieses Modell ist ein einziges festes Stück, es gibt also nichts zu zerlegen.",
  "1df908091e": "In {0} Teile zerlegt.",
  "2a37272f2e": "Ein Objekt passte nicht auf diese Platte, daher kam es auf Platte {plate}. Strg Z macht es rückgängig.",

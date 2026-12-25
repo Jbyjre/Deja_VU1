@@ -2,6 +2,7 @@
 //
 //     DEJAVU_BROWSER=/usr/bin/chromium node tools/check-launch-ui.js URL OUTPUT_DIR
 const { chromium } = require('playwright');
+const { findChromium } = require('./sweep-kit');
 const fs = require('fs');
 const assert = require('assert');
 const base = process.argv[2] || 'http://127.0.0.1:8791';
@@ -10,7 +11,7 @@ const out = process.argv[3] || '/tmp/dejavu-ui-check';
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await chromium.launch({
-    executablePath: process.env.DEJAVU_BROWSER || '/usr/bin/chromium',
+    executablePath: findChromium({ chromium }),
     args: ['--no-sandbox']
   });
   const result = { base, checks: [], frames: [], errors: [] };

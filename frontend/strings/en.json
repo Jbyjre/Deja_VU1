@@ -6680,6 +6680,7 @@
  "a139582890": "The 3D view shows the plate once a printer is connected or demo data is on.",
  "215f4aec3a": "The plate is on the printer's bed in the 3D view, seen from above with the case see-through. Nothing was sent to the printer.",
  "873e980f27": "The plate is on the printer's bed in the 3D view, seen from above. Nothing was sent to the printer.",
+ "0b8347b005": "Select a model first, then Delete removes it.",
  "5999d73419": "This model is one solid piece, so there is nothing to split.",
  "1df908091e": "Split into {0} parts.",
  "2a37272f2e": "One object did not fit on this plate, so it went on plate {plate}. Ctrl Z takes it back.",

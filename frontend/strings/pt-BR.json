@@ -6055,6 +6055,7 @@
  "a139582890": "A visualização 3D mostra a placa quando uma impressora está conectada ou os dados de demonstração estão ligados.",
  "215f4aec3a": "A placa está na mesa da impressora na visualização 3D, vista de cima com a carcaça transparente. Nada foi enviado para a impressora.",
  "873e980f27": "A placa está na mesa da impressora na visualização 3D, vista de cima. Nada foi enviado para a impressora.",
+ "0b8347b005": "Selecione primeiro um modelo; depois Delete o remove.",
  "5999d73419": "Este modelo é uma peça sólida só, então não há nada para dividir.",
  "1df908091e": "Dividido em {0} partes.",
  "2a37272f2e": "Um objeto não coube nesta placa, então foi para a placa {plate}. Ctrl Z desfaz.",
