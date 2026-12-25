@@ -1213,14 +1213,14 @@ html.has-shell .ovd-main > #ov-camera {
   aspect-ratio: var(--cam-ar, 16 / 9);
   /* what is left once the card and the chips below it have their place, so
      Overview fits a MacBook's window without scrolling */
-  max-height: clamp(200px, 100vh - 436px, 500px);
+  max-height: clamp(200px, 100vh - 440px, 500px);
   min-height: 200px;
   cursor: zoom-in;
 }
 
 /* the offer to set up the printer's screen takes its room from the camera */
 html.has-shell #tab-overview:has(> .ps-offer:not([hidden])) .ovd-main > #ov-camera {
-  max-height: clamp(200px, 100vh - 516px, 500px);
+  max-height: clamp(200px, 100vh - 520px, 500px);
 }
 
 html.has-shell .ovd-main > #ov-camera::after {

@@ -1082,7 +1082,7 @@ html.has-shell .wrap #pp-estop {
 
 /* what a screen that scrolls keeps clear at its foot, so nothing of it sits
    under the dock */
-html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)::after {
+html.has-shell .wrap > .tab-panel:not(#tab-control, #tab-overview, #tab-games)::after {
   content: "";
   display: block;
   flex: none;
@@ -1093,7 +1093,7 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)::after {
 @media (min-width: 1100px) and (min-height: 560px) {
   html.has-shell
     .wrap
-    > .tab-panel:not(#tab-control):not(#tab-overview):has(
+    > .tab-panel:not(#tab-control, #tab-overview, #tab-games):has(
       > .side-docked:not([hidden], .sec-off)
     )::after {
     display: none;

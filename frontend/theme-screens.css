@@ -6,7 +6,7 @@
    controls. fitGameCanvas in games-arcade.js sets the field's width from these
    rules. */
 #game-host {
-  --game-chrome: 300px;
+  --game-chrome: 328px;
 }
 
 #game-host canvas.game-main {
@@ -22,7 +22,7 @@
 
 @media (max-width: 760px) {
   #game-host {
-    --game-chrome: 330px;
+    --game-chrome: 358px;
   }
 }
 
