@@ -8,17 +8,31 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build the Mac app
-    runs-on: macos-15-intel
-    timeout-minutes: 10
+  install:
+    name: Install on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15, macos-26, xcode-27, macos-15-intel]
     steps:
       - uses: actions/checkout@v5
-      - run: |
-          sh backend/mac/build.sh
-          lipo -info backend/mac/deja-vu1; dwarfdump --uuid backend/mac/deja-vu1
-          otool -L /usr/bin/codesign | grep -c xcselect || echo "codesign is part of macOS"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-python@v6
         with:
-          name: mac-app
-          path: backend/mac
+          python-version: '3.13'
+      - run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          sw_vers
+          DEJAVU_SHOTS="$RUNNER_TEMP/shots" python tools/install-check.py --really
+      - if: always()
+        run: |
+          cp ~/Deja_VU1/backend/data/logs/*.log "$RUNNER_TEMP/shots/" || true
+          cp ~/Library/Application\ Support/Deja\ Vu1/start.sh "$RUNNER_TEMP/shots/" || true
+          ls -la ~ /Applications ~/Applications | grep -i deja
+          log show --last 20m --style compact --predicate 'process == "deja-vu1" OR eventMessage CONTAINS "dejavu1.app"' 2>/dev/null | cut -c1-240 | head -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-${{ matrix.os }}
+          path: ${{ runner.temp }}/shots
