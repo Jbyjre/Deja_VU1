@@ -155,7 +155,13 @@ def setup(safari, printer, shots):
     check(safari.wait("return !!document.querySelector('#setup-dialog[open]')"),
           'Setup opens by itself')
     safari.run(LISTEN)
-    safari.press('#setup-next')
+    # The language and the welcome come before the printer.
+    for _ in range(3):
+        safari.press('#setup-next')
+        if safari.wait("return !!document.getElementById('setup-manual')", 3):
+            break
+    if shots:
+        safari.picture(shots / 'setup-looking.png')
     safari.wait("return !!document.querySelector('#setup-find, #setup-network')", 40)
     if shots:
         safari.picture(shots / 'setup-printer.png')
