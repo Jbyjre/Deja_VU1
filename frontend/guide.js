@@ -615,6 +615,23 @@ window.Guide = (() => {
         text: 'Turns a Bambu Studio, MakerWorld or OrcaSlicer project into one the U1 can print, with a report of every change.'
       }
     ],
+    slicer: [
+      {
+        target: '#sl-blk-printer',
+        title: 'The printer and its engine',
+        text: "Which printer the plate is for. The engine is Snapmaker's own, installed from here once."
+      },
+      {
+        target: '#sl-blk-heads',
+        title: 'The four heads',
+        text: 'What each head holds, its nozzle and its layer height. Sync reads the colours and materials from the printer.'
+      },
+      {
+        target: '#sl-stage',
+        title: 'The plate',
+        text: 'Drop models here, then move, turn, size and paint them. Preview shows every layer once the plate is sliced.'
+      }
+    ],
     models: [
       {
         target: '#models-sites',

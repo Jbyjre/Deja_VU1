@@ -16,7 +16,9 @@ HISTORY = json.loads((ROOT / 'frontend/versions.json').read_text(encoding='utf-8
 FRONTEND = ''.join(p.read_text(encoding='utf-8') for p in (ROOT / 'frontend').glob('*.js')) + \
     (ROOT / 'frontend/index.html').read_text(encoding='utf-8')
 TABS = set(
-    re.findall(r'data-tab="([a-z]+)"', (ROOT / 'frontend/index.html').read_text(encoding='utf-8')))
+    re.findall(
+        r'(?:data-tab="|id="tab-(?=[a-z]+" class="tab-panel"))([a-z]+)"',
+        (ROOT / 'frontend/index.html').read_text(encoding='utf-8')))
 
 
 class VersionHistory(unittest.TestCase):
