@@ -33,6 +33,7 @@ import urllib.request
 import zipfile
 from datetime import datetime
 
+import outbound
 import storage
 
 _DATA_DIR = storage.DATA_DIR
@@ -269,7 +270,7 @@ def check_for_update(key=None):
             "minute, or install from the file Snapmaker publishes") from None
     except (urllib.error.URLError, OSError, TimeoutError) as exc:
         raise ValueError(
-            f"The release list could not be reached ({getattr(exc, 'reason', exc)}). Check the "
+            f"The release list could not be reached ({outbound.cause(exc)}). Check the "
             "internet connection") from None
     except ValueError as exc:
         raise ValueError(str(exc)) from None
@@ -599,7 +600,7 @@ def _install(offer, key, allow_unverified):
     except (urllib.error.URLError, OSError, TimeoutError) as exc:
         shutil.rmtree(staging, ignore_errors=True)
         _fail(
-            f"The download stopped ({getattr(exc, 'reason', None) or exc}). Check the internet "
+            f"The download stopped ({outbound.cause(exc)}). Check the internet "
             "connection and try again"
         )
     finally:

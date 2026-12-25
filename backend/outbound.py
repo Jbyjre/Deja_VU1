@@ -42,6 +42,23 @@ def _reason_from(body):
     return None
 
 
+def cause(exc):
+    """The few words that go between brackets after "Couldn't reach ...",
+    without an error number or a class name."""
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, socket.gaierror):
+        return "its address wasn't found"
+    if isinstance(reason, ConnectionRefusedError):
+        return "the connection was refused"
+    if isinstance(reason, (socket.timeout, TimeoutError)):
+        return "no answer in time"
+    if isinstance(reason, ssl.SSLError):
+        return "the secure connection failed"
+    if isinstance(reason, OSError) and reason.strerror:
+        return reason.strerror[0].lower() + reason.strerror[1:]
+    return str(reason) or type(reason).__name__
+
+
 def explain(exc, what, url, timeout):
     """Why a request failed, as a sentence. `what`: "the printer"."""
     words = _reason(exc, what, url, timeout)
@@ -52,6 +69,10 @@ def _reason(exc, what, url, timeout):
     host = _host(url)
     reason = getattr(exc, "reason", exc)
     if isinstance(reason, socket.gaierror):
+        name = urlparse(url).hostname or ""
+        if "." in name and not name.endswith((".local", ".lan", ".home", ".internal")):
+            return (f"Can't find '{name}'. Check this computer's internet connection, and the "
+                    "address if you typed it")
         return f"Can't find '{urlparse(url).hostname}' on the network. Check {what}'s address"
     if isinstance(reason, ConnectionRefusedError):
         return f"{what} at {host} refused the connection. Is it on, and is that the right address and port?"

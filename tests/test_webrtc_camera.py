@@ -125,12 +125,12 @@ class WebRTCCamera(unittest.TestCase):
         imports = [line for line in src.splitlines() if line.startswith(("import ", "from "))]
         self.assertTrue(
             all(
-                line.split()[1].split(".")[0] in {"base64", "json", "os", "re", "urllib", "storage"}
+                line.split()[1].split(".")[0]
+                in {"base64", "json", "os", "re", "urllib", "outbound", "storage"}
                 for line in imports
             ),
             imports,
         )
-
 
     def test_settings_start_empty_and_save(self):
         self.turn_on()

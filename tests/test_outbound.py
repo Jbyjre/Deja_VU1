@@ -367,9 +367,12 @@ class TestFailuresInWords(unittest.TestCase):
         # Make DNS fail here: a network proxy may answer .invalid with a 403.
         with patch("urllib.request.urlopen",
                    side_effect=URLError(socket.gaierror(-2, "Name not known"))):
-            r = outbound.send("http://no-such-device.invalid/json/info", "The WLED device")
+            r = outbound.send("http://wled-shelf.local/json/info", "The WLED device")
+            away = outbound.send("https://api.github.com/x", "GitHub")
         self.assertFalse(r["ok"])
-        self.assertIn("Can't find", r["error"])
+        self.assertIn("Can't find 'wled-shelf.local' on the network", r["error"])
+        # without internet, GitHub's address isn't the thing to check
+        self.assertIn("internet connection", away["error"])
 
     def test_too_slow(self):
         slow = StandIn(lambda *a: (time.sleep(1.5), (200, {}))[1])

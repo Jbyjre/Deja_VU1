@@ -927,9 +927,9 @@ def _install_update(server, repair=False, background=False):
     """
     if os.environ.get("DEJAVU_LAUNCHER") != "1":
         raise ValueError(
-            "This copy was started without the double-click launcher, so it can't restart into an "
-            "update. Close its window and start Deja Vu1 with the launcher, or paste the update "
-            "block"
+            "This copy was started without the double-click launcher, so it can't update or repair "
+            "itself. Close its window and start Deja Vu1 with the launcher, or paste the install "
+            "line again"
         )
     if app_updates.job_running():
         raise ValueError("An update is already being installed. This page shows its progress")
