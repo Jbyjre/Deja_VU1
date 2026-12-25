@@ -306,7 +306,9 @@ const WorkshopStatus = (() => {
       (p.alerts || [])
         .filter(a => a.level === 'error')
         .forEach(a => {
-          const said = p.state_message && p.state_message !== a.text ? p.state_message : '';
+          // what a silent printer said last is no news about it now
+          const said =
+            !p.link_lost && p.state_message && p.state_message !== a.text ? p.state_message : '';
           const detail =
             [
               said && I18n.t(said),
@@ -429,7 +431,8 @@ const WorkshopStatus = (() => {
   }
 
   function attentionSummary(printers) {
-    const printing = printers.filter(p => p.state === 'printing');
+    const answering = printers.filter(p => !p.link_lost);
+    const printing = answering.filter(p => p.state === 'printing');
     const next = printing
       .filter(p => p.remaining_hours != null)
       .sort((a, b) => a.remaining_hours - b.remaining_hours)[0];
@@ -438,8 +441,10 @@ const WorkshopStatus = (() => {
     // Each piece is put in the reader's language on its own before the pieces
     // are joined: the joined line matches no sentence.
     if (printing.length) parts.push(I18n.t(`${printing.length} printing`));
-    const idle = printers.filter(p => p.state === 'ready').length;
+    const idle = answering.filter(p => p.state === 'ready').length;
     if (idle) parts.push(I18n.t(`${idle} ready`));
+    const silent = printers.length - answering.length;
+    if (silent) parts.push(I18n.t(`${silent} not answering`));
     const head = parts.length
       ? parts.join(', ')
       : printers.length === 1

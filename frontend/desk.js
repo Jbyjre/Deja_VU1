@@ -256,6 +256,7 @@ window.FarmDesk = (() => {
   }
 
   function freeIn(p) {
+    if (p.link_lost) return null;
     if (p.state === 'printing' || p.state === 'paused') return p.remaining_hours;
     if (
       p.state === 'ready' ||
@@ -390,13 +391,14 @@ window.FarmDesk = (() => {
             );
         });
 
-        const status =
-          p.state === 'printing'
+        const status = p.link_lost
+          ? 'No answer'
+          : p.state === 'printing'
             ? `${Math.round((p.progress || 0) * 100)}% · ${fmtH(p.remaining_hours)} left`
             : p.state_message || p.state;
 
         return `<div class="dk-lane"><div class="dk-name"><b>${esc(p.name)}</b><small class="is-${esc(p.state)}">${esc(status)}</small></div>
-        <div class="dk-track">${shade}${bars.join('') || '<span class="dk-idle">Ready · nothing queued</span>'}</div></div>`;
+        <div class="dk-track">${shade}${bars.join('') || `<span class="dk-idle">${p.link_lost ? 'Nothing was printing at the last report' : 'Ready · nothing queued'}</span>`}</div></div>`;
       })
       .join('');
     const ruler = ticks
@@ -438,7 +440,12 @@ window.FarmDesk = (() => {
     const rank = { match: 0, unknown: 1, close: 2, colour: 3, material: 4, missing: 5 };
     const rows = data.printers
       .map(p => ({ p, fit: fit(p, f), free: freeIn(p) }))
-      .sort((a, b) => rank[a.fit.worst] - rank[b.fit.worst] || (a.free ?? 99) - (b.free ?? 99));
+      .sort(
+        (a, b) =>
+          !!a.p.link_lost - !!b.p.link_lost ||
+          rank[a.fit.worst] - rank[b.fit.worst] ||
+          (a.free ?? 99) - (b.free ?? 99)
+      );
     const word = {
       match: 'Loaded as sliced',
       close: 'Close colours',
@@ -455,9 +462,9 @@ window.FarmDesk = (() => {
           (
             r,
             i
-          ) => `<tr class="${i === 0 && rank[r.fit.worst] <= 2 ? 'is-best' : ''}"><th scope="row">${esc(r.p.name)}${i === 0 && rank[r.fit.worst] <= 2 ? '<span class="dk-pill">best</span>' : ''}<small>${esc(word[r.fit.worst])}</small></th>
+          ) => `<tr class="${i === 0 && !r.p.link_lost && rank[r.fit.worst] <= 2 ? 'is-best' : ''}"><th scope="row">${esc(r.p.name)}${i === 0 && !r.p.link_lost && rank[r.fit.worst] <= 2 ? '<span class="dk-pill">best</span>' : ''}<small>${esc(word[r.fit.worst])}</small></th>
         <td><span class="dk-heads">${r.fit.tools.map(t => `<span class="dk-head is-${t.verdict}" title="${esc(t.tool)}: file wants ${esc(t.want.material || '')} ${esc(t.want.color || '')}; loaded ${esc(t.head ? (t.head.material || '') + ' ' + (t.head.color || '') : 'nothing')}${t.diff != null ? ` (difference ${Math.round(t.diff)})` : ''}${t.alt ? `; ${t.alt} has a better match` : ''}"><i style="background:${esc(t.want.color || '#ccc')}"></i><i style="background:${esc((t.head && t.head.color) || 'transparent')}"></i>${esc(t.tool)}</span>`).join('')}</span></td>
-        <td class="dk-num">${r.free == null ? 'unknown' : r.free === 0 ? 'now' : fmtH(r.free)}</td>
+        <td class="dk-num">${r.p.link_lost ? 'no answer' : r.free == null ? 'unknown' : r.free === 0 ? 'now' : fmtH(r.free)}</td>
         <td><button class="btn small" type="button" data-route="${esc(r.p.id)}"${rank[r.fit.worst] >= 4 ? ' disabled title="Fix the loaded filament first"' : ''}>Queue here</button></td></tr>`
         )
         .join('')}
@@ -488,8 +495,12 @@ window.FarmDesk = (() => {
     const idle = data.printers.filter(p => freeIn(p) === 0);
     if (!idle.length) {
       const away = unreachablePrinter();
-      $('dk-now').innerHTML =
-        `<p class="log-empty">${esc(data.printers.length ? 'Every printer is busy. The timeline shows when each is free.' : away ? unreachableWords(away)[0] : 'No printers yet.')}</p>`;
+      let why = 'No printers yet.';
+      if (data.printers.some(p => !p.link_lost))
+        why = 'Every printer is busy. The timeline shows when each is free.';
+      else if (away) why = unreachableWords(away)[0];
+      else if (data.printers.length) why = 'The printer is not answering';
+      $('dk-now').innerHTML = `<p class="log-empty">${esc(why)}</p>`;
       return;
     }
 

@@ -249,7 +249,8 @@ async function aliveInfo(signal) {
 function typingNow() {
   const el = document.activeElement;
   return (
-    !!el && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !!el.value))
+    unsentDraft() ||
+    (!!el && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !!el.value)))
   );
 }
 
@@ -303,7 +304,9 @@ async function watchServer() {
       } else if (serverWatch.shown) {
         toast('Deja Vu1 is answering again.', 'ok');
         serverWatch.shown = false;
-        readEverything(false);
+        if (typingNow())
+          unreadSaid = true; // at the next check without something half typed
+        else readEverything(false);
       }
     }
 

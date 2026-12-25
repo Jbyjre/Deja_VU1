@@ -52,6 +52,21 @@ class TestStylesForOlderSafari(unittest.TestCase):
         self.assertEqual([part for part in wanted if part not in hidden], [])
 
 
+class TestScriptsForOlderSafari(unittest.TestCase):
+    def test_no_function_that_came_after_safari_16(self):
+        # an unknown function throws, and the press that called it does nothing
+        newer = re.compile(
+            r"\.checkVisibility\(|\b(Object|Map)\.groupBy\(|\bPromise\.(withResolvers|try)\(|"
+            r"\bURL\.(canParse|parse)\(|\bAbortSignal\.any\(|\bRegExp\.escape\(|"
+            r"\.(isSubsetOf|symmetricDifference|isWellFormed|moveBefore|toBase64)\(|"
+            r"(?<!window\.)\brequestIdleCallback\(")
+        found = [f"{path.name}:{number}" for path in sorted(FRONTEND.rglob("*.js"))
+                 if "vendor" not in path.parts
+                 for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+                 if newer.search(line)]
+        self.assertEqual(found, [])
+
+
 class TestCopying(unittest.TestCase):
     def test_every_copy_button_uses_the_way_that_works_over_http(self):
         # welcome.js is the product page, which is always on https
