@@ -20,7 +20,8 @@ window.Guide = (() => {
     returnScroll = { page: 0, pane: 0 },
     returnFocus = null,
     raf = 0,
-    target = null;
+    target = null,
+    unfolded = false; // a stop opened a closed sheet
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const narrow = () => matchMedia('(max-width: 720px)').matches;
 
@@ -70,13 +71,35 @@ window.Guide = (() => {
     sandbox: () => $('tab-sandbox')?.scrollIntoView({ block: 'center' })
   };
 
+  const onScreen = el => !el.closest('[hidden], [aria-hidden="true"]') && el.offsetWidth > 0;
+
+  // The first of a stop's targets that is on the screen: a phone keeps some
+  // things elsewhere, and an empty dashboard leaves some out.
   function resolve(step) {
-    if (!step.target) return null;
-    let el = document.querySelector(step.target);
-    if (el && step.closest) el = el.closest(step.closest) || el;
-    if (el && window.Sections) Sections.reveal(el); // a card in a hidden part of the screen
-    if (!el || el.closest('[hidden]') || !el.getClientRects().length) return null;
-    return el;
+    if (unfolded && window.Deck) Deck.closeAll();
+    unfolded = false;
+    for (const selector of [].concat(step.target || [])) {
+      let el = document.querySelector(selector);
+      if (!el) continue;
+      if (step.closest) el = el.closest(step.closest) || el;
+      if (el.matches('.switch input')) el = el.closest('.switch'); // the box itself is hidden
+      if (window.Sections) Sections.reveal(el); // a card in a hidden part of the screen
+      if (!onScreen(el) && window.Panes) unfolded = Panes.unfold(el); // or in a closed sheet
+      if (onScreen(el)) return el;
+    }
+    return null;
+  }
+
+  // The part of the page that scrolls around an element, if it isn't the page.
+  function paneOf(el) {
+    for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+      if (
+        up.scrollHeight > up.clientHeight + 4 &&
+        /auto|scroll/.test(getComputedStyle(up).overflowY)
+      )
+        return up;
+    }
+    return null;
   }
 
   // The callout goes beside the spotlight if it fits (right, then left), else
@@ -85,6 +108,7 @@ window.Guide = (() => {
   function place() {
     raf = 0;
     if (!root || !target) return;
+    if (!target.isConnected) target = resolve(steps[at]) || target; // a screen that drew itself again
     const pad = 8,
       vw = innerWidth,
       vh = innerHeight,
@@ -273,7 +297,14 @@ window.Guide = (() => {
       const room = innerHeight - top,
         y = r.height > room * 0.85 ? r.top - top : r.top - top - (room - r.height) / 2;
 
-      scrollTo({ top: Math.max(0, scrollY + y), behavior: still() ? 'instant' : 'smooth' });
+      const pane = paneOf(target);
+      const behavior = still() ? 'instant' : 'smooth';
+
+      if (pane) {
+        const box = pane.getBoundingClientRect();
+        const spare = Math.max(0, box.height - r.height) / 2;
+        pane.scrollTo({ top: pane.scrollTop + r.top - box.top - spare, behavior });
+      } else scrollTo({ top: Math.max(0, scrollY + y), behavior });
     } else {
       ring.hidden = true;
       beacon.hidden = true;
@@ -379,6 +410,8 @@ window.Guide = (() => {
 
     root = null;
     target = null;
+    if (unfolded && window.Deck) Deck.closeAll();
+    unfolded = false;
     old.classList.remove('is-in');
     setTimeout(() => old.remove(), still() ? 0 : 300);
     document.documentElement.classList.remove('guide-open');
@@ -408,14 +441,14 @@ window.Guide = (() => {
     {
       eyebrow: 'Quick tour',
       title: 'A quick look around.',
-      html: () => `<p>Nine stops across the dashboard, about a minute. Each one points at the real thing, and you can click it while the tour waits.</p>
+      html: () => `<p>A walk across the dashboard, about a minute. Each stop points at the real thing, and you can click it while the tour waits.</p>
         ${needsDemo() ? '<p class="guide-aside">The screens are empty until a printer is connected. Demo data fills them with pretend printers (Lenny, Big Bertha and Walter) so there is something to see. Settings › Advanced turns it off again.</p>' : ''}`,
       try: () => (needsDemo() ? 'Turn on demo data' : null),
       action: 'demo-on'
     },
     {
       tab: 'overview',
-      target: '#attention',
+      target: ['#attention', '#ov-printers'],
       title: 'What needs you',
       text: 'Jams, errors, finished prints and maintenance that is due, for every printer, most urgent first. Keep this screen open and nothing slips by.'
     },
@@ -438,15 +471,15 @@ window.Guide = (() => {
       target: '#file-drop',
       closest: '.card',
       title: 'From a file to a print',
-      text: 'Drop G-code, STL or 3MF files here. Look inside in 3D, slice with your own slicer, and queue it. Every print is checked before it starts.',
+      text: 'Drop G-code, STL or 3MF files here. Look inside in 3D, slice with the bundled slicer, and queue it. Every print is checked before it starts.',
       try: () => (tourOn() ? null : 'Add the sample files'),
       action: 'samples'
     },
     {
       tab: 'control',
-      target: '#pp-move',
+      target: '#cp-dock',
       title: 'Drive one printer',
-      text: 'Move the head by the step you pick, heat it, extrude, tune speed and fan, and run the printer’s own buttons. Every button says what the printer answered.'
+      text: 'Heat it, move the head by the step you pick, extrude, set the fans, and run the printer’s own buttons. Each opens beside the 3D printer and the camera, and shows what the printer answered.'
     },
     {
       tab: 'maintenance',
@@ -456,16 +489,16 @@ window.Guide = (() => {
       text: 'Maintenance reminders counted from real print hours, a logbook of problems and fixes, and your filament shelf.'
     },
     {
-      target: '#feature-search',
+      target: ['#feature-search', '#bn-more'],
       title: 'Find anything',
-      text: 'Any screen, setting, printer or file. Press Ctrl+K (Cmd+K on a Mac) from anywhere.',
-      try: 'Search for “twin”',
+      text: 'Any screen, setting, printer or file. Press Ctrl+K (Cmd+K on a Mac) from anywhere. On a phone, the search is under More.',
+      try: () => (narrow() ? null : 'Search for “twin”'),
       action: 'focus-search'
     },
     {
+      when: () => !narrow(),
       tab: 'overview',
-      target: '#overview-pair-btn',
-      closest: '.card',
+      target: '.ovd-chip[data-open="phone"]',
       title: 'On your phone too',
       text: 'Scan a code with your phone’s camera and the same dashboard opens there. Nothing to type, no app store.',
       try: 'Connect your phone',
@@ -490,7 +523,7 @@ window.Guide = (() => {
   const SCREENS = {
     overview: [
       {
-        target: '#attention',
+        target: ['#attention', '#ov-printers'],
         title: 'Needs you',
         text: 'Jams, errors, finished prints and due maintenance, most urgent first, for every printer.'
       },
@@ -505,9 +538,9 @@ window.Guide = (() => {
         text: 'The selected printer’s camera, live, without opening its page.'
       },
       {
-        target: '#overview-control',
-        title: 'Quick controls',
-        text: 'Pause, resume and cancel while a print runs; print a file or warm up while the printer waits. If the printer refuses, you see why.'
+        target: '.ovd-chips',
+        title: 'More from here',
+        text: 'Temperatures, quick controls, maintenance, totals and your phone. Each button opens its card on this screen.'
       }
     ],
     fleet: [
@@ -534,26 +567,26 @@ window.Guide = (() => {
     ],
     control: [
       {
-        target: '#pp-head',
-        title: 'Pause, resume, cancel',
-        text: 'The current print and its controls. Cancel asks first; the emergency stop cuts every motor and heater.'
+        target: '#tile-job',
+        title: 'This print',
+        text: 'How far along it is and when it finishes. Press it for the whole print. Pause and Cancel print are at the top while it runs, and Cancel asks first.'
       },
       {
-        target: '#twin-modes',
+        target: '#p-stage',
         title: 'The twin',
-        text: 'A 3D copy of the printer that moves with it. Drag the head to move the real one.',
+        text: 'A 3D copy of the printer that moves with the real one. Drag to turn it, and press it to open it large.',
         try: 'Show the drawing',
         action: 'twin-drawing'
       },
       {
-        target: '#pp-move',
-        title: 'Move',
-        text: 'Home, then move any axis by 0.1 to 100 mm. Watch the camera beside it.'
+        target: '#cp-dock',
+        title: 'The controls',
+        text: 'Temperatures, moves, extruding, fans, the bed mesh, head care, calibration and printing a file. Each opens beside the printer and its camera.'
       },
       {
-        target: '#pp-tune',
-        title: 'Tune',
-        text: 'Speed, flow, part fan and pressure advance, during a print too. Further down: the bed mesh, other fans and lights, and printing a file.'
+        target: '#strip-halt',
+        title: 'Halt',
+        text: 'Cuts every motor and heater at once. The printer has to start again afterwards, so for a normal stop use Cancel print.'
       }
     ],
     files: [
@@ -577,9 +610,9 @@ window.Guide = (() => {
         text: 'Prints waiting their turn, per printer. Confirm Print checks each one before it starts.'
       },
       {
-        target: '#tab-layerplan',
-        title: 'Slicing and layer heights',
-        text: 'Slicing runs the Snapmaker Orca or OrcaSlicer you installed; Mixed layer heights plans a height per head; Import from Orca brings in your presets.'
+        target: '#convert-card',
+        title: 'Files from other slicers',
+        text: 'Turns a Bambu Studio, MakerWorld or OrcaSlicer project into one the U1 can print, with a report of every change.'
       }
     ],
     models: [
@@ -594,9 +627,9 @@ window.Guide = (() => {
         text: 'With Watch my Downloads on, each model you download is offered here: open it on a Slicer plate or keep it in Files.'
       },
       {
-        target: '#convert-card',
-        title: 'Convert a project',
-        text: 'Turn a Bambu Studio, MakerWorld or OrcaSlicer project into one the U1 can print, with a report of every change.'
+        target: '#models-to-profiles',
+        title: 'Made for another printer?',
+        text: 'The converter turns a Bambu Studio, MakerWorld or OrcaSlicer project into one the U1 can print, with a report of every change.'
       }
     ],
     studio: [

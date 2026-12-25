@@ -1673,7 +1673,7 @@
       "highlights": [
         {
           "title": "Activity",
-          "target": "#act-btn",
+          "target": "#topbar",
           "text": "Long jobs (a slice, an upload, a print starting, a download) are listed here in words, each one click from its place."
         },
         {
@@ -1696,8 +1696,8 @@
         },
         {
           "title": "Uses your own Snapmaker Orca",
-          "tab": "files",
-          "target": "#slice-ready",
+          "tab": "slicer",
+          "target": "#sl-blk-printer",
           "text": "A Snapmaker Orca already on this computer is found and used, so there is nothing more to install."
         },
         {
@@ -2530,7 +2530,7 @@
         {
           "title": "Look further",
           "tab": "fleet",
-          "target": "#fleet-find-wider",
+          "target": "#fleet-find",
           "text": "Finds a printer on a second router, a mesh system or your Tailscale network."
         },
         {
@@ -2885,13 +2885,13 @@
         {
           "title": "One part at a time",
           "tab": "control",
-          "target": "#sec-control",
+          "target": "#pb-parts",
           "text": "Each busy screen opens on one part. These buttons show the others, and Everything shows the whole page. Your choice is remembered."
         },
         {
           "title": "Get ready to slice",
-          "tab": "files",
-          "target": "#slice-ready",
+          "tab": "slicer",
+          "target": "#sl-blk-printer",
           "text": "Five steps, once. Find it for me looks for Snapmaker Orca or OrcaSlicer on this computer, so you never type a path. The next step always has the only button."
         },
         {
@@ -2976,7 +2976,7 @@
         },
         {
           "title": "Find my printer's camera",
-          "tab": "modules",
+          "tab": "control",
           "target": "#camera-find",
           "text": "One press asks the printer which camera it has, checks that a picture really arrives and saves the address. Works with the Extended Firmware's camera."
         },
@@ -3079,7 +3079,7 @@
         {
           "title": "Newest builds or stable releases",
           "tab": "modules",
-          "target": "#app-update-channels",
+          "target": "#version-card",
           "text": "Get each improvement as soon as it is published (only the changed files, each checked against GitHub's record), or only published releases. Updates can also install by themselves while every printer is idle."
         },
         {
@@ -3150,8 +3150,8 @@
         },
         {
           "title": "The Layer stack",
-          "tab": "files",
-          "target": "#tab-layerplan",
+          "tab": "slicer",
+          "target": "#sl-blk-heads",
           "text": "Plan mixed layer heights: a base layer, times N for each head, with the reasons a choice is crossed out."
         },
         {
@@ -3196,8 +3196,8 @@
         },
         {
           "title": "Model or drawing",
-          "tab": "overview",
-          "target": "#twin-modes",
+          "tab": "control",
+          "target": "#p-stage",
           "text": "Switch between the realistic model and an engineering drawing made from the same geometry."
         },
         {
@@ -3221,7 +3221,7 @@
       "highlights": [
         {
           "title": "What each screen is for",
-          "target": "#tab-intro",
+          "target": "#pb-title",
           "text": "This line changes with the tab and says what the screen does in one sentence."
         },
         {
@@ -3247,8 +3247,8 @@
       "highlights": [
         {
           "title": "Auto-print and slicing",
-          "tab": "files",
-          "target": "#tab-autoprint",
+          "tab": "slicer",
+          "target": "#sl-blk-process",
           "text": "Pick a profile and your fitted tools, slice with an installed engine, and queue the result after a pre-flight check."
         },
         {
@@ -3343,7 +3343,7 @@
         {
           "title": "Honest controls",
           "tab": "control",
-          "target": "#pp-head",
+          "target": "#tile-job",
           "text": "Pause, resume and cancel. A button shows what the printer reports back, never what it hoped for."
         },
         {

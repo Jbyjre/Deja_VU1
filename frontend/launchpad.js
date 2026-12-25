@@ -489,7 +489,7 @@
     const none = found && !found.length;
     const again = searching
       ? `<div class="setup-printer is-looking"><span class="setup-spin" aria-hidden="true"></span><div><strong>Looking on your home network…</strong><span>${none ? 'Nearby address ranges too this time, so it takes about 20 seconds.' : 'This takes a few seconds.'}</span></div></div>`
-      : `<div class="setup-search">${ready.length > 1 ? `<button class="btn primary" type="button" id="setup-all">${ready.length === 2 ? 'Connect both' : `Connect all ${ready.length}`}</button>` : ''}<button class="btn ${ready.length > 1 ? '' : 'small'}" type="button" id="setup-find">Search again</button></div>`;
+      : `<div class="setup-search">${ready.length > 1 ? `<button class="btn primary" type="button" id="setup-all">${ready.length === 2 ? 'Connect both U1s' : `Connect all ${ready.length} U1s`}</button>` : ''}<button class="btn ${ready.length > 1 ? '' : 'small'}" type="button" id="setup-find">Search again</button></div>`;
     const typing = box.contains(document.activeElement) ? document.activeElement.id : '';
 
     box.innerHTML =
