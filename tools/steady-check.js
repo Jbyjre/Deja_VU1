@@ -105,7 +105,9 @@ async function slowPresses(context, base) {
   await page.evaluate(() => (location.hash = '#/slicer'));
   await page.click('#sl-engine-btn');
   for (let i = 0; i < 4; i++) {
-    const at = await page.locator('#sl-e-cancel').boundingBox();
+    let at = null;
+    // no place while it is being redrawn
+    while (!at) at = await page.locator('#sl-e-cancel').boundingBox({ timeout: 15000 });
     await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(1100);
