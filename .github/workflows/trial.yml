@@ -1,0 +1,22 @@
+name: Trial
+on:
+  push:
+    branches: [mac-checks]
+permissions:
+  contents: read
+jobs:
+  red:
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - run: exit 1
+  green:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo fine
+  after:
+    needs: [red, green]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: 'echo "red said: ${{ needs.red.result }}"'
