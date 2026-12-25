@@ -67,7 +67,8 @@ function markControls() {
   for (const el of scope.querySelectorAll(
     'button, [role="button"], [role="switch"], input[type=checkbox], input[type=radio], select'
   )) {
-    if (el.closest('#rail, #pb-parts, #toasts, [hidden], [inert]') || el.disabled) continue;
+    if (el.closest('#rail, #pb-parts, #toasts, .set-nav, [hidden], [inert]') || el.disabled)
+      continue;
     if (el.id === 'language-choice') continue; // the answers are looked for in English
     const box = (el.matches('input') && el.closest('label')) || el;
     if (!box.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
@@ -310,7 +311,10 @@ async function main() {
     data: { moonraker_url: printer.address, name: 'Pretend U1' }
   });
   if (!added.ok()) throw new Error('The pretend printer was not added: ' + (await added.text()));
-  const places = readPlaces().map(p => ({ id: p.id, go: p.id }));
+  // Settings comes a section at a time, below
+  const places = readPlaces()
+    .filter(p => p.tab !== 'modules')
+    .map(p => ({ id: p.id, go: p.id }));
 
   for (const s of SECTIONS) places.push({ id: 'settings-' + s, go: 'settings', section: s });
   const queue = places.filter(p => p.go !== 'games' && (!ONLY || p.id.includes(ONLY)));

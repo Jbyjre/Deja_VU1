@@ -839,8 +839,8 @@
           <li><span>Find anything</span><span><kbd>${mod}</kbd> <kbd>K</kbd> or <kbd>/</kbd></span></li>
           <li><span>Halt the selected printer</span><span><kbd>H</kbd> <kbd>H</kbd></span></li>
           <li><span>Ask your AI</span><span><kbd>${mod}</kbd> <kbd>J</kbd></span></li>
-          <li><span>The nine places</span><span><kbd>Alt</kbd> <kbd>1</kbd>–<kbd>9</kbd></span></li>
-          <li><span>Back and forward</span><span><kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd></span></li>
+          <li><span>The nine places</span><span><kbd>${mac ? 'Option' : 'Alt'}</kbd> <kbd>1</kbd>–<kbd>9</kbd></span></li>
+          <li><span>Back and forward</span><span>${mac ? '<kbd>⌘</kbd> <kbd>[</kbd> <kbd>]</kbd>' : '<kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd>'}</span></li>
           <li><span>Narrow or widen the sidebar</span><span><kbd>[</kbd></span></li>
           <li><span>This list</span><span><kbd>?</kbd></span></li></ul></section></div>
         <form method="dialog"><button class="btn primary" type="submit">Close</button></form>`;

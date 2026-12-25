@@ -161,7 +161,7 @@ async function startSite() {
 
 // A stand-in printer (tests/fake_moonraker_serve.py), added to the server and
 // connected. stop() is a printer that is switched off.
-async function addPrinter(base, name) {
+async function addPrinter(base, name, through = url => url) {
   const child = begin('python3', [path.join(ROOT, 'tests', 'fake_moonraker_serve.py'), '0'], {
     cwd: ROOT,
     stdio: ['pipe', 'pipe', 'ignore']
@@ -173,7 +173,7 @@ async function addPrinter(base, name) {
   const res = await fetch(base + '/api/fleet/registry', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, moonraker_url: url })
+    body: JSON.stringify({ name, moonraker_url: await through(url) })
   });
   if (!res.ok) throw new Error(`${name} was not added: ${await res.text()}`);
   for (let i = 0; i < 40; i++) {

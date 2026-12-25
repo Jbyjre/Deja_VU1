@@ -1218,8 +1218,7 @@ const WorkshopFiles = (() => {
       return;
     }
     if (!hasData(q)) {
-      host.innerHTML =
-        didNotLoad(q) && !serverMissing() ? unreadList(q) : demoNeeded('the print queue');
+      host.innerHTML = demoNeeded('the print queue', q);
       return;
     }
     if (!Array.isArray(q.items)) q.items = []; // a reply without its list draws an empty queue

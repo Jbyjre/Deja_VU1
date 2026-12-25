@@ -12,6 +12,9 @@
   const KEY = 'dejavu1.slicer.camera';
   const mac = /Mac|iPhone|iPad/.test(navigator.platform || '');
   const CTRL = mac ? '⌘' : 'Ctrl';
+  // a MacBook has no keys of their own for these
+  const PAGE = mac ? ['fn ↑', 'fn ↓'] : ['Page up', 'Page down'];
+  const ENDS = mac ? ['fn ←', 'fn →'] : ['Home', 'End'];
 
   /* [keys, what it does]: a key is one cap, a list of caps pressed together. */
   const GROUPS = [
@@ -61,7 +64,7 @@
         [['L'], 'Paint where supports go or never go'],
         [['Arrows'], 'Move the selection 10 mm (Shift 1 mm, Alt 0.1 mm)'],
         [[CTRL, 'Arrows'], 'Move it the way the camera sees it'],
-        [['Page up', 'Page down'], 'Raise or lower the selection'],
+        [PAGE, 'Raise or lower the selection'],
         [['1', '2', '3', '4'], 'Print the selection with head T0 to T3']
       ]
     },
@@ -96,7 +99,7 @@
         [['Up', 'Down'], 'Move the layer slider'],
         [['Left', 'Right'], 'Move along the layer'],
         [['Shift', 'Arrow'], 'Five times faster (Ctrl does too)'],
-        [['Home', 'End'], 'First and last move of the layer'],
+        [ENDS, 'First and last move of the layer'],
         [['L'], 'Show one layer, or a range'],
         [['?'], 'This list']
       ]

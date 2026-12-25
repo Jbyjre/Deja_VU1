@@ -30,6 +30,13 @@ html.has-shell #tab-control.sec-one:not(.is-control) {
   overflow: auto;
 }
 
+/* the round buttons in the corner stay clear of the last line */
+@media (min-width: 721px) {
+  html.has-shell #tab-control.sec-one:not(.is-control) {
+    padding-bottom: 32px;
+  }
+}
+
 html.has-shell .cp {
   position: relative;
   flex: 1;

@@ -421,6 +421,9 @@ const ScreenLooks = (() => {
       } else {
         shot.removeAttribute('src');
         shot.closest('.slk-frame').classList.add('is-missing');
+        // no status: there is no server, or it is away, and the text says so
+        if (r.status && r.body.error)
+          $('slk-missing').textContent = `The picture couldn’t be drawn: ${r.body.error}`;
         $('slk-missing').hidden = false;
       }
 

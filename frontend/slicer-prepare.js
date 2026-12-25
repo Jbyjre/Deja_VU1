@@ -267,6 +267,7 @@
   function removeSelected() {
     const ids = [...P().selected];
     if (ids.length) P().remove(ids);
+    else note('Select a model first, then Delete removes it.', 3500);
   }
 
   function splitSelected() {
@@ -289,6 +290,10 @@
   // The engine's own arrange crashes on Windows, so the app has its own.
   SL.arrange = async function () {
     const m = P();
+    if (!m.onPlate().length) {
+      note('Put a model on the plate first.', 3500);
+      return;
+    }
     const ids = m.selected.size > 1 ? [...m.selected] : undefined;
 
     // What doesn't fit goes on the next plates, new ones where needed, like
@@ -340,7 +345,10 @@
   SL.orient = async function (everyModel) {
     const m = P(),
       ids = m.selected.size && !everyModel ? [...m.selected] : m.onPlate().map(o => o.id);
-    if (!ids.length) return;
+    if (!ids.length) {
+      note('Put a model on the plate first.', 3500);
+      return;
+    }
     let moved = 0,
       shown = null;
 

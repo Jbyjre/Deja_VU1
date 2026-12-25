@@ -23,7 +23,7 @@ profile (version 2.4.1). To put a model on it, drop an STL, 3MF, OBJ or STEP fil
 ### Tools and keys
 
 The tools are Add, Delete, Arrange, Auto-orient, Move, Rotate, Scale, Lay on face, Cut, Split into parts, Paint colours, Paint supports, Measure, Show overhangs,
-Show on the printer, Undo and Redo. Press **?** for every key. They're the same as Snapmaker Orca's:
+Show on the printer, Undo and Redo. Press **?** for every key. They're the same as Snapmaker Orca's. On a Mac, ⌘ takes the place of Ctrl:
 
 | Key | What it does |
 |---|---|
@@ -41,7 +41,7 @@ it moves the way the camera sees it). The object panel has the exact position, s
 
 Looking around: the left button turns the view around the selected model, 0.8° a pixel, and the model stays where it is on the screen. With Ctrl it turns around the middle of the screen. The right or middle button pans. The wheel zooms toward the
 pointer, a tenth at a time, I and O zoom too, and Z fits everything in. Ctrl+0 is the usual view (from the front, at 45°), and Ctrl+1 to 6 are top, bottom, front, rear, left and right without perspective. Shift and the left button draw a box that selects what it
-touches (Ctrl adds, Alt takes away). On a touchscreen you pinch and pan with two fingers. The camera button has Orca's four options: zoom to the pointer, swap the turn and pan buttons, reverse the wheel, and turning speed.
+touches (Ctrl adds, Alt takes away; on a Mac, ⌘ and Option). On a touchscreen you pinch and pan with two fingers. The camera button has Orca's four options: zoom to the pointer, swap the turn and pan buttons, reverse the wheel, and turning speed.
 
 Plates: there can be up to 16, with up to 32 models each, as tabs along the bottom. Double-click a tab to name it. If nothing is selected, Arrange does every plate and moves what doesn't fit onto the next, adding plates if it has to, and one Ctrl+Z takes it all
 back. Each plate is sliced by itself.

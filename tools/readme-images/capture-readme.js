@@ -4,6 +4,7 @@
 //
 //     node tools/readme-images/capture-readme.js [output-directory]
 const { chromium } = require('playwright');
+const { findChromium } = require('../sweep-kit');
 const { spawn } = require('child_process');
 const fs = require('fs'),
   path = require('path'),
@@ -35,7 +36,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     }
 
     browser = await chromium.launch({
-      executablePath: process.env.DEJAVU_BROWSER || '/usr/bin/chromium',
+      executablePath: findChromium({ chromium }),
       args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader']
     });
     const ctx = await browser.newContext({

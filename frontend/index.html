@@ -63,6 +63,7 @@
 <link rel="stylesheet" href="looks.css">
 <script src="theme-boot.js"></script>
 <script src="i18n.js"></script>
+<script src="mac-keys.js"></script>
 <link rel="preload" href="fonts/InstrumentSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -1845,7 +1846,7 @@
           <button class="btn block" id="generate-code-btn" style="margin-top:8px;">Show a pairing code only</button>
           <form id="redeem-form" style="display:flex; gap:8px; margin-top:10px;">
             <label class="sr-only" for="redeem-code">Pairing code</label>
-            <input type="text" id="redeem-code" placeholder="Enter a code" inputmode="numeric" autocomplete="one-time-code" style="flex:1;">
+            <input type="text" id="redeem-code" required placeholder="Enter a code" inputmode="numeric" autocomplete="one-time-code" style="flex:1;">
             <button class="btn" type="submit">Pair</button>
           </form>
         </section>

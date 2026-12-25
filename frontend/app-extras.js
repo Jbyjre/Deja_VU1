@@ -210,9 +210,8 @@ function initPairing() {
       toast('Paired. This device is now on the list', 'ok');
       loadDevices();
     } else {
-      codeInput.setCustomValidity(body.error || 'Could not pair');
-      codeInput.reportValidity();
-      codeInput.setCustomValidity('');
+      toast(body.error || 'Could not pair', 'bad');
+      codeInput.select();
     }
   });
 }

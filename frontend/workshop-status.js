@@ -173,9 +173,11 @@ const WorkshopStatus = (() => {
     return EMPTY(title, sub);
   }
 
-  function demoNeeded(what) {
-    return serverMissing()
-      ? needsServerEmpty(what)
+  // body: the answer there was, null when none came
+  function demoNeeded(what, body = {}) {
+    if (serverMissing()) return needsServerEmpty(what);
+    return didNotLoad(body)
+      ? unreadList(body)
       : empty(`No printer connected`, `Connect your own, or try the demo to see ${what}.`);
   }
 

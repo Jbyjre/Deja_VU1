@@ -315,7 +315,7 @@ window.ScreenRemote = (() => {
     }
 
     if (d.connected === false && !d.demo && !Array.isArray(d.lines)) {
-      say.textContent = t('Connect a printer to read its connection log.');
+      say.textContent = noPrinterWords(t('Connect a printer to read its connection log.'));
       list.hidden = true;
       return;
     }

@@ -1203,7 +1203,7 @@ const WorkshopTwin = (() => {
     // script error once the knob was gone.
     if (!data || !hasData(data) || data.score == null) {
       smooth.delete('gauge');
-      host.innerHTML = demoNeeded('whether this printer is ready to print');
+      host.innerHTML = demoNeeded('whether this printer is ready to print', data);
       host.dataset.built = '';
       return;
     }
@@ -1269,7 +1269,7 @@ const WorkshopTwin = (() => {
     }
 
     if (!data || !hasData(data)) {
-      host.innerHTML = demoNeeded('chamber climate');
+      host.innerHTML = demoNeeded('chamber climate', data);
       host.dataset.built = '';
       return;
     }

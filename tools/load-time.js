@@ -19,6 +19,7 @@ const path = require('path');
 const net = require('net');
 const http = require('http');
 const { spawn } = require('child_process');
+const { findChromium } = require('./sweep-kit');
 
 const ROOT = path.resolve(__dirname, '..');
 const asJson = process.argv.includes('--json');
@@ -84,7 +85,7 @@ async function main() {
   }
   const out = { server_start_ms: started, runs: [] };
   const browser = await chromium.launch({
-    executablePath: process.env.DEJAVU_BROWSER || '/usr/bin/chromium',
+    executablePath: findChromium({ chromium }),
     args: ['--no-sandbox']
   });
 
