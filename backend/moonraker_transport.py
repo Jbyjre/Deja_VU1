@@ -635,8 +635,7 @@ class HttpTransport:
         if isinstance(exc, OSError) and sys.platform == "darwin":
             import discovery
             if discovery.network_blocked():
-                return (f"macOS keeps Deja Vu1 off your home network, so it can't reach {ep}. In "
-                        "System Settings, Privacy & Security, Local Network, switch on Deja Vu1")
+                return discovery.BLOCKED
         if isinstance(exc, socket.gaierror):
             return f"Can't find '{self.endpoint.host}' on the network. Check the printer's address"
         if isinstance(exc, ConnectionRefusedError) and two_doors:

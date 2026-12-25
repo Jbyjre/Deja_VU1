@@ -129,6 +129,10 @@ def _from_records(records):
     return found
 
 
+BLOCKED = ("macOS keeps Deja Vu1 off your home network, so it can't reach the printer. In System "
+           "Settings, Privacy & Security, Local Network, switch on Deja Vu1")
+
+
 def network_blocked():
     """Whether macOS keeps Deja Vu1 off the home network. macOS 15 and newer ask
     the first time a program sends something there; until somebody presses Allow
@@ -394,6 +398,8 @@ def probe(url, api_key=None, timeout=3.0):
             out["error"] = ("The printer's web page answers, but the part Deja Vu1 talks to "
                             "(Moonraker) doesn't yet. If the printer was just switched on, wait a "
                             "minute and try again")
+        elif network_blocked():
+            out["error"] = BLOCKED
         else:
             out["error"] = info["error"]
         return out
