@@ -9,10 +9,12 @@ network without asking; they are replaced.
 
 import os
 import plistlib
+import re
 import shlex
 import shutil
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ID = "io.github.jbyjre.dejavu1.app"
@@ -148,6 +150,17 @@ def usable():
     return os.path.realpath(_home()) == os.path.realpath(pwd.getpwuid(os.getuid()).pw_dir)
 
 
+def model(run=subprocess.run):
+    """What kind of Mac this is, such as "Mac14,3, Apple M2, 8 GB"."""
+    try:
+        said = run(["/usr/sbin/sysctl", "-n", "hw.model", "machdep.cpu.brand_string", "hw.memsize"],
+                   capture_output=True, text=True, timeout=5).stdout.split("\n")
+        chip = re.sub(r"\((R|TM)\)| CPU| @.*", "", said[1])
+        return f"{said[0]}, {chip}, {int(said[2]) // 2 ** 30} GB"
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        return None
+
+
 def running():
     """Whether the app is open, also while it is closing."""
     done = subprocess.run(["pgrep", "-U", str(os.getuid()), "-f",
@@ -157,13 +170,18 @@ def running():
 
 def launch(app, words):
     """Open the app behind the other windows. False when macOS can't, for
-    instance over SSH while nobody is signed in at the Mac."""
-    try:
-        done = subprocess.run(["/usr/bin/open", "-g", "-a", app, "--args"] + list(words),
-                              capture_output=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return False
-    return done.returncode == 0
+    instance over SSH while nobody is signed in at the Mac. For a moment after
+    the app has quit, macOS answers "error -600" and opens nothing."""
+    for _ in range(4):
+        try:
+            done = subprocess.run(["/usr/bin/open", "-g", "-a", app, "--args"] + list(words),
+                                  capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        if done.returncode == 0:
+            return True
+        time.sleep(1)
+    return False
 
 
 def open_network_settings():

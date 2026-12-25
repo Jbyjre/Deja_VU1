@@ -81,6 +81,7 @@ Set one before the program starts. Names starting `DEJAVU_` plus `PORT`. A name 
 | `DEJAVU_SLICER_PATH` | `backend/slicer_engine.py` |
 | `DEJAVU_SSH_PROGRAM` | `backend/screen_setup.py` |
 | `DEJAVU_SSH_PW` | `backend/screen_setup.py` |
+| `DEJAVU_STARTED_BY` | `backend/app.py`, `backend/tester_totals.py`, `start.py` |
 | `DEJAVU_START_ERROR` | `backend/app.py`, `start.py` |
 | `DEJAVU_TESTER` | `backend/modules.py` |
 | `DEJAVU_TROUBLE_LOG` | `backend/on_printer.py` |

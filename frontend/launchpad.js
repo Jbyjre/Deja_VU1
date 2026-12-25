@@ -675,7 +675,7 @@
     if (icon.on && icon.kind === 'windows')
       return 'Next time, open Deja Vu1 from the Start menu. It stops a few minutes after its last page closes and never starts with the computer.';
     if (icon.on && icon.kind === 'mac')
-      return 'Next time, open Deja Vu1 from the Applications folder in your home folder. It stops a few minutes after its last page closes and never starts with the computer.';
+      return 'Next time, open Deja Vu1 from the Applications folder. It stops a few minutes after its last page closes and never starts with the computer.';
     if (icon.on)
       return 'Next time, open Deja Vu1 from your app menu. It stops a few minutes after its last page closes and never starts with the computer.';
     return 'Next time, double-click the start file in your Deja Vu1 folder. It stops a few minutes after its last page closes and never starts with the computer.';

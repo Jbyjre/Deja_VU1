@@ -164,7 +164,13 @@ def open_icon(person, place):
     if WINDOWS:
         return person.run(["cmd", "/c", "start", "", "/wait", str(place)])
     if MAC and person.really:
-        return person.run(["open", str(place)])
+        # Right after quitting, macOS opens nothing for a second (error -600).
+        for _ in range(3):
+            code, said = person.run(["open", str(place)])
+            if code == 0:
+                break
+            time.sleep(1)
+        return code, said
     if MAC:
         start = person.home / "Library/Application Support/Deja Vu1/start.sh"
         return person.run(["/bin/sh", str(start), "--icon"])

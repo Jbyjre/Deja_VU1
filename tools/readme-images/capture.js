@@ -271,7 +271,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await page.locator('#fleet-add-url').fill(fakeURL);
     await page.locator('#fleet-add-test').click();
     await page.waitForFunction(() =>
-      document.getElementById('fleet-test-result').textContent.includes('Moonraker')
+      document.getElementById('fleet-test-result').textContent.includes('answers')
     );
     await shot(
       'add-printer',

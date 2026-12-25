@@ -25,10 +25,11 @@ curl -fsSL https://deja-vu1.pages.dev/install.sh | sh
 ```
 
 It tells you what it's doing while it works, and at the end your browser opens [the app](http://localhost:8000). You can close the
-window then, because Deja Vu1 keeps running without it. The line does this:
+window then, because Deja Vu1 keeps running without it. [Deja Vu1 on a Mac](mac.md) goes through it step by step, with every
+question macOS asks. The line does this:
 
-- It puts the newest release in a **Deja_VU1** folder in Documents and checks the download first. If your Documents folder is synced
-  by OneDrive or iCloud, or can't be written to, the folder goes in your home folder instead. If you already have Deja Vu1 somewhere,
+- It puts the newest release in a **Deja_VU1** folder in Documents and checks the download first. On a Mac, or if your Documents
+  folder is synced by OneDrive or can't be written to, the folder goes in your home folder instead. If you already have Deja Vu1 somewhere,
   it updates that copy. Your settings and files are inside the folder, in `backend/data/`, so keep it.
 - If the computer has no Python 3.8 or newer, it downloads a copy that only Deja Vu1 uses. You don't need an administrator password.
 - It adds Deja Vu1 to the Start menu, your Applications folder or your app menu, so you can open it from there next time.
@@ -49,7 +50,7 @@ You can read both scripts before you run them: [install.ps1](../frontend/install
 ### Or download the zip
 
 1. Download **[Deja_VU1.zip](https://github.com/Jbyjre/Deja_VU1/releases/latest/download/Deja_VU1.zip)**, unzip it and move the
-   **Deja_VU1** folder into Documents.
+   **Deja_VU1** folder into Documents (on a Mac, your home folder).
 2. Open the folder and double-click the file for your computer:
 
    - Windows: `start-windows.bat`. If a blue "Windows protected your PC" box comes up, press **More info**, then **Run anyway**.
@@ -78,7 +79,8 @@ Setup opens the first time. It asks for your language and then has five short st
 
    - The U1 only joins 2.4 GHz Wi-Fi, and it has to be on the same home network as the computer. A guest network keeps them apart.
    - If the printer's network settings have a LAN or developer access switch, turn it on.
-   - On a Mac, let Deja Vu1 find devices on your network: **System Settings › Privacy & Security › Local Network**.
+   - A Mac with macOS 15 or newer asks whether Deja Vu1 may find devices on local networks. Press **Allow**. If you said no, switch it
+     on in **System Settings › Privacy & Security › Local Network**.
    - If you gave the printer a login or an access key, setup asks for it. Keep the key out of screenshots and bug reports.
 3. **Make it yours.** Pick a look.
 4. **Your phone.** Scan the code with your phone's camera while it's on the same Wi-Fi, or type the address next to it.
@@ -193,7 +195,8 @@ your router, because the app has no login.
 - Windows: set your home connection to Private. In Windows Security → Firewall & network protection → Allow an app through
   firewall, allow the Python program that runs Deja Vu1 on **Private** networks, and leave Public unticked. Keep the firewall on.
   [Microsoft's guide](https://support.microsoft.com/en-us/windows/security/firewall/risks-of-allowing-apps-through-windows-firewall).
-- Mac: if the firewall is on, go to System Settings → Network → Firewall → Options and allow incoming connections for Python.
+- Mac: if the firewall is on, go to System Settings → Network → Firewall → Options and allow incoming connections for Deja Vu1
+  and Python.
   "Block all incoming connections" can stop it from working. [Apple's guide](https://support.apple.com/en-ie/guide/mac-help/mh34041/mac).
 - Linux: it depends on your firewall. On Ubuntu with UFW, allow TCP port 8000 **only from your own home network**. For
   `192.168.1.0/24` that's `sudo ufw allow proto tcp from 192.168.1.0/24 to any port 8000`, but use your own network's numbers.

@@ -196,9 +196,8 @@ def slicer_path(settings=None):
         shutil.which("snapmaker-orca"),
         shutil.which("orca-slicer"),
         shutil.which("OrcaSlicer"),
-        # Snapmaker's macOS build is Snapmaker_Orca.app with the program
-        # Snapmaker_Orca in it (src/CMakeLists.txt renames it only on Linux).
-        # The name with a space is for older copies.
+        # The names in Snapmaker's 2.4.1 disk image, then those of other builds.
+        "/Applications/Snapmaker Orca.app/Contents/MacOS/Snapmaker_Orca",
         "/Applications/Snapmaker_Orca.app/Contents/MacOS/Snapmaker_Orca",
         "/Applications/Snapmaker Orca.app/Contents/MacOS/Snapmaker Orca",
         "/Applications/OrcaSlicer.app/Contents/MacOS/OrcaSlicer"
@@ -251,7 +250,7 @@ def found_elsewhere(fresh=False):
 def _look_again():
     try:
         paths = []
-        for folder, _ in _search_places():
+        for folder, _ in _search_places(asked=False):
             for entry in _listing(folder):
                 paths += _program_files(entry)
         path = _pick(paths)
@@ -281,13 +280,15 @@ MAX_FOUND = 12          # programs listed by find_slicers
 _MAX_LISTED = 400       # entries read per folder, so a huge Downloads folder stays quick
 
 
-def _search_places():
-    """Where people usually keep the slicer: (folder, label) pairs, one level deep."""
+def _search_places(asked=True):
+    """Where people usually keep the slicer: (folder, label) pairs, one level
+    deep. On a Mac, Downloads only when somebody asked for the search, because
+    macOS puts up a question the first time a program looks in there."""
     home = os.path.expanduser("~")
     if sys.platform == "darwin":
-        return [("/Applications", "Applications"),
-                (os.path.join(home, "Applications"), "your Applications"),
-                (os.path.join(home, "Downloads"), "Downloads")]
+        places = [("/Applications", "Applications"),
+                  (os.path.join(home, "Applications"), "your Applications")]
+        return places + ([(os.path.join(home, "Downloads"), "Downloads")] if asked else [])
     if os.name == "nt":
         places = []
         for var, label in (("ProgramFiles", "Program Files"),

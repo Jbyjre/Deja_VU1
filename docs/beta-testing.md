@@ -14,7 +14,7 @@ You install Deja Vu1, switch on Tester mode and use it like you would anyway. Th
 
 ## Install it
 
-You need a computer on the same network as the U1. The quickest way is the line in [Getting started](getting-started.md#install-it-with-one-line). By hand:
+You need a computer on the same network as the U1. The quickest way is the line in [Getting started](getting-started.md#install-it-with-one-line), and [Deja Vu1 on a Mac](mac.md) takes a Mac owner through every step. By hand:
 
 1. Download **Deja_VU1.zip** from the [newest release](https://github.com/Jbyjre/Deja_VU1/releases/latest).
 2. Extract it to a folder in your Documents, and keep that folder. Your settings and the tester record are in it, in `backend/data/`.
@@ -62,7 +62,7 @@ If you want a list, work through this one and skip what doesn't fit your setup. 
 
 ## What Tester mode records
 
-- Your setup: the Deja Vu1 version, your operating system and its version, Python, your browser, your screen size, the processor cores and memory the browser reports, the firmware and software versions your U1 reports, how many printers you added, which features are on, watch-only mode, your look, light or dark, your language, and your slicing engine and its version.
+- Your setup: the Deja Vu1 version, your operating system and its version (on a Mac also the model, the chip, the memory and whether macOS lets Deja Vu1 onto your network), Python, your browser, your screen size, the processor cores and memory the browser reports, the firmware and software versions your U1 reports, how many printers you added, which features are on, watch-only mode, your look, light or dark, your language, and your slicing engine and its version.
 - When you used it: each time you opened the app, for how long, and whether it was on a desk or phone screen.
 - Where you went: every screen you opened, in order, how long you stayed and what you pressed to get there.
 - What you pressed: every button, link, tab or switch, by its id or action word. For each press it notes how you made it (mouse, touch, pen or keyboard), which mouse button, whether it was a double press, which modifier keys you held, roughly where it landed, how long you paused before it, how long until the screen changed and, if it sent a request, until that finished.

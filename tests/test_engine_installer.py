@@ -444,6 +444,16 @@ class TestLinuxDownload(InstallerTest):
         from slicer_profiles import roots
         self.assertIsNotNone(roots(program), "the presets next to the program are found")
 
+    def test_the_program_in_snapmakers_mac_app_is_found(self):
+        # as in Snapmaker_Orca_Mac_universal_V2.4.1.dmg
+        root = os.path.join(self.tmp, "mac")
+        inside = os.path.join(root, "Snapmaker Orca.app", "Contents", "MacOS")
+        os.makedirs(inside)
+        for name in ("crashpad_handler", "Snapmaker_Orca"):
+            open(os.path.join(inside, name), "wb").close()
+        self.assertEqual(inst.find_program(root, "macos-universal"),
+                         os.path.join(os.path.realpath(inside), "Snapmaker_Orca"))
+
     def test_an_appimage_that_will_not_unpack_says_so(self):
         script = ("#!" + sys.executable
                   + "\nimport sys\nsys.stderr.write('no thanks')\nsys.exit(2)\n").encode()

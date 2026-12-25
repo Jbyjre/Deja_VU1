@@ -44,6 +44,8 @@ Everything the dashboard shows comes from a small JSON API on the same address (
 |---|---|---|---|
 | GET | `/api/printers/diagnostics?printer=<id>` |  | A real printer's connection: state, last error, and the last exchanges with its Moonraker (what was sent and received) |
 | POST | `/api/printers/discover` | `{"wider": true}` | Find Moonraker on the home network (mDNS, then port 7125); also nearby home ranges and the Tailscale network |
+| GET | `/api/printers/network` | | Whether macOS keeps Deja Vu1 off the home network; asking brings up its question |
+| POST | `/api/printers/network` | `{}` | Open the Mac's setting for that (only from the computer itself) |
 | POST | `/api/printers/test` | `{"moonraker_url", "api_key"}` | Try a Moonraker address before adding it |
 | POST | `/api/printers/login` | `{"moonraker_url", "username", "password"}` | Read a printer's API key with its web-page login |
 | POST | `/api/camera/find` |  | Find and save the selected printer's camera feed |

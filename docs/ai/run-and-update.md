@@ -7,11 +7,12 @@ Read this when: a person asks how Deja Vu1 starts and stops, how to update or re
 | Part | What it is | When it runs |
 |---|---|---|
 | The launcher | `start.py`, run by Python. The double-click files `start-windows.bat`, `start-mac.command` and `start-linux.sh` run it. | It starts the server, opens the dashboard, and shows whether everything works. One small copy then stays to restart the server if it crashes and to install updates. It ends with the server. |
+| The Mac app | `Deja Vu1.app` in Applications (`backend/mac/main.m`, put there by `backend/mac_app.py`). It starts the launcher and stays open as its parent, because macOS 15 and newer give the Local Network permission to an app, not to a script. | On a Mac, while the server runs. Quitting it stops Deja Vu1. |
 | The server | `backend/app.py`. Answers the pages at `http://localhost:8000`. | While the person uses Deja Vu1, and until 5 minutes after its last page closes. |
 | The slicing engine | Snapmaker Orca, the person's own copy or the one Deja Vu1 downloaded into its own folder. | Only while a slice is made, at lower priority. |
 | The pages | A browser tab, or the installed app window. | While open. Closing them does not harm a print. |
 
-On Windows the launcher and server show in Task Manager as Python or pythonw.exe; on a Mac as Python in Activity Monitor. There is no other service or background helper.
+On Windows the launcher and server show in Task Manager as Python or pythonw.exe; on a Mac Deja Vu1 is in the Dock and Python in Activity Monitor. There is no other service or background helper.
 
 The server uses about 37 MB of memory and under 1% of one processor core, measured on 24 November 2026 in a Linux cloud computer with no printer connected. With a printer connected the work grows with what the printer reports; that was not measured.
 
@@ -53,7 +54,7 @@ There is no setting for it. Older versions could add a start-at-sign-in entry; s
 
 ## Start it again
 
-- Open it from its icon: the Start menu on Windows, the Applications folder in the home folder on a Mac, the app menu on Linux. Or double-click the launcher in its folder.
+- Open it from its icon: the Start menu on Windows, the Applications folder on a Mac, the app menu on Linux. Or double-click the launcher in its folder.
 - Or open `http://localhost:8000` or the installed app. When Deja Vu1 is not running, a short page with a **Start Deja Vu1** button starts it.
 - Or paste the install line below. It also updates the copy, and then prints whether Deja Vu1 is ready and fully working, or what is wrong.
 
