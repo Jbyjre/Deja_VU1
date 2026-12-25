@@ -312,6 +312,8 @@
   };
 
   // the buttons
+  let drawnButtons = null;
+
   function renderGo() {
     const box = q('#sl-go');
     if (!box) return;
@@ -367,8 +369,20 @@
       buttons += `<button type="button" class="sl-btn sl-primary" id="sl-slice"${count && !blocked ? '' : ' disabled'}${blocked ? ` title="${esc(why)}" aria-describedby="sl-go-why"` : count ? '' : ' title="The plate is empty, so there is nothing to slice."'}>${ic('layers')}Slice plate</button>`;
     }
 
-    box.innerHTML = info + buttons;
     box.hidden = false;
+    // The seconds and figures change while somebody presses, so the buttons
+    // (and an open menu) stay as they are until they have to be others.
+    const cal = state.calibration;
+    const now = buttons + (cal ? `${cal.plan.title} ${cal.head}` : '');
+    if (box.firstChild && now === drawnButtons) {
+      const old = q('.sl-go-info', box);
+      if (old && info) old.outerHTML = info;
+      else if (old) old.remove();
+      else if (info) box.insertAdjacentHTML('afterbegin', info);
+      return;
+    }
+    drawnButtons = now;
+    box.innerHTML = info + buttons;
     on(q('#sl-slice'), 'click', onSliceClick);
     on(q('#sl-cancel'), 'click', cancelSlice);
     on(q('#sl-back'), 'click', () => window.Sections && Sections.choose('slicer', 'prepare'));
@@ -471,7 +485,8 @@
   }
 
   const stateNote = p => {
-    const word =
+    if (p.link_lost) return 'No answer';
+    return (
       {
         printing: 'Printing',
         paused: 'Paused',
@@ -482,8 +497,8 @@
         cancelled: 'Cancelled'
       }[p.state] ||
       p.state ||
-      '';
-    return p.link_lost ? (word ? `${word} · no link` : 'No link') : word;
+      ''
+    );
   };
 
   function listOtherPrinters(menu) {

@@ -331,7 +331,7 @@ const FarmAutoprint = (() => {
     if (forPrinter !== currentPrinter) return;
     if (!data || !data.jobs) return;
     ap.jobs = data.jobs;
-    renderJobs();
+    afterPress($('ap-jobs'), renderJobs);
     const active = ap.jobs.some(j => j.status === 'waiting' || j.status === 'running');
     if (active && !ap.timer) ap.timer = setInterval(loadJobs, 1000);
     if (!active && ap.timer) {

@@ -1457,6 +1457,21 @@ html.has-shell #mk-calibration[open] > summary::after {
   display: none;
 }
 
+/* the console's lines fill the window, whatever its size */
+.fp-body > .pp-console {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+}
+
+.fp-body > .pp-console .console-log {
+  flex: 1 1 180px;
+  height: auto;
+  max-height: none;
+  resize: none;
+}
+
 .fp-win .fp-body button.float-open {
   display: none;
 }

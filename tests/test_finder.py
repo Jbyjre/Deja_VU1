@@ -67,7 +67,7 @@ class SearchPlaces(unittest.TestCase):
         self.assertIn("show(spot)", (FRONTEND / "slicer.js").read_text(encoding="utf-8"))
 
     def test_titles_are_matched_without_the_help_button(self):
-        go = SOURCE[SOURCE.index("function go(target)"):SOURCE.index("function focusPanel")]
+        go = SOURCE[SOURCE.index("function go(target"):SOURCE.index("function focusPanel")]
         self.assertIn(".xp-btn", go)
 
 

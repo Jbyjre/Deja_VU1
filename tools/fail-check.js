@@ -16,7 +16,14 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
-const { ROOT, readPlaces, startServer, loadPlaywright, openBrowser } = require('./sweep-kit');
+const {
+  ROOT,
+  SETTINGS_SECTIONS,
+  readPlaces,
+  startServer,
+  loadPlaywright,
+  openBrowser
+} = require('./sweep-kit');
 
 const args = process.argv.slice(2);
 const option = name => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
@@ -26,12 +33,6 @@ const JSON_OUT = option('--json');
 const WORKERS = Number(option('--workers') || 3);
 
 const REASON = 'The pretend server said no';
-const SECTIONS = [
-  'connection look prefs phone security alerts',
-  'tester updates plugins yours advanced help'
-]
-  .join(' ')
-  .split(' ');
 
 // Any of these in text that wasn't there before the press counts as an answer.
 const SAYS_SO = new RegExp(
@@ -316,7 +317,8 @@ async function main() {
     .filter(p => p.tab !== 'modules')
     .map(p => ({ id: p.id, go: p.id }));
 
-  for (const s of SECTIONS) places.push({ id: 'settings-' + s, go: 'settings', section: s });
+  for (const s of SETTINGS_SECTIONS)
+    places.push({ id: 'settings-' + s, go: 'settings', section: s });
   const queue = places.filter(p => p.go !== 'games' && (!ONLY || p.id.includes(ONLY)));
   const next = () => queue.shift();
 

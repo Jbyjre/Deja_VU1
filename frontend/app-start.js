@@ -248,10 +248,8 @@ async function aliveInfo(signal) {
 
 function typingNow() {
   const el = document.activeElement;
-  return (
-    unsentDraft() ||
-    (!!el && (el.isContentEditable || (el.matches(`select, ${TYPED}`) && !!el.value)))
-  );
+  if (unsentDraft() || !el) return unsentDraft();
+  return el.isContentEditable || ((el.tagName === 'SELECT' || el.matches(TYPED)) && !!el.value);
 }
 
 // again: the screen stays as it is (the Slicer keeps its view)

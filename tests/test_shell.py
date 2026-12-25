@@ -366,7 +366,7 @@ class TestWords(unittest.TestCase):
 
 class TestCommandBar(unittest.TestCase):
     def test_every_place_part_group_and_action_is_listed_with_its_keys(self):
-        for needle in ("Rail.destinations", "Rail.keyFor(", "Alt ${at + 1}", "SECTIONS.modules",
+        for needle in ("Rail.destinations", "Rail.keyFor(", "'Alt'} ${at + 1}", "SECTIONS.modules",
                        "Settings › ", "e.hint"):
             self.assertIn(needle, FINDER)
         for title in ("Halt the selected printer", "Restart the printer's firmware",

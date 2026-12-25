@@ -52,6 +52,28 @@ function setHTML(el, html) {
   }
 }
 
+// A press counts only if its button is still there when the finger lifts. What
+// redraws a button every second waits that long: afterPress(el, draw).
+const press = { on: null, waiting: new Map() };
+
+document.addEventListener('pointerdown', e => (press.on = e.target), true);
+
+function pressEnds() {
+  press.on = null;
+  const draws = [...press.waiting.values()];
+  press.waiting.clear();
+  draws.forEach(draw => draw());
+}
+
+for (const type of ['pointerup', 'pointercancel'])
+  document.addEventListener(type, () => setTimeout(pressEnds, 60), true); // the click comes first
+window.addEventListener('blur', pressEnds);
+
+function afterPress(el, draw) {
+  if (el && press.on && el.contains(press.on)) press.waiting.set(el, draw);
+  else draw();
+}
+
 function setVar(el, name, value) {
   if (el && el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
 }
