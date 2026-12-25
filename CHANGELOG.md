@@ -10,6 +10,19 @@ the app's version history (Settings › Updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**25 December 2026: a proper Mac app**
+
+- On a Mac, Deja Vu1 is an app now. The install line puts it in Applications, it's in the Dock while it runs, and quitting it stops Deja Vu1.
+- macOS 15 and newer ask whether Deja Vu1 may find devices on your network. Press **Allow** and setup goes on to your printer. Before, some Macs
+  never asked and kept the printer out of reach. If you said no, setup tells you and opens the right setting.
+- The slicing engine installs on a Mac. The download used to finish and then stop with "the slicing program was not in it".
+- You can quit Terminal after installing. On macOS 15 that used to cut Deja Vu1 off from the printer.
+- Deja Vu1 keeps a plugged-in Mac awake while a print runs.
+- New Macs get the Deja Vu1 folder in the home folder, away from iCloud. It no longer looks in your Downloads folder unless you ask it to search for a slicer.
+- Older versions of Safari can read every script.
+- [Deja Vu1 on a Mac](docs/mac.md) has every step, every question macOS asks and what to press.
+- Checked on GitHub's Macs without a printer: macOS 15 on an Intel chip, macOS 26 and 27 on Apple chips.
+
 **25 December 2026: several printers, and every screen checked**
 
 - Several U1s? Setup finds them all, and one press connects them together. Each gets the name you gave it on its own screen, and you can rename it there and then.
@@ -27,7 +40,7 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
   place that no longer exists.
 - Turning on **Away from home** now tells you what keeps Deja Vu1 running while you're out: the computer awake, with a page of it open.
 - `python3 start.py --stop` stops a running copy, and `--help` lists the options.
-- Checked with stand-in printers on Linux, a computer screen and a phone screen, light and dark.
+- Checked with stand-in printers on Linux, on a computer screen and a phone screen, light and dark.
 
 **24 December 2026, afternoon: install with one line, and a shorter setup**
 

@@ -4,8 +4,8 @@ then every screen in the sidebar and in Settings.
     python3 tools/safari-check.py              pictures only of what fails
     python3 tools/safari-check.py --shots DIR  a picture of every screen
 
-Needs a Mac with "sudo safaridriver --enable" done once, and Safari closed. It uses a data folder
-and a port of its own. GitHub's Macs run it with every change.
+Needs a Mac with "sudo safaridriver --enable" done once, and Safari closed. It
+uses a data folder and a port of its own.
 """
 import argparse
 import base64
