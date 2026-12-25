@@ -39,7 +39,7 @@ import sys
 import threading
 import time
 import traceback
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import SimpleHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
 # Find the other backend modules from whatever folder the server was started
@@ -50,7 +50,6 @@ sys.path.insert(0, _BACKEND_DIR)
 import app_updates
 import autostart
 import camera
-import colour_map
 import console
 import storage
 import discovery
@@ -74,9 +73,7 @@ import readiness
 import print_queue
 import qr
 import slicer_bridge
-import updates
 import update_hold
-import remote
 import ai_assistant
 import ai_providers
 import tester
