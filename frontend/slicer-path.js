@@ -232,7 +232,9 @@
   function emptyDock() {
     const d = q('#sl-pdock');
     if (!d) return;
-    d.innerHTML = `<div class="sl-blk"><div class="sl-bh"><span class="sl-bt">Preview</span></div><p class="sl-hint">Slice the plate to see its toolpath here: every layer, every line type, the heads and the time.</p></div>`;
+    d.innerHTML =
+      (SL.no3d || '') +
+      `<div class="sl-blk"><div class="sl-bh"><span class="sl-bt">Preview</span></div><p class="sl-hint">Slice the plate to see its toolpath here: every layer, every line type, the heads and the time.</p></div>`;
   }
 
   function heads() {
@@ -293,7 +295,9 @@
       legend = `<div class="sl-grad" style="background:${GRADIENT}"></div><div class="sl-gradl"><span>${val(r[0])} ${unit}</span><span>${val(r[1])} ${unit}</span></div>`;
     }
 
-    dock.innerHTML = `
+    dock.innerHTML =
+      (SL.no3d || '') +
+      `
       <div class="sl-blk"><div class="sl-bh"><span class="sl-bt">Preview</span><span class="sl-bs">${total} layers</span></div>
         <label class="sl-sel-row"><select id="sl-pv-mode" aria-label="Colour by">${sel}</select></label>
         <div class="sl-legend">${legend}</div></div>

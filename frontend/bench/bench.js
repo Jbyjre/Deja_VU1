@@ -189,6 +189,10 @@ var demoOn = false;
     `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 
   function toast(message, options = {}) {
+    for (const old of [...$('toasts').children]) {
+      if (old.firstChild.textContent === message) old.remove();
+    }
+
     const box = document.createElement('div');
     box.className = `bt-toast${options.bad ? ' bad' : ''}`;
     const words = document.createElement('span');

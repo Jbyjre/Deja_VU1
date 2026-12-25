@@ -31,12 +31,12 @@
     try {
       state.view = new SliceScene.SliceScene(canvas);
     } catch (_) {
-      const stage = document.getElementById('sl-stage');
-      stage.replaceChildren();
-      stage.insertAdjacentHTML(
-        'afterend',
-        '<p class="sl-nogl">The 3D view needs WebGL, and this browser did not give it. Try another browser or turn on hardware acceleration.</p>'
-      );
+      document.getElementById('sl-stage').replaceChildren();
+      SL.root().classList.add('sl-no3d');
+      SL.no3d = `<div class="sl-blk"><p class="sl-hint sl-warn">${esc(no3dWords())}</p></div>`;
+      for (const dock of SL.root().querySelectorAll('.sl-dock')) {
+        dock.insertAdjacentHTML('afterbegin', SL.no3d);
+      }
       return;
     }
 

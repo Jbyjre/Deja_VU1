@@ -1112,8 +1112,8 @@ const Studio = (() => {
     if (!s.viewer) {
       try {
         s.viewer = new DV3D.Viewer($('st-canvas'));
-      } catch (e) {
-        $('st-view-note').textContent = `3D view unavailable in this browser: ${e.message}`;
+      } catch (_) {
+        $('st-view-note').textContent = no3dWords();
         return;
       }
     }

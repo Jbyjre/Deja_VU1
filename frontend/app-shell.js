@@ -1009,6 +1009,13 @@ function noPrinterWords(otherwise, body = {}) {
   return away ? unreachableWords(away).join('. ') : otherwise;
 }
 
+// Safari on a Mac loses WebGL in Lockdown Mode, which has a switch per website.
+function no3dWords() {
+  return /Macintosh/.test(navigator.userAgent)
+    ? 'This browser can’t draw in 3D right now: its WebGL is off. Is this Mac in Lockdown Mode? Then open Settings for this website in Safari’s menu and untick Enable Lockdown Mode. Another browser may work too.'
+    : 'This browser can’t draw in 3D right now: its WebGL is off. Turn on hardware acceleration in the browser’s settings, or try another browser.';
+}
+
 // "Try again now": ends the wait before the next attempt, then says how it
 // went. Nothing saved changes.
 async function retryPrinter(id, button) {

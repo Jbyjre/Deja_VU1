@@ -120,6 +120,7 @@
       const place = () => {
         host.style.setProperty('--sl-views-w', `${Math.ceil(views.offsetWidth)}px`);
         host.style.setProperty('--sl-views-h', `${Math.ceil(views.offsetHeight)}px`);
+        host.style.setProperty('--sl-tools-h', `${Math.ceil(tools.offsetHeight)}px`);
         host.style.setProperty('--sl-plates-w', `${Math.ceil(plates.offsetWidth)}px`);
         const dock = parseFloat(getComputedStyle(views).getPropertyValue('--sl-dock')) || 0;
         const room = (views.offsetParent || host).clientWidth;
@@ -136,7 +137,7 @@
 
       const watch = new ResizeObserver(place);
 
-      [views, plates, host].forEach(el => watch.observe(el));
+      [views, plates, tools, host].forEach(el => watch.observe(el));
     }
 
     on(q('#sl-file'), 'change', e => {
