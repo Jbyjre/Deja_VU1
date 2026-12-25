@@ -230,8 +230,8 @@ def home_addresses():
 
 def _mac_addresses(run=subprocess.run):
     """The addresses of a Mac's Wi-Fi and cable connections. Looking up the
-    Mac's own name instead would take up to 20 seconds, and macOS 15 and newer
-    ask a second question for it, about "Python"."""
+    Mac's own name instead can take 20 seconds, and macOS counts it as using
+    the local network."""
     try:
         said = run(["/sbin/ifconfig"], capture_output=True, text=True, timeout=5).stdout
     except (OSError, subprocess.SubprocessError):

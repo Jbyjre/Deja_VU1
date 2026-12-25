@@ -4,8 +4,8 @@ then every screen in the sidebar and in Settings.
     python3 tools/safari-check.py              pictures only of what fails
     python3 tools/safari-check.py --shots DIR  a picture of every screen
 
-Needs a Mac with "sudo safaridriver --enable" done once, and Safari closed. It uses a data folder
-and a port of its own. GitHub's Macs run it with every change.
+Needs a Mac with "sudo safaridriver --enable" done once, and Safari closed. It
+uses a data folder and a port of its own.
 """
 import argparse
 import base64
@@ -155,7 +155,13 @@ def setup(safari, printer, shots):
     check(safari.wait("return !!document.querySelector('#setup-dialog[open]')"),
           'Setup opens by itself')
     safari.run(LISTEN)
-    safari.press('#setup-next')
+    # The language and the welcome come before the printer.
+    for _ in range(3):
+        safari.press('#setup-next')
+        if safari.wait("return !!document.getElementById('setup-manual')", 3):
+            break
+    if shots:
+        safari.picture(shots / 'setup-looking.png')
     safari.wait("return !!document.querySelector('#setup-find, #setup-network')", 40)
     if shots:
         safari.picture(shots / 'setup-printer.png')

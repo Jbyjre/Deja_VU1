@@ -40,6 +40,7 @@ const { chromium } = require('playwright'),
 
       p.on('pageerror', e => result.errors.push(e.message));
       await p.goto(origin + '/?demo');
+      await p.mouse.move(width / 2, 400); // on the left edge it would open the sidebar
       await p.waitForFunction(() => typeof tourOn === 'function' && tourOn());
       await p.keyboard.press('Escape');
       await p.evaluate(async () => {
