@@ -469,7 +469,11 @@ const WorkshopCamera = (() => {
       host.innerHTML = moduleDisabledEmpty('Automations');
       return;
     }
-    const log = (data && data.log) || [];
+    if (didNotLoad(data)) {
+      host.innerHTML = unreadList(data);
+      return;
+    }
+    const log = data.log || [];
 
     host.innerHTML = log.length
       ? log

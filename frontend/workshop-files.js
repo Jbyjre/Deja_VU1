@@ -199,8 +199,13 @@ const WorkshopFiles = (() => {
       return files.list;
     }
 
-    files.list = (data && data.files) || [];
-    files.folders = (data && data.folders) || [];
+    if (didNotLoad(data)) {
+      if (!files.list.length) grid.innerHTML = unreadList(data);
+      return files.list;
+    }
+
+    files.list = data.files || [];
+    files.folders = data.folders || [];
     if ($('convert-card')) $('convert-card').hidden = modGate.off.has('converter');
     $('file-recent').innerHTML =
       data && data.recent && data.recent.length
@@ -1213,8 +1218,9 @@ const WorkshopFiles = (() => {
       host.innerHTML = moduleDisabledEmpty('Print queue');
       return;
     }
-    if (!q || !hasData(q)) {
-      host.innerHTML = demoNeeded('the print queue');
+    if (!hasData(q)) {
+      host.innerHTML =
+        didNotLoad(q) && !serverMissing() ? unreadList(q) : demoNeeded('the print queue');
       return;
     }
     if (!Array.isArray(q.items)) q.items = []; // a reply without its list draws an empty queue
@@ -1363,11 +1369,7 @@ const WorkshopFiles = (() => {
       });
 
     $('queue-clear').addEventListener('click', async () => {
-      await postOrSay(
-        api('/api/queue/clear-done'),
-        {},
-        why => `Couldn't change the queue: ${why}`
-      );
+      await postOrSay(api('/api/queue/clear-done'), {}, why => `Couldn't change the queue: ${why}`);
       loadQueue();
     });
   }

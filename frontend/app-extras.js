@@ -377,12 +377,14 @@ async function loadCost() {
     host,
     rows.length
       ? rows.join('')
-      : EMPTY(
-          'No cost data yet',
-          current && current.connected === false
-            ? 'Connect a printer, or turn on demo data, to see estimates.'
-            : 'A print gets an estimate here once it runs, and stays when it ends.'
-        )
+      : didNotLoad(current) || didNotLoad(history)
+        ? unreadList(current.error ? current : history)
+        : EMPTY(
+            'No cost data yet',
+            current && current.connected === false
+              ? 'Connect a printer, or turn on demo data, to see estimates.'
+              : 'A print gets an estimate here once it runs, and stays when it ends.'
+          )
   );
 }
 

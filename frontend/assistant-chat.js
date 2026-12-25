@@ -188,6 +188,7 @@ const AssistantChat = (() => {
     const body = await getJSON('/api/assistant');
 
     aiState.st = body && body.providers ? body : null;
+    aiState.trouble = (!aiState.st && !body.module_disabled && body.error) || '';
     el.launch.hidden = !aiState.st;
     mark();
     decorate();
@@ -213,11 +214,15 @@ const AssistantChat = (() => {
 
     el.panel.hidden = false;
     requestAnimationFrame(() => el.panel.classList.add('is-in'));
-    if (!aiState.st || !el.body.dataset.view) await refresh();
-    else refresh();
+    if (!aiState.st || !el.body.dataset.view)
+      await refresh().catch(err => {
+        aiState.trouble = err.message;
+      });
+    else refresh().catch(() => {});
     if (!aiState.st) {
-      el.body.innerHTML =
-        '<p class="ai-empty">The assistant is switched off. Turn it on in Settings › Advanced › Optional extras.</p>';
+      el.body.innerHTML = aiState.trouble
+        ? `<p class="ai-empty">Couldn’t open the assistant: ${esc(aiState.trouble)}</p>`
+        : '<p class="ai-empty">The assistant is switched off. Turn it on in Settings › Advanced › Optional extras.</p>';
       return;
     }
 

@@ -142,7 +142,11 @@ window.FarmDesk = (() => {
           '/api/fleet/heads'
         ].map(p => getJSON(api(p)).catch(() => null))
       );
-      const printers = (fleet && fleet.printers) || [];
+      if (didNotLoad(fleet)) {
+        if (!data) $('dk-timeline').innerHTML = unreadList(fleet);
+        return;
+      }
+      const printers = fleet.printers || [];
       const states = await Promise.all(
         printers.map(p => getJSON(at('/api/printer', { printer: p.id })).catch(() => null))
       );

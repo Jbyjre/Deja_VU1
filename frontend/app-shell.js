@@ -940,6 +940,15 @@ function needsServerEmpty(what) {
   </div>`;
 }
 
+// Stands in an empty list whose read failed, where "none yet" would read as
+// if everything in it were gone.
+const didNotLoad = body => !body || (!!body.error && !body.module_disabled && !body.server_missing);
+
+function unreadList(body) {
+  const why = String((body && body.error) || 'Deja Vu1 isn’t answering').replace(/[.\s]+$/, '');
+  return `<p class="log-empty">${esc(`This didn’t load: ${why}. It shows again as soon as that works.`)}</p>`;
+}
+
 // Printers added by address (/api/fleet/registry, loaded by workshop.js):
 // names and connection state, no figures.
 let addedPrinters = [];
@@ -957,6 +966,19 @@ async function loadAddedPrinters() {
   if (data && Array.isArray(data.printers)) addedPrinters = data.printers;
 }
 
+// Why a printer is silent, what to try, and what Deja Vu1 does meanwhile. A
+// reason that ends in a question or names a setting has the advice in it.
+function whatNow(why, hint) {
+  const reason = String(why).replace(/([^?])[.\s]*$/, '$1.');
+  const advice =
+    hint ||
+    (/\?$|Local Network/.test(reason)
+      ? ''
+      : 'Check that it is on, and on the same Wi-Fi as this computer.');
+
+  return `${advice ? `${reason} ${advice}` : reason} Deja Vu1 keeps trying, and looks for it at a new address too.`;
+}
+
 /* [title, sub] for a printer that was added but isn't answering. */
 function unreachableWords(p) {
   const why = String(p.link || '')
@@ -970,10 +992,7 @@ function unreachableWords(p) {
   // likely reason, so it is said first.
   const hint = p.network_hint && (p.network_hint.short || p.network_hint.words);
 
-  return [
-    `${p.name} isn't answering`,
-    `${why}. ${hint || 'Check it is switched on and that this computer can reach its network.'} The dashboard keeps trying, and looks for it at a new address by itself.`
-  ];
+  return [`${p.name} isn't answering`, whatNow(why, hint)];
 }
 
 const retryButton = p =>

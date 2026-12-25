@@ -172,7 +172,7 @@ def _printers():
             out.append(
                 _check(
                     'printer', name, 'note', words, hint or
-                    'Check the printer is switched on and that this computer can reach its network. '
+                    'Check that the printer is on, and on the same Wi-Fi as this computer. '
                     'Printer > All printers has its address, and Look further there searches other '
                     'networks'))
     return out

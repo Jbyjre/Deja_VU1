@@ -92,8 +92,7 @@ def palette():
         "note": (
             "From your filament inventory."
             if source == "inventory" and colours
-            else "Filament inventory is off (or empty) - pick colours yourself; nothing here claims "
-                 "you own them."
+            else "Filament inventory is off or empty. Pick from these common colours, or add your own."
         ),
         "bed_mm": BED_MM,
     }

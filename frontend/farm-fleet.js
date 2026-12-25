@@ -494,7 +494,11 @@ const FarmFleet = (() => {
       host.innerHTML = moduleDisabledEmpty('Fleet command center');
       return;
     }
-    if (!data || !data.farm) {
+    if (didNotLoad(data)) {
+      host.innerHTML = unreadList(data);
+      return;
+    }
+    if (!data.farm) {
       host.innerHTML = EMPTY('No history', "The printers didn't return any history.");
       return;
     }

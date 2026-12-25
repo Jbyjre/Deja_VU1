@@ -1147,7 +1147,11 @@ const WorkshopLive = (() => {
       host.innerHTML = moduleDisabledEmpty('Automations');
       return;
     }
-    const rules = (data && data.rules) || [];
+    if (didNotLoad(data)) {
+      host.innerHTML = unreadList(data);
+      return;
+    }
+    const rules = data.rules || [];
 
     host.innerHTML = rules.length
       ? rules
@@ -1263,10 +1267,12 @@ const WorkshopLive = (() => {
     note.hidden = true;
     const flips = host.querySelector('#tl-flips');
 
-    if (!data || !hasData(data)) {
-      if (!host.dataset.drawn) setHTML(flips, demoNeeded('time-lapses'));
+    // a failed look keeps the list
+    if (!hasData(data)) {
+      if (!host.dataset.drawn)
+        setHTML(flips, didNotLoad(data) ? unreadList(data) : demoNeeded('time-lapses'));
       return;
-    } // a failed look keeps the list
+    }
     if (!Array.isArray(data.sessions)) {
       if (!host.dataset.drawn) setHTML(flips, '');
       return;

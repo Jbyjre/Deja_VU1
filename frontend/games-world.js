@@ -1717,7 +1717,6 @@ setTimeout(() => {
         renderGame(button.dataset.game);
       })
     );
-
   }
 }, 0);
 

@@ -484,7 +484,9 @@ window.PrinterPage = (() => {
         stopCam(cam, 'Camera not answering');
         note(
           cam,
-          `${String(e.message || e).replace(/([^.!?])$/, '$1.')} Add a camera address under Printer → Camera & time-lapses if your printer has one.`
+          e.quiet
+            ? e.message
+            : `${String(e.message || e).replace(/([^.!?])$/, '$1.')} Add a camera address under Printer › Camera & time-lapses if your printer has one.`
         );
       }
     };

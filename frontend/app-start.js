@@ -270,7 +270,15 @@ async function watchServer() {
         toast('Deja Vu1 is back. Reloading this page…', 'ok', 3000);
         setTimeout(() => location.reload(), 1200);
         // only if the page had said it stopped
-      } else if (serverWatch.shown) toast('Deja Vu1 is answering again.', 'ok');
+      } else if (serverWatch.shown) {
+        toast('Deja Vu1 is answering again.', 'ok');
+        serverWatch.shown = false;
+        // what couldn't be read meanwhile
+        refreshAll();
+        window.dispatchEvent(
+          new CustomEvent('dv-tab', { detail: { tab: document.body.dataset.tab } })
+        );
+      }
     }
 
     serverWatch.shown = false;

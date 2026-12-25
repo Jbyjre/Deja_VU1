@@ -331,10 +331,9 @@ const CONTROL_LABELS = {
 function linkLostWords(state) {
   const name = state.printer_name || 'The printer';
   if (state.never_connected) {
-    return (
-      `${name} hasn't answered yet${state.state_message ? ` (${state.state_message})` : ''}. ` +
-      'Check it is switched on and that this computer can reach its network. The dashboard keeps trying, and looks for it at a new address by itself.'
-    );
+    return state.state_message
+      ? `${name} hasn't answered yet. ${whatNow(state.state_message)}`
+      : whatNow(`${name} hasn't answered yet`);
   }
 
   const at =
@@ -343,7 +342,7 @@ function linkLostWords(state) {
 
   return (
     `No live link to ${name}${at ? ` since ${at}` : ''}. Its last reading is shown. ` +
-    'Controls come back when it answers; the dashboard keeps trying.'
+    'Controls come back when it answers. Deja Vu1 keeps trying.'
   );
 }
 
@@ -642,6 +641,11 @@ async function loadFilament() {
   if (isModuleDisabled(data)) {
     host.innerHTML = moduleDisabledEmpty('Filament inventory');
     idleNote.hidden = true;
+    return;
+  }
+
+  if (didNotLoad(data)) {
+    if (!host.querySelector('.spool-row')) host.innerHTML = unreadList(data);
     return;
   }
 

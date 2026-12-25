@@ -76,7 +76,7 @@ A new copy has no automation rules and an empty queue, so until someone presses 
 | Situation | What the person sees | What to do |
 |---|---|---|
 | Wrong address or port | "... is on the network but refused the connection. The printer may still be starting, or its address changed and another device has this one now", or for a typed port "...refused the connection. Is Moonraker running there, and is <port> its port? (Moonraker usually uses 7125)" | Wait a minute if it just started. Then check the IP and the port, and correct them with **Edit**. |
-| Printer off or on another network | "No answer from ... within 5 s. Is the printer on and on this network?" | Power, Wi-Fi, same network. |
+| Printer off or on another network | "No answer from ... within 5 s. Is the printer on, and on the same Wi-Fi as this computer?" | Power, Wi-Fi, same network. |
 | A name that does not resolve | "Can't find 'u1.local' on the network. Check the printer's address" | Use the IP address instead. |
 | Moonraker wants a sign-in | "The printer answered and asks for a sign-in" while adding, "The printer asks for a sign-in (401 Unauthorized)" later | Press **Edit** on the printer and enter the username and password of its web page, or its API key; or add this computer to `trusted_clients`. |
 | Wrong printer password | "The printer didn't accept that username and password. Check them on the printer's own web page and try again" | Re-enter them. |

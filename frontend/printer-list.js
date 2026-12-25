@@ -108,7 +108,13 @@ const PrinterList = (() => {
       host.innerHTML = moduleDisabledEmpty('Printer fleet');
       return;
     }
-    wsState.registry = addedPrinters = data.printers || [];
+    // A failed read keeps the list that is there: "Nothing added yet" would be
+    // wrong.
+    if (Array.isArray(data.printers)) wsState.registry = addedPrinters = data.printers;
+    else if (!wsState.registry.length) {
+      host.innerHTML = `<p class="field-hint keep">${esc(`The list didn’t load: ${data.error || 'no answer from Deja Vu1'}`)}</p>`;
+      return;
+    }
     draw();
     renderChip();
   }
