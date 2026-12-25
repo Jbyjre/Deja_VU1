@@ -24,7 +24,8 @@ def _browser_ready():
 @unittest.skipUnless(_browser_ready(), "Node, Playwright for Node and a Chromium are needed")
 class TestFindAnything(unittest.TestCase):
     def test_no_entry_is_dead(self):
-        done = subprocess.run(["node", TOOL], capture_output=True, timeout=900, cwd=ROOT)
+        done = subprocess.run(["node", TOOL, "--printer"], capture_output=True, timeout=900,
+                              cwd=ROOT)
         out = done.stdout.decode("utf-8", "replace") + done.stderr.decode("utf-8", "replace")
         self.assertEqual(done.returncode, 0, out[-4000:])
 

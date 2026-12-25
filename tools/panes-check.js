@@ -418,7 +418,9 @@ async function computer(playwright, base) {
   // the Slicer's objects
   await go(page, 'slicer', 2500);
   await page.click('#sl-obj-float').catch(() => {});
-  await page.waitForTimeout(600);
+  await page
+    .waitForSelector('.fp-win[data-float="objects"] #sl-objs', { timeout: 15000 })
+    .catch(() => {});
   const ob = await page.evaluate(() => {
     const w = document.querySelector('.fp-win[data-float="objects"]');
     return {

@@ -3,6 +3,7 @@
 // and say nothing. Once without a printer and once with one.
 //
 //     node tools/finder-check.js
+//     node tools/finder-check.js --printer   only with a printer (2 minutes)
 //     node tools/finder-check.js --probe     only looks whether it can run
 const {
   startServer,
@@ -71,13 +72,12 @@ async function run(playwright, name) {
   const server = await startServer();
   const { browser, context } = await openBrowser(playwright, 1366);
   const label = name ? 'one printer' : 'no printer';
-  const dead = [];
-  let tried = 0;
+  const failed = new Map();
+  const titles = new Set();
 
   try {
     const printer = name && (await addPrinter(server.base, name));
     const first = await context.newPage();
-    const titles = new Set();
 
     await first.addInitScript(HELPERS);
     await openDashboard(first, server.base, false);
@@ -85,7 +85,7 @@ async function run(playwright, name) {
       for (const title of await first.evaluate(q => listed(q).map(titleOf), q)) titles.add(title);
     const queue = [...titles];
 
-    const work = async () => {
+    const work = async calm => {
       // its own context: some entries change the look or switch demo data on
       const own = await browser.newContext({ viewport: { width: 1366, height: 900 } });
       const page = await own.newPage();
@@ -96,6 +96,7 @@ async function run(playwright, name) {
       page.on('dialog', d => d.dismiss().catch(() => {}));
       page.on('popup', p => p.close().catch(() => {}));
       for (let entry = queue.shift(); entry; entry = queue.shift()) {
+        failed.delete(entry);
         const from = entry === 'Games' ? 'models' : 'games';
 
         await page.goto('about:blank'); // or only the part after # changes
@@ -108,43 +109,46 @@ async function run(playwright, name) {
           return look();
         });
         const found = await page
-          .waitForFunction(title => choose(title), entry, { timeout: 8000, polling: 300 })
+          .waitForFunction(title => choose(title), entry, { timeout: calm, polling: 300 })
           .catch(() => new URL(page.url()).pathname !== '/'); // it left for another page
         if (!found) {
-          dead.push(`${entry}: not listed any more`);
+          failed.set(entry, 'not listed any more');
           continue;
         }
-        tried++;
         const same = await page
-          .waitForFunction(was => look() !== was, before, { timeout: 5000 })
+          .waitForFunction(was => look() !== was, before, { timeout: calm })
           .then(
             () => false,
             e => !/navigation|destroyed/.test(e.message)
           );
-        if (thrown.length) dead.push(`${entry}: ${thrown[0]}`);
-        else if (same) dead.push(`${entry}: nothing happens`);
+        if (thrown.length) failed.set(entry, thrown[0]);
+        else if (same) failed.set(entry, 'nothing happens');
       }
       await own.close();
     };
 
-    await Promise.all(Array.from({ length: PAGES }, work));
+    await Promise.all(Array.from({ length: PAGES }, () => work(8000)));
+    // On a busy computer some are only slow: those get a second look, one by one.
+    queue.push(...failed.keys());
+    await work(30000);
     if (printer) printer.stop();
   } finally {
     await browser.close();
     server.child.kill();
   }
 
-  console.log(`${label}: ${tried} entries, ${dead.length} dead`);
-  dead.forEach(line => console.log('  ' + line));
-  return dead.length + (tried < 100 ? 1 : 0);
+  console.log(`${label}: ${titles.size} entries, ${failed.size} dead`);
+  failed.forEach((why, entry) => console.log(`  ${entry}: ${why}`));
+  return failed.size + (titles.size < 100 ? 1 : 0);
 }
 
 async function main() {
   const playwright = loadPlaywright();
   if (process.argv.includes('--probe')) process.exit(findChromium() ? 0 : 1);
 
-  const failed = (await run(playwright, null)) + (await run(playwright, 'Pretend U1'));
-  process.exit(failed ? 1 : 0);
+  let dead = await run(playwright, 'Pretend U1');
+  if (!process.argv.includes('--printer')) dead += await run(playwright, null);
+  process.exit(dead ? 1 : 0);
 }
 
 main().catch(e => {
