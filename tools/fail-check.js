@@ -42,7 +42,7 @@ const SAYS_SO = new RegExp(
 
 // What the screens read again by themselves every now and then.
 const BACKGROUND =
-  /^POST \/api\/handoff$|^GET \/api\/(slicer\/(jobs|engine)|timelapse\/jobs|connection|leds|colorcheck|cost\/\w+|chamber|health|layercheck|print\/next-stop|fleet\/queues|app\/info|modules|updates|maintenance|sanity|compare|filament|printer)$/;
+  /^POST \/api\/handoff$|^GET \/api\/(slicer\/(jobs|engine)|timelapse\/jobs|connection|leds|colorcheck|cost\/\w+|chamber|health|layercheck|print\/next-stop|fleet\/queues|app\/(info|alive)|modules|updates|maintenance|sanity|compare|filament|printer)$/;
 
 // Panels that float over every screen: pressed on the first screen only.
 const EVERYWHERE = /in #(ai|orb|lo|link|strip)\b/;
