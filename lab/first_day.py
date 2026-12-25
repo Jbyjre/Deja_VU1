@@ -74,6 +74,9 @@ def main():
     person = ic.Person(work, True)
     line = work / 'install.command'
     keep = 'PATH=/usr/bin:/bin:/usr/sbin:/sbin'        # a Mac without developer extras
+    import platform
+    if platform.machine() == 'arm64':
+        keep += ' DEJAVU_OWN_PYTHON=1'
     line.write_text(f'#!/bin/sh\nexport {keep} DEJAVU_ZIP="{person.zip}" NO_PROXY=127.0.0.1\n'
                     f'cd ~; clear\ncurl -fsSL http://127.0.0.1:{person.site}/install.sh | sh\n')
     line.chmod(0o755)
