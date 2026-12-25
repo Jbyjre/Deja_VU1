@@ -1194,6 +1194,15 @@ const ColourSetup = (() => {
     </section>`;
   }
 
+  let options = null; // as Deja Vu1 last had them
+
+  function showOptions() {
+    if (!options) return;
+    $('cs-o-sensitivity').value = options.sensitivity;
+    $('cs-o-smoothing').value = options.smoothing;
+    $('cs-o-screen').checked = options.on_screen !== false;
+  }
+
   /* The options: read once when the window opens, saved one change at a time. */
   async function loadOptions() {
     const p = await getJSON(api('/api/colorcheck/prefs')).catch(() => null);
@@ -1208,9 +1217,8 @@ const ColourSetup = (() => {
       }
       return;
     }
-    $('cs-o-sensitivity').value = p.sensitivity;
-    $('cs-o-smoothing').value = p.smoothing;
-    $('cs-o-screen').checked = p.on_screen !== false;
+    options = p;
+    showOptions();
     document.querySelectorAll('[data-cs-name]').forEach(input => {
       input.value = (p.names || {})[input.dataset.csName] || '';
     });
@@ -1221,10 +1229,12 @@ const ColourSetup = (() => {
     const say = $('cs-o-say');
     const r = await postJSON(api('/api/colorcheck/prefs'), body);
     if (r && r.ok) {
+      options = { ...options, ...body };
       say.textContent = 'Saved.';
       return;
     }
     const why = r && r.body && r.body.error;
+    showOptions();
     say.textContent = why
       ? `Not saved. ${why}.`
       : 'Not saved. Deja Vu1 did not answer, so start it and try again.';

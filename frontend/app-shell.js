@@ -391,6 +391,16 @@ function paint(host, html) {
   return first;
 }
 
+// A control whose change was refused goes back to what it was drawn with.
+// paint() can't do it: the markup is the same, so it draws nothing.
+function putBack(control) {
+  if (control.matches('select')) for (const o of control.options) o.selected = o.defaultSelected;
+  else if (control.type === 'radio')
+    for (const r of document.getElementsByName(control.name)) r.checked = r.defaultChecked;
+  else if (control.type === 'checkbox') control.checked = control.defaultChecked;
+  else control.value = control.defaultValue;
+}
+
 const EMPTY = (title, sub) => {
   // Every "No printer connected" card names an added printer that isn't
   // answering instead.

@@ -831,6 +831,7 @@ const AssistantChat = (() => {
         if (res.ok) take(res.body);
         else {
           toast(res.body.error || 'That model could not be chosen', 'bad');
+          putBack(e.target);
           draw();
         }
         whoLabel();
@@ -1261,7 +1262,7 @@ const AssistantChat = (() => {
     showChat();
   }
 
-  async function saveWatch(host) {
+  async function saveWatch(host, control) {
     const v = id => host.querySelector(id);
     const policy = {};
 
@@ -1286,6 +1287,7 @@ const AssistantChat = (() => {
     if (v('#ai-watch-ai')) body.ai = v('#ai-watch-ai').value;
     if (!body.looks.length) {
       toast('Pick at least one thing to look for', 'warn');
+      putBack(control);
       return;
     }
     if (aiState.st.demo) {
@@ -1297,7 +1299,10 @@ const AssistantChat = (() => {
     const res = await postJSON('/api/assistant/watch', body);
 
     if (res.ok) take(res.body);
-    else toast(res.body.error || 'That was not saved', 'bad');
+    else {
+      toast(res.body.error || 'That was not saved', 'bad');
+      if (control.type !== 'textarea') putBack(control);
+    }
   }
 
   // A rehearsal: the AI judges frames from a time-lapse with your policy. One
@@ -1456,7 +1461,7 @@ const AssistantChat = (() => {
     const host = document.getElementById('ai-page');
     if (!host) return;
 
-    const post = async body => {
+    const post = async (body, control) => {
       if (aiState.st.demo) {
         if (body.mode) aiState.st.mode = body.mode;
         if (body.talk) {
@@ -1475,7 +1480,10 @@ const AssistantChat = (() => {
       const res = await postJSON('/api/assistant/select', body);
 
       if (res.ok) take(res.body);
-      else toast(res.body.error || 'That was not saved', 'bad');
+      else {
+        toast(res.body.error || 'That was not saved', 'bad');
+        putBack(control);
+      }
     };
 
     host.addEventListener('submit', async e => {
@@ -1506,12 +1514,12 @@ const AssistantChat = (() => {
       }
       if (t.id === 'ai-rehearse-n') return;
       if (t.closest('#ai-watch-card')) {
-        saveWatch(host);
+        saveWatch(host, t);
         return;
       }
-      if (t.name === 'ai-mode-page') post({ mode: t.value });
-      if (t.name === 'ai-talk-page') post({ talk: t.value });
-      if (t.name === 'ai-hints-page') post({ hints: t.value });
+      if (t.name === 'ai-mode-page') post({ mode: t.value }, t);
+      if (t.name === 'ai-talk-page') post({ talk: t.value }, t);
+      if (t.name === 'ai-hints-page') post({ hints: t.value }, t);
       if (t.matches('[data-job-ai], [data-job-model]')) {
         const jobs = {};
         host.querySelectorAll('.ai-job[data-job]').forEach(row => {
@@ -1524,7 +1532,7 @@ const AssistantChat = (() => {
 
         // a model name belongs to its AI
         if (t.matches('[data-job-ai]')) jobs[t.closest('.ai-job').dataset.job].model = '';
-        post({ jobs });
+        post({ jobs }, t);
       }
     });
 

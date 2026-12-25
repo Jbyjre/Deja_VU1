@@ -1115,8 +1115,8 @@ window.PrinterPage = (() => {
       });
 
       // sent on letting go
-      r.addEventListener('change', () => {
-        runCommand(
+      r.addEventListener('change', async () => {
+        const sent = await runCommand(
           null,
           r.dataset.path,
           { [r.dataset.key]: parseFloat(r.value) },
@@ -1125,9 +1125,12 @@ window.PrinterPage = (() => {
             done: `${r.closest('.tn-row').querySelector('label').textContent} set to ${r.value}%`,
             failed: 'Refused'
           }
-        ).finally(() => {
-          delete r.dataset.touched;
-        });
+        );
+
+        delete r.dataset.touched;
+        if (sent.ok) return;
+        putBack(r);
+        setText($(`${r.id}-out`), r.value);
       });
     });
 
@@ -1174,6 +1177,7 @@ window.PrinterPage = (() => {
       }
       const val = String(Math.round(v * 100));
       if (r.value !== val) r.value = val;
+      if (r.defaultValue !== val) r.defaultValue = val; // what a refused change goes back to
       setText($(`pp-${id}-out`), val);
     };
 

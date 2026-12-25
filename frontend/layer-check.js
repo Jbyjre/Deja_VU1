@@ -277,8 +277,10 @@ window.LayerCheck = (() => {
     const result = await postJSON(api(`/api/layercheck/${verb}`), body || {});
 
     busy = '';
-    if (!result.ok) toast(result.body.error || `HTTP ${result.status}`, 'warn', 8000);
-    else if (verb === 'setup-model')
+    if (!result.ok) {
+      toast(result.body.error || `HTTP ${result.status}`, 'warn', 8000);
+      document.querySelectorAll('#pp-layer-body [data-lck][type=checkbox]').forEach(putBack);
+    } else if (verb === 'setup-model')
       toast(`Added ${result.body.name} to Files. Slice it and print it.`, 'ok', 8000);
     else {
       shown = ++asked;

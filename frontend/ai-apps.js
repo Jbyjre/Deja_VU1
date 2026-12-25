@@ -76,14 +76,17 @@ window.AiApps = (() => {
     }
     const r = await postJSON('/api/ai-bridge/level', { level });
     if (r.ok) data = r.body;
-    else toast((r.body && r.body.error) || 'That could not be saved', 'error');
+    else {
+      toast((r.body && r.body.error) || 'That could not be saved', 'bad');
+      putBack(document.querySelector('[name=ai-apps-level]'));
+    }
     draw();
     const now = document.querySelector('#ai-apps-body input:checked');
     if (now) now.focus();
   }
 
   async function copy() {
-    if (await copyText(data.config)) toast('Copied', 'success');
+    if (await copyText(data.config)) toast('Copied', 'ok');
     else {
       const range = document.createRange();
       range.selectNodeContents(document.querySelector('.ai-apps-config'));
