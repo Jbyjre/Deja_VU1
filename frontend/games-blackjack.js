@@ -76,6 +76,14 @@ function newBlackjack() {
     $('bj-bank').textContent = bank;
     $('bj-wins').textContent = wins;
     $('bj-shoe').textContent = shoe.length;
+    $('bj-deal').disabled = active;
+    for (const id of ['bj-hit', 'bj-stand', 'bj-hint']) $(id).disabled = !active;
+    $('bj-double').disabled = !canDouble();
+  }
+
+  // Doubling is for the first two cards.
+  function canDouble() {
+    return active && hand.length === 2 && bank >= wager * 2;
   }
 
   function finish() {
@@ -119,6 +127,7 @@ function newBlackjack() {
   }
 
   function deal() {
+    if (active) return;
     if (bank <= 0) {
       bank = 100;
       message('Bankroll reset for a new shoe.');
@@ -133,9 +142,8 @@ function newBlackjack() {
       dealerTurn();
     } else {
       message('Your move: hit, stand, or double.');
+      draw();
     }
-
-    draw();
   }
 
   function hit() {
@@ -151,9 +159,11 @@ function newBlackjack() {
   }
 
   function dbl() {
-    if (!active || hand.length !== 2 || bank < wager) return;
+    if (!canDouble()) return;
+    // one more card, then it is the dealer's turn
     wager *= 2;
     hit();
+    if (active) stand();
   }
 
   function hint() {

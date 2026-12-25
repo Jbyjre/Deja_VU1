@@ -129,6 +129,23 @@ async function openBrowser(playwright, width, extra = {}) {
 
 // Open the dashboard and turn demo data on (the switch is remembered, so a
 // reload keeps it).
+// The online demo: the page files on their own, as the public site has them.
+async function startSite() {
+  const port = await freePort();
+  const child = spawn(
+    'python3',
+    ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '-d', path.join(ROOT, 'frontend')],
+    { stdio: 'ignore' }
+  );
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 40; i++) {
+    if (await fetch(base + '/versions.json').catch(() => null)) return { child, base };
+    await new Promise(r => setTimeout(r, 250));
+  }
+  child.kill();
+  throw new Error('The web server for the online demo did not start');
+}
+
 // A stand-in printer (tests/fake_moonraker_serve.py), added to the server and
 // connected. stop() is a printer that is switched off.
 async function addPrinter(base, name) {
@@ -154,12 +171,12 @@ async function addPrinter(base, name) {
   return { stop: () => child.kill() };
 }
 
-// demo: false leaves the demo data off.
+// demo: false leaves the demo data off, 'site' opens the online demo.
 async function openDashboard(page, base, demo = true) {
-  await page.goto(base + '/?dashboard', { waitUntil: 'load' });
+  await page.goto(base + (demo === 'site' ? '/?demo' : '/?dashboard'), { waitUntil: 'load' });
   await page.waitForSelector('body[data-tab]', { timeout: 15000 });
   await page.keyboard.press('Escape');
-  if (!demo) return page.waitForTimeout(1500);
+  if (demo !== true) return page.waitForTimeout(1500);
   await page.evaluate(() => {
     const t = document.getElementById('demo-toggle');
     if (t && !t.checked) t.click();
@@ -174,6 +191,7 @@ module.exports = {
   freePort,
   healthy,
   startServer,
+  startSite,
   loadPlaywright,
   openBrowser,
   addPrinter,

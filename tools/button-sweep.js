@@ -5,6 +5,7 @@
 //
 //     node tools/button-sweep.js               its own server on a scratch data folder, demo data, 1366 px
 //     node tools/button-sweep.js --with one    none, one, several, or gone (a printer that went off) instead of demo data
+//     node tools/button-sweep.js --with site   the online demo, without an app server
 //     node tools/button-sweep.js --deep        also the buttons in the windows, sheets and menus the first press opens
 //     node tools/button-sweep.js --width 390   a phone-width window
 //     node tools/button-sweep.js --place files only the places whose id has this text
@@ -25,6 +26,7 @@ const fs = require('fs');
 const {
   readPlaces,
   startServer,
+  startSite,
   loadPlaywright,
   openBrowser,
   addPrinter,
@@ -121,6 +123,9 @@ function markButtons(risky) {
       base,
       key: base + ' | ' + ordinal,
       ordinal,
+      chosen: el.matches(
+        '.active, .is-on, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current]'
+      ),
       risky: re.test(words)
     });
   }
@@ -168,7 +173,7 @@ function startWatching() {
 
 async function main() {
   const playwright = loadPlaywright();
-  const server = await startServer();
+  const server = WITH === 'site' ? await startSite() : await startServer();
   const { browser, context } = await openBrowser(playwright, WIDTH, { acceptDownloads: true });
   const page = await context.newPage();
   const errors = [];
@@ -205,7 +210,7 @@ async function main() {
     printers[0].stop();
     await new Promise(r => setTimeout(r, 4000));
   }
-  await openDashboard(page, server.base, WITH === 'demo');
+  await openDashboard(page, server.base, WITH === 'demo' || (WITH === 'site' && 'site'));
 
   const places = readPlaces()
     .filter(p => !ONLY || p.id.includes(ONLY))
@@ -247,6 +252,7 @@ async function main() {
   // The element's own click() doesn't wait for animations or a cover, so a
   // slow screen doesn't stall the sweep. It also presses a button under a
   // cover, which a person couldn't.
+  const byItself = new Set();
   const press = async key => {
     let target = (await mark()).find(x => x.key === key);
     if (!target) return null;
@@ -255,11 +261,12 @@ async function main() {
       if (el) el.scrollIntoView({ block: 'center' });
     }, target.id);
 
-    // what changes by itself: watch for a moment without pressing anything
+    // What changes by itself: watch for a moment without pressing anything,
+    // longer the first time on a screen.
     await page.evaluate(startWatching);
     requests = [];
-    await page.waitForTimeout(350);
-    const quiet = await page.evaluate(() => [...window.__sweep.keys]);
+    await page.waitForTimeout(byItself.size ? 150 : 700);
+    for (const k of await page.evaluate(() => [...window.__sweep.keys])) byItself.add(k);
     const repeating = new Set(requests);
     target = (await mark()).find(x => x.key === key);
     if (!target) return null;
@@ -282,20 +289,29 @@ async function main() {
     requests = [];
     events = [];
     if (!(await click(target.id))) return null;
-    await page.waitForTimeout(500);
-    const after = await now(target.id).catch(() => ({ url: 'navigated', changed: ['page'] }));
-    const changed = after.changed.filter(k => !quiet.includes(k)).length;
-    const moved = after.url !== before.url;
-    const alive =
-      changed > 0 ||
-      moved ||
-      requests.some(r => !repeating.has(r)) ||
-      events.length > 0 ||
-      (after.focus !== before.focus && after.focus !== 'self' && !/^<body/.test(after.focus));
+
+    // most answer at once, the slowest get 1.2 seconds
+    let moved, changed, alive;
+    for (let i = 0; i < 6 && !alive; i++) {
+      await page.waitForTimeout(200);
+      const after = await now(target.id).catch(() => ({ url: 'navigated', changed: ['page'] }));
+      changed = after.changed.filter(k => !byItself.has(k)).length;
+      moved = after.url !== before.url;
+      alive =
+        changed > 0 ||
+        moved ||
+        requests.some(r => !repeating.has(r)) ||
+        events.length > 0 ||
+        (after.focus !== before.focus && after.focus !== 'self' && !/^<body/.test(after.focus));
+    }
+    await page.waitForTimeout(150);
+    // the option that is chosen already has nothing to do
+    alive = alive || target.chosen;
     return { button: target, alive, moved, messy: moved || events.length > 0 || changed > 0 };
   };
 
   for (const place of places) {
+    byItself.clear();
     await goPlace(place);
     await page.waitForTimeout(700);
     await page.keyboard.press('Escape');
