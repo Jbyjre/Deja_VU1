@@ -570,8 +570,7 @@
       const dot = who.querySelector('.rail-dot');
       dot.dataset.state = state;
       document.getElementById('rail-printer').textContent = name || 'No printer';
-      document.getElementById('rail-state').textContent = p ? stateWords(p) : 'Add one in Settings';
-      who.disabled = !fleet.length;
+      document.getElementById('rail-state').textContent = p ? stateWords(p) : 'Add a printer';
     }
 
     if (menuOpen) drawMenu();
@@ -594,7 +593,7 @@
   function openMenu() {
     const row = document.getElementById('rail-switch');
     const menu = document.getElementById('rail-menu');
-    if (!row || !menu || row.disabled || !fleet.length) return;
+    if (!row || !menu || !fleet.length) return;
     drawMenu();
     menu.hidden = false;
     const box = row.getBoundingClientRect();
@@ -727,7 +726,11 @@
     document.getElementById('rail-switch').addEventListener('click', () => {
       if (menuOpen) closeMenu(true);
       else if (fleet.length > 1) openMenu();
-      else go(byId.printer);
+      else if (fleet.length) go(byId.printer);
+      else {
+        go(byId.printers);
+        PageBar.addPrinter();
+      }
     });
     menu.addEventListener('click', e => {
       const b = e.target.closest('[data-printer]');

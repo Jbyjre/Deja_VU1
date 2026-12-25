@@ -210,6 +210,8 @@
 
   // your-changes.js: a button of your own in a screen's toolbar
   window.PageBar = {
+    addPrinter: openAddPrinter,
+
     add(id, action) {
       const list = ACTIONS[id] || (ACTIONS[id] = []);
       const at = list.findIndex(a => a.key === action.key);

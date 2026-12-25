@@ -167,6 +167,12 @@ window.ScreenSetup = (() => {
     document.querySelectorAll('#tab-screen [data-ps-mode]').forEach(b => {
       b.disabled = !can;
     });
+    // a grey button says what it waits for
+    document
+      .querySelectorAll('#ps-try, #ps-try-once, #ps-check, #tab-screen [data-ps-mode]')
+      .forEach(b => {
+        b.title = b.disabled && !running ? t('The steps above need a green tick first.') : '';
+      });
 
     const now = el('ps-now');
     const last = s.last || null;

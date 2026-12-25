@@ -32,6 +32,12 @@
     btn.disabled = !can;
     const name = p ? p.name : '';
 
+    btn.title = !p
+      ? 'Halt works once a printer is connected.'
+      : p.link_lost
+        ? `${name} isn't answering, so Halt can't reach it. In an emergency, switch the printer off.`
+        : '';
+
     btn.setAttribute(
       'aria-label',
       armed
