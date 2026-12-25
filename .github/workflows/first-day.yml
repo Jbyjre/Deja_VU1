@@ -1,0 +1,37 @@
+name: First day
+
+on:
+  push:
+    branches: [mac-checks]
+
+permissions:
+  contents: read
+
+jobs:
+  day:
+    name: First day on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, xcode-27, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: sh backend/mac/build.sh
+      - name: A new Mac owner's first day
+        run: |
+          sw_vers
+          sudo safaridriver --enable || true
+          DEJAVU_SHOTS="$RUNNER_TEMP/shots" python lab/first_day.py
+      - if: always()
+        run: |
+          cp ~/Deja_VU1/backend/data/logs/*.log "$RUNNER_TEMP/shots/" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: day-${{ matrix.os }}
+          path: ${{ runner.temp }}/shots
