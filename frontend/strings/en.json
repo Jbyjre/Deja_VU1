@@ -7086,7 +7086,7 @@
  "b88602028b": "Search the settings",
  "a59161a54f": "How many settings",
  "61ad4afa5a": "Groups of settings",
- "503bd758c7": "The 3D view needs WebGL, and this browser did not give it ({0}). Try another browser or turn on hardware acceleration.",
+ "e1ce579dab": "The 3D view needs WebGL, and this browser did not give it. Try another browser or turn on hardware acceleration.",
  "0bec14f205": "Rising",
  "a0d829291c": "Fanfare",
  "650749789a": "Bells",

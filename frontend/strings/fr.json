@@ -6461,7 +6461,7 @@
  "b88602028b": "Rechercher dans les paramètres",
  "a59161a54f": "Nombre de paramètres",
  "61ad4afa5a": "Groupes de paramètres",
- "503bd758c7": "La vue 3D nécessite WebGL, et ce navigateur ne l'a pas fourni ({0}). Essaie un autre navigateur ou active l'accélération matérielle.",
+ "e1ce579dab": "La vue 3D nécessite WebGL, et ce navigateur ne l'a pas fourni. Essaie un autre navigateur ou active l'accélération matérielle.",
  "102acb4ebe": "Essaie :",
  "f2e00d5423": "Impression {0}%",
  "fd9f19be68": "Appuie à nouveau pour arrêter d'urgence {0}",

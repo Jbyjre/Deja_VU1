@@ -6461,7 +6461,7 @@
  "b88602028b": "Cerca nelle impostazioni",
  "a59161a54f": "Quante impostazioni",
  "61ad4afa5a": "Gruppi di impostazioni",
- "503bd758c7": "La vista 3D richiede WebGL e questo browser non l'ha fornito ({0}). Prova un altro browser o attiva l'accelerazione hardware.",
+ "e1ce579dab": "La vista 3D richiede WebGL e questo browser non l'ha fornito. Prova un altro browser o attiva l'accelerazione hardware.",
  "102acb4ebe": "Prova:",
  "f2e00d5423": "Stampa {0}%",
  "fd9f19be68": "Premi di nuovo per l'arresto di {0}",
