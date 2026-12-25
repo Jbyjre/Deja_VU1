@@ -30,7 +30,8 @@ Everything the dashboard shows comes from a small JSON API on the same address (
 |---|---|---|---|
 | GET | `/api/fleet` |  | One overview row per printer |
 | GET | `/api/fleet/registry` |  | Printers you added by address, each with its link |
-| POST | `/api/fleet/registry` | `{"name", "moonraker_url", "api_key" (optional)}` | Add one |
+| POST | `/api/fleet/registry` | `{"moonraker_url", "name" (optional), "api_key" (optional)}` | Add one. Without a name it gets the printer's own |
+| POST | `/api/fleet/registry/<id>/update` | `{"name", "moonraker_url", "api_key"}`, only what changes | Rename it, move it to another address or sign in. A saved key isn't sent to a new address |
 | POST | `/api/fleet/registry/<id>/remove` |  | Remove one |
 | POST | `/api/fleet/broadcast` | `{"action": "preheat\|pause\|resume\|cancel\|home", "printers": [ids] (empty = all), "params": {...}}` | One row per printer: ok, or why not |
 | POST | `/api/fleet/route` | `{"filename", "to"}` or `{"from_printer", "item_id", "to"}` | Send a file or a queued print to another printer's queue |

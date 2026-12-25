@@ -747,8 +747,8 @@ class HttpTransport:
             decoded = json.loads(data.decode("utf-8")) if data else None
         except (UnicodeDecodeError, ValueError):
             start = data[:60].decode("utf-8", "replace").strip()
-            words = (f"{self.endpoint.label} answered {status}, but not with JSON (it began "
-                     f"\"{start}\") - is that address Moonraker itself?")
+            words = (f"Something answered at {self.endpoint.label}, but not a printer (the answer "
+                     f"began \"{start}\"). Check the printer's address")
             entry.update(error=words)
             self._log(entry)
             if status and status >= 400:
@@ -766,7 +766,7 @@ class HttpTransport:
             elif status == 404:
                 words = f"Moonraker has no {path} ({message})"
             elif status == 503:
-                words = f"{message} - Klipper isn't running or isn't connected to Moonraker"
+                words = f"{message}. Klipper isn't running or isn't connected to Moonraker"
             else:
                 words = message
             # An answer the caller expects (the U1 has no update manager) isn't

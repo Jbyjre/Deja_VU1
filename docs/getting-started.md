@@ -63,13 +63,15 @@ Settings › Updates.
 
 ### Set it up
 
-Setup opens the first time. It has five short steps, and you can skip any of them and come back later from **Settings**.
+Setup opens the first time. It asks for your language and then has five short steps. You can skip any of them and come back later from
+**Settings**.
 
 ![Two setup steps: a Snapmaker U1 found on the network with a Connect button, and a code to scan with a phone](img/setup.jpg)
 
 1. **Welcome.** Type a name if you like (it stays in this browser on this device) and pick how much help you want.
 2. **Your printer.** Deja Vu1 looks for printers on your network straight away. Press **Connect** next to your U1, and it shows the
-   bed temperature it just read. The firmware the U1 came with is fine, and so are the community ones.
+   bed temperature it just read. With several printers, connect them one by one or press **Connect all**, and rename any of them in the
+   list. The firmware the U1 came with is fine, and so are the community ones.
 
    If nothing shows up, type the address from the printer's screen, under **Settings › Wi-Fi**. It's four numbers with dots between
    them, such as `192.168.1.50`. Setup lists what usually hides a printer:
@@ -83,8 +85,8 @@ Setup opens the first time. It has five short steps, and you can skip any of the
 5. **Ready.** It says where to open Deja Vu1 next time. Take the tour, or add the slicer's engine or your own AI, if you like.
 
 Then check that the temperatures and the print status match the printer. A connection that works doesn't prove every button does,
-so the [first connection](first-connection.md) guide starts with only watching. You can add or change printers later under
-**Printers → Add a printer**, and adding one doesn't start a print.
+so the [first connection](first-connection.md) guide starts with only watching. **Printer › All printers** adds another printer later,
+and **Edit** on one changes its name, address or sign-in. Adding one doesn't start a print.
 
 If you'd rather explore first, press **Try the demo** in the printer step. Its numbers are labelled as simulated, and its buttons
 can't reach a real U1.

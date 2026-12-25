@@ -345,8 +345,8 @@ def _public(entry):
     out["connected"] = bool(diag and diag["connected"])
     out["needs_key"] = bool(live and live.needs_key and not out["connected"])
     if diag is None:
-        out["link"] = ("The printer connection module is off"
-                       if not _link_module_on() else "Connecting...")
+        out["link_off"] = not _link_module_on()
+        out["link"] = _LINK_OFF if out["link_off"] else "Connecting..."
     elif diag["connected"]:
         out["link"] = "Connected" + (f" - Klipper is {diag['klippy_state']}"
                                      if diag["klippy_state"] not in (None, "ready") else "")
@@ -383,14 +383,16 @@ def registry():
                      "show as not connected.")}
 
 
+_LINK_OFF = "Not connected: connecting to printers is switched off"
+
+
 def diagnostics(printer_id):
     """Everything about one real printer's connection, including the last exchanges."""
     diag = mock_moonraker.diagnostics(printer_id)
     if diag is None:
         if any(p["id"] == printer_id for p in registered()):
             return {"id": printer_id, "connected": False,
-                    "last_error": "Not connected: the printer connection module is off"
-                    if not _link_module_on() else "Connecting...", "log": []}
+                    "last_error": "Connecting..." if _link_module_on() else _LINK_OFF, "log": []}
         raise ValueError("Unknown printer")
     return diag
 

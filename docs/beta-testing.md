@@ -54,7 +54,7 @@ If you want a list, work through this one and skip what doesn't fit your setup. 
 3. Files: add a small sliced file, open it and press **Print**. Read the Confirm Print summary before you press Start.
 4. During the print: Pause and resume once. Both should say "confirmed by the printer". Put two or three small objects on one plate, then skip one.
 5. When it finishes: Deja Vu1 should notice, and the print should be in the history with the right grams.
-6. **Slice** and **Files → converter.** Slice a model if you have Snapmaker Orca or OrcaSlicer. Convert a project from MakerWorld, Printables, Bambu Studio or PrusaSlicer and open the result in Snapmaker Orca.
+6. **Slicer**, and the converter under **Files › Library**. Slice a model with the bundled slicer, or with a Snapmaker Orca or OrcaSlicer you installed. Convert a project from MakerWorld, Printables, Bambu Studio or PrusaSlicer and open the result in Snapmaker Orca.
 7. Queue, Filament, Maintenance: queue a print. Add a spool, or import yours from Spoolman. Look at the maintenance tasks and when they're due.
 8. Phone and away from home: open Deja Vu1 on your phone with the QR code in **Settings**. Try **Away from home** if you use Tailscale.
 9. AI: if you use the assistant, ask it something. Try print watch or print doctor.

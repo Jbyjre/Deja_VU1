@@ -719,7 +719,7 @@ class TestFailuresInWords(unittest.TestCase):
         self.fake.http_faults["/server/history/list"] = {"html": True}
         with self.assertRaises(mc.PrinterCommandError) as caught:
             self.transport().request("GET", "/server/history/list")
-        self.assertIn("not with JSON", str(caught.exception))
+        self.assertIn("but not a printer", str(caught.exception))
 
     def test_an_api_key_is_needed(self):
         self.fake.api_key = "secret"

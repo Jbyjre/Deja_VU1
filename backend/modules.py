@@ -438,6 +438,12 @@ def get_all():
     return rows
 
 
+def off_words(module_id):
+    module = _BY_ID[module_id]
+    where = " Turn it on in Settings, Advanced, Optional extras" if module["kind"] == "extra" else ""
+    return f"{module['name']} is switched off.{where}"
+
+
 def is_enabled(module_id):
     """Is this module switched on? Unknown IDs count as on, so a route without a
     module entry isn't blocked."""

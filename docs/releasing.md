@@ -22,7 +22,7 @@ If you want a release with its own name, summary and tour, raise `VERSION` by ha
 
 GitHub records a SHA-256 `digest` for each uploaded file ([GitHub release-asset API](https://docs.github.com/en/rest/releases/assets#get-a-release-asset)), and the app refuses a file without one. To publish by hand, run `python3 tools/package-update.py` from a clean checkout (it needs git) and upload that exact ZIP to a release whose tag matches `VERSION`.
 
-0.8.0 was the first version published this way. Its own Install button crashes in its slicing check (`slicer_bridge.jobs()` returned a dict that it read as a list), so people with 0.8.0 update once with the one-paste command in [Getting started](getting-started.md) (`tools/update_blocks.py`, kept the same everywhere by `tests/test_install_blocks.py`). Never change the first lines of `start-windows.bat`, not even by a byte. Windows
+0.8.0 was the first version published this way. Its own Install button crashes in its slicing check (`slicer_bridge.jobs()` returned a dict that it read as a list), so people with 0.8.0 update once with the install line in [Getting started](getting-started.md) (`backend/paste_blocks.py`, kept the same everywhere by `tests/test_install_blocks.py`). Never change the first lines of `start-windows.bat`, not even by a byte. Windows
 reads a running batch file again from its saved position after an update replaces it.
 
 ## Looking after a copy

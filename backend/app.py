@@ -424,7 +424,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
 
     def _module_blocked(self, module_id):
         if module_id and not modules.is_enabled(module_id):
-            self._send_json({"error": "Module disabled", "module_disabled": True}, status=403)
+            self._send_json({"error": modules.off_words(module_id), "module_disabled": True},
+                            status=403)
             return True
         return False
 

@@ -343,6 +343,10 @@
   color: var(--text-dim);
 }
 
+.pj-empty > .empty {
+  align-self: stretch;
+}
+
 .pj-empty b {
   color: var(--text);
 }

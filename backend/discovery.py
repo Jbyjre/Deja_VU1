@@ -348,6 +348,10 @@ def sweep_many(networks, port=MOONRAKER_PORT, timeout=0.4, singles=()):
 
 # what is it?
 
+_NOT_A_PRINTER = ("Something answered at that address, but it isn't a printer. The right address "
+                  "is on the printer's screen, under Settings, Wi-Fi")
+
+
 def probe(url, api_key=None, timeout=3.0):
     """Ask an address what it is. Returns {"ok", "url", "moonraker_version",
     "klippy_state", "u1", "toolheads", "needs_key", "error", "serial", "name"};
@@ -364,12 +368,18 @@ def probe(url, api_key=None, timeout=3.0):
             out["needs_key"] = True
             out["error"] = ("The printer answered and asks for a sign-in. Enter the username and "
                             "password from its web page (or its API key)")
+        elif info.get("other_page") or info.get("status") == 404:
+            out["error"] = _NOT_A_PRINTER
+        elif info.get("status") in (502, 503, 504):
+            out["error"] = ("The printer's web page answers, but the part Deja Vu1 talks to "
+                            "(Moonraker) doesn't yet. If the printer was just switched on, wait a "
+                            "minute and try again")
         else:
             out["error"] = info["error"]
         return out
     result = info["body"].get("result") if isinstance(info["body"], dict) else None
     if not isinstance(result, dict) or "klippy_state" not in result:
-        out["error"] = "Something answered there, but it isn't Moonraker"
+        out["error"] = _NOT_A_PRINTER
         return out
     out.update(ok=True,
                moonraker_version=result.get("moonraker_version"),

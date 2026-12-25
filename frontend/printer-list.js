@@ -103,6 +103,7 @@ const PrinterList = (() => {
     const host = $('fleet-registry');
     const data = await getJSON('/api/fleet/registry').catch(() => ({}));
 
+    $('add-printer-form').hidden = isModuleDisabled(data);
     if (isModuleDisabled(data)) {
       host.innerHTML = moduleDisabledEmpty('Printer fleet');
       return;
@@ -161,7 +162,7 @@ const PrinterList = (() => {
         <code class="reg-url">${esc(shortUrl(p.moonraker_url))}</code>
         ${why ? `<p class="reg-why">${esc(why)}</p>` : ''}
         <div class="reg-acts">
-        ${p.connected || p.needs_key ? '' : `<button class="btn small" data-reg-retry="${id}" type="button">Try again now</button>`}
+        ${p.link_off ? '<button class="btn small primary" data-turn-on="printer_link" type="button">Turn on</button>' : p.connected || p.needs_key ? '' : `<button class="btn small" data-reg-retry="${id}" type="button">Try again now</button>`}
         <button class="btn small ${p.needs_key ? 'primary' : ''}" data-reg-edit="${id}" type="button" ${about}${p.needs_key ? 'Sign in' : 'Edit'}">${p.needs_key ? 'Sign in' : 'Edit'}</button>
         <button class="btn small" data-reg-details="${id}" type="button" ${about}Details" aria-expanded="${open.details.has(p.id)}">Details</button>
         <button class="btn small ${armed ? 'is-armed danger' : ''}" data-reg-remove="${id}" type="button" ${about}${armed ? 'Press again to remove' : 'Remove'}">${armed ? 'Press again to remove' : 'Remove'}</button>

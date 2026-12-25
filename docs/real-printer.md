@@ -6,8 +6,9 @@ install.
 ## Adding it
 
 1. Find the printer's address on your network. It's the one Fluidd or Mainsail uses, usually `http://<printer-ip>:7125`.
-2. In the app, go to **Printers → Add a printer**, give it a name and type the address. `192.168.1.50` is enough, since the app adds
-   `http://` and port 7125. Then press **Test**.
+2. In the app, go to **Printer › All printers**, press **Add printer** and type the address. `192.168.1.50` is enough, since the
+   app adds `http://` and port 7125. **Test** tries the address without saving it, and **Add printer** adds it. The name is optional:
+   left empty, it is the name the printer itself has.
 
    If the printer's web page has a login, a sign-in row comes up, and you enter that username and password once. (The Extended
    Firmware's **Web Authentication** makes an `admin` user with a random password.) The app signs in with `POST /access/login`, reads
@@ -21,9 +22,24 @@ holds the last 300 and is at `GET /api/printers/diagnostics?printer=<id>`, with 
 terminal prints every command it sends and every failure. If you start it with `DEJAVU_MOONRAKER_LOG=1` it prints everything, WebSocket
 messages too.
 
+## More than one printer
+
+Up to 12 printers fit in one Deja Vu1. **Find printers on my network** lists every printer it finds, and each one has its own **Add**
+button. In the first setup, **Connect both U1s** (or **Connect all**) adds every U1 that needs no sign-in at once. A printer that is
+already in the list isn't added twice: Deja Vu1 knows it by its serial number, even when its address has changed.
+
+The same list, under **Printer › All printers** and **Settings › Printers & connection**, is where you change one later:
+
+- **Edit** changes its name, its address, or the sign-in it uses. The print history, the queue and the notes stay with it.
+- **Details** shows what the connection is doing.
+- **Remove** takes it off the list after a second press. Nothing changes on the printer.
+
+A printer that your router gave another address is found again by its serial number, so there is usually nothing to do. If you rename a
+U1 on its own screen, the new name shows here too, unless you typed a name of your own.
+
 ## Finding it without typing an address
 
-Printers → Add a printer → Find printers on my network (`backend/discovery.py`) tries this in order:
+**Find printers on my network** (`backend/discovery.py`) tries this in order:
 
 1. It asks the network over multicast DNS (mDNS), which is how devices at home announce themselves. Snapmaker's U1 build of Moonraker
    announces `_snapmaker._tcp.local.`, with its IP address in the record and a host name like `U1-<serial>.local.`
@@ -41,10 +57,10 @@ you're told why.
 
 | What's wrong | What you see |
 |---|---|
-| Wrong address or port | "…refused the connection - is Moonraker running there, and is <port> its port? (Moonraker usually uses 7125)" |
-| The printer is off, or not on this network | "No answer from … within 5 s - is the printer on and on this network?" |
-| The name can't be found | "Can't find 'u1.local' on the network - check the printer's address" |
-| Moonraker wants a key | "The printer answered and asks for a sign-in", "Not connected: Unauthorized", or "Moonraker refused the live connection (401) - it needs an API key, or this computer added to trusted_clients". Remove the printer and add it again with the sign-in row or its key (**Printers → Add a printer**), or add this computer to `[authorization] trusted_clients` |
+| Wrong address or port | "… is on the network but refused the connection. The printer may still be starting, or its address changed and another device has this one now". With a port you typed: "…refused the connection. Is Moonraker running there, and is <port> its port? (Moonraker usually uses 7125)" |
+| The printer is off, or not on this network | "No answer from … within 5 s. Is the printer on and on this network?" |
+| The name can't be found | "Can't find 'u1.local' on the network. Check the printer's address" |
+| Moonraker wants a sign-in | "The printer answered and asks for a sign-in" while you add it, and "The printer asks for a sign-in (401 Unauthorized)" on one you already have. Press **Edit** on it and enter the username and password of its web page, or its API key. Adding this computer to `[authorization] trusted_clients` works too |
 | Wrong printer password | "The printer didn't accept that username and password. Check them on the printer's own web page and try again" |
 | A file name with `#`, `*` or `;` in it | "The U1 can't start a file whose name contains #, * or ;". Klipper stops reading a command at those characters (`klippy/gcode.py`), and firmware 2.0.0 refuses the empty name that's left. Rename the file |
 | Moonraker is up but Klipper isn't | "Moonraker is running, but Klipper isn't connected to it". It tries again every 2 s, as Moonraker's docs say to |

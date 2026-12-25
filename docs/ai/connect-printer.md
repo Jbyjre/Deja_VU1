@@ -18,7 +18,7 @@ Deja Vu1 recognises a U1 by `print_task_config`, an object that only Snapmaker's
 
 ## Option 1: find it
 
-Printers > Add a printer > Find printers on my network: press **Find printers**, select a result, **Test and connect**. In setup, the printer step searches as soon as it opens and **Connect** next to a printer adds it. It works like this (`backend/discovery.py`):
+Printer > All printers > **Find printers on my network**, then **Add** next to each printer you want. In setup, the printer step searches as soon as it opens and **Connect** next to a printer adds it. It works like this (`backend/discovery.py`):
 
 1. It asks the network over multicast DNS. A U1 announces `_snapmaker._tcp.local.` with its IP address and a host name like `U1-<serial>.local.`. Stock Moonraker announces `_moonraker._tcp.local.`.
 2. Where a router drops multicast, it tries port 7125 on every address of this computer's own home network: `10.x`, `172.16` to `172.31` or `192.168.x` only, never anything else.
@@ -28,7 +28,7 @@ Discovery cannot find every printer across different networks. If nothing appear
 
 ## Option 2: type the address
 
-Printers > Add a printer: give the printer a name and type its address, then press **Test**. All of these work:
+Printer > All printers > **Add printer**: type the address, then press **Test** or **Add printer**. The name is optional; without one the printer's own name is used. All of these work:
 
 - `192.168.1.50` (Deja Vu1 adds `http://` and the port 7125 itself)
 - `http://192.168.1.50:7125`
@@ -67,7 +67,7 @@ A new copy has no automation rules and an empty queue, so until someone presses 
 
 1. Start in Watch-only with `DEJAVU_MOONRAKER_LOG=1` and save the log: `DEJAVU_WATCH_ONLY=1 DEJAVU_MOONRAKER_LOG=1 python3 backend/app.py 2> dejavu-log.txt`.
 2. Add the printer and watch a print for a few minutes. Compare the dock states, temperatures, progress and finish time with the printer's screen.
-3. Optionally, with nothing printing and the person happy for the printer to move: start without Watch-only, press **Printer > Home all**, and watch the 3D twin. Its head should travel with the printer's head at about the same pace and stop where the printer stops. Until the printer has homed the twin card says "Not homed".
+3. Optionally, with nothing printing and the person happy for the printer to move: start without Watch-only, open Printer > Control > **Move**, press **Home all**, and watch the 3D twin. Its head should travel with the printer's head at about the same pace and stop where the printer stops. Until the printer has homed the twin card says "Not homed".
 4. Open **Details** on the printer's row. It shows whether the link is open, Klipper's state, which toolheads and chamber sensor were found, how much print history was read, and the newest 14 exchanges with Moonraker.
 5. For a full record, open `http://localhost:8000/api/fleet/registry`, find the printer's `id` (it looks like `printer-1a2b3c`), then open `http://localhost:8000/api/printers/diagnostics?printer=<id>` and save the page. It holds the last 300 exchanges. It names the printer's address on the network and may name print files. It does not hold the API key, only whether one is set. The person reads it before sharing it.
 
@@ -75,10 +75,10 @@ A new copy has no automation rules and an empty queue, so until someone presses 
 
 | Situation | What the person sees | What to do |
 |---|---|---|
-| Wrong address or port | "...refused the connection - is Moonraker running there, and is <port> its port? (Moonraker usually uses 7125)" | Check the IP and the port. |
-| Printer off or on another network | "No answer from ... within 5 s - is the printer on and on this network?" | Power, Wi-Fi, same network. |
-| A name that does not resolve | "Can't find 'u1.local' on the network - check the printer's address" | Use the IP address instead. |
-| Moonraker wants a key | "The printer answered and asks for a sign-in", "Not connected: Unauthorized", or "Moonraker refused the live connection (401)" | Remove the printer and add it again with the sign-in row or its key; or add this computer to `trusted_clients`. |
+| Wrong address or port | "... is on the network but refused the connection. The printer may still be starting, or its address changed and another device has this one now", or for a typed port "...refused the connection. Is Moonraker running there, and is <port> its port? (Moonraker usually uses 7125)" | Wait a minute if it just started. Then check the IP and the port, and correct them with **Edit**. |
+| Printer off or on another network | "No answer from ... within 5 s. Is the printer on and on this network?" | Power, Wi-Fi, same network. |
+| A name that does not resolve | "Can't find 'u1.local' on the network. Check the printer's address" | Use the IP address instead. |
+| Moonraker wants a sign-in | "The printer answered and asks for a sign-in" while adding, "The printer asks for a sign-in (401 Unauthorized)" later | Press **Edit** on the printer and enter the username and password of its web page, or its API key; or add this computer to `trusted_clients`. |
 | Wrong printer password | "The printer didn't accept that username and password. Check them on the printer's own web page and try again" | Re-enter them. |
 | A file name with `#`, `*` or `;` | "The U1 can't start a file whose name contains #, * or ;" | Rename the file. Klipper ends a command's arguments at those characters. |
 | Moonraker up, Klipper not | "Moonraker is running, but Klipper isn't connected to it" | Deja Vu1 retries every 2 s. If it stays, look at the printer's own screen. |
@@ -90,7 +90,7 @@ A printer that is not connected does not show numbers, and demo data does not fi
 
 ## Several printers, and other Klipper printers
 
-- Add each printer separately. **Printers** lists them; selecting one adds `?printer=<id>` to every request the dashboard makes.
+- Up to 12. In setup, **Connect both U1s** or **Connect all** adds every U1 that needs no sign-in. Printer > All printers lists them, with **Edit** (name, address, sign-in), **Details** and **Remove** on each. Edit keeps the history and the queue. A printer already in the list isn't added twice; the serial number tells. Selecting a printer adds `?printer=<id>` to every request the dashboard makes.
 - Any printer that runs Klipper with Moonraker connects the same way and its card says **other Klipper printer**. Its build volume, heads and nozzle size come from Klipper's own report. Files are checked against its own volume, and `T1` on a one-head printer is refused. A printer that does not report its size gets a warning that the bounds check is off, never a guessed size. Only a stand-in printer has played this path.
 
 ## When the printer reports an error code

@@ -384,7 +384,7 @@ def ready_report():
                                       PORT)
             rep["next"] = "repair"
             return rep
-        detail = f"Nothing answers at {url}: Deja Vu1 isn't running ({getattr(exc, 'reason', exc)})"
+        detail = f"Nothing answers at {url}: Deja Vu1 isn't running"
         return readiness.summarise([
             readiness._check("address", "Address", "bad", detail,
                              "Open it from its icon or its double-click launcher")
