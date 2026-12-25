@@ -145,7 +145,7 @@
           frag.append(p);
           continue;
         }
-        p.split(/(?<=[_\-./])/).forEach((piece, i) => {
+        p.match(/[^_\-./]*[_\-./]|[^_\-./]+$/g).forEach((piece, i) => {
           if (i) frag.append(document.createElement('wbr'));
           frag.append(piece);
         });

@@ -18,6 +18,7 @@ static NSString *const kInstallLine = @"curl -fsSL https://deja-vu1.pages.dev/in
 @property(strong) id<NSObject> activity;
 @property BOOL fromLink;
 @property BOOL quitting;
+@property(strong) NSDate *asked;
 @end
 
 @implementation DejaVu1
@@ -65,6 +66,10 @@ static NSString *const kInstallLine = @"curl -fsSL https://deja-vu1.pages.dev/in
            subarrayWithRange:NSMakeRange(1, NSProcessInfo.processInfo.arguments.count - 1)])
     if ([word hasPrefix:@"--"]) [arguments addObject:word];
 
+  [self start:arguments];
+}
+
+- (void)start:(NSArray<NSString *> *)arguments {
   self.server = [self taskWith:arguments];
   DejaVu1 *me = self;
   self.server.terminationHandler = ^(NSTask *task) {
@@ -80,6 +85,12 @@ static NSString *const kInstallLine = @"curl -fsSL https://deja-vu1.pages.dev/in
   self.server = nil;
   if (self.quitting) {
     [NSApp replyToApplicationShouldTerminate:YES];
+    return;
+  }
+  // Somebody who opens it while it is stopping wants it back.
+  if (!status && self.asked && self.asked.timeIntervalSinceNow > -4) {
+    self.asked = nil;
+    [self start:@[ @"--app" ]];
     return;
   }
   if (status) [self explain];
@@ -109,6 +120,7 @@ static NSString *const kInstallLine = @"curl -fsSL https://deja-vu1.pages.dev/in
 }
 
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)windows {
+  self.asked = [NSDate date];
   [self openPage:nil];
   return NO;
 }

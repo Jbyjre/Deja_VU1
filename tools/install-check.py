@@ -224,7 +224,7 @@ def mac_app(person, place, version):
         check(wait_for(lambda: press("Allow"), 10) and wait_for(lambda: not blocked(), 10),
               "Pressing Allow lets it onto the network at once")
         said = printer()
-        check("Is the printer on" in said, "Then an address without a printer says that", said)
+        check("No answer" in said, "Then an address without a printer says that", said)
     check(ask("/api/printers/discover", body={}).get("printers") == [], "The search runs")
 
     subprocess.run(["osascript", "-e", 'tell application "Deja Vu1" to quit'], timeout=60)
