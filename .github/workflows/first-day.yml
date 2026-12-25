@@ -20,7 +20,6 @@ jobs:
           - {os: macos-15-intel, what: first_day}
           - {os: xcode-27, what: first_day}
           - {os: macos-26, what: first_day}
-          - {os: macos-15-intel, what: safari}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

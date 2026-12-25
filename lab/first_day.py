@@ -90,7 +90,9 @@ def main():
     shot('six-seconds-later')
     windows()
 
-    printer = subprocess.Popen([sys.executable, str(ROOT / 'tools/stand-in-printer.py')],
+    quiet = ("import runpy, socket, sys; socket.getfqdn = lambda *a: 'localhost'; "
+             "sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')")
+    printer = subprocess.Popen([sys.executable, '-c', quiet, str(ROOT / 'tools/stand-in-printer.py')],
                                stdout=subprocess.PIPE, text=True)
     address = printer.stdout.readline().strip()
     time.sleep(15)
@@ -104,7 +106,11 @@ def main():
         s.ask('POST', '/window/rect', {'x': 60, 'y': 40, 'width': 1300, 'height': 900})
         s.open('http://localhost:8000/')
         s.wait("return !!document.querySelector('#setup-dialog[open]')")
-        s.press('#setup-next')
+        for _ in range(5):
+            if s.run("return !!document.getElementById('setup-found')"):
+                break
+            s.press('#setup-next')
+            time.sleep(1.5)
         time.sleep(7)
         shot('setup-with-question')
         s.picture(SHOTS / 'page-with-question.png')
@@ -163,7 +169,7 @@ def main():
     data = Path.home() / 'Deja_VU1/backend/data/engine'
     found = list(data.glob('v*/*.app/Contents/MacOS/*'))
     print('programs:', found, flush=True)
-    for program in found[:1]:
+    for program in [f for f in found if 'orca' in f.name.lower()]:
         print(subprocess.run(['file', str(program)], capture_output=True, text=True).stdout[:300])
         r = subprocess.run([sys.executable, str(ROOT / 'tools/engine-selftest.py'), '--engine', str(program)],
                            capture_output=True, text=True, timeout=600)
