@@ -18,6 +18,7 @@ const AssistantChat = (() => {
     demo,
     demoWatch,
     drawAttached,
+    sendable,
     drawPage,
     el,
     glow,
@@ -581,8 +582,13 @@ const AssistantChat = (() => {
 
       if (pasteGo)
         pasteGo.addEventListener('click', async () => {
-          const v = form.querySelector('#ai-paste').value.trim();
-          if (!v) return;
+          const box = form.querySelector('#ai-paste');
+          const v = box.value.trim();
+          if (!v) {
+            say('Paste it into the box first.');
+            box.focus();
+            return;
+          }
           pasteGo.disabled = true;
           say('Finishing…');
           const out = await signin(account ? 'finish' : 'code', v);
@@ -601,14 +607,10 @@ const AssistantChat = (() => {
         });
 
       form.querySelectorAll('[data-copy]').forEach(b =>
-        b.addEventListener('click', () => {
-          if (navigator.clipboard)
-            navigator.clipboard.writeText(b.dataset.copy).then(
-              () => {
-                b.textContent = 'Copied';
-              },
-              () => {}
-            );
+        b.addEventListener('click', async () => {
+          b.textContent = (await copyText(b.dataset.copy))
+            ? 'Copied'
+            : 'Select it and copy by hand';
         })
       );
       const again = form.querySelector('#ai-recheck');
@@ -887,6 +889,7 @@ const AssistantChat = (() => {
     text.addEventListener('input', () => {
       text.style.height = 'auto';
       text.style.height = Math.min(text.scrollHeight, 140) + 'px';
+      sendable();
       costSoon();
     });
     el.body
@@ -1202,6 +1205,7 @@ const AssistantChat = (() => {
 
     box.value = '';
     box.style.height = 'auto';
+    sendable();
     if (aiState.lastTrouble && text.includes(aiState.lastTrouble)) aiState.lastTrouble = '';
     el.body.querySelector('#ai-ideas').hidden = true;
     if (aiState.st.demo) return demoSend(text);

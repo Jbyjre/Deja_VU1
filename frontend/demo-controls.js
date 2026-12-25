@@ -807,7 +807,7 @@ window.DemoDeck = (() => {
 
     bar.querySelectorAll('[data-dk-speed]').forEach(b => {
       b.setAttribute('aria-pressed', String(+b.dataset.dkSpeed === times));
-      b.disabled = !st.current_file || !!sim.trouble;
+      b.disabled = !running || !!sim.trouble;
     });
     const rows = checks(pid);
 

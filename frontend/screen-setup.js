@@ -88,9 +88,11 @@ window.ScreenSetup = (() => {
       );
     } else if (s.missing) {
       banner.hidden = false;
-      banner.textContent = t(
-        'Deja Vu1 didn\u2019t answer just now, so the steps can\u2019t be checked. If this page came from your computer, check that Deja Vu1 is still running there. If it came from the printer, the printer may be restarting: open this page again in a minute.'
-      );
+      banner.textContent =
+        s.why ||
+        t(
+          'Deja Vu1 didn\u2019t answer just now, so the steps can\u2019t be checked. If this page came from your computer, check that Deja Vu1 is still running there. If it came from the printer, the printer may be restarting: open this page again in a minute.'
+        );
     } else if (mode === 'computer' && s.ssh === false) {
       banner.hidden = false;
       banner.textContent = [
@@ -165,6 +167,12 @@ window.ScreenSetup = (() => {
     document.querySelectorAll('#tab-screen [data-ps-mode]').forEach(b => {
       b.disabled = !can;
     });
+    // a grey button says what it waits for
+    document
+      .querySelectorAll('#ps-try, #ps-try-once, #ps-check, #tab-screen [data-ps-mode]')
+      .forEach(b => {
+        b.title = b.disabled && !running ? t('The steps above need a green tick first.') : '';
+      });
 
     const now = el('ps-now');
     const last = s.last || null;
@@ -355,9 +363,9 @@ window.ScreenSetup = (() => {
 
     if (!got || got.module_disabled) got = { missing: true };
     else if (got.this_computer !== false && got.files === undefined) {
-      got = got.error
-        ? { ...(status || {}), bad_address: /address/i.test(got.error) }
-        : { missing: true };
+      got = /address/i.test(got.error || '')
+        ? { ...(status || {}), bad_address: true }
+        : { missing: true, why: got.error && unreadWords(got) };
     }
 
     status = got;
@@ -408,6 +416,7 @@ window.ScreenSetup = (() => {
   async function run(mode) {
     const password = el('ps-password').value;
     if (!password) {
+      toast(t('Type the printer\u2019s password first'), 'warn');
       el('ps-password').focus();
       return;
     }

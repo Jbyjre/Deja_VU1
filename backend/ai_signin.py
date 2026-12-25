@@ -19,7 +19,6 @@ import json
 import os
 import re
 import secrets
-import shutil
 import socketserver
 import subprocess
 import tempfile
@@ -613,6 +612,3 @@ def stop_claude():
     _kill(_claude["proc"])
     _claude.update(proc=None, url="", out="", code_sent=False)
 
-
-def which_claude():
-    return shutil.which("claude")

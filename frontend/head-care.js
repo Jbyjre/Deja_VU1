@@ -17,7 +17,6 @@ window.HeadCare = (() => {
   };
   const REFRESH_MS = 5 * 60 * 1000;
   let state = null,
-    printerId = null,
     data = null,
     twinModel = null,
     askDay = null,
@@ -338,7 +337,6 @@ window.HeadCare = (() => {
     state = s;
     if (!s) return;
     if (!prev || prev.printer_id !== s.printer_id) {
-      printerId = s.printer_id;
       data = null;
       askDay = null;
       draw();

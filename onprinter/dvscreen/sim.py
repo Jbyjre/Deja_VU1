@@ -554,45 +554,6 @@ def frames(look, scene, count=16, seconds=4.0):
     return out
 
 
-def apng(canvases, path, delay_ms=250):
-    """Write frames as an animated PNG (plays in any browser). Standard library only."""
-    import struct
-    import zlib
-
-    def chunk(tag, data):
-        body = tag + data
-        return (
-            struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
-        )
-
-    def idat(cv):
-        png = cv.png_bytes()
-        i, data = 8, b""
-        while i < len(png):
-            n = struct.unpack(">I", png[i:i + 4])[0]
-            if png[i + 4:i + 8] == b"IDAT":
-                data += png[i + 8:i + 8 + n]
-            i += 12 + n
-        return data
-    w, h = canvases[0].w, canvases[0].h
-    out = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
-    out += chunk(b"acTL", struct.pack(">II", len(canvases), 0))
-    seq = 0
-    for i, cv in enumerate(canvases):
-        out += chunk(b"fcTL", struct.pack(">IIIIIHHBB", seq, w, h, 0, 0, delay_ms, 1000, 0, 0))
-        seq += 1
-        data = idat(cv)
-        if i == 0:
-            out += chunk(b"IDAT", data)
-        else:
-            out += chunk(b"fdAT", struct.pack(">I", seq) + data)
-            seq += 1
-    out += chunk(b"IEND", b"")
-    with open(path, "wb") as fh:
-        fh.write(out)
-    return path
-
-
 PREVIEW_SCENES = ("home-printing", "home-idle", "pause-card", "error", "files", "controls",
                   "settings")
 

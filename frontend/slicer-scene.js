@@ -1116,17 +1116,6 @@ window.SliceScene = (() => {
         }
       }
 
-      if (this.outsideEdge) {
-        const z = 0.14,
-          e = this.outsideEdge;
-        for (let i = 0; i < 4; i++) {
-          const a = e[i],
-            c = e[(i + 1) % 4];
-          lines.push(a[0], a[1], z, c[0], c[1], z);
-          cols.push(1, 0.3, 0.3, 0.9, 1, 0.3, 0.3, 0.9);
-        }
-      }
-
       if (!lines.length) return;
       const pos = this.buffer(new Float32Array(lines)),
         col = this.buffer(new Float32Array(cols));

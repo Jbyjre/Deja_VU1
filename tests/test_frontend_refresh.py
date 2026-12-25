@@ -161,13 +161,6 @@ class TestPageWiring(unittest.TestCase):
                 self.assertEqual(found, [],
                                  name + ": use body[data-shown~=...], not :has() on the whole page")
 
-    def test_every_tab_has_an_introduction(self):
-        # Every screen, including Photo studio, which Files opens instead of a
-        # tab button.
-        tabs = set(re.findall(r'<section id="tab-([a-z]+)" class="tab-panel"', read("index.html")))
-        intros = re.search(r"const TAB_INTROS = \{(.*?)\n\};", read("app.js"), re.S).group(1)
-        self.assertEqual(tabs, set(re.findall(r"^\s+([a-z]+):", intros, re.M)))
-
     def test_games_load_only_when_the_games_tab_opens(self):
         app_src, page = read("app.js"), read("index.html")
         listed = re.search(r"const GAME_PARTS = \[(.*?)\];", app_src, re.S).group(1)
@@ -179,21 +172,19 @@ class TestPageWiring(unittest.TestCase):
         self.assertNotIn("function newPacmanArcade", app_src)
         # the last part starts the arcade
         self.assertTrue(read("games.js").rstrip().endswith("initGames();"))
-        # The start-up timers settle which game functions are active, so they
-        # are in the last part. Started earlier, a slow computer could run them
-        # before the later parts arrive.
-        last = parts_of("games.js")[-1]
-        for timer in ("setTimeout(installArcadePlus, 50);",
-                      "stopCurrentGame = () => {\n    gameStop();"):
-            homes = [part for part in parts_of("games.js")
-                     if timer in open(os.path.join(FRONTEND, part), encoding="utf-8").read()]
-            self.assertEqual(homes, [last], timer)
+        # Every button in the picker has a game behind it, and the other way round.
+        picker = re.findall(r'data-game="([a-z0-9]+)"', page)
+        games = re.search(r"const GAMES = \{(.*?)\};", read("games.js"), re.S).group(1)
+        started = dict(re.findall(r"(\w+): (\w+)", games))
+        self.assertEqual(sorted(picker), sorted(started))
+        for name in started.values():
+            self.assertIn(f"function {name}() {{", read("games.js"))
 
     def test_game_timers_go_through_the_frame_clock(self):
         src = read("games.js")
-        # The three timer helpers the games use. A plain setInterval brings
+        # The two timer helpers the games use. A plain setInterval brings
         # back the stutter and speeds that depend on the refresh rate.
-        for helper in ("function plusTools", "function gameTools", "function gamesToolsV2"):
+        for helper in ("function plusTools", "function gameTools"):
             start = src.index(helper)
             body = src[start:src.index("\n}\n", start)]
             self.assertIn("frameEvery(", body, helper)

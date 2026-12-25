@@ -13,14 +13,6 @@
 (() => {
   const $ = id => document.getElementById(id);
   const ASK_KEY = 'dejavu1.pref.haltAsk';
-  const STATE_WORD = {
-    printing: 'Printing',
-    paused: 'Paused',
-    error: 'Error',
-    complete: 'Finished',
-    ready: 'Ready'
-  };
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
   let fleet = [];
   let halted = null; // { id, name, line, failed } while the Printer screen is saying what Halt did
   let armed = 0;
@@ -31,17 +23,6 @@
     return fleet.find(p => p.id === id) || fleet[0] || null;
   };
 
-  const stateOf = p => (p.link_lost ? 'lost' : STATE_WORD[p.state] ? p.state : 'ready');
-  const pct = p => Math.round((p.progress || 0) * 100);
-  const temp = v =>
-    v == null ? '' : typeof formatTemp === 'function' ? formatTemp(v) : `${Math.round(v)}°`;
-
-  function words(p) {
-    if (p.link_lost) return 'Not answering';
-    if (p.state === 'printing') return `Printing ${pct(p)}%`;
-    return STATE_WORD[p.state] || (p.state ? p.state[0].toUpperCase() + p.state.slice(1) : 'Ready');
-  }
-
   function paintHalt(here) {
     const btn = $('strip-halt');
     if (!btn) return;
@@ -50,6 +31,12 @@
 
     btn.disabled = !can;
     const name = p ? p.name : '';
+
+    btn.title = !p
+      ? 'Halt works once a printer is connected.'
+      : p.link_lost
+        ? `${name} isn't answering, so Halt can't reach it. In an emergency, switch the printer off.`
+        : '';
 
     btn.setAttribute(
       'aria-label',

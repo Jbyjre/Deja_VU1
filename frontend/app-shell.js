@@ -53,7 +53,7 @@ const store = (() => {
 })();
 
 // Once someone has opened the app a few times and used a few screens, the
-// "Show me this screen" buttons and each screen's intro line go away.
+// explanations under the card titles and the ⓘ notes go away.
 // Preferences → "Show beginner tips again" (or Ctrl+K, "tips") brings them
 // back. Remembered in this browser.
 window.Familiar = (() => {
@@ -157,9 +157,8 @@ function api(path) {
 // One polite live region for toasts, so screen-reader users hear "Paused -
 // confirmed" or "Pause failed" too.
 
-// Copy text for a bug report. navigator.clipboard only exists on https:// and
-// localhost, and a phone on the LAN gets this over plain http, so fall back to
-// select-and-copy.
+// navigator.clipboard only exists on https:// and localhost, and a phone on the
+// home network gets this over plain http: there, select and copy.
 async function copyText(text) {
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -171,11 +170,14 @@ async function copyText(text) {
   }
 
   const area = document.createElement('textarea');
+  const from = document.activeElement;
+  // outside an open window nothing can be selected
+  const host = (from && from.closest('dialog')) || document.body;
 
   area.value = text;
   area.setAttribute('readonly', '');
   area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
-  document.body.appendChild(area);
+  host.appendChild(area);
   area.select();
   let ok = false;
 
@@ -186,6 +188,7 @@ async function copyText(text) {
   }
 
   area.remove();
+  if (from && from.focus) from.focus({ preventScroll: true });
 
   return ok;
 }
@@ -944,7 +947,11 @@ function needsServerEmpty(what) {
 // if everything in it were gone.
 const didNotLoad = body => !body || (!!body.error && !body.module_disabled && !body.server_missing);
 
+// Set by every card that says so; app-start.js reads again until none does.
+let unreadSaid = false;
+
 function unreadWords(body) {
+  unreadSaid = true;
   const why = String((body && body.error) || 'Deja Vu1 isn’t answering').replace(/[.\s]+$/, '');
   return `This didn’t load: ${why}. It shows again as soon as that works.`;
 }
@@ -1007,6 +1014,13 @@ function noPrinterWords(otherwise, body = {}) {
   if (body.error) return body.error;
   const away = unreachablePrinter();
   return away ? unreachableWords(away).join('. ') : otherwise;
+}
+
+// Safari on a Mac loses WebGL in Lockdown Mode, which has a switch per website.
+function no3dWords() {
+  return /Macintosh/.test(navigator.userAgent)
+    ? 'This browser can’t draw in 3D right now: its WebGL is off. Is this Mac in Lockdown Mode? Then open Settings for this website in Safari’s menu and untick Enable Lockdown Mode. Another browser may work too.'
+    : 'This browser can’t draw in 3D right now: its WebGL is off. Turn on hardware acceleration in the browser’s settings, or try another browser.';
 }
 
 // "Try again now": ends the wait before the next attempt, then says how it
@@ -1126,32 +1140,6 @@ const TAB_NAMES = {
   slicer: 'Slicer',
   screen: 'Printer screen'
 };
-const TAB_INTROS = {
-  ai: 'What your own AI can do here: watch prints through the camera, diagnose a print from a photo, add a spool from a photo and more. Deja Vu1 works fully without one.',
-  overview:
-    'What is happening now: what needs you, the selected printer, its camera and temperatures, and your printers.',
-  fleet: 'All your printers side by side. Add a printer here, or practise on pretend ones.',
-  control:
-    'Everything about one printer: its live 3D twin and camera, moving and heating it, tuning, its readings and its history. If the printer says no, you see why.',
-  files:
-    'Your print files. Look inside them, open them in the Slicer, and queue prints. Every print gets checked before it starts.',
-  slicer:
-    "Put models on the U1's plate, set it up, slice it and check the result before you print.",
-  studio: 'Turn a photo into a colour print, using the filaments you have loaded.',
-  models:
-    'Find a model on a model site, or convert a project from another slicer so it prints on a U1.',
-  automations:
-    '“When this happens, do that” rules, like a message when a print finishes. They run on this computer, not in the cloud.',
-  maintenance:
-    'Keep the printer in shape: upkeep reminders from real print hours, a logbook, and your spools.',
-  prefs:
-    'How the dashboard looks and behaves on this device: units, warm-up buttons, cameras, the background and more.',
-  modules: 'Updates, which features are on, your phone, messages and your data.',
-  games: 'Something to play while a print runs. Nothing here touches a printer.',
-  screen:
-    "Put Deja Vu1's screen on the U1's own touch screen in four steps, and get Snapmaker's screen back whenever you like."
-};
-
 // Screens with many cards open on their first part, with buttons for the
 // others and "Everything". Cards are sorted by title or id, so one that
 // another script adds later lands in its part, and one no rule names joins the
@@ -1473,15 +1461,6 @@ function initTabs() {
     document.querySelectorAll('#pb-tabs > .sec-bar').forEach(b => {
       b.hidden = b.dataset.tab !== name;
     });
-    const intro = $('tab-intro');
-
-    if (intro && TAB_INTROS[name])
-      intro.innerHTML =
-        `<strong>${esc(TAB_NAMES[name] || name)}</strong> ${esc(TAB_INTROS[name])}` +
-        (window.Guide && Guide.has(name)
-          ? ` <button type="button" class="tips-btn" data-tips="${esc(name)}"><span aria-hidden="true">✦</span> Show me this screen</button>`
-          : '');
-
     if (name === 'games') startCurrentGame();
     else stopCurrentGame();
     if (window.Workshop) Workshop.onTab(name);

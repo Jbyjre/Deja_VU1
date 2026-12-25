@@ -189,9 +189,6 @@
   function build() {
     load();
     renderGoStub();
-    for (const id of ['printer', 'heads', 'process']) {
-      /* filled by render() */
-    }
     refresh();
     window.addEventListener('dv-printer', () => refresh());
   }

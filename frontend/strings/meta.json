@@ -1,51 +1,51 @@
 {
- "strings": 9892,
+ "strings": 9739,
  "languages": {
   "es": {
-   "translated": 8912,
+   "translated": 8760,
    "updated": "2026-12-25",
    "app_version": "0.23.17"
   },
   "de": {
-   "translated": 8912,
+   "translated": 8760,
    "updated": "2026-12-25",
    "app_version": "0.23.17"
   },
   "fr": {
-   "translated": 8912,
+   "translated": 8760,
    "updated": "2026-12-25",
    "app_version": "0.23.17"
   },
   "zh-CN": {
-   "translated": 8912,
+   "translated": 8760,
    "updated": "2026-12-25",
    "app_version": "0.23.17"
   },
   "zh-TW": {
-   "translated": 8912,
+   "translated": 8760,
    "updated": "2026-12-25",
    "app_version": "0.23.17"
   },
   "it": {
-   "translated": 8912,
+   "translated": 8760,
    "updated": "2026-12-25",
    "app_version": "0.23.17"
   },
   "pt-BR": {
-   "translated": 8912,
+   "translated": 8760,
    "updated": "2026-12-25",
    "app_version": "0.23.17"
   },
   "ja": {
-   "translated": 8912,
+   "translated": 8760,
    "updated": "2026-12-25",
    "app_version": "0.23.17"
   },
   "ko": {
-   "translated": 8912,
+   "translated": 8760,
    "updated": "2026-12-25",
    "app_version": "0.23.17"
   }
  },
- "baseline": "eda30a85cc3a14ee9e25ce7a8ca30bea7ee63a2c"
+ "baseline": "42468ff4a3153816e38888fb537a965b5a35f79d"
 }

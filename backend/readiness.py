@@ -113,8 +113,8 @@ def _pages():
             path = FRONTEND / name
             if not path.is_file() or path.stat().st_size == 0:
                 missing.append(name)
-    extra = ('sw.js', 'games.js', 'games-classic.js', 'games-arcade.js', 'games-shell.js',
-             'games-puzzle.js', 'games-v2.js', 'games-world.js', 'versions.json')
+    extra = ('sw.js', 'games.js', 'games-blackjack.js', 'games-arcade.js', 'games-tetris.js',
+             'games-skydash.js', 'games-shell.js', 'versions.json')
     for name in extra:
         count += 1
         if not (FRONTEND / name).is_file():

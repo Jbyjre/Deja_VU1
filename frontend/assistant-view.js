@@ -44,7 +44,6 @@ const AssistantView = (() => {
   const short = name => String(name || '').split(' (')[0];
   const count = n => Number(n || 0).toLocaleString('en-US');
   const ready = () => !!(aiState.st && aiState.st.ready);
-  const live_ = () => ready() && !aiState.st.demo;
   const now = () =>
     (aiState.st && (aiState.st.connections || []).find(c => c.id === aiState.st.provider)) || null;
 
@@ -384,7 +383,15 @@ const AssistantView = (() => {
     'Catch me up: anything that needs me, prints that finished or failed lately, care that is due, filament running low and what is in the queue. Keep it short, and skip anything that is fine.';
   const showIdeas = () => (+store.get(OPENS) || 0) <= IDEAS_FOR;
 
+  // Send is grey while there is nothing to send.
+  function sendable() {
+    const box = el.body.querySelector('#ai-text'),
+      send = el.body.querySelector('#ai-send');
+    if (box && send) send.disabled = !box.value.trim() && !aiState.photo;
+  }
+
   function drawAttached() {
+    sendable();
     const host = el.body.querySelector('#ai-attached');
     if (!host) return;
     host.hidden = !aiState.photo;
@@ -711,8 +718,12 @@ const AssistantView = (() => {
     stopPoll();
     head('history');
     el.body.innerHTML = '<p class="ai-empty">Reading your conversations…</p>';
-    const body = await getJSON('/api/assistant/chats').catch(() => null);
+    const body = await getJSON('/api/assistant/chats').catch(e => ({ error: e.message }));
     if (el.body.dataset.view !== 'history') return;
+    if (didNotLoad(body)) {
+      el.body.innerHTML = unreadList(body);
+      return;
+    }
     const list = (body && body.chats) || [];
 
     const when = t => {
@@ -740,6 +751,7 @@ const AssistantView = (() => {
   }
 
   async function deleteChat(id, button) {
+    if (!confirm('Delete this conversation?')) return;
     button.disabled = true;
     const res = await postJSON('/api/assistant/clear', { thread: id });
 
@@ -1427,6 +1439,7 @@ const AssistantView = (() => {
     demo,
     demoWatch,
     drawAttached,
+    sendable,
     drawPage,
     el,
     glow,

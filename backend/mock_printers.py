@@ -27,10 +27,6 @@ FILAMENT_COLORS = [
 TOOLHEADS = ["T0", "T1", "T2", "T3"]
 
 
-# 270 x 270 x 270 mm (Snapmaker's spec sheet and Snapmaker Orca's U1 profile).
-BUILD_VOLUME_MM = {"x": 270.0, "y": 270.0, "z": 270.0}
-
-
 # File names for the simulated history. 3dbenchy_pla.gcode is also a sample in
 # Files, so the demo shows a file with a past.
 _JOB_NAMES = [

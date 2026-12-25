@@ -17,7 +17,6 @@ window.MeshCare = (() => {
     failed: 'failed'
   };
   let state = null,
-    printerId = null,
     hist = null,
     current = null,
     job = null,
@@ -447,7 +446,6 @@ window.MeshCare = (() => {
     state = s;
     if (!s) return;
     if (!prev || prev.printer_id !== s.printer_id) {
-      printerId = s.printer_id;
       hist = null;
       current = null;
       job = null;

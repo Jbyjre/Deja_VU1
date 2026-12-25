@@ -23,7 +23,6 @@ const Twin3DScene = (() => {
       norm,
       BODY,
       PLATE,
-      TIP,
       RAIL_Z,
       DOCK,
       HEAD,

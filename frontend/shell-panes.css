@@ -214,6 +214,7 @@ html.has-shell .split:focus-visible {
 
 html.has-shell.is-resizing,
 html.has-shell.is-resizing * {
+  -webkit-user-select: none;
   user-select: none;
   cursor: col-resize;
 }
@@ -857,11 +858,27 @@ html.has-shell #tasks .task-snooze {
   }
 }
 
+/* Without room for three columns the bar goes under the name and the buttons */
+@media (max-width: 980px) {
+  html.has-shell #tasks .task {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 16px;
+  }
+
+  html.has-shell #tasks .task-gauge {
+    grid-area: 2 / 1 / auto / -1;
+  }
+}
+
 @media (max-width: 720px) {
   html.has-shell #tasks .task {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     padding-right: 4px;
+  }
+
+  html.has-shell #tasks .task-gauge {
+    grid-area: auto;
   }
 
   html.has-shell #tasks .task-desc {
@@ -1356,6 +1373,7 @@ html.has-shell #mk-calibration[open] > summary::after {
   min-height: 38px;
   padding: 4px 6px 4px 14px;
   cursor: grab;
+  -webkit-user-select: none;
   user-select: none;
   touch-action: none;
   border-bottom: 1px solid var(--hair);

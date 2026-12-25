@@ -24,7 +24,6 @@
     mode = 'real',
     info = null,
     returnFocus = null,
-    activeTarget = null,
     generation = 0;
 
   // The printer step: what was typed (kept when the step redraws), the printers
@@ -98,29 +97,9 @@
     $('private-name').value = name;
   }
 
-  function clearHighlight() {
-    if (activeTarget) activeTarget.classList.remove('setup-highlight');
-    activeTarget = null;
-  }
-
-  function jump(tab, target) {
-    clearHighlight();
-    showTab(tab);
-    const rail = window.Rail && Rail.shown() ? `#rail [data-dest="${Rail.destFor(tab)}"]` : null;
-    const nav = matchMedia('(max-width:600px)').matches
-      ? `#thumb-dock [data-tab="${tab}"]`
-      : rail || `.navtab[data-tab="${tab}"]`;
-    activeTarget = document.querySelector(target || nav);
-    if (activeTarget) {
-      activeTarget.classList.add('setup-highlight');
-      activeTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
-    }
-  }
-
   function finish() {
     generation++;
     save(seenKey, '1');
-    clearHighlight();
     dialog.close();
     dialog.classList.remove('is-full');
     document.documentElement.classList.remove('setup-full-open');
@@ -275,7 +254,6 @@
 
   function render() {
     const view = ++generation;
-    clearHighlight();
     if (!dialog.matches(':modal')) {
       dialog.close();
       dialog.showModal();
@@ -655,7 +633,6 @@
   // Guide.js runs the tour over the dashboard and comes back to this step.
   function takeTour() {
     generation++;
-    clearHighlight();
     dialog.close();
     dialog.classList.remove('is-full');
     document.documentElement.classList.remove('setup-full-open');

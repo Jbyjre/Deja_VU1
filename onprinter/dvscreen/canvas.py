@@ -246,20 +246,6 @@ class Canvas:
         for i in range(h):
             self.hline(x, x + w, y + i, mix(top, bottom, i / max(1, h - 1)))
 
-    def _insets(self, r, h):
-        out = []
-        for i in range(h):
-            if i < r:
-                d = r - i - 0.5
-            elif i >= h - r:
-                d = i - (h - r) + 0.5
-            else:
-                out.append((0, 0.0))
-                continue
-            edge = r - (max(0.0, r * r - d * d)) ** 0.5
-            out.append((int(edge), edge - int(edge)))
-        return out
-
     # smooth rounded shapes: every edge pixel takes the exact share of it the
     # shape covers
     def _blend(self, x, y, col, v):

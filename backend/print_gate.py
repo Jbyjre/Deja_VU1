@@ -516,10 +516,11 @@ def health(preflight, filament_rows, maint, blocking=None):
                  + " - the printer doesn't report it")
     if preflight is not None:
         if preflight["errors"]:
-            take(40, f"{len(preflight['errors'])} pre-flight error(s)")
+            n = len(preflight["errors"])
+            take(40, "1 pre-flight error" if n == 1 else f"{n} pre-flight errors")
         if preflight["warnings"]:
-            take(min(20, 8 * len(preflight["warnings"])),
-                 f"{len(preflight['warnings'])} pre-flight warning(s)")
+            n = len(preflight["warnings"])
+            take(min(20, 8 * n), "1 pre-flight warning" if n == 1 else f"{n} pre-flight warnings")
     score = max(0, score)
     blocking = list(blocking or [])
     if blocking and score > BLOCKED_CEILING:

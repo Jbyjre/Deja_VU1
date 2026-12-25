@@ -364,11 +364,11 @@
         sl.state === 'done' && sl.result
           ? `<button type="button" class="sl-btn" id="sl-view">Preview</button>`
           : '';
-      buttons += `<button type="button" class="sl-btn sl-primary" id="sl-slice"${count && !blocked ? '' : ' disabled'}${blocked ? ` title="${esc(why)}" aria-describedby="sl-go-why"` : ''}>${ic('layers')}Slice plate</button>`;
+      buttons += `<button type="button" class="sl-btn sl-primary" id="sl-slice"${count && !blocked ? '' : ' disabled'}${blocked ? ` title="${esc(why)}" aria-describedby="sl-go-why"` : count ? '' : ' title="The plate is empty, so there is nothing to slice."'}>${ic('layers')}Slice plate</button>`;
     }
 
     box.innerHTML = info + buttons;
-    box.hidden = state.page === 'preview' && sl.state === 'idle' && !sl.result ? false : false;
+    box.hidden = false;
     on(q('#sl-slice'), 'click', onSliceClick);
     on(q('#sl-cancel'), 'click', cancelSlice);
     on(q('#sl-back'), 'click', () => window.Sections && Sections.choose('slicer', 'prepare'));
@@ -425,10 +425,9 @@
     on(q('#sl-why-copy'), 'click', async ev =>
       SL.busy(ev.currentTarget, 'Preparing…', async () => {
         const r = await postJSON('/api/slicer/report', { job: sl.job && sl.job.id });
-        try {
-          await navigator.clipboard.writeText(JSON.stringify(r.body, null, 2));
+        if (await copyText(JSON.stringify(r.body, null, 2)))
           say('The help report is on the clipboard.', 'ok');
-        } catch (_) {
+        else {
           const text = document.createElement('textarea');
           text.readOnly = true;
           text.rows = 8;
@@ -454,9 +453,7 @@
 
     // a print starts in Confirm Print, which checks the file against this
     // printer
-    if (typeof Workshop !== 'undefined' && Workshop.openConfirm) Workshop.openConfirm(r.name);
-    else if (typeof openConfirm === 'function') openConfirm(r.name);
-    else say('Open the file in Files to print it.', 'info');
+    Workshop.openConfirm(r.name);
   }
 
   // Print on another U1 of the fleet. Choosing one switches the screen to it,

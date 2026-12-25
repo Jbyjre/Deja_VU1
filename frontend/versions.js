@@ -758,9 +758,7 @@ window.Versions = (() => {
     const area = box.querySelector('textarea');
 
     area.value = r.body.text;
-    try {
-      await navigator.clipboard.writeText(r.body.text);
-    } catch (_) {
+    if (!(await copyText(r.body.text))) {
       area.focus();
       area.select();
       box.querySelector('p').textContent =
@@ -853,16 +851,15 @@ window.Versions = (() => {
   document.querySelectorAll('.vc-cmd .vc-copy').forEach(b => {
     b.onclick = async () => {
       const text = b.parentElement.querySelector('code').textContent;
-      try {
-        await navigator.clipboard.writeText(text);
+      if (await copyText(text)) {
         b.textContent = 'Copied';
         toast('Command copied. Paste it into a new PowerShell or Terminal window.', 'ok');
-      } catch (_) {
+      } else {
         const range = document.createRange();
         range.selectNodeContents(b.parentElement.querySelector('code'));
         getSelection().removeAllRanges();
         getSelection().addRange(range);
-        b.textContent = 'Press Ctrl+C';
+        b.textContent = 'Press Ctrl+C or ⌘C';
       }
 
       setTimeout(() => {

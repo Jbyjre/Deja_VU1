@@ -242,8 +242,9 @@ window.BlackBox = (() => {
       if (mine !== currentPrinter || turn < shown) return;
       shown = turn;
       data = body;
-    } catch (_) {
-      return;
+    } catch (e) {
+      if (mine !== currentPrinter || data) return;
+      data = { error: e.message };
     }
 
     if (!open) draw();

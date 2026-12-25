@@ -982,7 +982,8 @@ const WorkshopCamera = (() => {
 
   async function tlForget(btn) {
     const r = await postJSON(api('/api/timelapse/forget'), { name: btn.dataset.forgetVideo });
-    if (r.ok && tlPrinter.host) loadPrinterVideos(tlPrinter.host, true);
+    if (!r.ok) toast(r.body.error || 'That could not be removed', 'bad');
+    else if (tlPrinter.host) loadPrinterVideos(tlPrinter.host, true);
   }
 
   // A flipbook as a video file, made in this browser: each frame is drawn onto

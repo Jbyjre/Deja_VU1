@@ -178,6 +178,30 @@ class TestStateTranslation(unittest.TestCase):
         state = mc.translate_state(status, self.ctx())
         self.assertEqual(state["state"], "error")
         self.assertIn("Timer too close", state["state_message"])
+        # A message without a code comes with what happened and what to do.
+        self.assertEqual(state["help"]["id"], "timer-too-close")
+        self.assertTrue(state["help"]["happened"] and state["help"]["steps"])
+        self.assertNotIn("problem", state)
+
+    def test_a_code_wins_over_the_message_and_a_running_print_needs_no_help(self):
+        status = self.fake_status()
+        status["print_stats"].update(state="error", message="Move out of range: 300.000 1.000")
+        self.assertEqual(mc.translate_state(status, self.ctx())["help"]["id"], "move-out-of-range")
+        status["print_stats"]["exception"] = {
+            "level": 2, "id": 523, "index": 0, "code": 26, "message": "filament runout"
+        }
+        state = mc.translate_state(status, self.ctx())
+        self.assertIn("problem", state)
+        self.assertNotIn("help", state)
+        status["print_stats"].update(state="printing", exception={})
+        self.assertNotIn("help", mc.translate_state(status, self.ctx()))
+
+    def test_a_refusal_says_what_to_do_where_that_is_known(self):
+        self.assertEqual(
+            mc.refusal_words("Must home axis first: 10.000 10.000 0.000 [0.000]"),
+            "Must home axis first: 10.000 10.000 0.000 [0.000]. Home the printer first. "
+            "Tap Home, then try the move again.")
+        self.assertEqual(mc.refusal_words("extruder1 not configured"), "extruder1 not configured")
 
     def test_the_u1_reports_each_heads_nozzle_and_swaps(self):
         # u1-klipper extruder.get_status: nozzle_diameter and the swap counters

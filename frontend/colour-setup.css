@@ -401,33 +401,8 @@ dialog.glass-dialog.colour-setup {
   min-width: 0;
 }
 
-.cs-fill {
-  width: 100%;
-  border-radius: 6px 6px 2px 2px;
-  min-height: 2px;
-  background: oklch(66% 0.17 var(--hue));
-  transition: height 0.4s ease-out;
-}
-
-.cs-nm,
-.cs-val {
-  font: 500 11px var(--font-mono);
-  color: var(--text-dim);
-  line-height: 1.5;
-}
-
-.cs-val {
-  color: var(--text-faint);
-}
-
 .cs-bar {
   padding-bottom: 0;
-}
-
-.cs-big {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
 }
 
 .cs-led {
@@ -525,7 +500,6 @@ dialog.glass-dialog.colour-setup {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cs-fill,
   .cs-meter > span {
     transition: none;
   }
@@ -555,36 +529,6 @@ dialog.glass-dialog.colour-setup {
   gap: 12px;
   margin: 2px 0 4px;
   min-width: 0;
-}
-
-.seen-chip {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  border: 1px solid var(--hair-strong, var(--hair));
-}
-
-.seen-vs {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 6px;
-  color: var(--text-dim);
-}
-
-.seen-vs .chip {
-  flex: none;
-  margin-top: 1px;
-}
-
-.seen-vs[data-versus="mismatch"],
-.seen-vs[data-versus="close"] {
-  color: var(--text);
-}
-
-.seen-vs[data-versus="mismatch"] {
-  font-weight: 600;
 }
 
 /* The checker's answer (colour-look.js). The strand is the one raw colour, the

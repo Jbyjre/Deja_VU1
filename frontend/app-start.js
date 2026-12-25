@@ -246,6 +246,36 @@ async function aliveInfo(signal) {
   return null;
 }
 
+function typingNow() {
+  const el = document.activeElement;
+  return (
+    !!el && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !!el.value))
+  );
+}
+
+// again: the screen stays as it is (the Slicer keeps its view)
+function readEverything(again) {
+  unreadSaid = false;
+  refreshAll();
+  window.dispatchEvent(
+    new CustomEvent('dv-tab', { detail: { tab: document.body.dataset.tab, again } })
+  );
+}
+
+// A card that didn't load is read again at the next check, then half as often
+// each time, down to once a minute.
+let checksToSkip = 0;
+let checksSkipped = 0;
+
+function readUnread(later) {
+  if (!unreadSaid) checksToSkip = 0;
+  else if (!later && checksSkipped++ >= checksToSkip) {
+    checksSkipped = 0;
+    checksToSkip = Math.min(checksToSkip * 2 + 1, 15);
+    readEverything(true);
+  }
+}
+
 async function watchServer() {
   if (serverMissing() || (typeof tourOn === 'function' && tourOn())) return;
   let d = null;
@@ -266,26 +296,20 @@ async function watchServer() {
     serverWatch.pid = d.server_pid || serverWatch.pid;
     if (serverWatch.shown || restarted) {
       if (serverWatch.el) serverWatch.el.hidden = true;
-      const el = document.activeElement;
-      const typing =
-        el && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.value));
-      if (restarted && !typing && !document.querySelector('dialog[open]')) {
+      if (restarted && !typingNow() && !document.querySelector('dialog[open]')) {
         toast('Deja Vu1 is back. Reloading this page…', 'ok', 3000);
         setTimeout(() => location.reload(), 1200);
         // only if the page had said it stopped
       } else if (serverWatch.shown) {
         toast('Deja Vu1 is answering again.', 'ok');
         serverWatch.shown = false;
-        // what couldn't be read meanwhile
-        refreshAll();
-        window.dispatchEvent(
-          new CustomEvent('dv-tab', { detail: { tab: document.body.dataset.tab } })
-        );
+        readEverything(false);
       }
     }
 
     serverWatch.shown = false;
     serverWatch.fails = 0;
+    readUnread(typingNow());
 
     return;
   }

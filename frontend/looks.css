@@ -212,7 +212,6 @@
     .conn,
     .printer-chip,
     .ver-chip,
-    .tips-btn,
     .xp-more,
     .qa-btn
   ) {
@@ -233,17 +232,13 @@
     .orb-bubble,
     .crow,
     .sb-tile,
-    .file-card,
-    .file-tile
+    .file-card
   ) {
   border-radius: var(--wb-r-sm);
   box-shadow: none;
 }
 
 /* No sparkle: the screen tour button says what it does. */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .tips-btn > span[aria-hidden="true"] {
-  display: none;
-}
 
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .xp-btn {
   background: transparent;
@@ -260,17 +255,11 @@
 }
 
 /* the page bar: flat tiles with a hairline, squarer corners */
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) :is(.pb-help, .pb-icon) {
+:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .pb-icon {
   border-radius: var(--wb-r-xs);
   background: var(--wb-raised);
   border: 1px solid var(--wb-line-strong);
   box-shadow: none;
-}
-
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .pb-help[aria-expanded="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
 }
 
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .topbar .feature-finder input {
@@ -290,20 +279,6 @@
 
 :root:is([data-ui="workbench"], [data-ui="control"]):not(#ui) .pb-tabs {
   border-color: var(--wb-line);
-}
-
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui).pb-help-open #tab-intro {
-  background: var(--wb-panel);
-  border: 1px solid var(--wb-line-strong);
-  border-radius: var(--wb-r);
-  box-shadow: 0 18px 48px rgba(10, 14, 20, 0.22);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-:root:is([data-ui="workbench"], [data-ui="control"]):not(#ui).pb-help-open #tab-intro strong {
-  font-family: var(--font-sans);
-  letter-spacing: 0;
 }
 
 /* the sidebar */
@@ -374,7 +349,7 @@
   margin-bottom: 12px;
 }
 
-:root[data-ui="control"]:not(#ui) :is(.grid-2, .grid-3) {
+:root[data-ui="control"]:not(#ui) .grid-2 {
   gap: 12px;
 }
 

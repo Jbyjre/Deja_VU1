@@ -928,17 +928,6 @@ dialog.glass-dialog:has(.wide) {
 
 /* overview: live row */
 
-.live-row {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr 1fr;
-  gap: 20px;
-  margin-bottom: 20px;
-}
-
-.live-row .card {
-  margin-bottom: 0;
-}
-
 /* The digital twin as an engineering drawing (drawTwin in workshop-twin.js).
    One ink, line weights after ISO 128: visible edges thick, hidden edges thin
    and dashed, the build volume a thin phantom line, dimensions and extension

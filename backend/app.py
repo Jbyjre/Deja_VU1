@@ -39,7 +39,7 @@ import sys
 import threading
 import time
 import traceback
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import SimpleHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
 # Find the other backend modules from whatever folder the server was started
@@ -50,7 +50,6 @@ sys.path.insert(0, _BACKEND_DIR)
 import app_updates
 import autostart
 import camera
-import colour_map
 import console
 import storage
 import discovery
@@ -74,9 +73,7 @@ import readiness
 import print_queue
 import qr
 import slicer_bridge
-import updates
 import update_hold
-import remote
 import ai_assistant
 import ai_providers
 import tester
@@ -1065,8 +1062,9 @@ def main():
         _print_phone_qr(f"http://{lan}:{PORT}/")
     real = fleet.registered()
     if real and modules.is_enabled("printer_link"):
-        print(f"  Connecting to {len(real)} printer(s) added by address;")
-        print("  connection problems are printed here.")
+        print("  Connecting to your printer." if len(real) == 1
+              else f"  Connecting to your {len(real)} printers.")
+        print("  Connection problems are printed here.")
     else:
         print("  No printer added yet: demo data is available, and a real")
         print("  printer can be added under Printer > All printers.")

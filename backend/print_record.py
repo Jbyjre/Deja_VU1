@@ -251,16 +251,6 @@ def add_watch_note(printer_id, why, verdict, layer=None):
         _save(data)
 
 
-def set_timelapse(entry_id, session):
-    with _lock:
-        data = _load()
-        for e in data["prints"]:
-            if e.get("id") == entry_id:
-                e["timelapse"] = session
-                _save(data)
-                return
-
-
 def running_entry(printer_id):
     with _lock:
         return next((dict(e)

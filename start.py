@@ -377,7 +377,7 @@ def ready_report():
     try:
         status, _, ms = local("/api/app/info", timeout=5)
         outside = [readiness._check("address", "Address", "ok", f"Answering at {url} ({ms} ms)")]
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError):
         if port_holder():
             detail = (
                 f"Something holds port {PORT} but doesn't answer like Deja Vu1. It may be an older "

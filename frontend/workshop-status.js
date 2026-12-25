@@ -18,7 +18,6 @@ const WorkshopStatus = (() => {
     lastBurst: 0
   };
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const PHONE = window.matchMedia('(max-width: 720px)');
 
   // Helpers
 
@@ -307,9 +306,13 @@ const WorkshopStatus = (() => {
         .forEach(a => {
           const said = p.state_message && p.state_message !== a.text ? p.state_message : '';
           const detail =
-            [said && I18n.t(said), p.current_file ? I18n.t(`during ${p.current_file}`) : '']
+            [
+              said && I18n.t(said),
+              p.advice && I18n.t(p.advice),
+              p.current_file ? I18n.t(`during ${p.current_file}`) : ''
+            ]
               .filter(Boolean)
-              .join(' · ') || 'see it in Control';
+              .join(' · ') || I18n.t('See it on the Printer screen');
 
           add(
             0,

@@ -107,18 +107,21 @@ window.PrinterPage = (() => {
       if (window.CameraWindow) CameraWindow.open();
     });
     cam.toggle.addEventListener('click', () => {
-      // While the camera window is open the other views wait; turning one on
-      // brings the picture back here instead.
-      if (!cam.on || shared(cam)) {
+      // A camera that failed is still switched on, and this tries it again,
+      // every way it has. While the camera window is open the other views
+      // wait; turning one on brings the picture back here instead.
+      const running = cam.frame.dataset.mode !== 'off';
+      if (!running || shared(cam)) {
         if (shared(cam)) CameraWindow.close();
         cam.on = true;
+        cam.noStream = cam.noRtc = cam.noLive = null;
         store.set(`dejavu1.cam.${host.dataset.cam}`, 'on');
         syncCams();
         return;
       }
 
-      cam.on = !cam.on;
-      store.set(`dejavu1.cam.${host.dataset.cam}`, cam.on ? 'on' : 'off');
+      cam.on = false;
+      store.set(`dejavu1.cam.${host.dataset.cam}`, 'off');
       syncCam(cam);
     });
 
@@ -510,8 +513,10 @@ window.PrinterPage = (() => {
         cam,
         away ? 'Showing in the camera window' : cam.on ? 'Paused while hidden' : 'Camera off'
       );
-    else if (away && !running && cam.on)
-      setText(cam.host.querySelector('.pcam-empty'), 'Showing in the camera window');
+    else if (away && !running && cam.on) {
+      setText(cam.host.querySelector('.pcam-empty b'), 'Showing in the camera window');
+      note(cam, '');
+    }
 
     if (away) setText(cam.toggle, 'Show it here');
     cam.host.classList.toggle('pcam-away', away);
@@ -570,7 +575,7 @@ window.PrinterPage = (() => {
       `<div class="ov-state" data-state="${esc(s.link_lost ? 'lost' : s.state)}">
         <span class="ov-dot" aria-hidden="true"></span><span class="ov-word">${esc(s.link_lost ? 'No live link' : WORD[s.state] || s.state)}</span>
         ${head ? `<span class="ov-head"><i style="background:${esc(head.filament_color_hex || '#ccc')}"></i>${esc(s.active_toolhead)}</span>` : ''}
-      </div>${lines}${lost}${s.problem && window.ErrorHelp ? ErrorHelp.strip(s.problem, s.printer_id) : ''}${resumeCard(s)}${nextStopLine(s)}${screenCard()}${nowFigures(s, head)}`
+      </div>${lines}${lost}${window.ErrorHelp ? ErrorHelp.now(s) : ''}${resumeCard(s)}${nextStopLine(s)}${screenCard()}${nowFigures(s, head)}`
     );
   }
 
@@ -970,16 +975,27 @@ window.PrinterPage = (() => {
         <button type="button" class="btn primary" id="pp-extrude-go">Extrude</button>
       </div>
       <p class="field-hint" id="pp-ex-why"></p>`;
-    host.querySelectorAll('[data-len]').forEach(b =>
-      b.addEventListener('click', () => {
-        $('pp-ex-len').value = b.dataset.len;
-      })
-    );
-    host.querySelectorAll('[data-speed]').forEach(b =>
-      b.addEventListener('click', () => {
-        $('pp-ex-speed').value = b.dataset.speed;
-      })
-    );
+    // The buttons fill in the number, and the one that matches it is lit.
+    const light = () =>
+      [
+        ['len', 'pp-ex-len'],
+        ['speed', 'pp-ex-speed']
+      ].forEach(([key, id]) =>
+        host.querySelectorAll(`[data-${key}]`).forEach(b => {
+          const on = Number(b.dataset[key]) === Number($(id).value);
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', on);
+        })
+      );
+    host.addEventListener('click', e => {
+      const b = e.target.closest('[data-len], [data-speed]');
+      if (!b) return;
+      if (b.dataset.len) $('pp-ex-len').value = b.dataset.len;
+      else $('pp-ex-speed').value = b.dataset.speed;
+      light();
+    });
+    host.addEventListener('input', light);
+    light();
 
     const go = (b, sign) =>
       runCommand(
@@ -1018,7 +1034,7 @@ window.PrinterPage = (() => {
           : 'No head is on the toolhead'
     );
     const why = !canDrive(s)
-      ? ''
+      ? 'Waiting for the printer'
       : s.state === 'printing'
         ? 'Pause the print to extrude.'
         : !head
@@ -1260,7 +1276,6 @@ window.PrinterPage = (() => {
       pre.querySelectorAll('[data-preset]').forEach(b =>
         b.addEventListener('click', async () => {
           const st = state;
-          if (!canDrive(st)) return;
           const heads = Object.keys(st.toolheads || {});
 
           if (b.dataset.preset === 'off') {
@@ -1308,6 +1323,11 @@ window.PrinterPage = (() => {
         })
       );
     }
+
+    if (pre)
+      pre.querySelectorAll('[data-preset]').forEach(b => {
+        if (b.dataset.phase !== 'sending') b.disabled = !canDrive(s);
+      });
 
     const bed = $('pp-bed');
     if (!bed) return;

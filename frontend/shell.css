@@ -760,6 +760,7 @@ html.has-shell .pb-actions:empty {
 
 .act-panel {
   position: fixed;
+  z-index: 120;
   inset: auto;
   margin: 0;
   width: min(380px, calc(100vw - 16px));
@@ -773,7 +774,7 @@ html.has-shell .pb-actions:empty {
   box-shadow: var(--shadow-float);
 }
 
-.act-panel:not(:popover-open):not(.is-open) {
+.act-panel:not(.is-open) {
   display: none;
 }
 
@@ -1082,7 +1083,7 @@ html.has-shell .wrap #pp-estop {
 
 /* what a screen that scrolls keeps clear at its foot, so nothing of it sits
    under the dock */
-html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)::after {
+html.has-shell .wrap > .tab-panel:not(#tab-control, #tab-overview, #tab-games)::after {
   content: "";
   display: block;
   flex: none;
@@ -1093,7 +1094,7 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)::after {
 @media (min-width: 1100px) and (min-height: 560px) {
   html.has-shell
     .wrap
-    > .tab-panel:not(#tab-control):not(#tab-overview):has(
+    > .tab-panel:not(#tab-control, #tab-overview, #tab-games):has(
       > .side-docked:not([hidden], .sec-off)
     )::after {
     display: none;
@@ -1180,6 +1181,22 @@ html.has-shell .bottom-nav button {
 
   html.has-shell .feature-finder #feature-search {
     width: 150px;
+    text-overflow: ellipsis;
+  }
+
+  /* half a MacBook's screen: tabs that would be squeezed beside the buttons
+     get a row of their own */
+  html.has-shell
+    .topbar:is(:has(.pb-actions .btn:not([hidden])), :has(.pb-part:nth-child(6)))
+    .pb-parts {
+    order: 3;
+    flex: 1 0 100%;
+  }
+
+  html.has-shell .topbar:is(:has(.pb-actions .btn:not([hidden])), :has(.pb-part:nth-child(6))) {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding-block: 8px;
   }
 }
 

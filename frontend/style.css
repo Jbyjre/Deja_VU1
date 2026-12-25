@@ -12,57 +12,23 @@
    No framework, build step or downloaded fonts: the app runs offline. */
 
 /* Arcade Plus surfaces */
-.smart-pong,
-.pac-wrap,
-.doodle-break {
+.smart-pong {
   position: relative;
   max-width: 760px;
   margin: 0 auto;
   touch-action: none;
 }
 
-.smart-pong canvas,
-.pac-wrap canvas,
-.doodle-break canvas {
+.smart-pong canvas {
   background: #091525;
   border-radius: 18px;
 }
 
-.pong-pad,
-.pac-pad {
+.pong-pad {
   display: flex;
   justify-content: center;
   gap: 7px;
   margin-top: 9px;
-}
-
-.pac-pad {
-  display: grid;
-  grid-template-columns: repeat(3, 44px);
-  grid-template-rows: repeat(2, 40px);
-}
-
-.pac-pad button {
-  padding: 4px;
-}
-
-.pac-pad button:first-child {
-  grid-column: 2;
-}
-
-.pac-pad button:nth-child(2) {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.pac-pad button:nth-child(3) {
-  grid-column: 2;
-  grid-row: 2;
-}
-
-.pac-pad button:nth-child(4) {
-  grid-column: 3;
-  grid-row: 2;
 }
 
 .blackjack {
@@ -135,127 +101,8 @@
   margin-top: 12px;
 }
 
-.game-frame:fullscreen .smart-pong,
-.game-frame:fullscreen .pac-wrap,
-.game-frame:fullscreen .doodle-break {
+.game-frame:fullscreen .smart-pong {
   max-width: min(1100px, 94vw);
-}
-
-.freecell {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 16px;
-  border-radius: 18px;
-  background: linear-gradient(145deg, #2f755b, #173f35);
-  color: #fff;
-  touch-action: none;
-}
-
-.fc-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 22px;
-}
-
-.fc-pockets,
-.fc-foundations {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.fc-slot,
-.fc-drop {
-  width: 58px;
-  height: 76px;
-  border: 1px dashed rgba(255, 255, 255, 0.48);
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.11);
-  color: #fff;
-  font: 700 12px var(--font-mono);
-  cursor: pointer;
-}
-
-.fc-tableau {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 8px;
-  min-height: 340px;
-}
-
-.fc-column {
-  position: relative;
-  min-height: 300px;
-}
-
-.fc-card {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: 72px;
-  border: 1px solid rgba(0, 0, 0, 0.16);
-  border-radius: 8px;
-  background: #f2f4f7;
-  color: #16181d;
-  text-align: left;
-  padding: 7px;
-  font: 700 13px var(--font-mono);
-  cursor: pointer;
-  z-index: 2;
-}
-
-.fc-card.red {
-  color: #d44855;
-}
-
-.fc-card.selected {
-  outline: 3px solid #ffcf66;
-  transform: translateY(-4px);
-}
-
-.fc-drop {
-  position: absolute;
-  top: 0;
-  width: 100%;
-  height: 72px;
-  font-size: 11px;
-}
-
-.fc-footer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-
-.fc-footer span {
-  color: rgba(255, 255, 255, 0.72);
-  font: 600 11px var(--font-mono);
-}
-
-.fc-footer .good {
-  color: #9ef0b1;
-}
-
-.snake-wrap {
-  position: relative;
-  width: min(480px, 100%);
-  margin: 0 auto;
-}
-
-.snake-wrap canvas {
-  background: #091525;
-  border-radius: 18px;
-  aspect-ratio: 1;
-}
-
-.snake-actions {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 10px;
 }
 
 .twenty-wrap {
@@ -342,40 +189,6 @@
 
 .twenty-actions .good {
   color: var(--ok);
-}
-
-@media (max-width: 620px) {
-  .fc-top {
-    justify-content: center;
-  }
-
-  .fc-tableau {
-    gap: 3px;
-    min-height: 310px;
-  }
-
-  .fc-card {
-    height: 66px;
-    padding: 5px;
-    font-size: 10px;
-  }
-
-  .fc-slot,
-  .fc-drop {
-    height: 66px;
-  }
-
-  .fc-column {
-    min-height: 280px;
-  }
-
-  .freecell {
-    padding: 10px;
-  }
-
-  .fc-footer {
-    justify-content: center;
-  }
 }
 
 /* Scroll bars: slim, see-through and in the page's own colour. A Mac with a
@@ -675,14 +488,6 @@ body {
   border-right: none;
 }
 
-.divider-col > * {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-}
-
-.divider-col > *:last-child {
-  border-bottom: none;
-}
-
 .cols-2 {
   grid-template-columns: repeat(2, 1fr);
 }
@@ -716,14 +521,6 @@ body {
   padding: 4px;
 }
 
-.topbar-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 12px 18px;
-}
-
 .brand {
   display: flex;
   align-items: center;
@@ -754,10 +551,6 @@ body {
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
-}
-
-.brand-text {
-  min-width: 0;
 }
 
 .brand h1 {
@@ -839,6 +632,7 @@ body {
   align-items: center;
   gap: 10px;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -1169,17 +963,6 @@ body {
 }
 
 .grid-2 .card {
-  margin-bottom: 0;
-}
-
-.col-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
-
-.grid-2 .col-stack > .card {
   margin-bottom: 0;
 }
 
@@ -2702,9 +2485,9 @@ html:lang(ko) {
 
 /* Tight letter spacing suits Latin headings and crowds Chinese, Japanese and
    Korean characters together. */
-html:lang(zh-CN) :is(h1, h2, h3, h4, .plate-heading h3),
-html:lang(ja) :is(h1, h2, h3, h4, .plate-heading h3),
-html:lang(ko) :is(h1, h2, h3, h4, .plate-heading h3),
-html:lang(zh) :is(h1, h2, h3, h4, .plate-heading h3) {
+html:lang(zh-CN) :is(h1, h2, h3, h4),
+html:lang(ja) :is(h1, h2, h3, h4),
+html:lang(ko) :is(h1, h2, h3, h4),
+html:lang(zh) :is(h1, h2, h3, h4) {
   letter-spacing: 0;
 }

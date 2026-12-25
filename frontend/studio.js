@@ -1112,8 +1112,8 @@ const Studio = (() => {
     if (!s.viewer) {
       try {
         s.viewer = new DV3D.Viewer($('st-canvas'));
-      } catch (e) {
-        $('st-view-note').textContent = `3D view unavailable in this browser: ${e.message}`;
+      } catch (_) {
+        $('st-view-note').textContent = no3dWords();
         return;
       }
     }
@@ -1181,8 +1181,14 @@ const Studio = (() => {
       );
       const out = await res.json().catch(() => noWords(res));
       if (!res.ok) throw new Error(out.error);
+      const swaps = (out.swaps || []).length;
+
       toast(
-        `Saved ${out.file.name} to your file library${out.swaps && out.swaps.length ? ` with ${out.swaps.length} tool change(s)` : ''}`,
+        !swaps
+          ? `Saved ${out.file.name} to your file library`
+          : swaps === 1
+            ? `Saved ${out.file.name} to your file library, with 1 tool change`
+            : `Saved ${out.file.name} to your file library, with ${swaps} tool changes`,
         'ok',
         6000
       );

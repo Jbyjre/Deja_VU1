@@ -57,20 +57,6 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)#tab-slice
   outline-offset: -3px;
 }
 
-.sl-nogl {
-  position: absolute;
-  top: 72px;
-  left: calc(var(--sl-dock) + 8px + (100% - var(--sl-dock) - 8px) / 2);
-  translate: -50% 0;
-  width: min(420px, calc(100% - var(--sl-dock) - 48px));
-  margin: 0;
-  padding: 16px 18px;
-  border-radius: 14px;
-  background: var(--paper-solid);
-  font: 500 14px/1.5 var(--font-sans);
-  text-align: center;
-}
-
 .sl-page {
   position: absolute;
   z-index: 3;
@@ -810,10 +796,10 @@ input.sl-rename {
 
 /* the object panel */
 .sl-insp {
-  top: 64px;
+  top: calc(18px + var(--sl-tools-h, 46px)); /* under the tools, however many rows */
   right: 12px;
   width: 332px;
-  max-height: calc(100% - 140px);
+  max-height: calc(100% - 94px - var(--sl-tools-h, 46px));
   overflow-y: auto;
   padding: 12px 12px 10px;
   display: flex;
@@ -1239,6 +1225,11 @@ input.sl-rename {
   text-align: center;
 }
 
+/* turning the view needs the 3D view */
+.sl-no3d #sl-views {
+  display: none;
+}
+
 .sl-empty[hidden] {
   display: none;
 }
@@ -1392,6 +1383,35 @@ input.sl-rename {
   }
 }
 
+/* Half a MacBook's screen: the view bar goes above the Slice button, as wide as
+   the plate, and the panel gives up some room. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .sl {
+    --sl-dock: 252px;
+  }
+
+  #sl-views {
+    max-width: calc(100% - var(--sl-dock) - 40px);
+    bottom: 142px;
+  }
+
+  /* ends above the plate tabs */
+  .sl-insp {
+    max-height: calc(100% - 262px - var(--sl-tools-h, 46px));
+  }
+
+  .sl-empty {
+    top: 44%;
+    padding: 14px 18px;
+    gap: 8px;
+  }
+
+  #sl-prepare.sl-plates-up #sl-plates {
+    bottom: calc(148px + var(--sl-views-h, 38px));
+    max-width: calc(100% - var(--sl-dock) - 40px);
+  }
+}
+
 @media (max-width: 720px) {
   .sl {
     --sl-dock: 0px;
@@ -1412,13 +1432,6 @@ input.sl-rename {
 
   .sl-stage:empty {
     display: none;
-  }
-
-  .sl-nogl {
-    position: static;
-    order: -2;
-    translate: none;
-    width: auto;
   }
 
   .sl-page {
@@ -3251,6 +3264,7 @@ button.sl-obj:focus-visible {
   font: 500 11.5px/1.45 var(--font-mono);
   color: var(--text);
   overflow-wrap: anywhere;
+  -webkit-user-select: all;
   user-select: all;
 }
 

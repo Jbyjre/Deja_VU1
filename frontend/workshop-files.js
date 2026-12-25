@@ -360,9 +360,8 @@ const WorkshopFiles = (() => {
     try {
       viewer = new DV3D.Viewer(canvas);
       files.viewer = viewer;
-    } catch (err) {
-      $('fd-view-tools').innerHTML =
-        `<p class="log-empty">3D view unavailable in this browser: ${esc(err.message || 'WebGL could not start')}</p>`;
+    } catch (_) {
+      $('fd-view-tools').innerHTML = `<p class="log-empty">${esc(no3dWords())}</p>`;
     }
 
     reportView();

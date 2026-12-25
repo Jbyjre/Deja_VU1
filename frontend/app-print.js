@@ -497,7 +497,11 @@ function gcodeSuggestions(state) {
 async function sendGcode() {
   const input = $('gcode-input');
   const command = input.value.trim();
-  if (!command) return;
+  if (!command) {
+    toast('Type a command first', 'warn');
+    input.focus();
+    return;
+  }
   rememberGcode(command);
   const outcome = await runCommand(
     $('gcode-send'),
@@ -724,6 +728,8 @@ async function loadFilament() {
 
   host.querySelectorAll('[data-remove-spool]').forEach(btn => {
     btn.addEventListener('click', async () => {
+      if (!confirm('Remove this spool? What is noted about it, its weight too, is deleted.'))
+        return;
       const path = `/api/filament/spools/${btn.dataset.removeSpool}/remove`;
       if (await postOrSay(api(path), {}, why => `Couldn't remove the spool: ${why}`))
         loadFilament();

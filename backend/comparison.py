@@ -80,9 +80,8 @@ def compare_current_job(filename=None, limit=3):
         last_good = past_successful[0]
         if active not in last_good["toolheads_used"]:
             differences.append(
-                f"Last successful run used toolhead(s) "
-                f"{', '.join(last_good['toolheads_used'])}; this run's active "
-                f"toolhead is {active}."
+                f"Last successful run used {', '.join(last_good['toolheads_used'])}; "
+                f"this run's active toolhead is {active}."
             )
         head = state["toolheads"][active]
         if _colour_changed(last_good, head):
@@ -95,9 +94,12 @@ def compare_current_job(filename=None, limit=3):
         common_material = _most_common([j["filament_type"] for j in past_failed])
         if common_material and all(j["filament_type"] == common_material for j in past_failed):
             likely_causes.append(
-                f"This file has failed {len(past_failed)} time(s) before, "
-                f"always printing in {common_material}. Worth double-checking "
-                f"your {common_material} settings before this run."
+                f"This file has failed once before, in {common_material}. "
+                f"Check your {common_material} settings before this run."
+                if len(past_failed) == 1 else
+                f"This file has failed {len(past_failed)} times before, "
+                f"always in {common_material}. "
+                f"Check your {common_material} settings before this run."
             )
 
     return {

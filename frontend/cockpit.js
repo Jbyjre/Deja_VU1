@@ -14,7 +14,6 @@
 (() => {
   const $ = id => document.getElementById(id);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const SAFE_HEX = /^#[0-9a-f]{6}$/i;
   const ICON = {
     move: 'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3',
     extrude: 'M12 3v9M8 8l4 4 4-4M7 15h10M9 18h6M10.5 21h3',
@@ -73,19 +72,6 @@
   let grid = null,
     deck = null,
     state = null;
-
-  const setText = (el, text) => {
-    if (el && el.textContent !== text) el.textContent = text;
-  };
-
-  const temp = v =>
-    v == null || !isFinite(v)
-      ? '—'
-      : typeof formatTemp === 'function'
-        ? formatTemp(v)
-        : `${Math.round(v)}°`;
-
-  const hex = v => (typeof v === 'string' && SAFE_HEX.test(v) ? v : '');
 
   const words = h => {
     const m = Math.max(0, Math.round(h * 60));
@@ -576,7 +562,7 @@
   // The printer's own code for what is wrong (backend/printer_problems.py):
   // one line and a button that opens its explanation (errorhelp.js).
   function problemStrip(s) {
-    return s && s.problem && window.ErrorHelp ? ErrorHelp.strip(s.problem, s.printer_id) : '';
+    return window.ErrorHelp ? ErrorHelp.now(s) : '';
   }
 
   // Resume took 13 to 26 s on a real U1 with nothing on screen (22 November

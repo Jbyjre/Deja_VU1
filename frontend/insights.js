@@ -110,8 +110,9 @@
 
     if (!data || data.error || !Array.isArray(data.copies)) {
       $('mem-status').textContent =
-        (data && data.error) ||
-        'Safety copies belong to the copy of Deja Vu1 running on your computer.';
+        tourOn() || serverMissing()
+          ? 'Safety copies belong to the copy of Deja Vu1 running on your computer.'
+          : unreadWords(data);
       $('mem-now').disabled = true;
       paint($('mem-list'), '');
       return;
@@ -283,7 +284,6 @@
     const anchor = $('convert-card');
 
     (anchor || files.firstElementChild).before(box);
-    let found = null;
 
     const opts = (list, keep) =>
       list
@@ -298,17 +298,16 @@
       const out = $('oi-body');
       out.hidden = false;
       paint(out, '<p class="log-empty">Looking for your slicers…</p>');
-      const data = await getJSON('/api/import/orca').catch(() => null);
+      const data = await getJSON('/api/import/orca').catch(e => ({ error: e.message }));
 
-      if (!data || data.error || !Array.isArray(data.apps)) {
+      if (data.error || !Array.isArray(data.apps)) {
         paint(
           out,
-          `<p class="log-empty">${esc((data && data.error) || 'This works in the copy of Deja Vu1 on the computer where your slicer is installed.')}</p>`
+          `<p class="log-empty">${esc(data.error || 'This works in the copy of Deja Vu1 on the computer where your slicer is installed.')}</p>`
         );
         return;
       }
 
-      found = data;
       if (!data.found) {
         paint(
           out,

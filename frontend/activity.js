@@ -23,44 +23,51 @@ window.Activity = (() => {
     btn.id = 'act-btn';
     btn.className = 'act-btn';
     btn.hidden = true;
-    btn.setAttribute('popovertarget', 'act-panel');
     btn.setAttribute('aria-haspopup', 'dialog');
+    btn.setAttribute('aria-controls', 'act-panel');
+    btn.setAttribute('aria-expanded', 'false');
     right.insertBefore(btn, right.firstChild);
     panel = document.createElement('div');
     panel.id = 'act-panel';
     panel.className = 'act-panel liquid-glass deep';
-    panel.setAttribute('popover', '');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Activity');
     document.body.append(panel);
-    if (!panel.showPopover) {
-      // no Popover API: the button toggles the panel itself
-      btn.addEventListener('click', () => {
-        panel.classList.toggle('is-open');
-        draw();
-      });
-    }
-
-    panel.addEventListener('toggle', e => {
-      if (e.newState === 'open') {
-        place();
-        draw();
-      }
+    btn.addEventListener('click', () => show(!panel.classList.contains('is-open')));
+    // on the way down: the 3D printer keeps the click for itself
+    document.addEventListener(
+      'pointerdown',
+      e => {
+        if (!panel.contains(e.target) && !btn.contains(e.target)) show(false);
+      },
+      true
+    );
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !panel.classList.contains('is-open')) return;
+      show(false);
+      btn.focus();
     });
 
     panel.addEventListener('click', e => {
       const b = e.target.closest('[data-act-go]');
       if (!b) return;
       const it = items.get(b.dataset.actGo);
-      if (panel.hidePopover) panel.hidePopover();
-      else panel.classList.remove('is-open');
+      show(false);
       if (it && typeof it.go === 'function') it.go();
       else if (it && it.go && window.Rail) Rail.goDest(it.go);
     });
 
     window.addEventListener('resize', () => {
-      if (panel.matches(':popover-open')) place();
+      if (panel.classList.contains('is-open')) place();
     });
+  }
+
+  function show(open) {
+    panel.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    place();
+    draw();
   }
 
   function place() {

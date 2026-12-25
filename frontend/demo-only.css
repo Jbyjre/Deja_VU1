@@ -10,11 +10,8 @@ html.demo-only .rail-edge,
 html.demo-only #link-orb,
 html.demo-only .demo-pill,
 html.demo-only .feature-finder,
-html.demo-only #assistant-launch,
 html.demo-only .strip-end,
 html.demo-only #act-btn,
-html.demo-only .skip-link,
-html.demo-only #pwatch,
 html.demo-only #thumb-dock {
   display: none !important;
 }

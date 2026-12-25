@@ -1088,11 +1088,6 @@ def _ask_chatgpt(model, system, messages):
 
 # one entry point
 
-def supports_pictures(pid):
-    provider(pid)
-    return True
-
-
 def ask(pid, model, system, messages):
     """One answer as text (a Reply, which also carries `.usage`). `messages` is a
     list of {"role": "user"|"assistant", "text": str, "images": [(mime,

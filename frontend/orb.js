@@ -337,7 +337,11 @@ window.Orb = (() => {
     );
   }
 
-  orb.addEventListener('click', () => (panel.hidden ? open() : close()));
+  // The panel fades out before it is hidden, so ask what the button says, or a
+  // quick second press does nothing.
+  orb.addEventListener('click', () =>
+    orb.getAttribute('aria-expanded') === 'true' ? close() : open()
+  );
 
   $('orb-clear').onclick = () => {
     history.length = 0;

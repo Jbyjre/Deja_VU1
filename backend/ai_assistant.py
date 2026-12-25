@@ -11,7 +11,6 @@ within LIMITS. MODES says what needs a yes first; ending a print early
 import json
 import time
 
-import carve
 import notifications
 import printer_control
 import slicer_bridge
@@ -19,7 +18,7 @@ import storage
 import watch_only
 # also reached through this module by other files
 from assistant_tools import (
-    DEFAULT_MODE, HIGH_STAKES, JUMPS, MAX_ACTIONS, MAX_RESULT, MAX_ROUNDS, MODES, Refused,
+    DEFAULT_MODE, HIGH_STAKES, JUMPS, MAX_ACTIONS, MAX_RESULT, MAX_ROUNDS, Refused,
     STATE_CHARS, WATCH_CONFIRM_S, _FILE_TOOLS, _OFFLINE, _SETTINGS_PATH, _brief_state, _build_model,
     _cut_holes, _edit_model, _explain_error, _files, _guide_text, _gcode, _lib_name, _make_shape,
     _model_info, _now, _open_page, _placed, _print_settings, _shape, _threads, _triangles, _watch,
