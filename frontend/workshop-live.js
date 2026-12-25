@@ -1206,6 +1206,7 @@ const WorkshopLive = (() => {
     );
     qsa('[data-rule-delete]', host).forEach(b =>
       b.addEventListener('click', async () => {
+        if (!confirm('Delete this rule?')) return;
         const r = await postJSON(`/api/automations/${enc(b.dataset.ruleDelete)}/delete`, {});
         toast(r.ok ? 'Rule deleted' : `Couldn't delete: ${r.body.error}`, r.ok ? 'ok' : 'bad');
         loadRules();

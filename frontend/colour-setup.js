@@ -1372,6 +1372,7 @@ const ColourSetup = (() => {
       else if (t.dataset.csGain) await autoBrightness();
       else if (t.dataset.csGoto || t.dataset.clStep) goToStep(t.dataset.csGoto || t.dataset.clStep);
       else if (t.dataset.csBenchRemove) {
+        if (!confirm('Remove this reading?')) return;
         await postOrSay(
           api('/api/colorcheck/bench/delete'),
           { spool: t.dataset.csBenchRemove },

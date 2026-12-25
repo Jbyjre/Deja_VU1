@@ -975,16 +975,27 @@ window.PrinterPage = (() => {
         <button type="button" class="btn primary" id="pp-extrude-go">Extrude</button>
       </div>
       <p class="field-hint" id="pp-ex-why"></p>`;
-    host.querySelectorAll('[data-len]').forEach(b =>
-      b.addEventListener('click', () => {
-        $('pp-ex-len').value = b.dataset.len;
-      })
-    );
-    host.querySelectorAll('[data-speed]').forEach(b =>
-      b.addEventListener('click', () => {
-        $('pp-ex-speed').value = b.dataset.speed;
-      })
-    );
+    // The buttons fill in the number, and the one that matches it is lit.
+    const light = () =>
+      [
+        ['len', 'pp-ex-len'],
+        ['speed', 'pp-ex-speed']
+      ].forEach(([key, id]) =>
+        host.querySelectorAll(`[data-${key}]`).forEach(b => {
+          const on = Number(b.dataset[key]) === Number($(id).value);
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', on);
+        })
+      );
+    host.addEventListener('click', e => {
+      const b = e.target.closest('[data-len], [data-speed]');
+      if (!b) return;
+      if (b.dataset.len) $('pp-ex-len').value = b.dataset.len;
+      else $('pp-ex-speed').value = b.dataset.speed;
+      light();
+    });
+    host.addEventListener('input', light);
+    light();
 
     const go = (b, sign) =>
       runCommand(
@@ -1023,7 +1034,7 @@ window.PrinterPage = (() => {
           : 'No head is on the toolhead'
     );
     const why = !canDrive(s)
-      ? ''
+      ? 'Waiting for the printer'
       : s.state === 'printing'
         ? 'Pause the print to extrude.'
         : !head
@@ -1265,7 +1276,6 @@ window.PrinterPage = (() => {
       pre.querySelectorAll('[data-preset]').forEach(b =>
         b.addEventListener('click', async () => {
           const st = state;
-          if (!canDrive(st)) return;
           const heads = Object.keys(st.toolheads || {});
 
           if (b.dataset.preset === 'off') {
@@ -1313,6 +1323,11 @@ window.PrinterPage = (() => {
         })
       );
     }
+
+    if (pre)
+      pre.querySelectorAll('[data-preset]').forEach(b => {
+        if (b.dataset.phase !== 'sending') b.disabled = !canDrive(s);
+      });
 
     const bed = $('pp-bed');
     if (!bed) return;

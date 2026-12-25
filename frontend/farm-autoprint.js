@@ -246,8 +246,10 @@ const FarmAutoprint = (() => {
     );
     qsa('[data-remove-profile]').forEach(
       b =>
-        (b.onclick = () =>
-          apPost(`/api/slicer/profiles/${enc(b.dataset.removeProfile)}/remove`, {}, b, 'Removing…'))
+        (b.onclick = () => {
+          if (!confirm('Remove this profile from Deja Vu1?')) return;
+          apPost(`/api/slicer/profiles/${enc(b.dataset.removeProfile)}/remove`, {}, b, 'Removing…');
+        })
     );
     const sel = $('ap-profile'),
       keepProfile = sel.value;

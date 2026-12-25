@@ -581,8 +581,13 @@ const AssistantChat = (() => {
 
       if (pasteGo)
         pasteGo.addEventListener('click', async () => {
-          const v = form.querySelector('#ai-paste').value.trim();
-          if (!v) return;
+          const box = form.querySelector('#ai-paste');
+          const v = box.value.trim();
+          if (!v) {
+            say('Paste it into the box first.');
+            box.focus();
+            return;
+          }
           pasteGo.disabled = true;
           say('Finishing…');
           const out = await signin(account ? 'finish' : 'code', v);

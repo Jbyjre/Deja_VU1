@@ -587,6 +587,7 @@ const ScreenLooks = (() => {
   }
 
   async function remove(id) {
+    if (!confirm('Delete this look?')) return;
     const r = await postJSON('/api/screen-looks/delete', { id });
     if (!r.ok) {
       toast((r.body && r.body.error) || 'The look wasn’t deleted', 'bad');

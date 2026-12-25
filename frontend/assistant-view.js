@@ -743,6 +743,7 @@ const AssistantView = (() => {
   }
 
   async function deleteChat(id, button) {
+    if (!confirm('Delete this conversation?')) return;
     button.disabled = true;
     const res = await postJSON('/api/assistant/clear', { thread: id });
 
