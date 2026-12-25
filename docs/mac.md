@@ -34,6 +34,9 @@ downloads a copy (30 MB) that only Deja Vu1 uses.
 1. In setup, press **Continue** until it says **Connect your U1**.
 2. macOS 15 and newer ask: **Allow "Deja Vu1" to find devices on local networks?** Press **Allow**. Without it, macOS keeps Deja Vu1
    away from the printer.
+
+   ![Setup in Safari on the Connect your U1 step, with the question from macOS over it](img/mac-allow.jpg)
+
 3. Your U1 appears in the list within a few seconds. Press **Connect**. The bed temperature next to it comes from your printer, so
    once you see it, the connection works.
 
