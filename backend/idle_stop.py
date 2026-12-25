@@ -16,8 +16,11 @@ records while it watches, so it waits for a running print.
 """
 
 import os
+import sys
 import threading
 import time
+
+import keep_awake
 
 # short, since an 8 GB laptop shouldn't carry an unused server
 IDLE_MINUTES = 5
@@ -166,6 +169,8 @@ def watch(stop_server, log=None, sleep=time.sleep):
     say = log or (lambda m: print(m, flush=True))
     while True:
         sleep(CHECK_EVERY)
+        if sys.platform == "darwin":
+            keep_awake.hold(busy())
         if should_stop():
             with _lock:
                 if _state["stopping"]:

@@ -36,6 +36,7 @@
     searching = false,
     renaming = '',
     renameText = null,
+    askingMac = false,
     opensOn = '',
     lastConnect = Promise.resolve(),
     engine = null,
@@ -390,8 +391,7 @@
         <ul><li>The printer is asleep, or still starting.</li>
         <li>It is on another network. The U1 joins 2.4 GHz Wi-Fi only, so it has to be on the same router as this computer and not on a guest network.</li>
         <li>LAN access is off. If the network settings on the printer's screen have a LAN switch, turn it on.</li>
-        <li>A VPN on this computer sends the search somewhere else. Pause it and search again.</li>
-        ${info && info.icon && info.icon.kind === 'mac' ? '<li>macOS keeps Deja Vu1 off your network. In System Settings › Privacy &amp; Security › Local Network, switch on Deja Vu1, Python or Terminal, whichever is listed.</li>' : ''}</ul></div>
+        <li>A VPN on this computer sends the search somewhere else. Pause it and search again.</li></ul></div>
       <details class="setup-another" id="setup-manual" ${typedUrl ? 'open' : ''}><summary></summary>
       <div id="setup-connect">
         <label for="setup-url">Printer address</label>
@@ -488,9 +488,11 @@
     const rest = (found || []).filter(p => !isAdded(p));
     const ready = rest.filter(canConnectNow);
     const none = found && !found.length;
-    const again = searching
-      ? `<div class="setup-printer is-looking"><span class="setup-spin" aria-hidden="true"></span><div><strong>Looking on your home network…</strong><span>${none ? 'Nearby address ranges too this time, so it takes about 20 seconds.' : 'This takes a few seconds.'}</span></div></div>`
-      : `<div class="setup-search">${ready.length > 1 ? `<button class="btn primary" type="button" id="setup-all">${ready.length === 2 ? 'Connect both U1s' : `Connect all ${ready.length} U1s`}</button>` : ''}<button class="btn ${ready.length > 1 ? '' : 'small'}" type="button" id="setup-find">Search again</button></div>`;
+    const again = askingMac
+      ? `<div class="setup-printer is-looking"><span class="setup-spin" aria-hidden="true"></span><div><strong>Press Allow in the question from macOS.</strong><span>It asks whether Deja Vu1 may find devices on your local networks, which is how it reaches your printer. The search goes on by itself.</span><span>No question on your screen? Switch on Deja Vu1 under Local Network in the Mac's settings.</span><button class="btn small" type="button" id="setup-network">Open that setting</button></div></div>`
+      : searching
+        ? `<div class="setup-printer is-looking"><span class="setup-spin" aria-hidden="true"></span><div><strong>Looking on your home network…</strong><span>${none ? 'Nearby address ranges too this time, so it takes about 20 seconds.' : 'This takes a few seconds.'}</span></div></div>`
+        : `<div class="setup-search">${ready.length > 1 ? `<button class="btn primary" type="button" id="setup-all">${ready.length === 2 ? 'Connect both U1s' : `Connect all ${ready.length} U1s`}</button>` : ''}<button class="btn ${ready.length > 1 ? '' : 'small'}" type="button" id="setup-find">Search again</button></div>`;
 
     // A reading that arrives draws the list again. What somebody is typing stays, with its cursor.
     const field = box.contains(document.activeElement) ? document.activeElement : null;
@@ -538,8 +540,9 @@
         ready.forEach(connectFound);
       };
     if ($('setup-find')) $('setup-find').onclick = () => search(none);
+    if ($('setup-network')) $('setup-network').onclick = PrinterList.networkSettings;
 
-    if (added.length) $('setup-trouble').hidden = true;
+    if (added.length || askingMac) $('setup-trouble').hidden = true;
     $('setup-demo-line').hidden = added.length > 0;
     $('setup-manual').querySelector('summary').textContent = added.length
       ? 'Add another printer by its address'
@@ -615,7 +618,19 @@
   // A second search after an empty one also tries the address ranges of nearby
   // routers.
   async function search(wider) {
+    const here = () => dialog.open && names[step] === 'Your printer' && $('setup-found');
     searching = true;
+    paintFound();
+    await PrinterList.networkAllowed(() => {
+      askingMac = !!here();
+      if (askingMac) paintFound();
+      return askingMac;
+    });
+    askingMac = false;
+    if (!here()) {
+      searching = false;
+      return;
+    }
     paintFound();
     let problem = '';
     try {

@@ -448,6 +448,26 @@ const PrinterList = (() => {
     }
   }
 
+  // macOS 15 and newer ask before a program may use the home network, and
+  // refuse everything until somebody presses Allow. Comes back once they did,
+  // or when `waiting` says nobody waits for it any more.
+  async function networkAllowed(waiting) {
+    for (;;) {
+      const r = await getJSON('/api/printers/network').catch(() => null);
+      if (!r || !r.blocked || !waiting()) return;
+      await new Promise(done => setTimeout(done, 1500));
+    }
+  }
+
+  async function networkSettings() {
+    const r = await postJSON('/api/printers/network', {});
+    if (!r.ok || !r.body.opened)
+      toast(
+        r.body.error || "The Mac's settings didn't open. Look under Privacy & Security.",
+        'bad'
+      );
+  }
+
   async function find(btn, wider) {
     const label = btn.textContent;
     const both = [$('fleet-find'), $('fleet-find-wider')];
@@ -457,6 +477,13 @@ const PrinterList = (() => {
     $('fleet-find-note').textContent = wider
       ? "Looking on this computer's networks, the address ranges home routers often use and your Tailscale network: about 20 seconds."
       : 'Looking on your home network. This takes a few seconds.';
+    const looking = $('fleet-find-note').textContent;
+    await networkAllowed(() => {
+      $('fleet-find-note').textContent =
+        'Press Allow in the question from macOS. No question? Open System Settings, Privacy & Security, Local Network and switch on Deja Vu1. The search goes on by itself.';
+      return $('fleet-find').offsetParent;
+    });
+    $('fleet-find-note').textContent = looking;
     const r = await postJSON('/api/printers/discover', { wider: !!wider });
 
     both.forEach(b => (b.disabled = false));
@@ -580,5 +607,5 @@ const PrinterList = (() => {
     qsa('#fleet-add-form details').forEach(d => (d.open = false));
   }
 
-  return { add, change, hostOf, init, isSame, listed, load };
+  return { add, change, hostOf, init, isSame, listed, load, networkAllowed, networkSettings };
 })();

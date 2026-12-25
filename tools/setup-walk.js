@@ -243,8 +243,23 @@ async function walk(browser, server, address, shots) {
       })
     })
   );
+  // A Mac first asks whether Deja Vu1 may use the network.
+  let allowed = false;
+  await page.route('**/api/printers/network', route =>
+    route.fulfill({ contentType: 'application/json', body: JSON.stringify({ blocked: !allowed }) })
+  );
   await page.click('#setup-find');
+  await page.waitForSelector('#setup-network');
+  await shot(page, 'step2-mac-asks');
+  check(
+    /Press Allow/.test(await page.textContent('#setup-found')) &&
+      (await page.isHidden('#setup-trouble')) &&
+      (await fits(page, '#setup-found')),
+    'While macOS asks about the network, setup says to press Allow'
+  );
+  allowed = true;
   await page.waitForSelector('[data-setup-found]');
+  check(!(await page.$('#setup-network')), 'After Allow the search goes on by itself');
   await page.evaluate(() => (document.getElementById('setup-manual').open = false));
   await shot(page, 'step2-found');
   await page.click('[data-setup-found]');

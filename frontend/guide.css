@@ -1573,6 +1573,11 @@ body > .live-pill {
   font-weight: 600;
 }
 
+#setup-network {
+  justify-self: start;
+  margin-top: 8px;
+}
+
 .setup-search {
   display: flex;
   flex-wrap: wrap;

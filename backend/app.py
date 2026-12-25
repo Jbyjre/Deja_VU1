@@ -653,7 +653,8 @@ class DejaVuHandler(PostRoutes, GetRoutes, SimpleHTTPRequestHandler):
             return self._send_json({
                 "alive": True, "version": app_updates.version(), "server_pid": os.getpid(),
                 "launch_id": os.environ.get("DEJAVU_LAUNCH_ID", ""),
-                "restarting": update_hold.active(), "your_changes": your_changes.stamp()
+                "restarting": update_hold.active(), "your_changes": your_changes.stamp(),
+                "started_by": os.environ.get("DEJAVU_STARTED_BY", "")
             })
         if self.path.startswith("/api/live") and websocket.is_upgrade_request(self.headers):
             idle_stop.socket_opened()

@@ -10,22 +10,17 @@ most start Deja Vu1.
   no window opens.
 - Linux: ~/.local/share/applications/deja-vu1-link.desktop, the
   x-scheme-handler/deja-vu1 default in ~/.config/mimeapps.list.
-- macOS: ~/Applications/Deja Vu1 Link.app, whose Info.plist claims the link.
+- macOS: the Deja Vu1 app, whose Info.plist claims the link (mac_app.py).
 
 Registered at every start, so it points at this copy's folder.
 """
 
 import os
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEME = "deja-vu1"
 DESKTOP = "deja-vu1-link.desktop"
-LSREGISTER = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/"
-              "LaunchServices.framework/Support/lsregister")
-# macOS 15 and newer ask this before an app may talk to a printer at home.
-NETWORK_WORDS = "Deja Vu1 looks for your printer on your home network and shows what it is doing."
 
 
 def _kind(platform=None):
@@ -82,34 +77,6 @@ def _set_default(mimeapps, entry):
     os.replace(tmp, mimeapps)
 
 
-def mac_bundle(here=HERE, python=None):
-    """The files of the small link app: {relative path: (text, executable)}."""
-    python = python or sys.executable
-
-    def sh(s):
-        return "'" + s.replace("'", "'\\''") + "'"
-    plist = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
-        '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>\n'
-        '  <key>CFBundleIdentifier</key><string>io.github.jbyjre.dejavu1.link</string>\n'
-        '  <key>CFBundleName</key><string>Deja Vu1</string>\n'
-        '  <key>CFBundleExecutable</key><string>deja-vu1-link</string>\n'
-        '  <key>CFBundlePackageType</key><string>APPL</string>\n'
-        '  <key>LSBackgroundOnly</key><true/>\n'
-        f'  <key>NSLocalNetworkUsageDescription</key><string>{NETWORK_WORDS}</string>\n'
-        '  <key>CFBundleURLTypes</key><array><dict>\n'
-        '    <key>CFBundleURLName</key><string>Deja Vu1</string>\n'
-        f'    <key>CFBundleURLSchemes</key><array><string>{SCHEME}</string></array>\n  '
-        '</dict></array>\n</dict></plist>\n')
-    script = (
-        "#!/bin/sh\n# Opened by the deja-vu1:// link on Deja Vu1's offline page: start Deja Vu1 if "
-        f"it isn't running.\ncd {sh(here)} && DEJAVU_NO_BROWSER=1 exec {sh(python)} "
-        f"{sh(os.path.join(here, 'start.py'))} --from-link\n"
-    )
-    return {"Contents/Info.plist": (plist, False), "Contents/MacOS/deja-vu1-link": (script, True)}
-
-
 def where(platform=None, env=None):
     env = os.environ if env is None else env
     home = env.get("HOME") or os.path.expanduser("~")
@@ -118,13 +85,15 @@ def where(platform=None, env=None):
         data = env.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
         return os.path.join(data, "applications", DESKTOP)
     if kind == "mac":
-        return os.path.join(home, "Applications", "Deja Vu1 Link.app")
+        import mac_app
+        return mac_app.current(None if env is os.environ else env) or mac_app.place(
+            None if env is os.environ else env)
     if kind == "windows":
         return "HKEY_CURRENT_USER\\Software\\Classes\\" + SCHEME
     return None
 
 
-def register(platform=None, env=None, here=HERE, python=None, winreg=None, run=None):
+def register(platform=None, env=None, here=HERE, python=None, winreg=None):
     """Make deja-vu1:// start this copy. Returns where it was registered; raises
     OSError when it can't be."""
     env = os.environ if env is None else env
@@ -149,18 +118,7 @@ def register(platform=None, env=None, here=HERE, python=None, winreg=None, run=N
         _set_default(os.path.join(config, "mimeapps.list"), DESKTOP)
         return place
     if kind == "mac":
-        for rel, (text, executable) in mac_bundle(here, python).items():
-            full = os.path.join(place, rel)
-            os.makedirs(os.path.dirname(full), exist_ok=True)
-            with open(full, "w", encoding="utf-8") as f:
-                f.write(text)
-            if executable:
-                os.chmod(
-                    full, 0o755
-                )  # nosec B103: the launcher script must be executable; this is the app's own file
-        if os.path.exists(LSREGISTER):
-            (run or subprocess.run)([LSREGISTER, "-f", place], capture_output=True, timeout=20)
-        return place
+        return place             # start_icon.make puts the app there
     raise OSError("This system has no way to register a link")
 
 

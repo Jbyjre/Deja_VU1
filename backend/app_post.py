@@ -12,6 +12,7 @@ import automations
 import backup
 import project_plates
 import logbook
+import mac_app
 import print_record
 import camera
 import color_check
@@ -1034,6 +1035,14 @@ class PostRoutes:
                               mock_moonraker.default_printer_id())
                     return self._send_json(automations.test_fire(rule_id, target))
             return self._send_json({"error": "Unknown endpoint"}, status=404)
+
+        if route == "/api/printers/network":
+            # Opens macOS's switch for it, on the Mac itself.
+            if not self._this_computer():
+                return self._send_json(
+                    {"error": "Open this on the Mac that runs Deja Vu1: System Settings, Privacy "
+                     "& Security, Local Network"}, status=403)
+            return self._send_json({"opened": mac_app.open_network_settings()})
 
         if route == "/api/printers/discover":
             # This computer's own networks; {"wider": true} adds nearby home

@@ -632,6 +632,11 @@ class HttpTransport:
         # reads as if somebody had typed it.
         two_doors = self.endpoint.other_door() is not None
         ep = self.endpoint.host if two_doors else self.endpoint.label
+        if isinstance(exc, OSError) and sys.platform == "darwin":
+            import discovery
+            if discovery.network_blocked():
+                return (f"macOS keeps Deja Vu1 off your home network, so it can't reach {ep}. In "
+                        "System Settings, Privacy & Security, Local Network, switch on Deja Vu1")
         if isinstance(exc, socket.gaierror):
             return f"Can't find '{self.endpoint.host}' on the network. Check the printer's address"
         if isinstance(exc, ConnectionRefusedError) and two_doors:
@@ -650,11 +655,8 @@ class HttpTransport:
             return f"{ep} answered with something that isn't HTTP. Is that the right port?"
         if isinstance(exc, ssl.SSLError):
             return f"The secure connection to {ep} failed: {exc.reason or exc}"
-        if isinstance(exc, OSError) and exc.errno == errno.EHOSTUNREACH and sys.platform == "darwin":
-            # what macOS answers for an app without its Local Network permission
-            return (f"Can't reach {ep}. Either it's off, or macOS keeps Deja Vu1 off your network: "
-                    "in System Settings, Privacy & Security, Local Network, switch on Deja Vu1, "
-                    "Python or Terminal")
+        if isinstance(exc, OSError) and exc.errno in (errno.EHOSTUNREACH, errno.EHOSTDOWN):
+            return f"No answer from {ep}. Is the printer on and on this network?"
         if isinstance(exc, OSError) and exc.strerror:
             return f"Can't reach {ep}: {exc.strerror}"
         return f"Can't reach {ep}: {exc}"

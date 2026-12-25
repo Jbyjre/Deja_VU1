@@ -1,5 +1,5 @@
 """The icon that opens Deja Vu1 again: in the Start menu (Windows), the app menu
-(Linux) or the Applications folder in your home folder (Mac).
+(Linux) or the Applications folder (Mac, mac_app.py).
 
 The launcher makes it at the first start and points it at this copy again when
 the folder or Python moved. An icon somebody deleted stays deleted. It runs
@@ -14,11 +14,12 @@ import subprocess
 import sys
 
 import launch_link
+import mac_app
 
 HERE = launch_link.HERE
 NOTE = "start-icon.json"
 WHERE = {
-    "windows": "the Start menu", "mac": "Applications in your home folder", "linux": "the app menu"
+    "windows": "the Start menu", "mac": "the Applications folder", "linux": "the app menu"
 }
 _SHORTCUT = (
     "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:DV_PLACE);"
@@ -36,7 +37,7 @@ def path(platform=None, env=None):
         return os.path.join(env["APPDATA"], "Microsoft", "Windows", "Start Menu", "Programs",
                             "Deja Vu1.lnk")
     if kind == "mac":
-        return os.path.join(home, "Applications", "Deja Vu1.app")
+        return mac_app.place(None if env is os.environ else env)
     if kind == "linux":
         data = env.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
         return os.path.join(data, "applications", "deja-vu1.desktop")
@@ -52,13 +53,6 @@ def ico():
     """A Windows icon file: a header and the 192-pixel PNG."""
     png = _picture(192)
     return struct.pack("<HHHBBBBHHII", 0, 1, 1, 192, 192, 0, 0, 1, 32, len(png), 22) + png
-
-
-def icns():
-    """A Mac icon file with the 512-pixel PNG."""
-    png = _picture(512)
-    return b"icns" + struct.pack(">I", len(png) + 16) + b"ic09" + struct.pack(
-        ">I", len(png) + 8) + png
 
 
 def _write(place, data, executable=False):
@@ -82,28 +76,18 @@ def _windows(place, python, data_dir, run):
         raise OSError("Windows didn't make the shortcut")
 
 
-def _mac(place, python, run):
-    def sh(s):
-        return "'" + s.replace("'", "'\\''") + "'"
-    plist = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
-        '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>\n'
-        '  <key>CFBundleIdentifier</key><string>io.github.jbyjre.dejavu1</string>\n'
-        '  <key>CFBundleName</key><string>Deja Vu1</string>\n'
-        '  <key>CFBundleExecutable</key><string>deja-vu1</string>\n'
-        '  <key>CFBundleIconFile</key><string>deja-vu1</string>\n'
-        '  <key>CFBundlePackageType</key><string>APPL</string>\n'
-        '  <key>LSUIElement</key><true/>\n'
-        f'  <key>NSLocalNetworkUsageDescription</key><string>{launch_link.NETWORK_WORDS}</string>\n'
-        '</dict></plist>\n')
-    script = (f"#!/bin/sh\ncd {sh(HERE)} || exit 1\nexec {sh(python)} "
-              f"{sh(os.path.join(HERE, 'start.py'))} --icon\n")
-    _write(os.path.join(place, "Contents", "Info.plist"), plist.encode())
-    _write(os.path.join(place, "Contents", "Resources", "deja-vu1.icns"), icns())
-    _write(os.path.join(place, "Contents", "MacOS", "deja-vu1"), script.encode(), True)
-    if os.path.exists(launch_link.LSREGISTER):
-        run([launch_link.LSREGISTER, "-f", place], capture_output=True, timeout=20)
+def _mac(note, place, python, env, run):
+    """Whatever became of the icon, the app is what starts Deja Vu1 on a Mac,
+    so somebody who deleted it gets a copy out of sight."""
+    env = None if env is None or env is os.environ else env
+    mac_app.write_start_file(python, env)
+    was = note.get("place")
+    if was and not os.path.exists(was):
+        mac_app.hidden(env, run)
+        return None
+    mac_app.put(place, run)
+    mac_app.remove_older(env, run)
+    return place
 
 
 def _linux(place, python):
@@ -134,15 +118,16 @@ def make(data_dir, platform=None, env=None, python=None, run=None):
     python = python or sys.executable
     now = {"place": place, "folder": HERE, "python": python}
     note = _note(data_dir)
-    if not place or note == now or (note.get("place") == place and not os.path.exists(place)):
-        return None
     run = run or subprocess.run
+    if kind == "mac":
+        if not _mac(note, place, python, env, run) or note == now:
+            return None
+    elif not place or note == now or (note.get("place") == place and not os.path.exists(place)):
+        return None
     os.makedirs(data_dir, exist_ok=True)
     if kind == "windows":
         _windows(place, python, data_dir, run)
-    elif kind == "mac":
-        _mac(place, python, run)
-    else:
+    elif kind == "linux":
         _linux(place, python)
     with open(os.path.join(data_dir, NOTE), "w", encoding="utf-8") as f:
         json.dump(now, f)
@@ -153,8 +138,10 @@ def status(platform=None, env=None):
     """For setup's last page: whether the icon is there, and where to look."""
     place = path(platform, env)
     kind = launch_link._kind(platform)
-    return {"on": bool(place and os.path.exists(place)), "kind": kind,
-            "where": WHERE.get(kind, "")}
+    where = WHERE.get(kind, "")
+    if kind == "mac" and place != "/Applications/" + mac_app.NAME:
+        where = "Applications in your home folder"
+    return {"on": bool(place and os.path.exists(place)), "kind": kind, "where": where}
 
 
 def tell(message, platform=None, run=None):

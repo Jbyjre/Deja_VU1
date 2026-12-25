@@ -17,12 +17,14 @@ Whatever turns up is asked what it is (GET /server/info,
 are U1s and which need an API key.
 """
 
+import errno
 import ipaddress
 import random
 import re
 import select
 import socket
 import struct
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -125,6 +127,24 @@ def _from_records(records):
             "serial": (txt.get("sn") or "").strip().upper()[:40] or None
         })
     return found
+
+
+def network_blocked():
+    """Whether macOS keeps Deja Vu1 off the home network. macOS 15 and newer ask
+    the first time a program sends something there; until somebody presses Allow
+    they refuse every packet at once. Asking this brings the question up."""
+    if sys.platform != "darwin":
+        return False
+    address = home_address()
+    if not address:
+        return False
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP) as sock:
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(address))
+            sock.sendto(build_query(), MDNS_ADDR)
+    except OSError as exc:
+        return exc.errno == errno.EHOSTUNREACH
+    return False
 
 
 def ask_network(wait=1.5):
@@ -525,7 +545,7 @@ def discover(
         found.sort(key=lambda r: (not r["u1"], r["ip"]))
         return {
             "printers": found, "how": how, "seconds": round(time.monotonic() - started, 1),
-            "wider": bool(wider)
+            "wider": bool(wider), "blocked": not found and hosts is None and network_blocked()
         }
     finally:
         _lock.release()

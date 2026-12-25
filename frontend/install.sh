@@ -38,6 +38,13 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 mac() { [ "$(uname -s)" = Darwin ]; }
 
+# A Terminal set to open with Rosetta says x86_64 on a Mac with an Apple chip.
+machine() {
+  if mac && [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then say arm64
+  else uname -m
+  fi
+}
+
 # fetch ADDRESS FILE. A broken-off download never counts as done.
 fetch() {
   rm -f "$2"
@@ -99,7 +106,7 @@ python_build() {
   bits=$(getconf LONG_BIT 2>/dev/null || say 64)
   libc=gnu
   if ls /lib/ld-musl-* >/dev/null 2>&1; then libc=musl; fi
-  case "$(uname -s) $(uname -m) $bits $libc" in
+  case "$(uname -s) $(machine) $bits $libc" in
     'Darwin arm64 '*)
       say 'aarch64-apple-darwin 31560ea435133f1f81691492e56a84471e618ce242a835eb87e24c79c57c993c' ;;
     'Darwin x86_64 '*)
@@ -155,10 +162,12 @@ get_python() {
   PY=$folder/bin/python3
 }
 
-# The folder of the copy that ran last. Every start writes it into the link
-# that the offline page's Start button uses.
+# The folder of the copy that ran last. Every start writes it into the file
+# its icon runs (Mac) or the link behind the offline page's Start button.
 last_copy() {
   if mac; then
+    sed -n "s/^cd '\{0,1\}\([^']*\)'\{0,1\} || exit 90\$/\1/p" \
+      "$HOME/Library/Application Support/Deja Vu1/start.sh" 2>/dev/null
     sed -n "s/^cd '\(.*\)' && DEJAVU_NO_BROWSER=1 exec .*/\1/p" \
       "$HOME/Applications/Deja Vu1 Link.app/Contents/MacOS/deja-vu1-link" 2>/dev/null
   else
@@ -184,13 +193,10 @@ choose_folder() {
       return
     fi
   done
-  # A new copy goes in Documents, unless iCloud syncs that folder (it would
-  # upload every reading and may move the app's files off the Mac) or macOS
-  # keeps Terminal out of it.
+  # On a Mac a new copy goes straight in the home folder: macOS asks before a
+  # program may open Documents, and iCloud can take files out of it.
   DEST=$HOME/Documents/Deja_VU1
-  if [ ! -d "$HOME/Documents" ] ||
-    { mac && [ -e "$HOME/Library/Mobile Documents/com~apple~CloudDocs/Documents" ]; } ||
-    ! can_write "$DEST"; then
+  if mac || [ ! -d "$HOME/Documents" ] || ! can_write "$DEST"; then
     DEST=$HOME/Deja_VU1
   fi
 }
@@ -229,7 +235,7 @@ EOF
   if have pkill; then
     # pkill reads a pattern, so a folder such as "apps (new)" has to be escaped.
     here=$(printf '%s' "$DEST" | sed 's/[][\.*^$(){}?+|]/\\&/g')
-    pkill -f "$here/start\.py --foreground" 2>/dev/null
+    pkill -f "$here/start\.py --(foreground|app)" 2>/dev/null
     pkill -f "$here/backend/app\.py" 2>/dev/null && sleep 1
   fi
   return 0
