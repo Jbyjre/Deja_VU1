@@ -267,7 +267,12 @@ async function sweep(context, base, next, report, floating) {
         try {
           return await run();
         } catch (e) {
-          if (!/context was destroyed|navigation|Cannot find context|createTreeWalker/i.test(e.message)) throw e;
+          if (
+            !/context was destroyed|navigation|Cannot find context|createTreeWalker/i.test(
+              e.message
+            )
+          )
+            throw e;
           await fresh();
         }
       }
