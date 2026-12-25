@@ -485,7 +485,7 @@
 
   host.addEventListener('keydown', e => {
     if (
-      e.key !== 'Delete' ||
+      !/^(Delete|Backspace)$/.test(e.key) ||
       !state.picked.size ||
       e.target.closest('input[type=search], select, input[type=text]')
     )

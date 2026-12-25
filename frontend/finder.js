@@ -150,7 +150,10 @@ window.Finder = (() => {
       'Add a printer',
       'Printer › All printers',
       'connect ip address moonraker discover find printer network new printer',
-      'Add a printer'
+      () => {
+        showTab('printers');
+        PageBar.addPrinter();
+      }
     ],
     [
       'Farm sandbox',
@@ -234,7 +237,7 @@ window.Finder = (() => {
       'AI assistant',
       'AI',
       'ai assistant claude chatgpt codex api key model connect approvals',
-      null
+      'tab:ai'
     ],
     ['Automation rules', 'Automations', 'automations rules if this then notify trigger', 'Rules'],
     ['New automation rule', 'Automations', 'add rule create automation', 'New rule'],
@@ -451,7 +454,13 @@ window.Finder = (() => {
       'Do',
       'intro opening scene animation start twin printer replay welcome',
       () => {
-        if (window.DVIntro) DVIntro.replay();
+        if (DVIntro.replay()) return;
+        toast(
+          matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'This device asks for less motion, so the opening scene stays off.'
+            : 'The opening scene can’t play now. It needs a connected printer, and a browser that draws with the graphics chip.',
+          'info'
+        );
       }
     ],
     [
@@ -478,13 +487,19 @@ window.Finder = (() => {
       'Hints: I know my way around',
       'Do',
       'experience hints words text less explainers expert',
-      () => window.DVTheme && DVTheme.setExperience('know')
+      () => {
+        DVTheme.setExperience('know');
+        toast('Hints are off.', 'ok');
+      }
     ],
     [
       'Hints: New to 3D printing',
       'Do',
       'experience hints words text more explainers beginner new',
-      () => window.DVTheme && DVTheme.setExperience('new')
+      () => {
+        DVTheme.setExperience('new');
+        toast('Hints are on for your first few visits.', 'ok');
+      }
     ],
     [
       'Set up the colour checker',
@@ -731,7 +746,7 @@ window.Finder = (() => {
       title,
       path,
       keys,
-      run: () => go(target)
+      run: () => (typeof target === 'function' ? target() : go(target))
     }));
 
     // Every place and every part of a place, with the keys that reach it (Rail
@@ -748,7 +763,7 @@ window.Finder = (() => {
               at = eight.findIndex(p => p.id === d.place);
             const hint = [
               letter ? `G ${letter.toUpperCase()}` : '',
-              home && at >= 0 ? `Alt ${at + 1}` : ''
+              home && at >= 0 ? `${mac ? 'Option' : 'Alt'} ${at + 1}` : ''
             ]
               .filter(Boolean)
               .join('  ');
@@ -843,7 +858,8 @@ window.Finder = (() => {
     }
   }
 
-  function go(target) {
+  // triesLeft: right after the page opens some parts aren't built yet
+  function go(target, triesLeft = 12) {
     if (target.startsWith('tab:')) {
       showTab(target.slice(4));
       focusPanel(document.getElementById('tab-' + target.slice(4)));
@@ -863,11 +879,15 @@ window.Finder = (() => {
     if (!el)
       el =
         [...document.querySelectorAll('main h2, main h3')].find(h => words(h) === target) || null;
-    const tab = el && el.closest('.tab-panel');
+    if (!el) {
+      if (triesLeft) setTimeout(() => go(target, triesLeft - 1), 250);
+      else toast('That part isn’t there right now.', 'warn');
+      return;
+    }
+    const tab = el.closest('.tab-panel');
     if (tab) showTab(tab.id.replace(/^tab-/, ''));
     // a folded block that was searched for opens
-    if (el && el.tagName === 'DETAILS') el.open = true;
-    if (!el) return;
+    if (el.tagName === 'DETAILS') el.open = true;
     const card = el.closest('.card, .tab-sub') || el;
 
     requestAnimationFrame(() => {

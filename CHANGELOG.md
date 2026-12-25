@@ -10,6 +10,27 @@ the app's version history (Settings › Updates, from
 From 0.9.0 on, every merge to `main` publishes a release: a merge that does not
 raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`).
 
+**25 December 2026: every button pressed, and failures that say what to do**
+
+- On a Mac that keeps its scroll bars in view, panels keep their place. Slim bars now sit inside the panels, and a window half the screen wide has a layout of its own.
+- In Safari 16 the Activity box stood open on every screen. It stays shut until you ask for it.
+- Buttons that did nothing work again: opening a finished print that has a cost, saving your hours in the Day plan, Copy in the assistant and on a phone, and Serve, Retry and Rematch in the games.
+- With no printer added, the printer's place in the sidebar opens **Add a printer**.
+- A grey button says what it waits for when you point at it.
+- **Halt** says so when it can't reach the printer, also from the keyboard (H H) and from **Find anything**. It used to keep quiet.
+- Every entry of **Find anything** goes somewhere. "Add a printer" and "AI assistant" went nowhere.
+- A wrong pairing code gets an answer, and **Check again** under Phone & away says what it found.
+- A printer that is switched off is named on every screen, with what to check and **Try again now**. Some cards kept saying "Ready to go". With two printers, others said "No printer connected".
+- Messages from the printer that have no error code, such as "Timer too close", come with what happened and what to do. These 11 explanations are in English in every language for now.
+- When a command is refused or a list can't be read, the screen says so and why. A card that didn't load is read again until it does.
+- A problem message shows its whole text. The last line, which has the advice, used to be cut off.
+- Deleting a spool, a logbook entry, a conversation, a slicing profile, a rule or a screen look asks first.
+- Blackjack deals, doubles and stands by the rules, and Brick Break pauses with P.
+- On a Mac, tips and key lists name ⌘ and Option, and the delete key of a MacBook removes files on the printer too.
+- Without 3D graphics the Slicer says why, and names Lockdown Mode on a Mac.
+- Checked by pressing every button on every screen with no printer, one, several and one that is switched off, at phone width and in the online demo: more than 8,000 presses in Chromium.
+  Another 1,041 were in Safari on macOS 15 with a stand-in printer. Safari 16 and 17 weren't run; the page's styles were compared with the published list of what they support.
+
 **25 December 2026: a proper Mac app**
 
 - On a Mac, Deja Vu1 is an app now. The install line puts it in Applications, it's in the Dock while it runs, and quitting it stops Deja Vu1.
