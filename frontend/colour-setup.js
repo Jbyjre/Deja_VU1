@@ -250,16 +250,14 @@ const ColourSetup = (() => {
   async function copy() {
     const v = values();
     if (problems(v).length) return;
-    try {
-      await navigator.clipboard.writeText(tomlFor(v));
+    if (await copyText(tomlFor(v)))
       toast('Copied. Paste it into settings.toml on the CIRCUITPY drive.', 'ok', 5200);
-    } catch (_) {
+    else
       toast(
         'Your browser would not copy. Use the download button or select the text yourself.',
         'bad',
         6000
       );
-    }
   }
 
   async function sendOverUsb() {
@@ -1057,16 +1055,13 @@ const ColourSetup = (() => {
 
     box.textContent = text;
     box.hidden = false;
-    try {
-      await navigator.clipboard.writeText(text);
-      toast('Report copied. Paste it into your message.', 'ok', 4000);
-    } catch (_) {
+    if (await copyText(text)) toast('Report copied. Paste it into your message.', 'ok', 4000);
+    else
       toast(
         'Your browser would not copy. Select the text shown under the button instead.',
         'bad',
         6000
       );
-    }
   }
 
   // the window

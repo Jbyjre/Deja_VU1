@@ -472,7 +472,9 @@ function initBridges() {
     $('wled-status').textContent = 'Pushing…';
     const { body } = await postJSON('/api/wled/push', {});
     $('wled-status').textContent = body.ok
-      ? `Pushed ${body.segments_sent} ring(s) to WLED.`
+      ? body.segments_sent === 1
+        ? 'Sent 1 ring to WLED.'
+        : `Sent ${body.segments_sent} rings to WLED.`
       : `Push failed: ${body.error || 'unknown error'}`;
   });
 

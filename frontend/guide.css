@@ -2717,7 +2717,8 @@ body > .live-pill {
   font: inherit;
   color: var(--accent-text);
   cursor: pointer;
-  text-decoration: underline dotted;
+  text-decoration: underline;
+  text-decoration-style: dotted;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
 }
@@ -3047,6 +3048,7 @@ html.familiar #tab-intro {
 
 .kb-sheet::backdrop {
   background: rgb(10 14 22 / 0.32);
+  -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
 

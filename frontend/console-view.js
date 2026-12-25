@@ -173,27 +173,7 @@
           `${clock(r.t)}  ${r.type === 'command' ? '> ' : r.type === 'error' ? '!! ' : r.type === 'info' ? '// ' : r.type === 'refused' ? 'Refused: ' : ''}${r.text}`
       )
       .join('\n');
-    let ok = false;
-
-    try {
-      await navigator.clipboard.writeText(text);
-      ok = true;
-    } catch (_) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        ok = document.execCommand('copy');
-      } catch (__) {
-        ok = false;
-      }
-
-      ta.remove();
-    }
+    const ok = await copyText(text);
 
     if (typeof toast === 'function')
       toast(

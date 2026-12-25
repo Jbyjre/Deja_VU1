@@ -770,6 +770,7 @@ section.band {
 
 .terminal pre .p {
   color: var(--fil-a);
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -976,6 +977,7 @@ footer p {
   .glass {
     background: var(--paper-solid);
     border: 1.5px solid oklch(30% 0.02 265 / 0.5);
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }

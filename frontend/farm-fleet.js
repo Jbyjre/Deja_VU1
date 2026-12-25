@@ -440,7 +440,10 @@ const FarmFleet = (() => {
           // Cancelling is the one broadcast that can't be undone: it takes a
           // second press.
           if (!cmd.cancelArmed) {
-            b.textContent = `Confirm: cancel on ${cmd.selected.size}`;
+            b.textContent =
+              cmd.selected.size === 1
+                ? 'Press again: cancel on 1 printer'
+                : `Press again: cancel on ${cmd.selected.size} printers`;
             b.classList.add('is-armed');
             cmd.cancelArmed = setTimeout(disarmCancel, 4000);
             return;
@@ -809,7 +812,9 @@ const FarmFleet = (() => {
 
     $('sb-clock').textContent = `+${clock(d.clock_s)}`;
     $('sb-scenario-name').textContent = d.scenario_name
-      ? `${d.scenario_name} · ${d.pending} step(s) to go`
+      ? d.pending === 1
+        ? `${d.scenario_name} · 1 step to go`
+        : `${d.scenario_name} · ${d.pending} steps to go`
       : 'No scenario loaded';
     $('sb-play').textContent = d.running ? 'Pause' : 'Play';
     $('sb-play').setAttribute('aria-pressed', d.running);

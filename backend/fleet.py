@@ -677,10 +677,14 @@ def broadcast(action, printer_ids=None, params=None, include_demo=True):
         results = list(pool.map(lambda pid: _run_one(pid, action, params), targets))
     ok = [r for r in results if r["ok"]]
     failed = [r for r in results if not r["ok"]]
-    if not failed:
-        headline = f"{action.capitalize()}: all {len(ok)} printer(s) confirmed"
+    if len(results) == 1:
+        name = results[0]["name"]
+        headline = (f"{action.capitalize()}: {name} confirmed" if ok
+                    else f"{action.capitalize()}: {name} couldn't do it")
+    elif not failed:
+        headline = f"{action.capitalize()}: all {len(ok)} printers confirmed"
     elif not ok:
-        headline = f"{action.capitalize()}: none of the {len(failed)} printer(s) did it"
+        headline = f"{action.capitalize()}: none of the {len(failed)} printers could do it"
     else:
         headline = (f"{action.capitalize()}: {len(ok)} of {len(results)} confirmed; "
                     f"failed on {', '.join(r['name'] for r in failed)}")

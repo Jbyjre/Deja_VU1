@@ -425,10 +425,9 @@
     on(q('#sl-why-copy'), 'click', async ev =>
       SL.busy(ev.currentTarget, 'Preparing…', async () => {
         const r = await postJSON('/api/slicer/report', { job: sl.job && sl.job.id });
-        try {
-          await navigator.clipboard.writeText(JSON.stringify(r.body, null, 2));
+        if (await copyText(JSON.stringify(r.body, null, 2)))
           say('The help report is on the clipboard.', 'ok');
-        } catch (_) {
+        else {
           const text = document.createElement('textarea');
           text.readOnly = true;
           text.rows = 8;

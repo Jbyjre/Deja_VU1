@@ -54,9 +54,8 @@ window.Share = (() => {
     const act = b.dataset.share;
     if (act === 'close') close();
     else if (act === 'copy' && current) {
-      (navigator.clipboard ? navigator.clipboard.writeText(current.url) : Promise.reject()).then(
-        () => toast('Link copied', 'ok'),
-        () => toast('Select the link and copy it by hand', 'info', 6000)
+      copyText(current.url).then(ok =>
+        ok ? toast('Link copied', 'ok') : toast('Select the link and copy it by hand', 'info', 6000)
       );
     } else if (act === 'stop' && current) endIt();
   }

@@ -601,14 +601,10 @@ const AssistantChat = (() => {
         });
 
       form.querySelectorAll('[data-copy]').forEach(b =>
-        b.addEventListener('click', () => {
-          if (navigator.clipboard)
-            navigator.clipboard.writeText(b.dataset.copy).then(
-              () => {
-                b.textContent = 'Copied';
-              },
-              () => {}
-            );
+        b.addEventListener('click', async () => {
+          b.textContent = (await copyText(b.dataset.copy))
+            ? 'Copied'
+            : 'Select it and copy by hand';
         })
       );
       const again = form.querySelector('#ai-recheck');

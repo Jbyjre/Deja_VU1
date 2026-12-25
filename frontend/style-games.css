@@ -29,10 +29,6 @@
   font-size: 12px;
 }
 
-.arcade-full {
-  margin-left: auto;
-}
-
 .arcade-canvas,
 .tetris-canvas {
   display: block;
@@ -234,6 +230,7 @@
   justify-content: center;
   gap: 8px;
   background: rgba(255, 255, 255, 0.45);
+  -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   text-align: center;
   padding: 20px;

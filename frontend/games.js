@@ -444,6 +444,7 @@ function new2048() {
     score = 0;
     previous = null;
     won = over = false;
+    $('tw-message').textContent = 'Make your first move.';
     add();
     add();
     draw();
@@ -472,6 +473,7 @@ function new2048() {
       return;
     }
     previous = { board: before, score: old, won, over };
+    $('tw-message').textContent = '';
     board = out;
     add();
     if (board.some(v => v >= 2048) && !won) {
@@ -507,6 +509,7 @@ function new2048() {
     });
 
     $('tw-score').textContent = score;
+    $('tw-undo').disabled = !previous;
   }
 
   t.on(document, 'keydown', e => {
@@ -519,15 +522,11 @@ function new2048() {
 
   t.on($('tw-new'), 'click', fresh);
   t.on($('tw-undo'), 'click', () => {
-    if (previous) {
-      board = previous.board;
-      score = previous.score;
-      won = previous.won;
-      over = previous.over;
-      previous = null;
-      $('tw-message').textContent = 'Move undone.';
-      draw();
-    }
+    if (!previous) return;
+    ({ board, score, won, over } = previous);
+    previous = null;
+    $('tw-message').textContent = 'Move undone.';
+    draw();
   });
 
   t.on($('tw-board'), 'pointerdown', e => {

@@ -57,20 +57,25 @@ function gameStats(html) {
   $('game-stats').innerHTML = html;
 }
 
-function gameFull(host, tools) {
+// Safari on an iPhone has no full screen for a page: no button there.
+function gameFullscreen(host, tools) {
+  if (!document.fullscreenEnabled) return;
   const button = document.createElement('button');
-  button.className = 'btn small arcade-full';
+  button.className = 'btn small game-fullscreen';
   button.type = 'button';
   button.textContent = '⛶ Fullscreen';
   tools.on(button, 'click', () => {
-    const frame = host.querySelector('.arcade-frame');
-    if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {});
-    else frame?.requestFullscreen?.().catch?.(() => {});
+    const frame = host.querySelector('.game-frame, .arcade-frame') || host;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else
+      frame
+        .requestFullscreen()
+        .catch(() => toast('This browser didn’t allow full screen here.', 'warn'));
   });
   tools.on(document, 'fullscreenchange', () => {
     button.textContent = document.fullscreenElement ? '× Exit fullscreen' : '⛶ Fullscreen';
   });
-  host.querySelector('.arcade-head').appendChild(button);
+  host.querySelector('.game-toolbar, .arcade-head').appendChild(button);
 }
 
 function gameCanvas(host, id, width, height) {
@@ -83,7 +88,7 @@ function gameCanvas(host, id, width, height) {
 function arcadeShell(host, title, help, body, stats, tools) {
   gameStats(stats);
   host.innerHTML = gameFrame(title, help, body);
-  gameFull(host, tools);
+  gameFullscreen(host, tools);
 }
 
 function newAsteroids() {
@@ -703,22 +708,6 @@ function newMines() {
 
 function gameShell(title, help, body) {
   return `<div class="game-frame"><div class="game-toolbar"><div><strong>${title}</strong><span>${help}</span></div></div>${body}</div>`;
-}
-
-function gameFullscreen(host, tools) {
-  const button = document.createElement('button');
-  button.className = 'btn small game-fullscreen';
-  button.type = 'button';
-  button.textContent = '⛶ Fullscreen';
-  tools.on(button, 'click', () => {
-    const frame = host.querySelector('.game-frame') || host;
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else frame.requestFullscreen?.().catch?.(() => {});
-  });
-  tools.on(document, 'fullscreenchange', () => {
-    button.textContent = document.fullscreenElement ? '× Exit fullscreen' : '⛶ Fullscreen';
-  });
-  host.querySelector('.game-toolbar').appendChild(button);
 }
 
 const GAMES = {

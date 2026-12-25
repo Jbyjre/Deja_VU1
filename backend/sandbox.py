@@ -162,7 +162,8 @@ def build_farm(count, busy_fraction=0.5, seed=None):
             mock_moonraker.set_time_scale(_state["speed"])
         live_feed.refresh(pid)
         added.append(pid)
-    _log(None, "farm", True, f"Added {count} printer(s), {busy_count} mid-print")
+    _log(None, "farm", True, f"Added {count} printers, {busy_count} of them printing"
+         if count != 1 else "Added a printer")
     return status()
 
 
@@ -187,7 +188,8 @@ def teardown():
         layer_watch.forget_printer(pid)
         black_box.forget_printer(pid)
     if removed:
-        _log(None, "farm", True, f"Removed {len(removed)} sandbox printer(s)")
+        _log(None, "farm", True, "Removed the practice printer" if len(removed) == 1
+             else f"Removed {len(removed)} practice printers")
     return status()
 
 
@@ -240,7 +242,8 @@ def load_scenario(steps=None, preset=None, seed=None):
                       running=False,
                       seed=int(seed) if seed is not None else 1)
         _state["rng"] = random.Random(_state["seed"])
-    _log(None, "scenario", True, f"Loaded \"{name}\" - {len(cleaned)} step(s); clock at 0")
+    _log(None, "scenario", True, f"Loaded \"{name}\", 1 step. The clock is at 0" if len(cleaned) == 1
+         else f"Loaded \"{name}\", {len(cleaned)} steps. The clock is at 0")
     return status()
 
 

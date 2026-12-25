@@ -582,6 +582,7 @@
 }
 
 .camwin.cw-moving {
+  -webkit-user-select: none;
   user-select: none;
 }
 

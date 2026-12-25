@@ -632,6 +632,7 @@ body {
   align-items: center;
   gap: 10px;
   cursor: pointer;
+  -webkit-user-select: none;
   user-select: none;
 }
 

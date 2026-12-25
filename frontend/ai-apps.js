@@ -83,10 +83,8 @@ window.AiApps = (() => {
   }
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(data.config);
-      toast('Copied', 'success');
-    } catch (_) {
+    if (await copyText(data.config)) toast('Copied', 'success');
+    else {
       const range = document.createRange();
       range.selectNodeContents(document.querySelector('.ai-apps-config'));
       getSelection().removeAllRanges();

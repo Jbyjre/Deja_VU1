@@ -803,6 +803,7 @@ html.has-shell .wrap #tab-overview > .ps-offer > * {
   border-radius: 6px;
   background: var(--hair);
   overflow-wrap: anywhere;
+  -webkit-user-select: all;
   user-select: all;
 }
 

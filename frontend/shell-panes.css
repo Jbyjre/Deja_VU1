@@ -214,6 +214,7 @@ html.has-shell .split:focus-visible {
 
 html.has-shell.is-resizing,
 html.has-shell.is-resizing * {
+  -webkit-user-select: none;
   user-select: none;
   cursor: col-resize;
 }
@@ -1372,6 +1373,7 @@ html.has-shell #mk-calibration[open] > summary::after {
   min-height: 38px;
   padding: 4px 6px 4px 14px;
   cursor: grab;
+  -webkit-user-select: none;
   user-select: none;
   touch-action: none;
   border-bottom: 1px solid var(--hair);

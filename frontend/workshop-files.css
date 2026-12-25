@@ -967,6 +967,7 @@
   color: #5c667a;
   min-width: 48px;
   text-align: right;
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -2414,6 +2415,7 @@
   .morph-ghost,
   .live-pill,
   .twin-card {
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: #f4f5f8;
   }
@@ -2442,6 +2444,7 @@
   .liquid-glass.deep,
   [data-tint] {
     background: #fdfdfe;
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 

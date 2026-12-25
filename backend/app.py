@@ -1062,8 +1062,9 @@ def main():
         _print_phone_qr(f"http://{lan}:{PORT}/")
     real = fleet.registered()
     if real and modules.is_enabled("printer_link"):
-        print(f"  Connecting to {len(real)} printer(s) added by address;")
-        print("  connection problems are printed here.")
+        print("  Connecting to your printer." if len(real) == 1
+              else f"  Connecting to your {len(real)} printers.")
+        print("  Connection problems are printed here.")
     else:
         print("  No printer added yet: demo data is available, and a real")
         print("  printer can be added under Printer > All printers.")

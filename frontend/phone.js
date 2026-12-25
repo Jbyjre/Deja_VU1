@@ -54,9 +54,8 @@ window.Phone = (() => {
     else if (act === 'again') load();
     else if (act === 'copy' && link) {
       const text = link.origin.replace(/^https?:\/\//, '');
-      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
-        () => toast('Address copied', 'ok'),
-        () => toast(`Address: ${text}`, 'info', 8000)
+      copyText(text).then(ok =>
+        ok ? toast('Address copied', 'ok') : toast(`Address: ${text}`, 'info', 8000)
       );
     }
   }
@@ -363,10 +362,7 @@ window.Phone = (() => {
       const c = e.target.closest('[data-install-copy]');
       if (c) {
         const text = c.dataset.installCopy;
-        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
-          () => toast('Copied', 'ok'),
-          () => toast(text, 'info', 10000)
-        );
+        copyText(text).then(ok => (ok ? toast('Copied', 'ok') : toast(text, 'info', 10000)));
       } else if (e.target.closest('[data-install="go"]') && window.DesktopApp) {
         await DesktopApp.install();
         refreshInstall();
@@ -487,10 +483,7 @@ window.Phone = (() => {
     const copy = e.target.closest('[data-install-copy]');
     if (copy) {
       const text = copy.dataset.installCopy;
-      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
-        () => toast('Copied', 'ok'),
-        () => toast(text, 'info', 10000)
-      );
+      copyText(text).then(ok => (ok ? toast('Copied', 'ok') : toast(text, 'info', 10000)));
       return;
     }
 

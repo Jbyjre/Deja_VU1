@@ -407,12 +407,8 @@ const YourChanges = (() => {
   }
 
   async function copy(text, done) {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast(done, 'ok');
-    } catch (_) {
-      toast('Copying was refused by the browser. Select the text and copy it by hand.', 'warn');
-    }
+    if (await copyText(text)) toast(done, 'ok');
+    else toast('Copying was refused by the browser. Select the text and copy it by hand.', 'warn');
   }
 
   async function act(action, button) {

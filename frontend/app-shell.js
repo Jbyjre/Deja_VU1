@@ -157,9 +157,8 @@ function api(path) {
 // One polite live region for toasts, so screen-reader users hear "Paused -
 // confirmed" or "Pause failed" too.
 
-// Copy text for a bug report. navigator.clipboard only exists on https:// and
-// localhost, and a phone on the LAN gets this over plain http, so fall back to
-// select-and-copy.
+// navigator.clipboard only exists on https:// and localhost, and a phone on the
+// home network gets this over plain http: there, select and copy.
 async function copyText(text) {
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -171,11 +170,14 @@ async function copyText(text) {
   }
 
   const area = document.createElement('textarea');
+  const from = document.activeElement;
+  // outside an open window nothing can be selected
+  const host = (from && from.closest('dialog')) || document.body;
 
   area.value = text;
   area.setAttribute('readonly', '');
   area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
-  document.body.appendChild(area);
+  host.appendChild(area);
   area.select();
   let ok = false;
 
@@ -186,6 +188,7 @@ async function copyText(text) {
   }
 
   area.remove();
+  if (from && from.focus) from.focus({ preventScroll: true });
 
   return ok;
 }
