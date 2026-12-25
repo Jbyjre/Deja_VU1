@@ -354,6 +354,20 @@ class Icon(unittest.TestCase):
         self.assertFalse(os.path.exists(place))
         self.assertIn('Application Support', mac_app.current(self.env))
 
+    def test_a_mac_app_that_cannot_be_replaced_still_starts(self):
+        opened = []
+        with patch.object(sys, 'platform', 'darwin'), \
+                patch.dict(os.environ, {'DEJAVU_NO_REGISTER': '0'}), \
+                patch.object(mac_app, 'usable', return_value=True), \
+                patch.object(start_icon, 'make', side_effect=PermissionError(1, 'not permitted')), \
+                patch.object(mac_app, 'current', return_value='/Applications/Deja Vu1.app'), \
+                patch.object(mac_app, 'running', return_value=False), \
+                patch.object(mac_app, 'launch', lambda app, words: opened.append(app) or True), \
+                patch.object(start, 'log'), \
+                patch.object(start, 'already_running', return_value='0.23.16'):
+            self.assertEqual(start.start_mac_app(), '0.23.16')
+        self.assertEqual(opened, ['/Applications/Deja Vu1.app'])
+
     def test_windows_gets_a_start_menu_shortcut(self):
         asked = {}
 

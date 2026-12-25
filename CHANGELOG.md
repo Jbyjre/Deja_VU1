@@ -21,7 +21,9 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - New Macs get the Deja Vu1 folder in the home folder, away from iCloud. It no longer looks in your Downloads folder unless you ask it to search for a slicer.
 - Older versions of Safari can read every script.
 - [Deja Vu1 on a Mac](docs/mac.md) has every step, every question macOS asks and what to press.
-- Checked on GitHub's Macs without a printer: macOS 15 on an Intel chip, macOS 26 and 27 on Apple chips.
+- A browser without 3D graphics gets the reason on the Slicer's screen. It used to sit behind a panel.
+- Checked on GitHub's Macs with a stand-in printer: macOS 15 on an Intel chip, and macOS 26 and 27 on Apple chips. On macOS 15 every
+  screen was also opened in Safari. No real U1 was connected to a Mac.
 
 **25 December 2026: several printers, and every screen checked**
 

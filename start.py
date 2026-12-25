@@ -888,7 +888,10 @@ def start_mac_app():
         import start_icon
         if not mac_app.usable():
             return None
-        start_icon.make(DATA_DIR)
+        try:
+            start_icon.make(DATA_DIR)
+        except OSError as exc:        # macOS can refuse changes to an app, and the one there works
+            log(f"The Deja Vu1 app couldn't be brought up to date: {exc!r}")
         app = mac_app.current()
         for _ in range(40):           # an app that is closing can't be opened yet
             if not mac_app.running():
