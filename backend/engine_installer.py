@@ -414,8 +414,7 @@ def unpack_dmg(path, root):
 def find_program(root, key):
     """The engine's command-line program inside an unpacked release. Found by
     name, so a path in the download isn't followed."""
-    names = (("snapmaker-orca.exe",) if key.startswith("windows") else
-             ("snapmaker-orca", "snapmaker orca", "snapmaker_orca"))
+    program = "snapmaker-orca.exe" if key.startswith("windows") else "snapmaker-orca"
     best = None
     base = os.path.realpath(root)
     for dirpath, dirs, files in os.walk(base):
@@ -424,7 +423,7 @@ def find_program(root, key):
             dirs[:] = []
             continue
         for f in files:
-            if f.lower() in names:
+            if re.sub("[ _]", "-", f.lower()) == program:     # Snapmaker_Orca on a Mac
                 full = os.path.join(dirpath, f)
                 if key.startswith("macos") and "Contents/MacOS" not in full.replace(os.sep, "/"):
                     continue
