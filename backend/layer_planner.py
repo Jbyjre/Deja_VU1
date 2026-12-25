@@ -63,8 +63,10 @@ def plan(heads, exact=False, part_height=None):
     "height" a head prints at the grid. Returns the grid, and per head the
     multiple, the real height, the layers for a part this tall, and anything
     outside the U1 profile's limits."""
-    if not heads:
+    if not isinstance(heads, list) or not heads:
         raise ValueError("Add at least one toolhead")
+    if not all(isinstance(h, dict) for h in heads):
+        raise ValueError("Each toolhead needs its own nozzle and layer height")
     rows = []
     for h in heads:
         th = str(h.get("toolhead") or "").strip().upper()

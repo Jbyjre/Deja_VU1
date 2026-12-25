@@ -473,10 +473,10 @@ class PostRoutes:
         if route in ("/api/maker/build", "/api/maker/calibration"):
             if self._module_blocked("photo_studio") or self._module_blocked("file_library"):
                 return None
-            body=self._read_json_body()
+            body = self._read_json_body()
             return self._send_json(
-                model_maker.build(body) if route.endswith("/build") else model_maker.
-                save_calibration(body))
+                model_maker.build(body) if route.endswith("/build")
+                else model_maker.save_calibration(body))
 
         if route == "/api/maintenance/done":
             return self._handle_maintenance(
@@ -759,7 +759,7 @@ class PostRoutes:
                 return None
             body = self._read_json_body()
             if route == "/api/files/samples":
-                return self._send_json(file_library.add_samples())
+                return self._send_json(file_library.add_samples(body.get("name")))
             if route == "/api/files/delete":
                 return self._send_json(file_library.delete(body.get("name")))
             if route == "/api/files/edit":

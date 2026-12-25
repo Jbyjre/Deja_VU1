@@ -759,7 +759,7 @@ const WorkshopLive = (() => {
       const btn = e.currentTarget,
         name = 'sample_makerworld_three_plates.3mf';
       try {
-        if (!files.list.some(f => f.name === name)) await postJSON('/api/files/samples', {});
+        if (!files.list.some(f => f.name === name)) await postJSON('/api/files/samples', { name });
         $('cv-note').textContent =
           'Converting the sample: a 3DBenchy and a gear on plate 1, a vase on plate 2, another Benchy on plate 3…';
         await convertFromCard(name, btn);

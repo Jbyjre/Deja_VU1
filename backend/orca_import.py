@@ -232,7 +232,7 @@ def public(apps=None):
 
 
 def _lookup(ids, pick):
-    wanted = set(ids or [])
+    wanted = {i for i in ids or [] if isinstance(i, str)}
     found = {}
     for a in scan():
         for item in pick(a):
@@ -248,7 +248,7 @@ def import_projects(ids):
     found = _lookup(ids, lambda a: a["projects"])
     added, skipped = [], []
     for i in ids:
-        item = found.get(i)
+        item = found.get(i) if isinstance(i, str) else None
         if not item:
             skipped.append({"id": i, "why": "no longer in the slicer's recent list"})
             continue
@@ -273,9 +273,9 @@ def import_profile(body):
     found = _lookup([machine, process] + list(filaments),
                     lambda a: [p for k in KINDS for p in a["presets"][k]])
     for need, what in ((machine, "printer (machine)"), (process, "process")):
-        if need not in found:
+        if not isinstance(need, str) or need not in found:
             raise ValueError(f"Choose a {what} preset from the list")
-    paths = [found[f]["_path"] for f in filaments if f in found]
+    paths = [found[f]["_path"] for f in filaments if isinstance(f, str) and f in found]
     if not paths:
         raise ValueError("Choose at least one filament preset from the list")
     return slicer_bridge.add_profile(name or found[process]["name"], found[machine]["_path"],

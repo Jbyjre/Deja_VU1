@@ -826,7 +826,8 @@
     if (!benchy || tourOn() || serverMissing() || !window.Slicer || onPhone()) return;
     try {
       const list = (await getJSON('/api/files')).files || [];
-      if (!list.some(f => f.name === '3dbenchy.stl')) await postJSON('/api/files/samples', {});
+      if (!list.some(f => f.name === '3dbenchy.stl'))
+        await postJSON('/api/files/samples', { name: '3dbenchy.stl' });
       await Slicer.open('3dbenchy.stl');
     } catch (e) {
       toast(`The sample could not be opened: ${e.message || e}`, 'warn');
