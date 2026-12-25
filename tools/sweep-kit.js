@@ -62,6 +62,16 @@ function healthy(url) {
   });
 }
 
+// What a check starts ends with it, also when the check is stopped halfway.
+function begin(...what) {
+  const child = spawn(...what);
+  const end = () => child.kill();
+  process.on('exit', end);
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(1));
+  child.on('exit', () => process.off('exit', end));
+  return child;
+}
+
 // A server on a free port with a scratch data folder, so a sweep doesn't touch
 // your settings.
 async function startServer() {
@@ -74,7 +84,7 @@ async function startServer() {
     DEJAVU_NO_BROWSER: '1',
     DEJAVU_TESTER: '0'
   };
-  const child = spawn('python3', [path.join(ROOT, 'backend', 'app.py')], {
+  const child = begin('python3', [path.join(ROOT, 'backend', 'app.py')], {
     cwd: ROOT,
     env,
     stdio: 'ignore'
@@ -122,17 +132,20 @@ async function openBrowser(playwright, width, extra = {}) {
     } catch (e) {
       /* storage refused */
     }
+    // A browser without a window can't show its list of USB devices, and the
+    // page would wait for an answer: play somebody who closed that list.
+    if (navigator.serial)
+      navigator.serial.requestPort = () =>
+        Promise.reject(new DOMException('No port selected by the user.', 'NotFoundError'));
   });
 
   return { browser, context };
 }
 
-// Open the dashboard and turn demo data on (the switch is remembered, so a
-// reload keeps it).
 // The online demo: the page files on their own, as the public site has them.
 async function startSite() {
   const port = await freePort();
-  const child = spawn(
+  const child = begin(
     'python3',
     ['-m', 'http.server', String(port), '--bind', '127.0.0.1', '-d', path.join(ROOT, 'frontend')],
     { stdio: 'ignore' }
@@ -149,7 +162,7 @@ async function startSite() {
 // A stand-in printer (tests/fake_moonraker_serve.py), added to the server and
 // connected. stop() is a printer that is switched off.
 async function addPrinter(base, name) {
-  const child = spawn('python3', [path.join(ROOT, 'tests', 'fake_moonraker_serve.py'), '0'], {
+  const child = begin('python3', [path.join(ROOT, 'tests', 'fake_moonraker_serve.py'), '0'], {
     cwd: ROOT,
     stdio: ['pipe', 'pipe', 'ignore']
   });
@@ -171,7 +184,8 @@ async function addPrinter(base, name) {
   return { stop: () => child.kill() };
 }
 
-// demo: false leaves the demo data off, 'site' opens the online demo.
+// The dashboard with demo data on (the switch is remembered, so a reload keeps
+// it). demo: false leaves it off, 'site' opens the online demo.
 async function openDashboard(page, base, demo = true) {
   await page.goto(base + (demo === 'site' ? '/?demo' : '/?dashboard'), { waitUntil: 'load' });
   await page.waitForSelector('body[data-tab]', { timeout: 15000 });

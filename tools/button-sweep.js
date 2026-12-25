@@ -8,7 +8,7 @@
 //     node tools/button-sweep.js --with site   the online demo, without an app server
 //     node tools/button-sweep.js --deep        also the buttons in the windows, sheets and menus the first press opens
 //     node tools/button-sweep.js --width 390   a phone-width window
-//     node tools/button-sweep.js --place files only the places whose id has this text
+//     node tools/button-sweep.js --place files only the places whose id has this text (=files: that one)
 //     node tools/button-sweep.js --part 1/3    every third place, to run three at once
 //     node tools/button-sweep.js --json FILE   also writes the findings as JSON
 //
@@ -213,7 +213,7 @@ async function main() {
   await openDashboard(page, server.base, WITH === 'demo' || (WITH === 'site' && 'site'));
 
   const places = readPlaces()
-    .filter(p => !ONLY || p.id.includes(ONLY))
+    .filter(p => !ONLY || (ONLY[0] === '=' ? p.id === ONLY.slice(1) : p.id.includes(ONLY)))
     .filter((p, i) => i % PARTS === PART - 1);
   const report = { width: WIDTH, places: [] };
 
