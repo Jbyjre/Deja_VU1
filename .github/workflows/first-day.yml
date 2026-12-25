@@ -15,8 +15,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15-intel]
-        what: [blank, engine]
+        include:
+          - {os: macos-15-intel, what: first_day}
+          - {os: xcode-27, what: first_day}
+          - {os: macos-26, what: first_day}
+          - {os: macos-15-intel, what: safari}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -25,6 +28,7 @@ jobs:
       - run: |
           sw_vers
           sudo safaridriver --enable || true
+          if [ ${{ matrix.what }} = safari ]; then python tools/safari-check.py --shots "$RUNNER_TEMP/shots"; exit; fi
           DEJAVU_SHOTS="$RUNNER_TEMP/shots" python lab/${{ matrix.what }}.py
       - uses: actions/upload-artifact@v4
         if: always()

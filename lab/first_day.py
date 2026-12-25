@@ -8,6 +8,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+import threading
 import time
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,7 +47,28 @@ def windows():
     print('windows:', r.stdout.strip()[:600], r.stderr.strip()[:200], flush=True)
 
 
+BEGAN = time.time()
+
+
+def questions():
+    script = ('tell application "System Events" to get value of every static text of every window of '
+              'process "UserNotificationCenter"')
+    done = subprocess.run(['osascript', '-e', script], capture_output=True, text=True)
+    return done.stdout.strip() if done.returncode == 0 else ''
+
+
+def watch():
+    before = ''
+    while True:
+        now = questions()
+        if now != before:
+            print(f'[{time.time() - BEGAN:.0f} s] macOS asks: {now[:500] or "nothing"}', flush=True)
+            before = now
+        time.sleep(1)
+
+
 def main():
+    threading.Thread(target=watch, daemon=True).start()
     work = Path(os.environ.get('RUNNER_TEMP', '/tmp')) / 'first-day'
     work.mkdir(exist_ok=True)
     person = ic.Person(work, True)
@@ -68,6 +90,10 @@ def main():
     printer = subprocess.Popen([sys.executable, str(ROOT / 'tools/stand-in-printer.py')],
                                stdout=subprocess.PIPE, text=True)
     address = printer.stdout.readline().strip()
+    time.sleep(15)
+    shot('twenty-seconds-later')
+    subprocess.run(['pkill', '-x', 'Safari'])
+    time.sleep(3)
     driver = subprocess.Popen(['safaridriver', '-p', '4455'])
     sc.answers('http://127.0.0.1:4455/status')
     try:
@@ -78,12 +104,14 @@ def main():
         s.press('#setup-next')
         time.sleep(7)
         shot('setup-with-question')
+        s.picture(SHOTS / 'page-with-question.png')
         print('blocked:', ic.ask('/api/printers/network'), flush=True)
         print('shown:', s.run("return document.getElementById('setup-found').innerText"), flush=True)
         if ic.ask('/api/printers/network')['blocked']:
             ic.check(ic.wait_for(lambda: ic.press('Allow'), 10), 'Allow can be pressed')
             time.sleep(5)
             shot('after-allow')
+            s.picture(SHOTS / 'page-after-allow.png')
             ic.check(not ic.ask('/api/printers/network')['blocked'], 'The network is open after Allow')
             print('second question:', ic.press('Allow'), flush=True)
             print('shown:', s.run("return document.getElementById('setup-found').innerText"), flush=True)
