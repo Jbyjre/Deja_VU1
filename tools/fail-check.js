@@ -42,7 +42,7 @@ const SAYS_SO = new RegExp(
 
 // What the screens read again by themselves every now and then.
 const BACKGROUND =
-  /^GET \/api\/(slicer\/(jobs|engine)|timelapse\/jobs|connection|leds|colorcheck|cost\/\w+|chamber|health|layercheck|print\/next-stop|fleet\/queues|app\/info|modules|updates|maintenance|sanity|compare|filament|printer)$/;
+  /^(GET|POST) \/api\/handoff$|^GET \/api\/(slicer\/(jobs|engine)|timelapse\/jobs|connection|leds|colorcheck|cost\/\w+|chamber|health|layercheck|print\/next-stop|fleet\/queues|app\/(info|alive)|modules|updates|maintenance|sanity|compare|filament|printer)$/;
 
 // Panels that float over every screen: pressed on the first screen only.
 const EVERYWHERE = /in #(ai|orb|lo|link|strip)\b/;
@@ -102,19 +102,12 @@ function visibleText() {
 }
 
 // In the page: take what an earlier press was told off the screen.
-function wipe(source) {
-  const says = new RegExp(source, 'i');
+function wipe(words) {
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const old = [];
 
   while (walk.nextNode())
-    if (
-      says.test(walk.currentNode.data) &&
-      walk.currentNode.parentElement.closest(
-        '[role=status], [aria-live], .field-hint, .err, .is-bad'
-      )
-    )
-      old.push(walk.currentNode);
+    if (words.some(w => walk.currentNode.data.includes(w))) old.push(walk.currentNode);
   old.forEach(node => (node.data = ''));
 }
 
@@ -200,7 +193,7 @@ async function sweep(context, base, next, report, floating) {
 
   const attempt = async (place, control, opener) => {
     // An answer to an earlier press would hide the same answer to this one.
-    await page.evaluate(wipe, SAYS_SO.source);
+    await page.evaluate(wipe, [REASON, 'didn’t answer', 'isn’t answering']);
     const before = new Set(await page.evaluate(visibleText));
     const thrown = errors.length;
 
@@ -209,7 +202,7 @@ async function sweep(context, base, next, report, floating) {
     await page.evaluate(press, control.n);
     let said = [];
 
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 24; i++) {
       await page.waitForTimeout(i < 3 ? 100 : 200);
       if (i === 2 && !blocked.length) break;
       said = (await page.evaluate(visibleText)).filter(t => !before.has(t));
@@ -262,13 +255,27 @@ async function sweep(context, base, next, report, floating) {
       }
     };
 
-    await walk(null);
-    for (const opener of [...done]) {
-      if (!(await open(place))) break;
-      if (await open(place, opener)) {
-        if (left(await page.evaluate(markControls))) await walk(opener);
+    // Some buttons load the page again. That ends what was running in it, so
+    // the walk starts over and goes on with the next control.
+    const steady = async run => {
+      for (let i = 0; i < 20; i++) {
+        try {
+          return await run();
+        } catch (e) {
+          if (!/context was destroyed|navigation|Cannot find context/i.test(e.message)) throw e;
+          await fresh();
+        }
       }
-    }
+
+      throw new Error(`${place.id} keeps loading the page again`);
+    };
+
+    await steady(() => walk(null));
+    for (const opener of [...done])
+      await steady(async () => {
+        if (!(await open(place, opener))) return;
+        if (left(await page.evaluate(markControls))) await walk(opener);
+      });
 
     const here = report.filter(r => r.place === place.id && toLookAt(r));
     console.log(`${place.id}: ${done.size} pressed`);

@@ -139,15 +139,19 @@ async function loadMaintenance() {
 
   if (!hasData(data) || !data.tasks) {
     clearStats();
-    $('tasks').innerHTML = EMPTY(
-      'No printer connected',
-      'Maintenance reminders show up once the printer has some print history. Turn on demo data to see what they look like.'
-    );
+    $('tasks').innerHTML = didNotLoad(data)
+      ? unreadList(data)
+      : EMPTY(
+          'No printer connected',
+          'Maintenance reminders show up once the printer has some print history. Turn on demo data to see what they look like.'
+        );
     $('mt-band').hidden = true;
     $('log-wrap').hidden = true;
     paint(
       $('overview-maintenance'),
-      noPrinterEmpty('Turn on demo data to preview.', 'maintenance')
+      didNotLoad(data)
+        ? unreadList(data)
+        : noPrinterEmpty('Turn on demo data to preview.', 'maintenance')
     );
     return;
   }
@@ -202,16 +206,10 @@ async function markDone(button) {
   button.disabled = true;
   button.textContent = 'Saving…';
   try {
-    const { ok, status, body } = await postJSON(api('/api/maintenance/done'), {
+    const { ok, body } = await postJSON(api('/api/maintenance/done'), {
       task_id: button.dataset.task
     });
-    if (!ok)
-      throw new Error(
-        body.error ||
-          (body.connected === false
-            ? noPrinterWords('No printer connected')
-            : `the dashboard answered ${status}`)
-      );
+    if (!ok) throw new Error(body.error);
 
     await loadMaintenance();
     toast('Marked done: its counter starts again from now', 'ok', 2600);

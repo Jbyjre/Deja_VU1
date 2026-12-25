@@ -1086,7 +1086,18 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)::after {
   content: "";
   display: block;
   flex: none;
-  height: 60px;
+  height: 46px;
+}
+
+/* two panes that scroll by themselves keep that room inside them */
+@media (min-width: 1100px) and (min-height: 560px) {
+  html.has-shell
+    .wrap
+    > .tab-panel:not(#tab-control):not(#tab-overview):has(
+      > .side-docked:not([hidden], .sec-off)
+    )::after {
+    display: none;
+  }
 }
 
 /* Halt: one red button, on the Printer screen */

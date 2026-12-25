@@ -556,6 +556,10 @@ input.sl-rename {
   box-shadow: 0 4px 12px color-mix(in oklch, var(--accent) 35%, transparent);
 }
 
+.sl-btn[data-tip] {
+  position: relative;
+}
+
 .sl-tb[data-tip]::after,
 .sl-vb[data-tip]::after,
 .sl-pt-add[data-tip]::after,
@@ -596,6 +600,20 @@ input.sl-rename {
 .sl-insp .sl-btn[data-tip]::after {
   top: auto;
   bottom: calc(100% + 8px);
+}
+
+/* A long one wraps, and in a scrolling panel it stays inside the panel's edge. */
+.sl-btn[data-tip]::after {
+  white-space: normal;
+  width: max-content;
+  max-width: 220px;
+  text-align: left;
+}
+
+:is(.sl-dock, .sl-card) .sl-btn[data-tip]::after {
+  left: auto;
+  right: 0;
+  translate: none;
 }
 
 /* the view buttons, plate tabs and Slice */
@@ -662,6 +680,27 @@ input.sl-rename {
     max-width: calc(100% - var(--sl-dock) - 20px - 280px);
   }
 
+  /* One row where it fits beside the side panel, two where it doesn't: a small
+     window, or the sidebar with its names open. slicer-prepare.js sets
+     .sl-tools-tight. */
+  #sl-toolbar {
+    left: calc(var(--sl-dock) + 24px + (100% - var(--sl-dock) - 24px) / 2);
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 2px;
+    margin: 0;
+    width: max-content;
+    max-width: calc(100% - var(--sl-dock) - 56px);
+  }
+
+  .sl-tools-tight #sl-toolbar .sl-tb {
+    width: 33px;
+  }
+
+  .sl-tools-tight #sl-toolbar .sl-tg {
+    padding: 0 3px;
+  }
+
   #sl-prepare.sl-plates-up #sl-plates {
     left: calc(var(--sl-dock) + 20px);
     translate: none;
@@ -671,14 +710,8 @@ input.sl-rename {
 }
 
 @media (min-width: 721px) and (max-width: 1180px) {
-  /* the page's generic rule gives every direct child a 16 px side margin and
-     its own max-width, so the width is set outright */
-  .sl-toolbar {
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 2px;
-    width: min(580px, calc(100% - var(--sl-dock) - 64px));
-    box-sizing: border-box;
+  #sl-toolbar {
+    max-width: min(580px, calc(100% - var(--sl-dock) - 56px));
   }
 
   .sl-tg {
@@ -2775,8 +2808,7 @@ button.sl-obj:focus-visible {
     columns: 1;
   }
 
-  .sl-keys,
-  .sl-cam {
+  .sl-keys {
     position: fixed;
     inset: 70px 8px auto 8px;
     width: auto;
@@ -2795,6 +2827,14 @@ button.sl-obj:focus-visible {
 
 .sl-cam .sl-switch {
   min-height: 28px;
+}
+
+@media (max-width: 720px) {
+  .sl-cam {
+    position: fixed;
+    inset: 70px 8px auto 8px;
+    width: auto;
+  }
 }
 
 .sl-cam-orbit {

@@ -218,7 +218,7 @@ class TestOneScreenSignal(unittest.TestCase):
             for m in re.finditer(r"new CustomEvent\('dv-tab',\s*\{\s*detail:\s*(\S)", text):
                 sent += 1
                 self.assertEqual(m.group(1), "{", f"{name} sends dv-tab without {{ tab }}")
-        self.assertEqual(sent, 2)
+        self.assertEqual(sent, 3)
 
     def test_no_listener_reads_the_old_shape(self):
         for name, text in self.scripts():

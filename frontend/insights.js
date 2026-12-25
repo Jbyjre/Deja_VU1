@@ -40,7 +40,7 @@
     if (!data || data.error || (!data.connected && !data.demo)) {
       paint(
         body,
-        `<p class="log-empty">${esc((data && data.error) || 'Connect a printer (or turn on demo data) and its history is read here: success rate, what fails and why, filament use.')}</p>`
+        `<p class="log-empty">${esc(noPrinterWords('Connect a printer (or turn on demo data) and its history is read here: success rate, what fails and why, filament use.', data))}</p>`
       );
       return;
     }

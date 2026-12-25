@@ -316,7 +316,10 @@ async function loadUpdates() {
     return;
   }
   if (!hasData(data) || !data.packages) {
-    host.textContent = 'Turn on demo data, or connect a printer, to check for updates.';
+    host.textContent = noPrinterWords(
+      'Turn on demo data, or connect a printer, to check for updates.',
+      data
+    );
     return;
   }
   if (!data.packages.length && data.note) {
@@ -382,7 +385,7 @@ async function loadCost() {
         : EMPTY(
             'No cost data yet',
             current && current.connected === false
-              ? 'Connect a printer, or turn on demo data, to see estimates.'
+              ? noPrinterWords('Connect a printer, or turn on demo data, to see estimates.')
               : 'A print gets an estimate here once it runs, and stays when it ends.'
           )
   );

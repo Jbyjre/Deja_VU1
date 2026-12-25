@@ -468,10 +468,15 @@ window.PrinterPage = (() => {
         );
       } catch (e) {
         if (run !== cam.run) return;
-        if (e && e.noPrinter) {
+        const away = unreachablePrinter() || (state && state.link_lost && state);
+        if ((e && e.noPrinter) || away) {
           // nothing to show yet isn't a camera fault, so say what is missing
-          const away = unreachablePrinter();
-          stopCam(cam, away ? unreachableWords(away)[0] : 'No printer connected');
+          stopCam(
+            cam,
+            away
+              ? `${away.name || state.printer_name || 'The printer'} isn't answering`
+              : 'No printer connected'
+          );
           note(
             cam,
             away
@@ -553,14 +558,19 @@ window.PrinterPage = (() => {
          ${left != null && s.state !== 'complete' && etaWords(s) ? `<p class="ov-why">${esc(etaWords(s))}</p>` : ''}`
         : s.state === 'error'
           ? `<p class="ov-file">${esc(s.state_message || 'The printer stopped with an error')}</p>`
-          : `<p class="ov-file">Ready for a print</p><p class="ov-facts">${esc(readyLine(s))}</p>`;
+          : s.link_lost
+            ? ''
+            : `<p class="ov-file">Ready for a print</p><p class="ov-facts">${esc(readyLine(s))}</p>`;
+    const lost = s.link_lost
+      ? `<p class="field-hint keep">${esc(linkLostWords(s))}</p>${retryButton({ id: s.printer_id })}`
+      : '';
 
     paint(
       body,
       `<div class="ov-state" data-state="${esc(s.link_lost ? 'lost' : s.state)}">
         <span class="ov-dot" aria-hidden="true"></span><span class="ov-word">${esc(s.link_lost ? 'No live link' : WORD[s.state] || s.state)}</span>
         ${head ? `<span class="ov-head"><i style="background:${esc(head.filament_color_hex || '#ccc')}"></i>${esc(s.active_toolhead)}</span>` : ''}
-      </div>${lines}${s.problem && window.ErrorHelp ? ErrorHelp.strip(s.problem, s.printer_id) : ''}${resumeCard(s)}${nextStopLine(s)}${screenCard()}${nowFigures(s, head)}`
+      </div>${lines}${lost}${s.problem && window.ErrorHelp ? ErrorHelp.strip(s.problem, s.printer_id) : ''}${resumeCard(s)}${nextStopLine(s)}${screenCard()}${nowFigures(s, head)}`
     );
   }
 

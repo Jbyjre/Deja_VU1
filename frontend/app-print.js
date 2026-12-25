@@ -342,7 +342,7 @@ function linkLostWords(state) {
 
   return (
     `No live link to ${name}${at ? ` since ${at}` : ''}. Its last reading is shown. ` +
-    'Controls come back when it answers. Deja Vu1 keeps trying.'
+    'Check that it is on, and on the same Wi-Fi as this computer. Deja Vu1 keeps trying, and the controls come back when it answers.'
   );
 }
 

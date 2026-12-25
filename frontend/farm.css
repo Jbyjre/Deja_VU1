@@ -3069,11 +3069,15 @@ ol > li.log-empty {
 }
 
 /* The group commands fold away until a printer is ticked. */
-.fc-bar:not(.is-open) {
+html.has-shell .fc-bar:not(.is-open) {
   position: static;
   padding: 6px 4px;
   box-shadow: none;
   background: none;
+}
+
+html.has-shell .fleet-grid.is-one .fc-pick {
+  display: none;
 }
 
 .fc-bar:not(.is-open)::before,

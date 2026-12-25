@@ -291,11 +291,11 @@
     if (!open || !r || !r.real || !r.id || (typeof demoOn !== 'undefined' && demoOn)) return;
     diagFor = r.id;
     const d = await getJSON(`/api/printers/diagnostics?printer=${encodeURIComponent(r.id)}`).catch(
-      () => null
+      e => ({ error: e.message })
     );
 
-    if (d && !d.error && diagFor === r.id) {
-      diag = d;
+    if (diagFor === r.id) {
+      diag = d.error ? { door: `Couldn't read it: ${d.error}` } : d;
       if (open) {
         const now = current();
         if (now) drawCard(now);

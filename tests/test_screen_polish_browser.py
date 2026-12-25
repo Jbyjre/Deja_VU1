@@ -107,7 +107,8 @@ class TestTheOfferAndTheBuilder(unittest.TestCase):
     def test_a_printer_that_is_not_connected_offers_try_again(self):
         script = _read("frontend", "printer-list.js")
         self.assertIn('data-reg-retry="${id}"', script)
-        self.assertIn("postJSON('/api/printers/retry', { printer: b.dataset.regRetry })", script)
+        self.assertIn("retryPrinter(d.regRetry, b)", script)
+        self.assertIn("postJSON('/api/printers/retry'", _read("frontend", "app-shell.js"))
 
     def test_the_photo_studio_has_an_empty_preview_that_goes_away(self):
         maker = _read("frontend", "maker.js")

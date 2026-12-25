@@ -1175,19 +1175,12 @@ const Studio = (() => {
         `${(r.grid.w * r.grid.pitch).toFixed(0)}×${(r.grid.h * r.grid.pitch).toFixed(0)} mm, ` +
         `${r.plan.colours.map((c, i) => `T${i} ${c.name}`).join(' → ')}; slice at ${r.plan.layerH} mm layers, ` +
         `${r.plan.firstLayerH} mm first layer`;
-      let res;
-
-      try {
-        res = await fetch(
-          `/api/studio/save?name=${encodeURIComponent(name)}&note=${encodeURIComponent(note)}`,
-          { method: 'POST', body }
-        );
-      } catch (_) {
-        throw new Error("couldn't reach the dashboard server");
-      }
-
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(out.error || `the dashboard answered ${res.status}`);
+      const res = await fetchSend(
+        `/api/studio/save?name=${encodeURIComponent(name)}&note=${encodeURIComponent(note)}`,
+        body
+      );
+      const out = await res.json().catch(() => noWords(res));
+      if (!res.ok) throw new Error(out.error);
       toast(
         `Saved ${out.file.name} to your file library${out.swaps && out.swaps.length ? ` with ${out.swaps.length} tool change(s)` : ''}`,
         'ok',

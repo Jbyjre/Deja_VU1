@@ -227,7 +227,7 @@ async function runCommand(button, path, body, labels) {
   try {
     result = await postJSON(api(path), body || {});
   } catch (err) {
-    result = { ok: false, status: 0, body: { error: 'Could not reach the dashboard server' } };
+    result = { ok: false, status: 0, body: { error: err.message } };
   }
 
   const ms = Math.round(performance.now() - started);
@@ -944,10 +944,12 @@ function needsServerEmpty(what) {
 // if everything in it were gone.
 const didNotLoad = body => !body || (!!body.error && !body.module_disabled && !body.server_missing);
 
-function unreadList(body) {
+function unreadWords(body) {
   const why = String((body && body.error) || 'Deja Vu1 isn’t answering').replace(/[.\s]+$/, '');
-  return `<p class="log-empty">${esc(`This didn’t load: ${why}. It shows again as soon as that works.`)}</p>`;
+  return `This didn’t load: ${why}. It shows again as soon as that works.`;
 }
+
+const unreadList = body => `<p class="log-empty">${esc(unreadWords(body))}</p>`;
 
 // Printers added by address (/api/fleet/registry, loaded by workshop.js):
 // names and connection state, no figures.
@@ -998,9 +1000,11 @@ function unreachableWords(p) {
 const retryButton = p =>
   `<button type="button" class="btn small" data-retry-printer="${esc(p.id)}">Try again now</button>`;
 
-// What stands in the way when a button needs a printer: the added printer that
-// is silent, or that there is none.
-function noPrinterWords(otherwise) {
+// Why there is nothing to show from the printer: the read failed (body is what
+// came back), an added printer is silent, or there is none.
+function noPrinterWords(otherwise, body = {}) {
+  if (didNotLoad(body)) return unreadWords(body);
+  if (body.error) return body.error;
   const away = unreachablePrinter();
   return away ? unreachableWords(away).join('. ') : otherwise;
 }

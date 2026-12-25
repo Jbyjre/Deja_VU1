@@ -490,7 +490,7 @@
     const d = w.data,
       box = q('#sl-blk-process');
     if (!d || !d.ready) {
-      box.innerHTML = `<div class="sl-bh"><span class="sl-bt">Process</span></div><p class="sl-hint">${esc(d && d.problem ? d.problem : 'Reading the engine’s presets…')}</p>`;
+      box.innerHTML = `<div class="sl-bh"><span class="sl-bt">Process</span></div><p class="sl-hint">${d && d.problem ? 'The print settings show here once the slicing engine works.' : 'Reading the engine’s presets…'}</p>`;
       return;
     }
 
@@ -872,6 +872,10 @@
     const r = await postJSON('/api/slicer/find', {});
     const found = (r.body && r.body.found) || [];
 
+    if (!r.ok) {
+      host.innerHTML = `<p class="sl-hint sl-bad">${esc(`The search didn’t work: ${r.body.error}`)}</p>`;
+      return;
+    }
     if (!found.length) {
       host.innerHTML =
         '<p class="sl-hint">No Snapmaker Orca or OrcaSlicer was found. Install one, or use the button above and Deja Vu1 installs its own.</p>';
