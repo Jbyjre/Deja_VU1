@@ -321,10 +321,14 @@ const FarmFleet = (() => {
       host.innerHTML = '';
       return;
     }
-    const data = await getJSON('/api/files').catch(() => null);
+    const data = await getJSON('/api/files').catch(e => ({ error: e.message }));
 
     if (isModuleDisabled(data)) {
       host.innerHTML = '<p class="log-empty">The file library is off.</p>';
+      return;
+    }
+    if (didNotLoad(data)) {
+      host.innerHTML = unreadList(data);
       return;
     }
     cmd.files = ((data && data.files) || []).filter(f => f.kind === 'gcode');

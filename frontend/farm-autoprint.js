@@ -276,7 +276,7 @@ const FarmAutoprint = (() => {
   }
 
   async function loadModels() {
-    const data = await getJSON('/api/files').catch(() => null);
+    const data = await getJSON('/api/files').catch(e => ({ error: e.message }));
     ap.models = ((data && data.files) || []).filter(f => f.kind === 'stl' || f.kind === '3mf');
     const sel = $('ap-model'),
       keep = sel.value;
@@ -288,7 +288,7 @@ const FarmAutoprint = (() => {
               `<option value="${esc(f.name)}" ${f.name === keep ? 'selected' : ''}>${esc(f.name)}</option>`
           )
           .join('')
-      : '<option value="">No STL or 3MF models in the library</option>';
+      : `<option value="">${didNotLoad(data) ? 'The file library didn’t load' : 'No STL or 3MF models in the library'}</option>`;
     updateSliceButtons();
     renderReady();
   }

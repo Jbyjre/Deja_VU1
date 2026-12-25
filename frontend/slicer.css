@@ -1392,6 +1392,30 @@ input.sl-rename {
   }
 }
 
+/* Half a MacBook's screen: the view bar goes above the Slice button, as wide as
+   the plate, and the panel gives up some room. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .sl {
+    --sl-dock: 252px;
+  }
+
+  #sl-views {
+    max-width: calc(100% - var(--sl-dock) - 40px);
+    bottom: 142px;
+  }
+
+  .sl-empty {
+    top: 44%;
+    padding: 14px 18px;
+    gap: 8px;
+  }
+
+  #sl-prepare.sl-plates-up #sl-plates {
+    bottom: calc(148px + var(--sl-views-h, 38px));
+    max-width: calc(100% - var(--sl-dock) - 40px);
+  }
+}
+
 @media (max-width: 720px) {
   .sl {
     --sl-dock: 0px;

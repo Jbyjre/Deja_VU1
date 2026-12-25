@@ -142,6 +142,7 @@ class FakeMoonraker:
         # server.exception.query lists
         self.system_exceptions = []
         self._clients = []
+        self._closed = False
         self._timers = []
         self._conn_seq = 0
 
@@ -250,6 +251,9 @@ class FakeMoonraker:
     def close(self):
         for t in self._timers:
             t.cancel()
+        # a client that is just coming in must not outlive the server
+        with self.lock:
+            self._closed = True
         self.drop_websockets()
         self.server.shutdown()
         self.server.server_close()
@@ -1040,6 +1044,8 @@ class FakeMoonraker:
                 self.close_connection = True
                 conn = ws.WebSocketConnection(self.rfile, self.wfile, threading.Lock())
                 with fake.lock:
+                    if fake._closed:
+                        return None
                     fake._conn_seq += 1
                     client = {"conn": conn, "sock": self.connection, "sub": None, "last": {},
                               "id": fake._conn_seq, "identified": False}

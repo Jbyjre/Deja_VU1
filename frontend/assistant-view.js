@@ -711,8 +711,12 @@ const AssistantView = (() => {
     stopPoll();
     head('history');
     el.body.innerHTML = '<p class="ai-empty">Reading your conversations…</p>';
-    const body = await getJSON('/api/assistant/chats').catch(() => null);
+    const body = await getJSON('/api/assistant/chats').catch(e => ({ error: e.message }));
     if (el.body.dataset.view !== 'history') return;
+    if (didNotLoad(body)) {
+      el.body.innerHTML = unreadList(body);
+      return;
+    }
     const list = (body && body.chats) || [];
 
     const when = t => {

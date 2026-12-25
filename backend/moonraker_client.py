@@ -71,6 +71,15 @@ from moonraker_files import PrinterFiles
 # One real printer
 
 
+def _ended(exc):
+    """Why an open connection ended, for the list of printers."""
+    said = str(exc)
+    if said.startswith("Closed by peer"):
+        return "The printer closed the connection " + said[len("Closed by peer "):]
+    detail = f" ({said})" if said and not isinstance(exc, ws.ConnectionClosed) else ""
+    return "The connection dropped" + detail
+
+
 class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
     """One real printer, kept current by a background connection. Has the methods
     mock_moonraker.py calls on a simulated one."""
@@ -296,14 +305,17 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             self._last_error = reason
             if was_up or self._link_lost_at is None:
                 self._link_lost_at = datetime.now().isoformat(timespec="seconds")
-            for slot in self._pending.values():
-                slot["error"] = PrinterUnreachable(
-                    f"The connection to {self.name} dropped: {reason}")
-                slot["event"].set()
-            self._pending.clear()
+            self._give_up_calls(f"The connection to {self.name} dropped: {reason}")
         self._note("disconnected", error=reason)
         if was_up:
             self.on_change(self.id)
+
+    def _give_up_calls(self, reason):
+        """Every call still waiting for its answer. Call it with the lock held."""
+        for slot in self._pending.values():
+            slot["error"] = PrinterUnreachable(reason)
+            slot["event"].set()
+        self._pending.clear()
 
     def _connect_once(self):
         headers = {"X-Api-Key": self.api_key} if self.api_key else {}
@@ -356,7 +368,7 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                     self._requery_filament()
             if not self._stop.is_set():
                 raise PrinterUnreachable(
-                    self._last_error if not reader.is_alive() else "Connection ended")
+                    (not reader.is_alive() and self._last_error) or "The connection dropped")
         finally:
             conn.close()
             reader.join(timeout=2)
@@ -567,8 +579,13 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
                         self._note(f"{method} not understood", msg.get("params"), error=repr(exc))
         except (ws.ConnectionClosed, ws.ProtocolError, OSError, ValueError) as exc:
             with self.lock:
-                self._last_error = str(exc) or "The connection closed"
+                self._last_error = _ended(exc)
         finally:
+            # nobody reads the answers any more, so no call waits for one
+            conn.close()
+            with self.lock:
+                if self._ws is conn:
+                    self._give_up_calls(self._last_error or "The connection dropped")
             self._wake.set()
 
     def _call(self, method, params=None, timeout=READ_TIMEOUT):
@@ -581,9 +598,9 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
 
     def _call_now(self, method, params, timeout):
         conn = self._ws
-        if conn is None or conn.closed:
-            raise PrinterUnreachable(f"No live connection to {self.name}")
         with self.lock:
+            if conn is None or conn.closed:
+                raise PrinterUnreachable(f"No live connection to {self.name}")
             self._rpc_id += 1
             rpc_id = self._rpc_id
             slot = {"event": threading.Event()}

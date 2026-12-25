@@ -606,7 +606,7 @@
           if (m.selected.has(id)) m.selected.delete(id);
           else m.selected.add(id);
         } else m.selected = new Set([id]);
-        S().select([...m.selected]);
+        if (S()) S().select([...m.selected]);
         renderObjects();
         renderInspector();
         refreshTools();
@@ -1104,11 +1104,11 @@
         const fixBtn = e.target.closest('[data-fix]');
         if (fixBtn) return applyFix(p, fixBtn.dataset.fix === '2' ? p.fix2 : p.fix);
         P().selected = new Set(p.ids.filter(id => P().get(id)));
-        S().select([...P().selected]);
+        if (S()) S().select([...P().selected]);
         renderObjects();
         renderInspector();
         refreshTools();
-        S().fitSelection();
+        if (S()) S().fitSelection();
       });
     }
 
