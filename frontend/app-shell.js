@@ -958,17 +958,21 @@ function unreadWords(body) {
 
 const unreadList = body => `<p class="log-empty">${esc(unreadWords(body))}</p>`;
 
-// Something typed or chosen on the open screen and not sent yet. Drawing the
-// screen again would lose it, so that waits, for three minutes at most.
+// Fields somebody types in. A tick, a list or a slider acts at once.
+const TYPED =
+  'textarea, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file])';
+
+// Something typed on the open screen and not sent yet. Drawing the screen
+// again would lose it, so that waits, for three minutes at most.
 let draft = null;
 let draftAt = 0;
 
-for (const type of ['input', 'change'])
-  document.addEventListener(type, e => {
-    if (!e.target.matches('main :is(input:not([type=search]), textarea, select)')) return;
-    draft = e.target;
-    draftAt = Date.now();
-  });
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el.matches(TYPED) || el.type === 'search' || !el.closest('main')) return;
+  draft = el.value ? el : null;
+  draftAt = Date.now();
+});
 document.addEventListener('submit', () => (draft = null));
 
 const unsentDraft = () =>
