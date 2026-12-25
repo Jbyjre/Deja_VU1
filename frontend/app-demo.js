@@ -1526,6 +1526,10 @@ window.addEventListener('unhandledrejection', e => {
   }
 });
 
+// An error without a reason in it still needs one on the screen.
+const noWords = response =>
+  response.ok ? {} : { error: `Deja Vu1 answered with an error (${response.status})` };
+
 async function getJSON(url) {
   if (!(await serverReady())) return serverMissingBody();
   const path = url.split('?')[0];
@@ -1538,7 +1542,7 @@ async function getJSON(url) {
   }
 
   const response = await fetchRead(url);
-  const body = await response.json().catch(() => ({}));
+  const body = await response.json().catch(() => noWords(response));
   if (response.status === 404 && forgetGonePrinter(body, url)) return getJSON(withoutPrinter(url));
   if (response.status === 401 && body.pairing_required) showPairGate();
   if (response.status === 403 && body.this_computer_only) showOnlyHere();
@@ -1670,7 +1674,12 @@ async function postJSON(url, payload) {
     };
   }
 
-  const body = await response.json().catch(() => ({}));
+  const body = await response.json().catch(() => noWords(response));
+  if (!response.ok && !body.error)
+    body.error =
+      body.connected === false
+        ? noPrinterWords('No printer is connected')
+        : noWords(response).error;
   if (response.status === 401 && body.pairing_required) showPairGate();
   if (response.status === 403 && body.this_computer_only) showOnlyHere();
   const toggled = url.split('?')[0].match(/^\/api\/modules\/([\w-]+)\/toggle$/);

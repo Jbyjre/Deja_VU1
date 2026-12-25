@@ -766,6 +766,7 @@ window.FarmDesk = (() => {
           () => null
         );
         if (a && !a.error) data.analyses[prefs.worth] = a;
+        else if (didNotLoad(a)) toast(unreadWords(a), 'bad');
       }
 
       renderWorth();

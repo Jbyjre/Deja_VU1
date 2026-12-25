@@ -208,7 +208,7 @@ window.LayerCheck = (() => {
     if (!live(data))
       return data.module_disabled
         ? ''
-        : '<p class="lck-why">Add a printer, or turn on demo data, to check a first layer.</p>';
+        : `<p class="lck-why">${esc(noPrinterWords('Add a printer, or turn on demo data, to check a first layer.', data))}</p>`;
     return verdictLine() + judged() + headRows() + actions() + options() + setup() + history();
   }
 

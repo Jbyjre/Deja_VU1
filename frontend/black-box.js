@@ -210,7 +210,7 @@ window.BlackBox = (() => {
         host,
         data.module_disabled
           ? ''
-          : '<p class="lck-why">Add a printer, or turn on demo data, to see the black box.</p>'
+          : `<p class="lck-why">${esc(noPrinterWords('Add a printer, or turn on demo data, to see the black box.', data))}</p>`
       );
       return;
     }

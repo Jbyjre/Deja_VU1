@@ -197,7 +197,11 @@
 
     if (typeof toast === 'function')
       toast(
-        ok ? `Copied ${list.length} lines` : 'The browser did not allow copying',
+        !ok
+          ? 'The browser did not allow copying'
+          : list.length === 1
+            ? 'Copied 1 line'
+            : `Copied ${list.length} lines`,
         ok ? 'ok' : 'warn'
       );
   }

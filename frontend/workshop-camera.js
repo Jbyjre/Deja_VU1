@@ -534,9 +534,8 @@ const WorkshopCamera = (() => {
       host.innerHTML = '<p class="log-empty">Turn on Filament inventory to see this.</p>';
       return;
     }
-    if (!data || !hasData(data)) {
-      host.innerHTML =
-        '<p class="log-empty">Needs print history. Turn on demo data to preview.</p>';
+    if (!hasData(data)) {
+      host.innerHTML = `<p class="log-empty">${esc(noPrinterWords('Needs print history. Turn on demo data to preview.', data))}</p>`;
       return;
     }
 

@@ -872,6 +872,10 @@
     const r = await postJSON('/api/slicer/find', {});
     const found = (r.body && r.body.found) || [];
 
+    if (!r.ok) {
+      host.innerHTML = `<p class="sl-hint sl-bad">${esc(`The search didn’t work: ${r.body.error}`)}</p>`;
+      return;
+    }
     if (!found.length) {
       host.innerHTML =
         '<p class="sl-hint">No Snapmaker Orca or OrcaSlicer was found. Install one, or use the button above and Deja Vu1 installs its own.</p>';

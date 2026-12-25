@@ -141,7 +141,9 @@
   async function load() {
     if (!cal.tests) {
       try {
-        cal.tests = (await getJSON('/api/slicer/calibration')).tests;
+        const list = await getJSON('/api/slicer/calibration');
+        cal.tests = list.tests;
+        cal.error = list.error ? 'Could not read the tests: ' + list.error : null;
       } catch (e) {
         cal.error = 'Could not read the tests: ' + e.message;
       }

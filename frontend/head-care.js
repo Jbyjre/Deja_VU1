@@ -181,11 +181,13 @@ window.HeadCare = (() => {
     const host = $('pp-heads-body');
     if (!host) return;
     if (!data) {
-      host.innerHTML = `<p class="field-hint">${
+      host.innerHTML = `<p class="field-hint">${esc(
         state && state.printer_id
           ? 'The printer did not answer, so there are no head counts to show.'
-          : 'No printer is connected. Connect one, or turn on demo data, to see its heads.'
-      }</p>`;
+          : noPrinterWords(
+              'No printer is connected. Connect one, or turn on demo data, to see its heads.'
+            )
+      )}</p>`;
       pushTwin();
       return;
     }
