@@ -3,6 +3,7 @@ name: Lab
 on:
   push:
     branches: [mac-checks]
+    paths: [lab/first_day.py]
 
 permissions:
   contents: read
