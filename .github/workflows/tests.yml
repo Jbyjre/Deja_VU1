@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, windows-2022, windows-11-arm, macos-15, macos-15-intel, macos-26, ubuntu-24.04, ubuntu-24.04-arm]
+        os: [windows-2025, windows-2022, windows-11-arm, macos-15, macos-15-intel, macos-26, xcode-27, ubuntu-24.04, ubuntu-24.04-arm]
 
     steps:
       - name: Check out repository
@@ -69,6 +69,13 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
         run: python tools/install-check.py --really
+
+      - name: Open setup and every screen in Safari
+        if: matrix.os == 'macos-15-intel'
+        run: |
+          pkill -x Safari || true
+          sudo safaridriver --enable
+          python tools/safari-check.py
 
   install-linux:
     name: Install on ${{ matrix.image }}
