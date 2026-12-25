@@ -14,6 +14,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ID = "io.github.jbyjre.dejavu1.app"
@@ -169,13 +170,18 @@ def running():
 
 def launch(app, words):
     """Open the app behind the other windows. False when macOS can't, for
-    instance over SSH while nobody is signed in at the Mac."""
-    try:
-        done = subprocess.run(["/usr/bin/open", "-g", "-a", app, "--args"] + list(words),
-                              capture_output=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return False
-    return done.returncode == 0
+    instance over SSH while nobody is signed in at the Mac. For a moment after
+    the app has quit, macOS answers "error -600" and opens nothing."""
+    for _ in range(4):
+        try:
+            done = subprocess.run(["/usr/bin/open", "-g", "-a", app, "--args"] + list(words),
+                                  capture_output=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        if done.returncode == 0:
+            return True
+        time.sleep(1)
+    return False
 
 
 def open_network_settings():

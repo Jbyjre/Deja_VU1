@@ -323,15 +323,28 @@
     return RUNNING.test(said) || (said.match(JOINING) || []).length > 1;
   }
 
+  // A translation that has its own words for a piece ("{1|devices are=Geräte
+  // sind}"), or needs none for it, doesn't show the English.
+  function shown(p, i, piece) {
+    const slot = '{' + p.names[i].name;
+    if (p.translation.includes(slot + '}')) return true;
+    if (p.translation.includes(slot + '|')) return !p.translation.includes('|' + piece + '=');
+    return piece.trim().split(/\s+/).length > 3;
+  }
+
   function fits(p, m) {
     const inside = [];
     for (let i = 0; i < p.names.length; i++) {
       const before = p.parts[i].trimEnd();
       let piece = m[i + 1];
-      while (!p.parts[i + 1] && i + 1 < p.names.length) piece += m[++i + 1];
+      let english = shown(p, i, piece);
+      while (!p.parts[i + 1] && i + 1 < p.names.length) {
+        piece += m[++i + 1];
+        english = shown(p, i, m[i + 1]) || english;
+      }
       const after = p.parts[i + 1].trimStart();
       const alone = before ? !/[\w’'”")%°]$/.test(before) : !/^[\w(]/.test(after);
-      if (!alone && running(piece)) inside.push(piece);
+      if (!alone && english && running(piece)) inside.push(piece);
     }
     return !inside.length || (p.letters >= 16 && inside.join('').length < 3 * p.letters);
   }

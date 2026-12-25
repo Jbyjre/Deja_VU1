@@ -415,7 +415,7 @@ def find_program(root, key):
     """The engine's command-line program inside an unpacked release. Found by
     name, so a path in the download isn't followed."""
     names = (("snapmaker-orca.exe",) if key.startswith("windows") else
-             ("snapmaker-orca", "Snapmaker Orca", "snapmaker_orca"))
+             ("snapmaker-orca", "snapmaker orca", "snapmaker_orca"))
     best = None
     base = os.path.realpath(root)
     for dirpath, dirs, files in os.walk(base):
@@ -424,7 +424,7 @@ def find_program(root, key):
             dirs[:] = []
             continue
         for f in files:
-            if f in names or (key.startswith("windows") and f.lower() == "snapmaker-orca.exe"):
+            if f.lower() in names:
                 full = os.path.join(dirpath, f)
                 if key.startswith("macos") and "Contents/MacOS" not in full.replace(os.sep, "/"):
                     continue

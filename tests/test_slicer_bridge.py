@@ -465,6 +465,13 @@ class TestFindSlicers(SlicerBridgeTest):
             self.assertEqual(slicer_bridge.own_engine(),
                              {"path": mine, "source": "detected", "name": "Snapmaker Orca"})
 
+    def test_a_mac_looks_in_downloads_only_when_somebody_asks(self):
+        with patch.object(sys, "platform", "darwin"):
+            alone = [label for _, label in slicer_engine._search_places(asked=False)]
+            asked = [label for _, label in slicer_engine._search_places()]
+        self.assertEqual(alone, ["Applications", "your Applications"])
+        self.assertEqual(asked, alone + ["Downloads"])
+
     def test_the_look_through_folders_is_kept_for_a_while(self):
         places = [(os.path.join(self.tmp, "places", "Downloads"), "Downloads")]
         with patch("slicer_engine._search_places", return_value=places) as look:

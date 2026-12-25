@@ -6,7 +6,7 @@ How to read it: a route under Reads answers GET (the server only reads). A route
 
 With no printer connected and demo data off, a data route answers exactly `{"connected": false, "demo": false}`.
 
-172 read routes, 263 action routes.
+173 read routes, 264 action routes.
 
 ## Reads (GET)
 
@@ -135,6 +135,7 @@ With no printer connected and demo data off, a data route answers exactly `{"con
 | `/api/printer/safety` | `printer_control` |
 | `/api/printer/temperatures` | `printer_control` |
 | `/api/printers/diagnostics` | `fleet` |
+| `/api/printers/network` | `fleet` |
 | `/api/prints` |  |
 | `/api/prints/facts` |  |
 | `/api/prints/item` |  |
@@ -383,6 +384,7 @@ Prefixes the GET handlers test: `/api/*`, `/api/benchtest/*`, `/api/fleet/broadc
 | `/api/printer/safety/plate` |  |
 | `/api/printers/discover` |  |
 | `/api/printers/login` |  |
+| `/api/printers/network` |  |
 | `/api/printers/retry` |  |
 | `/api/printers/test` |  |
 | `/api/prints/forget` |  |
