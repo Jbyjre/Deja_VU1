@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key>
+  <string>io.github.jbyjre.dejavu1.app</string>
+  <key>CFBundleName</key>
+  <string>Deja Vu1</string>
+  <key>CFBundleDisplayName</key>
+  <string>Deja Vu1</string>
+  <key>CFBundleExecutable</key>
+  <string>deja-vu1</string>
+  <key>CFBundleIconFile</key>
+  <string>deja-vu1</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleShortVersionString</key>
+  <string>1.0</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>10.15</string>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.utilities</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>Deja Vu1</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>deja-vu1</string>
+      </array>
+    </dict>
+  </array>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Press Allow, so Deja Vu1 can find your printer on your Wi-Fi and show what it is doing.</string>
+  <key>NSDocumentsFolderUsageDescription</key>
+  <string>Deja Vu1 keeps its files or your projects in this folder.</string>
+  <key>NSDesktopFolderUsageDescription</key>
+  <string>Deja Vu1 looks here for your projects and your slicer.</string>
+  <key>NSDownloadsFolderUsageDescription</key>
+  <string>Deja Vu1 looks here for your projects and your slicer.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>Deja Vu1 opens the projects you keep on this disk.</string>
+  <key>NSNetworkVolumesUsageDescription</key>
+  <string>Deja Vu1 opens the projects you keep on this disk.</string>
+</dict>
+</plist>
