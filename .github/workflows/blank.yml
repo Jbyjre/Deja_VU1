@@ -1,0 +1,36 @@
+name: White page
+
+on:
+  push:
+    branches: [mac-checks]
+    paths: [lab/blank.py]
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    name: ${{ matrix.what }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: xcode-27, what: blank}
+          - {os: macos-26, what: blank}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: |
+          sw_vers
+          sudo safaridriver --enable || true
+          if [ ${{ matrix.what }} = safari ]; then python tools/safari-check.py --shots "$RUNNER_TEMP/shots"; exit; fi
+          DEJAVU_SHOTS="$RUNNER_TEMP/shots" python lab/${{ matrix.what }}.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.what }}-${{ matrix.os }}
+          path: ${{ runner.temp }}/shots

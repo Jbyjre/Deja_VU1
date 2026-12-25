@@ -60,13 +60,11 @@ env = dict(os.environ, DEJAVU_DATA_DIR=str(work / 'data'), PORT='8000', DEJAVU_N
 app = subprocess.Popen([sys.executable, str(ROOT / 'backend/app.py')], env=env, stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL)
 time.sleep(4)
-show('01-plain', 'http://localhost:9001/plain.html', (5,))
-show('02-app', 'http://localhost:8000/', (6, 20))
+show('01-plain', 'http://localhost:9001/plain.html', (6,))
+show('02-app', 'http://localhost:8000/', (10,))
 show('03-welcome', 'http://localhost:9001/welcome.html', (8,))
-show('04-nojs', 'http://localhost:9001/nojs.html', (8,))
-show('05-nocss', 'http://localhost:9001/nocss.html', (8,))
-show('06-noblur', 'http://localhost:9001/flat/index.html?demo', (12,))
-show('07-demo', 'http://localhost:9001/index.html?demo', (12,))
+show('04-nocss', 'http://localhost:9001/nocss.html', (6,))
+show('05-apple', 'https://www.apple.com/', (10,))
 print(subprocess.run('ls -t ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports | head -20', shell=True,
                      capture_output=True, text=True).stdout)
 
@@ -105,7 +103,19 @@ if s:
         size: [innerWidth, innerHeight, devicePixelRatio], top: (document.elementFromPoint(innerWidth/2, innerHeight/2)||{}).id,
         gl: (() => { try { const c = document.createElement('canvas').getContext('webgl2'); const i = c && c.getExtension('WEBGL_debug_renderer_info'); return c ? c.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : c.RENDERER) : 'none'; } catch (e) { return String(e); } })(),
         ua: navigator.userAgent};''')), flush=True)
-    print('unreadable:', s.run(sc.UNREADABLE), flush=True)
+    frames = '''window.n = 0; const t = performance.now(); (function f() { window.n++; if (performance.now() - t < 3000) requestAnimationFrame(f); })(); return 1;'''
+    s.run(frames)
+    time.sleep(3.5)
+    print('frames in 3 s:', s.run('return window.n'), flush=True)
+    for name, url in (('plain', 'http://localhost:9001/plain.html'), ('welcome', 'http://localhost:9001/welcome.html'),
+                      ('nocss', 'http://localhost:9001/nocss.html'), ('noblur', 'http://localhost:9001/flat/index.html?demo')):
+        s.open(url)
+        time.sleep(4)
+        s.picture(SHOTS / f'11-driver-{name}.png')
+        shot(f'12-screen-{name}')
+        s.run(frames)
+        time.sleep(3.5)
+        print(name, 'frames in 3 s:', s.run('return window.n'), flush=True)
     s.ask('DELETE', '')
 driver.terminate()
 app.terminate()
