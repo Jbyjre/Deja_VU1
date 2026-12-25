@@ -129,10 +129,37 @@ async function openBrowser(playwright, width, extra = {}) {
 
 // Open the dashboard and turn demo data on (the switch is remembered, so a
 // reload keeps it).
-async function openDashboard(page, base) {
+// A stand-in printer (tests/fake_moonraker_serve.py), added to the server and
+// connected. stop() is a printer that is switched off.
+async function addPrinter(base, name) {
+  const child = spawn('python3', [path.join(ROOT, 'tests', 'fake_moonraker_serve.py'), '0'], {
+    cwd: ROOT,
+    stdio: ['pipe', 'pipe', 'ignore']
+  });
+  const url = await new Promise((resolve, reject) => {
+    child.stdout.once('data', d => resolve(String(d).trim()));
+    child.once('error', reject);
+  });
+  const res = await fetch(base + '/api/fleet/registry', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, moonraker_url: url })
+  });
+  if (!res.ok) throw new Error(`${name} was not added: ${await res.text()}`);
+  for (let i = 0; i < 40; i++) {
+    const c = await fetch(base + '/api/connection').then(r => r.json());
+    if (c.connected) break;
+    await new Promise(r => setTimeout(r, 250));
+  }
+  return { stop: () => child.kill() };
+}
+
+// demo: false leaves the demo data off.
+async function openDashboard(page, base, demo = true) {
   await page.goto(base + '/?dashboard', { waitUntil: 'load' });
   await page.waitForSelector('body[data-tab]', { timeout: 15000 });
   await page.keyboard.press('Escape');
+  if (!demo) return page.waitForTimeout(1500);
   await page.evaluate(() => {
     const t = document.getElementById('demo-toggle');
     if (t && !t.checked) t.click();
@@ -149,5 +176,6 @@ module.exports = {
   startServer,
   loadPlaywright,
   openBrowser,
+  addPrinter,
   openDashboard
 };

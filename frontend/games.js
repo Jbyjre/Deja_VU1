@@ -1,8 +1,8 @@
 // The arcade's shared tools (the game clock, scores, controls), Snake, 2048 and
 // Pong. app-extras.js loads the arcade the first time the Games tab opens: this
 // file first, games-shell.js with the picker last. They share one global scope,
-// run offline and don't read the printer. No "use strict", because the older
-// games rely on that.
+// run offline and don't read the printer.
+'use strict';
 
 // The game clock. Every repeating timer goes through frameEvery, which runs it
 // from requestAnimationFrame at its own rate, so the speed is the same at 60

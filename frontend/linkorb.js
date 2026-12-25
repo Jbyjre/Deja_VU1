@@ -304,7 +304,7 @@
 
   function openCard() {
     const r = current();
-    if (!r) return;
+    if (!r) return paint(); // the printer went since the last reading: so does the pill
     open = true;
     diag = null;
     card.hidden = false;

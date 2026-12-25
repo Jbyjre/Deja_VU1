@@ -1,5 +1,6 @@
 // Asteroids, Minesweeper, and the picker that starts and stops the games. The
 // last file to load (app-extras.js, loadGames).
+'use strict';
 let activeGame = null;
 // set by gameTools: removes every timer and listener the running game has
 let gameStop = () => {};

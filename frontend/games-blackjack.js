@@ -1,4 +1,5 @@
 // Blackjack. Loaded with the other games (app-extras.js, loadGames).
+'use strict';
 function newBlackjack() {
   const t = plusTools(),
     key = 'dejavu1.blackjack.best',

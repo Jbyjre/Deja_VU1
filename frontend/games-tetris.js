@@ -1,6 +1,5 @@
 // Tetris. Loaded with the other games (app-extras.js, loadGames).
-// Tetris, Pac-Man and Solitaire. Loaded after games-shell.js (app.js
-// loadGames) and shares the arcade's global names.
+'use strict';
 function newTetris() {
   // Tetris on the standard 10 x 20 well: a shuffled bag of all seven pieces, a
   // ghost piece, hold, wall kicks, half a second to slide a piece once it

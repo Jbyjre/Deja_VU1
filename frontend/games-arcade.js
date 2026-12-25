@@ -1,5 +1,6 @@
 // Pac-Man, Brick Break, and fitting a game's canvas to the window. Loaded with
 // the other games (app-extras.js, loadGames).
+'use strict';
 function newPacmanArcade() {
   // A maze chase at a fixed 60 steps a second (frameEvery), so Pac-Man glides
   // between tiles. The ghosts leave their house one at a time, and every life

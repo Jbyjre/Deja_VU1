@@ -1,4 +1,5 @@
 // Sky Dash. Loaded with the other games (app-extras.js, loadGames).
+'use strict';
 function newSkyDash() {
   // Fly through the gaps. One canvas at 60 steps a second, with physics in
   // pixels per second. A flap lifts you about sixty pixels, and the first gate
