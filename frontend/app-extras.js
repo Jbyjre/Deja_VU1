@@ -1,7 +1,7 @@
 // Optional extras, pairing, notifications, updates, print cost, the smart home
 // bridges, the games loader and the moving highlight. Loaded after
 // app-print.js and shares the global names of the app-*.js files before it.
-// Settings > Optional extras lists what needs something outside Deja Vu1: a
+// Settings > Advanced > Optional extras lists what needs something outside Deja Vu1: a
 // program, a device, another service. Ordinary settings (camera, time-lapses,
 // continue on another device) switch in their own card.
 

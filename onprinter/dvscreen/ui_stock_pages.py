@@ -158,7 +158,7 @@ class StockPages(More):
         e = back(t, 1.3)
         n = max(len(st["old"]), len(text))
         new_p, old_p = text.rjust(n), st["old"].rjust(n)
-        lead_new, lead_old = n - len(text), n - len(st["old"])
+        lead_new = n - len(text)
         bg = cv.get(left + 2, y + f.line // 2)
         line = f.line
         saved = cv.clip

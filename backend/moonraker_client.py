@@ -32,9 +32,7 @@ sockets. Every exchange is logged (diagnostics(), GET
 
 import copy
 import hashlib
-import http.client
 import json
-import socket
 import sys
 import threading
 import time

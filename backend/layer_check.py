@@ -467,7 +467,6 @@ def judge(frames, first, h, colours, heads_at=None):
         noise = sorted(de2000(lab(c), plate_lab) for c in _spread(plate, 200))
         threshold = max(MIN_DIFFERENCE, min(22.0, noise[int(0.9 * (len(noise) - 1))] + 3.0))
         seen = _middle([c for c, _u, _v in values])
-        seen_lab = lab(seen)
         flags = [de2000(lab(c), plate_lab) > threshold for c, _u, _v in values]
         coverage = sum(flags) / len(flags)
         head.update(seen=to_hex(seen), coverage=round(coverage, 3), samples=len(values))

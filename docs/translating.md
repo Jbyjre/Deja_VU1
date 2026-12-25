@@ -158,7 +158,7 @@ A new language is a lot of work, about 9,800 texts. Later rounds send only what 
 a language with its own script that contain none of it, the translations that grew most compared with
 the English (the labels that may not fit), and a sample of pairs that is the same each time.
 
-- Open the app in the language: Settings, Language. Walk through Overview, Printer, Files, Slicer,
+- Open the app in the language: Settings › Look, under Language. Walk through Overview, Printer, Files, Slicer,
   Settings and the Confirm Print window.
 - Read 30 texts per language with a native speaker or a second translator: five buttons, five
   sentences with pieces in them, five tooltips.

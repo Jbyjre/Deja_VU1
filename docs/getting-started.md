@@ -263,8 +263,8 @@ says **Deja Vu1 is ready and fully working**, or tells you what's wrong. Your se
 You can skip this if you installed with the line or from the zip.
 
 On 23 December 2026 I rewrote the project's history on GitHub to tidy the notes and names on old saved versions (commits). Every file
-stayed the same, but each commit got a new ID, so a git or GitHub Desktop copy from before that day can't update the normal way. **Settings →
-Version & updates** will say "This copy has its own commits", and GitHub Desktop will offer to pull and push at the same time. Please
+stayed the same, but each commit got a new ID, so a git or GitHub Desktop copy from before that day can't update the normal way. **Settings ›
+Updates** will say "This copy has its own commits", and GitHub Desktop will offer to pull and push at the same time. Please
 don't do either, because it would bring the old history back into your copy.
 
 You only have to do one of these once, and your settings, printers and files in `backend/data/` stay where they are.
