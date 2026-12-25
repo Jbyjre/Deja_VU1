@@ -832,19 +832,6 @@ footer {
   color: var(--ink-2);
 }
 
-.tip {
-  position: fixed;
-  z-index: 20;
-  max-width: 270px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 14px;
-  line-height: 1.4;
-  padding: 9px 12px;
-  border-radius: 8px;
-  pointer-events: none;
-}
-
 @media (max-width: 900px) {
   .matrix-sec {
     grid-template-columns: minmax(0, 1fr);

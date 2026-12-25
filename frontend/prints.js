@@ -160,7 +160,7 @@
           ${ro('Took', p.real_hours != null ? esc(hours(p.real_hours)) : p.status === 'running' ? 'Printing' : '—')}
           ${ro('Estimated', p.estimated_hours ? esc(hours(p.estimated_hours)) : '—')}
           ${ro('Filament', g ? `${p.grams_estimated ? 'about ' : ''}${esc(g)}` : p.grams_in_file ? `${esc(grams(p.grams_in_file))} planned` : '—')}
-          ${ro('Cost', p.cost != null ? esc(money(p.cost)) : '—')}
+          ${ro('Cost', p.cost != null ? esc(WorkshopStatus.money(p.cost)) : '—')}
         </div>
         ${vs ? `<p class="pr-vs">${esc(vs)}.</p>` : ''}
         ${p.ended_because ? `<p class="pr-why">Why it ended: ${esc(p.ended_because)}</p>` : ''}

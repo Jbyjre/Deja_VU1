@@ -53,7 +53,7 @@ const store = (() => {
 })();
 
 // Once someone has opened the app a few times and used a few screens, the
-// "Show me this screen" buttons and each screen's intro line go away.
+// explanations under the card titles and the ⓘ notes go away.
 // Preferences → "Show beginner tips again" (or Ctrl+K, "tips") brings them
 // back. Remembered in this browser.
 window.Familiar = (() => {
@@ -1137,32 +1137,6 @@ const TAB_NAMES = {
   slicer: 'Slicer',
   screen: 'Printer screen'
 };
-const TAB_INTROS = {
-  ai: 'What your own AI can do here: watch prints through the camera, diagnose a print from a photo, add a spool from a photo and more. Deja Vu1 works fully without one.',
-  overview:
-    'What is happening now: what needs you, the selected printer, its camera and temperatures, and your printers.',
-  fleet: 'All your printers side by side. Add a printer here, or practise on pretend ones.',
-  control:
-    'Everything about one printer: its live 3D twin and camera, moving and heating it, tuning, its readings and its history. If the printer says no, you see why.',
-  files:
-    'Your print files. Look inside them, open them in the Slicer, and queue prints. Every print gets checked before it starts.',
-  slicer:
-    "Put models on the U1's plate, set it up, slice it and check the result before you print.",
-  studio: 'Turn a photo into a colour print, using the filaments you have loaded.',
-  models:
-    'Find a model on a model site, or convert a project from another slicer so it prints on a U1.',
-  automations:
-    '“When this happens, do that” rules, like a message when a print finishes. They run on this computer, not in the cloud.',
-  maintenance:
-    'Keep the printer in shape: upkeep reminders from real print hours, a logbook, and your spools.',
-  prefs:
-    'How the dashboard looks and behaves on this device: units, warm-up buttons, cameras, the background and more.',
-  modules: 'Updates, which features are on, your phone, messages and your data.',
-  games: 'Something to play while a print runs. Nothing here touches a printer.',
-  screen:
-    "Put Deja Vu1's screen on the U1's own touch screen in four steps, and get Snapmaker's screen back whenever you like."
-};
-
 // Screens with many cards open on their first part, with buttons for the
 // others and "Everything". Cards are sorted by title or id, so one that
 // another script adds later lands in its part, and one no rule names joins the
@@ -1484,15 +1458,6 @@ function initTabs() {
     document.querySelectorAll('#pb-tabs > .sec-bar').forEach(b => {
       b.hidden = b.dataset.tab !== name;
     });
-    const intro = $('tab-intro');
-
-    if (intro && TAB_INTROS[name])
-      intro.innerHTML =
-        `<strong>${esc(TAB_NAMES[name] || name)}</strong> ${esc(TAB_INTROS[name])}` +
-        (window.Guide && Guide.has(name)
-          ? ` <button type="button" class="tips-btn" data-tips="${esc(name)}"><span aria-hidden="true">✦</span> Show me this screen</button>`
-          : '');
-
     if (name === 'games') startCurrentGame();
     else stopCurrentGame();
     if (window.Workshop) Workshop.onTab(name);

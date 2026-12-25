@@ -189,10 +189,6 @@ body {
   border-right-color: var(--hair);
 }
 
-.divider-col > * {
-  border-bottom-color: var(--hair);
-}
-
 /* The bar at the top is a little clearer and lifts on the tier-4 shadow; the
    live pill is tier 3. */
 .topbar.liquid-glass,
@@ -246,11 +242,6 @@ body {
   font: 700 20px/1.1 var(--font-display);
   letter-spacing: -0.025em;
   font-stretch: 92%;
-}
-
-.brand-text p {
-  font-size: 12.5px;
-  color: var(--text-faint);
 }
 
 .card h2,
@@ -641,28 +632,6 @@ pre {
 }
 
 /* Setup uses the same paper, type and clear glass as the print bench. */
-.launch-strip {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin: 0 0 24px;
-}
-
-.launch-strip strong {
-  font:
-    600 24px "Bricolage Grotesque",
-    sans-serif;
-  overflow-wrap: anywhere;
-}
-
-.launch-strip .eyebrow {
-  font:
-    500 10px "IBM Plex Mono",
-    monospace;
-  letter-spacing: 0.12em;
-  margin: 0 0 5px;
-}
 
 /* Finder (finder.js): one search for screens, actions, printers and files. */
 .feature-finder {
@@ -970,7 +939,6 @@ pre {
 }
 
 .setup-dialog .btn,
-.launch-strip .btn,
 .setup-settings .btn {
   min-height: 44px;
 }
@@ -1024,21 +992,7 @@ pre {
   height: 20px;
 }
 
-.setup-highlight {
-  outline: 3px solid var(--accent) !important;
-  outline-offset: 4px;
-}
-
 @media (max-width: 600px) {
-  .launch-strip {
-    gap: 10px;
-    margin-bottom: 18px;
-  }
-
-  .launch-strip > div:first-child {
-    width: 100%;
-  }
-
   .feature-finder {
     margin-left: 0;
     flex: 1 1 100%;
@@ -1074,8 +1028,7 @@ pre {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .setup-dialog,
-  .setup-highlight {
+  .setup-dialog {
     animation: none !important;
     transition: none !important;
   }
@@ -1116,26 +1069,6 @@ pre {
   .glass-dialog.setup-dialog:not(.is-morph-target) {
     border: 2px solid currentColor;
   }
-}
-
-.model-tools {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--hair);
-}
-
-.model-tools .btn {
-  min-height: 44px;
-}
-
-.model-tools input {
-  width: 90px;
-  min-height: 44px;
-}
-
-.model-tools .inline-form {
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 /* Preparation uses the same light lens as the Layer lines surfaces. */
@@ -1253,7 +1186,6 @@ pre {
 
 .native-profile h3,
 .maker-workspace,
-.plate-heading,
 #tool-setup {
   scroll-margin-top: 120px;
 }
@@ -1294,56 +1226,6 @@ pre {
   #np-filaments {
     grid-template-columns: 1fr;
   }
-}
-
-.plate-workspace {
-  padding-top: 16px;
-  border-top: 1px solid var(--border, #7774);
-}
-
-.plate-heading h3 {
-  font-family: var(--font-display, "Bricolage Grotesque", sans-serif);
-  font-size: 1.65rem;
-  line-height: 1.08;
-  margin: 10px 0;
-  letter-spacing: -0.035em;
-}
-
-.plate-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 14px 0;
-}
-
-.plate-toolbar .btn {
-  min-height: 44px;
-  white-space: normal;
-}
-
-.plate-workspace label:not(.btn) {
-  display: grid;
-  gap: 6px;
-  font-size: 0.82rem;
-  margin: 10px 0;
-}
-
-.plate-workspace label:has(input[type="checkbox"]) {
-  display: flex;
-  align-items: center;
-}
-
-.plate-workspace input:not([type="checkbox"]),
-.plate-workspace select {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-}
-
-.plate-workspace summary {
-  cursor: pointer;
-  padding: 12px 0;
-  min-height: 44px;
 }
 
 .plate-dimensions {
@@ -1442,30 +1324,6 @@ pre {
 
   .calibration-swatches {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.file-detail:has(.plate-workspace) .fd-view {
-  position: sticky;
-  top: 112px;
-  align-self: start;
-}
-
-.file-detail:has(.plate-workspace) .viewer-canvas {
-  height: 560px;
-}
-
-@media (max-width: 760px) {
-  .file-detail:has(.plate-workspace) .fd-view {
-    position: static;
-  }
-
-  .file-detail:has(.plate-workspace) .viewer-canvas {
-    height: 320px;
-  }
-
-  .plate-heading h3 {
-    font-size: 1.45rem;
   }
 }
 

@@ -264,7 +264,6 @@ window.FloatPane = (() => {
     document.dispatchEvent(new CustomEvent('dv-float', { detail: { name, open: false } }));
   }
 
-  const isFloating = name => !!wins[name];
   const wasOpen = name => !!read(name).open;
 
   // Brings the window forward if a card with this id is floating, so deck.js
@@ -292,5 +291,5 @@ window.FloatPane = (() => {
     Object.keys(wins).forEach(n => back(n, false))
   );
 
-  return { float, back, isFloating, wasOpen, holds, state };
+  return { float, back, wasOpen, holds, state };
 })();

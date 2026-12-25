@@ -44,7 +44,6 @@ const AssistantView = (() => {
   const short = name => String(name || '').split(' (')[0];
   const count = n => Number(n || 0).toLocaleString('en-US');
   const ready = () => !!(aiState.st && aiState.st.ready);
-  const live_ = () => ready() && !aiState.st.demo;
   const now = () =>
     (aiState.st && (aiState.st.connections || []).find(c => c.id === aiState.st.provider)) || null;
 

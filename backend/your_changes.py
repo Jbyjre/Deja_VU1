@@ -39,7 +39,6 @@ TYPES = {
     "gif": "image/gif", "woff": "font/woff", "woff2": "font/woff2", "ttf": "font/ttf",
     "otf": "font/otf"
 }
-GUIDE_FILES = ("AGENTS.md", "CLAUDE.md")
 _GUIDE_SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference",
                              "your-changes-guide.md")
 APP_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

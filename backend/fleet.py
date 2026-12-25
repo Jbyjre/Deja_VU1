@@ -446,6 +446,7 @@ def summary_for(printer_id, state=None):
         "name": mock_moonraker.printer_name(printer_id),
         "state": state["state"],
         "state_message": state.get("state_message"),
+        "advice": (state.get("help") or {}).get("headline"),
         "current_file": state.get("current_file"),
         "progress": round(progress, 4),
         "remaining_hours": round(remaining, 3) if remaining is not None else None,

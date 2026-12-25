@@ -7,7 +7,7 @@
 // is left out, and you are told how many.
 'use strict';
 (() => {
-  const { state, ic, q, qa, on, esc, say } = SL;
+  const { state, ic, q, on, esc, say } = SL;
   const KEY = 'dejavu1.slicer.sets',
     FORMAT = 'deja-vu1-slicer-settings',
     MAX = 30,

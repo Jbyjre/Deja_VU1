@@ -12,7 +12,6 @@
 //
 // LinkOrb.read(state, { now, demo, name }) is pure, for the browser check.
 (() => {
-  const $ = id => document.getElementById(id);
   const KEY = 'dejavu1.linkorb.pos';
   const SLOW_MS = 250; // the middle of the last minute and a half at or past this is "slow"
   const QUIET_S = 10; // no reading from a printer that is printing for this long is "quiet"

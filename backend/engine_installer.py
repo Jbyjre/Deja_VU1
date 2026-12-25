@@ -76,7 +76,6 @@ MAX_FILE = 800 * 1024 ** 2
 # room needed on disk: the download plus what it unpacks to, with some to spare
 UNPACK_FACTOR = 3.2
 EXTRACT_TIMEOUT = 600
-FEED_MAX_AGE = 6 * 3600
 
 _lock = threading.RLock()
 _job = {}                           # the install in progress, or the last one that ended

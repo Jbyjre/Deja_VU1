@@ -51,7 +51,6 @@
   // file, known }
   state.calibration = null;
 
-  const W = () => SL.settings && SL.settings.w;
   const P = () => state.model;
   const spec = () => (cal.tests || []).find(t => t.id === cal.test);
   const head = () => state.heads[cal.head] || state.heads[0] || { i: 0, nozzle: 0.4 };
@@ -239,8 +238,7 @@
     }
 
     if (SL.demo()) return paintDemo(card, t);
-    const v = valuesFor(cal.test),
-      active = state.calibration;
+    const v = valuesFor(cal.test);
     const heads = state.heads
       .map(
         h =>

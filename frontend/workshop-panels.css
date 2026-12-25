@@ -386,15 +386,6 @@
   color: var(--warn-text, #8a5a00);
 }
 
-.found-tag {
-  margin-left: 8px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  font: 700 10px/1.4 var(--font-mono);
-  border: 1px solid oklch(24% 0.02 265 / 0.5);
-  vertical-align: 1px;
-}
-
 .found-added {
   font: 600 12px var(--font-mono);
   color: var(--text-faint);
@@ -1186,15 +1177,7 @@
 }
 
 .twin-card.is-other-printer
-  :is(
-    #twin-host,
-    .twin-switches,
-    .twin-note,
-    .twin-tools,
-    .twin-chips,
-    .twin-readout,
-    .twin-extras
-  ) {
+  :is(#twin-host, .twin-switches, .twin-note, .twin-tools, .twin-readout, .twin-extras) {
   display: none !important;
 }
 

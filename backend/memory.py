@@ -109,10 +109,6 @@ def snapshot(reason="manual"):
     }
 
 
-def automatic_snapshot(reason="automatic"):
-    return snapshot(reason)
-
-
 def _list_names():
     try:
         return sorted((n for n in os.listdir(SNAP_DIR) if _NAME.fullmatch(n)), reverse=True)

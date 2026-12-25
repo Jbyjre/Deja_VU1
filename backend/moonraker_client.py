@@ -56,7 +56,7 @@ from moonraker_transport import (
     WebSocketClient, _BASE_OBJECTS, _CHAMBER_RE, _EXTRUDER_FIELDS, _grams_used, _iso, _num, _obj,
     _slept_between, _str, _summary, clean_error, device_name_from, exclude_refusal, extras_from,
     extruder_for, filament_from_metadata, heads_named, multipart, packages_from_update_status,
-    placeholder_state, shown_name, sign_in_words, toolhead_for, translate_history_job)
+    placeholder_state, refusal_words, shown_name, sign_in_words, toolhead_for, translate_history_job)
 from moonraker_state import _count, job_from_metadata, translate_state
 
 # Notifications moonraker_announce.py keeps (see printer_announcements.py for
@@ -642,6 +642,8 @@ class MoonrakerPrinter(PrinterFiles, PrinterCalibrate, PrinterAnnouncements):
             locked = err.get("code") in (401, 403)
             if locked:
                 words = sign_in_words(err.get("code"), words)
+            else:
+                words = refusal_words(words)
             entry["error"] = words
             self._record(entry)
             raise (SignInNeeded if locked else PrinterRefused)(words)

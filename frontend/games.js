@@ -1,11 +1,8 @@
-// The arcade's shared tools (the game clock, scores, controls), FreeCell,
-// Snake, 2048 and Smart Pong. app.js loadGames() loads the arcade the first
-// time the Games tab opens: this file first, then games-classic.js,
-// games-arcade.js, games-shell.js, games-puzzle.js, games-v2.js and
-// games-world.js, which share one global scope.
-// The games run offline and don't read the printer. startCurrentGame and
-// stopCurrentGame here replace app.js's stand-ins. No "use strict", because
-// the older games rely on that.
+// The arcade's shared tools (the game clock, scores, controls), Snake, 2048 and
+// Pong. app-extras.js loads the arcade the first time the Games tab opens: this
+// file first, games-shell.js with the picker last. They share one global scope,
+// run offline and don't read the printer. No "use strict", because the older
+// games rely on that.
 
 // The game clock. Every repeating timer goes through frameEvery, which runs it
 // from requestAnimationFrame at its own rate, so the speed is the same at 60
@@ -80,8 +77,7 @@ function frameJobTick(now) {
   frameJobRaf = frameJobs.size ? requestAnimationFrame(frameJobTick) : 0;
 }
 
-// Installed after the older declarations, so the picker has one way to start a
-// game and one to clean up.
+// Stopping a game removes every timer and listener it registered here.
 let plusStop = () => {};
 
 function plusTools() {
@@ -112,8 +108,8 @@ function plusTools() {
 }
 
 function plusFrame(title, help, body, tools) {
-  $('game-host').innerHTML = gameShellV2(title, help, body);
-  gameFullscreenV2($('game-host'), tools);
+  $('game-host').innerHTML = gameShell(title, help, body);
+  gameFullscreen($('game-host'), tools);
 }
 
 function plusStats(items) {
@@ -125,214 +121,6 @@ function plusStats(items) {
       )
       .join('')
   );
-}
-
-function newFreeCell() {
-  const t = plusTools(),
-    key = 'dejavu1.freecell.best';
-  plusStats([
-    ['Score', 'fc-score'],
-    ['Moves', 'fc-moves'],
-    ['Best', 'fc-best', true, gameBestV2(key) || '—']
-  ]);
-  plusFrame(
-    'FreeCell',
-    'Click a face-up card, then a destination · A auto-moves a safe card',
-    `<div class="freecell" id="fc-board"><div class="fc-top"><div class="fc-pockets" id="fc-free"></div><div class="fc-foundations" id="fc-found"></div></div><div class="fc-tableau" id="fc-tableau"></div><div class="fc-footer"><button class="btn" id="fc-new">New deal</button><button class="btn" id="fc-auto">Auto move</button><span id="fc-message">Build each suit from ace to king.</span></div></div>`,
-    t
-  );
-  const suits = ['♠', '♥', '♦', '♣'],
-    red = new Set(['♥', '♦']),
-    ranks = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-  let cols, free, founds, selected, moves, score;
-
-  const color = c => (red.has(c.s) ? 'red' : 'black'),
-    label = c => ranks[c.n] + c.s,
-    shuffle = a => {
-      for (let i = a.length - 1; i; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    },
-    msg = (x, g) => {
-      $('fc-message').textContent = x;
-      $('fc-message').classList.toggle('good', !!g);
-    };
-
-  const valid = (p, i) =>
-    p.slice(i).every((c, j, r) => !j || (r[j - 1].n === c.n + 1 && color(r[j - 1]) !== color(c)));
-
-  function deal() {
-    const d = shuffle(suits.flatMap(s => Array.from({ length: 13 }, (_, i) => ({ s, n: i + 1 }))));
-    cols = Array.from({ length: 8 }, () => []);
-    d.forEach((c, i) => cols[i % 8].push(c));
-    free = [null, null, null, null];
-    founds = suits.map(() => []);
-    selected = null;
-    moves = score = 0;
-    msg('Build each suit from ace to king.');
-    draw();
-  }
-
-  const canCol = (c, i) => {
-    const top = cols[i].at(-1);
-    return top ? top.n === c.n + 1 && color(top) !== color(c) : c.n === 13;
-  };
-
-  const canFound = (c, i) => {
-    const top = founds[i].at(-1);
-    return c.s === suits[i] && (top ? top.n + 1 === c.n : c.n === 1);
-  };
-
-  function move(to) {
-    if (!selected) return false;
-    const s = selected,
-      card = s.card;
-    let ok = false;
-
-    if (
-      to.kind === 'free' &&
-      s.kind === 'column' &&
-      free[to.i] === null &&
-      s.row === cols[s.col].length - 1
-    ) {
-      cols[s.col].pop();
-      free[to.i] = card;
-      ok = true;
-    } else if (
-      to.kind === 'column' &&
-      s.kind === 'column' &&
-      to.i !== s.col &&
-      valid(cols[s.col], s.row) &&
-      cols[s.col].length - s.row <=
-        Math.max(1, free.filter(Boolean).length + cols.filter(c => !c.length).length) &&
-      canCol(card, to.i)
-    ) {
-      cols[to.i].push(...cols[s.col].splice(s.row));
-      ok = true;
-    } else if (to.kind === 'column' && s.kind === 'free' && canCol(card, to.i)) {
-      free[s.slot] = null;
-      cols[to.i].push(card);
-      ok = true;
-    } else if (
-      to.kind === 'foundation' &&
-      canFound(card, to.i) &&
-      ((s.kind === 'column' && s.row === cols[s.col].length - 1) || s.kind === 'free')
-    ) {
-      s.kind === 'column' ? cols[s.col].pop() : (free[s.slot] = null);
-      founds[to.i].push(card);
-      score += card.n === 1 ? 10 : 5;
-      ok = true;
-    }
-
-    if (!ok) return false;
-    selected = null;
-    moves++;
-    if (founds.every(p => p.length === 13)) {
-      score += 500;
-      const best = Math.max(gameBestV2(key), score);
-      saveBest(key, best);
-      $('fc-best').textContent = best;
-      msg(`Complete in ${moves} moves · ${score} points`, true);
-    }
-
-    draw();
-
-    return true;
-  }
-
-  function select(card, kind, a, b) {
-    if (
-      selected &&
-      move(kind === 'column' ? { kind: 'column', i: a } : { kind: 'foundation', i: a })
-    )
-      return;
-
-    selected = kind === 'column' ? { card, kind, col: a, row: b } : { card, kind, slot: a };
-    draw();
-  }
-
-  function auto() {
-    for (let c = 0; c < cols.length; c++) {
-      const card = cols[c].at(-1),
-        i = suits.indexOf(card?.s);
-      if (card && canFound(card, i)) {
-        selected = { card, kind: 'column', col: c, row: cols[c].length - 1 };
-        move({ kind: 'foundation', i });
-        return;
-      }
-    }
-
-    for (let i = 0; i < 4; i++) {
-      const card = free[i],
-        f = suits.indexOf(card?.s);
-      if (card && canFound(card, f)) {
-        selected = { card, kind: 'free', slot: i };
-        move({ kind: 'foundation', i: f });
-        return;
-      }
-    }
-
-    msg('No safe auto-move found.');
-  }
-
-  function draw() {
-    const fh = $('fc-free');
-    fh.innerHTML = '';
-    free.forEach((c, i) => {
-      const b = document.createElement('button');
-      b.className = 'fc-slot';
-      b.textContent = c ? label(c) : 'FREE';
-      b.onclick = () => (c ? select(c, 'free', i) : move({ kind: 'free', i }));
-      fh.appendChild(b);
-    });
-
-    const f = $('fc-found');
-
-    f.innerHTML = '';
-    founds.forEach((p, i) => {
-      const b = document.createElement('button');
-      b.className = 'fc-slot foundation';
-      b.textContent = p.at(-1) ? label(p.at(-1)) : suits[i];
-      b.onclick = () => move({ kind: 'foundation', i });
-      f.appendChild(b);
-    });
-
-    const th = $('fc-tableau');
-
-    th.innerHTML = '';
-    cols.forEach((p, c) => {
-      const col = document.createElement('div');
-      col.className = 'fc-column';
-      p.forEach((card, i) => {
-        const b = document.createElement('button');
-        b.className = `fc-card up ${color(card)} ${selected?.card === card ? 'selected' : ''}`;
-        b.textContent = label(card);
-        b.style.top = `${i * 22}px`;
-        b.onclick = () => select(card, 'column', c, i);
-        col.appendChild(b);
-      });
-
-      const drop = document.createElement('button');
-
-      drop.className = 'fc-drop';
-      drop.textContent = 'K';
-      drop.onclick = () => move({ kind: 'column', i: c });
-      col.appendChild(drop);
-      th.appendChild(col);
-    });
-
-    $('fc-score').textContent = score;
-    $('fc-moves').textContent = moves;
-  }
-
-  t.on($('fc-new'), 'click', deal);
-  t.on($('fc-auto'), 'click', auto);
-  t.on(document, 'keydown', e => {
-    if (e.key.toLowerCase() === 'a') auto();
-  });
-  deal();
 }
 
 function newSnake() {
@@ -347,7 +135,7 @@ function newSnake() {
   plusStats([
     ['Score', 'sn-score'],
     ['Length', 'sn-length'],
-    ['Best', 'sn-best', true, gameBestV2(key) || '—']
+    ['Best', 'sn-best', true, gameBest(key) || '—']
   ]);
   plusFrame(
     'Snake',
@@ -378,8 +166,7 @@ function newSnake() {
     score = 0,
     state = 'idle',
     paused = false,
-    progress = 0,
-    crash = 0;
+    progress = 0;
   const same = (a, b) => a.x === b.x && a.y === b.y;
   const rate = () => Math.min(14, 7 + score * 0.35); // moves a second
 
@@ -411,7 +198,6 @@ function newSnake() {
     queue = [];
     score = 0;
     progress = 0;
-    crash = 0;
     food = place();
     hud();
   }
@@ -427,9 +213,8 @@ function newSnake() {
 
   function over() {
     state = 'over';
-    crash = 0;
-    const best = Math.max(gameBestV2(key), score);
-    saveBest(key, best);
+    const best = Math.max(gameBest(key), score);
+    setGameBest(key, best);
     $('sn-best').textContent = best;
     const o = $('sn-overlay');
     o.style.display = '';
@@ -621,7 +406,7 @@ function new2048() {
     key = 'dejavu1.2048.best';
   plusStats([
     ['Score', 'tw-score'],
-    ['Best', 'tw-best', true, gameBestV2(key) || '—'],
+    ['Best', 'tw-best', true, gameBest(key) || '—'],
     ['Goal', 'tw-goal', false, '2048']
   ]);
   plusFrame(
@@ -702,8 +487,8 @@ function new2048() {
       })
     ) {
       over = true;
-      const best = Math.max(gameBestV2(key), score);
-      saveBest(key, best);
+      const best = Math.max(gameBest(key), score);
+      setGameBest(key, best);
       $('tw-best').textContent = best;
       $('tw-message').textContent = 'No moves left. Start a new board.';
     }
@@ -767,13 +552,12 @@ function newSmartPong() {
   const t = plusTools(),
     key = 'dejavu1.pong.smart.best',
     W = 760,
-    H = 420,
-    host = $('game-host');
+    H = 420;
   plusStats([
     ['You', 'sp-you'],
     ['CPU', 'sp-cpu'],
     ['Rally', 'sp-rally'],
-    ['Best', 'sp-best', true, gameBestV2(key) || '—']
+    ['Best', 'sp-best', true, gameBest(key) || '—']
   ]);
 
   plusFrame(
@@ -786,7 +570,7 @@ function newSmartPong() {
     x = c.getContext('2d');
   let py = H / 2 - 46,
     ay = py,
-    ball,
+    ball = { x: W / 2, y: H / 2, vx: 0, vy: 0 },
     you = 0,
     cpu = 0,
     rally = 0,
@@ -843,8 +627,8 @@ function newSmartPong() {
     if (you >= 7 || cpu >= 7) {
       run = false;
       clearInterval(timer);
-      const best = Math.max(gameBestV2(key), you);
-      saveBest(key, best);
+      const best = Math.max(gameBest(key), you);
+      setGameBest(key, best);
       $('sp-best').textContent = best;
       $('sp-overlay').innerHTML =
         `<div class="g-title">${you > cpu ? 'MATCH WON' : 'MATCH LOST'}</div><div class="g-sub">${you} - ${cpu}</div><button class="btn primary">Rematch</button>`;
@@ -932,7 +716,10 @@ function newSmartPong() {
   t.on(document, 'keyup', e => {
     keys[e.code] = false;
   });
-  t.on(host.querySelector('.game-overlay button'), 'click', reset);
+  // Serve, and Rematch after a match
+  t.on($('sp-overlay'), 'click', e => {
+    if (e.target.closest('button')) reset();
+  });
   document.querySelectorAll('[data-pong]').forEach(b =>
     t.on(b, 'pointerdown', () => {
       keys[b.dataset.pong === 'up' ? 'ArrowUp' : 'ArrowDown'] = true;
@@ -951,5 +738,5 @@ function newSmartPong() {
     keys.ArrowUp = false;
     keys.ArrowDown = false;
   });
-  reset();
+  draw();
 }

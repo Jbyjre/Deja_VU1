@@ -454,9 +454,7 @@
 
     // a print starts in Confirm Print, which checks the file against this
     // printer
-    if (typeof Workshop !== 'undefined' && Workshop.openConfirm) Workshop.openConfirm(r.name);
-    else if (typeof openConfirm === 'function') openConfirm(r.name);
-    else say('Open the file in Files to print it.', 'info');
+    Workshop.openConfirm(r.name);
   }
 
   // Print on another U1 of the fleet. Choosing one switches the screen to it,

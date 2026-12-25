@@ -17,7 +17,6 @@ import re
 
 import machines
 
-BUILD_X, BUILD_Y, BUILD_Z = 270.0, 270.0, 270.0   # Snapmaker U1, mm
 # Snapmaker Orca's U1 profile has a printable area of 0.5-270.5 by 1-271, so
 # allow a little slack.
 BOUNDS_SLACK = 1.5

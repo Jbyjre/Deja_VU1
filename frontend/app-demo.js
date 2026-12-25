@@ -1567,8 +1567,8 @@ function forgetGonePrinter(body, url) {
   window.dispatchEvent(new CustomEvent('dv-printer', { detail: { printer: '' } }));
   clearTimeout(goneReload);
   goneReload = setTimeout(() => {
-    if (typeof reconnect === 'function') reconnect();
-    if (typeof refreshAll === 'function') refreshAll();
+    if (window.Workshop) Workshop.reconnect();
+    refreshAll();
   }, 300);
   return true;
 }

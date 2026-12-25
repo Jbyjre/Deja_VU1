@@ -6,9 +6,6 @@
    Camera, Set up & help) and the line under the tab bar move into the More
    sheet, and the status strip steps aside while the print bar in the dock says
    the same. */
-.notice-short {
-  display: none;
-}
 
 @media (min-width: 721px) {
   .phone-only {
@@ -29,7 +26,6 @@
     display: inline-flex;
   }
 
-  .launch-strip,
   .tab-intro {
     display: none;
   }
@@ -51,14 +47,6 @@
   .notice p {
     font-size: 13.5px;
     line-height: 1.35;
-  }
-
-  .notice-long {
-    display: none;
-  }
-
-  .notice-short {
-    display: inline;
   }
 
   body[data-shown~="quick"] .status-ribbon {
@@ -270,11 +258,6 @@
 
   :root {
     --orb: 44px;
-  }
-
-  .topbar-inner {
-    padding: 7px 10px;
-    gap: 8px;
   }
 
   .topbar .brand-mark {

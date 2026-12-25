@@ -183,8 +183,6 @@
     );
   }
 
-  const currentPlace = () => placeById[current().place];
-
   function routeFor(d) {
     const pid = typeof currentPrinter !== 'undefined' && currentPrinter;
     return `#/${d.id}${d.id === 'printer' && pid ? `/${encodeURIComponent(pid)}` : ''}`;
@@ -261,8 +259,7 @@
     INTENT_MS = 110,
     EDGE_MS = 140,
     FAR_PX = 170,
-    SLACK_PX = 14,
-    EDGE_PX = 10;
+    SLACK_PX = 14;
   let closeTimer = 0,
     closeAt = 0,
     intentTimer = 0,

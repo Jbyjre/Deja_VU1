@@ -8,6 +8,8 @@ Playwright and Chromium.
     aiwidth    the AI shortcut in a card heading grew by 20 px on hover and moved its neighbours
     camera     a saved camera address that failed stopped the picture; the printer's own camera is the fallback now
     lost       a moment without the server showed "Failed to fetch" errors and turned the note button into an alert
+    message    a printer message without a code was shown as it came, with no steps
+    unread     a list that failed to load stayed empty until a press; it is read again until it works
     limit      six long requests used up the browser's six connections, so the next one waited
     freeze     an idle page froze for about 4 s in every 10, because the 3D twin was drawn again with nothing new
     report     "fix first" took 1,100 px for ten rows; it now fits one 1366 x 800 screen with the headline
@@ -47,8 +49,8 @@ class TestTheTesterFixPageBugs(unittest.TestCase):
         self.assertIn("0 failed", self.out)
 
     def test_each_scenario_ran_and_checked_something(self):
-        for name in ("gauge", "timelapse", "keep", "aiwidth", "camera", "lost", "limit", "freeze",
-                     "report"):
+        for name in ("gauge", "timelapse", "keep", "aiwidth", "camera", "lost", "unread", "message",
+                     "limit", "freeze", "report"):
             self.assertIn("--- " + name, self.out, name)
             self.assertRegex(self.out, r"ok   %s: " % name)
 

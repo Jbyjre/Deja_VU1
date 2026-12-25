@@ -530,24 +530,6 @@ html[data-backdrop]:not([data-backdrop="still"])
    score beside it; on narrower screens they stack. The shaded model
    (twin3d.js) and the engineering drawing (drawTwin in workshop-twin.js) share
    one stage size, so switching doesn't move the page. */
-.live-row.now-row {
-  grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr);
-  align-items: start;
-}
-
-.live-row.now-row .twin-card {
-  grid-column: auto;
-}
-
-.now-side > .card {
-  margin-bottom: 0;
-}
-
-@media (max-width: 1080px) {
-  .live-row.now-row {
-    grid-template-columns: 1fr;
-  }
-}
 
 .twin-head {
   flex-wrap: wrap;
@@ -1181,21 +1163,6 @@ html.setup-full-open body > *:not(.bg):not(dialog):not(script) {
   display: inline-block;
   min-height: 0;
   margin: 0;
-}
-
-.setup-points {
-  list-style: none;
-  padding: 0;
-  margin: 22px 0 8px;
-  display: grid;
-  gap: 10px;
-}
-
-.setup-points li {
-  padding: 12px 16px;
-  border-radius: 14px;
-  background: var(--paper-solid);
-  box-shadow: var(--shadow-card);
 }
 
 .setup-dialog.is-full .setup-footer {

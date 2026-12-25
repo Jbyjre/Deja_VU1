@@ -9,7 +9,6 @@
 (() => {
   const $ = id => document.getElementById(id);
   let fleet = [];
-  let watcher = null;
   let paintedFor = '';
   let partsFor = '';
 

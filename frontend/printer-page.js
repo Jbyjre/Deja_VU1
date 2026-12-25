@@ -575,7 +575,7 @@ window.PrinterPage = (() => {
       `<div class="ov-state" data-state="${esc(s.link_lost ? 'lost' : s.state)}">
         <span class="ov-dot" aria-hidden="true"></span><span class="ov-word">${esc(s.link_lost ? 'No live link' : WORD[s.state] || s.state)}</span>
         ${head ? `<span class="ov-head"><i style="background:${esc(head.filament_color_hex || '#ccc')}"></i>${esc(s.active_toolhead)}</span>` : ''}
-      </div>${lines}${lost}${s.problem && window.ErrorHelp ? ErrorHelp.strip(s.problem, s.printer_id) : ''}${resumeCard(s)}${nextStopLine(s)}${screenCard()}${nowFigures(s, head)}`
+      </div>${lines}${lost}${window.ErrorHelp ? ErrorHelp.now(s) : ''}${resumeCard(s)}${nextStopLine(s)}${screenCard()}${nowFigures(s, head)}`
     );
   }
 

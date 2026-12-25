@@ -505,12 +505,11 @@ function initBridges() {
 // declare its names twice.
 const GAME_PARTS = [
   'games.js',
-  'games-classic.js',
+  'games-blackjack.js',
   'games-arcade.js',
-  'games-shell.js',
-  'games-puzzle.js',
-  'games-v2.js',
-  'games-world.js'
+  'games-tetris.js',
+  'games-skydash.js',
+  'games-shell.js'
 ];
 const gamePartsLoaded = new Set();
 let gamesLoading = null;
@@ -549,13 +548,10 @@ function startCurrentGame() {
   if (host && !host.childElementCount)
     host.innerHTML = '<p class="log-empty is-loading">Loading the arcade…</p>';
   loadGames()
-    .then(() =>
-      setTimeout(() => {
-        // games.js has replaced this function and run its installers. Start a
-        // game unless one already runs in the open tab.
-        if (!$('tab-games').hidden && !activeGame) startCurrentGame();
-      }, 120)
-    )
+    .then(() => {
+      // games-shell.js has replaced this function by now
+      if (!$('tab-games').hidden && !activeGame) startCurrentGame();
+    })
     .catch(() => {
       if (host)
         host.innerHTML =

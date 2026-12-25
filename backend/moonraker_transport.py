@@ -7,6 +7,7 @@ import base64
 import colour_map
 import contextlib
 import errno
+import error_codes
 import gcode_tools
 import http.client
 import json
@@ -252,6 +253,15 @@ def clean_error(message):
         text = "Emergency stop: every motor and heater was stopped, and the printer needs a firmware restart" + (
             f" (code {code.group(1)})" if code else "")
     return text[:500] or "no reason given"
+
+
+def refusal_words(message):
+    """Why the printer said no, and what to do about it where that is known:
+    "Must home axis first: 10.000 ... Home the printer first. Tap Home, ..."."""
+    advice = error_codes.message_help(message)
+    if not advice:
+        return message
+    return " ".join([message.rstrip(". ") + ".", advice["headline"] + "."] + advice["steps"][:1])
 
 
 def filament_from_metadata(meta):
@@ -769,7 +779,7 @@ class HttpTransport:
             elif status == 503:
                 words = f"{message}. Klipper isn't running or isn't connected to Moonraker"
             else:
-                words = message
+                words = refusal_words(message)
             # An answer the caller expects (the U1 has no update manager) isn't
             # logged as a failure.
             entry["note" if status in expected else "error"] = words

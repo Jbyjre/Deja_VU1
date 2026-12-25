@@ -26,47 +26,6 @@
       .replace(' (transparent)', '')
       .replace(' (HABBK-102)', '');
 
-  const ink = hex => {
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-    return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#15181d' : '#fff';
-  };
-
-  // the tooltip, on hover, keyboard focus and tap
-  const tip = $('tip');
-
-  const showTip = el => {
-    tip.textContent = el.dataset.tip;
-    tip.hidden = false;
-    const r = el.getBoundingClientRect(),
-      t = tip.getBoundingClientRect(),
-      at = +(el.dataset.top || 0) * r.height;
-    tip.style.left =
-      Math.max(8, Math.min(innerWidth - t.width - 8, r.left + r.width / 2 - t.width / 2)) + 'px';
-    tip.style.top = Math.max(8, r.top + at - t.height - 34) + 'px';
-  };
-
-  const tips = root => {
-    ['pointerover', 'focusin', 'click'].forEach(type =>
-      root.addEventListener(type, e => {
-        const el = e.target.closest('[data-tip]');
-        if (el) showTip(el);
-      })
-    );
-    ['pointerout', 'focusout'].forEach(type =>
-      root.addEventListener(type, () => {
-        tip.hidden = true;
-      })
-    );
-  };
-
-  addEventListener(
-    'scroll',
-    () => {
-      tip.hidden = true;
-    },
-    { passive: true }
-  );
-
   const press = (attr, value) =>
     document
       .querySelectorAll(`[data-${attr}]`)

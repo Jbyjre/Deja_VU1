@@ -6,7 +6,7 @@
 // blank box means "use the preset".
 'use strict';
 (() => {
-  const { state, ic, q, qa, on, esc, fmt } = SL;
+  const { state, ic, q, qa, on, esc } = SL;
   const W = () => SL.settings.w;
   const SH = {
     open: false,

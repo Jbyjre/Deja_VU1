@@ -284,7 +284,6 @@
     const anchor = $('convert-card');
 
     (anchor || files.firstElementChild).before(box);
-    let found = null;
 
     const opts = (list, keep) =>
       list
@@ -309,7 +308,6 @@
         return;
       }
 
-      found = data;
       if (!data.found) {
         paint(
           out,

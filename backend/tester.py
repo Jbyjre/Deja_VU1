@@ -246,10 +246,6 @@ def _known_private():
     return _known_cache
 
 
-def forget_known():
-    _known_cache["at"] = 0.0
-
-
 def mask(text, limit=MAX_TEXT):
     """The text with private things replaced by a marker, cut to `limit`
     characters. Used on every string before it is written and again when a

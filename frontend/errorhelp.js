@@ -24,8 +24,10 @@ window.ErrorHelp = (() => {
   let dlg = null,
     ref = null,
     seq = 0,
-    nowProblem = null,
+    reporting = null, // the state of a printer that says something is wrong
     shown = new Set();
+
+  const explained = new Map(); // messages without a code, by their id
 
   const $ = id => document.getElementById(id);
   const safeUrl = u => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : '');
@@ -46,6 +48,19 @@ window.ErrorHelp = (() => {
   const levelOf = p => LEVEL[p && p.level] || [(p && p.level_name) || 'Code', 'notice'];
 
   // the pieces
+
+  // What a printer's state says is wrong, or '': its code, or a message of the
+  // firmware that has none ("Timer too close").
+  function now(s) {
+    if (!s) return '';
+    if (s.problem) return strip(s.problem, s.printer_id);
+    if (!s.help) return '';
+    explained.set(s.help.id, { ...s.help, words: s.state_message });
+    const [word, kind] = levelOf(s.help);
+    return `<div class="eh-strip is-${kind}"><span class="eh-level is-${kind}">${esc(word)}</span>
+      <span class="eh-strip-text"><b>${esc(s.help.headline)}</b></span>
+      <button class="btn small" type="button" data-errhelp="${esc(s.help.id)}">What does this mean?</button></div>`;
+  }
 
   function strip(p, printerId) {
     if (!p || !p.code) return '';
@@ -220,8 +235,30 @@ window.ErrorHelp = (() => {
       <p>${esc(miss ? 'Try “filament runout”, “tangled” or “0523”. The app itself looks up every code Snapmaker lists.' : (r && r.error) || 'Something went wrong.')}</p></div>`;
   }
 
+  function message(h) {
+    const [word, kind] = levelOf(h);
+    const url = safeUrl(h.url);
+    return `<div class="eh-detail">
+      <div class="eh-top"><span class="eh-level is-${kind}">${esc(word)}</span></div>
+      <h3 class="eh-title" id="eh-title">${esc(h.headline)}</h3>
+      <p>${esc(h.happened)}</p>
+      <h4 class="eh-h eh-h1">What to do</h4>
+      <ol class="eh-steps">${h.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
+      ${h.words ? `<p class="eh-printer">The printer said: <q>${esc(h.words)}</q></p>` : ''}
+      ${url ? `<p class="eh-help"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open Snapmaker's page about it</a></p>` : ''}
+    </div>`;
+  }
+
   async function open(code, printerId) {
     show();
+    if (explained.has(code)) {
+      $('eh-q').value = '';
+      seq++; // a lookup still on its way must not replace this
+      say(message(explained.get(code)));
+      $('eh-body').focus({ preventScroll: true });
+      $('eh-body').scrollTop = 0;
+      return;
+    }
     if (code && /^\d{4}-\d{4}-\d{4}-\d{4}$/.test(String(code))) {
       $('eh-q').value = '';
       await showCode(code);
@@ -486,9 +523,9 @@ window.ErrorHelp = (() => {
   function paintNow() {
     const host = $('eh-card-now');
     if (!host) return;
-    host.hidden = !nowProblem;
-    host.innerHTML = nowProblem
-      ? `<p class="eh-now-label">The printer is reporting this now</p>${strip(nowProblem, nowProblem.printer)}`
+    host.hidden = !reporting;
+    host.innerHTML = reporting
+      ? `<p class="eh-now-label">The printer is reporting this now</p>${now(reporting)}`
       : '';
   }
 
@@ -578,13 +615,10 @@ window.ErrorHelp = (() => {
     true
   );
   window.addEventListener('dv-state', e => {
-    const s = e.detail;
-    const p =
-      s && s.problem && s.problem.code ? Object.assign({ printer: s.printer_id }, s.problem) : null;
-    if ((p && p.code) !== (nowProblem && nowProblem.code)) {
-      nowProblem = p;
-      paintNow();
-    }
+    const what = s => (s && ((s.problem && s.problem.code) || (s.help && s.help.id))) || '';
+    if (what(e.detail) === what(reporting)) return;
+    reporting = what(e.detail) ? e.detail : null;
+    paintNow();
   });
 
   window.addEventListener('dv-tab', e => {
@@ -621,5 +655,5 @@ window.ErrorHelp = (() => {
     );
   }
 
-  return { open, strip, video, look: q => open(q) };
+  return { open, strip, now, video, look: q => open(q) };
 })();

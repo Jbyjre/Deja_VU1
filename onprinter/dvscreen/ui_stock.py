@@ -27,7 +27,6 @@ HOME_TILES = (
     ("hex", "settings", "Settings"),
     ("tray", "files", "Files"),
 )
-DEPTH = {"home": 0, "filament": 2}
 FADE_SECONDS = 0.6
 CAMERA_POLL_S = 60
 

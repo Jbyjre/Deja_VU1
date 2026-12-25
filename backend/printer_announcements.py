@@ -28,8 +28,6 @@ MAX_ANNOUNCEMENTS = 10
 _LINK = re.compile(r"\[([^\]]{1,200})\]\([^)]{1,400}\)")
 _HTTPS = re.compile(r"^https://[^\s<>\"'\\]{1,400}$")
 _UNKNOWN = ("", "?", "unknown", "none", "null")
-THROTTLE_WORDS = ("Under-Voltage Detected", "Frequency Capped", "Currently Throttled",
-                  "Temperature Limit Active")
 POWER_STATES = ("on", "off", "init", "error")
 
 

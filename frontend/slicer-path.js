@@ -13,7 +13,7 @@
 // lines add up to the slicer's total.
 'use strict';
 (() => {
-  const { state, ic, q, qa, on, esc, fmt, say, timeWords, hexRGB } = SL;
+  const { state, ic, q, qa, on, esc, fmt, say, timeWords } = SL;
   const P = {
     data: null,
     name: null,
@@ -235,10 +235,6 @@
     d.innerHTML =
       (SL.no3d || '') +
       `<div class="sl-blk"><div class="sl-bh"><span class="sl-bt">Preview</span></div><p class="sl-hint">Slice the plate to see its toolpath here: every layer, every line type, the heads and the time.</p></div>`;
-  }
-
-  function heads() {
-    return (P.data && P.data.tools) || [];
   }
 
   function buildDock() {

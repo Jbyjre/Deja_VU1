@@ -235,12 +235,6 @@ def module_blocked(module_id):
             and any(m.get("module") == module_id for m, _, b, _ in _discover().values() if b))
 
 
-def owner_of(module_id):
-    return next(
-        (pid for pid, (m, _, b, _) in _discover().items() if b and m.get("module") == module_id),
-        None)
-
-
 def granted(pid, permission, state=None, found=None):
     """Does this plugin hold this permission? Built-in plugins start with theirs;
     anyone else's start with none."""

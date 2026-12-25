@@ -231,12 +231,6 @@ def describe(code, message=None):
     return out
 
 
-def level_row(level):
-    """The wiki's own cells for one severity level (what it risks, what it does to
-    the print, what you must do)."""
-    return dict(_table()["levels"].get(str(level)) or {})
-
-
 def _row(code, entry, table):
     parsed = parse(code)
     level = table["levels"].get(str(parsed["level"])) or {}

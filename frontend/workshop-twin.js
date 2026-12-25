@@ -674,7 +674,6 @@ const WorkshopTwin = (() => {
   function drawTags(P, { x, y, z, heads, active, s }) {
     const st = twin.state,
       T = WF.TOP,
-      nb = '\u00a0',
       pick = twin.pick || '';
     const tags = [];
 

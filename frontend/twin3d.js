@@ -1566,9 +1566,6 @@ const Twin3D = (() => {
       setSlicerPlate(list) {
         return setSlicerPlate(list);
       },
-      slicerPlateShown() {
-        return slicerMeshes.length;
-      },
       // Heads whose care is due: { T0: 'overdue', T2: 'due_soon' } from the
       // Head care card, or nothing.
       setHeadCare(m) {
@@ -1580,9 +1577,6 @@ const Twin3D = (() => {
       // drift: seconds between the playhead and the last reading.
       drawCost() {
         return drawMs;
-      },
-      drawQuality() {
-        return quality;
       },
       // True while filament, a spool or a head is moving: the card keeps
       // redrawing (at the pace it can afford).
@@ -1685,16 +1679,6 @@ const Twin3D = (() => {
         if ('spin' in o) setSpin(o.spin);
         shadowKey = '';
         queue();
-      },
-      printInfo() {
-        return print
-          ? {
-              file: print.file,
-              layers: print.layers.length,
-              top: print.top,
-              objects: print.objects.slice()
-            }
-          : null;
       },
       onViewChange(fn) {
         viewChanged = fn;

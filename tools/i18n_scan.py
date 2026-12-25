@@ -544,6 +544,3 @@ def catalogue(found):
 def dump(data):
     return json.dumps(data, ensure_ascii=False, indent=1) + "\n"
 
-
-def unescape_html(text):
-    return html.unescape(text)

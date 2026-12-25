@@ -560,7 +560,6 @@ html.has-shell .wrap .tab-panel .fleet-card.is-selected:not(.cp *):not(.ovd *) {
     0 0 0 2px color-mix(in oklch, var(--accent) 70%, transparent);
 }
 
-html.has-shell .fleet-card .fc-stat dt,
 html.has-shell .fleet-card dt {
   font: 500 11.5px var(--font-sans);
   letter-spacing: 0;

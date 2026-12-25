@@ -286,16 +286,10 @@
     }
   }
 
-  // The quick arrangement, or the engine's when it is installed
-  // (slicer-preview.js asks the engine first).
+  // The engine's own arrange crashes on Windows, so the app has its own.
   SL.arrange = async function () {
     const m = P();
     const ids = m.selected.size > 1 ? [...m.selected] : undefined;
-
-    if (SL.engineArrange) {
-      const done = await SL.engineArrange('arrange', ids);
-      if (done) return;
-    }
 
     // What doesn't fit goes on the next plates, new ones where needed, like
     // Snapmaker Orca's arranging. Ctrl Z takes all of it back.
@@ -347,7 +341,6 @@
     const m = P(),
       ids = m.selected.size && !everyModel ? [...m.selected] : m.onPlate().map(o => o.id);
     if (!ids.length) return;
-    if (SL.engineArrange && (await SL.engineArrange('orient', ids))) return;
     let moved = 0,
       shown = null;
 

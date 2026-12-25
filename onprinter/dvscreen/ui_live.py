@@ -15,7 +15,6 @@ from .canvas import font, mix, rgb
 from .ui_stock_pages import GAP, MARGIN, TOP
 from .ui_inbox import Inbox
 
-LIVE_FRAME_S = 0.125                   # eight pictures a second while the head moves
 SIDE_W = 142                           # the column beside the machine on the full-screen view
 HOME_W = 262                           # the machine's window on the Twin look's Home
 SCENE = (14, 15, 17)

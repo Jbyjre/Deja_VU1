@@ -117,12 +117,6 @@ PLACES = ("overview", "printers", "printer", "files", "slice", "queue", "filamen
           "games", "screen")
 
 
-OLD_PLACES = {
-    "library": "files", "prepare": "slice", "jobs": "queue", "materials": "filament",
-    "care": "maintenance", "preferences": "prefs"
-}
-
-
 # Everywhere the assistant can open: the screen, the card on it if any, and
 # what is there.
 JUMPS = {

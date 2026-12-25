@@ -4,7 +4,7 @@
 // uses tests/fake_moonraker.py. tests/test_testfix_browser.py runs it.
 //
 //     node tools/testfix-check.js                 every scenario
-//     node tools/testfix-check.js --only gauge,lost   some of them (gauge, timelapse, keep, aiwidth, camera, lost, limit, freeze, report)
+//     node tools/testfix-check.js --only gauge,lost   some of them (gauge, timelapse, keep, aiwidth, camera, lost, unread, message, limit, freeze, report)
 //     node tools/testfix-check.js --probe         only says whether Playwright and a Chromium are available
 //
 //     gauge      the print-health gauge stops animating when its panel is replaced (it threw a script error)
@@ -13,6 +13,8 @@
 //     aiwidth    pointing at the AI shortcut in the Time-lapses heading doesn't move the heading
 //     camera     a saved camera address that fails falls back to the printer's own camera and says so
 //     lost       a server gone for a moment shows no error; the tester is told only when it lasts
+//     message    a printer message without a code is explained, with the steps
+//     unread     a list that didn't load says why, and shows once the same read works
 //     limit      six copies at once don't hold up the next request (a browser keeps at most six connections to one address)
 //     freeze     an idle printer's page isn't frozen by drawing the 3D twin over and over
 //     report     the report's headline and its ten "fix first" rows fit one 1366 x 800 screen and open to the five facts
@@ -637,6 +639,123 @@ async function camera(browser, base) {
   await context.close();
 }
 
+async function unread(browser, base) {
+  const { page, errors, context } = await openPage(browser, base);
+  const places = {
+    maintenance: '#lb-list',
+    automations: '#rule-list',
+    printers: '#fleet-registry'
+  };
+  const text = selector => page.locator(selector).innerText();
+  let failing = true;
+
+  await page.route('**/api/**', route =>
+    failing && route.request().method() === 'GET' && !route.request().url().includes('/app/alive')
+      ? route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: '{"error": "The disk is full"}'
+        })
+      : route.continue()
+  );
+
+  for (const [place, list] of Object.entries(places)) {
+    failing = true;
+    await page.evaluate(to => (location.hash = `#/${to}`), place);
+    await page.evaluate(() => refreshAll());
+    await sleep(1500);
+    check(
+      /didn’t load: The disk is full/.test(await text(list)),
+      `unread: ${place} says why its list is missing (${(await text(list)).slice(0, 80)})`
+    );
+    failing = false;
+    await page
+      .waitForFunction(at => !/didn’t load/.test(document.querySelector(at).innerText), list, {
+        timeout: 75000
+      })
+      .catch(() => {});
+    check(
+      !/didn’t load/.test(await text(list)),
+      `unread: ${place} shows its list again without a press (${(await text(list)).slice(0, 80)})`
+    );
+  }
+
+  check(
+    !errors.length,
+    'unread: no script error (' + (errors.join(' | ').slice(0, 200) || 'none') + ')'
+  );
+  await context.close();
+}
+
+async function addPrinter(printer, serverUrl) {
+  const res = await new Promise((resolve, reject) => {
+    const body = JSON.stringify({ name: 'Bench U1', moonraker_url: printer.url });
+    const req = http.request(
+      serverUrl + '/api/fleet/registry',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
+      },
+      r => {
+        let text = '';
+        r.on('data', c => (text += c));
+        r.on('end', () => resolve({ status: r.statusCode, body: text }));
+      }
+    );
+
+    req.on('error', reject);
+    req.end(body);
+  });
+  let connected = false;
+
+  for (let i = 0; i < 40 && !connected; i++) {
+    await sleep(250);
+    try {
+      connected = JSON.parse((await get(serverUrl + '/api/connection')).body).connected === true;
+    } catch (e) {
+      /* not yet */
+    }
+  }
+
+  return res.status === 200 && connected;
+}
+
+// Klipper's own messages carry no code. The Printer screen says what one means
+// and opens the steps.
+async function message(browser, base, serverUrl) {
+  const printer = await startPrinter(0);
+  try {
+    check(await addPrinter(printer, serverUrl), 'message: the stand-in printer is connected');
+    printer.child.stdin.write(
+      JSON.stringify({
+        set: [
+          'print_stats',
+          { state: 'error', message: 'Move out of range: 300.000 1.000 0.200 [0.000]' }
+        ]
+      }) + '\n'
+    );
+    const { page, errors, context } = await openPage(browser, base);
+    await page.evaluate(() => showTab('control'));
+    const strip = page.locator('#tab-control .eh-strip:visible').first();
+    await strip.waitFor({ timeout: 15000 });
+    check(
+      /A move went past the edge of the printer/.test(await strip.innerText()),
+      'message: the Printer screen says what the message means'
+    );
+    await strip.locator('button').click();
+    await page.waitForSelector('#eh-body .eh-steps li');
+    const said = await page.locator('#eh-body').innerText();
+    check(
+      /Check the model fits on the bed/.test(said) && /Move out of range: 300/.test(said),
+      "message: the window has the steps and the printer's own words"
+    );
+    check(!errors.length, 'message: no script error (' + (errors.join(' | ') || 'none') + ')');
+    await context.close();
+  } finally {
+    printer.child.stdin.end();
+  }
+}
+
 async function lost(browser, base) {
   const { page, errors, context } = await openPage(browser, base);
 
@@ -692,37 +811,7 @@ async function lost(browser, base) {
 async function limit(browser, base, serverUrl) {
   const printer = await startPrinter(0.1); // each 4 MB video takes about 6.5 s to send
   try {
-    const res = await new Promise((resolve, reject) => {
-      const body = JSON.stringify({ name: 'Bench U1', moonraker_url: printer.url });
-      const req = http.request(
-        serverUrl + '/api/fleet/registry',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
-        },
-        r => {
-          let text = '';
-          r.on('data', c => (text += c));
-          r.on('end', () => resolve({ status: r.statusCode, body: text }));
-        }
-      );
-
-      req.on('error', reject);
-      req.end(body);
-    });
-    check(res.status === 200, 'limit: the stand-in printer was added');
-    let connected = false;
-
-    for (let i = 0; i < 40 && !connected; i++) {
-      await sleep(250);
-      try {
-        connected = JSON.parse((await get(serverUrl + '/api/connection')).body).connected === true;
-      } catch (e) {
-        /* not yet */
-      }
-    }
-
-    check(connected, 'limit: and it is connected');
+    check(await addPrinter(printer, serverUrl), 'limit: the stand-in printer is connected');
     const { page, errors, context } = await openPage(browser, serverUrl);
     const timing = await page.evaluate(async () => {
       const began = performance.now();
@@ -769,39 +858,6 @@ async function limit(browser, base, serverUrl) {
     printer.child.stdin.end();
     printer.child.kill();
   }
-}
-
-async function addPrinter(printer, serverUrl) {
-  const res = await new Promise((resolve, reject) => {
-    const body = JSON.stringify({ name: 'Bench U1', moonraker_url: printer.url });
-    const req = http.request(
-      serverUrl + '/api/fleet/registry',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
-      },
-      r => {
-        let text = '';
-        r.on('data', c => (text += c));
-        r.on('end', () => resolve({ status: r.statusCode, body: text }));
-      }
-    );
-
-    req.on('error', reject);
-    req.end(body);
-  });
-  let connected = false;
-
-  for (let i = 0; i < 40 && !connected; i++) {
-    await sleep(250);
-    try {
-      connected = JSON.parse((await get(serverUrl + '/api/connection')).body).connected === true;
-    } catch (e) {
-      /* not yet */
-    }
-  }
-
-  return res.status === 200 && connected;
 }
 
 async function freeze(browser, base, serverUrl) {
@@ -983,7 +1039,19 @@ async function report(browser) {
   await phone.close();
 }
 
-const ALL = { gauge, timelapse, keep, aiwidth, camera, lost, limit, freeze, report };
+const ALL = {
+  gauge,
+  timelapse,
+  keep,
+  aiwidth,
+  camera,
+  lost,
+  unread,
+  message,
+  limit,
+  freeze,
+  report
+};
 
 async function main() {
   let playwright;

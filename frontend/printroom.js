@@ -521,8 +521,7 @@ window.PrintRoom = (() => {
       el.innerHTML = list.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
     };
 
-    let profileStack = null,
-      thick = { mode: 'fixed', tolerance: 80 };
+    let thick = { mode: 'fixed', tolerance: 80 };
 
     function coordination() {
       const separate = $('np-mode').value === 'per_tool';
@@ -549,7 +548,7 @@ window.PrintRoom = (() => {
         }))
       );
 
-      profileStack = LayerStack.mount($('np-stack'), {
+      LayerStack.mount($('np-stack'), {
         heads: start.heads,
         base: start.base,
         lockHeads: true,
