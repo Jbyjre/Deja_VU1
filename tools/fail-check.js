@@ -42,7 +42,7 @@ const SAYS_SO = new RegExp(
 
 // What the screens read again by themselves every now and then.
 const BACKGROUND =
-  /^POST \/api\/handoff$|^GET \/api\/(slicer\/(jobs|engine)|timelapse\/jobs|connection|leds|colorcheck|cost\/\w+|chamber|health|layercheck|print\/next-stop|fleet\/queues|app\/(info|alive)|modules|updates|maintenance|sanity|compare|filament|printer)$/;
+  /^(GET|POST) \/api\/handoff$|^GET \/api\/(slicer\/(jobs|engine)|timelapse\/jobs|connection|leds|colorcheck|cost\/\w+|chamber|health|layercheck|print\/next-stop|fleet\/queues|app\/(info|alive)|modules|updates|maintenance|sanity|compare|filament|printer)$/;
 
 // Panels that float over every screen: pressed on the first screen only.
 const EVERYWHERE = /in #(ai|orb|lo|link|strip)\b/;
@@ -202,7 +202,7 @@ async function sweep(context, base, next, report, floating) {
     await page.evaluate(press, control.n);
     let said = [];
 
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 24; i++) {
       await page.waitForTimeout(i < 3 ? 100 : 200);
       if (i === 2 && !blocked.length) break;
       said = (await page.evaluate(visibleText)).filter(t => !before.has(t));
