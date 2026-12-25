@@ -210,12 +210,17 @@ async function sweep(context, base, next, report, floating) {
     }
 
     const asked = [...new Set(blocked)].filter(n => !repeats.has(n) && !BACKGROUND.test(n));
-    const stuck =
-      asked.length > 0 &&
-      (await page.evaluate(n => {
-        const el = document.querySelector(`[data-try="${n}"]`);
-        return !!el && (el.disabled || el.getAttribute('aria-busy') === 'true');
-      }, control.n));
+    const held = n => {
+      const el = document.querySelector(`[data-try="${n}"]`);
+      return !!el && (el.disabled || el.getAttribute('aria-busy') === 'true');
+    };
+    let stuck = asked.length > 0 && (await page.evaluate(held, control.n));
+
+    // one press can send two commands, and the second is still on its way
+    for (let i = 0; stuck && i < 8; i++) {
+      await page.waitForTimeout(250);
+      stuck = await page.evaluate(held, control.n);
+    }
 
     failing = false;
     report.push({

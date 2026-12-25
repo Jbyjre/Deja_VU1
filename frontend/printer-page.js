@@ -107,18 +107,21 @@ window.PrinterPage = (() => {
       if (window.CameraWindow) CameraWindow.open();
     });
     cam.toggle.addEventListener('click', () => {
-      // While the camera window is open the other views wait; turning one on
-      // brings the picture back here instead.
-      if (!cam.on || shared(cam)) {
+      // A camera that failed is still switched on, and this tries it again,
+      // every way it has. While the camera window is open the other views
+      // wait; turning one on brings the picture back here instead.
+      const running = cam.frame.dataset.mode !== 'off';
+      if (!running || shared(cam)) {
         if (shared(cam)) CameraWindow.close();
         cam.on = true;
+        cam.noStream = cam.noRtc = cam.noLive = null;
         store.set(`dejavu1.cam.${host.dataset.cam}`, 'on');
         syncCams();
         return;
       }
 
-      cam.on = !cam.on;
-      store.set(`dejavu1.cam.${host.dataset.cam}`, cam.on ? 'on' : 'off');
+      cam.on = false;
+      store.set(`dejavu1.cam.${host.dataset.cam}`, 'off');
       syncCam(cam);
     });
 
@@ -510,8 +513,10 @@ window.PrinterPage = (() => {
         cam,
         away ? 'Showing in the camera window' : cam.on ? 'Paused while hidden' : 'Camera off'
       );
-    else if (away && !running && cam.on)
-      setText(cam.host.querySelector('.pcam-empty'), 'Showing in the camera window');
+    else if (away && !running && cam.on) {
+      setText(cam.host.querySelector('.pcam-empty b'), 'Showing in the camera window');
+      note(cam, '');
+    }
 
     if (away) setText(cam.toggle, 'Show it here');
     cam.host.classList.toggle('pcam-away', away);

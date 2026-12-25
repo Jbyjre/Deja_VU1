@@ -598,6 +598,38 @@ async function camera(browser, base) {
       recorded.errors +
       ' errors)'
   );
+
+  // the camera goes away: one press tries it again, and the reason shows
+  let asked = 0;
+  await page.unroute('**/api/camera/snapshot*');
+  await page.route('**/api/camera/snapshot*', route => {
+    asked++;
+    return route.fulfill({ status: 502, json: { error: 'The camera is away' } });
+  });
+  const says = words =>
+    page
+      .waitForFunction(
+        ([sel, w]) => (document.querySelector(sel) || {}).textContent.includes(w),
+        [card + '.pcam-empty', words],
+        { timeout: 10000 }
+      )
+      .then(
+        () => true,
+        () => false
+      );
+
+  check(await says('The camera is away'), 'camera: a camera that stops says why');
+  asked = 0;
+  await page.click(card + '.pcam-toggle');
+  await sleep(1500);
+  check(asked > 0, 'camera: the first press on "Turn camera on" tries it again');
+  await page.click(card + '.pcam-pop');
+  await sleep(700);
+  await page.click(card + '.pcam-toggle');
+  check(
+    await says('The camera is away'),
+    'camera: back from the camera window, the reason still shows'
+  );
   check(
     errors.length === 0,
     'camera: no script error (' + (errors.join(' | ').slice(0, 160) || 'none') + ')'
