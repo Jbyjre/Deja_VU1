@@ -18,12 +18,13 @@ import ai_vault
 print('keychain:', flush=True)
 for text in ('sk-test_ABC.123', 'odd key with spaces'):
     try:
-        print(' put', ai_vault.put('labtest', text))
-        ai_vault._cache.clear()
-        print(' get', ai_vault.get('labtest') == text)
-        print(' drop', ai_vault.drop('labtest'))
-        ai_vault._cache.clear()
-        print(' get after', ai_vault.get('labtest'))
+        record = ai_vault.seal('labtest', text)
+        ai_vault.forget_cache()
+        print(' seal', {k: v for k, v in record.items() if k != 'data'} if isinstance(record, dict) else record, ai_vault._problem)
+        print(' open', ai_vault.open_('labtest', record) == text)
+        print(' drop', ai_vault.drop('labtest', record))
+        ai_vault.forget_cache()
+        print(' open after', ai_vault.open_('labtest', record))
     except Exception as exc:
         print(' ', repr(exc))
 for args in (['delete-generic-password', '-s', 'nothing-here', '-a', 'x'], ['find-generic-password', '-s', 'nothing-here', '-w']):
