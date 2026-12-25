@@ -157,6 +157,12 @@ class TestRailLiveParts(unittest.TestCase):
         self.assertNotIn("title=",
                          RAIL[RAIL.index("function build()"):RAIL.index("function keySheet()")])
 
+    def test_without_a_printer_the_row_opens_the_place_to_add_one(self):
+        code = flat(RAIL)
+        self.assertNotIn("who.disabled", code)
+        self.assertIn("go(byId.printers); PageBar.addPrinter();", code)
+        self.assertIn("addPrinter: openAddPrinter", flat(read_frontend("pagebar.js")))
+
     def test_the_sidebar_rests_as_icons_opens_on_hover_and_closes_by_itself_after_you_leave(self):
         for needle in ("chosenMode", "dejavu1.rail.mode", "rail-collapsed", "dv-rail-width",
                        "LINGER_MS = 1500", "FAR_MS = 450", "CLICK_MS = 120", "EDGE_MS = 140",
