@@ -228,7 +228,7 @@
     const set = sets.find(s => s.id === picked) || null;
 
     box.innerHTML = asking
-      ? `<form class="sl-sets-row" id="sl-sets-form"><input type="text" id="sl-sets-name" maxlength="60" value="${esc(asking.value)}" placeholder="Name these settings" aria-label="Name for these settings"><button type="submit" class="sl-btn sl-primary">${esc(asking.ok)}</button><button type="button" class="sl-btn" id="sl-sets-cancel">Cancel</button></form>`
+      ? `<form class="sl-sets-row" id="sl-sets-form"><input type="text" id="sl-sets-name" required maxlength="60" value="${esc(asking.value)}" placeholder="Name these settings" aria-label="Name for these settings"><button type="submit" class="sl-btn sl-primary">${esc(asking.ok)}</button><button type="button" class="sl-btn" id="sl-sets-cancel">Cancel</button></form>`
       : `<div class="sl-sets-row"><select id="sl-sets-pick" aria-label="Saved settings"><option value="">Saved settings…</option>${sets.map(s => `<option value="${esc(s.id)}"${s.id === picked ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
         <button type="button" class="sl-btn" id="sl-sets-save" data-tip="Keep these settings under a name">${ic('save')}Save</button>
         <button type="button" class="sl-btn sl-quiet" id="sl-sets-more" aria-label="More for saved settings" aria-expanded="${menuOpen}">${ic('down')}</button></div>

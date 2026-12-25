@@ -5857,6 +5857,7 @@
  "bfe7d517f6": "Starting Deja Vu1’s screen",
  "3edb4d1b24": "Making sure the screen is drawing",
  "d8ae850618": "The printer is working on it",
+ "ba4b74067d": "Type the printer’s password first",
  "5b225da60e": "The printer is ready for Deja Vu1’s screen. Nothing was changed.",
  "e0efe7b138": "Deja Vu1’s screen is on the printer until its next restart, which brings Snapmaker’s screen back. Press Keep it to have Deja Vu1’s screen after every restart.",
  "cc114b4dfb": "Done. Deja Vu1’s screen is on the printer and starts again after every restart, until the next firmware update. Hold any corner of it for 8 seconds to get Snapmaker’s screen.",

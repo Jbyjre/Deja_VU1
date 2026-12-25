@@ -416,6 +416,7 @@ window.ScreenSetup = (() => {
   async function run(mode) {
     const password = el('ps-password').value;
     if (!password) {
+      toast(t('Type the printer\u2019s password first'), 'warn');
       el('ps-password').focus();
       return;
     }
