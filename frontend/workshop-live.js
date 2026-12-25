@@ -711,14 +711,15 @@ const WorkshopLive = (() => {
 
   // The converter card: upload (or take the sample), open it, convert it, show
   // the report.
-  async function convertFromCard(name, button) {
+  async function convertFromCard(name, button, done) {
     await loadFiles();
     if (!files.list.some(f => f.name === name)) {
       $('cv-note').textContent = `Couldn't find ${name} in the library.`;
       return;
     }
-    await convertFile(name, button, $('cv-report'));
+    const made = await convertFile(name, button, $('cv-report'));
     $('cv-report').hidden = false;
+    $('cv-note').textContent = made ? done : `${name} wasn't converted. The reason is below.`;
   }
 
   function initConverterCard() {
@@ -742,31 +743,36 @@ const WorkshopLive = (() => {
       const res = await fetch(`/api/files/upload?name=${enc(file.name)}`, {
         method: 'POST',
         body: file
-      });
-      const body = await res.json().catch(() => ({}));
+      }).catch(() => null);
+      const body = res ? await res.json().catch(() => ({})) : {};
 
-      if (!res.ok) {
-        $('cv-note').textContent = `Couldn't add ${file.name}: ${body.error || res.status}`;
+      if (!res || !res.ok) {
+        const why = body.error || (res ? res.status : 'the server did not answer');
+        $('cv-note').textContent = `Couldn't add ${file.name}: ${why}`;
         return;
       }
       $('cv-note').textContent = `Converting ${body.name}…`;
-      await convertFromCard(body.name, $('cv-sample'));
-      $('cv-note').textContent =
-        `${body.name}: report below. Open the U1 copy from the report or the library.`;
+      await convertFromCard(
+        body.name,
+        $('cv-sample'),
+        `${body.name}: report below. Open the U1 copy from the report or the library.`
+      );
     });
 
     $('cv-sample').addEventListener('click', async e => {
       const btn = e.currentTarget,
         name = 'sample_makerworld_three_plates.3mf';
       try {
-        if (!files.list.some(f => f.name === name)) await postJSON('/api/files/samples', { name });
+        if (!files.list.some(f => f.name === name)) await addSample(name);
         $('cv-note').textContent =
           'Converting the sample: a 3DBenchy and a gear on plate 1, a vase on plate 2, another Benchy on plate 3…';
-        await convertFromCard(name, btn);
-        $('cv-note').textContent =
-          'Sample converted: report below. Open the U1 copy to prepare and slice a plate.';
+        await convertFromCard(
+          name,
+          btn,
+          'Sample converted: report below. Open the U1 copy to prepare and slice a plate.'
+        );
       } catch (err) {
-        $('cv-note').textContent = err.message;
+        $('cv-note').textContent = `Couldn't add samples: ${err.message}`;
       }
     });
   }

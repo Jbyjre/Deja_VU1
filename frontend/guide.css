@@ -763,6 +763,14 @@ body > .live-pill {
   height: 20px;
 }
 
+.version-card .setup-check .field-hint {
+  flex: none;
+}
+
+.version-card .setup-choices {
+  margin-top: 10px;
+}
+
 .vc-h {
   margin: 24px 0 8px;
   font: 650 16px/1.3 var(--font-display);
@@ -3100,6 +3108,19 @@ body > .live-pill {
   min-width: 0;
 }
 
+html.has-shell .wrap > .server-lost {
+  position: static;
+  flex: none;
+  align-items: center;
+  width: auto;
+  margin: 4px 4px 8px;
+  transform: none;
+}
+
+html.has-shell .wrap > .server-lost .sl-dot {
+  margin-top: 0;
+}
+
 .server-lost .sl-dot {
   flex: none;
   width: 10px;
@@ -3141,7 +3162,7 @@ body > .live-pill {
   display: none;
 }
 
-.server-lost a {
+.server-lost .sl-text a {
   margin-left: 4px;
   font-weight: 600;
   white-space: nowrap;

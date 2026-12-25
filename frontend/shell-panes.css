@@ -28,6 +28,11 @@ html.has-shell .wrap :is(.card, .tab-sub, .pane-block) {
   border-bottom: 1px solid var(--hair);
 }
 
+/* a whole screen has nothing under it to be kept apart from */
+html.has-shell .wrap .tab-sub {
+  border-bottom: 0;
+}
+
 html.has-shell
   .wrap
   :is(.card, .tab-sub, .pane-block)
@@ -114,6 +119,19 @@ html.has-shell .wrap :is(.card-sub, .field-hint:not([role="status"]):not([aria-l
   text-wrap: pretty;
 }
 
+/* a row of buttons inside a card */
+html.has-shell .wrap .card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+html.has-shell .wrap a.btn {
+  text-decoration: none;
+}
+
 /* pane, divider, stage, readouts */
 html.has-shell .panes {
   display: grid;
@@ -126,7 +144,6 @@ html.has-shell .pane {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
   overscroll-behavior: contain;
   position: relative;
 }
@@ -590,6 +607,10 @@ html.has-shell .wrap .card-head:not(:has(*:not(h2):not(.xp-btn))) {
     overflow-x: auto;
     scrollbar-width: none;
     margin-top: 8px;
+  }
+
+  html.has-shell .set-groups::-webkit-scrollbar {
+    display: none;
   }
 
   html.has-shell .set-groups button {

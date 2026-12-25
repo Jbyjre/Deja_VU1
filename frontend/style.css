@@ -378,8 +378,39 @@
   }
 }
 
+/* Scroll bars: slim, see-through and in the page's own colour. A Mac with a
+   mouse plugged in shows them all the time, and its own grey ones cut into
+   the rounded panels. */
+@supports (scrollbar-color: auto) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bar) transparent;
+  }
+}
+
+/* Safari before 26.2. Styled bars take room there even on a trackpad, where
+   the Mac would hide its own, so theme-boot.js looks first (bars-shown). */
+@supports not (scrollbar-color: auto) {
+  .bars-shown :not(#bar-probe)::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+
+  .bars-shown :not(#bar-probe)::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 99px;
+    background: var(--bar) padding-box;
+  }
+
+  .bars-shown :not(#bar-probe)::-webkit-scrollbar-track,
+  .bars-shown :not(#bar-probe)::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
 :root {
   color-scheme: light;
+  --bar: rgba(60, 64, 80, 0.34);
 
   /* glass tokens */
   --lg-blur: 22px;

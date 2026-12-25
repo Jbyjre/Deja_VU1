@@ -139,8 +139,9 @@ async function loadDevices() {
     : '<p class="log-empty">No devices paired yet.</p>';
 
   host.querySelectorAll('[data-unpair]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      postJSON(api(`/api/pairing/devices/${btn.dataset.unpair}/unpair`), {}).then(loadDevices);
+    btn.addEventListener('click', async () => {
+      const path = `/api/pairing/devices/${btn.dataset.unpair}/unpair`;
+      if (await postOrSay(api(path), {}, why => `Couldn't unpair it: ${why}`)) loadDevices();
     });
   });
 }

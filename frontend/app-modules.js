@@ -208,7 +208,9 @@ async function markDone(button) {
     if (!ok)
       throw new Error(
         body.error ||
-          (body.connected === false ? 'No printer connected' : `the dashboard answered ${status}`)
+          (body.connected === false
+            ? noPrinterWords('No printer connected')
+            : `the dashboard answered ${status}`)
       );
 
     await loadMaintenance();

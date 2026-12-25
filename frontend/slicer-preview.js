@@ -33,11 +33,11 @@
           ).join('') +
           '.' +
           ext;
-        const res = await fetch('/api/files/upload?name=' + encodeURIComponent(wanted), {
-          method: 'POST',
-          body: o.local
-        });
-        const body = await res.json();
+        const res = await fetchSend(
+          '/api/files/upload?name=' + encodeURIComponent(wanted),
+          o.local
+        );
+        const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.error || `${o.file} could not be saved`);
         name = body.name;
         uploaded.set(o.local, name);
@@ -267,7 +267,12 @@
   }
 
   async function cancelSlice() {
-    if (sl.job) await postJSON(`/api/slicer/jobs/${sl.job.id}/cancel`, {});
+    if (sl.job)
+      await postOrSay(
+        `/api/slicer/jobs/${sl.job.id}/cancel`,
+        {},
+        why => `Couldn't stop the slice: ${why}`
+      );
     if (sl.state === 'saving') {
       sl.state = 'idle';
       renderGo();

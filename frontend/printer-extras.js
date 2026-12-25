@@ -806,14 +806,14 @@ window.PrinterExtras = (() => {
         return;
       }
 
-      const res = await fetch(`/api/files/upload?name=${encodeURIComponent(file.name)}`, {
-        method: 'POST',
-        body: file
-      });
-      const body = await res.json().catch(() => ({}));
+      let res, body;
 
-      if (!res.ok) {
-        toast(`Couldn't add ${file.name}: ${body.error || res.status}`, 'bad', 7000);
+      try {
+        res = await fetchSend(`/api/files/upload?name=${encodeURIComponent(file.name)}`, file);
+        body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error || res.status);
+      } catch (e) {
+        toast(`Couldn't add ${file.name}: ${e.message}`, 'bad', 7000);
         return;
       }
       toast(`Added ${body.name}`, 'ok');

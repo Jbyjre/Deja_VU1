@@ -177,7 +177,6 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)#tab-slice
 /* the dock's blocks */
 .sl-dock {
   overflow-y: auto;
-  scrollbar-width: thin;
   overscroll-behavior: contain;
 }
 
@@ -193,6 +192,10 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)#tab-slice
   flex: none;
   padding: 12px 14px 12px;
   border-bottom: 1px solid var(--g-line);
+}
+
+.sl-blk:empty {
+  display: none;
 }
 
 .sl-blk-objects {
@@ -388,7 +391,6 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)#tab-slice
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -644,6 +646,10 @@ input.sl-rename {
   scrollbar-width: none;
 }
 
+.sl-plates::-webkit-scrollbar {
+  display: none;
+}
+
 /* The view bar and the plate tabs keep clear of the floating dock in the
    bottom right corner (280 px). Without room for both side by side,
    slicer-prepare.js sets .sl-plates-up and the tabs sit on top of the view
@@ -776,7 +782,6 @@ input.sl-rename {
   width: 332px;
   max-height: calc(100% - 140px);
   overflow-y: auto;
-  scrollbar-width: thin;
   padding: 12px 12px 10px;
   display: flex;
   flex-direction: column;
@@ -1404,6 +1409,10 @@ input.sl-rename {
     overflow-x: auto;
     scrollbar-width: none;
     justify-content: flex-start;
+  }
+
+  .sl-toolbar::-webkit-scrollbar {
+    display: none;
   }
 
   .sl-dock {
@@ -2498,7 +2507,6 @@ button.sl-obj:focus-visible {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
   padding-top: 4px;
   padding-bottom: 8px;
 }
@@ -2695,7 +2703,6 @@ button.sl-obj:focus-visible {
   width: min(880px, calc(100% - var(--sl-dock) - 40px));
   max-height: calc(100% - 96px);
   overflow-y: auto;
-  scrollbar-width: thin;
   gap: 10px;
 }
 
@@ -2852,7 +2859,6 @@ button.sl-obj:focus-visible {
   width: min(340px, calc(100% - var(--sl-dock) - 40px));
   max-height: calc(100% - 24px);
   overflow-y: auto;
-  scrollbar-width: thin;
   gap: 10px;
 }
 
@@ -2874,7 +2880,6 @@ button.sl-obj:focus-visible {
   gap: 2px;
   max-height: 148px;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 .sl-fil-row {
@@ -3107,7 +3112,6 @@ button.sl-obj:focus-visible {
   width: min(380px, calc(100% - var(--sl-dock) - 40px));
   max-height: calc(100% - 24px);
   overflow-y: auto;
-  scrollbar-width: thin;
   gap: 10px;
 }
 

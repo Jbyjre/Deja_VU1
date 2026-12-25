@@ -210,10 +210,15 @@ function serverStrip(text, help, longGone = false) {
     el.className = 'server-lost liquid-glass';
     el.setAttribute('role', 'status');
     el.innerHTML =
-      '<i class="sl-dot" aria-hidden="true"></i><div class="sl-text"><b></b> <span></span> <a class="sl-start" href="deja-vu1://start" hidden>Start Deja Vu1</a> <a href="offline.html">How to start it again</a></div>';
-    document.body.appendChild(el);
+      '<i class="sl-dot" aria-hidden="true"></i><div class="sl-text"><b></b> <span></span> <a href="offline.html">How to start it again</a></div><a class="btn small primary sl-start" href="deja-vu1://start" hidden>Start Deja Vu1</a>';
     serverWatch.el = el;
   }
+
+  // Between the top bar and the screen, so it covers nothing. A phone's page
+  // scrolls as a whole: there it stays at the top of the window.
+  const home = matchMedia('(max-width: 720px)').matches ? null : document.querySelector('.wrap');
+  if (serverWatch.el.parentElement !== (home || document.body))
+    (home || document.body).prepend(serverWatch.el);
 
   serverWatch.el.querySelector('b').textContent = text;
   serverWatch.el.querySelector('span').textContent = help;
@@ -298,7 +303,9 @@ async function watchServer() {
   else if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))
     serverStrip(
       'Deja Vu1 isn’t answering.',
-      'Press Start to start it again. This page reconnects by itself.',
+      /Mac/.test(navigator.platform)
+        ? 'Press Start Deja Vu1, or open it from the Applications folder. This page reconnects by itself.'
+        : 'Press Start Deja Vu1. This page reconnects by itself.',
       true
     );
   else

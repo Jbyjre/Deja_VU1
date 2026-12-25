@@ -60,7 +60,7 @@ window.PrinterPage = (() => {
   function initCam(host) {
     host.innerHTML = `<div class="pcam-frame" data-mode="off">
         <img class="pcam-img" alt="Live picture from the selected printer's camera" hidden>
-        <span class="pcam-empty">Camera off</span>
+        <span class="pcam-empty"><b>Camera off</b><small></small></span>
         <span class="pcam-mode" role="status"></span>
         <button class="pcam-toggle" type="button" aria-pressed="false">Turn camera on</button>${
           host.dataset.cam === 'window'
@@ -277,7 +277,8 @@ window.PrinterPage = (() => {
       cam.url = null;
     }
     cam.frame.dataset.mode = 'off';
-    setText(cam.host.querySelector('.pcam-empty'), why || 'Camera off');
+    setText(cam.host.querySelector('.pcam-empty b'), why || 'Camera off');
+    note(cam, '');
     setText(cam.toggle, 'Turn camera on');
     cam.toggle.setAttribute('aria-pressed', 'false');
   }
@@ -285,6 +286,7 @@ window.PrinterPage = (() => {
   function note(cam, text) {
     cam.note.hidden = !text;
     setText(cam.note, text || '');
+    setText(cam.host.querySelector('.pcam-empty small'), text || '');
   }
 
   async function startCam(cam) {
@@ -293,7 +295,7 @@ window.PrinterPage = (() => {
     cam.toggle.setAttribute('aria-pressed', 'true');
     cam.frame.dataset.mode = 'connecting';
     setText(cam.mode, 'Connecting…');
-    setText(cam.host.querySelector('.pcam-empty'), 'Connecting…');
+    setText(cam.host.querySelector('.pcam-empty b'), 'Connecting…');
     note(cam, '');
 
     // The online demo has no camera: it shows a labelled drawing of the
@@ -410,7 +412,7 @@ window.PrinterPage = (() => {
       const asked = performance.now();
 
       try {
-        const r = await fetch(api(`/api/camera/snapshot?t=${Date.now()}`));
+        const r = await fetchRead(api(`/api/camera/snapshot?t=${Date.now()}`));
         if (!r.ok || (r.headers.get('Content-Type') || '').includes('json')) {
           const d = await r.json().catch(() => ({}));
           const failure = new Error(
@@ -468,10 +470,13 @@ window.PrinterPage = (() => {
         if (run !== cam.run) return;
         if (e && e.noPrinter) {
           // nothing to show yet isn't a camera fault, so say what is missing
-          stopCam(cam, 'No printer connected');
+          const away = unreachablePrinter();
+          stopCam(cam, away ? unreachableWords(away)[0] : 'No printer connected');
           note(
             cam,
-            'Add your printer under Printer › All printers, or turn on demo data to look around. A printer you added already has to be on, and on the same Wi-Fi as this computer.'
+            away
+              ? 'The picture comes back with the printer.'
+              : 'Add your printer under Printer › All printers, or turn on demo data to look around.'
           );
           return;
         }
@@ -516,7 +521,8 @@ window.PrinterPage = (() => {
       paint(
         body,
         `<div class="ov-quiet"><p class="ov-big">${esc(away ? unreachableWords(away)[0] : 'No printer connected')}</p>
-        <p class="card-sub">${esc(away ? unreachableWords(away)[1] : 'Add your printer under Printer › All printers, or turn on demo data to look around.')}</p></div>`
+        <p class="field-hint keep">${esc(away ? unreachableWords(away)[1] : 'Add your printer under Printer › All printers, or turn on demo data to look around.')}</p>
+        ${away ? retryButton(away) : ''}</div>`
       );
       setText($('ov-now-sub'), 'The selected printer');
       return;
@@ -751,7 +757,9 @@ window.PrinterPage = (() => {
     const list = $('ov-printers-list');
     if (!list) return;
     $('ov-printers')?.classList.toggle('is-single', fleet.length <= 1);
-    if (!fleet.length) {
+    // None answers: the ones that were added, or the way to add the first.
+    const silent = !fleet.length && unreachablePrinter();
+    if (!fleet.length && !silent) {
       paint(
         list,
         '<li class="log-empty">No printers yet. <button type="button" class="btn small primary" data-connect-printer>Connect your U1</button></li>'
@@ -760,7 +768,7 @@ window.PrinterPage = (() => {
     }
     paint(
       list,
-      fleet
+      (silent ? addedPrinters.map(p => ({ id: p.id, name: p.name, link_lost: true })) : fleet)
         .map(p => {
           const pct = Math.round((p.progress || 0) * 100);
           const word = p.link_lost ? 'No live link' : WORD[p.state] || p.state;

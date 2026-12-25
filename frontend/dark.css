@@ -10,6 +10,8 @@
    moves). */
 html[data-theme="dark"]:not(#dv) {
   color-scheme: dark;
+  --bar: rgba(205, 218, 236, 0.3);
+  --ink-ready: #cfdae8;
 
   --bg: #10151d;
   --text: #e8eef6;

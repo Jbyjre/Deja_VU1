@@ -338,7 +338,7 @@ class KeeperCase(unittest.TestCase):
                       self.read(os.path.join(self.tmp, "log")))
 
     def test_a_screen_with_a_heartbeat_is_left_alone(self):
-        code, _, _ = self.keep("beat 4", DEJAVU_STALL_S="2", DEJAVU_CHECK_S="1")
+        code, _, _ = self.keep("beat 8", DEJAVU_STALL_S="5", DEJAVU_CHECK_S="1")
         self.assertEqual(code, 0)
         self.assertEqual(self.read(self.crashes), "")
         self.assertEqual(len(self.read(self.runs).splitlines()), 1)

@@ -130,7 +130,6 @@ html.has-shell .wrap > .tab-panel:not([hidden]) {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
   overscroll-behavior: contain;
 }
 

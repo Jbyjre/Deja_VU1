@@ -883,6 +883,10 @@ html.has-shell #ai-page .ai-intro-text > p {
     margin-top: 8px;
   }
 
+  html.has-shell .set-groups::-webkit-scrollbar {
+    display: none;
+  }
+
   html.has-shell .set-groups button {
     width: auto;
     white-space: nowrap;

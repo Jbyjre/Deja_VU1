@@ -753,7 +753,6 @@ html.has-shell .cp-dock {
   max-height: calc(100% - var(--cp-left-bottom, 0px) - 16px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 html.has-shell .dk-btn {
@@ -912,7 +911,6 @@ html.has-shell .cp-main {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   padding: 4px 10px 56px;
 }
 
@@ -1137,7 +1135,6 @@ html.has-shell #tab-overview {
 
 html.has-shell #tab-overview:not([hidden]) {
   overflow: auto;
-  scrollbar-width: thin;
 }
 
 html.has-shell .ovd {
@@ -1169,6 +1166,13 @@ html.has-shell .ovd :is(#ov-now, #attention, #ov-printers) {
   margin: 0;
   -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
   backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+}
+
+/* these three have a padding of their own, so not a card's side margins too */
+html.has-shell .ovd :is(#ov-now, #attention, #ov-printers) > :not(.card-head) {
+  margin-left: 0;
+  margin-right: 0;
+  max-width: none;
 }
 
 html.has-shell .ovd :is(#ov-now, #attention, #ov-printers)::after {
@@ -1206,10 +1210,17 @@ html.has-shell .ovd-main > #ov-camera {
   background: #0d1117;
   box-shadow: var(--g-sh-3);
   aspect-ratio: var(--cam-ar, 16 / 9);
-  max-height: min(51vh, 500px);
+  /* what is left once the card and the chips below it have their place, so
+     Overview fits a MacBook's window without scrolling */
+  max-height: clamp(200px, 100vh - 436px, 500px);
   min-height: 200px;
   cursor: zoom-in;
-} /* 51vh: Overview fits one screen at 1366 by 900 */
+}
+
+/* the offer to set up the printer's screen takes its room from the camera */
+html.has-shell #tab-overview:has(> .ps-offer) .ovd-main > #ov-camera {
+  max-height: clamp(200px, 100vh - 516px, 500px);
+}
 
 html.has-shell .ovd-main > #ov-camera::after {
   content: "";
@@ -1304,6 +1315,15 @@ html.has-shell .ovd-main > #ov-camera :is(.pcam-img, .pcam-video) {
 
 html.has-shell .ovd-main > #ov-camera .pcam-note {
   display: none;
+}
+
+html.has-shell :is(.ovd-main > #ov-camera, .tile-cam-slot) .pcam-empty small {
+  display: block;
+}
+
+html.has-shell .tile-cam-slot .pcam-empty small {
+  font-size: 11px;
+  margin-bottom: 28px; /* clear of the camera's button */
 }
 
 html.has-shell .cp-sheet #ov-camera .pcam-note {
@@ -1437,6 +1457,7 @@ html.has-shell .ovd-main > #ov-now .ov-figs {
   align-content: start;
   margin: 36px 0 0;
   padding: 0;
+  border: 0;
 }
 
 html.has-shell .ovd-main > #ov-now .ov-figs > div {
@@ -1528,7 +1549,7 @@ html.has-shell .ovd-side > #attention > .card-head {
   gap: 8px;
   min-height: 0;
   margin: 0 0 6px;
-  padding: 0;
+  padding: 0 0 10px;
 }
 
 html.has-shell .ovd-side > #attention > .card-head > div {
@@ -1598,8 +1619,8 @@ html.has-shell .ovd-side > #ov-printers {
 
 html.has-shell .ovd-side > #ov-printers > .card-head {
   min-height: 0;
-  padding: 0 4px 8px;
-  margin: 0;
+  padding: 0 4px 10px;
+  margin: 0 0 10px;
 }
 
 html.has-shell .ovd-side > #ov-printers .card-sub {
@@ -1739,6 +1760,10 @@ html.has-shell .cp-sheet #attention {
     overflow-x: auto;
     scrollbar-width: none;
     border-radius: 14px;
+  }
+
+  html.has-shell .cp > .cp-dock::-webkit-scrollbar {
+    display: none;
   }
 
   html.has-shell .dk-btn {

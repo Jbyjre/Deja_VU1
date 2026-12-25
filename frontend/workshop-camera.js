@@ -491,7 +491,12 @@ const WorkshopCamera = (() => {
     $('swap-form').addEventListener('submit', async e => {
       e.preventDefault();
       if (!demoOn && !realOn) {
-        toast('No printer connected. Turn on demo data to try this on a simulated printer', 'warn');
+        toast(
+          noPrinterWords(
+            'No printer connected. Turn on demo data to try this on a simulated printer'
+          ),
+          'warn'
+        );
         return;
       }
       const body = {

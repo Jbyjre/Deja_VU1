@@ -70,7 +70,7 @@
 
     host.innerHTML = `
       <aside class="sl-dock" id="sl-dock" aria-label="Plate setup">
-        <div class="sl-blk" id="sl-blk-printer"></div>
+        <div class="sl-blk" id="sl-blk-printer"><p class="sl-hint">Loading…</p></div>
         <div class="sl-blk" id="sl-blk-heads"></div>
         <div class="sl-blk" id="sl-blk-process"></div>
         <div class="sl-blk sl-blk-objects" id="sl-blk-objects">
@@ -1592,7 +1592,7 @@
 
   async function openFromLibrary(name) {
     try {
-      const res = await fetch(`/api/files/raw?name=${encodeURIComponent(name)}`);
+      const res = await fetchRead(`/api/files/raw?name=${encodeURIComponent(name)}`);
       if (!res.ok)
         throw new Error(
           (await res.json().catch(() => ({}))).error || `The server said ${res.status}`
@@ -1667,7 +1667,7 @@
     try {
       let list = (await getJSON('/api/files')).files || [];
       if (!list.some(f => f.name === '3dbenchy.stl')) {
-        await postJSON('/api/files/samples', { name: '3dbenchy.stl' });
+        await addSample('3dbenchy.stl');
         list = (await getJSON('/api/files')).files || [];
       }
       await openFromLibrary('3dbenchy.stl');
@@ -2115,7 +2115,7 @@
         let whole = parsed.get(r.source);
 
         if (!whole) {
-          const res = await fetch(`/api/files/raw?name=${encodeURIComponent(r.source)}`);
+          const res = await fetchRead(`/api/files/raw?name=${encodeURIComponent(r.source)}`);
           if (!res.ok) {
             lost++;
             continue;

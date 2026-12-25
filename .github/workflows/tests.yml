@@ -8,17 +8,54 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
-# A newer push to a branch or pull request replaces the run of the older one.
+# A newer push to a pull request replaces the run of the older one.
 concurrency:
   group: tests-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# A run started by hand is a rehearsal on a branch: a job that fails is red in the list of jobs, and the run itself
+# still ends, so read the jobs (tools/preflight.py --after-push does). On main and on a pull request a red job fails
+# the run.
 jobs:
+  # A merge often puts files on main that a rehearsal has just tested. The same files aren't tested twice.
+  tested:
+    name: Look for a green run of the same files
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.look.outputs.run }}
+    steps:
+      - name: Compare with the last runs
+        id: look
+        if: github.event_name == 'push'
+        continue-on-error: true # without an answer the tests simply run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HERE: repos/${{ github.repository }}
+        run: |
+          files_of() { gh api "$HERE/git/commits/$1" --jq .tree.sha; }
+          mine="$(files_of "$GITHUB_SHA")"
+          gh api "$HERE/actions/workflows/tests.yml/runs?status=success&per_page=10" \
+            --jq '.workflow_runs[] | [.id, .head_sha] | @tsv' > runs.txt
+          while read -r run sha; do
+            test "$(files_of "$sha")" = "$mine" || continue
+            red="$(gh api "$HERE/actions/runs/$run/jobs?per_page=100" \
+              --jq '[.jobs[] | select(.conclusion != "success")] | length')"
+            if [ "$red" = 0 ]; then
+              echo "Every job of run $run passed on these files."
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done < runs.txt
+
   test:
     # Every test file runs on every Python version. Two computers share the files and each runs three at once, so a run
     # takes minutes where one after another took most of an hour.
     name: Python ${{ matrix.python-version }} (${{ matrix.part }})
+    needs: tested
+    if: needs.tested.outputs.run == ''
+    continue-on-error: ${{ github.event_name == 'workflow_dispatch' }}
     # Pinned rather than ubuntu-latest: GitHub's Python 3.8 builds stop at
     # Ubuntu 24.04, so a newer "latest" would break the oldest entry.
     runs-on: ubuntu-24.04
@@ -50,6 +87,9 @@ jobs:
   # A new person's first minutes on real computers: paste the line, open it again, repair it, no Python, port taken.
   install:
     name: Install on ${{ matrix.os }}
+    needs: tested
+    if: needs.tested.outputs.run == ''
+    continue-on-error: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -79,6 +119,9 @@ jobs:
 
   install-linux:
     name: Install on ${{ matrix.image }}
+    needs: tested
+    if: needs.tested.outputs.run == ''
+    continue-on-error: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false

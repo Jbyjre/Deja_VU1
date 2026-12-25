@@ -134,7 +134,7 @@
           (
             c,
             i
-          ) => `<li><div><b>${esc(when(c.created_at))}</b><span>${esc({ automatic: 'Automatic', manual: 'Made by you', 'before-update': 'Before an update', 'before-restore': 'Before a restore' }[c.reason] || c.reason)} · ${c.files} records · ${Math.max(1, Math.round(c.bytes / 1024))} KB</span></div>
+          ) => `<li><div><b>${esc(when(c.created_at))}</b><span>${esc({ automatic: 'Automatic', manual: 'Made by you', 'before-update': 'Before an update', 'before-restore': 'Before a restore' }[c.reason] || c.reason)} · ${c.files === 1 ? '1 record' : `${c.files} records`} · ${Math.max(1, Math.round(c.bytes / 1024))} KB</span></div>
       <button class="btn small" type="button" data-restore="${esc(c.id)}"${i === 0 && c.reason !== 'before-restore' ? ' title="The newest copy"' : ''}>Restore…</button></li>`
         )
         .join('')

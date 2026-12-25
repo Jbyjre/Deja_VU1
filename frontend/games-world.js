@@ -1718,11 +1718,6 @@ setTimeout(() => {
       })
     );
 
-    // Only while the Games tab is open. A game started while hidden keeps its
-    // keyboard handlers, and Sky Dash would swallow every Space typed on the
-    // page. Opening the tab starts it (showTab).
-    if (!$('tab-games').hidden)
-      renderGame(cleanPicker.querySelector('button.active')?.dataset.game || 'asteroids');
   }
 }, 0);
 

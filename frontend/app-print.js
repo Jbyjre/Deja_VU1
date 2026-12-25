@@ -719,10 +719,10 @@ async function loadFilament() {
   });
 
   host.querySelectorAll('[data-remove-spool]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      postJSON(api(`/api/filament/spools/${btn.dataset.removeSpool}/remove`), {}).then(
-        loadFilament
-      );
+    btn.addEventListener('click', async () => {
+      const path = `/api/filament/spools/${btn.dataset.removeSpool}/remove`;
+      if (await postOrSay(api(path), {}, why => `Couldn't remove the spool: ${why}`))
+        loadFilament();
     });
   });
 
