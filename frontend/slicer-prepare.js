@@ -223,9 +223,9 @@
       : detail.openedCase
         ? "The plate is on the printer's bed in the 3D view, seen from above with the case see-through. Nothing was sent to the printer."
         : "The plate is on the printer's bed in the 3D view, seen from above. Nothing was sent to the printer.";
-    const note = toast(words, 'info', 7000);
+    const message = toast(words, 'info', 7000);
     const off = document.getElementById('twin-plate-off');
-    if (off) off.addEventListener('click', () => Orb.dismiss(note), { once: true });
+    if (off) off.addEventListener('click', () => Orb.dismiss(message), { once: true });
 
     return true;
   }

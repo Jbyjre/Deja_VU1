@@ -128,13 +128,6 @@ async function main() {
     throw new Error('the server did not answer');
   }
 
-  const allowSlicers = yes =>
-    fetch(base + '/api/projects/settings', {
-      method: 'POST',
-      body: JSON.stringify({ slicers: yes }),
-      headers: { Origin: base, 'Content-Type': 'application/json' }
-    });
-
   const up1 = await fetch(base + '/api/files/upload?name=benchy.gcode', {
     method: 'POST',
     body: fs.readFileSync(path.join(fixture, 'benchy.gcode')),

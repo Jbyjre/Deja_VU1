@@ -233,7 +233,7 @@ async function openPage(browser, base, printerUrl, size, device) {
 // the scenarios
 
 async function resume(browser, base, printer) {
-  const { page, errors, context, id } = await openPage(browser, base, printer.url);
+  const { page, errors, context } = await openPage(browser, base, printer.url);
 
   const card = () =>
     page.evaluate(() =>

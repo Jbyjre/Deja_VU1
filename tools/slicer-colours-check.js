@@ -185,9 +185,7 @@ const post = (url, data) =>
 async function benchies(page, tools) {
   await page.evaluate(async tools => {
     SL.state.model.clear();
-    for (const t of tools) {
-      await SL.openFromLibrary('3dbenchy.stl');
-    }
+    for (let i = 0; i < tools.length; i++) await SL.openFromLibrary('3dbenchy.stl');
   }, tools);
   await page.waitForFunction(n => SL.state.model.onPlate().length === n, tools.length, {
     timeout: 20000
@@ -393,9 +391,8 @@ async function main() {
 
     // blend
     await page.evaluate(() => {
-      SL.preview.onPage && SL.state.page !== 'prepare' && SL.ui && SL.ui.page
-        ? SL.ui.page('prepare')
-        : null;
+      if (SL.preview.onPage && SL.state.page !== 'prepare' && SL.ui && SL.ui.page)
+        SL.ui.page('prepare');
       SL.mix.open();
     });
 

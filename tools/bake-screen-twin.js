@@ -154,24 +154,6 @@ const probe = port =>
 
     for (let k = 0; k < Math.abs(ZOOM); k++) await page.keyboard.press(ZOOM > 0 ? '+' : '-');
     await sleep(300);
-    if (false && process.env.BAKE_DEBUG)
-      console.log(
-        JSON.stringify(
-          await page.evaluate(() =>
-            [
-              ...document.querySelectorAll('#twin-model, #twin-model .twin3d, #twin-model canvas')
-            ].map(e => [
-              e.className || e.id,
-              Math.round(e.getBoundingClientRect().left),
-              Math.round(e.getBoundingClientRect().top),
-              Math.round(e.getBoundingClientRect().width),
-              Math.round(e.getBoundingClientRect().height),
-              e.width || 0
-            ])
-          )
-        )
-      );
-
     await drag(0, -LIFT, true); // move the printer up, leaving the bottom for words
     // turn to the left end of the swing (a drag of 1 px turns 0.4 degrees)
     await drag(((STEPS - 1) * DEG) / 2 / 0.4, 0, false);
