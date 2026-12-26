@@ -393,7 +393,7 @@ function paint(host, html) {
 
 // A control whose change was refused goes back to what it was drawn with.
 // paint() can't do it: the markup is the same, so it draws nothing.
-function putBack(control) {
+function undoChange(control) {
   if (control.matches('select')) for (const o of control.options) o.selected = o.defaultSelected;
   else if (control.type === 'radio')
     for (const r of document.getElementsByName(control.name)) r.checked = r.defaultChecked;

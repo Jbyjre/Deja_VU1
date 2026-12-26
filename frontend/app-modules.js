@@ -118,7 +118,7 @@ function renderTasks() {
         );
       else {
         toast(`Couldn't snooze it: ${r.body.error || r.status}`, 'bad');
-        putBack(sel);
+        undoChange(sel);
       }
 
       loadMaintenance();

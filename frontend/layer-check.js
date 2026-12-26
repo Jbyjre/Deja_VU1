@@ -279,7 +279,7 @@ window.LayerCheck = (() => {
     busy = '';
     if (!result.ok) {
       toast(result.body.error || `HTTP ${result.status}`, 'warn', 8000);
-      document.querySelectorAll('#pp-layer-body [data-lck][type=checkbox]').forEach(putBack);
+      document.querySelectorAll('#pp-layer-body [data-lck][type=checkbox]').forEach(undoChange);
     } else if (verb === 'setup-model')
       toast(`Added ${result.body.name} to Files. Slice it and print it.`, 'ok', 8000);
     else {

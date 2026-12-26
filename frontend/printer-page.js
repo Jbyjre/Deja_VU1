@@ -1129,7 +1129,7 @@ window.PrinterPage = (() => {
 
         delete r.dataset.touched;
         if (sent.ok) return;
-        putBack(r);
+        undoChange(r);
         setText($(`${r.id}-out`), r.value);
       });
     });

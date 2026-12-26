@@ -22,6 +22,7 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - **Cancel** counts every time while the slicing engine downloads or a plate is sliced. The button was drawn again every second, and a press in that moment was lost.
 - A switch, slider or list whose change was refused goes back to what it was. The build plate, the first layer check, a plugin's permissions, the runout sensors and others went on showing the new value.
 - On a phone, the message about the Slicer's plate sits under the picture and leaves the model in view.
+- **What's new** after an update lists the changes. It used to repeat the version's name three times. Headings in windows no longer get the frame that marks a button.
 - The G-code console fills its floating window, and the page reloads after an update as soon as you have finished typing.
 - A wrong pairing code gets an answer, and **Check again** under Phone & away says what it found.
 - A printer that is switched off is named on every screen, with what to check and **Try again now**. Some cards kept saying "Ready to go", "Idle" or "1 ready". With two printers, others said "No printer connected".

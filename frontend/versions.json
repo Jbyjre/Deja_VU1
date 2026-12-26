@@ -1,8 +1,19 @@
 {
   "about": "Deja Vu1's version history, newest first. The app's Settings, the What's new tours and the GitHub release notes all read this file. The first entry must match the VERSION file.",
   "next": {
-    "about": "The spots this round changed, for the next version's What's new walk. tools/next-release.py moves them into the new entry and empties this list.",
-    "highlights": []
+    "about": "The spots this round changed (\"highlights\") and what changed, one sentence each (\"changes\"), for the next version's What's new window. tools/next-release.py moves them into the new entry and empties both lists.",
+    "highlights": [],
+    "changes": [
+      "Buttons that did nothing work again: a finished print that has a cost, your hours in the Day plan, Copy in the assistant, the printer's place in the sidebar, and several in the games.",
+      "A grey button says what it waits for when you point at it.",
+      "A switch, slider or list goes back when the printer or the app refuses the change, and the reason is shown.",
+      "Cancel counts every time while the slicing engine downloads or a plate is sliced.",
+      "A printer that is switched off says so on every screen, with what to check and Try again now.",
+      "Halt tells you when it can't reach the printer.",
+      "What you typed and haven't saved stays when the connection drops and comes back.",
+      "Printer messages without an error code, such as \"Timer too close\", come with what happened and what to do.",
+      "On a Mac, scroll bars stay inside their panels, half-screen windows have a layout of their own, and keys carry their Mac names."
+    ]
   },
   "versions": [
     {

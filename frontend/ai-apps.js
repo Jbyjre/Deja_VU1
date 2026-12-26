@@ -78,7 +78,7 @@ window.AiApps = (() => {
     if (r.ok) data = r.body;
     else {
       toast((r.body && r.body.error) || 'That could not be saved', 'bad');
-      putBack(document.querySelector('[name=ai-apps-level]'));
+      undoChange(document.querySelector('[name=ai-apps-level]'));
     }
     draw();
     const now = document.querySelector('#ai-apps-body input:checked');

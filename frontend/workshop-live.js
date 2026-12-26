@@ -1183,7 +1183,7 @@ const WorkshopLive = (() => {
         });
         if (!r.ok) {
           toast(`Couldn't change it: ${r.body.error}`, 'bad');
-          putBack(c);
+          undoChange(c);
         }
         loadRules();
       })

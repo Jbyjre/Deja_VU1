@@ -494,7 +494,7 @@ window.PrinterExtras = (() => {
         });
 
         if (!sent.ok) {
-          putBack(r);
+          undoChange(r);
           r.nextElementSibling.textContent = r.value;
         }
       });
@@ -512,7 +512,7 @@ window.PrinterExtras = (() => {
             failed: 'Refused'
           }
         );
-        if (!sent.ok) putBack(c);
+        if (!sent.ok) undoChange(c);
       })
     );
     host.querySelectorAll('[data-feed]').forEach(b =>
