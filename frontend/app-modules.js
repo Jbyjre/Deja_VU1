@@ -118,7 +118,7 @@ function renderTasks() {
         );
       else {
         toast(`Couldn't snooze it: ${r.body.error || r.status}`, 'bad');
-        putBack(sel);
+        undoChange(sel);
       }
 
       loadMaintenance();
@@ -691,7 +691,7 @@ function renderControlTab(state) {
   const gcodeSend = $('gcode-send');
   const temps = $('ctrl-temps');
 
-  renderPlate(state);
+  afterPress($('ctrl-plate'), () => renderPlate(state));
   if (!state || !state.state) {
     dot.style.background = '';
     const away = unreachablePrinter();

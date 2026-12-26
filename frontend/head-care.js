@@ -180,31 +180,35 @@ window.HeadCare = (() => {
     const host = $('pp-heads-body');
     if (!host) return;
     if (!data) {
-      host.innerHTML = `<p class="field-hint">${esc(
+      const why =
         state && state.printer_id
           ? 'The printer did not answer, so there are no head counts to show.'
           : noPrinterWords(
               'No printer is connected. Connect one, or turn on demo data, to see its heads.'
-            )
-      )}</p>`;
+            );
+      redraw(host, `<p class="field-hint">${esc(why)}</p>`);
       pushTwin();
       return;
     }
 
     if (!data.heads.length) {
-      host.innerHTML =
-        '<p class="field-hint">The printer reports no heads, so there is nothing to track.</p>';
+      redraw(
+        host,
+        '<p class="field-hint">The printer reports no heads, so there is nothing to track.</p>'
+      );
       pushTwin();
       return;
     }
 
     const lines = summaryLines();
 
-    host.innerHTML = `${
-      data.u1
-        ? `<ul class="hcare-sum" role="status" aria-live="polite">${lines.map(([k, text]) => `<li data-status="${esc(k)}">${esc(text)}</li>`).join('')}</ul>`
-        : '<p class="field-hint">The care jobs are Snapmaker\'s, written for the U1, so this printer shows only its own counts.</p>'
-    }
+    redraw(
+      host,
+      `${
+        data.u1
+          ? `<ul class="hcare-sum" role="status" aria-live="polite">${lines.map(([k, text]) => `<li data-status="${esc(k)}">${esc(text)}</li>`).join('')}</ul>`
+          : '<p class="field-hint">The care jobs are Snapmaker\'s, written for the U1, so this printer shows only its own counts.</p>'
+      }
       ${data.u1 && counts().unrecorded ? '<p class="field-hint">A job with no record has no date to count from. Press Done on the day you last did it (use Done on another day), or today if you do it now.</p>' : ''}
       ${data.u1 ? said() : ''}
       <div class="hcare-heads">${data.heads.map(headHtml).join('')}</div>
@@ -219,7 +223,8 @@ window.HeadCare = (() => {
           : ''
       }
       ${data.u1 ? logHtml() : ''}${sources()}
-      ${data.demo ? '<p class="demo-note">Demo counts, made up</p>' : ''}`;
+      ${data.demo ? '<p class="demo-note">Demo counts, made up</p>' : ''}`
+    );
     pushTwin();
   }
 
@@ -245,10 +250,11 @@ window.HeadCare = (() => {
   }
 
   // loading
-  async function load() {
+  async function load(asked = false) {
     const body = await read('/api/printer/heads');
     data = live(body) && Array.isArray(body.heads) ? body : null;
-    draw();
+    if (asked) draw();
+    else whenFree($('pp-heads-body'), draw);
   }
 
   function schedule() {
@@ -312,7 +318,7 @@ window.HeadCare = (() => {
         { limit: null },
         { sending: 'Removing…', done: 'Limit removed', failed: 'Could not remove the limit' }
       );
-      if (r.ok) load();
+      if (r.ok) load(true);
     }
   }
 
@@ -329,7 +335,7 @@ window.HeadCare = (() => {
       { limit },
       { sending: 'Saving…', done: 'Limit saved', failed: 'Could not save the limit' }
     );
-    if (r.ok) load();
+    if (r.ok) load(true);
   }
 
   function onState(s) {

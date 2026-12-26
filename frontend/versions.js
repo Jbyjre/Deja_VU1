@@ -314,26 +314,37 @@ window.Versions = (() => {
   function tour(version) {
     const e = entry(version);
     if (!e || !window.Guide) return;
+    const list = `<ul class="guide-changes" ${NOTES}>${e.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`;
+    // every version has one spot, the list of versions; only more make a walk
+    const walk = e.highlights.length > 1 ? e.highlights : [];
+    const bare = text => text.replace(/\.$/, '');
+    const counted = /^\d+ improvements, listed below\.$/.test(e.summary);
+    const summary =
+      counted || bare(e.summary) === bare(e.name) ? '' : `<p ${NOTES}>${esc(e.summary)}</p>`;
+    const published = e.published
+      ? 'Published on GitHub as a release.'
+      : 'Built and tested, but not published as a download.';
     const steps = [
       {
         chapter: true,
         hero: `v${e.version}`,
         eyebrow: `What’s new · ${day(e.date)}`,
         title: e.name,
-        html: `<p ${NOTES}>${esc(e.summary)}</p><ol class="guide-stops" ${NOTES}>${e.highlights.map(h => `<li>${esc(h.title)}</li>`).join('')}</ol>
-        <p class="guide-aside">${e.published ? 'Published on GitHub as a release.' : 'Built and tested, but not published as a download.'} ${e.highlights.length} stops, about a minute.</p>`
+        html: walk.length
+          ? `${summary}<ol class="guide-stops" ${NOTES}>${walk.map(h => `<li>${esc(h.title)}</li>`).join('')}</ol>
+        <p class="guide-aside">${published} ${walk.length} stops, about a minute.</p>`
+          : `${summary}${e.changes.length > 1 ? list : ''}<p class="guide-aside">${published}</p>`
       }
     ];
 
-    e.highlights.forEach(h =>
-      steps.push({ section: e.name, eyebrow: `v${e.version} · What’s new`, ...h })
-    );
-    steps.push({
-      chapter: true,
-      eyebrow: `Everything in v${e.version}`,
-      title: 'The full list',
-      html: `<ul class="guide-changes" ${NOTES}>${e.changes.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`
-    });
+    walk.forEach(h => steps.push({ section: e.name, eyebrow: `v${e.version} · What’s new`, ...h }));
+    if (walk.length)
+      steps.push({
+        chapter: true,
+        eyebrow: `Everything in v${e.version}`,
+        title: 'The full list',
+        html: list
+      });
 
     Guide.start(steps, { name: `What’s new in v${e.version}`, doneLabel: 'Done' });
   }

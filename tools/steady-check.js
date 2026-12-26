@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Leaves every screen alone for a few seconds and lists the buttons that are
 // thrown away and built again meanwhile. A press that such a redraw falls into
-// is lost. Then it presses Cancel slowly while the slicing engine downloads,
-// a card that has to redraw every second.
+// is lost. It also presses Cancel slowly while the slicing engine downloads, a
+// card that has to redraw every second, and types in cards that are refreshed.
 //
 //     node tools/steady-check.js
 //     node tools/steady-check.js --probe     only looks whether it can run
@@ -10,6 +10,7 @@ const {
   readPlaces,
   SETTINGS_SECTIONS,
   startServer,
+  addPrinter,
   loadPlaywright,
   findChromium,
   openBrowser,
@@ -23,6 +24,7 @@ const WATCH_MS = 6000;
 function rebuilt(ms) {
   const seen = {};
   const watcher = new MutationObserver(changes => {
+    const once = new Set(); // eight buttons "Done today" in one redraw count as one
     for (const { target, removedNodes } of changes) {
       if (!target.getClientRects().length || target.closest('#toasts')) continue;
       for (const node of removedNodes) {
@@ -31,10 +33,11 @@ function rebuilt(ms) {
           if (!el.matches('button, a[href], input, select, textarea, summary')) continue;
           const name = el.id || el.textContent.trim().slice(0, 30) || el.className;
           const where = `#${(target.closest('[id]') || {}).id} "${name}"`;
-          seen[where] = (seen[where] || 0) + 1;
+          once.add(where);
         }
       }
     }
+    once.forEach(where => (seen[where] = (seen[where] || 0) + 1));
   });
 
   watcher.observe(document.body, { childList: true, subtree: true });
@@ -67,10 +70,14 @@ async function screens(context, base) {
         [id, section]
       );
       await page.waitForTimeout(3500);
-      const found = Object.entries(await page.evaluate(rebuilt, WATCH_MS));
-      // once is an answer that came in; more often is a redraw that goes on
-      for (const [what, times] of found)
-        if (times > 1) lost.push(`${id} ${section} ${what}, ${times} times`);
+      // Once is an answer that came in. More often is a redraw that goes on, or a
+      // busy computer that is still loading the screen: that one ends.
+      const again = async () =>
+        Object.entries(await page.evaluate(rebuilt, WATCH_MS)).filter(([, times]) => times > 1);
+      const first = await again();
+      const still = first.length ? new Map(await again()) : new Map();
+      for (const [what, times] of first)
+        if (still.has(what)) lost.push(`${id} ${section} ${what}, ${times} times`);
     }
     await page.close();
   };
@@ -120,18 +127,59 @@ async function slowPresses(context, base) {
   return 4 - cancelled;
 }
 
+const TYPED = [
+  ['calibrate', 'ccal-target', '215'],
+  ['heads', 'hcare-limit', '9000']
+];
+
+async function halfTyped(context, base) {
+  const page = await context.newPage();
+  let lost = 0;
+
+  // the cards refresh every 20 seconds or 5 minutes; here every 2 seconds
+  await page.addInitScript(() => {
+    const every = window.setInterval;
+    window.setInterval = (run, ms, ...rest) => every(run, ms >= 20000 ? 2000 : ms, ...rest);
+  });
+  await openDashboard(page, base, false);
+  await page.evaluate(() => (location.hash = '#/printer'));
+
+  for (const [sheet, field, text] of TYPED) {
+    await page.locator(`[data-open="${sheet}"]`).first().click();
+    await page.locator('#' + field).click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type(text.slice(0, -1));
+    await page.waitForTimeout(5000);
+    await page.keyboard.type(text.slice(-1));
+    const now = await page.locator('#' + field).inputValue();
+    if (now !== text) {
+      lost++;
+      console.log(`  ${sheet}: "${text}" became "${now}" while the card refreshed`);
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(600);
+  }
+  await page.close();
+  console.log(`${TYPED.length - lost} of ${TYPED.length} half typed fields kept their text`);
+  return lost;
+}
+
 async function main() {
   const playwright = loadPlaywright();
   if (process.argv.includes('--probe')) process.exit(findChromium() ? 0 : 1);
 
   const server = await startServer();
   const { browser, context } = await openBrowser(playwright, 1366);
+  let printer = null;
   let lost = 0;
 
   try {
     lost = (await slowPresses(context, server.base)) + (await screens(context, server.base));
+    printer = await addPrinter(server.base, 'My U1');
+    lost += await halfTyped(context, server.base);
   } finally {
     await browser.close();
+    if (printer) printer.stop();
     server.child.kill();
   }
 

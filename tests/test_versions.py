@@ -133,7 +133,8 @@ class EveryMergeIsARelease(unittest.TestCase):
                 }, {
                     'title': 'Broken', 'target': 'no-hash',
                     'text': 'A stop without a place is left out.'
-                }]
+                }],
+                'changes': ['Every print has a page.', 'Copy works on a phone.']
             }
             (root / 'frontend/versions.json').write_text(json.dumps(data), encoding='utf-8')
             shutil.copy(ROOT / 'CHANGELOG.md', root / 'CHANGELOG.md')
@@ -143,6 +144,10 @@ class EveryMergeIsARelease(unittest.TestCase):
             self.assertEqual([h['target'] for h in after['versions'][0]['highlights']],
                              ['#prints', '#version-history'])
             self.assertEqual(after['next']['highlights'], [])
+            self.assertEqual(after['next']['changes'], [])
+            # what was written for this release is listed; the title names it
+            self.assertEqual((after['versions'][0]['name'], after['versions'][0]['changes']),
+                             ('Prints', ['Every print has a page.', 'Copy works on a phone.']))
 
     def test_a_long_release_name_is_cut_at_a_whole_word_and_the_toast_adds_no_fourth_dot(self):
         import importlib.util
@@ -245,7 +250,9 @@ class EveryMergeIsARelease(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'frontend').mkdir()
-            shutil.copy(ROOT / 'frontend/versions.json', root / 'frontend/versions.json')
+            data = json.loads((ROOT / 'frontend/versions.json').read_text(encoding='utf-8'))
+            data['next'] = {'highlights': [], 'changes': []}
+            (root / 'frontend/versions.json').write_text(json.dumps(data), encoding='utf-8')
             shutil.copy(ROOT / 'CHANGELOG.md', root / 'CHANGELOG.md')
             new = nr.bump(app_updates.version(ROOT))
             nr.write(root, new, ['Smoother updates', 'A fix'], datetime.date(2099, 1, 2))

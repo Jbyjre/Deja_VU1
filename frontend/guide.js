@@ -221,6 +221,7 @@ window.Guide = (() => {
   const val = v => (typeof v === 'function' ? v() : v);
 
   function dots() {
+    if (steps.length === 1) return '';
     if (steps.length > 14) return `<span class="guide-count">${at + 1} / ${steps.length}</span>`;
     return `<span class="guide-dots" role="img" aria-label="Stop ${at + 1} of ${steps.length}">${steps
       .map((_, i) => `<i class="${i < at ? 'done' : i === at ? 'now' : ''}"></i>`)

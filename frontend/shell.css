@@ -1154,6 +1154,12 @@ html.has-shell :is(button, a, input, select, summary, [tabindex]):focus-visible 
   outline-offset: 2px;
 }
 
+/* A window's heading takes the focus so a screen reader starts there. Nobody
+   can press it, so it gets no frame. */
+html.has-shell :is(h1, h2, h3, h4)[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 /* the phone's bottom bar and More sheet draw their icons with the same line
    style as the sidebar */
 html.has-shell .bn-ico,

@@ -11,6 +11,10 @@ lists its spot under "next" > "highlights" at the top of frontend/versions.json
 ({tab, target, title, text}, as in a version's highlights); the release moves
 them into the new entry and empties the list.
 
+A merge with more to tell than its title writes it under "next" > "changes", one
+sentence each. The release then lists those, in the app and on GitHub, and keeps
+the title as its name.
+
 Usage: python3 tools/next-release.py <last released tag, e.g. v0.9.0> Prints
 the new version number.
 """
@@ -102,19 +106,21 @@ def write(root, new, changes, today):
     (root / 'VERSION').write_text(new + '\n')
     path = root / 'frontend' / 'versions.json'
     data = json.loads(path.read_text(encoding='utf-8'))
-    waiting = (data.get('next') or {}).get('highlights') or []
+    waiting = data.get('next') or {}
+    written = public(c for c in waiting.get('changes') or [] if isinstance(c, str) and c.strip())
+    listed = written or changes
     stops = [
-        h for h in waiting if isinstance(h, dict) and h.get('target', '').startswith('#')
+        h for h in waiting.get('highlights') or [] if isinstance(h, dict) and h.get('target', '').startswith('#')
         and h.get('title') and h.get('text')
     ]
     if 'next' in data:
-        data['next']['highlights'] = []
+        data['next'].update(highlights=[], changes=[])
     data['versions'].insert(
         0, {
             'version': new, 'date': today.isoformat(), 'name': name, 'published': True,
-            'summary': changes[0].rstrip('.')
-            + '.' if len(changes) == 1 else f'{len(changes)} improvements, listed below.',
-            'changes': changes, 'highlights': stops + [{
+            'summary': listed[0].rstrip('.')
+            + '.' if len(listed) == 1 else f'{len(listed)} improvements, listed below.',
+            'changes': listed, 'highlights': stops + [{
                 'title': 'What changed', 'tab': 'modules', 'target': '#version-history',
                 'text': 'Every version is listed here, newest first. Open What changed for the full '
                         'list.'

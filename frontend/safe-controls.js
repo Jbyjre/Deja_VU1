@@ -246,7 +246,7 @@ window.SafeControls = (() => {
       const r = await postJSON(api('/api/printer/safety/plate'), { plate: e.target.value });
       if (!r.ok) {
         toast(`The plate was not saved: ${r.body.error || 'refused'}`, 'bad', 6000);
-        putBack(e.target);
+        undoChange(e.target);
       }
       await load();
       const again = $('pp-safe-plate');

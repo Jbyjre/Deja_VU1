@@ -831,7 +831,7 @@ const AssistantChat = (() => {
         if (res.ok) take(res.body);
         else {
           toast(res.body.error || 'That model could not be chosen', 'bad');
-          putBack(e.target);
+          undoChange(e.target);
           draw();
         }
         whoLabel();
@@ -1287,7 +1287,7 @@ const AssistantChat = (() => {
     if (v('#ai-watch-ai')) body.ai = v('#ai-watch-ai').value;
     if (!body.looks.length) {
       toast('Pick at least one thing to look for', 'warn');
-      putBack(control);
+      undoChange(control);
       return;
     }
     if (aiState.st.demo) {
@@ -1301,7 +1301,7 @@ const AssistantChat = (() => {
     if (res.ok) take(res.body);
     else {
       toast(res.body.error || 'That was not saved', 'bad');
-      if (control.type !== 'textarea') putBack(control);
+      if (control.type !== 'textarea') undoChange(control);
     }
   }
 
@@ -1482,7 +1482,7 @@ const AssistantChat = (() => {
       if (res.ok) take(res.body);
       else {
         toast(res.body.error || 'That was not saved', 'bad');
-        putBack(control);
+        undoChange(control);
       }
     };
 

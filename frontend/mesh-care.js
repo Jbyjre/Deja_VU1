@@ -104,7 +104,7 @@ window.MeshCare = (() => {
     const host = $('mcare-say');
     if (!host) return;
     if (!hist) {
-      host.innerHTML = '';
+      redraw(host, '');
       return;
     }
     const cur = hist.current;
@@ -119,7 +119,9 @@ window.MeshCare = (() => {
         ? `<p class="mcare-keep">Kept, so the next mesh can be compared with it.</p>`
         : `<p class="mcare-keep">This mesh is not kept yet. <button type="button" class="btn small" data-mcare="keep">Keep it</button></p>`;
 
-    host.innerHTML = `<h3 class="mcare-h" id="mcare-say-h">What the mesh says</h3>
+    redraw(
+      host,
+      `<h3 class="mcare-h" id="mcare-say-h">What the mesh says</h3>
       ${
         cur
           ? wordsList(cur.analysis) + changeBlock(cur.change) + keptNote
@@ -129,7 +131,8 @@ window.MeshCare = (() => {
         <p class="field-hint">${esc(adv.why || '')}${src}</p>
         <label class="mcare-layer">Layer height for this advice <select id="mcare-layer" aria-describedby="mcare-layer-note">${LAYERS.map(l => `<option value="${l}" ${l === hist.layer ? 'selected' : ''}>${l} mm</option>`).join('')}</select></label>
         <span class="field-hint" id="mcare-layer-note">Used for the advice only. The mesh itself isn't changed.</span></div>
-      ${hist.demo ? '<p class="demo-note">Demo meshes, made up</p>' : ''}`;
+      ${hist.demo ? '<p class="demo-note">Demo meshes, made up</p>' : ''}`
+    );
   }
 
   // the measure
@@ -157,13 +160,16 @@ window.MeshCare = (() => {
 
     if (running()) {
       const probing = !job.can_stop;
-      host.innerHTML = block(`<div role="status" aria-live="polite">${stepsList(job)}</div>
+      redraw(
+        host,
+        block(`<div role="status" aria-live="polite">${stepsList(job)}</div>
         <p class="field-hint">${
           probing
             ? 'The printer is probing. It runs that to the end: Halt on this screen stops it at once, and the printer then needs a firmware restart.'
             : 'Stop works until the probe begins.'
         }</p>
-        <div class="mcare-buttons"><button type="button" class="btn small" data-mcare="stop" ${job.can_stop && !job.stopping ? '' : 'disabled'}>${job.stopping ? 'Stopping…' : 'Stop'}</button></div>`);
+        <div class="mcare-buttons"><button type="button" class="btn small" data-mcare="stop" ${job.can_stop && !job.stopping ? '' : 'disabled'}>${job.stopping ? 'Stopping…' : 'Stop'}</button></div>`)
+      );
       return;
     }
 
@@ -178,7 +184,10 @@ window.MeshCare = (() => {
           at ${esc(when(job.finished_at))}.${job.message ? ' ' + esc(job.message) : ''}</p>${stepsList(job)}</div>`
         : '';
 
-    host.innerHTML = block(`${last}
+    if (
+      !redraw(
+        host,
+        block(`${last}
       <p class="field-hint">Deja Vu1 homes the printer if it needs to, heats the bed if you ask, lets it settle, probes it with the printer's own command, and keeps the result with today's date.</p>
       <div class="mcare-form">
         <label class="mcare-check"><input type="checkbox" id="mcare-clear" ${form.clear ? 'checked' : ''}> The bed is clear</label>
@@ -191,7 +200,10 @@ window.MeshCare = (() => {
         <div class="mcare-buttons"><button type="button" class="btn" data-mcare="start" ${form.clear && !blocked ? '' : 'disabled'}>Start the measure</button></div>
         ${blocked ? `<p class="field-hint">${esc(blocked)}</p>` : ''}
         <p class="field-hint">Stop works until the probe begins. Once the printer is probing it runs that to the end.</p>
-      </div>`);
+      </div>`)
+      )
+    )
+      return;
     const $c = id => host.querySelector(id);
 
     $c('#mcare-clear').addEventListener('change', e => {
@@ -250,26 +262,32 @@ window.MeshCare = (() => {
     const host = $('mcare-kept');
     if (!host) return;
     if (!hist) {
-      host.innerHTML = '';
+      redraw(host, '');
       return;
     }
     const [lo, hi] = scale();
 
-    host.innerHTML = `<h3 class="mcare-h" id="mcare-kept-h">Kept meshes <span class="mcare-count">${esc(I18n.t('{kept} of {max} kept', { kept: hist.kept, max: hist.max }))}</span></h3>
+    redraw(
+      host,
+      `<h3 class="mcare-h" id="mcare-kept-h">Kept meshes <span class="mcare-count">${esc(I18n.t('{kept} of {max} kept', { kept: hist.kept, max: hist.max }))}</span></h3>
       ${
         hist.entries.length
           ? `<ul class="mcare-list">${hist.entries.map(rowHtml).join('')}</ul>
         <p class="field-hint">Every picture uses one colour scale, ${lo.toFixed(3)} to ${hi.toFixed(3)} mm, so the same colour is the same height. Front of the bed at the bottom. The oldest are dropped past ${hist.max}.</p>`
           : '<p class="field-hint">Nothing kept yet. A measure keeps its result by itself; a mesh the printer made on its own is kept when you press Keep it.</p>'
-      }`;
+      }`
+    );
   }
 
   function drawTwin() {
     const host = $('mcare-twin');
     if (!host) return;
-    host.innerHTML = `<label class="mcare-check"><input type="checkbox" id="mcare-twin-on" ${onTwin ? 'checked' : ''}> Show the printer's mesh on the twin's bed</label>
+    redraw(
+      host,
+      `<label class="mcare-check"><input type="checkbox" id="mcare-twin-on" ${onTwin ? 'checked' : ''}> Show the printer's mesh on the twin's bed</label>
       <span class="field-hint">Painted in the map's hues, paler because of the twin's light. The dashed line is the area the printer probed, back of the bed at the top. The bed shows when the twin's case is see-through or off.</span>
-      ${onTwin ? '<div class="mcare-buttons"><button type="button" class="btn small" data-mcare="look">Make the case see-through and look from above</button></div>' : ''}`;
+      ${onTwin ? '<div class="mcare-buttons"><button type="button" class="btn small" data-mcare="look">Make the case see-through and look from above</button></div>' : ''}`
+    );
   }
 
   // workshop.js hands over the twin's model, as it does for the layer slider.
@@ -294,15 +312,18 @@ window.MeshCare = (() => {
     drawTwin();
   }
 
+  const show = () => whenFree($('pp-mesh-care'), draw);
+
   // loading
-  async function load() {
+  async function load(asked = false) {
     const [h, m] = await Promise.all([
       read(`/api/printer/mesh/history?layer=${layer}`),
       read('/api/printer/mesh')
     ]);
     hist = live(h) ? h : null;
     current = live(m) && m.probed ? m : null;
-    draw();
+    if (asked) draw();
+    else show();
     paintTwin();
   }
 
@@ -312,7 +333,7 @@ window.MeshCare = (() => {
     const now = running();
     if (wasRunning && !now && job) finished();
     wasRunning = now;
-    drawMeasure();
+    show();
     clearTimeout(poll);
     if (now) poll = setTimeout(loadJob, 2000);
   }
@@ -358,7 +379,7 @@ window.MeshCare = (() => {
 
       if (r.ok) {
         if (viewId === id) viewId = null;
-        load();
+        load(true);
       }
       return;
     }
@@ -392,7 +413,7 @@ window.MeshCare = (() => {
         {},
         { sending: 'Keeping…', done: 'Mesh kept', failed: 'Could not keep it' }
       );
-      if (r.ok) load();
+      if (r.ok) load(true);
       return;
     }
 
@@ -466,7 +487,7 @@ window.MeshCare = (() => {
     const t = s.tuning || {},
       pt = prev.tuning || {};
     if (t.mesh_profile !== pt.mesh_profile) load();
-    if (busy(s) !== busy(prev) || canDrive(s) !== canDrive(prev)) drawMeasure();
+    if (busy(s) !== busy(prev) || canDrive(s) !== canDrive(prev)) show();
   }
 
   function init() {
@@ -483,7 +504,7 @@ window.MeshCare = (() => {
       if (e.target.id === 'mcare-layer') {
         layer = Number(e.target.value);
         store.set(KEY.layer, String(layer));
-        load();
+        load(true);
       }
 
       if (e.target.id === 'mcare-twin-on') {
@@ -504,6 +525,9 @@ window.MeshCare = (() => {
       drawSafely('The bed mesh notes', () => onState(e.detail))
     );
     window.addEventListener('dv-section', () => setTimeout(paintTwin, 0));
+    window.addEventListener('dv-tab', () => {
+      if (!hist && canDrive(state)) load(); // it didn't load before
+    });
     draw();
   }
 
