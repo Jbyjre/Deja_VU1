@@ -24,7 +24,6 @@
     mode = 'real',
     info = null,
     returnFocus = null,
-    activeTarget = null,
     generation = 0;
 
   // The printer step: what was typed (kept when the step redraws), the printers
@@ -98,29 +97,9 @@
     $('private-name').value = name;
   }
 
-  function clearHighlight() {
-    if (activeTarget) activeTarget.classList.remove('setup-highlight');
-    activeTarget = null;
-  }
-
-  function jump(tab, target) {
-    clearHighlight();
-    showTab(tab);
-    const rail = window.Rail && Rail.shown() ? `#rail [data-dest="${Rail.destFor(tab)}"]` : null;
-    const nav = matchMedia('(max-width:600px)').matches
-      ? `#thumb-dock [data-tab="${tab}"]`
-      : rail || `.navtab[data-tab="${tab}"]`;
-    activeTarget = document.querySelector(target || nav);
-    if (activeTarget) {
-      activeTarget.classList.add('setup-highlight');
-      activeTarget.scrollIntoView({ block: 'center', behavior: 'instant' });
-    }
-  }
-
   function finish() {
     generation++;
     save(seenKey, '1');
-    clearHighlight();
     dialog.close();
     dialog.classList.remove('is-full');
     document.documentElement.classList.remove('setup-full-open');
@@ -275,7 +254,6 @@
 
   function render() {
     const view = ++generation;
-    clearHighlight();
     if (!dialog.matches(':modal')) {
       dialog.close();
       dialog.showModal();
@@ -655,7 +633,6 @@
   // Guide.js runs the tour over the dashboard and comes back to this step.
   function takeTour() {
     generation++;
-    clearHighlight();
     dialog.close();
     dialog.classList.remove('is-full');
     document.documentElement.classList.remove('setup-full-open');
@@ -850,8 +827,7 @@
     if (!benchy || tourOn() || serverMissing() || !window.Slicer || onPhone()) return;
     try {
       const list = (await getJSON('/api/files')).files || [];
-      if (!list.some(f => f.name === '3dbenchy.stl'))
-        await postJSON('/api/files/samples', { name: '3dbenchy.stl' });
+      if (!list.some(f => f.name === '3dbenchy.stl')) await addSample('3dbenchy.stl');
       await Slicer.open('3dbenchy.stl');
     } catch (e) {
       toast(`The sample could not be opened: ${e.message || e}`, 'warn');
@@ -1031,6 +1007,7 @@
     const r = await postJSON('/api/app/desktop', { open_as: mode });
     if (!r.ok) {
       toast(r.body.error || 'Could not save that choice', 'bad');
+      renderDesktop();
       return;
     }
     if (info) info.desktop = r.body;
@@ -1215,11 +1192,13 @@
         $('stock-camera-status').textContent = demoOn
           ? 'Demo illustration · not a camera photo'
           : 'Requesting a new camera picture…';
-        const response = await fetch(api('/api/camera/snapshot?t=' + Date.now()));
+        const response = await fetchRead(api('/api/camera/snapshot?t=' + Date.now()));
 
         if (!response.ok || (response.headers.get('Content-Type') || '').includes('json')) {
           const d = await response.json();
-          throw new Error(d.error || 'No printer connected. Connect your U1 or choose demo data.');
+          throw new Error(
+            d.error || noPrinterWords('No printer connected. Connect your U1 or choose demo data.')
+          );
         }
         const blob = await response.blob();
         if (run !== cameraRun) return;

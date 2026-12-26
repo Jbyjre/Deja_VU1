@@ -18,9 +18,6 @@ import slicing_contract
 _DATA_DIR = storage.DATA_DIR
 MAX_FILES = 5000
 MAX_BYTES = 4 * 1024 * 1024
-# The process settings and their limits are in process_settings.py, which the
-# profile editor is drawn from too.
-NUMBERS = {k: (o["min"], o["max"]) for k, o in process_settings.OPTIONS.items() if "min" in o}
 FILAMENT_NUMBERS = {
     'nozzle_temperature': (170, 320),
     'nozzle_temperature_initial_layer': (170, 320),

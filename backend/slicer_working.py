@@ -23,8 +23,8 @@ def _engine_problem():
     path, _ = slicer_bridge.slicer_path()
     if not path:
         return (
-            "There is no slicing engine yet. Install it from the Printer block, or choose a "
-            "Snapmaker Orca you installed yourself in Slicer settings")
+            "There is no slicing engine yet. Press Install engine to get one, or to choose a "
+            "Snapmaker Orca you installed yourself")
     return None
 
 

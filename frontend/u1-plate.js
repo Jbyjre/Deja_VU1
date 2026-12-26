@@ -116,8 +116,7 @@ window.U1Plate = (() => {
     max[2] <= AREA.z1 + tol;
 
   // the texture
-  let canvas = null,
-    drawn = 0;
+  let canvas = null;
   const state = { version: 0 };
 
   function paint(ctx) {
@@ -256,7 +255,6 @@ window.U1Plate = (() => {
       canvas.width = canvas.height = TEX;
       paint(canvas.getContext('2d'));
       state.version++;
-      drawn = 1;
       const fonts = document.fonts;
 
       if (fonts && fonts.load) {
@@ -269,7 +267,6 @@ window.U1Plate = (() => {
             canvas.getContext('2d').setTransform(1, 0, 0, 1, 0, 0);
             paint(canvas.getContext('2d'));
             state.version++;
-            drawn = 2;
             window.dispatchEvent(new CustomEvent('dv-plate'));
           })
           .catch(() => {});

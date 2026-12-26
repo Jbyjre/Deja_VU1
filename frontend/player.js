@@ -125,9 +125,13 @@
 
   $('pl-full').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else if (stage.requestFullscreen)
-      stage.requestFullscreen().catch(() => toast('Full screen is not allowed here', 'warn'));
+    else
+      stage
+        .requestFullscreen()
+        .catch(() => toast('This browser didn’t allow full screen here.', 'warn'));
   };
+  // Safari on an iPhone has no full screen for a page
+  $('pl-full').hidden = !document.fullscreenEnabled;
 
   document.addEventListener('fullscreenchange', () => {
     $('pl-full').textContent =

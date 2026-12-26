@@ -18,6 +18,7 @@ const AssistantChat = (() => {
     demo,
     demoWatch,
     drawAttached,
+    sendable,
     drawPage,
     el,
     glow,
@@ -188,6 +189,7 @@ const AssistantChat = (() => {
     const body = await getJSON('/api/assistant');
 
     aiState.st = body && body.providers ? body : null;
+    aiState.trouble = (!aiState.st && !body.module_disabled && body.error) || '';
     el.launch.hidden = !aiState.st;
     mark();
     decorate();
@@ -213,11 +215,15 @@ const AssistantChat = (() => {
 
     el.panel.hidden = false;
     requestAnimationFrame(() => el.panel.classList.add('is-in'));
-    if (!aiState.st || !el.body.dataset.view) await refresh();
-    else refresh();
+    if (!aiState.st || !el.body.dataset.view)
+      await refresh().catch(err => {
+        aiState.trouble = err.message;
+      });
+    else refresh().catch(() => {});
     if (!aiState.st) {
-      el.body.innerHTML =
-        '<p class="ai-empty">The assistant is switched off. Turn it on in Settings › Advanced › Optional extras.</p>';
+      el.body.innerHTML = aiState.trouble
+        ? `<p class="ai-empty">Couldn’t open the assistant: ${esc(aiState.trouble)}</p>`
+        : '<p class="ai-empty">The assistant is switched off. Turn it on in Settings › Advanced › Optional extras.</p>';
       return;
     }
 
@@ -229,6 +235,7 @@ const AssistantChat = (() => {
   }
 
   function showConnect() {
+    if (!aiState.st) return; // the panel says why
     stopPoll();
     head('connect');
 
@@ -438,9 +445,10 @@ const AssistantChat = (() => {
     };
 
     const check = async () => {
-      if (aiState.st.demo || !cli) return;
+      if (aiState.st.demo || !cli) return null;
       const res = await postJSON('/api/assistant/check', { provider: id });
       if (res.ok) take(res.body);
+      return res;
     };
 
     const signin = async (action, value) => {
@@ -574,8 +582,13 @@ const AssistantChat = (() => {
 
       if (pasteGo)
         pasteGo.addEventListener('click', async () => {
-          const v = form.querySelector('#ai-paste').value.trim();
-          if (!v) return;
+          const box = form.querySelector('#ai-paste');
+          const v = box.value.trim();
+          if (!v) {
+            say('Paste it into the box first.');
+            box.focus();
+            return;
+          }
           pasteGo.disabled = true;
           say('Finishing…');
           const out = await signin(account ? 'finish' : 'code', v);
@@ -594,14 +607,10 @@ const AssistantChat = (() => {
         });
 
       form.querySelectorAll('[data-copy]').forEach(b =>
-        b.addEventListener('click', () => {
-          if (navigator.clipboard)
-            navigator.clipboard.writeText(b.dataset.copy).then(
-              () => {
-                b.textContent = 'Copied';
-              },
-              () => {}
-            );
+        b.addEventListener('click', async () => {
+          b.textContent = (await copyText(b.dataset.copy))
+            ? 'Copied'
+            : 'Select it and copy by hand';
         })
       );
       const again = form.querySelector('#ai-recheck');
@@ -610,9 +619,12 @@ const AssistantChat = (() => {
         again.addEventListener('click', async () => {
           again.disabled = true;
           say('Checking…');
-          await check();
+          const res = await check();
           await loadList();
           draw();
+          if (res && !res.ok) say(res.body.error || 'The check didn’t go through', 'bad');
+          else if (slot.querySelector('#ai-recheck'))
+            say(`${p.name} isn’t on this computer yet`, 'warn');
         });
 
       const relist = form.querySelector('#ai-relist');
@@ -640,7 +652,7 @@ const AssistantChat = (() => {
               `${p.name}: ${account ? 'signed out' : cli ? 'disconnected' : 'key forgotten'}`,
               'info'
             );
-          }
+          } else say(res.body.error || 'That could not be removed', 'bad');
         });
 
       const connect = form.querySelector('#ai-connect');
@@ -726,8 +738,9 @@ const AssistantChat = (() => {
 
     async function loadList() {
       const q = provider(id) || p;
-      if (aiState.st.demo || lists[id]) return;
-      if (cli ? q.installed && q.signed_in !== false : q.ready) await readModels(id);
+      if (aiState.st.demo || lists[id]) return null;
+      if (cli ? !q.installed || q.signed_in === false : !q.ready) return null;
+      return readModels(id);
     }
 
     draw();
@@ -735,8 +748,12 @@ const AssistantChat = (() => {
       slot.scrollIntoView({ block: 'nearest', behavior: REDUCED.matches ? 'auto' : 'smooth' });
     if (!aiState.st.demo) {
       await check();
-      await loadList();
-      if (aiState.picked === id && slot.isConnected && !signing) draw();
+      const list = await loadList();
+      if (aiState.picked === id && slot.isConnected && !signing) {
+        draw();
+        if (list && !list.ok)
+          say(list.body.error || 'The list of models could not be read', 'warn');
+      }
     }
   }
 
@@ -773,6 +790,12 @@ const AssistantChat = (() => {
       return;
     }
     const joined = aiState.st.connections || [];
+    let trouble = '';
+
+    const readList = async () => {
+      const res = await readModels(aiState.st.provider);
+      trouble = res.ok ? '' : res.body.error || 'The list of models could not be read';
+    };
 
     const draw = () => {
       const p = provider(aiState.st.provider) || {},
@@ -787,6 +810,7 @@ const AssistantChat = (() => {
           ${rowsOf.map(r => `<option value="${esc(r.id)}"${r.id === current ? ' selected' : ''}>${esc(r.label && r.label !== r.id && r.label.length < 40 ? r.label : r.id)}</option>`).join('')}
           ${current && !rowsOf.some(r => r.id === current) ? `<option value="${esc(current)}" selected>${esc(current)}</option>` : ''}
         </select></label>
+        ${trouble ? `<p class="ai-step-help">${esc(trouble)}</p>` : ''}
         <div class="ai-pop-links"><button type="button" class="ai-link" data-pop="connect">Add or manage connections</button>
           <button type="button" class="ai-link" data-pop="page">How much it may do</button></div>`;
       el.pop.querySelectorAll('[data-conn]').forEach(b =>
@@ -794,7 +818,7 @@ const AssistantChat = (() => {
           const res = await postJSON('/api/assistant/select', { provider: b.dataset.conn });
           if (res.ok) take(res.body);
           else toast(res.body.error || 'That AI could not be chosen', 'bad');
-          if (!lists[aiState.st.provider]) await readModels(aiState.st.provider);
+          if (!lists[aiState.st.provider]) await readList();
           whoLabel();
           draw();
         })
@@ -805,7 +829,11 @@ const AssistantChat = (() => {
           model: e.target.value
         });
         if (res.ok) take(res.body);
-        else toast(res.body.error || 'That model could not be chosen', 'bad');
+        else {
+          toast(res.body.error || 'That model could not be chosen', 'bad');
+          undoChange(e.target);
+          draw();
+        }
         whoLabel();
       });
 
@@ -822,7 +850,7 @@ const AssistantChat = (() => {
     el.pop.hidden = false;
     el.who.setAttribute('aria-expanded', 'true');
     if (!lists[aiState.st.provider]) {
-      await readModels(aiState.st.provider);
+      await readList();
       if (!el.pop.hidden) draw();
     }
     const first = el.pop.querySelector('button');
@@ -862,6 +890,7 @@ const AssistantChat = (() => {
     text.addEventListener('input', () => {
       text.style.height = 'auto';
       text.style.height = Math.min(text.scrollHeight, 140) + 'px';
+      sendable();
       costSoon();
     });
     el.body
@@ -1177,6 +1206,7 @@ const AssistantChat = (() => {
 
     box.value = '';
     box.style.height = 'auto';
+    sendable();
     if (aiState.lastTrouble && text.includes(aiState.lastTrouble)) aiState.lastTrouble = '';
     el.body.querySelector('#ai-ideas').hidden = true;
     if (aiState.st.demo) return demoSend(text);
@@ -1232,7 +1262,7 @@ const AssistantChat = (() => {
     showChat();
   }
 
-  async function saveWatch(host) {
+  async function saveWatch(host, control) {
     const v = id => host.querySelector(id);
     const policy = {};
 
@@ -1257,6 +1287,7 @@ const AssistantChat = (() => {
     if (v('#ai-watch-ai')) body.ai = v('#ai-watch-ai').value;
     if (!body.looks.length) {
       toast('Pick at least one thing to look for', 'warn');
+      undoChange(control);
       return;
     }
     if (aiState.st.demo) {
@@ -1268,7 +1299,10 @@ const AssistantChat = (() => {
     const res = await postJSON('/api/assistant/watch', body);
 
     if (res.ok) take(res.body);
-    else toast(res.body.error || 'That was not saved', 'bad');
+    else {
+      toast(res.body.error || 'That was not saved', 'bad');
+      if (control.type !== 'textarea') undoChange(control);
+    }
   }
 
   // A rehearsal: the AI judges frames from a time-lapse with your policy. One
@@ -1427,7 +1461,7 @@ const AssistantChat = (() => {
     const host = document.getElementById('ai-page');
     if (!host) return;
 
-    const post = async body => {
+    const post = async (body, control) => {
       if (aiState.st.demo) {
         if (body.mode) aiState.st.mode = body.mode;
         if (body.talk) {
@@ -1446,7 +1480,10 @@ const AssistantChat = (() => {
       const res = await postJSON('/api/assistant/select', body);
 
       if (res.ok) take(res.body);
-      else toast(res.body.error || 'That was not saved', 'bad');
+      else {
+        toast(res.body.error || 'That was not saved', 'bad');
+        undoChange(control);
+      }
     };
 
     host.addEventListener('submit', async e => {
@@ -1477,12 +1514,12 @@ const AssistantChat = (() => {
       }
       if (t.id === 'ai-rehearse-n') return;
       if (t.closest('#ai-watch-card')) {
-        saveWatch(host);
+        saveWatch(host, t);
         return;
       }
-      if (t.name === 'ai-mode-page') post({ mode: t.value });
-      if (t.name === 'ai-talk-page') post({ talk: t.value });
-      if (t.name === 'ai-hints-page') post({ hints: t.value });
+      if (t.name === 'ai-mode-page') post({ mode: t.value }, t);
+      if (t.name === 'ai-talk-page') post({ talk: t.value }, t);
+      if (t.name === 'ai-hints-page') post({ hints: t.value }, t);
       if (t.matches('[data-job-ai], [data-job-model]')) {
         const jobs = {};
         host.querySelectorAll('.ai-job[data-job]').forEach(row => {
@@ -1495,7 +1532,7 @@ const AssistantChat = (() => {
 
         // a model name belongs to its AI
         if (t.matches('[data-job-ai]')) jobs[t.closest('.ai-job').dataset.job].model = '';
-        post({ jobs });
+        post({ jobs }, t);
       }
     });
 
@@ -1569,7 +1606,7 @@ const AssistantChat = (() => {
       if (!go) return;
       if (!aiState.open) await toggle(true);
       if (go.dataset.aiOpen === 'connect') showConnect();
-      else if (aiState.st.ready) showChat();
+      else if (aiState.st && aiState.st.ready) showChat();
     });
   }
 

@@ -294,7 +294,11 @@ function renderOverviewControl(state) {
 
   setText(
     $('ov-file'),
-    running || state.state === 'complete' ? state.current_file || '' : 'Ready for a print'
+    running || state.state === 'complete'
+      ? state.current_file || ''
+      : lost
+        ? 'Nothing was printing at the last report'
+        : 'Ready for a print'
   );
   const barWidth = `${Math.round((state.progress || 0) * 100)}%`;
   if ($('ov-bar').style.width !== barWidth) $('ov-bar').style.width = barWidth;
@@ -331,10 +335,9 @@ const CONTROL_LABELS = {
 function linkLostWords(state) {
   const name = state.printer_name || 'The printer';
   if (state.never_connected) {
-    return (
-      `${name} hasn't answered yet${state.state_message ? ` (${state.state_message})` : ''}. ` +
-      'Check it is switched on and that this computer can reach its network. The dashboard keeps trying, and looks for it at a new address by itself.'
-    );
+    return state.state_message
+      ? `${name} hasn't answered yet. ${whatNow(state.state_message)}`
+      : whatNow(`${name} hasn't answered yet`);
   }
 
   const at =
@@ -343,7 +346,7 @@ function linkLostWords(state) {
 
   return (
     `No live link to ${name}${at ? ` since ${at}` : ''}. Its last reading is shown. ` +
-    'Controls come back when it answers; the dashboard keeps trying.'
+    'Check that it is on, and on the same Wi-Fi as this computer. Deja Vu1 keeps trying, and the controls come back when it answers.'
   );
 }
 
@@ -498,7 +501,11 @@ function gcodeSuggestions(state) {
 async function sendGcode() {
   const input = $('gcode-input');
   const command = input.value.trim();
-  if (!command) return;
+  if (!command) {
+    toast('Type a command first', 'warn');
+    input.focus();
+    return;
+  }
   rememberGcode(command);
   const outcome = await runCommand(
     $('gcode-send'),
@@ -645,6 +652,11 @@ async function loadFilament() {
     return;
   }
 
+  if (didNotLoad(data)) {
+    if (!host.querySelector('.spool-row')) host.innerHTML = unreadList(data);
+    return;
+  }
+
   const spools = data.spools || [];
   if (typeof data.low_grams === 'number') spoolLowLine = data.low_grams;
   const lowInput = $('spool-low-grams');
@@ -719,10 +731,12 @@ async function loadFilament() {
   });
 
   host.querySelectorAll('[data-remove-spool]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      postJSON(api(`/api/filament/spools/${btn.dataset.removeSpool}/remove`), {}).then(
-        loadFilament
-      );
+    btn.addEventListener('click', async () => {
+      if (!confirm('Remove this spool? What is noted about it, its weight too, is deleted.'))
+        return;
+      const path = `/api/filament/spools/${btn.dataset.removeSpool}/remove`;
+      if (await postOrSay(api(path), {}, why => `Couldn't remove the spool: ${why}`))
+        loadFilament();
     });
   });
 

@@ -469,7 +469,11 @@ const WorkshopCamera = (() => {
       host.innerHTML = moduleDisabledEmpty('Automations');
       return;
     }
-    const log = (data && data.log) || [];
+    if (didNotLoad(data)) {
+      host.innerHTML = unreadList(data);
+      return;
+    }
+    const log = data.log || [];
 
     host.innerHTML = log.length
       ? log
@@ -491,7 +495,12 @@ const WorkshopCamera = (() => {
     $('swap-form').addEventListener('submit', async e => {
       e.preventDefault();
       if (!demoOn && !realOn) {
-        toast('No printer connected. Turn on demo data to try this on a simulated printer', 'warn');
+        toast(
+          noPrinterWords(
+            'No printer connected. Turn on demo data to try this on a simulated printer'
+          ),
+          'warn'
+        );
         return;
       }
       const body = {
@@ -525,9 +534,8 @@ const WorkshopCamera = (() => {
       host.innerHTML = '<p class="log-empty">Turn on Filament inventory to see this.</p>';
       return;
     }
-    if (!data || !hasData(data)) {
-      host.innerHTML =
-        '<p class="log-empty">Needs print history. Turn on demo data to preview.</p>';
+    if (!hasData(data)) {
+      host.innerHTML = `<p class="log-empty">${esc(noPrinterWords('Needs print history. Turn on demo data to preview.', data))}</p>`;
       return;
     }
 
@@ -676,14 +684,14 @@ const WorkshopCamera = (() => {
     try {
       const r = await fetch(`/api/camera/stream?t=${Date.now()}`, { signal: stop.signal });
       if (!r.ok) {
-        const b = await r.json().catch(() => ({}));
-        const why = b.error || `The relay answered ${r.status}`;
+        const b = await r.json().catch(() => noWords(r));
+        const why = b.error || noWords(r).error;
         return /[.?!]$/.test(why) ? why : `${why}.`;
       }
 
       return 'The picture stopped loading.';
     } catch (e) {
-      return 'The dashboard server could not be reached.';
+      return 'Deja Vu1 didn’t answer.';
     } finally {
       stop.abort();
     }
@@ -803,7 +811,7 @@ const WorkshopCamera = (() => {
       type: 'offer',
       sdp: pc.localDescription.sdp
     });
-    if (!r.ok) throw new Error(r.body.error || `the dashboard answered ${r.status}`);
+    if (!r.ok) throw new Error(r.body.error);
     await pc.setRemoteDescription(r.body);
     await within(8000, Promise.all([track, connected]), 'no video arrived within 8 seconds');
     await video.play().catch(() => {});
@@ -974,7 +982,8 @@ const WorkshopCamera = (() => {
 
   async function tlForget(btn) {
     const r = await postJSON(api('/api/timelapse/forget'), { name: btn.dataset.forgetVideo });
-    if (r.ok && tlPrinter.host) loadPrinterVideos(tlPrinter.host, true);
+    if (!r.ok) toast(r.body.error || 'That could not be removed', 'bad');
+    else if (tlPrinter.host) loadPrinterVideos(tlPrinter.host, true);
   }
 
   // A flipbook as a video file, made in this browser: each frame is drawn onto

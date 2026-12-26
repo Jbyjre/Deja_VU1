@@ -13,6 +13,7 @@ const YourChanges = (() => {
   const params = new URLSearchParams(location.search);
   const skipped = params.get('mine') === '0' || params.get('safe') === '1';
   let info = null;
+  let unread = null; // what came back when the read failed
   let stamp = null;
   let loaded = { style: 0, script: 0 };
   const waiting = { ready: [], place: [], printer: [], theme: [] };
@@ -209,7 +210,11 @@ const YourChanges = (() => {
       info = null;
     }
 
-    if (!info || !Array.isArray(info.files)) info = null;
+    if (!info || !Array.isArray(info.files)) {
+      unread = info;
+      info = null;
+    }
+
     return info;
   }
 
@@ -300,6 +305,11 @@ const YourChanges = (() => {
       if (sw) {
         sw.checked = false;
         sw.disabled = true;
+      }
+
+      if (!serverMissing() && !tourOn()) {
+        body.innerHTML = `<p class="yrs-note">${esc(unreadWords(unread))}</p>`;
+        return;
       }
 
       // The online demo has no folder, so it shows how it works and plays one
@@ -397,12 +407,8 @@ const YourChanges = (() => {
   }
 
   async function copy(text, done) {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast(done, 'ok');
-    } catch (_) {
-      toast('Copying was refused by the browser. Select the text and copy it by hand.', 'warn');
-    }
+    if (await copyText(text)) toast(done, 'ok');
+    else toast('Copying was refused by the browser. Select the text and copy it by hand.', 'warn');
   }
 
   async function act(action, button) {

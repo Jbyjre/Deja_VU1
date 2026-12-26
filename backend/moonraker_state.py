@@ -2,6 +2,7 @@
 the dashboard uses."""
 
 import colour_map
+import error_codes
 import machines
 import printer_problems
 import spool_tags
@@ -236,6 +237,11 @@ def translate_state(status, ctx):
     if problems:
         out["problem"] = problems[0]
         out["problems"] = problems
+    elif state in ("paused", "error"):
+        # Klipper's own messages have no code ("Timer too close").
+        advice = next((h for h in map(error_codes.message_help, texts) if h), None)
+        if advice:
+            out["help"] = advice
     out["tuning"] = tuning_from(status, ctx.get("extras") or {})
     # After a Halt or power cut the U1 keeps the print it was on and can
     # restart it (firmware 2.1.2, 22 November 2026);

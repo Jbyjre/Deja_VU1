@@ -121,7 +121,7 @@ named in text.
 - `setup-phone.png`, `launch-overview.png`, `launch-phone.png`:
   earlier setup/studio captures, retained as historical comparisons.
 
-The boards' page uses the **4690-test** suite count. Draw it again with `node tools/readme-images/render.js` whenever the count changes.
+The boards' page uses the **4710-test** suite count. Draw it again with `node tools/readme-images/render.js` whenever the count changes.
 Historical engine screenshots keep their original provenance.
 
 Use viewport screenshots for fixed/sticky controls and inspect the images.

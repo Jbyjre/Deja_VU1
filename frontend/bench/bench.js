@@ -189,6 +189,10 @@ var demoOn = false;
     `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 
   function toast(message, options = {}) {
+    for (const old of [...$('toasts').children]) {
+      if (old.firstChild.textContent === message) old.remove();
+    }
+
     const box = document.createElement('div');
     box.className = `bt-toast${options.bad ? ' bad' : ''}`;
     const words = document.createElement('span');
@@ -348,6 +352,14 @@ var demoOn = false;
       say($('banner-text'), 'The colour checker is switched off.');
       say(button, 'Switch it on');
     } else if (offline) say($('banner-text'), offline);
+
+    // Nothing here works before the first answer: show the page, but asleep.
+    const asleep = !S && (moduleOff || !!offline);
+    document.body.classList.toggle('is-asleep', asleep);
+    document
+      .querySelectorAll('main, .bt-tabs, .bt-status')
+      .forEach(part => part.toggleAttribute('inert', asleep));
+    if (asleep) say($('spool-name'), 'Your spools show here');
   }
 
   function referenceWords(kind, ref) {

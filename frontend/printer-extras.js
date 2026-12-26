@@ -31,6 +31,8 @@ window.PrinterExtras = (() => {
     helpList = null,
     feeding = null,
     mesh = null;
+  const READING = 'Reading the printer…';
+  let meshWait = READING; // why there is no mesh to show yet
 
   const busy = s => s && (s.state === 'printing' || s.state === 'paused');
   const canDrive = s => s && s.state && !s.link_lost;
@@ -298,17 +300,19 @@ window.PrinterExtras = (() => {
       t = (s && s.tuning) || {};
 
     if (!canDrive(s)) {
-      host.innerHTML = '<p class="log-empty">Waiting for the printer.</p>';
+      redraw(host, '<p class="log-empty">Waiting for the printer.</p>');
       return;
     }
     if (t.bed_mesh === false || (mesh && mesh.none)) {
-      host.innerHTML = `<p class="field-hint">${esc((mesh && mesh.none) || 'This printer has no bed mesh set up in its configuration.')}</p>`;
+      redraw(
+        host,
+        `<p class="field-hint">${esc((mesh && mesh.none) || 'This printer has no bed mesh set up in its configuration.')}</p>`
+      );
       return;
     }
     const m = mesh || {};
     const off = busy(s) ? 'disabled' : '';
-    let map =
-      '<p class="field-hint">No mesh loaded. Probe the bed, or load one the printer saved.</p>';
+    let map = `<p class="field-hint">${esc(meshWait || 'No mesh loaded. Probe the bed, or load one the printer saved.')}</p>`;
 
     if (m.probed) {
       const rows = m.probed.length,
@@ -345,7 +349,9 @@ window.PrinterExtras = (() => {
 
     const profiles = m.profiles || [];
 
-    host.innerHTML = `${m.demo && m.probed ? '<p class="demo-note">Demo mesh</p>' : ''}${map}
+    const drawn = redraw(
+      host,
+      `${m.demo && m.probed ? '<p class="demo-note">Demo mesh</p>' : ''}${map}
       <div class="mesh-actions">
         <button type="button" class="btn" data-mesh="probe" ${off}>Probe the bed</button>
         ${
@@ -356,7 +362,9 @@ window.PrinterExtras = (() => {
         }
         ${m.profile ? `<button type="button" class="btn small" data-mesh="clear" ${off}>Stop using it</button>` : ''}
       </div>
-      <p class="field-hint">${m.profile ? `In use: <b>${esc(m.profile)}</b>.` : 'No mesh in use.'}${busy(s) ? ' Changing the mesh waits until the print ends.' : ''}</p>`;
+      <p class="field-hint">${m.profile ? `In use: <b>${esc(m.profile)}</b>.` : 'No mesh in use.'}${busy(s) ? ' Changing the mesh waits until the print ends.' : ''}</p>`
+    );
+    if (!drawn) return;
     host.querySelectorAll('[data-mview]').forEach(b =>
       b.addEventListener('click', () => {
         meshView = b.dataset.mview;
@@ -409,6 +417,7 @@ window.PrinterExtras = (() => {
   async function loadMesh() {
     const body = await read('/api/printer/mesh');
     mesh = live(body) ? body : null;
+    meshWait = !mesh && didNotLoad(body) ? unreadWords(body) : '';
     drawMesh();
   }
 
@@ -476,31 +485,33 @@ window.PrinterExtras = (() => {
       r.addEventListener('input', () => {
         r.nextElementSibling.textContent = r.value;
       });
-      r.addEventListener('change', () => {
+      r.addEventListener('change', async () => {
         const v = Number(r.value),
           label = r.closest('.tn-row').querySelector('label').textContent;
-        if (r.dataset.fan)
-          runCommand(
-            null,
-            '/api/printer/control/fan-generic',
-            { name: r.dataset.fan, percent: v },
-            { sending: '', done: `${label} set to ${v}%`, failed: 'Refused' }
-          );
         // White light at that brightness: every channel the same, so a
         // white-only and a colour light both glow white.
-        else
-          runCommand(
-            null,
-            '/api/printer/control/led',
-            { name: r.dataset.led, red: v / 100, green: v / 100, blue: v / 100, white: v / 100 },
-            { sending: '', done: `${label} set to ${v}%`, failed: 'Refused' }
-          );
+        const [path, body] = r.dataset.fan
+          ? ['/api/printer/control/fan-generic', { name: r.dataset.fan, percent: v }]
+          : [
+              '/api/printer/control/led',
+              { name: r.dataset.led, red: v / 100, green: v / 100, blue: v / 100, white: v / 100 }
+            ];
+        const sent = await runCommand(null, path, body, {
+          sending: '',
+          done: `${label} set to ${v}%`,
+          failed: 'Refused'
+        });
+
+        if (!sent.ok) {
+          undoChange(r);
+          r.nextElementSibling.textContent = r.value;
+        }
       });
     });
 
     host.querySelectorAll('[data-runout]').forEach(c =>
-      c.addEventListener('change', () => {
-        runCommand(
+      c.addEventListener('change', async () => {
+        const sent = await runCommand(
           null,
           '/api/printer/control/runout',
           { name: c.dataset.runout, enabled: c.checked },
@@ -510,6 +521,7 @@ window.PrinterExtras = (() => {
             failed: 'Refused'
           }
         );
+        if (!sent.ok) undoChange(c);
       })
     );
     host.querySelectorAll('[data-feed]').forEach(b =>
@@ -806,14 +818,14 @@ window.PrinterExtras = (() => {
         return;
       }
 
-      const res = await fetch(`/api/files/upload?name=${encodeURIComponent(file.name)}`, {
-        method: 'POST',
-        body: file
-      });
-      const body = await res.json().catch(() => ({}));
+      let res, body;
 
-      if (!res.ok) {
-        toast(`Couldn't add ${file.name}: ${body.error || res.status}`, 'bad', 7000);
+      try {
+        res = await fetchSend(`/api/files/upload?name=${encodeURIComponent(file.name)}`, file);
+        body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error || res.status);
+      } catch (e) {
+        toast(`Couldn't add ${file.name}: ${e.message}`, 'bad', 7000);
         return;
       }
       toast(`Added ${body.name}`, 'ok');
@@ -839,6 +851,7 @@ window.PrinterExtras = (() => {
       helpList = null;
       feeding = null;
       mesh = null;
+      meshWait = READING;
       if (canDrive(s)) {
         backfill();
         loadMacros();
@@ -858,8 +871,8 @@ window.PrinterExtras = (() => {
     }
 
     drawChart();
-    drawOutputs();
-    if (!mesh) drawMesh();
+    whenFree($('pp-outputs-body'), drawOutputs);
+    if (!mesh) whenFree($('pp-mesh-body'), drawMesh);
     markMacros();
   }
 
@@ -869,7 +882,10 @@ window.PrinterExtras = (() => {
       drawSafely('The printer page extras', () => onState(e.detail))
     );
     window.addEventListener('dv-section', () => setTimeout(drawChart, 0));
-    window.addEventListener('dv-tab', () => setTimeout(drawChart, 0));
+    window.addEventListener('dv-tab', () => {
+      setTimeout(drawChart, 0);
+      if (!mesh && canDrive(state)) loadMesh();
+    });
     window.addEventListener('resize', () => drawChart());
     drawMesh();
     drawOutputs();

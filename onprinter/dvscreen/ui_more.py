@@ -38,10 +38,6 @@ def _ago(seconds_then, now):
     )
 
 
-def _clean_dict(d, keys):
-    return {k: d[k] for k in keys if isinstance(d, dict) and k in d}
-
-
 class More(SettingsPages):
     """Mixed into ui.App."""
 
@@ -161,9 +157,6 @@ class More(SettingsPages):
         self.boot_started = now
         self.boot_until = now + (startup.LONGEST if longest is None else longest)
         self.boot_marks = {}
-
-    def boot_time(self):
-        return max(0.0, self.anim_clock() - self.boot_started)
 
     def animating(self):
         """True while something on screen moves, so the main loop draws frames for it."""

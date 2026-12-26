@@ -57,20 +57,6 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)#tab-slice
   outline-offset: -3px;
 }
 
-.sl-nogl {
-  position: absolute;
-  top: 72px;
-  left: calc(var(--sl-dock) + 8px + (100% - var(--sl-dock) - 8px) / 2);
-  translate: -50% 0;
-  width: min(420px, calc(100% - var(--sl-dock) - 48px));
-  margin: 0;
-  padding: 16px 18px;
-  border-radius: 14px;
-  background: var(--paper-solid);
-  font: 500 14px/1.5 var(--font-sans);
-  text-align: center;
-}
-
 .sl-page {
   position: absolute;
   z-index: 3;
@@ -177,7 +163,6 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)#tab-slice
 /* the dock's blocks */
 .sl-dock {
   overflow-y: auto;
-  scrollbar-width: thin;
   overscroll-behavior: contain;
 }
 
@@ -193,6 +178,10 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)#tab-slice
   flex: none;
   padding: 12px 14px 12px;
   border-bottom: 1px solid var(--g-line);
+}
+
+.sl-blk:empty {
+  display: none;
 }
 
 .sl-blk-objects {
@@ -388,7 +377,6 @@ html.has-shell .wrap > .tab-panel:not(#tab-control):not(#tab-overview)#tab-slice
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -554,6 +542,10 @@ input.sl-rename {
   box-shadow: 0 4px 12px color-mix(in oklch, var(--accent) 35%, transparent);
 }
 
+.sl-btn[data-tip] {
+  position: relative;
+}
+
 .sl-tb[data-tip]::after,
 .sl-vb[data-tip]::after,
 .sl-pt-add[data-tip]::after,
@@ -594,6 +586,20 @@ input.sl-rename {
 .sl-insp .sl-btn[data-tip]::after {
   top: auto;
   bottom: calc(100% + 8px);
+}
+
+/* A long one wraps, and in a scrolling panel it stays inside the panel's edge. */
+.sl-btn[data-tip]::after {
+  white-space: normal;
+  width: max-content;
+  max-width: 220px;
+  text-align: left;
+}
+
+:is(.sl-dock, .sl-card) .sl-btn[data-tip]::after {
+  left: auto;
+  right: 0;
+  translate: none;
 }
 
 /* the view buttons, plate tabs and Slice */
@@ -644,6 +650,10 @@ input.sl-rename {
   scrollbar-width: none;
 }
 
+.sl-plates::-webkit-scrollbar {
+  display: none;
+}
+
 /* The view bar and the plate tabs keep clear of the floating dock in the
    bottom right corner (280 px). Without room for both side by side,
    slicer-prepare.js sets .sl-plates-up and the tabs sit on top of the view
@@ -656,6 +666,27 @@ input.sl-rename {
     max-width: calc(100% - var(--sl-dock) - 20px - 280px);
   }
 
+  /* One row where it fits beside the side panel, two where it doesn't: a small
+     window, or the sidebar with its names open. slicer-prepare.js sets
+     .sl-tools-tight. */
+  #sl-toolbar {
+    left: calc(var(--sl-dock) + 24px + (100% - var(--sl-dock) - 24px) / 2);
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 2px;
+    margin: 0;
+    width: max-content;
+    max-width: calc(100% - var(--sl-dock) - 56px);
+  }
+
+  .sl-tools-tight #sl-toolbar .sl-tb {
+    width: 33px;
+  }
+
+  .sl-tools-tight #sl-toolbar .sl-tg {
+    padding: 0 3px;
+  }
+
   #sl-prepare.sl-plates-up #sl-plates {
     left: calc(var(--sl-dock) + 20px);
     translate: none;
@@ -665,14 +696,8 @@ input.sl-rename {
 }
 
 @media (min-width: 721px) and (max-width: 1180px) {
-  /* the page's generic rule gives every direct child a 16 px side margin and
-     its own max-width, so the width is set outright */
-  .sl-toolbar {
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 2px;
-    width: min(580px, calc(100% - var(--sl-dock) - 64px));
-    box-sizing: border-box;
+  #sl-toolbar {
+    max-width: min(580px, calc(100% - var(--sl-dock) - 56px));
   }
 
   .sl-tg {
@@ -771,12 +796,11 @@ input.sl-rename {
 
 /* the object panel */
 .sl-insp {
-  top: 64px;
+  top: calc(18px + var(--sl-tools-h, 46px)); /* under the tools, however many rows */
   right: 12px;
   width: 332px;
-  max-height: calc(100% - 140px);
+  max-height: calc(100% - 94px - var(--sl-tools-h, 46px));
   overflow-y: auto;
-  scrollbar-width: thin;
   padding: 12px 12px 10px;
   display: flex;
   flex-direction: column;
@@ -1201,6 +1225,11 @@ input.sl-rename {
   text-align: center;
 }
 
+/* turning the view needs the 3D view */
+.sl-no3d #sl-views {
+  display: none;
+}
+
 .sl-empty[hidden] {
   display: none;
 }
@@ -1354,6 +1383,35 @@ input.sl-rename {
   }
 }
 
+/* Half a MacBook's screen: the view bar goes above the Slice button, as wide as
+   the plate, and the panel gives up some room. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .sl {
+    --sl-dock: 252px;
+  }
+
+  #sl-views {
+    max-width: calc(100% - var(--sl-dock) - 40px);
+    bottom: 142px;
+  }
+
+  /* ends above the plate tabs */
+  .sl-insp {
+    max-height: calc(100% - 262px - var(--sl-tools-h, 46px));
+  }
+
+  .sl-empty {
+    top: 44%;
+    padding: 14px 18px;
+    gap: 8px;
+  }
+
+  #sl-prepare.sl-plates-up #sl-plates {
+    bottom: calc(148px + var(--sl-views-h, 38px));
+    max-width: calc(100% - var(--sl-dock) - 40px);
+  }
+}
+
 @media (max-width: 720px) {
   .sl {
     --sl-dock: 0px;
@@ -1374,13 +1432,6 @@ input.sl-rename {
 
   .sl-stage:empty {
     display: none;
-  }
-
-  .sl-nogl {
-    position: static;
-    order: -2;
-    translate: none;
-    width: auto;
   }
 
   .sl-page {
@@ -1404,6 +1455,10 @@ input.sl-rename {
     overflow-x: auto;
     scrollbar-width: none;
     justify-content: flex-start;
+  }
+
+  .sl-toolbar::-webkit-scrollbar {
+    display: none;
   }
 
   .sl-dock {
@@ -2498,7 +2553,6 @@ button.sl-obj:focus-visible {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
   padding-top: 4px;
   padding-bottom: 8px;
 }
@@ -2695,7 +2749,6 @@ button.sl-obj:focus-visible {
   width: min(880px, calc(100% - var(--sl-dock) - 40px));
   max-height: calc(100% - 96px);
   overflow-y: auto;
-  scrollbar-width: thin;
   gap: 10px;
 }
 
@@ -2768,8 +2821,7 @@ button.sl-obj:focus-visible {
     columns: 1;
   }
 
-  .sl-keys,
-  .sl-cam {
+  .sl-keys {
     position: fixed;
     inset: 70px 8px auto 8px;
     width: auto;
@@ -2788,6 +2840,14 @@ button.sl-obj:focus-visible {
 
 .sl-cam .sl-switch {
   min-height: 28px;
+}
+
+@media (max-width: 720px) {
+  .sl-cam {
+    position: fixed;
+    inset: 70px 8px auto 8px;
+    width: auto;
+  }
 }
 
 .sl-cam-orbit {
@@ -2852,7 +2912,6 @@ button.sl-obj:focus-visible {
   width: min(340px, calc(100% - var(--sl-dock) - 40px));
   max-height: calc(100% - 24px);
   overflow-y: auto;
-  scrollbar-width: thin;
   gap: 10px;
 }
 
@@ -2874,7 +2933,6 @@ button.sl-obj:focus-visible {
   gap: 2px;
   max-height: 148px;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 .sl-fil-row {
@@ -3107,7 +3165,6 @@ button.sl-obj:focus-visible {
   width: min(380px, calc(100% - var(--sl-dock) - 40px));
   max-height: calc(100% - 24px);
   overflow-y: auto;
-  scrollbar-width: thin;
   gap: 10px;
 }
 
@@ -3207,6 +3264,7 @@ button.sl-obj:focus-visible {
   font: 500 11.5px/1.45 var(--font-mono);
   color: var(--text);
   overflow-wrap: anywhere;
+  -webkit-user-select: all;
   user-select: all;
 }
 

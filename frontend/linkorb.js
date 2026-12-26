@@ -12,7 +12,6 @@
 //
 // LinkOrb.read(state, { now, demo, name }) is pure, for the browser check.
 (() => {
-  const $ = id => document.getElementById(id);
   const KEY = 'dejavu1.linkorb.pos';
   const SLOW_MS = 250; // the middle of the last minute and a half at or past this is "slow"
   const QUIET_S = 10; // no reading from a printer that is printing for this long is "quiet"
@@ -24,6 +23,7 @@
     lost: 'Reconnecting',
     off: 'Offline',
     wait: 'Connecting',
+    gone: 'No answer',
     sim: 'Practice printer'
   };
   let root,
@@ -83,6 +83,18 @@
 
   const current = () => {
     const demo = typeof demoOn !== 'undefined' && demoOn && !(state && state.real);
+
+    // Deja Vu1 itself is gone, so the last delay it timed says nothing now.
+    if (serverWatch.shown && state)
+      return {
+        name: 'Deja Vu1',
+        id: state.printer_id || '',
+        kind: 'lost',
+        gone: true,
+        word: WORDS.gone,
+        ms: null,
+        real: true
+      };
     if (state && Date.now() - seenAt < 9000) return read(state, { demo });
     // The page is not getting a printer state: a printer that was added but is
     // not answering still gets an orb.
@@ -193,6 +205,8 @@
 
   function reasonText(r) {
     if (r.kind === 'live') return '';
+    if (r.gone)
+      return 'The program on your computer stopped answering. A print carries on without it.';
     if (r.kind === 'sim')
       return r.word === 'Demo data'
         ? 'Demo data: nothing is contacted, so there is no link to measure.'
@@ -206,8 +220,7 @@
     // earlier, which can still say "Connected".
     const why = diag && diag.last_error ? String(diag.last_error).replace(/[.\s]+$/, '') : '';
 
-    if (why)
-      return `${why}. ${hint || 'Check it is switched on and that this computer can reach its network.'} Deja Vu1 keeps trying by itself.`;
+    if (why) return whatNow(why, hint);
     if (
       reg &&
       !/^connected/i.test(String(reg.link || '')) &&
@@ -215,7 +228,7 @@
     )
       return unreachableWords(reg)[1];
 
-    return 'Deja Vu1 keeps trying by itself.';
+    return 'Deja Vu1 keeps trying.';
   }
 
   function drawCard(r) {
@@ -252,7 +265,7 @@
       <dl class="lo-rows">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${why ? `<p class="lo-why" role="status">${esc(why)}</p>` : ''}
       <div class="lo-actions">
-        ${r.real && !up ? '<button type="button" class="btn small" data-lo="retry">Try again now</button>' : ''}
+        ${r.real && !up && !r.gone ? '<button type="button" class="btn small" data-lo="retry">Try again now</button>' : ''}
         ${up ? '<button type="button" class="btn small lo-halt" data-lo="halt">Halt</button>' : ''}
         <a class="btn small" href="#/settings" data-sec-open="connection" data-lo="settings">Connection settings</a>
         ${pos ? '<button type="button" class="btn small quiet" data-lo="reset">Put it back</button>' : ''}
@@ -277,11 +290,11 @@
     if (!open || !r || !r.real || !r.id || (typeof demoOn !== 'undefined' && demoOn)) return;
     diagFor = r.id;
     const d = await getJSON(`/api/printers/diagnostics?printer=${encodeURIComponent(r.id)}`).catch(
-      () => null
+      e => ({ error: e.message })
     );
 
-    if (d && !d.error && diagFor === r.id) {
-      diag = d;
+    if (diagFor === r.id) {
+      diag = d.error ? { door: `Couldn't read it: ${d.error}` } : d;
       if (open) {
         const now = current();
         if (now) drawCard(now);
@@ -291,7 +304,7 @@
 
   function openCard() {
     const r = current();
-    if (!r) return;
+    if (!r) return paint(); // the printer went since the last reading: so does the pill
     open = true;
     diag = null;
     card.hidden = false;

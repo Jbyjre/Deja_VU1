@@ -581,9 +581,11 @@ const WorkshopLive = (() => {
       );
       setText(
         f('meta'),
-        p.remaining_hours != null
-          ? `${fmtHours(p.remaining_hours)} left · done ${doneAt(p.remaining_hours)}`
-          : p.state_message || ''
+        silent && !p.never_connected
+          ? ''
+          : p.remaining_hours != null
+            ? `${fmtHours(p.remaining_hours)} left · done ${doneAt(p.remaining_hours)}`
+            : p.state_message || ''
       );
 
       // Each head with its spool: the colour, its name and material when the
@@ -711,14 +713,15 @@ const WorkshopLive = (() => {
 
   // The converter card: upload (or take the sample), open it, convert it, show
   // the report.
-  async function convertFromCard(name, button) {
+  async function convertFromCard(name, button, done) {
     await loadFiles();
     if (!files.list.some(f => f.name === name)) {
       $('cv-note').textContent = `Couldn't find ${name} in the library.`;
       return;
     }
-    await convertFile(name, button, $('cv-report'));
+    const made = await convertFile(name, button, $('cv-report'));
     $('cv-report').hidden = false;
+    $('cv-note').textContent = made ? done : `${name} wasn't converted. The reason is below.`;
   }
 
   function initConverterCard() {
@@ -742,31 +745,36 @@ const WorkshopLive = (() => {
       const res = await fetch(`/api/files/upload?name=${enc(file.name)}`, {
         method: 'POST',
         body: file
-      });
-      const body = await res.json().catch(() => ({}));
+      }).catch(() => null);
+      const body = res ? await res.json().catch(() => ({})) : {};
 
-      if (!res.ok) {
-        $('cv-note').textContent = `Couldn't add ${file.name}: ${body.error || res.status}`;
+      if (!res || !res.ok) {
+        const why = body.error || (res ? res.status : 'the server did not answer');
+        $('cv-note').textContent = `Couldn't add ${file.name}: ${why}`;
         return;
       }
       $('cv-note').textContent = `Converting ${body.name}…`;
-      await convertFromCard(body.name, $('cv-sample'));
-      $('cv-note').textContent =
-        `${body.name}: report below. Open the U1 copy from the report or the library.`;
+      await convertFromCard(
+        body.name,
+        $('cv-sample'),
+        `${body.name}: report below. Open the U1 copy from the report or the library.`
+      );
     });
 
     $('cv-sample').addEventListener('click', async e => {
       const btn = e.currentTarget,
         name = 'sample_makerworld_three_plates.3mf';
       try {
-        if (!files.list.some(f => f.name === name)) await postJSON('/api/files/samples', { name });
+        if (!files.list.some(f => f.name === name)) await addSample(name);
         $('cv-note').textContent =
           'Converting the sample: a 3DBenchy and a gear on plate 1, a vase on plate 2, another Benchy on plate 3…';
-        await convertFromCard(name, btn);
-        $('cv-note').textContent =
-          'Sample converted: report below. Open the U1 copy to prepare and slice a plate.';
+        await convertFromCard(
+          name,
+          btn,
+          'Sample converted: report below. Open the U1 copy to prepare and slice a plate.'
+        );
       } catch (err) {
-        $('cv-note').textContent = err.message;
+        $('cv-note').textContent = `Couldn't add samples: ${err.message}`;
       }
     });
   }
@@ -1141,7 +1149,11 @@ const WorkshopLive = (() => {
       host.innerHTML = moduleDisabledEmpty('Automations');
       return;
     }
-    const rules = (data && data.rules) || [];
+    if (didNotLoad(data)) {
+      host.innerHTML = unreadList(data);
+      return;
+    }
+    const rules = data.rules || [];
 
     host.innerHTML = rules.length
       ? rules
@@ -1169,7 +1181,10 @@ const WorkshopLive = (() => {
         const r = await postJSON(`/api/automations/${enc(c.dataset.ruleToggle)}/update`, {
           changes: { enabled: c.checked }
         });
-        if (!r.ok) toast(`Couldn't change it: ${r.body.error}`, 'bad');
+        if (!r.ok) {
+          toast(`Couldn't change it: ${r.body.error}`, 'bad');
+          undoChange(c);
+        }
         loadRules();
       })
     );
@@ -1196,6 +1211,7 @@ const WorkshopLive = (() => {
     );
     qsa('[data-rule-delete]', host).forEach(b =>
       b.addEventListener('click', async () => {
+        if (!confirm('Delete this rule?')) return;
         const r = await postJSON(`/api/automations/${enc(b.dataset.ruleDelete)}/delete`, {});
         toast(r.ok ? 'Rule deleted' : `Couldn't delete: ${r.body.error}`, r.ok ? 'ok' : 'bad');
         loadRules();
@@ -1257,10 +1273,11 @@ const WorkshopLive = (() => {
     note.hidden = true;
     const flips = host.querySelector('#tl-flips');
 
-    if (!data || !hasData(data)) {
-      if (!host.dataset.drawn) setHTML(flips, demoNeeded('time-lapses'));
+    // a failed look keeps the list
+    if (!hasData(data)) {
+      if (!host.dataset.drawn) setHTML(flips, demoNeeded('time-lapses', data));
       return;
-    } // a failed look keeps the list
+    }
     if (!Array.isArray(data.sessions)) {
       if (!host.dataset.drawn) setHTML(flips, '');
       return;
@@ -1522,6 +1539,52 @@ const WorkshopLive = (() => {
   const tabAgain = () =>
     window.dispatchEvent(new CustomEvent('dv-tab', { detail: { tab: currentTab(), again: true } }));
 
+  // The chosen printer goes silent or answers again: the cards that asked it
+  // something ask again, so none is left saying "Ready to go".
+  const link = { id: null, up: null, timer: null };
+
+  // The list of printers comes once a second and stops coming when the last one
+  // goes silent, so its row is marked here.
+  function markSilent(id, state) {
+    const since = (state.link_lost_at || '').slice(11, 19) || 'a moment ago';
+    const text = `No answer since ${since}, showing its last report`;
+    renderFleet(
+      live.fleet.map(p =>
+        p.id !== id || p.link_lost
+          ? p
+          : { ...p, link_lost: true, alerts: [{ level: 'error', text }, ...(p.alerts || [])] }
+      )
+    );
+  }
+
+  function followLink(state) {
+    const id = state.printer_id || currentPrinter;
+    const up = !state.link_lost;
+    const changed = link.id === id && link.up !== up;
+
+    link.id = id;
+    link.up = up;
+    if (!changed) return;
+    if (!up) markSilent(id, state);
+    const askAgain = async () => {
+      if (unsentDraft()) {
+        link.timer = setTimeout(askAgain, 5000);
+        return;
+      }
+      if (link.up) await refreshAll();
+      onTab(currentTab());
+      tabAgain();
+    };
+
+    clearTimeout(link.timer);
+    link.timer = setTimeout(async () => {
+      await loadAddedPrinters();
+      loadHealth();
+      loadCost();
+      askAgain();
+    }, 700);
+  }
+
   async function refresh() {
     $('demo-tools-card').hidden = !demoOn;
 
@@ -1584,6 +1647,7 @@ const WorkshopLive = (() => {
         loadChamber();
       }
     }, 15000);
+    window.addEventListener('dv-state', e => followLink(e.detail));
     window.addEventListener('resize', () => moveTabBlob(currentTab()));
     // rail.js has just lit another button of the phone's bar
     window.addEventListener('dv-place', () => moveTabBlob(currentTab()));

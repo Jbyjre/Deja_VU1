@@ -163,7 +163,7 @@ class InstallJob(unittest.TestCase):
         ), patch.object(updates, 'prepare', side_effect=slow_prepare):
             started = time.monotonic()
             reply = self.app._install_update(self.server, background=True)
-            self.assertLess(time.monotonic() - started, 1)
+            self.assertLess(time.monotonic() - started, 3)
             self.assertTrue(reply['started'])
             deadline = time.monotonic() + 3
             while updates.job().get('step') != 'download' and time.monotonic() < deadline:

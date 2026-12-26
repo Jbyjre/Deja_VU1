@@ -329,4 +329,22 @@
       apply(choice);
     }
   };
+
+  // Safari before 26.2: html.bars-shown when the Mac keeps its scroll bars in
+  // view (style.css draws slimmer ones then). Plugging in a mouse changes it,
+  // so look again when the person comes back to the page.
+  function barsShown() {
+    var probe = document.createElement('div');
+    probe.id = 'bar-probe';
+    probe.style.cssText = 'position:absolute;top:-99px;width:50px;height:50px;overflow:scroll';
+    document.documentElement.appendChild(probe);
+    var wide = probe.offsetWidth > probe.clientWidth;
+    probe.remove();
+    document.documentElement.classList.toggle('bars-shown', wide);
+  }
+
+  if (window.CSS && CSS.supports && !CSS.supports('scrollbar-color', 'auto')) {
+    barsShown();
+    window.addEventListener('focus', barsShown);
+  }
 })();

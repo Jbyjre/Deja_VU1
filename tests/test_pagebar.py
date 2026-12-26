@@ -74,7 +74,7 @@ class ToolbarEdgeSource(unittest.TestCase):
     def test_what_other_scripts_write_to_by_id_is_kept_in_the_hidden_holder(self):
         holder = INDEX[INDEX.index('<div class="tb-hold" hidden>'):INDEX.index("</header>")]
         for needle in ('id="ver-chip"', 'id="private-greeting"', 'id="printer-chip"',
-                       'id="demo-toggle"', 'id="pb-help"'):
+                       'id="demo-toggle"'):
             self.assertIn(needle, holder)
 
     def test_the_old_banner_and_the_page_look_switch_are_gone(self):
@@ -86,7 +86,6 @@ class ToolbarEdgeSource(unittest.TestCase):
         self.assertNotIn("html[data-page", SHELL)
         theme_shell = read("frontend", "theme-shell.css")
         self.assertNotIn(".pb-page", theme_shell)
-        self.assertNotIn("html.pb-help-open", theme_shell)
 
     def test_the_scripts_load_in_the_order_the_frame_needs(self):
         scripts = re.findall(r'<script src="([^"]+)"', INDEX)

@@ -212,9 +212,16 @@
   async function load() {
     const body = await getJSON('/api/security').catch(() => null);
     if (!body || body.error || !Array.isArray(body.devices)) {
+      const demo = tourOn() || serverMissing();
+      $('sec-sub').textContent = demo
+        ? 'This part works when Deja Vu1 runs on your computer. The online demo has no computer behind it.'
+        : unreadWords(body);
+      if (st && !demo) {
+        choices();
+        return;
+      }
+
       st = null;
-      $('sec-sub').textContent =
-        'This part works when Deja Vu1 runs on your computer. The online demo has no computer behind it.';
       [
         'sec-now',
         'sec-reach',

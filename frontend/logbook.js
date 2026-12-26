@@ -46,8 +46,7 @@ window.Logbook = (() => {
     if (mine !== seq) return;
     if (!data || data.error || !Array.isArray(data.entries)) {
       card.hidden = !!(data && data.module_disabled);
-      $('lb-list').innerHTML =
-        `<li class="log-empty">${esc((data && data.error) || 'The logbook is not available.')}</li>`;
+      $('lb-list').innerHTML = `<li>${unreadList(data)}</li>`;
       return;
     }
 
@@ -62,7 +61,7 @@ window.Logbook = (() => {
         <div class="lb-meta"><time datetime="${esc(e.at)}">${esc(e.at.replace('T', ' ').slice(0, 16))}</time><span>${e.print_hours != null ? `${Number(e.print_hours).toFixed(1)} print h` : 'hours unknown'}</span>${e.auto ? '<span class="lb-tag">reported by printer</span>' : ''}${e.demo ? '<span class="lb-tag">demo</span>' : ''}</div>
         <p class="lb-problem">${esc(e.problem)}</p>
         ${e.incident && window.ErrorHelp ? ErrorHelp.strip(e.incident, '') : ''}${e.incident ? incidentFacts(e.incident) : ''}
-        ${e.fix ? `<p class="lb-fix"><b>Fix:</b> ${esc(e.fix)}</p>` : `<form class="lb-fixform" data-id="${esc(e.id)}"><label class="sr-only" for="lb-f-${esc(e.id)}">What fixed it</label><input id="lb-f-${esc(e.id)}" maxlength="600" placeholder="What fixed it?"><button class="btn small" type="submit">Save fix</button></form>`}
+        ${e.fix ? `<p class="lb-fix"><b>Fix:</b> ${esc(e.fix)}</p>` : `<form class="lb-fixform" data-id="${esc(e.id)}"><label class="sr-only" for="lb-f-${esc(e.id)}">What fixed it</label><input id="lb-f-${esc(e.id)}" maxlength="600" required placeholder="What fixed it?"><button class="btn small" type="submit">Save fix</button></form>`}
         <button class="lb-del" type="button" data-del="${esc(e.id)}" aria-label="Delete this entry" title="Delete">×</button></li>`
             )
             .join('')
@@ -88,6 +87,7 @@ window.Logbook = (() => {
       .forEach(
         b =>
           (b.onclick = async () => {
+            if (!confirm('Delete this logbook entry?')) return;
             const r = await postJSON(
               api(`/api/logbook/${encodeURIComponent(b.dataset.del)}/delete`),
               {}

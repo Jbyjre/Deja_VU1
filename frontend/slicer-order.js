@@ -12,7 +12,7 @@
 // (slicer_profiles.machine_options) and isn't saved into your presets.
 'use strict';
 (() => {
-  const { state, ic, q, qa, on, esc, say, fmt } = SL;
+  const { state, ic, q, qa, on, esc, fmt } = SL;
   const Seq = window.SlicerSequence;
   const KEY = 'dejavu1.slicer.clearance';
 

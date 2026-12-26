@@ -139,8 +139,9 @@ async function loadDevices() {
     : '<p class="log-empty">No devices paired yet.</p>';
 
   host.querySelectorAll('[data-unpair]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      postJSON(api(`/api/pairing/devices/${btn.dataset.unpair}/unpair`), {}).then(loadDevices);
+    btn.addEventListener('click', async () => {
+      const path = `/api/pairing/devices/${btn.dataset.unpair}/unpair`;
+      if (await postOrSay(api(path), {}, why => `Couldn't unpair it: ${why}`)) loadDevices();
     });
   });
 }
@@ -209,9 +210,8 @@ function initPairing() {
       toast('Paired. This device is now on the list', 'ok');
       loadDevices();
     } else {
-      codeInput.setCustomValidity(body.error || 'Could not pair');
-      codeInput.reportValidity();
-      codeInput.setCustomValidity('');
+      toast(body.error || 'Could not pair', 'bad');
+      codeInput.select();
     }
   });
 }
@@ -315,7 +315,10 @@ async function loadUpdates() {
     return;
   }
   if (!hasData(data) || !data.packages) {
-    host.textContent = 'Turn on demo data, or connect a printer, to check for updates.';
+    host.textContent = noPrinterWords(
+      'Turn on demo data, or connect a printer, to check for updates.',
+      data
+    );
     return;
   }
   if (!data.packages.length && data.note) {
@@ -376,12 +379,14 @@ async function loadCost() {
     host,
     rows.length
       ? rows.join('')
-      : EMPTY(
-          'No cost data yet',
-          current && current.connected === false
-            ? 'Connect a printer, or turn on demo data, to see estimates.'
-            : 'A print gets an estimate here once it runs, and stays when it ends.'
-        )
+      : didNotLoad(current) || didNotLoad(history)
+        ? unreadList(current.error ? current : history)
+        : EMPTY(
+            'No cost data yet',
+            current && current.connected === false
+              ? noPrinterWords('Connect a printer, or turn on demo data, to see estimates.')
+              : 'A print gets an estimate here once it runs, and stays when it ends.'
+          )
   );
 }
 
@@ -466,7 +471,9 @@ function initBridges() {
     $('wled-status').textContent = 'Pushing…';
     const { body } = await postJSON('/api/wled/push', {});
     $('wled-status').textContent = body.ok
-      ? `Pushed ${body.segments_sent} ring(s) to WLED.`
+      ? body.segments_sent === 1
+        ? 'Sent 1 ring to WLED.'
+        : `Sent ${body.segments_sent} rings to WLED.`
       : `Push failed: ${body.error || 'unknown error'}`;
   });
 
@@ -499,12 +506,11 @@ function initBridges() {
 // declare its names twice.
 const GAME_PARTS = [
   'games.js',
-  'games-classic.js',
+  'games-blackjack.js',
   'games-arcade.js',
-  'games-shell.js',
-  'games-puzzle.js',
-  'games-v2.js',
-  'games-world.js'
+  'games-tetris.js',
+  'games-skydash.js',
+  'games-shell.js'
 ];
 const gamePartsLoaded = new Set();
 let gamesLoading = null;
@@ -543,13 +549,10 @@ function startCurrentGame() {
   if (host && !host.childElementCount)
     host.innerHTML = '<p class="log-empty is-loading">Loading the arcade…</p>';
   loadGames()
-    .then(() =>
-      setTimeout(() => {
-        // games.js has replaced this function and run its installers. Start a
-        // game unless one already runs in the open tab.
-        if (!$('tab-games').hidden && !activeGame) startCurrentGame();
-      }, 120)
-    )
+    .then(() => {
+      // games-shell.js has replaced this function by now
+      if (!$('tab-games').hidden && !activeGame) startCurrentGame();
+    })
     .catch(() => {
       if (host)
         host.innerHTML =

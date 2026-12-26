@@ -63,6 +63,7 @@
 <link rel="stylesheet" href="looks.css">
 <script src="theme-boot.js"></script>
 <script src="i18n.js"></script>
+<script src="mac-keys.js"></script>
 <link rel="preload" href="fonts/InstrumentSans-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -179,7 +180,6 @@
         <input type="checkbox" id="demo-toggle">
         <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
       </label>
-      <button class="pb-help" id="pb-help" type="button" aria-label="About this screen" aria-expanded="false" aria-controls="tab-intro"><span aria-hidden="true">?</span></button>
     </div>
   </header>
   <section class="server-banner liquid-glass" id="server-banner" hidden>
@@ -224,10 +224,6 @@
       <span class="rb-live-dot" aria-hidden="true"></span><span id="rb-live-text">Live</span>
     </span>
   </div>
-
-  <!-- What the open tab is for, in one sentence (TAB_INTROS in app-shell.js). The ? button
-       opens it as a small card. -->
-  <p class="tab-intro" id="tab-intro" role="region" aria-label="About this screen"><strong>Overview</strong> What is happening now: what needs you, the selected printer, its camera and temperatures, and your printers.</p>
 
   <!-- Printers -->
   <section id="tab-fleet" class="tab-panel" hidden>
@@ -1264,7 +1260,7 @@
       <p class="card-sub">A search opens in a new tab. Star the sites you use and the search looks on those.</p>
       <form class="models-search" id="models-search" role="search">
         <label class="sr-only" for="models-q">What are you looking for?</label>
-        <input type="search" id="models-q" maxlength="120" autocomplete="off" placeholder="Benchy, cable clip, plant pot" aria-describedby="models-search-hint">
+        <input type="search" id="models-q" required maxlength="120" autocomplete="off" placeholder="Benchy, cable clip, plant pot" aria-describedby="models-search-hint">
         <button class="btn primary" type="submit">Search</button>
       </form>
       <p class="field-hint" id="models-search-hint"></p>
@@ -1298,7 +1294,7 @@
       <div class="models-offers" id="models-offers" aria-live="polite"></div>
       <form class="inline-form models-link" id="models-link-form">
         <label for="models-link">Or paste a link to a model file</label>
-        <input type="url" id="models-link" placeholder="https://…/model.3mf" autocomplete="off" spellcheck="false">
+        <input type="url" id="models-link" required placeholder="https://…/model.3mf" autocomplete="off" spellcheck="false">
         <button class="btn" type="submit">Bring it in</button>
       </form>
       <h3 class="models-sub">Brought in lately</h3>
@@ -1486,7 +1482,7 @@
         </div>
         <div class="pref">
           <h3>Beginner tips</h3>
-          <p class="pref-note">After a few visits the "Show me this screen" buttons and intro lines step aside.</p>
+          <p class="pref-note">Explanations under the card titles, the ⓘ notes and "Show me around this screen". They step aside after a few visits.</p>
           <div class="pill-toggle" role="group" aria-label="Beginner tips">
             <button id="tips-on" type="button">Show</button>
             <button id="tips-off" type="button">Hide</button>
@@ -1850,7 +1846,7 @@
           <button class="btn block" id="generate-code-btn" style="margin-top:8px;">Show a pairing code only</button>
           <form id="redeem-form" style="display:flex; gap:8px; margin-top:10px;">
             <label class="sr-only" for="redeem-code">Pairing code</label>
-            <input type="text" id="redeem-code" placeholder="Enter a code" inputmode="numeric" autocomplete="one-time-code" style="flex:1;">
+            <input type="text" id="redeem-code" required placeholder="Enter a code" inputmode="numeric" autocomplete="one-time-code" style="flex:1;">
             <button class="btn" type="submit">Pair</button>
           </form>
         </section>

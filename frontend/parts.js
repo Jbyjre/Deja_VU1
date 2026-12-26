@@ -295,18 +295,18 @@
       if (!st.viewer) {
         try {
           st.viewer = new DV3D.Viewer(canvas);
-        } catch (e) {
+        } catch (_) {
           st.viewer = null;
           thumb.src = api('/api/files/thumb?name=' + encodeURIComponent(v.file));
           thumb.hidden = false;
           canvas.hidden = true;
-          note.textContent = '3D view unavailable here: ' + (e.message || 'WebGL could not start');
+          note.textContent = no3dWords();
           note.hidden = false;
           return;
         }
       }
 
-      const res = await fetch(api('/api/files/raw?name=' + encodeURIComponent(v.file)));
+      const res = await fetchRead(api('/api/files/raw?name=' + encodeURIComponent(v.file)));
 
       if (!res.ok)
         throw new Error(

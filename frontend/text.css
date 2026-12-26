@@ -143,7 +143,7 @@ html.has-shell .btn:not(.small) {
 
 /* a label that carries a name (a printer, a file) is the one kind allowed to
    give way */
-html.has-shell .btn:is(#ap-slice-queue, #bed-clear, #fb-print, .btn-dynamic) {
+html.has-shell .btn:is(#ap-slice-queue, #bed-clear) {
   flex-shrink: 1;
   min-width: 0;
   text-overflow: ellipsis;
@@ -176,7 +176,7 @@ html.has-shell #bed-clear small:not(.mt) {
 
 html.has-shell
   .wrap
-  :is(.inline-form, .sr-acts, .cv-actions, .bed-hold, .temp-set, .st-layer, .vc-tools, .card-head) {
+  :is(.inline-form, .sr-acts, .cv-actions, .bed-hold, .temp-set, .st-layer, .card-head) {
   flex-wrap: wrap;
 }
 
@@ -214,7 +214,6 @@ html.has-shell :is(.pill-toggle, .seg) button {
 /* figures */
 html.has-shell
   :is(
-    .stat-num,
     .stat-val,
     .ro b,
     .tn b,
@@ -276,14 +275,19 @@ html.has-shell
   font-size: 11px;
 }
 
-/* notifications: at most three lines in the bubble (the orb's list keeps all
-   of it, and so does the title) */
+/* notifications: at most three lines in the bubble, all of it while you point
+   at it. A problem ends with what to do about it, so it gets its whole text. */
 html.has-shell .ob-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: hidden;
+}
+
+html.has-shell .orb-bubble-wrap:is(.is-bad, .is-warn, .is-held) .ob-text {
+  -webkit-line-clamp: 12;
+  line-clamp: 12;
 }
 
 html.has-shell .orb-bubble {

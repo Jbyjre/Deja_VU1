@@ -91,7 +91,10 @@
     if (state.error && !state.files.length) return state.error;
     if (!state.loaded) return "Reading the printer's files…";
     if (state.kind === 'practice') return 'A practice printer keeps no files of its own.';
-    if (state.kind === 'none') return 'No printer is connected.';
+    if (state.kind === 'none') {
+      const away = unreachablePrinter();
+      return away ? unreachableWords(away)[0] : 'No printer is connected.';
+    }
     if (state.kind === 'off') return 'Printer control is switched off in Settings.';
     const n = state.files.length;
     if (!n) return state.error || 'The printer holds no G-code files.';
@@ -113,8 +116,12 @@
     if (state.kind === 'practice') {
       return `<li class="prf-empty"><b>Nothing to list</b><span>A practice printer prints from your Library and holds no files. Connect your own printer to see what it holds.</span></li>`;
     }
-    if (state.kind === 'none')
-      return '<li class="prf-empty"><b>No printer connected</b><span>Add your printer and its files show up here.</span></li>';
+    if (state.kind === 'none') {
+      const away = unreachablePrinter();
+      return away
+        ? `<li class="prf-empty"><b>${esc(unreachableWords(away)[0])}</b><span>${esc(unreachableWords(away)[1])}</span>${retryButton(away)}</li>`
+        : '<li class="prf-empty"><b>No printer connected</b><span>Add your printer and its files show up here.</span></li>';
+    }
     if (state.kind === 'off')
       return '<li class="prf-empty"><b>Switched off</b><span>Turn on Printer control in Settings to list the printer\'s files.</span></li>';
     if (!state.files.length) {
@@ -478,7 +485,7 @@
 
   host.addEventListener('keydown', e => {
     if (
-      e.key !== 'Delete' ||
+      !/^(Delete|Backspace)$/.test(e.key) ||
       !state.picked.size ||
       e.target.closest('input[type=search], select, input[type=text]')
     )

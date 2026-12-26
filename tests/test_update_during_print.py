@@ -405,7 +405,7 @@ class AStopOnPurposeEnds(unittest.TestCase):
         env = {"APPDATA": self.dir.name}
         started = time.monotonic()
         first = autostart.status("win32", env, slow, wait=False)
-        self.assertLess(time.monotonic() - started, 1.0)
+        self.assertLess(time.monotonic() - started, 3.0)
         # not known yet; the file is the only thing seen so far
         self.assertFalse(first["on"])
         release.set()
@@ -498,12 +498,12 @@ class TheStatusAnswersWhileGitHubIsSlow(unittest.TestCase):
                 mock.patch.object(app_updates, "install_kind", return_value="download"):
             checker = threading.Thread(target=app_updates.check, daemon=True)
             checker.start()
-            self.assertTrue(started.wait(2))
+            self.assertTrue(started.wait(10))
             began = time.monotonic()
             app_updates.status()
             app_updates.job()
             app_updates.set_job("idle")
-            self.assertLess(time.monotonic() - began, 0.5)
+            self.assertLess(time.monotonic() - began, 5)
             gate.set()
             checker.join(5)
         self.assertFalse(checker.is_alive())

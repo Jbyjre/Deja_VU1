@@ -233,17 +233,20 @@ window.DemoSlicer = (() => {
       from = Date.now(),
       material = heads;
 
-    worker = new Worker('demo-slicer-worker.js');
+    if (worker) worker.terminate();
+    const own = new Worker('demo-slicer-worker.js');
+    worker = own;
 
+    // A last word can still come in after Cancel, or after a newer slice began.
     const end = more => {
-      worker.terminate();
-      worker = null;
-      Object.assign(mine, more);
+      own.terminate();
+      if (worker === own) worker = null;
+      if (mine.status === 'running') Object.assign(mine, more);
     };
 
-    worker.onerror = e => end({ status: 'failed', error: e.message || 'The demo slicer stopped' });
+    own.onerror = e => end({ status: 'failed', error: e.message || 'The demo slicer stopped' });
 
-    worker.onmessage = ({ data }) => {
+    own.onmessage = ({ data }) => {
       if (data.step) {
         mine.step = data.step;
         return;
@@ -274,7 +277,7 @@ window.DemoSlicer = (() => {
       );
     };
 
-    worker.postMessage(
+    own.postMessage(
       {
         objects: plate.objects,
         opts,

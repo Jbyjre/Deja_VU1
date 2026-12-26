@@ -208,7 +208,7 @@ window.LayerCheck = (() => {
     if (!live(data))
       return data.module_disabled
         ? ''
-        : '<p class="lck-why">Add a printer, or turn on demo data, to check a first layer.</p>';
+        : `<p class="lck-why">${esc(noPrinterWords('Add a printer, or turn on demo data, to check a first layer.', data))}</p>`;
     return verdictLine() + judged() + headRows() + actions() + options() + setup() + history();
   }
 
@@ -277,8 +277,10 @@ window.LayerCheck = (() => {
     const result = await postJSON(api(`/api/layercheck/${verb}`), body || {});
 
     busy = '';
-    if (!result.ok) toast(result.body.error || `HTTP ${result.status}`, 'warn', 8000);
-    else if (verb === 'setup-model')
+    if (!result.ok) {
+      toast(result.body.error || `HTTP ${result.status}`, 'warn', 8000);
+      document.querySelectorAll('#pp-layer-body [data-lck][type=checkbox]').forEach(undoChange);
+    } else if (verb === 'setup-model')
       toast(`Added ${result.body.name} to Files. Slice it and print it.`, 'ok', 8000);
     else {
       shown = ++asked;

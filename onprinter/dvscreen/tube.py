@@ -25,7 +25,6 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 CONNECT_S = 75.0               # the computer asks YouTube first, which can take a while
-READ_S = 30.0
 QUEUE_S = 2.0                  # pictures kept ready, in seconds of video
 SKIP_S = 10                    # one press of back or forward
 STALL_LIMIT = 3                # this many waits in STALL_WINDOW_S lower the picture rate

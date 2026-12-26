@@ -54,9 +54,8 @@ window.Phone = (() => {
     else if (act === 'again') load();
     else if (act === 'copy' && link) {
       const text = link.origin.replace(/^https?:\/\//, '');
-      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
-        () => toast('Address copied', 'ok'),
-        () => toast(`Address: ${text}`, 'info', 8000)
+      copyText(text).then(ok =>
+        ok ? toast('Address copied', 'ok') : toast(`Address: ${text}`, 'info', 8000)
       );
     }
   }
@@ -363,10 +362,7 @@ window.Phone = (() => {
       const c = e.target.closest('[data-install-copy]');
       if (c) {
         const text = c.dataset.installCopy;
-        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
-          () => toast('Copied', 'ok'),
-          () => toast(text, 'info', 10000)
-        );
+        copyText(text).then(ok => (ok ? toast('Copied', 'ok') : toast(text, 'info', 10000)));
       } else if (e.target.closest('[data-install="go"]') && window.DesktopApp) {
         await DesktopApp.install();
         refreshInstall();
@@ -433,17 +429,21 @@ window.Phone = (() => {
         }`;
     }
 
+    const again =
+      '<div class="setup-choices"><button type="button" class="btn" data-remote="check">Check again</button></div>';
+
+    if (r.error && r.installed === undefined) return unreadList(r) + again;
     if (!r.installed)
       return `<p><b>Tailscale isn’t on this computer yet.</b> It takes about five minutes, once:</p>
       <ol class="pi-steps"><li>Install <b>Tailscale</b> on this computer and on your phone (<a href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a>, or the App Store or Google Play).</li>
         <li>Sign in to the <b>same account</b> on both, and connect.</li>
         <li>Come back here and press <b>Check again</b>.</li></ol>
-      <div class="setup-choices"><button type="button" class="btn" data-remote="check">Check again</button></div>`;
+      ${again}`;
 
     if (!r.running)
       return `<p><b>Tailscale is installed but not connected</b>${r.state ? ` (it says “${esc(r.state)}”)` : ''}. Open the Tailscale app, sign in and connect, then press <b>Check again</b>.</p>
       ${r.error ? `<p class="field-hint">${esc(r.error)}</p>` : ''}
-      <div class="setup-choices"><button type="button" class="btn" data-remote="check">Check again</button></div>`;
+      ${again}`;
     if (r.waiting)
       return `<p><b>One more step, once:</b> Tailscale needs secure addresses (HTTPS) switched on for your account.</p>
       ${r.approval_url ? `<p><a class="btn primary" href="${esc(r.approval_url)}" target="_blank" rel="noopener">Switch on HTTPS in Tailscale</a></p>` : ''}
@@ -487,16 +487,21 @@ window.Phone = (() => {
     const copy = e.target.closest('[data-install-copy]');
     if (copy) {
       const text = copy.dataset.installCopy;
-      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
-        () => toast('Copied', 'ok'),
-        () => toast(text, 'info', 10000)
-      );
+      copyText(text).then(ok => (ok ? toast('Copied', 'ok') : toast(text, 'info', 10000)));
       return;
     }
 
     const b = e.target.closest('[data-remote]');
     if (!b) return;
-    if (b.dataset.remote === 'check') return loadRemote();
+    if (b.dataset.remote === 'check') {
+      const before = $('remote-body').innerText;
+      b.disabled = true;
+      b.textContent = 'Looking…';
+      await loadRemote();
+      if ($('remote-body').innerText === before)
+        toast('Looked again: nothing has changed.', 'info');
+      return;
+    }
     remoteBusy = true;
     b.disabled = true;
     b.textContent = b.dataset.remote === 'share' ? 'Turning on…' : 'Stopping…';

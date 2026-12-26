@@ -110,7 +110,7 @@ const DayPlan = (() => {
         (_, i) => `<option value="${i}"${i === n ? ' selected' : ''}>${esc(hourText(i))}</option>`
       ).join('');
 
-    return `<div class="gate-day" role="group" aria-labelledby="dp-h">
+    return `<div class="gate-day" data-dp-for="${esc(filename)}" role="group" aria-labelledby="dp-h">
       <h3 class="fd-h" id="dp-h">Fit it to your day</h3>
       ${parts.join('')}
       ${notes.map(n => `<p class="field-hint">${esc(n)}</p>`).join('')}
@@ -157,8 +157,8 @@ const DayPlan = (() => {
         }),
         'ok'
       );
-      if (typeof closeDialog === 'function') closeDialog(document.getElementById('confirm-dialog'));
-      if (typeof loadQueue === 'function') loadQueue();
+      Workshop.closeDialog(document.getElementById('confirm-dialog'));
+      Workshop.loadQueue();
 
       return;
     }
@@ -179,8 +179,8 @@ const DayPlan = (() => {
         return;
       }
       const old = body.querySelector('.gate-day');
-      if (old) old.remove();
-      into(body, { filename: (typeof wsState !== 'undefined' && wsState.confirmFile) || '' });
+      old.remove();
+      into(body, { filename: old.dataset.dpFor });
     }
   }
 

@@ -78,8 +78,6 @@ LABELS = {
     "tool": "Changing the head", "feed": "Feeding", "motors_off": "Turning the motors off",
     "bed_mesh": "Probing the bed", "macro": "The printer's own buttons",
 }
-MOTION_ACTIONS = ("home", "jog", "move", "extrude", "tool", "feed", "motors_off", "bed_mesh",
-                  "macro")
 # stopping things works whatever else runs
 NEVER_HELD = ("/api/printer/control/estop", "/api/printer/control/pause",
               "/api/printer/control/cancel", "/api/printer/control/restart")

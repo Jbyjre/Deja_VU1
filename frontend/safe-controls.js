@@ -244,7 +244,10 @@ window.SafeControls = (() => {
     bed.addEventListener('change', async e => {
       if (e.target.id !== 'pp-safe-plate') return;
       const r = await postJSON(api('/api/printer/safety/plate'), { plate: e.target.value });
-      if (!r.ok) toast(`The plate was not saved: ${r.body.error || 'refused'}`, 'bad', 6000);
+      if (!r.ok) {
+        toast(`The plate was not saved: ${r.body.error || 'refused'}`, 'bad', 6000);
+        undoChange(e.target);
+      }
       await load();
       const again = $('pp-safe-plate');
       if (again) again.focus();

@@ -33,7 +33,10 @@ const Plugins = (() => {
     if (r.ok) {
       data = r.body;
       draw();
-    } else toast(r.body.error || 'That didn’t work', 'bad');
+    } else {
+      toast(r.body.error || 'That didn’t work', 'bad');
+      if (button && button.type === 'checkbox') undoChange(button);
+    }
     return r;
   }
 

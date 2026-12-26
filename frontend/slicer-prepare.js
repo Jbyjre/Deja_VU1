@@ -70,7 +70,7 @@
 
     host.innerHTML = `
       <aside class="sl-dock" id="sl-dock" aria-label="Plate setup">
-        <div class="sl-blk" id="sl-blk-printer"></div>
+        <div class="sl-blk" id="sl-blk-printer"><p class="sl-hint">Loading…</p></div>
         <div class="sl-blk" id="sl-blk-heads"></div>
         <div class="sl-blk" id="sl-blk-process"></div>
         <div class="sl-blk sl-blk-objects" id="sl-blk-objects">
@@ -114,10 +114,13 @@
       // the floating dock's column (Simulated, Ask, the orb) and a margin;
       // slicer.css keeps the same
       const CORNER = 280;
+      const tools = q('#sl-toolbar');
+      let toolsWidth = 0;
 
       const place = () => {
         host.style.setProperty('--sl-views-w', `${Math.ceil(views.offsetWidth)}px`);
         host.style.setProperty('--sl-views-h', `${Math.ceil(views.offsetHeight)}px`);
+        host.style.setProperty('--sl-tools-h', `${Math.ceil(tools.offsetHeight)}px`);
         host.style.setProperty('--sl-plates-w', `${Math.ceil(plates.offsetWidth)}px`);
         const dock = parseFloat(getComputedStyle(views).getPropertyValue('--sl-dock')) || 0;
         const room = (views.offsetParent || host).clientWidth;
@@ -125,11 +128,16 @@
           'sl-plates-up',
           dock + 30 + views.offsetWidth + 10 + plates.scrollWidth + CORNER > room
         );
+
+        // The tool bar's buttons are narrower where that keeps them in one row.
+        if (!host.classList.contains('sl-tools-tight'))
+          toolsWidth = [...tools.children].reduce((sum, group) => sum + group.offsetWidth + 2, 12);
+        host.classList.toggle('sl-tools-tight', toolsWidth > room - dock - 56);
       };
 
       const watch = new ResizeObserver(place);
 
-      [views, plates, host].forEach(el => watch.observe(el));
+      [views, plates, tools, host].forEach(el => watch.observe(el));
     }
 
     on(q('#sl-file'), 'change', e => {
@@ -196,7 +204,10 @@
     const objs = P()
       .onPlate()
       .filter(o => !o.hidden);
-    if (!objs.length) return false;
+    if (!objs.length) {
+      note('No model on this plate is showing. The eye in the list shows one again.', 4500);
+      return false;
+    }
     const list = objs.map(o => ({
       name: o.name,
       positions: M.worldShape(o).positions,
@@ -212,7 +223,9 @@
       : detail.openedCase
         ? "The plate is on the printer's bed in the 3D view, seen from above with the case see-through. Nothing was sent to the printer."
         : "The plate is on the printer's bed in the 3D view, seen from above. Nothing was sent to the printer.";
-    if (typeof toast === 'function') toast(words, 'info', 7000);
+    const message = toast(words, 'info', 7000);
+    const off = document.getElementById('twin-plate-off');
+    if (off) off.addEventListener('click', () => Orb.dismiss(message), { once: true });
 
     return true;
   }
@@ -259,6 +272,7 @@
   function removeSelected() {
     const ids = [...P().selected];
     if (ids.length) P().remove(ids);
+    else note('Select a model first, then Delete removes it.', 3500);
   }
 
   function splitSelected() {
@@ -278,16 +292,14 @@
     }
   }
 
-  // The quick arrangement, or the engine's when it is installed
-  // (slicer-preview.js asks the engine first).
+  // The engine's own arrange crashes on Windows, so the app has its own.
   SL.arrange = async function () {
     const m = P();
-    const ids = m.selected.size > 1 ? [...m.selected] : undefined;
-
-    if (SL.engineArrange) {
-      const done = await SL.engineArrange('arrange', ids);
-      if (done) return;
+    if (!m.onPlate().length) {
+      note('Put a model on the plate first.', 3500);
+      return;
     }
+    const ids = m.selected.size > 1 ? [...m.selected] : undefined;
 
     // What doesn't fit goes on the next plates, new ones where needed, like
     // Snapmaker Orca's arranging. Ctrl Z takes all of it back.
@@ -338,8 +350,10 @@
   SL.orient = async function (everyModel) {
     const m = P(),
       ids = m.selected.size && !everyModel ? [...m.selected] : m.onPlate().map(o => o.id);
-    if (!ids.length) return;
-    if (SL.engineArrange && (await SL.engineArrange('orient', ids))) return;
+    if (!ids.length) {
+      note('Put a model on the plate first.', 3500);
+      return;
+    }
     let moved = 0,
       shown = null;
 
@@ -599,7 +613,7 @@
           if (m.selected.has(id)) m.selected.delete(id);
           else m.selected.add(id);
         } else m.selected = new Set([id]);
-        S().select([...m.selected]);
+        if (S()) S().select([...m.selected]);
         renderObjects();
         renderInspector();
         refreshTools();
@@ -1097,11 +1111,11 @@
         const fixBtn = e.target.closest('[data-fix]');
         if (fixBtn) return applyFix(p, fixBtn.dataset.fix === '2' ? p.fix2 : p.fix);
         P().selected = new Set(p.ids.filter(id => P().get(id)));
-        S().select([...P().selected]);
+        if (S()) S().select([...P().selected]);
         renderObjects();
         renderInspector();
         refreshTools();
-        S().fitSelection();
+        if (S()) S().fitSelection();
       });
     }
 
@@ -1592,7 +1606,7 @@
 
   async function openFromLibrary(name) {
     try {
-      const res = await fetch(`/api/files/raw?name=${encodeURIComponent(name)}`);
+      const res = await fetchRead(`/api/files/raw?name=${encodeURIComponent(name)}`);
       if (!res.ok)
         throw new Error(
           (await res.json().catch(() => ({}))).error || `The server said ${res.status}`
@@ -1667,7 +1681,7 @@
     try {
       let list = (await getJSON('/api/files')).files || [];
       if (!list.some(f => f.name === '3dbenchy.stl')) {
-        await postJSON('/api/files/samples', { name: '3dbenchy.stl' });
+        await addSample('3dbenchy.stl');
         list = (await getJSON('/api/files')).files || [];
       }
       await openFromLibrary('3dbenchy.stl');
@@ -2115,7 +2129,7 @@
         let whole = parsed.get(r.source);
 
         if (!whole) {
-          const res = await fetch(`/api/files/raw?name=${encodeURIComponent(r.source)}`);
+          const res = await fetchRead(`/api/files/raw?name=${encodeURIComponent(r.source)}`);
           if (!res.ok) {
             lost++;
             continue;

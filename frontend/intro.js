@@ -56,13 +56,13 @@
   function play(opts) {
     if (playing || reduced()) {
       lift();
-      return;
+      return false;
     }
     const card = $('twin-card');
 
     if (!card || !twinReady() || drawsInSoftware()) {
       lift();
-      return;
+      return false;
     }
     playing = true;
     const home = { parent: card.parentElement, next: card.nextSibling };
@@ -207,6 +207,7 @@
     });
     document.addEventListener('keydown', skip, true);
     timer = setTimeout(() => pull(false), (opts && opts.hold) || HOLD_MS);
+    return true;
   }
 
   function start() {

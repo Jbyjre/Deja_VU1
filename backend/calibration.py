@@ -16,8 +16,6 @@ import math
 import re
 import struct
 
-MAX_PARAM_CHARS = 40
-
 
 def _spec(key, label, unit, default, lo, hi, kind="float", help_text=""):
     return {

@@ -58,7 +58,7 @@ you're told why.
 | What's wrong | What you see |
 |---|---|
 | Wrong address or port | "… is on the network but refused the connection. The printer may still be starting, or its address changed and another device has this one now". With a port you typed: "…refused the connection. Is Moonraker running there, and is <port> its port? (Moonraker usually uses 7125)" |
-| The printer is off, or not on this network | "No answer from … within 5 s. Is the printer on and on this network?" |
+| The printer is off, or not on this network | "No answer from … within 5 s. Is the printer on, and on the same Wi-Fi as this computer?" |
 | The name can't be found | "Can't find 'u1.local' on the network. Check the printer's address" |
 | Moonraker wants a sign-in | "The printer answered and asks for a sign-in" while you add it, and "The printer asks for a sign-in (401 Unauthorized)" on one you already have. Press **Edit** on it and enter the username and password of its web page, or its API key. Adding this computer to `[authorization] trusted_clients` works too |
 | Wrong printer password | "The printer didn't accept that username and password. Check them on the printer's own web page and try again" |

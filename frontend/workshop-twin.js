@@ -674,7 +674,6 @@ const WorkshopTwin = (() => {
   function drawTags(P, { x, y, z, heads, active, s }) {
     const st = twin.state,
       T = WF.TOP,
-      nb = '\u00a0',
       pick = twin.pick || '';
     const tags = [];
 
@@ -772,7 +771,8 @@ const WorkshopTwin = (() => {
       H = twin.h,
       bw = Math.min(W - 16, 300),
       bh = 30,
-      bx0 = W - 8 - bw,
+      // the help and assistant buttons float over the corner itself
+      bx0 = W - 8 - bw - (W > 720 ? 108 : 0),
       by0 = H - 8 - bh;
     const cw = [0.34, 0.2, 0.2, 0.26].map(f => f * bw);
     let cx = bx0,
@@ -1203,7 +1203,7 @@ const WorkshopTwin = (() => {
     // script error once the knob was gone.
     if (!data || !hasData(data) || data.score == null) {
       smooth.delete('gauge');
-      host.innerHTML = demoNeeded('whether this printer is ready to print');
+      host.innerHTML = demoNeeded('whether this printer is ready to print', data);
       host.dataset.built = '';
       return;
     }
@@ -1269,7 +1269,7 @@ const WorkshopTwin = (() => {
     }
 
     if (!data || !hasData(data)) {
-      host.innerHTML = demoNeeded('chamber climate');
+      host.innerHTML = demoNeeded('chamber climate', data);
       host.dataset.built = '';
       return;
     }

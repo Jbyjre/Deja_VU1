@@ -1326,7 +1326,7 @@ async function main() {
     });
 
     check(
-      others.join('|') === 'Garage U1 Printing|Loft U1 Ready · no link',
+      others.join('|') === 'Garage U1 Printing|Loft U1 No answer',
       `the menu lists the printers besides the one on screen, each with its state (${JSON.stringify(others)})`
     );
     await page.click('#sl-m-back');

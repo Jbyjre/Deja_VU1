@@ -59,10 +59,10 @@
       let name = saved.get(f.key);
 
       if (!name) {
-        const res = await fetch('/api/files/upload?name=' + encodeURIComponent(wanted), {
-          method: 'POST',
-          body: f.bytes
-        });
+        const res = await fetchSend(
+          '/api/files/upload?name=' + encodeURIComponent(wanted),
+          f.bytes
+        );
         const body = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(body.error || `The shape of ${o.name} could not be saved`);
         name = body.name || wanted;

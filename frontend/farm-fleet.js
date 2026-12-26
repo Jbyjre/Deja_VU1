@@ -153,9 +153,11 @@ const FarmFleet = (() => {
     const bar = $('fc-bar');
     if (!bar) return;
 
-    // Every action on the bar is a printer command, so it needs printer control too.
-    bar.hidden =
-      !liveData() || !cmd.fleet.length || cmd.moduleOff || modGate.off.has('printer_control');
+    // Every action on the bar is a printer command, so it needs printer control
+    // too. One printer has its own page for that.
+    const one = cmd.fleet.length < 2;
+    bar.hidden = !liveData() || one || cmd.moduleOff || modGate.off.has('printer_control');
+    $('fleet-grid').classList.toggle('is-one', one);
     const n = cmd.selected.size;
 
     $('fc-count').textContent = n
@@ -319,10 +321,14 @@ const FarmFleet = (() => {
       host.innerHTML = '';
       return;
     }
-    const data = await getJSON('/api/files').catch(() => null);
+    const data = await getJSON('/api/files').catch(e => ({ error: e.message }));
 
     if (isModuleDisabled(data)) {
       host.innerHTML = '<p class="log-empty">The file library is off.</p>';
+      return;
+    }
+    if (didNotLoad(data)) {
+      host.innerHTML = unreadList(data);
       return;
     }
     cmd.files = ((data && data.files) || []).filter(f => f.kind === 'gcode');
@@ -434,7 +440,10 @@ const FarmFleet = (() => {
           // Cancelling is the one broadcast that can't be undone: it takes a
           // second press.
           if (!cmd.cancelArmed) {
-            b.textContent = `Confirm: cancel on ${cmd.selected.size}`;
+            b.textContent =
+              cmd.selected.size === 1
+                ? 'Press again: cancel on 1 printer'
+                : `Press again: cancel on ${cmd.selected.size} printers`;
             b.classList.add('is-armed');
             cmd.cancelArmed = setTimeout(disarmCancel, 4000);
             return;
@@ -494,7 +503,11 @@ const FarmFleet = (() => {
       host.innerHTML = moduleDisabledEmpty('Fleet command center');
       return;
     }
-    if (!data || !data.farm) {
+    if (didNotLoad(data)) {
+      host.innerHTML = unreadList(data);
+      return;
+    }
+    if (!data.farm) {
       host.innerHTML = EMPTY('No history', "The printers didn't return any history.");
       return;
     }
@@ -799,7 +812,9 @@ const FarmFleet = (() => {
 
     $('sb-clock').textContent = `+${clock(d.clock_s)}`;
     $('sb-scenario-name').textContent = d.scenario_name
-      ? `${d.scenario_name} · ${d.pending} step(s) to go`
+      ? d.pending === 1
+        ? `${d.scenario_name} · 1 step to go`
+        : `${d.scenario_name} · ${d.pending} steps to go`
       : 'No scenario loaded';
     $('sb-play').textContent = d.running ? 'Pause' : 'Play';
     $('sb-play').setAttribute('aria-pressed', d.running);

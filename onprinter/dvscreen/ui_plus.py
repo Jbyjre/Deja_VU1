@@ -38,7 +38,6 @@ TWEAK_ROWS = (
                       ("stripes", "Stripes"))),
     ("icons", "Icons", ((None, "Look's"), ("full", "All"), ("nav", "Tabs"), ("off", "Off"))),
 )
-TWEAK_KEYS = ("accent",) + tuple(k for k, _l, _c in TWEAK_ROWS)
 
 # Events that can be switched off one by one, and the ones that can flash the
 # printer's light.

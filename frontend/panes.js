@@ -35,14 +35,6 @@
     into.append(el);
   }
 
-  function pane(cls, label) {
-    const el = document.createElement('div');
-    el.className = `pane ${cls}`;
-    el.setAttribute('role', 'region');
-    el.setAttribute('aria-label', label);
-    return el;
-  }
-
   // opts: { host, vars, prop, axis: 'x'|'y', sign: 1 when dragging towards the
   // end grows the pane, label, min, max, def, name, grid }
   function splitter(opts) {

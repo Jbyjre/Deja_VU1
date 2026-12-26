@@ -149,10 +149,6 @@ def _beat(days):
     return "".join(parts)
 
 
-def _pill(text, cls):
-    return _Raw("<td><span class=\"pill %s\">%s</span></td>" % (cls, _h(text)))
-
-
 def _hours_svg(hours):
     """Presses by hour of the day: when they used the app."""
     top = max(hours + [1])

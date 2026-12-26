@@ -1,9 +1,8 @@
-// The arcade's shell and picker, Asteroids, Pong and Minesweeper. Loaded after
-// games-arcade.js (app.js loadGames) and shares the arcade's global names.
-// While You Wait: Asteroids, Pong, Minesweeper, Tetris, Pac-Man and Klondike.
-// Every game timer and listener is registered here, so stopping a game cleans
-// up after it.
+// Asteroids, Minesweeper, and the picker that starts and stops the games. The
+// last file to load (app-extras.js, loadGames).
+'use strict';
 let activeGame = null;
+// set by gameTools: removes every timer and listener the running game has
 let gameStop = () => {};
 
 const gameBest = key => {
@@ -58,20 +57,25 @@ function gameStats(html) {
   $('game-stats').innerHTML = html;
 }
 
-function gameFull(host, tools) {
+// Safari on an iPhone has no full screen for a page: no button there.
+function gameFullscreen(host, tools) {
+  if (!document.fullscreenEnabled) return;
   const button = document.createElement('button');
-  button.className = 'btn small arcade-full';
+  button.className = 'btn small game-fullscreen';
   button.type = 'button';
   button.textContent = '⛶ Fullscreen';
   tools.on(button, 'click', () => {
-    const frame = host.querySelector('.arcade-frame');
-    if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {});
-    else frame?.requestFullscreen?.().catch?.(() => {});
+    const frame = host.querySelector('.game-frame, .arcade-frame') || host;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else
+      frame
+        .requestFullscreen()
+        .catch(() => toast('This browser didn’t allow full screen here.', 'warn'));
   });
   tools.on(document, 'fullscreenchange', () => {
     button.textContent = document.fullscreenElement ? '× Exit fullscreen' : '⛶ Fullscreen';
   });
-  host.querySelector('.arcade-head').appendChild(button);
+  host.querySelector('.game-toolbar, .arcade-head').appendChild(button);
 }
 
 function gameCanvas(host, id, width, height) {
@@ -81,46 +85,10 @@ function gameCanvas(host, id, width, height) {
   return [canvas, canvas.getContext('2d')];
 }
 
-function stopCurrentGame() {
-  gameStop();
-  activeGame = null;
-}
-
-function renderGame(name) {
-  stopCurrentGame();
-  activeGame = name;
-  (
-    ({
-      asteroids: newAsteroids,
-      pong: newPong,
-      mines: newMines,
-      tetris: newTetris,
-      pacman: newPacman,
-      solitaire: newSolitaire
-    })[name] || newAsteroids
-  )();
-}
-
-function startCurrentGame() {
-  const button = document.querySelector('#game-picker button.active');
-  renderGame(button?.dataset.game || 'asteroids');
-}
-
-function initGames() {
-  document.querySelectorAll('#game-picker button').forEach(button =>
-    button.addEventListener('click', () => {
-      document
-        .querySelectorAll('#game-picker button')
-        .forEach(item => item.classList.toggle('active', item === button));
-      renderGame(button.dataset.game);
-    })
-  );
-}
-
 function arcadeShell(host, title, help, body, stats, tools) {
   gameStats(stats);
   host.innerHTML = gameFrame(title, help, body);
-  gameFull(host, tools);
+  gameFullscreen(host, tools);
 }
 
 function newAsteroids() {
@@ -599,132 +567,12 @@ function newAsteroids() {
     if (!playing) reset();
     else fire();
   });
-  tools.on(host.querySelector('.arcade-overlay button'), 'click', reset);
+  // Launch, and Retry after a lost field
+  tools.on($('asteroids-overlay'), 'click', e => {
+    if (e.target.closest('button')) reset();
+  });
   ship = { x: W / 2, y: H / 2, a: -Math.PI / 2, vx: 0, vy: 0, inv: 0 };
   waveRocks(4);
-  draw();
-}
-
-function newPong() {
-  const tools = gameTools(),
-    key = 'dejavu1.pong.best',
-    W = 760,
-    H = 420,
-    host = $('game-host');
-  arcadeShell(
-    host,
-    'Pong',
-    'Move the left paddle · first to 11 · angle comes from where you hit',
-    '<canvas id="arcade-pong" class="arcade-canvas"></canvas><div class="arcade-overlay" id="pong-overlay"><b>PONG</b><span>Beat the adaptive opponent. Center hits stay flat; edge hits cut sharp angles.</span><button class="btn primary">Serve</button></div>',
-    `<div class="game-stat"><div class="g-key">You</div><div class="g-val" id="po-you">0</div></div><div class="game-stat"><div class="g-key">Rally</div><div class="g-val" id="po-rally">0</div></div><div class="game-stat"><div class="g-key">Best</div><div class="g-val accent" id="po-best">${gameBest(key) || '—'}</div></div>`,
-    tools
-  );
-  const [canvas, ctx] = gameCanvas(host, 'arcade-pong', W, H);
-  let p = H / 2 - 45,
-    ai = p,
-    ball,
-    you = 0,
-    them = 0,
-    rally = 0,
-    playing = false,
-    loop;
-
-  function reset() {
-    p = H / 2 - 45;
-    ai = p;
-    ball = { x: W / 2, y: H / 2, vx: 5, vy: (Math.random() - 0.5) * 4 };
-    you = them = rally = 0;
-    playing = true;
-    $('pong-overlay').style.display = 'none';
-    loop = tools.every(tick, 16);
-  }
-
-  function serve(direction) {
-    ball = {
-      x: W / 2,
-      y: H / 2,
-      vx: direction * (5 + Math.min(2, rally * 0.08)),
-      vy: (Math.random() - 0.5) * 4
-    };
-  }
-
-  function point(won) {
-    if (won) you++;
-    else them++;
-    rally = 0;
-    if (you >= 11 || them >= 11) {
-      playing = false;
-      clearInterval(loop);
-      const best = Math.max(gameBest(key), you);
-      setGameBest(key, best);
-      $('po-best').textContent = best;
-      $('pong-overlay').innerHTML =
-        `<b>${you > them ? 'MATCH WON' : 'MATCH LOST'}</b><span>${you} - ${them}</span><button class="btn primary">Rematch</button>`;
-      $('pong-overlay').style.display = 'flex';
-    } else serve(won ? 1 : -1);
-  }
-
-  function tick() {
-    if (!playing) return;
-    ball.x += ball.vx;
-    ball.y += ball.vy;
-    if (ball.y < 10 || ball.y > H - 10) ball.vy *= -1;
-    const target = ball.vx > 0 ? ball.y - 42 : H / 2 - 45;
-
-    ai += Math.max(-3.8, Math.min(3.8, target - ai)) * 0.08;
-    if (ball.x < 38 && ball.x > 22 && ball.y > p - 8 && ball.y < p + 98 && ball.vx < 0) {
-      ball.x = 38;
-      const impact = (ball.y - (p + 45)) / 45;
-      ball.vx = Math.min(9, Math.abs(ball.vx) * 1.045);
-      ball.vy = impact * 5.2;
-      rally++;
-    }
-
-    if (ball.x > W - 38 && ball.x < W - 22 && ball.y > ai - 8 && ball.y < ai + 98 && ball.vx > 0) {
-      ball.x = W - 38;
-      const impact = (ball.y - (ai + 45)) / 45;
-      ball.vx = -Math.min(9, Math.abs(ball.vx) * 1.045);
-      ball.vy = impact * 5.2;
-      rally++;
-    }
-
-    if (ball.x < -20) point(false);
-    if (ball.x > W + 20) point(true);
-    draw();
-  }
-
-  function draw() {
-    ctx.fillStyle = '#101827';
-    ctx.fillRect(0, 0, W, H);
-    ctx.setLineDash([8, 12]);
-    ctx.strokeStyle = 'rgba(255,255,255,.16)';
-    ctx.beginPath();
-    ctx.moveTo(W / 2, 0);
-    ctx.lineTo(W / 2, H);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#f8fbff';
-    ctx.fillRect(22, p, 16, 90);
-    ctx.fillStyle = '#ff9c66';
-    ctx.fillRect(W - 38, ai, 16, 90);
-    ctx.fillStyle = '#ffe69b';
-    ctx.beginPath();
-    ctx.arc(ball?.x || W / 2, ball?.y || H / 2, 8, 0, 7);
-    ctx.fill();
-    $('po-you').textContent = you;
-    $('po-rally').textContent = rally;
-  }
-
-  const steer = event => {
-    const rect = canvas.getBoundingClientRect();
-    p = Math.max(0, Math.min(H - 90, ((event.clientY - rect.top) / rect.height) * H - 45));
-  };
-
-  tools.on(canvas, 'pointermove', steer);
-  tools.on(canvas, 'pointerdown', () => {
-    if (!playing) reset();
-  });
-  tools.on(host.querySelector('.arcade-overlay button'), 'click', reset);
   draw();
 }
 
@@ -857,3 +705,55 @@ function newMines() {
   tools.on($('mine-new'), 'click', newGame);
   newGame();
 }
+
+function gameShell(title, help, body) {
+  return `<div class="game-frame"><div class="game-toolbar"><div><strong>${title}</strong><span>${help}</span></div></div>${body}</div>`;
+}
+
+const GAMES = {
+  skydash: newSkyDash,
+  pong: newSmartPong,
+  mines: newMines,
+  tetris: newTetris,
+  pacman: newPacmanArcade,
+  breakout: newBreakoutDeep,
+  blackjack: newBlackjack,
+  asteroids: newAsteroids,
+  snake: newSnake,
+  twenty48: new2048
+};
+
+function stopCurrentGame() {
+  gameStop();
+  plusStop();
+  activeGame = null;
+}
+
+function renderGame(name) {
+  stopCurrentGame();
+  activeGame = name;
+  GAMES[name]();
+  fitGameCanvas();
+}
+
+function startCurrentGame() {
+  renderGame(document.querySelector('#game-picker button.active').dataset.game);
+}
+
+function initGames() {
+  const buttons = [...document.querySelectorAll('#game-picker button')];
+
+  buttons.forEach(button =>
+    button.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.toggle('active', b === button));
+      renderGame(button.dataset.game);
+      showWholeGame();
+    })
+  );
+
+  $('game-host').addEventListener('click', e => {
+    if (e.target.closest('.game-overlay button, button.primary')) setTimeout(showWholeGame, 0);
+  });
+}
+
+initGames();

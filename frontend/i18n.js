@@ -349,7 +349,7 @@
     return !inside.length || (p.letters >= 16 && inside.join('').length < 3 * p.letters);
   }
 
-  function matchPattern(core) {
+  function matchPattern(core, letters = 0) {
     if (untranslated.has(core)) return null;
     const lists = [];
     if (core.length >= 3) {
@@ -359,7 +359,7 @@
     lists.push(loose);
     for (const list of lists) {
       for (const p of list) {
-        if (p.must.length > 2 && core.indexOf(p.must) < 0) continue;
+        if (p.letters < letters || (p.must.length > 2 && core.indexOf(p.must) < 0)) continue;
         const m = p.re.exec(core);
         if (!m || !fits(p, m)) continue;
         const values = {},
@@ -380,10 +380,35 @@
   }
 
   // A piece of a sentence ("{0}") is translated too if it is a whole text of
-  // its own, such as "on" or "Sign in".
+  // its own, such as "on" or "Sign in", or a reason of a few words. A name can
+  // look like a short pattern, so those don't count here.
   function pieceOf(text) {
-    const hit = exact.get(collapse(text));
-    return hit !== undefined && !HAS_SLOT.test(hit) ? hit : text;
+    const core = collapse(text);
+    const hit = exact.get(core);
+    if (hit !== undefined) return HAS_SLOT.test(hit) ? text : hit;
+    if (core.split(' ').length < 3) return text;
+    return matchPattern(core, 12) || sentences(core) || text;
+  }
+
+  // Several sentences set as one text: each has its own translation, or some
+  // share one. With one missing the text stays English, so no text comes out in
+  // two languages.
+  function sentences(core) {
+    const all = core.replace(/([.?!…]) (?=["“(]?[A-Z0-9])/g, '$1\n').split('\n');
+    const done = [];
+
+    for (let from = 0, to; from < all.length; from = to) {
+      let hit = null;
+      for (to = all.length - (from ? 0 : 1); to > from; to--) {
+        const some = all.slice(from, to).join(' ');
+        hit = exact.get(some) || matchPattern(some, 12);
+        if (hit) break;
+      }
+      if (!hit) return null;
+      done.push(hit);
+    }
+
+    return done.join(/^(zh|ja)/.test(lang) ? '' : ' ') || null;
   }
 
   /* The translation of a text, or null when there is none. */
@@ -392,8 +417,7 @@
     if (!core || !WORDS.test(core)) return null;
     if (cache.has(core)) return cache.get(core);
     let out = exact.get(core);
-    if (out === undefined) out = matchPattern(core);
-    if (out === undefined) out = null;
+    if (out === undefined) out = matchPattern(core) || sentences(core);
     if (cache.size >= CACHE_MAX) cache.clear();
     cache.set(core, out);
     return out;

@@ -53,7 +53,7 @@ const store = (() => {
 })();
 
 // Once someone has opened the app a few times and used a few screens, the
-// "Show me this screen" buttons and each screen's intro line go away.
+// explanations under the card titles and the ⓘ notes go away.
 // Preferences → "Show beginner tips again" (or Ctrl+K, "tips") brings them
 // back. Remembered in this browser.
 window.Familiar = (() => {
@@ -157,9 +157,8 @@ function api(path) {
 // One polite live region for toasts, so screen-reader users hear "Paused -
 // confirmed" or "Pause failed" too.
 
-// Copy text for a bug report. navigator.clipboard only exists on https:// and
-// localhost, and a phone on the LAN gets this over plain http, so fall back to
-// select-and-copy.
+// navigator.clipboard only exists on https:// and localhost, and a phone on the
+// home network gets this over plain http: there, select and copy.
 async function copyText(text) {
   try {
     if (navigator.clipboard && window.isSecureContext) {
@@ -171,11 +170,14 @@ async function copyText(text) {
   }
 
   const area = document.createElement('textarea');
+  const from = document.activeElement;
+  // outside an open window nothing can be selected
+  const host = (from && from.closest('dialog')) || document.body;
 
   area.value = text;
   area.setAttribute('readonly', '');
   area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
-  document.body.appendChild(area);
+  host.appendChild(area);
   area.select();
   let ok = false;
 
@@ -186,6 +188,7 @@ async function copyText(text) {
   }
 
   area.remove();
+  if (from && from.focus) from.focus({ preventScroll: true });
 
   return ok;
 }
@@ -227,7 +230,7 @@ async function runCommand(button, path, body, labels) {
   try {
     result = await postJSON(api(path), body || {});
   } catch (err) {
-    result = { ok: false, status: 0, body: { error: 'Could not reach the dashboard server' } };
+    result = { ok: false, status: 0, body: { error: err.message } };
   }
 
   const ms = Math.round(performance.now() - started);
@@ -388,16 +391,46 @@ function paint(host, html) {
   return first;
 }
 
+// The same for a card with buttons and fields in it. True when it was drawn, so
+// the caller listens to the new ones.
+function redraw(host, html) {
+  if (!host || painted.get(host) === html) return false;
+  host.innerHTML = html;
+  painted.set(host, html);
+  return true;
+}
+
+// A reading that redraws such a card waits until a press in it has ended, or
+// until the field somebody types in is left.
+function whenFree(host, draw) {
+  const field = document.activeElement;
+  if (host && host.contains(field) && field.matches(TYPED))
+    field.addEventListener('blur', () => afterPress(host, draw), { once: true });
+  else afterPress(host, draw);
+}
+
+// A control whose change was refused goes back to what it was drawn with.
+// paint() can't do it: the markup is the same, so it draws nothing.
+function undoChange(control) {
+  if (control.matches('select')) for (const o of control.options) o.selected = o.defaultSelected;
+  else if (control.type === 'radio')
+    for (const r of document.getElementsByName(control.name)) r.checked = r.defaultChecked;
+  else if (control.type === 'checkbox') control.checked = control.defaultChecked;
+  else control.value = control.defaultValue;
+}
+
 const EMPTY = (title, sub) => {
   // Every "No printer connected" card names an added printer that isn't
   // answering instead.
   const away = title === 'No printer connected' && unreachablePrinter();
   if (away) [title, sub] = unreachableWords(away);
-  // launchpad.js listens for both buttons.
+  // launchpad.js listens for the first two buttons, printer-list.js for the third.
   const ways =
     title === 'No printer connected'
       ? `<div class="empty-ways"><button type="button" class="btn small primary" data-connect-printer>Connect your U1</button><button type="button" class="btn small" data-try-demo>Try the demo</button></div>`
-      : '';
+      : away
+        ? `<div class="empty-ways">${retryButton(away)}</div>`
+        : '';
   return `
   <div class="empty">
     <span class="empty-mark" aria-hidden="true"></span>
@@ -938,21 +971,70 @@ function needsServerEmpty(what) {
   </div>`;
 }
 
+// Stands in an empty list whose read failed, where "none yet" would read as
+// if everything in it were gone.
+const didNotLoad = body => !body || (!!body.error && !body.module_disabled && !body.server_missing);
+
+// Set by every card that says so; app-start.js reads again until none does.
+let unreadSaid = false;
+
+function unreadWords(body) {
+  unreadSaid = true;
+  const why = String((body && body.error) || 'Deja Vu1 isn’t answering').replace(/[.\s]+$/, '');
+  return `This didn’t load: ${why}. It shows again as soon as that works.`;
+}
+
+const unreadList = body => `<p class="log-empty">${esc(unreadWords(body))}</p>`;
+
+// Fields somebody types in. A tick, a list or a slider acts at once.
+const TYPED =
+  'textarea, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file])';
+
+// Something typed on the open screen and not sent yet. Drawing the screen
+// again would lose it, so that waits, for three minutes at most.
+let draft = null;
+let draftAt = 0;
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el.matches(TYPED) || el.type === 'search' || !el.closest('main')) return;
+  draft = el.value ? el : null;
+  draftAt = Date.now();
+});
+document.addEventListener('submit', () => (draft = null));
+
+const unsentDraft = () =>
+  !!draft && draft.getClientRects().length > 0 && Date.now() - draftAt < 180000;
+
 // Printers added by address (/api/fleet/registry, loaded by workshop.js):
 // names and connection state, no figures.
 let addedPrinters = [];
 
-// The added printer this screen is waiting for when none of them answers. With
-// demo data off, "No printer connected" would read as if it had been removed.
+// The printer this screen is about, when it was added but isn't answering.
+// "No printer connected" would read as if it had been removed.
 function unreachablePrinter() {
-  if (demoOn || serverMissing() || !addedPrinters.length || addedPrinters.some(p => p.connected))
-    return null;
-  return addedPrinters.find(p => p.id === currentPrinter) || addedPrinters[0];
+  if (demoOn || serverMissing()) return null;
+  // without a choice the server answers for the first one
+  const chosen = addedPrinters.find(p => p.id === currentPrinter) || addedPrinters[0];
+  return chosen && !chosen.connected ? chosen : null;
 }
 
 async function loadAddedPrinters() {
   const data = await getJSON('/api/fleet/registry').catch(() => null);
   if (data && Array.isArray(data.printers)) addedPrinters = data.printers;
+}
+
+// Why a printer is silent, what to try, and what Deja Vu1 does meanwhile. A
+// reason that ends in a question or names a setting has the advice in it.
+function whatNow(why, hint) {
+  const reason = String(why).replace(/([^?])[.\s]*$/, '$1.');
+  const advice =
+    hint ||
+    (/\?$|Local Network/.test(reason)
+      ? ''
+      : 'Check that it is on, and on the same Wi-Fi as this computer.');
+
+  return `${advice ? `${reason} ${advice}` : reason} Deja Vu1 keeps trying, and looks for it at a new address too.`;
 }
 
 /* [title, sub] for a printer that was added but isn't answering. */
@@ -968,10 +1050,51 @@ function unreachableWords(p) {
   // likely reason, so it is said first.
   const hint = p.network_hint && (p.network_hint.short || p.network_hint.words);
 
-  return [
-    `${p.name} isn't answering`,
-    `${why}. ${hint || 'Check it is switched on and that this computer can reach its network.'} The dashboard keeps trying, and looks for it at a new address by itself.`
-  ];
+  return [`${p.name} isn't answering`, whatNow(why, hint)];
+}
+
+const retryButton = p =>
+  `<button type="button" class="btn small" data-retry-printer="${esc(p.id)}">Try again now</button>`;
+
+// Why there is nothing to show from the printer: the read failed (body is what
+// came back), an added printer is silent, or there is none.
+function noPrinterWords(otherwise, body = {}) {
+  if (didNotLoad(body)) return unreadWords(body);
+  if (body.error) return body.error;
+  const away = unreachablePrinter();
+  return away ? unreachableWords(away).join('. ') : otherwise;
+}
+
+// Safari on a Mac loses WebGL in Lockdown Mode, which has a switch per website.
+function no3dWords() {
+  return /Macintosh/.test(navigator.userAgent)
+    ? 'This browser can’t draw in 3D right now: its WebGL is off. Is this Mac in Lockdown Mode? Then open Settings for this website in Safari’s menu and untick Enable Lockdown Mode. Another browser may work too.'
+    : 'This browser can’t draw in 3D right now: its WebGL is off. Turn on hardware acceleration in the browser’s settings, or try another browser.';
+}
+
+// "Try again now": ends the wait before the next attempt, then says how it
+// went. Nothing saved changes.
+async function retryPrinter(id, button) {
+  const label = button.textContent;
+
+  button.disabled = true;
+  button.textContent = 'Trying…';
+  const r = await postJSON('/api/printers/retry', { printer: id });
+  let up = r.ok && r.body.connected;
+
+  for (let i = 0; r.ok && !up && i < 5; i++) {
+    await new Promise(done => setTimeout(done, 1200));
+    await loadAddedPrinters();
+    up = addedPrinters.some(p => p.id === id && p.connected);
+  }
+
+  const p = addedPrinters.find(x => x.id === id);
+
+  if (up) toast('The printer is connected', 'ok');
+  else if (r.ok && p) toast(unreachableWords(p).join('. '), 'bad', 9000);
+  else toast(r.body.error || 'Could not try again', 'bad', 7000);
+  button.disabled = false;
+  button.textContent = label;
 }
 
 /* "No printer" wording, unless there's no server to have a printer at all. */
@@ -1066,32 +1189,6 @@ const TAB_NAMES = {
   slicer: 'Slicer',
   screen: 'Printer screen'
 };
-const TAB_INTROS = {
-  ai: 'What your own AI can do here: watch prints through the camera, diagnose a print from a photo, add a spool from a photo and more. Deja Vu1 works fully without one.',
-  overview:
-    'What is happening now: what needs you, the selected printer, its camera and temperatures, and your printers.',
-  fleet: 'All your printers side by side. Add a printer here, or practise on pretend ones.',
-  control:
-    'Everything about one printer: its live 3D twin and camera, moving and heating it, tuning, its readings and its history. If the printer says no, you see why.',
-  files:
-    'Your print files. Look inside them, open them in the Slicer, and queue prints. Every print gets checked before it starts.',
-  slicer:
-    "Put models on the U1's plate, set it up, slice it and check the result before you print.",
-  studio: 'Turn a photo into a colour print, using the filaments you have loaded.',
-  models:
-    'Find a model on a model site, or convert a project from another slicer so it prints on a U1.',
-  automations:
-    '“When this happens, do that” rules, like a message when a print finishes. They run on this computer, not in the cloud.',
-  maintenance:
-    'Keep the printer in shape: upkeep reminders from real print hours, a logbook, and your spools.',
-  prefs:
-    'How the dashboard looks and behaves on this device: units, warm-up buttons, cameras, the background and more.',
-  modules: 'Updates, which features are on, your phone, messages and your data.',
-  games: 'Something to play while a print runs. Nothing here touches a printer.',
-  screen:
-    "Put Deja Vu1's screen on the U1's own touch screen in four steps, and get Snapmaker's screen back whenever you like."
-};
-
 // Screens with many cards open on their first part, with buttons for the
 // others and "Everything". Cards are sorted by title or id, so one that
 // another script adds later lands in its part, and one no rule names joins the
@@ -1413,15 +1510,6 @@ function initTabs() {
     document.querySelectorAll('#pb-tabs > .sec-bar').forEach(b => {
       b.hidden = b.dataset.tab !== name;
     });
-    const intro = $('tab-intro');
-
-    if (intro && TAB_INTROS[name])
-      intro.innerHTML =
-        `<strong>${esc(TAB_NAMES[name] || name)}</strong> ${esc(TAB_INTROS[name])}` +
-        (window.Guide && Guide.has(name)
-          ? ` <button type="button" class="tips-btn" data-tips="${esc(name)}"><span aria-hidden="true">✦</span> Show me this screen</button>`
-          : '');
-
     if (name === 'games') startCurrentGame();
     else stopCurrentGame();
     if (window.Workshop) Workshop.onTab(name);
@@ -1567,7 +1655,8 @@ function renderStatusRibbon(data) {
     pill: 'body > .live-pill',
     orb: '#link-orb',
     sheet: '.cp-sheet',
-    part: '.tt-sheet'
+    part: '.tt-sheet',
+    plate: '#twin-plate-off'
   };
 
   const mark = () => {

@@ -210,7 +210,7 @@ window.BlackBox = (() => {
         host,
         data.module_disabled
           ? ''
-          : '<p class="lck-why">Add a printer, or turn on demo data, to see the black box.</p>'
+          : `<p class="lck-why">${esc(noPrinterWords('Add a printer, or turn on demo data, to see the black box.', data))}</p>`
       );
       return;
     }
@@ -242,8 +242,9 @@ window.BlackBox = (() => {
       if (mine !== currentPrinter || turn < shown) return;
       shown = turn;
       data = body;
-    } catch (_) {
-      return;
+    } catch (e) {
+      if (mine !== currentPrinter || data) return;
+      data = { error: e.message };
     }
 
     if (!open) draw();
@@ -356,7 +357,7 @@ window.BlackBox = (() => {
 
     host.addEventListener('change', async e => {
       if ('bbxOn' in e.target.dataset) {
-        await post('settings', { on: e.target.checked });
+        if (!(await post('settings', { on: e.target.checked }))) undoChange(e.target);
         draw();
       }
     });

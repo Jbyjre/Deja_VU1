@@ -358,7 +358,7 @@ const Models = (() => {
       if (body) {
         inbox = body;
         drawInbox();
-        toast(`Deja Vu1 will watch ${body.folder}.`, 'good');
+        toast(`Deja Vu1 will watch ${body.folder}.`, 'ok');
       }
     });
 

@@ -203,7 +203,7 @@ class StartInTheWay(unittest.TestCase):
 
     def test_a_slow_lookup_of_the_computers_own_name_does_not_hold_up_the_start(self):
         def slow(*_):
-            time.sleep(0.6)
+            time.sleep(2.0)
             return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('192.168.7.7', 0))]
 
         fresh = {'thread': None, 'found': [], 'took': 0}
@@ -211,7 +211,7 @@ class StartInTheWay(unittest.TestCase):
                 patch.object(discovery.socket, 'getaddrinfo', side_effect=slow):
             began = time.monotonic()
             self.assertEqual(discovery._addresses_of_this_name(wait=0.1), [])
-            self.assertLess(time.monotonic() - began, 0.5)
+            self.assertLess(time.monotonic() - began, 1.5)
             discovery._by_name['thread'].join()
             self.assertEqual(discovery._addresses_of_this_name(wait=0.1), ['192.168.7.7'])
             discovery._by_name['thread'].join()

@@ -90,8 +90,7 @@ class TestLooks(unittest.TestCase):
         self.assertIn("window.addEventListener('dv-ui'", backdrop)
         self.assertIn(".bg { display: none; }", flat(LOOKS))
 
-    def test_no_sparkle_glass_or_pills_in_the_new_looks(self):
-        self.assertIn('.tips-btn > span[aria-hidden="true"] { display: none; }', flat(LOOKS))
+    def test_no_glass_or_pills_in_the_new_looks(self):
         self.assertIn("backdrop-filter: none;", LOOKS)
         self.assertIn("--wb-r: 8px;", LOOKS)
 

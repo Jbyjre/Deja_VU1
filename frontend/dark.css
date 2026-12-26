@@ -10,6 +10,8 @@
    moves). */
 html[data-theme="dark"]:not(#dv) {
   color-scheme: dark;
+  --bar: rgba(205, 218, 236, 0.3);
+  --ink-ready: #cfdae8;
 
   --bg: #10151d;
   --text: #e8eef6;
@@ -180,7 +182,6 @@ html[data-theme="dark"]
     .ls-gc,
     .ls-row,
     .ls-chip,
-    .ls-kb,
     .ls-seg button,
     .ls-mode,
     .crow,
@@ -195,7 +196,6 @@ html[data-theme="dark"]
     .hold,
     .task,
     .fc-dock,
-    .tips-btn,
     .xp-btn,
     .ls-chips,
     .ls-custom,
@@ -208,13 +208,9 @@ html[data-theme="dark"]
     .charge-row,
     .bed-hold,
     .file-card,
-    .file-tile,
-    .tl-session,
-    .ob-item,
     .fx-row,
     .ms-search,
-    .drop,
-    .dropzone
+    .drop
   ),
 html[data-theme="dark"] #ver-chip,
 html[data-theme="dark"] #printer-chip,
@@ -266,16 +262,12 @@ html[data-theme="dark"]
     .rl-row,
     .guide-x,
     .mine-side,
-    .tetris-side,
-    .bo-popup,
-    .world-card
+    .tetris-side
   ) {
   background-color: var(--raised);
   border-color: var(--edge);
 }
 
-html[data-theme="dark"] .world-hotbar button:not(.selected),
-html[data-theme="dark"] .touch-pad button,
 html[data-theme="dark"] .pi-copy code,
 html[data-theme="dark"] details.oi-app {
   background-color: var(--raised);
@@ -297,8 +289,7 @@ html[data-theme="dark"]
     .jog-steps button,
     .st-chip,
     .sb-tile,
-    .xp-btn,
-    .tips-btn
+    .xp-btn
   ):hover:not([disabled]):not([aria-checked="true"]):not(.is-on) {
   background: #2a394a;
   color: var(--text);
@@ -402,7 +393,6 @@ html[data-theme="dark"]
     .dk-facts .is-key,
     .xp-pop .xp-def,
     .px-es.is-hit,
-    .gm-node.is-core,
     .ms-ico,
     .pe-row.is-set
   ),
@@ -443,10 +433,6 @@ html[data-theme="dark"]
     .setup-dialog .dialog-panel,
     .setup-note,
     .setup-way,
-    .setup-points li,
-    .setup-dialog .setup-check-big,
-    .guide-trio li,
-    .gm-node,
     .da-option,
     .vc-cmd,
     .vc-ready,
@@ -456,9 +442,6 @@ html[data-theme="dark"]
     .selfcheck .sc,
     .fx-foot kbd,
     .dialog-panel,
-    .file-detail.slicer-workspace,
-    .file-detail.slicer-workspace .card,
-    .slicer-workspace .sw-import .cm,
     .twin-other,
     .liquid-glass.deep,
     .live-pill,
@@ -487,12 +470,6 @@ html[data-theme="dark"] .xp-btn {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-html[data-theme="dark"] .tips-btn {
-  background: var(--raised);
-  color: var(--accent-text);
-  border-color: var(--edge);
-}
-
 html[data-theme="dark"] .xp-more {
   background: var(--raised);
   color: var(--accent-text);
@@ -500,6 +477,15 @@ html[data-theme="dark"] .xp-more {
 }
 
 /* A thin outline keeps a black or dark-grey swatch visible on the dark page. */
+/* the drawn printer, its ink light on the dark sheet */
+html[data-theme="dark"] .wf {
+  --ink: oklch(93% 0.012 250);
+  --ink-mid: oklch(76% 0.015 250);
+  --ink-light: oklch(58% 0.015 250);
+  --ink-faint: oklch(38% 0.015 250);
+  --pick: oklch(74% 0.14 255);
+}
+
 html[data-theme="dark"]
   :is(
     .accent-swatch,
@@ -739,26 +725,8 @@ html[data-theme="dark"]:not(#dv) :is(.ai-step-help, .ai-step-help code, .ai-form
   background: rgba(255, 255, 255, 0.09);
 }
 
-html[data-theme="dark"]:not(#dv) .ai-bar {
-  background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(255, 255, 255, 0.13);
-}
-
-html[data-theme="dark"]:not(#dv) .ai-bar select {
-  background-color: rgba(40, 41, 48, 0.92);
-  color: var(--text);
-}
-
 html[data-theme="dark"]:not(#dv) :is(.ai-proposal th, .ai-proposal td) {
   border-top-color: rgba(255, 255, 255, 0.1);
-}
-
-html[data-theme="dark"]:not(#dv) .ai-copy {
-  border-color: rgba(255, 255, 255, 0.22);
-}
-
-html[data-theme="dark"]:not(#dv) .ai-can {
-  border-top-color: rgba(255, 255, 255, 0.12);
 }
 
 html[data-theme="dark"]:not(#dv) .ai-step.is-done .ai-node {
@@ -797,30 +765,9 @@ html[data-theme="dark"] {
   --pb-search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23b1bdcc' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
 }
 
-html[data-theme="dark"] .pb-help {
-  background: var(--raised);
-  border-color: var(--edge);
-  color: var(--text-dim);
-}
-
-html[data-theme="dark"] .pb-help:hover {
-  color: var(--text);
-}
-
-html[data-theme="dark"] .pb-help[aria-expanded="true"] {
-  background: var(--accent);
-  border-color: transparent;
-  color: #fff;
-}
-
 html[data-theme="dark"] .pb-icon {
   background: color-mix(in oklch, var(--accent) 22%, #18212d);
   box-shadow: 0 0 0 1px color-mix(in oklch, var(--accent) 30%, transparent);
-}
-
-html[data-theme="dark"].pb-help-open #tab-intro {
-  background: color-mix(in oklch, #18212d 94%, transparent);
-  border-color: var(--edge);
 }
 
 /* Readouts and tiles drawn in white: Readings' figures with the bed and

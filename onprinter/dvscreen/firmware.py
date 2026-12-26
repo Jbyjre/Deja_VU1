@@ -40,16 +40,6 @@ def other_screen(root="/"):
     return None
 
 
-def gui_taken_by_other(root="/", ours="dejavu1"):
-    """True when something other than Deja Vu1 is mounted over Snapmaker's screen program."""
-    try:
-        with open(os.path.join(root, "proc/mounts")) as fh:
-            lines = [ln for ln in fh if " /usr/bin/gui " in ln]
-    except OSError:
-        return False
-    return any(ours not in ln for ln in lines)
-
-
 def words(info):
     """One plain line per fact for the screen's 'This printer' page."""
     rows = []

@@ -4,6 +4,7 @@
 //
 //     node tools/readme-images/render.js
 const { chromium } = require('playwright');
+const { findChromium } = require('../sweep-kit');
 const fs = require('fs');
 const path = require('path');
 const here = __dirname;
@@ -12,7 +13,7 @@ const out = path.join(here, 'out');
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({
-    executablePath: process.env.DEJAVU_BROWSER || '/usr/bin/chromium',
+    executablePath: findChromium({ chromium }),
     args: ['--no-sandbox']
   });
 

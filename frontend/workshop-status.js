@@ -18,7 +18,6 @@ const WorkshopStatus = (() => {
     lastBurst: 0
   };
   const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const PHONE = window.matchMedia('(max-width: 720px)');
 
   // Helpers
 
@@ -174,9 +173,11 @@ const WorkshopStatus = (() => {
     return EMPTY(title, sub);
   }
 
-  function demoNeeded(what) {
-    return serverMissing()
-      ? needsServerEmpty(what)
+  // body: the answer there was, null when none came
+  function demoNeeded(what, body = {}) {
+    if (serverMissing()) return needsServerEmpty(what);
+    return didNotLoad(body)
+      ? unreadList(body)
       : empty(`No printer connected`, `Connect your own, or try the demo to see ${what}.`);
   }
 
@@ -305,11 +306,17 @@ const WorkshopStatus = (() => {
       (p.alerts || [])
         .filter(a => a.level === 'error')
         .forEach(a => {
-          const said = p.state_message && p.state_message !== a.text ? p.state_message : '';
+          // what a silent printer said last is no news about it now
+          const said =
+            !p.link_lost && p.state_message && p.state_message !== a.text ? p.state_message : '';
           const detail =
-            [said && I18n.t(said), p.current_file ? I18n.t(`during ${p.current_file}`) : '']
+            [
+              said && I18n.t(said),
+              p.advice && I18n.t(p.advice),
+              p.current_file ? I18n.t(`during ${p.current_file}`) : ''
+            ]
               .filter(Boolean)
-              .join(' · ') || 'see it in Control';
+              .join(' · ') || I18n.t('See it on the Printer screen');
 
           add(
             0,
@@ -424,7 +431,8 @@ const WorkshopStatus = (() => {
   }
 
   function attentionSummary(printers) {
-    const printing = printers.filter(p => p.state === 'printing');
+    const answering = printers.filter(p => !p.link_lost);
+    const printing = answering.filter(p => p.state === 'printing');
     const next = printing
       .filter(p => p.remaining_hours != null)
       .sort((a, b) => a.remaining_hours - b.remaining_hours)[0];
@@ -433,8 +441,10 @@ const WorkshopStatus = (() => {
     // Each piece is put in the reader's language on its own before the pieces
     // are joined: the joined line matches no sentence.
     if (printing.length) parts.push(I18n.t(`${printing.length} printing`));
-    const idle = printers.filter(p => p.state === 'ready').length;
+    const idle = answering.filter(p => p.state === 'ready').length;
     if (idle) parts.push(I18n.t(`${idle} ready`));
+    const silent = printers.length - answering.length;
+    if (silent) parts.push(I18n.t(`${silent} not answering`));
     const head = parts.length
       ? parts.join(', ')
       : printers.length === 1

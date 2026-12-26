@@ -181,12 +181,14 @@ const bedPixels = async page => {
   const canvas = await page.$('#twin-model canvas');
   if (!at || !canvas) return null;
   const box = await canvas.boundingBox();
+  // a phone's picture is a third as wide, and so is the model in it
+  const half = Math.min(120, box.width / 6);
   const png = await page.screenshot({
     clip: {
-      x: Math.max(0, box.x + at[0] - 120),
-      y: Math.max(0, box.y + at[1] - 150),
-      width: 240,
-      height: 200
+      x: Math.max(0, box.x + at[0] - half),
+      y: Math.max(0, box.y + at[1] - half * 1.25),
+      width: half * 2,
+      height: (half * 5) / 3
     }
   });
 
@@ -301,7 +303,7 @@ async function main() {
         await page.evaluate(() => {
           const m = SL.state.model;
           const ids = m.onPlate().map(o => o.id);
-          m.remove ? m.remove(ids.slice(1)) : null;
+          m.remove(ids.slice(1));
         });
         await page
           .waitForFunction(() => SL.state.model.onPlate().length === 1, null, { timeout: 5000 })
@@ -316,6 +318,18 @@ async function main() {
       page.on('request', r => {
         if (r.method() === 'POST' && /\/api\/printer\/control\//.test(r.url())) sent.push(r.url());
       });
+      const hidden = await page.evaluate(() => {
+        const objects = SL.state.model.onPlate();
+        objects.forEach(o => (o.hidden = true));
+        const opened = SL.prepare.showOnPrinter();
+        objects.forEach(o => (o.hidden = false));
+        return { opened, words: document.getElementById('sl-note')?.textContent || '' };
+      });
+
+      check(
+        !hidden.opened && /No model on this plate is showing/.test(hidden.words),
+        `${w}: with every model hidden it says so: "${hidden.words}"`
+      );
       if (w === 1366) await btn.click();
       else await page.evaluate(() => SL.prepare.showOnPrinter());
       await page

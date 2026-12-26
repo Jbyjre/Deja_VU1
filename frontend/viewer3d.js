@@ -1485,7 +1485,7 @@ const DV3D = (() => {
         gl.uniformMatrix4fv(gl.getUniformLocation(this.plateProg, 'm'), false, m);
         gl.uniform3fv(gl.getUniformLocation(this.plateProg, 'eye'), this.eye);
         gl.uniform3fv(gl.getUniformLocation(this.plateProg, 'l'), light);
-        gl.uniform1f(gl.getUniformLocation(this.plateProg, 'lit'), this.plateLit || 1);
+        gl.uniform1f(gl.getUniformLocation(this.plateProg, 'lit'), 1);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, this.plateTex);
         gl.uniform1i(gl.getUniformLocation(this.plateProg, 'tex'), 0);

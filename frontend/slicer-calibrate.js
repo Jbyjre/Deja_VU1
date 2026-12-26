@@ -51,7 +51,6 @@
   // file, known }
   state.calibration = null;
 
-  const W = () => SL.settings && SL.settings.w;
   const P = () => state.model;
   const spec = () => (cal.tests || []).find(t => t.id === cal.test);
   const head = () => state.heads[cal.head] || state.heads[0] || { i: 0, nozzle: 0.4 };
@@ -141,7 +140,9 @@
   async function load() {
     if (!cal.tests) {
       try {
-        cal.tests = (await getJSON('/api/slicer/calibration')).tests;
+        const list = await getJSON('/api/slicer/calibration');
+        cal.tests = list.tests;
+        cal.error = list.error ? 'Could not read the tests: ' + list.error : null;
       } catch (e) {
         cal.error = 'Could not read the tests: ' + e.message;
       }
@@ -237,8 +238,7 @@
     }
 
     if (SL.demo()) return paintDemo(card, t);
-    const v = valuesFor(cal.test),
-      active = state.calibration;
+    const v = valuesFor(cal.test);
     const heads = state.heads
       .map(
         h =>
@@ -391,7 +391,7 @@
     });
     if (!made.ok) return say(made.body.error || 'The tower could not be made.', 'warn');
     try {
-      const res = await fetch(`/api/files/raw?name=${encodeURIComponent(made.body.file)}`);
+      const res = await fetchRead(`/api/files/raw?name=${encodeURIComponent(made.body.file)}`);
       if (!res.ok) throw new Error(`The server said ${res.status}`);
       const mesh = await DV3D.parseModel(await res.arrayBuffer(), made.body.file);
       P().clear();

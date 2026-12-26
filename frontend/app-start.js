@@ -202,7 +202,10 @@ let updateTicks = 0;
 // how long the server must stay silent before the page says anything: a
 // restart or a wake-up from sleep is over by then
 const QUIET_MS = 10000;
-const serverWatch = { fails: 0, since: 0, pid: null, el: null, shown: false };
+// a request that ran out of time can be a computer with its hands full; only a
+// refused one says that nothing is there
+const BUSY_MS = 30000;
+const serverWatch = { fails: 0, since: 0, pid: null, el: null, shown: false, stale: false };
 
 function serverStrip(text, help, longGone = false) {
   if (!serverWatch.el) {
@@ -210,10 +213,15 @@ function serverStrip(text, help, longGone = false) {
     el.className = 'server-lost liquid-glass';
     el.setAttribute('role', 'status');
     el.innerHTML =
-      '<i class="sl-dot" aria-hidden="true"></i><div class="sl-text"><b></b> <span></span> <a class="sl-start" href="deja-vu1://start" hidden>Start Deja Vu1</a> <a href="offline.html">How to start it again</a></div>';
-    document.body.appendChild(el);
+      '<i class="sl-dot" aria-hidden="true"></i><div class="sl-text"><b></b> <span></span> <a href="offline.html">How to start it again</a></div><a class="btn small primary sl-start" href="deja-vu1://start" hidden>Start Deja Vu1</a>';
     serverWatch.el = el;
   }
+
+  // Between the top bar and the screen, so it covers nothing. A phone's page
+  // scrolls as a whole: there it stays at the top of the window.
+  const home = matchMedia('(max-width: 720px)').matches ? null : document.querySelector('.wrap');
+  if (serverWatch.el.parentElement !== (home || document.body))
+    (home || document.body).prepend(serverWatch.el);
 
   serverWatch.el.querySelector('b').textContent = text;
   serverWatch.el.querySelector('span').textContent = help;
@@ -238,6 +246,35 @@ async function aliveInfo(signal) {
   return null;
 }
 
+function typingNow() {
+  const el = document.activeElement;
+  if (unsentDraft() || !el) return unsentDraft();
+  return el.isContentEditable || ((el.tagName === 'SELECT' || el.matches(TYPED)) && !!el.value);
+}
+
+// again: the screen stays as it is (the Slicer keeps its view)
+function readEverything(again) {
+  unreadSaid = false;
+  refreshAll();
+  window.dispatchEvent(
+    new CustomEvent('dv-tab', { detail: { tab: document.body.dataset.tab, again } })
+  );
+}
+
+// A card that didn't load is read again at the next check, then half as often
+// each time, down to once a minute.
+let checksToSkip = 0;
+let checksSkipped = 0;
+
+function readUnread(later) {
+  if (!unreadSaid) checksToSkip = 0;
+  else if (!later && checksSkipped++ >= checksToSkip) {
+    checksSkipped = 0;
+    checksToSkip = Math.min(checksToSkip * 2 + 1, 15);
+    readEverything(true);
+  }
+}
+
 async function watchServer() {
   if (serverMissing() || (typeof tourOn === 'function' && tourOn())) return;
   let d = null;
@@ -256,20 +293,26 @@ async function watchServer() {
     const restarted = serverWatch.pid && d.server_pid && d.server_pid !== serverWatch.pid;
 
     serverWatch.pid = d.server_pid || serverWatch.pid;
-    if (serverWatch.shown || restarted) {
+    // this page is from before the restart, so it reloads as soon as it can
+    if (restarted) serverWatch.stale = true;
+    if (serverWatch.shown || serverWatch.stale) {
       if (serverWatch.el) serverWatch.el.hidden = true;
-      const el = document.activeElement;
-      const typing =
-        el && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.value));
-      if (restarted && !typing && !document.querySelector('dialog[open]')) {
+      if (serverWatch.stale && !typingNow() && !document.querySelector('dialog[open]')) {
         toast('Deja Vu1 is back. Reloading this page…', 'ok', 3000);
         setTimeout(() => location.reload(), 1200);
         // only if the page had said it stopped
-      } else if (serverWatch.shown) toast('Deja Vu1 is answering again.', 'ok');
+      } else if (serverWatch.shown) {
+        toast('Deja Vu1 is answering again.', 'ok');
+        serverWatch.shown = false;
+        if (typingNow())
+          unreadSaid = true; // at the next check without something half typed
+        else readEverything(false);
+      }
     }
 
     serverWatch.shown = false;
     serverWatch.fails = 0;
+    readUnread(typingNow());
 
     return;
   }
@@ -277,7 +320,7 @@ async function watchServer() {
   if (++serverWatch.fails === 1) serverWatch.since = Date.now();
   // a short loss passes without a word (failed reads ask for an early check,
   // so this counts time)
-  if (Date.now() - serverWatch.since < QUIET_MS) return;
+  if (Date.now() - serverWatch.since < (stop.signal.aborted ? BUSY_MS : QUIET_MS)) return;
   serverWatch.shown = true;
   let updating = 0;
 
@@ -298,7 +341,9 @@ async function watchServer() {
   else if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))
     serverStrip(
       'Deja Vu1 isn’t answering.',
-      'Press Start to start it again. This page reconnects by itself.',
+      /Mac/.test(navigator.platform)
+        ? 'Press Start Deja Vu1, or open it from the Applications folder. This page reconnects by itself.'
+        : 'Press Start Deja Vu1. This page reconnects by itself.',
       true
     );
   else

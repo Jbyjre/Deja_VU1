@@ -60,7 +60,7 @@ window.PrinterPage = (() => {
   function initCam(host) {
     host.innerHTML = `<div class="pcam-frame" data-mode="off">
         <img class="pcam-img" alt="Live picture from the selected printer's camera" hidden>
-        <span class="pcam-empty">Camera off</span>
+        <span class="pcam-empty"><b>Camera off</b><small></small></span>
         <span class="pcam-mode" role="status"></span>
         <button class="pcam-toggle" type="button" aria-pressed="false">Turn camera on</button>${
           host.dataset.cam === 'window'
@@ -107,18 +107,21 @@ window.PrinterPage = (() => {
       if (window.CameraWindow) CameraWindow.open();
     });
     cam.toggle.addEventListener('click', () => {
-      // While the camera window is open the other views wait; turning one on
-      // brings the picture back here instead.
-      if (!cam.on || shared(cam)) {
+      // A camera that failed is still switched on, and this tries it again,
+      // every way it has. While the camera window is open the other views
+      // wait; turning one on brings the picture back here instead.
+      const running = cam.frame.dataset.mode !== 'off';
+      if (!running || shared(cam)) {
         if (shared(cam)) CameraWindow.close();
         cam.on = true;
+        cam.noStream = cam.noRtc = cam.noLive = null;
         store.set(`dejavu1.cam.${host.dataset.cam}`, 'on');
         syncCams();
         return;
       }
 
-      cam.on = !cam.on;
-      store.set(`dejavu1.cam.${host.dataset.cam}`, cam.on ? 'on' : 'off');
+      cam.on = false;
+      store.set(`dejavu1.cam.${host.dataset.cam}`, 'off');
       syncCam(cam);
     });
 
@@ -277,7 +280,8 @@ window.PrinterPage = (() => {
       cam.url = null;
     }
     cam.frame.dataset.mode = 'off';
-    setText(cam.host.querySelector('.pcam-empty'), why || 'Camera off');
+    setText(cam.host.querySelector('.pcam-empty b'), why || 'Camera off');
+    note(cam, '');
     setText(cam.toggle, 'Turn camera on');
     cam.toggle.setAttribute('aria-pressed', 'false');
   }
@@ -285,6 +289,7 @@ window.PrinterPage = (() => {
   function note(cam, text) {
     cam.note.hidden = !text;
     setText(cam.note, text || '');
+    setText(cam.host.querySelector('.pcam-empty small'), text || '');
   }
 
   async function startCam(cam) {
@@ -293,7 +298,7 @@ window.PrinterPage = (() => {
     cam.toggle.setAttribute('aria-pressed', 'true');
     cam.frame.dataset.mode = 'connecting';
     setText(cam.mode, 'Connecting…');
-    setText(cam.host.querySelector('.pcam-empty'), 'Connecting…');
+    setText(cam.host.querySelector('.pcam-empty b'), 'Connecting…');
     note(cam, '');
 
     // The online demo has no camera: it shows a labelled drawing of the
@@ -410,7 +415,7 @@ window.PrinterPage = (() => {
       const asked = performance.now();
 
       try {
-        const r = await fetch(api(`/api/camera/snapshot?t=${Date.now()}`));
+        const r = await fetchRead(api(`/api/camera/snapshot?t=${Date.now()}`));
         if (!r.ok || (r.headers.get('Content-Type') || '').includes('json')) {
           const d = await r.json().catch(() => ({}));
           const failure = new Error(
@@ -466,12 +471,20 @@ window.PrinterPage = (() => {
         );
       } catch (e) {
         if (run !== cam.run) return;
-        if (e && e.noPrinter) {
+        const away = unreachablePrinter() || (state && state.link_lost && state);
+        if ((e && e.noPrinter) || away) {
           // nothing to show yet isn't a camera fault, so say what is missing
-          stopCam(cam, 'No printer connected');
+          stopCam(
+            cam,
+            away
+              ? `${away.name || state.printer_name || 'The printer'} isn't answering`
+              : 'No printer connected'
+          );
           note(
             cam,
-            'Add your printer under Printer › All printers, or turn on demo data to look around. A printer you added already has to be on, and on the same Wi-Fi as this computer.'
+            away
+              ? 'The picture comes back with the printer.'
+              : 'Add your printer under Printer › All printers, or turn on demo data to look around.'
           );
           return;
         }
@@ -479,7 +492,9 @@ window.PrinterPage = (() => {
         stopCam(cam, 'Camera not answering');
         note(
           cam,
-          `${String(e.message || e).replace(/([^.!?])$/, '$1.')} Add a camera address under Printer → Camera & time-lapses if your printer has one.`
+          e.quiet
+            ? e.message
+            : `${String(e.message || e).replace(/([^.!?])$/, '$1.')} Add a camera address under Printer › Camera & time-lapses if your printer has one.`
         );
       }
     };
@@ -498,8 +513,10 @@ window.PrinterPage = (() => {
         cam,
         away ? 'Showing in the camera window' : cam.on ? 'Paused while hidden' : 'Camera off'
       );
-    else if (away && !running && cam.on)
-      setText(cam.host.querySelector('.pcam-empty'), 'Showing in the camera window');
+    else if (away && !running && cam.on) {
+      setText(cam.host.querySelector('.pcam-empty b'), 'Showing in the camera window');
+      note(cam, '');
+    }
 
     if (away) setText(cam.toggle, 'Show it here');
     cam.host.classList.toggle('pcam-away', away);
@@ -516,7 +533,8 @@ window.PrinterPage = (() => {
       paint(
         body,
         `<div class="ov-quiet"><p class="ov-big">${esc(away ? unreachableWords(away)[0] : 'No printer connected')}</p>
-        <p class="card-sub">${esc(away ? unreachableWords(away)[1] : 'Add your printer under Printer › All printers, or turn on demo data to look around.')}</p></div>`
+        <p class="field-hint keep">${esc(away ? unreachableWords(away)[1] : 'Add your printer under Printer › All printers, or turn on demo data to look around.')}</p>
+        ${away ? retryButton(away) : ''}</div>`
       );
       setText($('ov-now-sub'), 'The selected printer');
       return;
@@ -545,14 +563,19 @@ window.PrinterPage = (() => {
          ${left != null && s.state !== 'complete' && etaWords(s) ? `<p class="ov-why">${esc(etaWords(s))}</p>` : ''}`
         : s.state === 'error'
           ? `<p class="ov-file">${esc(s.state_message || 'The printer stopped with an error')}</p>`
-          : `<p class="ov-file">Ready for a print</p><p class="ov-facts">${esc(readyLine(s))}</p>`;
+          : s.link_lost
+            ? ''
+            : `<p class="ov-file">Ready for a print</p><p class="ov-facts">${esc(readyLine(s))}</p>`;
+    const lost = s.link_lost
+      ? `<p class="field-hint keep">${esc(linkLostWords(s))}</p>${retryButton({ id: s.printer_id })}`
+      : '';
 
     paint(
       body,
       `<div class="ov-state" data-state="${esc(s.link_lost ? 'lost' : s.state)}">
         <span class="ov-dot" aria-hidden="true"></span><span class="ov-word">${esc(s.link_lost ? 'No live link' : WORD[s.state] || s.state)}</span>
         ${head ? `<span class="ov-head"><i style="background:${esc(head.filament_color_hex || '#ccc')}"></i>${esc(s.active_toolhead)}</span>` : ''}
-      </div>${lines}${s.problem && window.ErrorHelp ? ErrorHelp.strip(s.problem, s.printer_id) : ''}${resumeCard(s)}${nextStopLine(s)}${screenCard()}${nowFigures(s, head)}`
+      </div>${lines}${lost}${window.ErrorHelp ? ErrorHelp.now(s) : ''}${resumeCard(s)}${nextStopLine(s)}${screenCard()}${nowFigures(s, head)}`
     );
   }
 
@@ -747,11 +770,15 @@ window.PrinterPage = (() => {
     paint(body, `<ul class="ot-list">${rows.join('')}</ul>`);
   }
 
-  function renderPrinters() {
+  const renderPrinters = () => afterPress($('ov-printers-list'), drawPrinters);
+
+  function drawPrinters() {
     const list = $('ov-printers-list');
     if (!list) return;
     $('ov-printers')?.classList.toggle('is-single', fleet.length <= 1);
-    if (!fleet.length) {
+    // None answers: the ones that were added, or the way to add the first.
+    const silent = !fleet.length && unreachablePrinter();
+    if (!fleet.length && !silent) {
       paint(
         list,
         '<li class="log-empty">No printers yet. <button type="button" class="btn small primary" data-connect-printer>Connect your U1</button></li>'
@@ -760,7 +787,7 @@ window.PrinterPage = (() => {
     }
     paint(
       list,
-      fleet
+      (silent ? addedPrinters.map(p => ({ id: p.id, name: p.name, link_lost: true })) : fleet)
         .map(p => {
           const pct = Math.round((p.progress || 0) * 100);
           const word = p.link_lost ? 'No live link' : WORD[p.state] || p.state;
@@ -950,16 +977,27 @@ window.PrinterPage = (() => {
         <button type="button" class="btn primary" id="pp-extrude-go">Extrude</button>
       </div>
       <p class="field-hint" id="pp-ex-why"></p>`;
-    host.querySelectorAll('[data-len]').forEach(b =>
-      b.addEventListener('click', () => {
-        $('pp-ex-len').value = b.dataset.len;
-      })
-    );
-    host.querySelectorAll('[data-speed]').forEach(b =>
-      b.addEventListener('click', () => {
-        $('pp-ex-speed').value = b.dataset.speed;
-      })
-    );
+    // The buttons fill in the number, and the one that matches it is lit.
+    const light = () =>
+      [
+        ['len', 'pp-ex-len'],
+        ['speed', 'pp-ex-speed']
+      ].forEach(([key, id]) =>
+        host.querySelectorAll(`[data-${key}]`).forEach(b => {
+          const on = Number(b.dataset[key]) === Number($(id).value);
+          b.classList.toggle('is-on', on);
+          b.setAttribute('aria-pressed', on);
+        })
+      );
+    host.addEventListener('click', e => {
+      const b = e.target.closest('[data-len], [data-speed]');
+      if (!b) return;
+      if (b.dataset.len) $('pp-ex-len').value = b.dataset.len;
+      else $('pp-ex-speed').value = b.dataset.speed;
+      light();
+    });
+    host.addEventListener('input', light);
+    light();
 
     const go = (b, sign) =>
       runCommand(
@@ -998,7 +1036,7 @@ window.PrinterPage = (() => {
           : 'No head is on the toolhead'
     );
     const why = !canDrive(s)
-      ? ''
+      ? 'Waiting for the printer'
       : s.state === 'printing'
         ? 'Pause the print to extrude.'
         : !head
@@ -1016,7 +1054,8 @@ window.PrinterPage = (() => {
     const heads = Object.keys((s && s.toolheads) || {});
     const sig = heads.join() + active + (busy(s) ? 'b' : '');
 
-    if (pick.dataset.sig !== sig) {
+    // a press in it comes first; the next reading draws it
+    if (pick.dataset.sig !== sig && !pressedIn(pick)) {
       pick.dataset.sig = sig;
       pick.innerHTML = heads
         .map(
@@ -1079,8 +1118,8 @@ window.PrinterPage = (() => {
       });
 
       // sent on letting go
-      r.addEventListener('change', () => {
-        runCommand(
+      r.addEventListener('change', async () => {
+        const sent = await runCommand(
           null,
           r.dataset.path,
           { [r.dataset.key]: parseFloat(r.value) },
@@ -1089,9 +1128,12 @@ window.PrinterPage = (() => {
             done: `${r.closest('.tn-row').querySelector('label').textContent} set to ${r.value}%`,
             failed: 'Refused'
           }
-        ).finally(() => {
-          delete r.dataset.touched;
-        });
+        );
+
+        delete r.dataset.touched;
+        if (sent.ok) return;
+        undoChange(r);
+        setText($(`${r.id}-out`), r.value);
       });
     });
 
@@ -1138,6 +1180,7 @@ window.PrinterPage = (() => {
       }
       const val = String(Math.round(v * 100));
       if (r.value !== val) r.value = val;
+      if (r.defaultValue !== val) r.defaultValue = val; // what a refused change goes back to
       setText($(`pp-${id}-out`), val);
     };
 
@@ -1240,7 +1283,6 @@ window.PrinterPage = (() => {
       pre.querySelectorAll('[data-preset]').forEach(b =>
         b.addEventListener('click', async () => {
           const st = state;
-          if (!canDrive(st)) return;
           const heads = Object.keys(st.toolheads || {});
 
           if (b.dataset.preset === 'off') {
@@ -1288,6 +1330,11 @@ window.PrinterPage = (() => {
         })
       );
     }
+
+    if (pre)
+      pre.querySelectorAll('[data-preset]').forEach(b => {
+        if (b.dataset.phase !== 'sending') b.disabled = !canDrive(s);
+      });
 
     const bed = $('pp-bed');
     if (!bed) return;

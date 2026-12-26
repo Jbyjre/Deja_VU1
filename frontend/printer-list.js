@@ -105,10 +105,18 @@ const PrinterList = (() => {
 
     $('add-printer-form').hidden = isModuleDisabled(data);
     if (isModuleDisabled(data)) {
+      host.dataset.sig = '';
       host.innerHTML = moduleDisabledEmpty('Printer fleet');
       return;
     }
-    wsState.registry = addedPrinters = data.printers || [];
+    // A failed read keeps the list that is there: "Nothing added yet" would be
+    // wrong.
+    if (Array.isArray(data.printers)) wsState.registry = addedPrinters = data.printers;
+    else if (!wsState.registry.length) {
+      host.innerHTML = `<p class="field-hint keep">${esc(unreadWords(data))}</p>`;
+      host.dataset.sig = '';
+      return;
+    }
     draw();
     renderChip();
   }
@@ -289,26 +297,6 @@ const PrinterList = (() => {
 
     return `<dl class="reg-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
         <p class="reg-log-head">Last exchanges with its Moonraker (newest first)</p><ol class="reg-log">${log || '<li>Nothing yet.</li>'}</ol>`;
-  }
-
-  // The same "Try again now" as the connection orb: ends the wait before the
-  // next attempt and changes nothing saved.
-  async function retry(b) {
-    b.disabled = true;
-    const r = await postJSON('/api/printers/retry', { printer: b.dataset.regRetry });
-    toast(
-      r.ok
-        ? r.body.connected
-          ? 'The printer is connected'
-          : 'Trying to reach the printer now'
-        : r.body.error || 'Could not try again',
-      r.ok ? 'ok' : 'bad',
-      4000
-    );
-    setTimeout(() => {
-      b.disabled = false;
-      load();
-    }, 1500);
   }
 
   async function remove(id) {
@@ -529,7 +517,7 @@ const PrinterList = (() => {
       const b = e.target.closest('button');
       if (!b) return;
       const d = b.dataset;
-      if (d.regRetry) retry(b);
+      if (d.regRetry) retryPrinter(d.regRetry, b).then(load);
       else if (d.regDetails) toggleDetails(d.regDetails);
       else if (d.regRemove) remove(d.regRemove);
       else if (d.regEdit) {
@@ -542,6 +530,11 @@ const PrinterList = (() => {
         open.edit = '';
         draw();
       }
+    });
+    // the same button on every screen that waits for a silent printer
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-retry-printer]');
+      if (b) retryPrinter(b.dataset.retryPrinter, b).then(load);
     });
     $('fleet-registry').addEventListener('submit', e => {
       e.preventDefault();

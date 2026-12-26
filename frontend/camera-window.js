@@ -344,9 +344,7 @@ window.CameraWindow = (() => {
       document.exitFullscreen?.().catch?.(() => {});
       return;
     }
-    const request = f.requestFullscreen?.();
-    if (request && request.catch)
-      request.catch(() => toast('This browser didn’t allow full screen here.', 'warn'));
+    f.requestFullscreen().catch(() => toast('This browser didn’t allow full screen here.', 'warn'));
   }
 
   // building it once
@@ -366,7 +364,7 @@ window.CameraWindow = (() => {
           <button type="button" data-cw="in" aria-label="Zoom in" title="Zoom in (or use the mouse wheel or two fingers)">+</button>
           <button type="button" data-cw="pin" aria-pressed="false" aria-label="Pin over every screen">${ICON.pin}</button>
           <button type="button" data-cw="snap" aria-label="Save a picture" title="Save a picture">${ICON.snap}</button>
-          <button type="button" data-cw="full" aria-label="Full screen" title="Full screen">${ICON.full}</button>
+          <button type="button" data-cw="full" aria-label="Full screen" title="Full screen" ${document.fullscreenEnabled ? '' : 'hidden'}>${ICON.full}</button>
           <button type="button" data-cw="close" aria-label="Close the camera window" title="Close (the other camera views come back)">${ICON.close}</button>
         </div>
       </div>

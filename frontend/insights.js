@@ -40,7 +40,7 @@
     if (!data || data.error || (!data.connected && !data.demo)) {
       paint(
         body,
-        `<p class="log-empty">${esc((data && data.error) || 'Connect a printer (or turn on demo data) and its history is read here: success rate, what fails and why, filament use.')}</p>`
+        `<p class="log-empty">${esc(noPrinterWords('Connect a printer (or turn on demo data) and its history is read here: success rate, what fails and why, filament use.', data))}</p>`
       );
       return;
     }
@@ -110,8 +110,9 @@
 
     if (!data || data.error || !Array.isArray(data.copies)) {
       $('mem-status').textContent =
-        (data && data.error) ||
-        'Safety copies belong to the copy of Deja Vu1 running on your computer.';
+        tourOn() || serverMissing()
+          ? 'Safety copies belong to the copy of Deja Vu1 running on your computer.'
+          : unreadWords(data);
       $('mem-now').disabled = true;
       paint($('mem-list'), '');
       return;
@@ -134,7 +135,7 @@
           (
             c,
             i
-          ) => `<li><div><b>${esc(when(c.created_at))}</b><span>${esc({ automatic: 'Automatic', manual: 'Made by you', 'before-update': 'Before an update', 'before-restore': 'Before a restore' }[c.reason] || c.reason)} · ${c.files} records · ${Math.max(1, Math.round(c.bytes / 1024))} KB</span></div>
+          ) => `<li><div><b>${esc(when(c.created_at))}</b><span>${esc({ automatic: 'Automatic', manual: 'Made by you', 'before-update': 'Before an update', 'before-restore': 'Before a restore' }[c.reason] || c.reason)} · ${c.files === 1 ? '1 record' : `${c.files} records`} · ${Math.max(1, Math.round(c.bytes / 1024))} KB</span></div>
       <button class="btn small" type="button" data-restore="${esc(c.id)}"${i === 0 && c.reason !== 'before-restore' ? ' title="The newest copy"' : ''}>Restore…</button></li>`
         )
         .join('')
@@ -283,7 +284,6 @@
     const anchor = $('convert-card');
 
     (anchor || files.firstElementChild).before(box);
-    let found = null;
 
     const opts = (list, keep) =>
       list
@@ -298,17 +298,16 @@
       const out = $('oi-body');
       out.hidden = false;
       paint(out, '<p class="log-empty">Looking for your slicers…</p>');
-      const data = await getJSON('/api/import/orca').catch(() => null);
+      const data = await getJSON('/api/import/orca').catch(e => ({ error: e.message }));
 
-      if (!data || data.error || !Array.isArray(data.apps)) {
+      if (data.error || !Array.isArray(data.apps)) {
         paint(
           out,
-          `<p class="log-empty">${esc((data && data.error) || 'This works in the copy of Deja Vu1 on the computer where your slicer is installed.')}</p>`
+          `<p class="log-empty">${esc(data.error || 'This works in the copy of Deja Vu1 on the computer where your slicer is installed.')}</p>`
         );
         return;
       }
 
-      found = data;
       if (!data.found) {
         paint(
           out,

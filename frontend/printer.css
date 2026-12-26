@@ -267,6 +267,11 @@
   margin-bottom: 6px;
 }
 
+:is(.ov-quiet, #ov-now-body) > .btn[data-retry-printer] {
+  justify-self: start;
+  margin-top: 10px;
+}
+
 .ov-figs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -455,6 +460,19 @@
   padding: 0 16px;
 }
 
+.pcam-empty b {
+  font-weight: inherit;
+}
+
+/* the reason, where the line under the picture has no room (cockpit.css) */
+.pcam-empty small {
+  display: none;
+  max-width: 46ch;
+  margin: 4px auto 0;
+  font: 400 12px/1.4 var(--font-sans);
+  text-wrap: balance;
+}
+
 .pcam-mode {
   position: absolute;
   left: 10px;
@@ -564,6 +582,7 @@
 }
 
 .camwin.cw-moving {
+  -webkit-user-select: none;
   user-select: none;
 }
 
@@ -1724,27 +1743,6 @@ body.has-printer .topbar-right > .switch:not(:has(input:checked)) {
 
 /* Layer heights per head: a strip under the slice bar, and a real heading in
    the Tools & filaments card. */
-.sw-layers {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 10px 0 0;
-  padding: 12px 14px;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  background: color-mix(in srgb, var(--accent) 8%, rgba(255, 255, 255, 0.7));
-}
-
-.sw-layers-title {
-  font: 700 14px/1.2 var(--font-sans);
-}
-
-.sw-layers-what {
-  flex: 1 1 260px;
-  font-size: 13px;
-  color: var(--text-dim);
-}
 
 .ts-stack-title {
   font-size: 18px;
@@ -2088,6 +2086,10 @@ details.oi-app[open] > summary {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid color-mix(in oklch, var(--text) 9%, transparent);
+}
+
+.tl-printer:empty {
+  display: none;
 }
 
 .tl-printer h3 {

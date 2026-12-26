@@ -183,8 +183,6 @@
     );
   }
 
-  const currentPlace = () => placeById[current().place];
-
   function routeFor(d) {
     const pid = typeof currentPrinter !== 'undefined' && currentPrinter;
     return `#/${d.id}${d.id === 'printer' && pid ? `/${encodeURIComponent(pid)}` : ''}`;
@@ -261,8 +259,7 @@
     INTENT_MS = 110,
     EDGE_MS = 140,
     FAR_PX = 170,
-    SLACK_PX = 14,
-    EDGE_PX = 10;
+    SLACK_PX = 14;
   let closeTimer = 0,
     closeAt = 0,
     intentTimer = 0,
@@ -573,8 +570,7 @@
       const dot = who.querySelector('.rail-dot');
       dot.dataset.state = state;
       document.getElementById('rail-printer').textContent = name || 'No printer';
-      document.getElementById('rail-state').textContent = p ? stateWords(p) : 'Add one in Settings';
-      who.disabled = !fleet.length;
+      document.getElementById('rail-state').textContent = p ? stateWords(p) : 'Add a printer';
     }
 
     if (menuOpen) drawMenu();
@@ -597,7 +593,7 @@
   function openMenu() {
     const row = document.getElementById('rail-switch');
     const menu = document.getElementById('rail-menu');
-    if (!row || !menu || row.disabled || !fleet.length) return;
+    if (!row || !menu || !fleet.length) return;
     drawMenu();
     menu.hidden = false;
     const box = row.getBoundingClientRect();
@@ -730,7 +726,11 @@
     document.getElementById('rail-switch').addEventListener('click', () => {
       if (menuOpen) closeMenu(true);
       else if (fleet.length > 1) openMenu();
-      else go(byId.printer);
+      else if (fleet.length) go(byId.printer);
+      else {
+        go(byId.printers);
+        PageBar.addPrinter();
+      }
     });
     menu.addEventListener('click', e => {
       const b = e.target.closest('[data-printer]');
@@ -839,8 +839,8 @@
           <li><span>Find anything</span><span><kbd>${mod}</kbd> <kbd>K</kbd> or <kbd>/</kbd></span></li>
           <li><span>Halt the selected printer</span><span><kbd>H</kbd> <kbd>H</kbd></span></li>
           <li><span>Ask your AI</span><span><kbd>${mod}</kbd> <kbd>J</kbd></span></li>
-          <li><span>The nine places</span><span><kbd>Alt</kbd> <kbd>1</kbd>–<kbd>9</kbd></span></li>
-          <li><span>Back and forward</span><span><kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd></span></li>
+          <li><span>The nine places</span><span><kbd>${mac ? 'Option' : 'Alt'}</kbd> <kbd>1</kbd>–<kbd>9</kbd></span></li>
+          <li><span>Back and forward</span><span>${mac ? '<kbd>⌘</kbd> <kbd>[</kbd> <kbd>]</kbd>' : '<kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd>'}</span></li>
           <li><span>Narrow or widen the sidebar</span><span><kbd>[</kbd></span></li>
           <li><span>This list</span><span><kbd>?</kbd></span></li></ul></section></div>
         <form method="dialog"><button class="btn primary" type="submit">Close</button></form>`;

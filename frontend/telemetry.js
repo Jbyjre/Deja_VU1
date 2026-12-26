@@ -33,6 +33,7 @@ window.Telemetry = (() => {
   const HISTORY = 90;
   const traces = {};
   let last = 0,
+    silent = false,
     printer = null,
     samples = 0,
     firstAt = 0;
@@ -95,15 +96,20 @@ window.Telemetry = (() => {
       firstAt = Date.now();
     }
 
-    samples++;
     const heads = st.toolheads || {};
 
-    Object.entries(heads).forEach(([th, h]) => trace(th, h.temperature));
-    trace('bed', st.bed_temperature);
-    trace('chamber', st.chamber_temperature);
+    // while the printer is silent its last figures repeat: no new readings
+    if (!st.link_lost) {
+      samples++;
+      Object.entries(heads).forEach(([th, h]) => trace(th, h.temperature));
+      trace('bed', st.bed_temperature);
+      trace('chamber', st.chamber_temperature);
+    }
     const now = Date.now();
-    if (now - last < 1000) return; // the panel redraws once a second; traces keep every reading
+    // the panel redraws once a second; traces keep every reading
+    if (now - last < 1000 && silent === !!st.link_lost) return;
     last = now;
+    silent = !!st.link_lost;
     card.hidden = false;
     const p = st.progress || 0,
       printing = st.state === 'printing' || st.state === 'paused';
@@ -117,11 +123,14 @@ window.Telemetry = (() => {
     const pos = st.toolhead_position || [];
     const layer = st.layer || {};
 
-    $('tm-sub').textContent = `${st.printer_name || 'Printer'} · ${st.state_message || st.state}`;
+    const name = st.printer_name || 'Printer';
+    $('tm-sub').textContent = st.link_lost
+      ? I18n.t('{name} isn’t answering. These are its last readings.', { name })
+      : `${name} · ${st.state_message || st.state}`;
     $('tm-rate').textContent =
       `${samples.toLocaleString()} readings · ${since((now - firstAt) / 1000)}`;
     const kv = [
-      ['State', esc(st.state || '—')],
+      ['State', st.link_lost ? 'No answer' : esc(st.state || '—')],
       ['File', esc(st.current_file || '—')],
       ['Layer', layer.total ? `${layer.current} / ${layer.total}` : '—'],
       ['Z', pos[2] != null ? `${num(pos[2], 2)} mm` : '—'],

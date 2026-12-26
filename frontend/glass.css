@@ -560,7 +560,6 @@ html.has-shell .wrap .tab-panel .fleet-card.is-selected:not(.cp *):not(.ovd *) {
     0 0 0 2px color-mix(in oklch, var(--accent) 70%, transparent);
 }
 
-html.has-shell .fleet-card .fc-stat dt,
 html.has-shell .fleet-card dt {
   font: 500 11.5px var(--font-sans);
   letter-spacing: 0;
@@ -639,7 +638,7 @@ html[data-theme="dark"].has-shell .set-groups button[aria-current="true"] {
 }
 
 html.has-shell .set-body {
-  padding: 0 6px 72px 2px;
+  padding: 0 6px 56px 2px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -883,6 +882,10 @@ html.has-shell #ai-page .ai-intro-text > p {
     margin-top: 8px;
   }
 
+  html.has-shell .set-groups::-webkit-scrollbar {
+    display: none;
+  }
+
   html.has-shell .set-groups button {
     width: auto;
     white-space: nowrap;
@@ -904,7 +907,9 @@ html.has-shell #ai-page .ai-intro-text > p {
 
   html.has-shell .topbar {
     border-radius: 14px;
-    min-height: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    gap: 6px 10px;
   }
 
   html.has-shell .wrap > .tab-panel:not([hidden]) {

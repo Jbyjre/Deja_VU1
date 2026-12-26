@@ -241,7 +241,12 @@ const ScreenLooks = (() => {
   async function load() {
     const got = await getJSON('/api/screen-looks').catch(() => null);
     if (!got || !got.builtin) {
-      body().innerHTML = `<p class="log-empty">The look maker needs Deja Vu1 running on a computer or on the printer.</p>`;
+      if (tourOn() || serverMissing()) {
+        body().innerHTML = `<p class="log-empty">The look maker needs Deja Vu1 running on a computer or on the printer.</p>`;
+      } else {
+        body().innerHTML = unreadList(got);
+        setTimeout(load, 5000);
+      }
       return;
     }
     cat = got;
@@ -416,6 +421,9 @@ const ScreenLooks = (() => {
       } else {
         shot.removeAttribute('src');
         shot.closest('.slk-frame').classList.add('is-missing');
+        // no status: there is no server, or it is away, and the text says so
+        if (r.status && r.body.error)
+          $('slk-missing').textContent = `The picture couldn’t be drawn: ${r.body.error}`;
         $('slk-missing').hidden = false;
       }
 
@@ -582,6 +590,7 @@ const ScreenLooks = (() => {
   }
 
   async function remove(id) {
+    if (!confirm('Delete this look?')) return;
     const r = await postJSON('/api/screen-looks/delete', { id });
     if (!r.ok) {
       toast((r.body && r.body.error) || 'The look wasn’t deleted', 'bad');

@@ -250,16 +250,14 @@ const ColourSetup = (() => {
   async function copy() {
     const v = values();
     if (problems(v).length) return;
-    try {
-      await navigator.clipboard.writeText(tomlFor(v));
+    if (await copyText(tomlFor(v)))
       toast('Copied. Paste it into settings.toml on the CIRCUITPY drive.', 'ok', 5200);
-    } catch (_) {
+    else
       toast(
         'Your browser would not copy. Use the download button or select the text yourself.',
         'bad',
         6000
       );
-    }
   }
 
   async function sendOverUsb() {
@@ -1057,16 +1055,13 @@ const ColourSetup = (() => {
 
     box.textContent = text;
     box.hidden = false;
-    try {
-      await navigator.clipboard.writeText(text);
-      toast('Report copied. Paste it into your message.', 'ok', 4000);
-    } catch (_) {
+    if (await copyText(text)) toast('Report copied. Paste it into your message.', 'ok', 4000);
+    else
       toast(
         'Your browser would not copy. Select the text shown under the button instead.',
         'bad',
         6000
       );
-    }
   }
 
   // the window
@@ -1199,18 +1194,31 @@ const ColourSetup = (() => {
     </section>`;
   }
 
+  let options = null; // as Deja Vu1 last had them
+
+  function showOptions() {
+    if (!options) return;
+    $('cs-o-sensitivity').value = options.sensitivity;
+    $('cs-o-smoothing').value = options.smoothing;
+    $('cs-o-screen').checked = options.on_screen !== false;
+  }
+
   /* The options: read once when the window opens, saved one change at a time. */
   async function loadOptions() {
     const p = await getJSON(api('/api/colorcheck/prefs')).catch(() => null);
     const say = $('cs-o-say');
 
     if (!p || typeof p !== 'object' || !p.sensitivity) {
-      say.textContent = 'Options are kept by Deja Vu1 on your computer. Start it to change them.';
+      if (tourOn() || serverMissing()) {
+        say.textContent = 'Options are kept by Deja Vu1 on your computer. Start it to change them.';
+      } else {
+        say.textContent = unreadWords(p);
+        setTimeout(loadOptions, 5000);
+      }
       return;
     }
-    $('cs-o-sensitivity').value = p.sensitivity;
-    $('cs-o-smoothing').value = p.smoothing;
-    $('cs-o-screen').checked = p.on_screen !== false;
+    options = p;
+    showOptions();
     document.querySelectorAll('[data-cs-name]').forEach(input => {
       input.value = (p.names || {})[input.dataset.csName] || '';
     });
@@ -1221,10 +1229,12 @@ const ColourSetup = (() => {
     const say = $('cs-o-say');
     const r = await postJSON(api('/api/colorcheck/prefs'), body);
     if (r && r.ok) {
+      options = { ...options, ...body };
       say.textContent = 'Saved.';
       return;
     }
     const why = r && r.body && r.body.error;
+    showOptions();
     say.textContent = why
       ? `Not saved. ${why}.`
       : 'Not saved. Deja Vu1 did not answer, so start it and try again.';
@@ -1361,18 +1371,23 @@ const ColourSetup = (() => {
             sensor_id: s.sensor_id,
             sensor_model: s.sensor_model
           }));
-        await postJSON(api('/api/colorcheck/sensors'), {
-          version: 1,
-          simulated: false,
-          bindings: kept
-        });
+        await postOrSay(
+          api('/api/colorcheck/sensors'),
+          { version: 1, simulated: false, bindings: kept },
+          why => `Couldn't remove the sensor: ${why}`
+        );
         await refresh();
       } else if (t.dataset.csTest) await channelTest(t.dataset.csTest);
       else if (t.dataset.csCal) await calibrate(t.dataset.csCal);
       else if (t.dataset.csGain) await autoBrightness();
       else if (t.dataset.csGoto || t.dataset.clStep) goToStep(t.dataset.csGoto || t.dataset.clStep);
       else if (t.dataset.csBenchRemove) {
-        await postJSON(api('/api/colorcheck/bench/delete'), { spool: t.dataset.csBenchRemove });
+        if (!confirm('Remove this reading?')) return;
+        await postOrSay(
+          api('/api/colorcheck/bench/delete'),
+          { spool: t.dataset.csBenchRemove },
+          why => `Couldn't remove the reading: ${why}`
+        );
         await loadBench();
       } else if (t.hasAttribute('data-cs-newsensor')) {
         const r = await runCommand({ cmd: 'new_sensor' });

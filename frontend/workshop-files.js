@@ -199,8 +199,13 @@ const WorkshopFiles = (() => {
       return files.list;
     }
 
-    files.list = (data && data.files) || [];
-    files.folders = (data && data.folders) || [];
+    if (didNotLoad(data)) {
+      if (!files.list.length) grid.innerHTML = unreadList(data);
+      return files.list;
+    }
+
+    files.list = data.files || [];
+    files.folders = data.folders || [];
     if ($('convert-card')) $('convert-card').hidden = modGate.off.has('converter');
     $('file-recent').innerHTML =
       data && data.recent && data.recent.length
@@ -355,9 +360,8 @@ const WorkshopFiles = (() => {
     try {
       viewer = new DV3D.Viewer(canvas);
       files.viewer = viewer;
-    } catch (err) {
-      $('fd-view-tools').innerHTML =
-        `<p class="log-empty">3D view unavailable in this browser: ${esc(err.message || 'WebGL could not start')}</p>`;
+    } catch (_) {
+      $('fd-view-tools').innerHTML = `<p class="log-empty">${esc(no3dWords())}</p>`;
     }
 
     reportView();
@@ -424,12 +428,14 @@ const WorkshopFiles = (() => {
       await openLocalGcode(entry, viewer);
       return;
     }
-    const res = await fetch(`/api/files/analysis?name=${enc(entry.name)}`);
-    const a = await res.json();
+    let a;
 
-    if (!res.ok) {
-      $('fd-side').innerHTML =
-        `<p class="log-empty">${esc(a.error || 'Could not read the file')}</p>`;
+    try {
+      const res = await fetchRead(`/api/files/analysis?name=${enc(entry.name)}`);
+      a = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(a.error || 'Could not read the file');
+    } catch (e) {
+      $('fd-side').innerHTML = `<p class="log-empty">${esc(e.message)}</p>`;
       return;
     }
 
@@ -485,7 +491,10 @@ const WorkshopFiles = (() => {
     $('fd-print').addEventListener('click', e => openConfirm(entry.name, e.currentTarget));
     $('fd-queue').addEventListener('click', async e => {
       if (!liveData()) {
-        toast('No printer connected. Turn on demo data to queue on a simulated printer', 'warn');
+        toast(
+          noPrinterWords('No printer connected. Turn on demo data to queue on a simulated printer'),
+          'warn'
+        );
         return;
       }
       const r = await runCommand(
@@ -587,7 +596,7 @@ const WorkshopFiles = (() => {
 
       if (entry.local) buffer = await entry.local.arrayBuffer();
       else {
-        const res = await fetch(`/api/files/raw?name=${enc(entry.name)}`);
+        const res = await fetchRead(`/api/files/raw?name=${enc(entry.name)}`);
         if (!res.ok) throw new Error((await res.json()).error || res.status);
         buffer = await res.arrayBuffer();
       }
@@ -938,6 +947,7 @@ const WorkshopFiles = (() => {
           );
       })
     );
+    return r.ok;
   }
 
   /* G-code lines: a window of 200 at a time, searchable, with small edits. */
@@ -1101,7 +1111,7 @@ const WorkshopFiles = (() => {
       line = files.selectedLine;
 
     files.open = files.list.find(f => f.name === name);
-    const a = await (await fetch(`/api/files/analysis?name=${enc(name)}`)).json();
+    const a = await (await fetchRead(`/api/files/analysis?name=${enc(name)}`)).json();
 
     files.analysis = a;
     if (files.viewer && a.toolpath)
@@ -1121,11 +1131,14 @@ const WorkshopFiles = (() => {
     $('diff-sub').textContent = `${a}  ↔  ${b}`;
     $('diff-body').innerHTML = '<p class="log-empty">Comparing…</p>';
     openDialog(dialog);
-    const res = await fetch(`/api/profiles/diff?a=${enc(a)}&b=${enc(b)}`);
-    const d = await res.json();
+    let d;
 
-    if (!res.ok) {
-      $('diff-body').innerHTML = `<p class="log-empty">${esc(d.error)}</p>`;
+    try {
+      const res = await fetchRead(`/api/profiles/diff?a=${enc(a)}&b=${enc(b)}`);
+      d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'Could not read the file');
+    } catch (e) {
+      $('diff-body').innerHTML = `<p class="log-empty">${esc(e.message)}</p>`;
       return;
     }
     const label = { changed: 'Changed', only_a: 'Only in first', only_b: 'Only in second' };
@@ -1153,7 +1166,10 @@ const WorkshopFiles = (() => {
 
   async function openConfirm(filename, fromEl, preloaded, opts = {}) {
     if (!liveData()) {
-      toast('No printer connected. Turn on demo data to print on a simulated printer', 'warn');
+      toast(
+        noPrinterWords('No printer connected. Turn on demo data to print on a simulated printer'),
+        'warn'
+      );
       return;
     }
     wsState.confirmFile = filename;
@@ -1201,8 +1217,8 @@ const WorkshopFiles = (() => {
       host.innerHTML = moduleDisabledEmpty('Print queue');
       return;
     }
-    if (!q || !hasData(q)) {
-      host.innerHTML = demoNeeded('the print queue');
+    if (!hasData(q)) {
+      host.innerHTML = demoNeeded('the print queue', q);
       return;
     }
     if (!Array.isArray(q.items)) q.items = []; // a reply without its list draws an empty queue
@@ -1284,6 +1300,7 @@ const WorkshopFiles = (() => {
           : `Couldn't change it: ${r.body.error}`,
         r.ok ? 'ok' : 'bad'
       );
+      if (!r.ok) undoChange(e.target);
       loadQueue();
     });
 
@@ -1319,7 +1336,11 @@ const WorkshopFiles = (() => {
 
         const path = b.dataset.q === 'remove' ? '/api/queue/remove' : '/api/queue/move';
 
-        await postJSON(api(path), { id: b.dataset.id, direction: b.dataset.q });
+        await postOrSay(
+          api(path),
+          { id: b.dataset.id, direction: b.dataset.q },
+          why => `Couldn't change the queue: ${why}`
+        );
         loadQueue();
       })
     );
@@ -1347,7 +1368,7 @@ const WorkshopFiles = (() => {
       });
 
     $('queue-clear').addEventListener('click', async () => {
-      await postJSON(api('/api/queue/clear-done'), {});
+      await postOrSay(api('/api/queue/clear-done'), {}, why => `Couldn't change the queue: ${why}`);
       loadQueue();
     });
   }

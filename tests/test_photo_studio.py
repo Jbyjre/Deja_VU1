@@ -80,7 +80,7 @@ class PhotoStudioTest(unittest.TestCase):
         p = photo_studio.palette()
         self.assertEqual((p["source"], p["colours"]), ("free", []))
         self.assertTrue(p["suggestions"])
-        self.assertIn("nothing here claims you own them", p["note"])
+        self.assertIn("Pick from these common colours", p["note"])
 
     def test_estimated_td_orders_dark_below_light(self):
         self.assertLess(photo_studio.estimate_td("#111111"), photo_studio.estimate_td("#888888"))

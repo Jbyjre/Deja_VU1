@@ -88,9 +88,11 @@ window.ScreenSetup = (() => {
       );
     } else if (s.missing) {
       banner.hidden = false;
-      banner.textContent = t(
-        'Deja Vu1 didn\u2019t answer just now, so the steps can\u2019t be checked. If this page came from your computer, check that Deja Vu1 is still running there. If it came from the printer, the printer may be restarting: open this page again in a minute.'
-      );
+      banner.textContent =
+        s.why ||
+        t(
+          'Deja Vu1 didn\u2019t answer just now, so the steps can\u2019t be checked. If this page came from your computer, check that Deja Vu1 is still running there. If it came from the printer, the printer may be restarting: open this page again in a minute.'
+        );
     } else if (mode === 'computer' && s.ssh === false) {
       banner.hidden = false;
       banner.textContent = [
@@ -165,6 +167,12 @@ window.ScreenSetup = (() => {
     document.querySelectorAll('#tab-screen [data-ps-mode]').forEach(b => {
       b.disabled = !can;
     });
+    // a grey button says what it waits for
+    document
+      .querySelectorAll('#ps-try, #ps-try-once, #ps-check, #tab-screen [data-ps-mode]')
+      .forEach(b => {
+        b.title = b.disabled && !running ? t('The steps above need a green tick first.') : '';
+      });
 
     const now = el('ps-now');
     const last = s.last || null;
@@ -355,9 +363,9 @@ window.ScreenSetup = (() => {
 
     if (!got || got.module_disabled) got = { missing: true };
     else if (got.this_computer !== false && got.files === undefined) {
-      got = got.error
-        ? { ...(status || {}), bad_address: /address/i.test(got.error) }
-        : { missing: true };
+      got = /address/i.test(got.error || '')
+        ? { ...(status || {}), bad_address: true }
+        : { missing: true, why: got.error && unreadWords(got) };
     }
 
     status = got;
@@ -408,6 +416,7 @@ window.ScreenSetup = (() => {
   async function run(mode) {
     const password = el('ps-password').value;
     if (!password) {
+      toast(t('Type the printer\u2019s password first'), 'warn');
       el('ps-password').focus();
       return;
     }
@@ -699,6 +708,9 @@ window.ScreenSetup = (() => {
   // An offer at the top of Overview for a real U1 that answers and has no Deja
   // Vu1 screen yet, until it is used or set aside.
   function offer(state) {
+    const shown = el('ps-offer');
+    if (shown) shown.hidden = !state || !!state.link_lost;
+
     if (
       !state ||
       state.real !== true ||
@@ -710,7 +722,7 @@ window.ScreenSetup = (() => {
       return;
 
     const home = el('tab-overview');
-    if (!home || el('ps-offer') || offerAsked) return;
+    if (!home || shown || offerAsked) return;
     offerAsked = true;
 
     // On the printer itself there is nothing to set up: the place holds the
@@ -730,8 +742,9 @@ window.ScreenSetup = (() => {
     card.className = 'card liquid-glass ps-offer';
     card.id = 'ps-offer';
     card.setAttribute('aria-labelledby', 'ps-offer-title');
+    card.setAttribute('aria-describedby', 'ps-offer-why');
     card.innerHTML = `<div><h2 id="ps-offer-title">${esc(t('Put Deja Vu1 on your printer\u2019s screen'))}</h2>
-      <p class="card-sub">${esc(t('Your U1 is connected. Four short steps put Deja Vu1\u2019s screen on its touch screen, and Snapmaker\u2019s screen is always one hold of a corner away.'))}</p></div>
+      <p class="card-sub" id="ps-offer-why">${esc(t('Your U1 is connected. Four short steps put Deja Vu1\u2019s screen on its touch screen, and Snapmaker\u2019s screen is always one hold of a corner away.'))}</p></div>
       <div class="ps-actions"><button class="btn primary" type="button" data-ps-offer="go">${esc(t('Set it up'))}</button>
       <button class="btn" type="button" data-ps-offer="later">${esc(t('Not now'))}</button></div>`;
     home.prepend(card);

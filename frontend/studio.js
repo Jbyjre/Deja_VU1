@@ -1112,8 +1112,8 @@ const Studio = (() => {
     if (!s.viewer) {
       try {
         s.viewer = new DV3D.Viewer($('st-canvas'));
-      } catch (e) {
-        $('st-view-note').textContent = `3D view unavailable in this browser: ${e.message}`;
+      } catch (_) {
+        $('st-view-note').textContent = no3dWords();
         return;
       }
     }
@@ -1175,21 +1175,20 @@ const Studio = (() => {
         `${(r.grid.w * r.grid.pitch).toFixed(0)}×${(r.grid.h * r.grid.pitch).toFixed(0)} mm, ` +
         `${r.plan.colours.map((c, i) => `T${i} ${c.name}`).join(' → ')}; slice at ${r.plan.layerH} mm layers, ` +
         `${r.plan.firstLayerH} mm first layer`;
-      let res;
+      const res = await fetchSend(
+        `/api/studio/save?name=${encodeURIComponent(name)}&note=${encodeURIComponent(note)}`,
+        body
+      );
+      const out = await res.json().catch(() => noWords(res));
+      if (!res.ok) throw new Error(out.error);
+      const swaps = (out.swaps || []).length;
 
-      try {
-        res = await fetch(
-          `/api/studio/save?name=${encodeURIComponent(name)}&note=${encodeURIComponent(note)}`,
-          { method: 'POST', body }
-        );
-      } catch (_) {
-        throw new Error("couldn't reach the dashboard server");
-      }
-
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(out.error || `the dashboard answered ${res.status}`);
       toast(
-        `Saved ${out.file.name} to your file library${out.swaps && out.swaps.length ? ` with ${out.swaps.length} tool change(s)` : ''}`,
+        !swaps
+          ? `Saved ${out.file.name} to your file library`
+          : swaps === 1
+            ? `Saved ${out.file.name} to your file library, with 1 tool change`
+            : `Saved ${out.file.name} to your file library, with ${swaps} tool changes`,
         'ok',
         6000
       );
@@ -1233,7 +1232,7 @@ const Studio = (() => {
       source: 'built-in',
       colours: [],
       suggestions: BUILT_IN.map(c => ({ ...c, td_mm: estimateTD(c.hex), td_source: 'estimate' })),
-      note: `${why} Pick colours yourself; nothing here claims you own them.`
+      note: `${why} Pick from these common colours, or add your own.`
     };
   }
 
@@ -1258,7 +1257,7 @@ const Studio = (() => {
       data = builtInPalette(
         data && data.server_missing
           ? "Your filament inventory is on the Deja Vu1 server, which isn't running at this address."
-          : "Couldn't read your filament inventory from the dashboard server."
+          : "Couldn't read your filament inventory: Deja Vu1 didn't answer."
       );
     }
 

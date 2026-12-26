@@ -221,6 +221,7 @@ window.Guide = (() => {
   const val = v => (typeof v === 'function' ? v() : v);
 
   function dots() {
+    if (steps.length === 1) return '';
     if (steps.length > 14) return `<span class="guide-count">${at + 1} / ${steps.length}</span>`;
     return `<span class="guide-dots" role="img" aria-label="Stop ${at + 1} of ${steps.length}">${steps
       .map((_, i) => `<i class="${i < at ? 'done' : i === at ? 'now' : ''}"></i>`)
@@ -744,25 +745,6 @@ window.Guide = (() => {
   function count() {
     return QUICK.filter(s => s.target && (!s.when || s.when())).length;
   }
-
-  // The "Show me this screen" button in the note behind the ? button (app.js
-  // puts it there; the toolbar edge holds it hidden).
-  document.addEventListener('click', e => {
-    const b = e.target.closest('[data-tips]');
-    if (b) screen(b.dataset.tips);
-  });
-
-  // The first screen's intro line is written before this script loads, so it
-  // gets its button here.
-  document.addEventListener('DOMContentLoaded', () => {
-    const intro = document.getElementById('tab-intro'),
-      tab = document.querySelector('.navtab.active')?.dataset.tab;
-    if (intro && tab && SCREENS[tab] && !intro.querySelector('[data-tips]'))
-      intro.insertAdjacentHTML(
-        'beforeend',
-        ` <button type="button" class="tips-btn" data-tips="${tab}"><span aria-hidden="true">✦</span> Show me this screen</button>`
-      );
-  });
 
   return {
     start,

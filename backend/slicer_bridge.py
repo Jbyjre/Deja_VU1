@@ -984,12 +984,13 @@ def start_job(name, profile_id=None, queue_to=None, on_done=None, calibration_bo
             _jobs.pop(old, None)
             _traces.pop(old, None)
         _persist_locked()
+        view = dict(job)
     threading.Thread(target=_work_selected,
                      args=(mock_moonraker.selected_printer_id(), job["id"], name, profile["id"],
                            queue_to, on_done, calibration_spec),
                      name="slicer",
                      daemon=True).start()
-    return dict(job)
+    return view
 
 
 def _work_selected(printer_id, *args):

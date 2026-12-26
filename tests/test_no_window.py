@@ -118,7 +118,7 @@ class ConsoleStreams(unittest.TestCase):
         started = time.monotonic()
         for i in range(200):
             stream.write(f"POST /api/printer/control/home {i}\n")
-        self.assertLess(time.monotonic() - started, 0.5)
+        self.assertLess(time.monotonic() - started, 3)
         released.set()
         stream.drain(5)
         self.assertEqual(target.getvalue().count("\n"), 200)

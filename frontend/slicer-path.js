@@ -13,7 +13,7 @@
 // lines add up to the slicer's total.
 'use strict';
 (() => {
-  const { state, ic, q, qa, on, esc, fmt, say, timeWords, hexRGB } = SL;
+  const { state, ic, q, qa, on, esc, fmt, say, timeWords } = SL;
   const P = {
     data: null,
     name: null,
@@ -81,7 +81,7 @@
     P.name = name;
     paintMessage('Reading the G-code…');
     try {
-      const res = await fetch(`/api/files/raw?name=${encodeURIComponent(name)}`);
+      const res = await fetchRead(`/api/files/raw?name=${encodeURIComponent(name)}`);
       if (!res.ok) throw new Error(`The file could not be read (${res.status})`);
       const data = await parseInWorker(await res.arrayBuffer());
       if (!data.n) throw new Error('This G-code has no moves to show.');
@@ -232,11 +232,9 @@
   function emptyDock() {
     const d = q('#sl-pdock');
     if (!d) return;
-    d.innerHTML = `<div class="sl-blk"><div class="sl-bh"><span class="sl-bt">Preview</span></div><p class="sl-hint">Slice the plate to see its toolpath here: every layer, every line type, the heads and the time.</p></div>`;
-  }
-
-  function heads() {
-    return (P.data && P.data.tools) || [];
+    d.innerHTML =
+      (SL.no3d || '') +
+      `<div class="sl-blk"><div class="sl-bh"><span class="sl-bt">Preview</span></div><p class="sl-hint">Slice the plate to see its toolpath here: every layer, every line type, the heads and the time.</p></div>`;
   }
 
   function buildDock() {
@@ -293,7 +291,9 @@
       legend = `<div class="sl-grad" style="background:${GRADIENT}"></div><div class="sl-gradl"><span>${val(r[0])} ${unit}</span><span>${val(r[1])} ${unit}</span></div>`;
     }
 
-    dock.innerHTML = `
+    dock.innerHTML =
+      (SL.no3d || '') +
+      `
       <div class="sl-blk"><div class="sl-bh"><span class="sl-bt">Preview</span><span class="sl-bs">${total} layers</span></div>
         <label class="sl-sel-row"><select id="sl-pv-mode" aria-label="Colour by">${sel}</select></label>
         <div class="sl-legend">${legend}</div></div>

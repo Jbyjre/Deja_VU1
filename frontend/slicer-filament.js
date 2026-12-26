@@ -105,7 +105,7 @@
     try {
       spools = ((await getJSON('/api/filament')) || {}).spools || [];
     } catch (_) {
-      spools = [];
+      return spools || [];
     }
 
     spoolsAt = Date.now();

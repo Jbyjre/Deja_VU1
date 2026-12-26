@@ -43,6 +43,18 @@ const box = (page, sel) =>
     return { x: r.left, y: r.top, w: r.width, h: r.height, shown: r.width > 0 && r.height > 0 };
   }, sel);
 
+const CONSOLE_BAR = '.fp-win[data-float="console"] .fp-bar';
+
+// Drags a bar by its left part and gives where it ended.
+async function drag(page, sel, right, down) {
+  const from = await box(page, sel);
+  await page.mouse.move(from.x + 150, from.y + 12);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 150 + right, from.y + 12 + down, { steps: 6 });
+  await page.mouse.up();
+  return box(page, sel);
+}
+
 // Nothing in a side pane may reach past its right edge (the pane hides what
 // does): every fold inside it is opened first.
 const spill = (page, sel) =>
@@ -417,8 +429,14 @@ async function computer(playwright, base) {
 
   // the Slicer's objects
   await go(page, 'slicer', 2500);
+
+  // The pinned console lies over the list, so it is dragged out of the way.
+  const at = await drag(page, CONSOLE_BAR, 350, 150);
+  check('Console: its bar drags it over the Slicer', at.x > 500, JSON.stringify(at));
   await page.click('#sl-obj-float').catch(() => {});
-  await page.waitForTimeout(600);
+  await page
+    .waitForSelector('.fp-win[data-float="objects"] #sl-objs', { timeout: 15000 })
+    .catch(() => {});
   const ob = await page.evaluate(() => {
     const w = document.querySelector('.fp-win[data-float="objects"]');
     return {
@@ -448,6 +466,7 @@ async function computer(playwright, base) {
   );
 
   // Reset layout
+  await drag(page, CONSOLE_BAR, -350, -150);
   await go(page, 'prefs', 1200);
   await page.click('#layout-reset');
   await page.click('#layout-yes');

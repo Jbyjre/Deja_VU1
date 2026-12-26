@@ -1,10 +1,6 @@
-// Pac-Man, Breakout and the canvas fitting. Loaded after games-classic.js
-// (app.js loadGames) and shares the arcade's global names.
-// These two aliases need functions from this file and keep the delayed picker
-// installer working.
-const newPacmanPlus = newPacmanArcade;
-const newDoodleBreak = newBreakoutDeep;
-
+// Pac-Man, Brick Break, and fitting a game's canvas to the window. Loaded with
+// the other games (app-extras.js, loadGames).
+'use strict';
 function newPacmanArcade() {
   // A maze chase at a fixed 60 steps a second (frameEvery), so Pac-Man glides
   // between tiles. The ghosts leave their house one at a time, and every life
@@ -68,7 +64,7 @@ function newPacmanArcade() {
     ['Score', 'pm-score'],
     ['Lives', 'pm-lives'],
     ['Level', 'pm-level'],
-    ['Best', 'pm-best', true, gameBestV2(key) || '—']
+    ['Best', 'pm-best', true, gameBest(key) || '—']
   ]);
 
   plusFrame(
@@ -518,8 +514,8 @@ function newPacmanArcade() {
 
   function finish() {
     setState('over');
-    const best = Math.max(gameBestV2(key), score);
-    saveBest(key, best);
+    const best = Math.max(gameBest(key), score);
+    setGameBest(key, best);
     $('pm-best').textContent = best.toLocaleString();
     const o = $('pm-overlay');
     o.style.display = '';
@@ -797,13 +793,12 @@ function newBreakoutDeep() {
     key = 'dejavu1.breakout.deep.best',
     W = 720,
     H = 480,
-    host = $('game-host'),
     colors = ['#ff8a5b', '#ffcf70', '#67c9ff', '#77d58d', '#c58cff'];
   plusStats([
     ['Score', 'dbd-score'],
     ['Level', 'dbd-level'],
     ['Lives', 'dbd-lives'],
-    ['Best', 'dbd-best', true, gameBestV2(key) || '—']
+    ['Best', 'dbd-best', true, gameBest(key) || '—']
   ]);
 
   plusFrame(
@@ -837,39 +832,6 @@ function newBreakoutDeep() {
   const speed = () => Math.min(9, 5 + level * 0.24),
     width = () => Math.min(170, paddleWidth + (wideTicks > 0 ? 42 : 0));
   let wideTicks = 0;
-
-  function buildLegacyFormation() {
-    const rows = Math.min(4 + Math.floor((level - 1) / 2), 9),
-      pattern = level % 3;
-    bricks = [];
-    for (let r = 0; r < rows; r++)
-      for (let c = 0; c < 10; c++) {
-        const gap = pattern === 1 && r % 2 === 1 && (c === 0 || c === 9),
-          solid = pattern === 2 && (r + c) % 5 === 0;
-        if (gap) continue;
-        const hp = level > 2 && (r + c + level) % 5 === 0 ? 2 : 1;
-
-        bricks.push({
-          x: 24 + c * 67,
-          y: 34 + r * 24,
-          w: 61,
-          h: 17,
-          hp,
-          maxHp: hp,
-          color: colors[r % colors.length],
-          solid
-        });
-      }
-
-    capsules = [];
-    sparks = [];
-    const s = speed();
-
-    balls = [
-      { x: paddleX, y: H - 55, vx: (Math.random() < 0.5 ? -1 : 1) * s * 0.68, vy: -s, r: 7 }
-    ];
-    wideTicks = 0;
-  }
 
   // Classic Breakout starts with eight coloured rows. Later rounds use
   // Arkanoid-like formations.
@@ -936,16 +898,24 @@ function newBreakoutDeep() {
       setMessage('Keep the rally alive · edge hits create sharp returns.');
     } else if (status === 'paused') {
       status = 'playing';
+      $('dbd-pause').textContent = 'Pause';
       setMessage('Back in play.');
     }
+  }
+
+  function pauseOrGo() {
+    if (status !== 'playing') return launch();
+    status = 'paused';
+    $('dbd-pause').textContent = 'Resume';
+    setMessage('Paused. Press P or Resume to carry on.');
   }
 
   function gameOver() {
     status = 'over';
     clearInterval(timer);
     timer = null;
-    const best = Math.max(gameBestV2(key), score);
-    saveBest(key, best);
+    const best = Math.max(gameBest(key), score);
+    setGameBest(key, best);
     $('dbd-best').textContent = best;
     $('dbd-overlay').innerHTML =
       `<div class="g-title">RUN OVER</div><div class="g-sub">${score.toLocaleString()} points · level ${level}</div><button class="btn primary">Play again</button>`;
@@ -1010,8 +980,7 @@ function newBreakoutDeep() {
 
     for (let i = balls.length - 1; i >= 0; i--) {
       const b = balls[i],
-        oldX = b.x,
-        oldY = b.y;
+        oldX = b.x;
       b.x += b.vx;
       b.y += b.vy;
       (b.trail = b.trail || []).push({ x: b.x, y: b.y });
@@ -1057,8 +1026,7 @@ function newBreakoutDeep() {
       }
 
       if (hitBrick) {
-        const horizontal = Math.abs(oldX - (hitBrick.x + hitBrick.w / 2)) > hitBrick.w / 2,
-          vertical = Math.abs(oldY - (hitBrick.y + hitBrick.h / 2)) > hitBrick.h / 2;
+        const horizontal = Math.abs(oldX - (hitBrick.x + hitBrick.w / 2)) > hitBrick.w / 2;
         if (horizontal) b.vx *= -1;
         else b.vy *= -1;
         hitBrick.hp--;
@@ -1104,8 +1072,8 @@ function newBreakoutDeep() {
     if (!balls.length) loseBall();
     if (bricks.every(b => !b.hp)) {
       level++;
-      const best = Math.max(gameBestV2(key), score);
-      saveBest(key, best);
+      const best = Math.max(gameBest(key), score);
+      setGameBest(key, best);
       $('dbd-best').textContent = best;
       buildLevel();
       setMessage(`Level ${level} · new formation`, true);
@@ -1227,10 +1195,7 @@ function newBreakoutDeep() {
       e.preventDefault();
     keys[e.code] = true;
     if (e.code === 'Space') launch();
-    if (e.code === 'KeyP' && status === 'playing') {
-      status = 'paused';
-      setMessage('Paused · press P or the button to resume');
-    }
+    if (e.code === 'KeyP' && !e.repeat) pauseOrGo();
   };
 
   const up = e => {
@@ -1253,12 +1218,7 @@ function newBreakoutDeep() {
     movePaddle(e.clientX);
     launch();
   });
-  t.on($('dbd-pause'), 'click', () => {
-    if (status === 'playing') {
-      status = 'paused';
-      setMessage('Paused');
-    } else if (status === 'paused') launch();
-  });
+  t.on($('dbd-pause'), 'click', pauseOrGo);
 
   t.on($('dbd-overlay'), 'click', e => {
     if (e.target.closest('button')) {
@@ -1341,77 +1301,5 @@ function fitGameCanvas() {
 
     addEventListener('resize', size);
     document.addEventListener('fullscreenchange', () => setTimeout(size, 50));
-  }
-}
-
-function installArcadePlus() {
-  const games = {
-    skydash: skyDashV2,
-    pong: newSmartPong,
-    mines: newMines,
-    tetris: newTetris,
-    pacman: newPacmanPlus,
-    breakout: newDoodleBreak,
-    blackjack: newBlackjack,
-    asteroids: newAsteroids,
-    snake: newSnake,
-    twenty48: new2048
-  };
-  const legacyStop = stopCurrentGame;
-
-  gameFullscreenV2 = (host, tools) => {
-    const button = document.createElement('button');
-    button.className = 'btn small game-fullscreen';
-    button.type = 'button';
-    button.textContent = '⛶ Fullscreen';
-    tools.on(button, 'click', () => {
-      const frame = host.querySelector('.game-frame') || host;
-      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      else frame.requestFullscreen?.().catch?.(() => {});
-    });
-    tools.on(document, 'fullscreenchange', () => {
-      button.textContent = document.fullscreenElement ? '× Exit fullscreen' : '⛶ Fullscreen';
-    });
-    host.querySelector('.game-toolbar').appendChild(button);
-  };
-
-  stopCurrentGame = () => {
-    legacyStop();
-    plusStop();
-    gamesCleanupV2?.();
-    gamesCleanupV2 = () => {};
-    activeGame = null;
-  };
-
-  renderGame = name => {
-    stopCurrentGame();
-    activeGame = name;
-    (games[name] || games.skydash)();
-    fitGameCanvas();
-  };
-
-  const picker = $('game-picker');
-
-  if (picker) {
-    const clean = picker.cloneNode(true);
-    picker.replaceWith(clean);
-    clean.querySelectorAll('button').forEach(b =>
-      b.addEventListener('click', () => {
-        clean.querySelectorAll('button').forEach(i => i.classList.toggle('active', i === b));
-        renderGame(b.dataset.game);
-        showWholeGame();
-      })
-    );
-    const gameHost = $('game-host');
-
-    if (gameHost && !gameHost.dataset.fitWired) {
-      gameHost.dataset.fitWired = '1';
-      gameHost.addEventListener('click', e => {
-        if (e.target.closest('.game-overlay button, button.primary')) setTimeout(showWholeGame, 0);
-      });
-    }
-
-    if (!$('tab-games').hidden)
-      renderGame(clean.querySelector('button.active')?.dataset.game || 'skydash');
   }
 }

@@ -189,9 +189,6 @@
   function build() {
     load();
     renderGoStub();
-    for (const id of ['printer', 'heads', 'process']) {
-      /* filled by render() */
-    }
     refresh();
     window.addEventListener('dv-printer', () => refresh());
   }
@@ -490,7 +487,7 @@
     const d = w.data,
       box = q('#sl-blk-process');
     if (!d || !d.ready) {
-      box.innerHTML = `<div class="sl-bh"><span class="sl-bt">Process</span></div><p class="sl-hint">${esc(d && d.problem ? d.problem : 'Reading the engine’s presets…')}</p>`;
+      box.innerHTML = `<div class="sl-bh"><span class="sl-bt">Process</span></div><p class="sl-hint">${d && d.problem ? 'The print settings show here once the slicing engine works.' : 'Reading the engine’s presets…'}</p>`;
       return;
     }
 
@@ -709,7 +706,7 @@
       const next = await getJSON('/api/slicer/engine').catch(() => null);
       if (!next) return;
       state.engine = next;
-      if (JSON.stringify(next) !== before && q('#sl-engine')) paintEngine();
+      if (JSON.stringify(next) !== before) paintEngine();
       engineButton();
       const now = next.job && next.job.state;
       if (now === 'running') return;
@@ -728,7 +725,9 @@
     if (c) c.remove();
   }
 
-  function paintEngine() {
+  const paintEngine = () => afterPress(q('#sl-engine'), drawEngine);
+
+  function drawEngine() {
     const card = q('#sl-engine'),
       e = state.engine;
     if (!card || !e) return;
@@ -819,7 +818,9 @@
         <a href="${esc((e.licence || {}).source || '#')}" target="_blank" rel="noopener noreferrer">Source</a> · <a href="${esc((e.licence || {}).url || '#')}" target="_blank" rel="noopener noreferrer">Licence</a></p>`;
     on(q('#sl-e-close'), 'click', closeEngine);
     on(q('#sl-e-cancel'), 'click', async () => {
-      state.engine = (await postJSON('/api/slicer/engine/cancel', {})).body;
+      const r = await postJSON('/api/slicer/engine/cancel', {});
+      if (!r.ok) return say(r.body.error || 'The install could not be stopped', 'warn');
+      state.engine = r.body;
       paintEngine();
     });
 
@@ -872,6 +873,10 @@
     const r = await postJSON('/api/slicer/find', {});
     const found = (r.body && r.body.found) || [];
 
+    if (!r.ok) {
+      host.innerHTML = `<p class="sl-hint sl-bad">${esc(`The search didn’t work: ${r.body.error}`)}</p>`;
+      return;
+    }
     if (!found.length) {
       host.innerHTML =
         '<p class="sl-hint">No Snapmaker Orca or OrcaSlicer was found. Install one, or use the button above and Deja Vu1 installs its own.</p>';

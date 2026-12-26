@@ -1473,7 +1473,7 @@ function serverReady() {
 // only if the outage lasts.
 class ServerLost extends Error {
   constructor(url) {
-    super('Deja Vu1 did not answer');
+    super('Deja Vu1 didn\u2019t answer. It may be restarting; try again in a moment');
     this.name = 'ServerLost';
     this.quiet = true;
     this.url = url;
@@ -1508,12 +1508,27 @@ async function fetchRead(url) {
   }
 }
 
+// An upload isn't sent twice, so it fails at once. Browsers have their own words
+// for a lost connection (Safari's are "Load failed"), and ServerLost has ours.
+async function fetchSend(url, body) {
+  try {
+    return await fetch(url, { method: 'POST', body });
+  } catch (err) {
+    checkServerSoon();
+    throw new ServerLost(url);
+  }
+}
+
 window.addEventListener('unhandledrejection', e => {
   if (isNetworkLoss(e.reason)) {
     e.preventDefault();
     checkServerSoon();
   }
 });
+
+// An error without a reason in it still needs one on the screen.
+const noWords = response =>
+  response.ok ? {} : { error: `Deja Vu1 answered with an error (${response.status})` };
 
 async function getJSON(url) {
   if (!(await serverReady())) return serverMissingBody();
@@ -1527,7 +1542,7 @@ async function getJSON(url) {
   }
 
   const response = await fetchRead(url);
-  const body = await response.json().catch(() => ({}));
+  const body = await response.json().catch(() => noWords(response));
   if (response.status === 404 && forgetGonePrinter(body, url)) return getJSON(withoutPrinter(url));
   if (response.status === 401 && body.pairing_required) showPairGate();
   if (response.status === 403 && body.this_computer_only) showOnlyHere();
@@ -1552,8 +1567,8 @@ function forgetGonePrinter(body, url) {
   window.dispatchEvent(new CustomEvent('dv-printer', { detail: { printer: '' } }));
   clearTimeout(goneReload);
   goneReload = setTimeout(() => {
-    if (typeof reconnect === 'function') reconnect();
-    if (typeof refreshAll === 'function') refreshAll();
+    if (window.Workshop) Workshop.reconnect();
+    refreshAll();
   }, 300);
   return true;
 }
@@ -1659,7 +1674,12 @@ async function postJSON(url, payload) {
     };
   }
 
-  const body = await response.json().catch(() => ({}));
+  const body = await response.json().catch(() => noWords(response));
+  if (!response.ok && !body.error)
+    body.error =
+      body.connected === false
+        ? noPrinterWords('No printer is connected')
+        : noWords(response).error;
   if (response.status === 401 && body.pairing_required) showPairGate();
   if (response.status === 403 && body.this_computer_only) showOnlyHere();
   const toggled = url.split('?')[0].match(/^\/api\/modules\/([\w-]+)\/toggle$/);
@@ -1671,4 +1691,19 @@ async function postJSON(url, payload) {
   }
 
   return { ok: response.ok, status: response.status, body };
+}
+
+// For a button that has no line of its own for bad news: a message says what
+// went wrong. Answers with the server's reply, or null.
+async function postOrSay(url, payload, sentence) {
+  const r = await postJSON(url, payload);
+  if (r.ok) return r.body;
+  toast(sentence(r.body.error || `HTTP ${r.status}`), 'bad', 7000);
+  return null;
+}
+
+// Puts one of the sample files in the library, or throws the reason.
+async function addSample(name) {
+  const r = await postJSON('/api/files/samples', { name });
+  if (!r.ok) throw new Error(r.body.error || `HTTP ${r.status}`);
 }

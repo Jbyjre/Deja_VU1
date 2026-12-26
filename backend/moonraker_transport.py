@@ -7,6 +7,7 @@ import base64
 import colour_map
 import contextlib
 import errno
+import error_codes
 import gcode_tools
 import http.client
 import json
@@ -252,6 +253,15 @@ def clean_error(message):
         text = "Emergency stop: every motor and heater was stopped, and the printer needs a firmware restart" + (
             f" (code {code.group(1)})" if code else "")
     return text[:500] or "no reason given"
+
+
+def refusal_words(message):
+    """Why the printer said no, and what to do about it where that is known:
+    "Must home axis first: 10.000 ... Home the printer first. Tap Home, ..."."""
+    advice = error_codes.message_help(message)
+    if not advice:
+        return message
+    return " ".join([message.rstrip(". ") + ".", advice["headline"] + "."] + advice["steps"][:1])
 
 
 def filament_from_metadata(meta):
@@ -632,7 +642,8 @@ class HttpTransport:
         # reads as if somebody had typed it.
         two_doors = self.endpoint.other_door() is not None
         ep = self.endpoint.host if two_doors else self.endpoint.label
-        if isinstance(exc, OSError) and sys.platform == "darwin":
+        here = self.endpoint.host in ("localhost", "::1") or self.endpoint.host.startswith("127.")
+        if isinstance(exc, OSError) and sys.platform == "darwin" and not here:
             import discovery
             if discovery.network_blocked():
                 return discovery.BLOCKED
@@ -642,10 +653,10 @@ class HttpTransport:
             return (f"{ep} is on the network but refused the connection. The printer may still be "
                     "starting, or its address changed and another device has this one now")
         if isinstance(exc, ConnectionRefusedError):
-            return (f"{ep} refused the connection. Is Moonraker running there, and is "
-                    f"{self.endpoint.port} its port? (Moonraker usually uses 7125)")
+            return (f"{ep} refused the connection. A U1 answers on port 7125: is "
+                    f"{self.endpoint.port} the right port?")
         if isinstance(exc, (socket.timeout, TimeoutError)):
-            return f"No answer from {ep} within {timeout:g} s. Is the printer on and on this network?"
+            return f"No answer from {ep} within {timeout:g} s. Is the printer on, and on the same Wi-Fi as this computer?"
         if isinstance(exc, http.client.IncompleteRead):
             return f"The reply from {ep} was cut off part-way (the connection dropped)"
         if isinstance(exc, http.client.RemoteDisconnected):
@@ -655,7 +666,7 @@ class HttpTransport:
         if isinstance(exc, ssl.SSLError):
             return f"The secure connection to {ep} failed: {exc.reason or exc}"
         if isinstance(exc, OSError) and exc.errno in (errno.EHOSTUNREACH, errno.EHOSTDOWN):
-            return f"No answer from {ep}. Is the printer on and on this network?"
+            return f"No answer from {ep}. Is the printer on, and on the same Wi-Fi as this computer?"
         if isinstance(exc, OSError) and exc.strerror:
             return f"Can't reach {ep}: {exc.strerror}"
         return f"Can't reach {ep}: {exc}"
@@ -769,7 +780,7 @@ class HttpTransport:
             elif status == 503:
                 words = f"{message}. Klipper isn't running or isn't connected to Moonraker"
             else:
-                words = message
+                words = refusal_words(message)
             # An answer the caller expects (the U1 has no update manager) isn't
             # logged as a failure.
             entry["note" if status in expected else "error"] = words
