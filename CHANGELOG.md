@@ -640,6 +640,10 @@ recording cost on the Printer page with the 3D twin, measured over 24 alternatin
 page main-thread time +2.1 %, frame time within the noise (`docs/testing.md`). Not yet tried on a real U1, on Windows or
 on macOS.
 
+## 0.23.18 (26 December 2026): Every button answers, and a silent printer says so on every screen
+
+- Every button answers, and a silent printer says so on every screen
+
 ## 0.23.17 (25 December 2026): Deja Vu1 is a Mac app now, and several printers connect at once
 
 - Deja Vu1 is a Mac app now, and several printers connect at once
