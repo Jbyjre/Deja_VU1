@@ -79,22 +79,28 @@ window.CalibrateCare = (() => {
     const host = $('ccal-run');
     if (!host) return;
     if (!job) {
-      host.innerHTML = '';
+      redraw(host, '');
       host.hidden = true;
       return;
     }
 
     host.hidden = false;
     if (running()) {
-      host.innerHTML = `<h3 class="ccal-h" id="ccal-run-h">${esc(jobName(job))}</h3><div role="status" aria-live="polite">${stepsList(job)}</div>
-        <p class="field-hint keep">The printer runs this to the end. Halt on this screen is the only thing that stops it, and the printer then needs a firmware restart. Other controls wait.</p>`;
+      redraw(
+        host,
+        `<h3 class="ccal-h" id="ccal-run-h">${esc(jobName(job))}</h3><div role="status" aria-live="polite">${stepsList(job)}</div>
+        <p class="field-hint keep">The printer runs this to the end. Halt on this screen is the only thing that stops it, and the printer then needs a firmware restart. Other controls wait.</p>`
+      );
       return;
     }
 
     const words = job.state === 'done' ? 'done' : 'failed';
 
-    host.innerHTML = `<h3 class="ccal-h" id="ccal-run-h">Last run</h3><div role="status" aria-live="polite" class="ccal-last" data-state="${esc(job.state)}">
-      <p><b>${esc(jobName(job))}: ${words}</b> at ${esc(when(job.finished_at))}.${job.message ? ' ' + esc(job.message) : ''}</p>${stepsList(job)}</div>`;
+    redraw(
+      host,
+      `<h3 class="ccal-h" id="ccal-run-h">Last run</h3><div role="status" aria-live="polite" class="ccal-last" data-state="${esc(job.state)}">
+      <p><b>${esc(jobName(job))}: ${words}</b> at ${esc(when(job.finished_at))}.${job.message ? ' ' + esc(job.message) : ''}</p>${stepsList(job)}</div>`
+    );
   }
 
   // why a run cannot start now
@@ -157,7 +163,10 @@ window.CalibrateCare = (() => {
     const head = '<h3 class="ccal-h" id="ccal-heat-h">Heater tuning</h3>';
 
     if (!rows.length) {
-      host.innerHTML = `${head}<p class="field-hint">${esc((data && data.problem) || 'The printer has not reported its heaters.')}</p>`;
+      redraw(
+        host,
+        `${head}<p class="field-hint">${esc((data && data.problem) || 'The printer has not reported its heaters.')}</p>`
+      );
       return;
     }
     const choices = rows.filter(h => h.pid_allowed !== false);
@@ -170,14 +179,17 @@ window.CalibrateCare = (() => {
     if (form.target === '') form.target = defaultTarget(chosen);
     const blocked = whyNot('pid');
 
-    host.innerHTML = `${head}<ul class="ccal-list">${rows.map(heaterRow).join('')}</ul>
+    redraw(
+      host,
+      `${head}<ul class="ccal-list">${rows.map(heaterRow).join('')}</ul>
       <div class="ccal-form">
         <label>Heater <select id="ccal-heater">${choices.map(h => `<option value="${esc(h.heater)}" ${h.heater === form.heater ? 'selected' : ''}>${esc(labelOf(h))}</option>`).join('')}</select></label>
         <label>Target <input type="number" inputmode="decimal" id="ccal-target" value="${esc(form.target)}" style="width:5.5em"> °${tempUnit}</label>
         <div class="ccal-buttons"><button type="button" class="btn" data-ccal="pid-start" ${choices.length && !blocked ? '' : 'disabled'}>Tune this heater</button></div>
         ${blocked ? `<p class="field-hint">${esc(blocked)}</p>` : ''}
         <p class="field-hint">The printer heats the heater to the target and cycles it for several minutes, then prints the numbers it works with. It runs to the end: only Halt stops it. The target starts at the heater's current target, or at the example Klipper's guide gives.</p>
-      </div>`;
+      </div>`
+    );
   }
 
   // vibration compensation
@@ -224,7 +236,9 @@ window.CalibrateCare = (() => {
            .join('')}</ul>`
       : '<p class="field-hint">Nothing kept yet. Press Read what it uses now, or run the calibration.</p>';
 
-    host.innerHTML = `<h3 class="ccal-h" id="ccal-shaper-h">Vibration compensation</h3>${lastBlock}
+    redraw(
+      host,
+      `<h3 class="ccal-h" id="ccal-shaper-h">Vibration compensation</h3>${lastBlock}
       <div class="ccal-form">
         <label class="ccal-check"><input type="checkbox" id="ccal-clear" ${form.clear ? 'checked' : ''}> The plate is clear</label>
         <div class="ccal-buttons">
@@ -234,7 +248,8 @@ window.CalibrateCare = (() => {
         ${blocked ? `<p class="field-hint">${esc(blocked)}</p>` : ''}
         <p class="field-hint">The printer homes, picks up its first head (T0) and shakes it hard along X, then Y, listening with its accelerometer. It applies and keeps the result itself. It runs to the end: only Halt stops it.</p>
         ${guide ? `<p class="field-hint">${esc(guide.how_long)} ${esc(guide.where)}</p>` : ''}
-      </div>`;
+      </div>`
+    );
   }
 
   // head offsets
@@ -288,7 +303,9 @@ window.CalibrateCare = (() => {
         : '';
     const can = Boolean(r && r.u1 && (r.heads || []).some(h => h.offset));
 
-    host.innerHTML = `<h3 class="ccal-h" id="ccal-offsets-h">Head offsets <span class="ccal-count">${copies.length} kept</span></h3>${step}${offsetsTable()}
+    redraw(
+      host,
+      `<h3 class="ccal-h" id="ccal-offsets-h">Head offsets <span class="ccal-count">${copies.length} kept</span></h3>${step}${offsetsTable()}
       <div class="ccal-buttons"><button type="button" class="btn small" data-ccal="keep-offsets" ${can ? '' : 'disabled'}>Keep a copy of these</button></div>
       ${copies.length ? `<ul class="ccal-list">${copies.map(offsetCopy).join('')}</ul>` : ''}
       ${
@@ -297,7 +314,8 @@ window.CalibrateCare = (() => {
         <p>${esc(guide.how_long)} ${esc(guide.where)}</p></details>`
           : ''
       }
-      <p class="field-hint">These are the printer's own figures, and nothing here changes them. A copy lets you see what moved after a hot end change, a crash or a move.</p>`;
+      <p class="field-hint">These are the printer's own figures, and nothing here changes them. A copy lets you see what moved after a hot end change, a crash or a move.</p>`
+    );
   }
 
   // flow and pressure advance
@@ -313,7 +331,9 @@ window.CalibrateCare = (() => {
       )
       .join('');
 
-    host.innerHTML = `<h3 class="ccal-h" id="ccal-flow-h">Flow and pressure advance</h3>
+    redraw(
+      host,
+      `<h3 class="ccal-h" id="ccal-flow-h">Flow and pressure advance</h3>
       ${
         rows
           ? `<table class="ccal-table"><thead><tr><th scope="col">Head</th><th scope="col">Pressure advance</th><th scope="col">Smooth time (s)</th></tr></thead><tbody>${rows}</tbody></table>`
@@ -321,7 +341,8 @@ window.CalibrateCare = (() => {
       }
       ${guide ? `<p class="field-hint">${esc(guide.what)} ${esc(guide.how_long)} ${esc(guide.where)}</p>` : ''}
       <div class="ccal-buttons"><button type="button" class="btn small" data-ccal="slicer">Open the Slicer's calibration prints</button></div>
-      <p class="field-hint">The Slicer prints a temperature, flow or pressure advance tower and keeps the result in the head's filament numbers.</p>`;
+      <p class="field-hint">The Slicer prints a temperature, flow or pressure advance tower and keeps the result in the head's filament numbers.</p>`
+    );
   }
 
   function drawSource() {
@@ -329,10 +350,12 @@ window.CalibrateCare = (() => {
     if (!host) return;
     const g = data && data.guide;
     const url = g && safeUrl(g.url);
-    host.innerHTML =
+    redraw(
+      host,
       (url
         ? `<p class="field-hint">When to run each one: <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(g.name)}</a>.</p>`
-        : '') + (data && data.demo ? '<p class="demo-note">Demo values, made up</p>' : '');
+        : '') + (data && data.demo ? '<p class="demo-note">Demo values, made up</p>' : '')
+    );
   }
 
   function draw() {
@@ -352,12 +375,15 @@ window.CalibrateCare = (() => {
     drawOffsets();
   }
 
+  const show = () => whenFree($('pp-calibrate-body'), draw);
+
   // loading
-  async function load() {
+  async function load(asked = false) {
     const body = await read('/api/printer/calibrate');
     data = live(body) ? body : null;
     if (data && data.job) job = data.job;
-    draw();
+    if (asked) draw();
+    else show();
     keepPolling();
   }
 
@@ -367,8 +393,7 @@ window.CalibrateCare = (() => {
     const now = running();
     if (wasRunning && !now && job) finished();
     wasRunning = now;
-    drawRun();
-    drawForms();
+    show();
     clearTimeout(poll);
     if (now) poll = setTimeout(loadJob, 2000);
   }
@@ -427,7 +452,7 @@ window.CalibrateCare = (() => {
         { kind, id },
         { sending: 'Forgetting…', done: 'Record forgotten', failed: 'Could not forget it' }
       );
-      if (r.ok) load();
+      if (r.ok) load(true);
       return;
     }
 
@@ -442,7 +467,7 @@ window.CalibrateCare = (() => {
         {},
         { sending: 'Keeping…', done: 'Copy kept', failed: 'Could not keep a copy' }
       );
-      if (r.ok) load();
+      if (r.ok) load(true);
       return;
     }
 
@@ -457,7 +482,7 @@ window.CalibrateCare = (() => {
           failed: 'Could not read it'
         }
       );
-      if (r.ok) load();
+      if (r.ok) load(true);
       return;
     }
 
@@ -513,7 +538,7 @@ window.CalibrateCare = (() => {
       return;
     }
 
-    if (busy(s) !== busy(prev) || canDrive(s) !== canDrive(prev)) drawForms();
+    if (busy(s) !== busy(prev) || canDrive(s) !== canDrive(prev)) show();
   }
 
   function init() {

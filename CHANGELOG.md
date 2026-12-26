@@ -26,7 +26,8 @@ raise `VERSION` by hand gets the next number by itself (`tools/next-release.py`)
 - The G-code console fills its floating window, and the page reloads after an update as soon as you have finished typing.
 - A wrong pairing code gets an answer, and **Check again** under Phone & away says what it found.
 - A printer that is switched off is named on every screen, with what to check and **Try again now**. Some cards kept saying "Ready to go", "Idle" or "1 ready". With two printers, others said "No printer connected".
-- What you have typed and not saved stays when the printer or Deja Vu1 drops out and comes back.
+- What you have typed and not saved stays when the printer or Deja Vu1 drops out and comes back, and when a card reads the printer again. Under Head care, a limit you were typing could be wiped by that.
+- The **Bed mesh** card says when it can't read the printer, and why. It used to say "No mesh loaded".
 - Messages from the printer that have no error code, such as "Timer too close", come with what happened and what to do. These 11 explanations are in English in every language for now.
 - When a command is refused or a list can't be read, the screen says so and why. A card that didn't load is read again until it does.
 - A problem message shows its whole text. The last line, which has the advice, used to be cut off.

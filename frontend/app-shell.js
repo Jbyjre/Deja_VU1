@@ -391,6 +391,24 @@ function paint(host, html) {
   return first;
 }
 
+// The same for a card with buttons and fields in it. True when it was drawn, so
+// the caller listens to the new ones.
+function redraw(host, html) {
+  if (!host || painted.get(host) === html) return false;
+  host.innerHTML = html;
+  painted.set(host, html);
+  return true;
+}
+
+// A reading that redraws such a card waits until a press in it has ended, or
+// until the field somebody types in is left.
+function whenFree(host, draw) {
+  const field = document.activeElement;
+  if (host && host.contains(field) && field.matches(TYPED))
+    field.addEventListener('blur', () => afterPress(host, draw), { once: true });
+  else afterPress(host, draw);
+}
+
 // A control whose change was refused goes back to what it was drawn with.
 // paint() can't do it: the markup is the same, so it draws nothing.
 function undoChange(control) {

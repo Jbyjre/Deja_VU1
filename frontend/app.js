@@ -80,8 +80,10 @@ for (const type of ['pointerup', 'pointercancel'])
   );
 window.addEventListener('blur', pressEnds);
 
+const pressedIn = el => !!(el && press.on && el.contains(press.on));
+
 function afterPress(el, draw) {
-  if (el && press.on && el.contains(press.on)) press.waiting.set(el, draw);
+  if (pressedIn(el)) press.waiting.set(el, draw);
   else draw();
 }
 

@@ -770,7 +770,9 @@ window.PrinterPage = (() => {
     paint(body, `<ul class="ot-list">${rows.join('')}</ul>`);
   }
 
-  function renderPrinters() {
+  const renderPrinters = () => afterPress($('ov-printers-list'), drawPrinters);
+
+  function drawPrinters() {
     const list = $('ov-printers-list');
     if (!list) return;
     $('ov-printers')?.classList.toggle('is-single', fleet.length <= 1);
@@ -1052,7 +1054,8 @@ window.PrinterPage = (() => {
     const heads = Object.keys((s && s.toolheads) || {});
     const sig = heads.join() + active + (busy(s) ? 'b' : '');
 
-    if (pick.dataset.sig !== sig) {
+    // a press in it comes first; the next reading draws it
+    if (pick.dataset.sig !== sig && !pressedIn(pick)) {
       pick.dataset.sig = sig;
       pick.innerHTML = heads
         .map(
