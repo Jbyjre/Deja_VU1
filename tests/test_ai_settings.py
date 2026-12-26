@@ -189,8 +189,8 @@ class TestThePageSource(unittest.TestCase):
             self.assertIn(needle, self.page)
 
     def test_the_page_sends_the_choices_to_the_server(self):
-        self.assertRegex(self.page, r"post\(\{\s*hints:\s*t\.value\s*\}\)")
-        self.assertRegex(self.page, r"post\(\{\s*jobs\s*\}\)")
+        self.assertRegex(self.page, r"post\(\{\s*hints:\s*t\.value\s*\},\s*t\)")
+        self.assertRegex(self.page, r"post\(\{\s*jobs\s*\},\s*t\)")
 
     def test_a_part_change_asks_with_the_parts_job(self):
         self.assertRegex(self.parts, r"Assistant\.ask\([^;]*'parts'\s*\)")

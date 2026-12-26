@@ -357,7 +357,7 @@ window.BlackBox = (() => {
 
     host.addEventListener('change', async e => {
       if ('bbxOn' in e.target.dataset) {
-        await post('settings', { on: e.target.checked });
+        if (!(await post('settings', { on: e.target.checked }))) putBack(e.target);
         draw();
       }
     });

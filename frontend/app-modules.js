@@ -116,7 +116,10 @@ function renderTasks() {
           `Snoozed: it comes back ${sel.value === '1' ? 'tomorrow' : `in ${sel.value} days`}, and stays listed here`,
           'ok'
         );
-      else toast(`Couldn't snooze it: ${r.body.error || r.status}`, 'bad');
+      else {
+        toast(`Couldn't snooze it: ${r.body.error || r.status}`, 'bad');
+        putBack(sel);
+      }
 
       loadMaintenance();
     })

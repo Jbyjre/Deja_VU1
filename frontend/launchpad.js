@@ -1007,6 +1007,7 @@
     const r = await postJSON('/api/app/desktop', { open_as: mode });
     if (!r.ok) {
       toast(r.body.error || 'Could not save that choice', 'bad');
+      renderDesktop();
       return;
     }
     if (info) info.desktop = r.body;

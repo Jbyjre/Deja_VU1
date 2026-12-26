@@ -227,7 +227,7 @@ class LiveChecksCase(unittest.TestCase):
 
         def slow(address, port, timeout=1.5):
             calls.append(port)
-            time.sleep(0.3)
+            time.sleep(1.0)
             return port == 7125
         with mock.patch.object(screen_setup, "probe", side_effect=slow):
             first = screen_setup.status("192.168.1.61")
@@ -235,7 +235,7 @@ class LiveChecksCase(unittest.TestCase):
             began = time.monotonic()
             again = screen_setup.status("192.168.1.61")
             # no wait for a recent answer
-            self.assertLess(time.monotonic() - began, 0.2)
+            self.assertLess(time.monotonic() - began, 0.8)
             self.assertEqual(again["printer"], True)
             # the third port: Deja Vu1's own page on the printer
             self.assertIs(again["phone_page"], False)
@@ -244,8 +244,10 @@ class LiveChecksCase(unittest.TestCase):
                 began = time.monotonic()
                 screen_setup.status("192.168.1.61")
                 # older: shown at once, checked behind it
-                self.assertLess(time.monotonic() - began, 0.2)
-                time.sleep(0.5)
+                self.assertLess(time.monotonic() - began, 0.8)
+                deadline = time.monotonic() + 10
+                while len(calls) < 6 and time.monotonic() < deadline:
+                    time.sleep(0.05)
             self.assertEqual(len(calls), 6)
             screen_setup.forget_probes()
             began = time.monotonic()

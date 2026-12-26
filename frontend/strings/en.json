@@ -6930,6 +6930,7 @@
  "178f842e74": "{2} Snapmaker Orca is open source under the {3} and runs as a separate program; Deja Vu1 does not include its code.",
  "ab99208940": "Snapmaker Orca is open source under the {3} and runs as a separate program; Deja Vu1 does not include its code.",
  "fef8e889dc": "Licence",
+ "130ae0ca9c": "The install could not be stopped",
  "8b657b20d3": "The install could not start",
  "48b42e77b7": "The time limit was not saved",
  "fb5391ac29": "Slices now stop after {0} seconds.",

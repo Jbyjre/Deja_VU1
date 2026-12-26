@@ -86,8 +86,8 @@ async function slowPresses(context, base) {
   let asked = 0;
   let cancelled = 0;
 
-  await page.route('**/api/slicer/engine', async route => {
-    const answer = await (await route.fetch()).json();
+  const answer = await (await fetch(base + '/api/slicer/engine')).json();
+  const installing = route => {
     const job = {
       state: 'running',
       stage: 'downloading',
@@ -95,17 +95,21 @@ async function slowPresses(context, base) {
       bytes: asked * 2e6,
       total: 274e6
     };
-    await route.fulfill({ json: { ...answer, job } });
-  });
+    return route.fulfill({ json: { ...answer, job } });
+  };
+
+  await page.route('**/api/slicer/engine', installing);
   await page.route('**/api/slicer/engine/*', route => {
     cancelled++;
-    return route.fulfill({ json: { ok: true } });
+    return installing(route);
   });
   await openDashboard(page, base, false);
   await page.evaluate(() => (location.hash = '#/slicer'));
   await page.click('#sl-engine-btn');
   for (let i = 0; i < 4; i++) {
-    const at = await page.locator('#sl-e-cancel').boundingBox();
+    let at = null;
+    // no place while it is being redrawn
+    while (!at) at = await page.locator('#sl-e-cancel').boundingBox({ timeout: 15000 });
     await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
     await page.mouse.down();
     await page.waitForTimeout(1100);

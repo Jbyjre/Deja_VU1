@@ -242,14 +242,6 @@ async function main() {
         }
       };
 
-      const tagBox = async id =>
-        page.evaluate(i => {
-          const t = document.querySelector(`.t3-tag[data-id="${i}"]`);
-          if (!t) return null;
-          const r = t.getBoundingClientRect();
-          return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-        }, id);
-
       // The tags move with the heads, so press where a tag is now, and say so
       // when something else is over it. Its place and what is over it are read
       // together: between two reads a moving head's tag slipped away from the

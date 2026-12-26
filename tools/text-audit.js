@@ -334,8 +334,7 @@ function inspectPage() {
     leaves.push({ n, el, text: text.trim(), r, rects, full, covered, floats });
   }
 
-  const vw = innerWidth,
-    vh = innerHeight;
+  const vw = innerWidth;
 
   // The nearest box that cuts what overflows it (the element itself counts),
   // and whether a scroll bar or an ellipsis makes that fine.

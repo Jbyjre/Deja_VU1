@@ -315,6 +315,7 @@
 
       if (!r || !r.ok) {
         toast((r && r.body && r.body.error) || 'The setting was not changed', 'bad');
+        if (data) keep.value = String(data.settings.keep_days);
         return;
       }
       const removed = r.body.removed;

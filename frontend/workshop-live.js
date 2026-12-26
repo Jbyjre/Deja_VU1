@@ -1181,7 +1181,10 @@ const WorkshopLive = (() => {
         const r = await postJSON(`/api/automations/${enc(c.dataset.ruleToggle)}/update`, {
           changes: { enabled: c.checked }
         });
-        if (!r.ok) toast(`Couldn't change it: ${r.body.error}`, 'bad');
+        if (!r.ok) {
+          toast(`Couldn't change it: ${r.body.error}`, 'bad');
+          putBack(c);
+        }
         loadRules();
       })
     );

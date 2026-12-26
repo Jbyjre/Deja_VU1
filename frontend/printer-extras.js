@@ -476,31 +476,33 @@ window.PrinterExtras = (() => {
       r.addEventListener('input', () => {
         r.nextElementSibling.textContent = r.value;
       });
-      r.addEventListener('change', () => {
+      r.addEventListener('change', async () => {
         const v = Number(r.value),
           label = r.closest('.tn-row').querySelector('label').textContent;
-        if (r.dataset.fan)
-          runCommand(
-            null,
-            '/api/printer/control/fan-generic',
-            { name: r.dataset.fan, percent: v },
-            { sending: '', done: `${label} set to ${v}%`, failed: 'Refused' }
-          );
         // White light at that brightness: every channel the same, so a
         // white-only and a colour light both glow white.
-        else
-          runCommand(
-            null,
-            '/api/printer/control/led',
-            { name: r.dataset.led, red: v / 100, green: v / 100, blue: v / 100, white: v / 100 },
-            { sending: '', done: `${label} set to ${v}%`, failed: 'Refused' }
-          );
+        const [path, body] = r.dataset.fan
+          ? ['/api/printer/control/fan-generic', { name: r.dataset.fan, percent: v }]
+          : [
+              '/api/printer/control/led',
+              { name: r.dataset.led, red: v / 100, green: v / 100, blue: v / 100, white: v / 100 }
+            ];
+        const sent = await runCommand(null, path, body, {
+          sending: '',
+          done: `${label} set to ${v}%`,
+          failed: 'Refused'
+        });
+
+        if (!sent.ok) {
+          putBack(r);
+          r.nextElementSibling.textContent = r.value;
+        }
       });
     });
 
     host.querySelectorAll('[data-runout]').forEach(c =>
-      c.addEventListener('change', () => {
-        runCommand(
+      c.addEventListener('change', async () => {
+        const sent = await runCommand(
           null,
           '/api/printer/control/runout',
           { name: c.dataset.runout, enabled: c.checked },
@@ -510,6 +512,7 @@ window.PrinterExtras = (() => {
             failed: 'Refused'
           }
         );
+        if (!sent.ok) putBack(c);
       })
     );
     host.querySelectorAll('[data-feed]').forEach(b =>

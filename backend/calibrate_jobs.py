@@ -127,10 +127,11 @@ def start_pid(heater, target_c):
     job = _begin("pid", heater=plan["heater"], label=plan["label"], target_c=plan["target"],
                  kept=plan["kept"])
     _step(job, "check", "done", f"{plan['label']} can be tuned at {plan['target']:g} °C")
+    view = _view(job)        # read before the thread can move it on
     threading.Thread(
         target=_run_pid, args=(job, plan), name=f"pid-tune-{job['printer']}", daemon=True
     ).start()
-    return {"job": _view(job)}
+    return {"job": view}
 
 
 def start_shaper(clear):
@@ -138,10 +139,11 @@ def start_shaper(clear):
     plan = printer_control.shaper_plan(clear)
     job = _begin("shaper")
     _step(job, "check", "done", "You said the plate is clear")
+    view = _view(job)
     threading.Thread(
         target=_run_shaper, args=(job, plan), name=f"shaper-tune-{job['printer']}", daemon=True
     ).start()
-    return {"job": _view(job)}
+    return {"job": view}
 
 
 # seconds the live lines may stay unchanged before the job stops waiting for more

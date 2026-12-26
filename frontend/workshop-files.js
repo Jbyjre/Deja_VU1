@@ -1300,6 +1300,7 @@ const WorkshopFiles = (() => {
           : `Couldn't change it: ${r.body.error}`,
         r.ok ? 'ok' : 'bad'
       );
+      if (!r.ok) putBack(e.target);
       loadQueue();
     });
 
